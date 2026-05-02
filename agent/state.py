@@ -1,0 +1,36 @@
+"""
+AgentState — shared state TypedDict passed through all LangGraph nodes.
+"""
+
+from __future__ import annotations
+from typing import TypedDict, Optional
+
+
+class AgentState(TypedDict):
+    # ── Input ──────────────────────────────────────────────────────────────────
+    topic: str               # Raw topic entered by the user
+    lang: str                # Always "it" (Italian)
+    category: str            # e.g. "finanza", "politica", "tech", "sport"
+    tone: str                # e.g. "analitico", "urgente", "ironico"
+
+    # ── fetch_news output ──────────────────────────────────────────────────────
+    articles: list[dict]     # Top-5: {title, source, url, snippet, published}
+
+    # ── generate_copy output ───────────────────────────────────────────────────
+    slides: list[str]        # 3 slide texts (Italian)
+    caption: str             # Instagram caption (Italian, ≤ 150 words)
+    hashtags: list[str]      # 20 hashtags (mixed IT/EN)
+    image_prompts: list[str] # 3 SDXL prompts (English, editorial style)
+
+    # ── generate_images output ─────────────────────────────────────────────────
+    image_paths: list[str]   # Absolute paths to 3 composited PNGs
+    google_image_paths: list[str] # Absolute paths to raw downloaded Google Images
+    output_dir: str          # Path to this run's output folder
+
+    # ── Control ────────────────────────────────────────────────────────────────
+    fast_mode: bool          # True → use sdxl-turbo (fast, lower quality)
+    no_gen: bool             # True → skip SDXL, use black background
+    openrouter_on: bool      # True → use OpenRouter instead of Ollama for copy
+    approved: bool           # True after user types 'y' at approval gate
+    posted: bool             # True after successful Instagram post
+    error: Optional[str]     # Error message if any node fails

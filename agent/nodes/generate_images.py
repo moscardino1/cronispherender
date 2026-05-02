@@ -1,0 +1,147 @@
+"""
+Node 4 — generate_images
+Generates 3 editorial-style 1080×1080 images using SDXL on MPS (Apple M1),
+then composites slide text + logo overlay with Pillow.
+Shows preview paths and waits for user approval.
+"""
+
+from __future__ import annotations
+import os
+import subprocess
+import platform
+import asyncio
+from datetime import datetime
+from pathlib import Path
+from agent.state import AgentState
+from tools.image_gen import generate_image
+from tools.google_images import fetch_google_images
+from tools.compositor import composite_slide
+from rich.console import Console
+from rich.panel import Panel
+
+console = Console()
+
+
+def generate_images(state: AgentState) -> dict:
+    """
+    LangGraph node — generate_images.
+    Generates 3 slides and composites text overlay + logo.
+    Pauses for user approval before returning.
+    """
+    console.print(f"\n[bold cyan]🎨 GENERATE_IMAGES[/bold cyan] — avvio pipeline immagini...")
+
+    fast_mode = state.get("fast_mode", False)
+    mode_label = "[yellow]TURBO[/yellow]" if fast_mode else "[green]SDXL[/green]"
+    console.print(f"   Modalità: {mode_label}")
+
+    # Create output directory for this run
+    run_ts = datetime.now().strftime("%Y-%m-%d_%H-%M")
+    output_dir = Path("output") / run_ts
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    image_prompts = state["image_prompts"]
+    slides = state["slides"]
+    no_gen = state.get("no_gen", False)
+    image_paths: list[str] = []
+
+    # 1. Fetch Google Images for backgrounds
+    google_image_paths: list[str] = []
+    try:
+        # Use the topic for a broad but relevant search
+        google_image_paths = asyncio.run(
+            fetch_google_images(state["topic"], count=3, output_dir=output_dir / "google")
+        )
+    except Exception as e:
+        console.print(f"   [yellow]⚠ Errore fetch Google Immagini: {e}. Procedo senza backgrounds.[/yellow]")
+
+    for i, (prompt, slide_text) in enumerate(zip(image_prompts, slides), 1):
+        final_path = output_dir / f"slide_{i}.png"
+        
+        # Determine background image: Google Search result or SDXL (fallback)
+        bg_img_path = None
+        if i-1 < len(google_image_paths):
+            bg_img_path = google_image_paths[i-1]
+            console.print(f"   [dim]▶ Slide {i}/{len(slides)}: Uso Google Image come sfondo ({Path(bg_img_path).name})[/dim]")
+        elif not no_gen and os.getenv("IMAGE_MODE") != "search":
+            # Fallback to SDXL if Google Image is missing AND not in search-only mode
+            raw_path = output_dir / f"raw_{i}.png"
+            console.print(f"\n   [dim]▶ Slide {i}/{len(slides)}: Fallback SDXL...[/dim]")
+            try:
+                generate_image(prompt=prompt, output_path=str(raw_path), fast_mode=fast_mode)
+                bg_img_path = str(raw_path)
+            except Exception:
+                pass
+        
+        # Composite text overlay + logo + background (with transparency)
+        try:
+            composite_slide(
+                base_image_path=bg_img_path,
+                slide_text=slide_text,
+                slide_number=i,
+                output_path=str(final_path),
+                bg_opacity=0.4 if bg_img_path else 1.0, # Transparency for backgrounds
+            )
+        except Exception as e:
+            console.print(f"   [red]Errore compositing {i}: {e}[/red]")
+            # Minimal fallback: black slide if everything fails
+            from PIL import Image
+            img = Image.new("RGB", (1080, 1080), color=(20, 20, 30))
+            img.save(str(final_path))
+
+        image_paths.append(str(final_path.resolve()))
+        console.print(f"   [green]✓ Slide {i} salvata:[/green] {final_path.name}")
+
+    # Save caption to file for reference
+    caption_file = output_dir / "caption.txt"
+    caption_file.write_text(
+        state["caption"] + "\n\n" + " ".join(state["hashtags"]),
+        encoding="utf-8",
+    )
+
+    # ── Approval Gate ────────────────────────────────────────────────────────
+    headless = state.get("headless", False)
+    if headless:
+        return {
+            "image_paths": image_paths,
+            "output_dir": str(output_dir.resolve()),
+            "approved": True, # Assume approval in headless to allow flow to finish
+        }
+
+    console.print(Panel(
+        "\n".join([f"  {p}" for p in image_paths]),
+        title="[bold yellow]📸 IMMAGINI GENERATE — Preview Paths[/bold yellow]",
+        border_style="yellow",
+    ))
+
+    # Open images in macOS Preview only if NOT in headless mode
+    if platform.system() == "Darwin" and not headless:
+        try:
+            subprocess.run(["open"] + image_paths, check=False)
+        except Exception:
+            pass
+
+    console.print(f"\n[bold]Caption preview:[/bold]")
+    console.print(state["caption"][:200])
+    console.print(f"\n[dim]Hashtag: {' '.join(state['hashtags'][:10])} ...[/dim]")
+
+    # Wait for user approval
+    console.print("\n" + "─" * 60)
+    approved = False
+    while True:
+        choice = console.input(
+            "\n[bold yellow]Vuoi pubblicare su Instagram? [[green]y[/green]/[red]n[/red]]: [/bold yellow]"
+        ).strip().lower()
+        if choice in ("y", "yes", "si", "sì"):
+            approved = True
+            break
+        elif choice in ("n", "no"):
+            console.print("[red]❌ Pubblicazione annullata.[/red]")
+            break
+        else:
+            console.print("[dim]Digita 'y' per pubblicare o 'n' per uscire.[/dim]")
+
+    return {
+        "image_paths": image_paths,
+        "output_dir": str(output_dir.resolve()),
+        "approved": approved,
+    }

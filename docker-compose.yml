@@ -1,0 +1,14 @@
+services:
+  cronisphere:
+    build: .
+    container_name: cronisphere_bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./output:/app/output
+      - ./session:/app/session
+      - ./cronisphere.log:/app/cronisphere.log
+    # We use tty: true to ensure the logs are captured correctly
+    tty: true
+    stdin_open: true

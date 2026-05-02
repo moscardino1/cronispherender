@@ -1,0 +1,156 @@
+{
+  "cookies": [
+    {
+      "name": "csrftoken",
+      "value": "2er8aM4K7uiB6NPvBB8xzb",
+      "domain": ".instagram.com",
+      "path": "/",
+      "expires": 1811721599.657465,
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "datr",
+      "value": "YlXtaSSfnfvcfu8FvDUXIOL-",
+      "domain": ".instagram.com",
+      "path": "/",
+      "expires": 1811721571.081411,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "ig_did",
+      "value": "BF426919-DB49-43DD-8115-FF98B570F2B1",
+      "domain": ".instagram.com",
+      "path": "/",
+      "expires": 1808697571.081423,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "mid",
+      "value": "ae1VYwAEAAHjSzZaxNEdLAMhpivp",
+      "domain": ".instagram.com",
+      "path": "/",
+      "expires": 1811721571.081439,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "dpr",
+      "value": "1",
+      "domain": ".instagram.com",
+      "path": "/",
+      "expires": 1777766397,
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "wd",
+      "value": "1280x900",
+      "domain": ".instagram.com",
+      "path": "/",
+      "expires": 1777766397,
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "ds_user_id",
+      "value": "46491924262",
+      "domain": ".instagram.com",
+      "path": "/",
+      "expires": 1784937599.657728,
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "sessionid",
+      "value": "46491924262%3AOYhueLjQNmuY1r%3A1%3AAYhuaoG3TxnDX2sIKsbQucNhRDaVrab2nGzfbmE8eA",
+      "domain": ".instagram.com",
+      "path": "/",
+      "expires": 1808697596.210994,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "test_cookie",
+      "value": "CheckForPermission",
+      "domain": ".doubleclick.net",
+      "path": "/",
+      "expires": 1777162498.288842,
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "rur",
+      "value": "\"NHA\\05446491924262\\0541808697599:01fe34c7d948e9a274da0fc2283b7f1601a6b8c32e140ab222fd4d22c3627c39a75ea87d\"",
+      "domain": ".instagram.com",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": [
+    {
+      "origin": "https://www.instagram.com",
+      "localStorage": [
+        {
+          "name": "chatd-deviceid",
+          "value": "22be7a6f-c82c-41af-b313-b2aeaead4dd5"
+        },
+        {
+          "name": "hb_timestamp",
+          "value": "1777161572590"
+        },
+        {
+          "name": "IGSession",
+          "value": "pw7lca:1777163397040"
+        },
+        {
+          "name": "pigeon_state",
+          "value": "{\"lastDeviceInfoTime\":0}"
+        },
+        {
+          "name": "pixel_fire_ts",
+          "value": "1777161597635"
+        },
+        {
+          "name": "signal_flush_timestamp",
+          "value": "1777161572722"
+        },
+        {
+          "name": "Session",
+          "value": "avm7rn:1777161632040"
+        },
+        {
+          "name": "banzai:last_storage_flush",
+          "value": "1777161572569.8"
+        },
+        {
+          "name": "caa_feta_onetap_users_migrated",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "origin": "https://www.fbsbx.com",
+      "localStorage": [
+        {
+          "name": "_gcl_ls",
+          "value": "{\"schema\":\"gcl\",\"version\":1,\"gcl_ctr\":{\"value\":{\"value\":0,\"timeouts\":0,\"errors\":0,\"eopCount\":0,\"creationTimeMs\":1777161598206},\"expires\":1784937598206}}"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+# Core agent framework
+langgraph>=0.2.0
+langchain>=0.2.0
+langchain-ollama>=0.1.0
+langchain-core>=0.2.0
+
+# LLM Engines
+openai>=1.20.0
+ollama>=0.1.9
+
+# News & Web
+feedparser>=6.0.11
+newsapi-python>=0.2.7
+requests>=2.31.0
+beautifulsoup4>=4.12.3
+lxml>=5.2.1
+
+# Image processing
+Pillow>=10.3.0
+torch>=2.2.0
+diffusers>=0.27.0
+transformers>=4.40.0
+accelerate>=0.29.0
+safetensors>=0.4.3
+
+# Automation
+playwright>=1.43.0
+
+# Utilities
+python-dotenv>=1.0.1
+rich>=13.7.1
+typer>=0.12.3
+flask>=3.0.0
