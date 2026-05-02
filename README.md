@@ -1,4 +1,14 @@
-# CRONISPHERE — AI Instagram Agent
+---
+title: Cronisphere News Bot
+emoji: 🤖
+colorFrom: blue
+colorTo: gray
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
+# 🤖 Cronisphere: AI Instagram News Agent
 
 > *Bruti che seguono virtù e conoscenza*
 
