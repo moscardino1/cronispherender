@@ -8,14 +8,16 @@ from dotenv import load_dotenv
 from rich.console import Console
 
 load_dotenv()
-print(f"TOKEN loaded: {'YES' if TOKEN else 'NO - CHECK SECRET'}", flush=True)
-print(f"CHAT_ID loaded: {'YES' if ALLOWED_CHAT_ID else 'NO - CHECK SECRET'}", flush=True)
-print(f"CHAT_ID value: '{ALLOWED_CHAT_ID}'", flush=True)  # shows spaces/typos
+
 console = Console()
 
 TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 ALLOWED_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
 API_URL = f"https://api.telegram.org/bot{TOKEN}"
+
+print(f"TOKEN loaded: {'YES' if TOKEN else 'NO - CHECK SECRET'}", flush=True)
+print(f"CHAT_ID loaded: {'YES' if ALLOWED_CHAT_ID else 'NO - CHECK SECRET'}", flush=True)
+print(f"CHAT_ID value: '{ALLOWED_CHAT_ID}'", flush=True)  # shows spaces/typos
 
 # Conversation States
 STATE_IDLE = "IDLE"
