@@ -8,6 +8,9 @@ from dotenv import load_dotenv
 from rich.console import Console
 
 load_dotenv()
+print(f"TOKEN loaded: {'YES' if TOKEN else 'NO - CHECK SECRET'}", flush=True)
+print(f"CHAT_ID loaded: {'YES' if ALLOWED_CHAT_ID else 'NO - CHECK SECRET'}", flush=True)
+print(f"CHAT_ID value: '{ALLOWED_CHAT_ID}'", flush=True)  # shows spaces/typos
 console = Console()
 
 TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
@@ -204,8 +207,9 @@ def main():
         for update in updates:
             offset = update["update_id"] + 1
             msg = update.get("message")
-            if not msg or str(msg["chat"]["id"]) != ALLOWED_CHAT_ID: continue
-            
+            if not msg or str(msg["chat"]["id"]) != ALLOWED_CHAT_ID:
+                print(f"⚠️ Dropped message from chat_id={msg['chat']['id'] if msg else 'None'}, expected={ALLOWED_CHAT_ID}", flush=True)
+                continue            
             text = msg.get("text", "").strip()
             if text == "/start":
                 send_message(ALLOWED_CHAT_ID, "Ciao! 👋 Topic di oggi?")
