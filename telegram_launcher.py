@@ -49,25 +49,41 @@ def log_to_file(text):
 
 def send_message(chat_id, text):
     payload = {"chat_id": chat_id, "text": text, "parse_mode": "HTML"}
-    try: session.post(f"{API_URL}/sendMessage", json=payload)
-    except Exception: pass
+    try:
+        resp = session.post(f"{API_URL}/sendMessage", json=payload, timeout=15)
+        if resp.status_code != 200:
+            log_to_file(f"⚠️ Telegram sendMessage error: {resp.status_code} - {resp.text}")
+    except Exception as e:
+        log_to_file(f"❌ Telegram sendMessage connection error: {e}")
 
 def send_photo(chat_id, photo_path, caption=None):
     try:
         with open(photo_path, "rb") as photo:
-            session.post(f"{API_URL}/sendPhoto", data={"chat_id": chat_id, "caption": caption}, files={"photo": photo})
-    except Exception: pass
+            resp = session.post(
+                f"{API_URL}/sendPhoto",
+                data={"chat_id": chat_id, "caption": caption},
+                files={"photo": photo},
+                timeout=30,
+            )
+            if resp.status_code != 200:
+                log_to_file(f"⚠️ Telegram sendPhoto error: {resp.status_code} - {resp.text}")
+    except Exception as e:
+        log_to_file(f"❌ Telegram sendPhoto connection error: {e}")
 
 def get_updates(offset=None):
-    url = f"{API_URL}/getUpdates?timeout=30"
-    if offset: url += f"&offset={offset}"
+    params = {"timeout": 30}
+    if offset is not None:
+        params["offset"] = offset
     try:
         print(f"🔍 Checking Telegram (offset={offset})...", flush=True)
-        resp = session.get(url, timeout=35)
+        resp = session.get(f"{API_URL}/getUpdates", params=params, timeout=35)
         if resp.status_code != 200:
             log_to_file(f"⚠️ Telegram API Error: {resp.status_code} - {resp.text}")
             return []
-        return resp.json().get("result", [])
+        updates = resp.json().get("result", [])
+        if updates:
+            log_to_file(f"📨 Received {len(updates)} Telegram update(s)")
+        return updates
     except Exception as e:
         log_to_file(f"❌ Connection Error: {e}")
         return []
@@ -217,23 +233,29 @@ def main():
 
     # 🕵️ IDENTITY CHECK
     try:
-        me = session.get(f"{API_URL}/getMe", timeout=10).json().get("result", {})
+        resp = session.get(f"{API_URL}/getMe", timeout=10)
+        if resp.status_code != 200:
+            log_to_file(f"❌ Telegram getMe error: {resp.status_code} - {resp.text}")
+            return
+        me = resp.json().get("result", {})
         log_to_file(f"🤖 Bot Identificato: @{me.get('username')} (ID: {me.get('id')})")
     except Exception as e:
         log_to_file(f"❌ Errore identificazione bot: {e}")
+        return
 
     # 🚨 CLEAR WEBHOOK
     try:
-        session.get(f"{API_URL}/deleteWebhook", timeout=10)
-        log_to_file("🌐 Webhook cleared.")
-    except Exception: pass
+        resp = session.get(f"{API_URL}/deleteWebhook", timeout=10)
+        if resp.status_code == 200:
+            log_to_file("🌐 Webhook cleared.")
+        else:
+            log_to_file(f"⚠️ deleteWebhook error: {resp.status_code} - {resp.text}")
+    except Exception as e:
+        log_to_file(f"⚠️ deleteWebhook connection error: {e}")
 
     console.print("[bold cyan]🤖 Cronisphere Persistent Bot Online[/bold cyan]\n")
     offset = None
-    try:
-        initial_updates = get_updates(offset=-1)
-        if initial_updates: offset = initial_updates[-1]["update_id"] + 1
-    except Exception: pass
+    log_to_file("✅ Telegram polling started. Send /start to begin.")
     
     while True:
         updates = get_updates(offset)
