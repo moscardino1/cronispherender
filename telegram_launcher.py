@@ -197,6 +197,13 @@ def main():
     if not TOKEN or not ALLOWED_CHAT_ID:
         console.print("[red]❌ Configurazione mancante in .env[/red]")
         return
+        
+    # 🚨 CLEAR WEBHOOK: Important for switching environments
+    try:
+        requests.get(f"{API_URL}/deleteWebhook")
+        log_to_file("🌐 Webhook cleared (forcing getUpdates mode).")
+    except Exception: pass
+
     console.print("[bold cyan]🤖 Cronisphere Persistent Bot Online[/bold cyan]\n")
     offset = None
     try:
