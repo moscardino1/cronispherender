@@ -1,13 +1,3 @@
----
-title: Cronisphere News Bot
-emoji: 🤖
-colorFrom: blue
-colorTo: gray
-sdk: docker
-app_port: 7860
-pinned: false
----
-
 # 🤖 Cronisphere: AI Instagram News Agent
 
 > *Bruti che seguono virtù e conoscenza*
@@ -85,15 +75,25 @@ IG_USERNAME=          # Your Instagram username (for reference)
 IMAGE_MODE=sdxl       # or "turbo" for faster generation
 ```
 
-### Hugging Face Space deploy
-This repo is configured as a Docker Space. Every push to `main` on the Hugging Face remote triggers a rebuild.
+### Render deploy
+This repo is configured for Render as a Docker web service. On Render it uses Telegram webhooks instead of polling, so incoming Telegram messages can wake the free web service.
 
-Add these in **Settings → Variables and secrets** on the Space:
+Use the included `render.yaml` Blueprint or create a new Render Web Service manually:
+
+- Runtime: Docker
+- Instance type: Free
+- Start command: leave blank; the Dockerfile `CMD` starts `app.py`
+
+Add these in **Environment**:
 
 ```env
+TELEGRAM_MODE=webhook
 TELEGRAM_BOT_TOKEN=...
 TELEGRAM_CHAT_ID=...
 OPENROUTER_API_KEY=...       # Optional, only for cloud copy generation
+OPENROUTER_MODEL=...         # Optional
+IMAGE_MODE=search            # Recommended for free cloud deploys
+TELEGRAM_WEBHOOK_SECRET=...  # Any long random string if not using Blueprint
 IG_COOKIES_JSON=[...]        # Contents of session/ig_cookies.json
 IG_STORAGE_JSON={...}        # Contents of session/ig_storage.json
 ```
