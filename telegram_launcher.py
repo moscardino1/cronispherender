@@ -6,6 +6,13 @@ from datetime import datetime
 from pathlib import Path
 from dotenv import load_dotenv
 from rich.console import Console
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+# Create a robust session with retries
+session = requests.Session()
+retries = Retry(total=5, backoff_factor=1, status_forcelist=[500, 502, 503, 504])
+session.mount('https://', HTTPAdapter(max_retries=retries))
 
 load_dotenv()
 
@@ -42,22 +49,28 @@ def log_to_file(text):
 
 def send_message(chat_id, text):
     payload = {"chat_id": chat_id, "text": text, "parse_mode": "HTML"}
-    try: requests.post(f"{API_URL}/sendMessage", json=payload)
+    try: session.post(f"{API_URL}/sendMessage", json=payload)
     except Exception: pass
 
 def send_photo(chat_id, photo_path, caption=None):
     try:
         with open(photo_path, "rb") as photo:
-            requests.post(f"{API_URL}/sendPhoto", data={"chat_id": chat_id, "caption": caption}, files={"photo": photo})
+            session.post(f"{API_URL}/sendPhoto", data={"chat_id": chat_id, "caption": caption}, files={"photo": photo})
     except Exception: pass
 
 def get_updates(offset=None):
     url = f"{API_URL}/getUpdates?timeout=30"
     if offset: url += f"&offset={offset}"
     try:
-        resp = requests.get(url, timeout=35)
+        print(f"🔍 Checking Telegram (offset={offset})...", flush=True)
+        resp = session.get(url, timeout=35)
+        if resp.status_code != 200:
+            log_to_file(f"⚠️ Telegram API Error: {resp.status_code} - {resp.text}")
+            return []
         return resp.json().get("result", [])
-    except Exception: return []
+    except Exception as e:
+        log_to_file(f"❌ Connection Error: {e}")
+        return []
 
 def run_publish_step(output_dir, chat_id, offset):
     """Runs main.py REPOST in a non-blocking way to allow /stop."""
@@ -93,7 +106,7 @@ def run_publish_step(output_dir, chat_id, offset):
         # Listen for /stop
         check_url = f"{API_URL}/getUpdates?offset={offset}&timeout=0"
         try:
-            r = requests.get(check_url, timeout=0.1).json().get("result", [])
+            r = session.get(check_url, timeout=0.1).json().get("result", [])
             for u in r:
                 offset = u["update_id"] + 1
                 if u.get("message", {}).get("text", "").strip() == "/stop":
@@ -161,7 +174,7 @@ def run_cronisphere_step(topic, engine_flag, chat_id, offset):
         # 3. Listen for commands
         check_url = f"{API_URL}/getUpdates?offset={offset}&timeout=0"
         try:
-            r = requests.get(check_url, timeout=0.2).json().get("result", [])
+            r = session.get(check_url, timeout=0.2).json().get("result", [])
             for u in r:
                 offset = u["update_id"] + 1
                 txt = u.get("message", {}).get("text", "").lower().replace("'","").replace('"',"").strip()
@@ -198,16 +211,20 @@ def main():
         console.print("[red]❌ Configurazione mancante in .env[/red]")
         return
         
+    # ⏳ WARM-UP: Give the network a few seconds to wake up in Docker
+    log_to_file("⏳ Bot warming up (5s)...")
+    time.sleep(5)
+
     # 🕵️ IDENTITY CHECK
     try:
-        me = requests.get(f"{API_URL}/getMe").json().get("result", {})
+        me = session.get(f"{API_URL}/getMe", timeout=10).json().get("result", {})
         log_to_file(f"🤖 Bot Identificato: @{me.get('username')} (ID: {me.get('id')})")
     except Exception as e:
         log_to_file(f"❌ Errore identificazione bot: {e}")
 
     # 🚨 CLEAR WEBHOOK
     try:
-        requests.get(f"{API_URL}/deleteWebhook")
+        session.get(f"{API_URL}/deleteWebhook", timeout=10)
         log_to_file("🌐 Webhook cleared.")
     except Exception: pass
 
