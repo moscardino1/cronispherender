@@ -11,7 +11,7 @@ from urllib3.util.retry import Retry
 
 # Create a robust session with retries
 session = requests.Session()
-retries = Retry(total=5, backoff_factor=1, status_forcelist=[500, 502, 503, 504])
+retries = Retry(total=2, connect=2, read=2, backoff_factor=0.5, status_forcelist=[500, 502, 503, 504])
 session.mount('https://', HTTPAdapter(max_retries=retries))
 
 load_dotenv()
@@ -233,7 +233,8 @@ def main():
 
     # 🕵️ IDENTITY CHECK
     try:
-        resp = session.get(f"{API_URL}/getMe", timeout=10)
+        log_to_file("🔌 Checking Telegram getMe...")
+        resp = session.get(f"{API_URL}/getMe", timeout=(5, 10))
         if resp.status_code != 200:
             log_to_file(f"❌ Telegram getMe error: {resp.status_code} - {resp.text}")
             return
