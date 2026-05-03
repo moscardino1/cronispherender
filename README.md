@@ -85,6 +85,21 @@ IG_USERNAME=          # Your Instagram username (for reference)
 IMAGE_MODE=sdxl       # or "turbo" for faster generation
 ```
 
+### Hugging Face Space deploy
+This repo is configured as a Docker Space. Every push to `main` on the Hugging Face remote triggers a rebuild.
+
+Add these in **Settings → Variables and secrets** on the Space:
+
+```env
+TELEGRAM_BOT_TOKEN=...
+TELEGRAM_CHAT_ID=...
+OPENROUTER_API_KEY=...       # Optional, only for cloud copy generation
+IG_COOKIES_JSON=[...]        # Contents of session/ig_cookies.json
+IG_STORAGE_JSON={...}        # Contents of session/ig_storage.json
+```
+
+Do not commit `.env`, `session/*.json`, `output/`, or `cronisphere.log`; they are local/runtime files.
+
 ### 7. Save your Instagram session (one-time)
 ```bash
 python setup_instagram.py

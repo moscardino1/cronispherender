@@ -22,9 +22,11 @@ from dotenv import load_dotenv
 from rich.console import Console
 from rich.panel import Panel
 from rich.rule import Rule
+from tools.runtime_secrets import materialize_session_secrets
 
 # Load environment variables
 load_dotenv()
+materialize_session_secrets()
 
 console = Console()
 
