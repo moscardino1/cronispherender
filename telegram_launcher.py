@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 from rich.console import Console
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
+from tools.network_diag import telegram_network_diagnostics
 
 # Create a robust session with retries
 session = requests.Session()
@@ -233,6 +234,7 @@ def main():
 
     # 🕵️ IDENTITY CHECK
     try:
+        telegram_network_diagnostics(log_to_file)
         log_to_file("🔌 Checking Telegram getMe...")
         resp = session.get(f"{API_URL}/getMe", timeout=(5, 10))
         if resp.status_code != 200:
