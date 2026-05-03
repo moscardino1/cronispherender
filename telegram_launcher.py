@@ -198,10 +198,17 @@ def main():
         console.print("[red]❌ Configurazione mancante in .env[/red]")
         return
         
-    # 🚨 CLEAR WEBHOOK: Important for switching environments
+    # 🕵️ IDENTITY CHECK
+    try:
+        me = requests.get(f"{API_URL}/getMe").json().get("result", {})
+        log_to_file(f"🤖 Bot Identificato: @{me.get('username')} (ID: {me.get('id')})")
+    except Exception as e:
+        log_to_file(f"❌ Errore identificazione bot: {e}")
+
+    # 🚨 CLEAR WEBHOOK
     try:
         requests.get(f"{API_URL}/deleteWebhook")
-        log_to_file("🌐 Webhook cleared (forcing getUpdates mode).")
+        log_to_file("🌐 Webhook cleared.")
     except Exception: pass
 
     console.print("[bold cyan]🤖 Cronisphere Persistent Bot Online[/bold cyan]\n")
