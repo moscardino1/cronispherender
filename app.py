@@ -6,6 +6,7 @@ from flask import Flask
 from flask import jsonify
 from flask import request
 import requests
+from flask import send_from_directory
 from tools.runtime_secrets import materialize_session_secrets
 
 app = Flask(__name__)
@@ -17,6 +18,13 @@ def home():
 @app.route('/health')
 def health():
     return jsonify({"ok": True})
+
+@app.route('/media/<path:filename>')
+def media(filename):
+    expected_secret = os.environ.get("PUBLIC_MEDIA_SECRET") or os.environ.get("TELEGRAM_WEBHOOK_SECRET", "")
+    if not expected_secret or request.args.get("secret") != expected_secret:
+        return jsonify({"ok": False}), 404
+    return send_from_directory("output", filename)
 
 @app.route('/telegram/<path:secret>', methods=['POST'])
 def telegram_webhook(secret):

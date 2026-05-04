@@ -11,6 +11,16 @@ services:
         generateValue: true
       - key: IMAGE_MODE
         value: search
+      - key: IMAGE_PROVIDER
+        value: api
+      - key: IMAGE_PROVIDERS
+        value: pexels,pixabay
+      - key: IG_PUBLISH_MODE
+        value: graph
+      - key: IG_GRAPH_API_VERSION
+        value: v23.0
+      - key: PUBLIC_MEDIA_SECRET
+        generateValue: true
       - key: TELEGRAM_BOT_TOKEN
         sync: false
       - key: TELEGRAM_CHAT_ID
@@ -23,7 +33,11 @@ services:
         sync: false
       - key: NEWSAPI_KEY
         sync: false
-      - key: IG_COOKIES_JSON
+      - key: PEXELS_API_KEY
         sync: false
-      - key: IG_STORAGE_JSON
+      - key: PIXABAY_API_KEY
+        sync: false
+      - key: IG_GRAPH_ACCESS_TOKEN
+        sync: false
+      - key: IG_GRAPH_USER_ID
         sync: false

@@ -7,6 +7,7 @@ Only runs if state['approved'] is True.
 from __future__ import annotations
 import asyncio
 import json
+import os
 import random
 import time
 from pathlib import Path
@@ -34,18 +35,29 @@ def post_instagram(state: AgentState) -> dict:
         console.print("\n[yellow]⏭  Post Instagram saltato (--no-post).[/yellow]")
         return {"posted": False}
 
+    image_paths = state["image_paths"]
+    caption = state["caption"]
+    hashtags = state["hashtags"]
+    full_caption = f"{caption}\n\n{' '.join(hashtags)}"
+    output_dir = state.get("output_dir", "output")
+
+    publish_mode = os.getenv("IG_PUBLISH_MODE", "playwright").lower()
+    if publish_mode == "graph":
+        console.print(f"\n[bold cyan]📱 POST_INSTAGRAM[/bold cyan] — avvio Instagram Graph API...")
+        try:
+            from tools.instagram_graph import publish_carousel
+
+            return publish_carousel(image_paths, full_caption, output_dir)
+        except Exception as e:
+            console.print(f"[red]❌ Errore Graph API posting: {e}[/red]")
+            return {"posted": False, "error": str(e)}
+
     console.print(f"\n[bold cyan]📱 POST_INSTAGRAM[/bold cyan] — avvio Playwright...")
 
     if not COOKIES_PATH.exists():
         console.print(f"[red]❌ Cookie file non trovato: {COOKIES_PATH}[/red]")
         console.print("[dim]Esegui prima: python setup_instagram.py[/dim]")
         return {"posted": False, "error": "Cookie file mancante"}
-
-    image_paths = state["image_paths"]
-    caption = state["caption"]
-    hashtags = state["hashtags"]
-    full_caption = f"{caption}\n\n{' '.join(hashtags)}"
-    output_dir = state.get("output_dir", "output")
 
     headless = state.get("headless", False)
 

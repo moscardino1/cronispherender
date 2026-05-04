@@ -15,6 +15,7 @@ from datetime import datetime
 from pathlib import Path
 from agent.state import AgentState
 from tools.image_gen import generate_image
+from tools.image_sources import fetch_background_images
 from tools.google_images import fetch_google_images
 from tools.compositor import composite_slide
 from rich.console import Console
@@ -45,24 +46,26 @@ def generate_images(state: AgentState) -> dict:
     no_gen = state.get("no_gen", False)
     image_paths: list[str] = []
 
-    # 1. Fetch Google Images for backgrounds
-    google_image_paths: list[str] = []
+    background_paths: list[str] = []
+    image_provider = os.getenv("IMAGE_PROVIDER", "api").lower()
     try:
-        # Use the topic for a broad but relevant search
-        google_image_paths = asyncio.run(
-            fetch_google_images(state["topic"], count=3, output_dir=output_dir / "google")
-        )
+        if image_provider == "browser":
+            background_paths = asyncio.run(
+                fetch_google_images(state["topic"], count=3, output_dir=output_dir / "search")
+            )
+        elif os.getenv("IMAGE_SEARCH_ENABLED", "true").lower() != "false":
+            background_paths = fetch_background_images(state["topic"], count=3, output_dir=output_dir / "api")
     except Exception as e:
-        console.print(f"   [yellow]⚠ Errore fetch Google Immagini: {e}. Procedo senza backgrounds.[/yellow]")
+        console.print(f"   [yellow]⚠ Errore fetch immagini: {e}. Procedo senza backgrounds.[/yellow]")
 
     for i, (prompt, slide_text) in enumerate(zip(image_prompts, slides), 1):
         final_path = output_dir / f"slide_{i}.png"
         
         # Determine background image: Google Search result or SDXL (fallback)
         bg_img_path = None
-        if i-1 < len(google_image_paths):
-            bg_img_path = google_image_paths[i-1]
-            console.print(f"   [dim]▶ Slide {i}/{len(slides)}: Uso Google Image come sfondo ({Path(bg_img_path).name})[/dim]")
+        if i-1 < len(background_paths):
+            bg_img_path = background_paths[i-1]
+            console.print(f"   [dim]▶ Slide {i}/{len(slides)}: Uso immagine API come sfondo ({Path(bg_img_path).name})[/dim]")
         elif not no_gen and os.getenv("IMAGE_MODE") != "search":
             # Fallback to SDXL if Google Image is missing AND not in search-only mode
             raw_path = output_dir / f"raw_{i}.png"

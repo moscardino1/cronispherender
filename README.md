@@ -93,10 +93,17 @@ TELEGRAM_CHAT_ID=...
 OPENROUTER_API_KEY=...       # Optional, only for cloud copy generation
 OPENROUTER_MODEL=...         # Optional
 IMAGE_MODE=search            # Recommended for free cloud deploys
+IMAGE_PROVIDER=api
+PEXELS_API_KEY=...           # Recommended for image backgrounds
+PIXABAY_API_KEY=...          # Optional fallback
 TELEGRAM_WEBHOOK_SECRET=...  # Any long random string if not using Blueprint
-IG_COOKIES_JSON=[...]        # Contents of session/ig_cookies.json
-IG_STORAGE_JSON={...}        # Contents of session/ig_storage.json
+IG_PUBLISH_MODE=graph
+IG_GRAPH_ACCESS_TOKEN=...
+IG_GRAPH_USER_ID=...
+PUBLIC_MEDIA_SECRET=...      # Any long random string if not using Blueprint
 ```
+
+Graph API publishing requires an Instagram professional account connected to a Facebook Page and a Meta access token with publishing permissions. The older Playwright browser publisher is still available locally with `IG_PUBLISH_MODE=playwright`.
 
 Do not commit `.env`, `session/*.json`, `output/`, or `cronisphere.log`; they are local/runtime files.
 
