@@ -16,7 +16,7 @@ def home():
 def health():
     return jsonify({"ok": True})
 
-@app.route('/telegram/<secret>', methods=['POST'])
+@app.route('/telegram/<path:secret>', methods=['POST'])
 def telegram_webhook(secret):
     expected_secret = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "")
     if not expected_secret or secret != expected_secret:
