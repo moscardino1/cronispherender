@@ -10,6 +10,7 @@ import os
 import subprocess
 import platform
 import asyncio
+import sys
 from datetime import datetime
 from pathlib import Path
 from agent.state import AgentState
@@ -99,7 +100,7 @@ def generate_images(state: AgentState) -> dict:
     )
 
     # ── Approval Gate ────────────────────────────────────────────────────────
-    headless = state.get("headless", False)
+    headless = state.get("headless", False) or os.getenv("RENDER") == "true" or not sys.stdin.isatty()
     if headless:
         return {
             "image_paths": image_paths,
@@ -128,9 +129,13 @@ def generate_images(state: AgentState) -> dict:
     console.print("\n" + "─" * 60)
     approved = False
     while True:
-        choice = console.input(
-            "\n[bold yellow]Vuoi pubblicare su Instagram? [[green]y[/green]/[red]n[/red]]: [/bold yellow]"
-        ).strip().lower()
+        try:
+            choice = console.input(
+                "\n[bold yellow]Vuoi pubblicare su Instagram? [[green]y[/green]/[red]n[/red]]: [/bold yellow]"
+            ).strip().lower()
+        except EOFError:
+            console.print("[yellow]Nessun input disponibile; salto pubblicazione.[/yellow]")
+            break
         if choice in ("y", "yes", "si", "sì"):
             approved = True
             break

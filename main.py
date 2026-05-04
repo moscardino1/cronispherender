@@ -64,7 +64,7 @@ def main():
     no_post = "--no-post" in args
     no_gen = "--no-gen" in args
     openrouter_on = "--OPENROUTERON" in args or "--openrouter" in args or "--OR" in args
-    headless = "--headless" in args
+    headless = "--headless" in args or os.getenv("RENDER") == "true" or not sys.stdin.isatty()
     publish_dir = None
     for i, arg in enumerate(args):
         if arg == "--publish-dir" and i + 1 < len(args):
@@ -120,6 +120,7 @@ def main():
         "output_dir": "",
         "fast_mode": fast_mode,
         "no_gen": no_gen,
+        "no_post": no_post,
         "openrouter_on": openrouter_on,
         "approved": False,
         "posted": False,
@@ -128,15 +129,8 @@ def main():
         "publish_dir": publish_dir,
     }
 
-    # If --no-post, monkey-patch the post node to skip actual posting
     if no_post:
         console.print("[yellow]Modalità DRY-RUN: Instagram posting disabilitato.[/yellow]")
-        import agent.nodes.post_instagram as _post_mod
-        _original = _post_mod.post_instagram
-        def _noop_post(state):
-            console.print("[dim]⏭  Post saltato (--no-post)[/dim]")
-            return {"posted": False}
-        _post_mod.post_instagram = _noop_post
 
     # ── Run ────────────────────────────────────────────────────────────────────
     try:

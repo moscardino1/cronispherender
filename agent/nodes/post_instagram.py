@@ -30,6 +30,10 @@ def post_instagram(state: AgentState) -> dict:
         console.print("\n[yellow]⏭  Post Instagram saltato (non approvato).[/yellow]")
         return {"posted": False}
 
+    if state.get("no_post"):
+        console.print("\n[yellow]⏭  Post Instagram saltato (--no-post).[/yellow]")
+        return {"posted": False}
+
     console.print(f"\n[bold cyan]📱 POST_INSTAGRAM[/bold cyan] — avvio Playwright...")
 
     if not COOKIES_PATH.exists():

@@ -30,6 +30,7 @@ class AgentState(TypedDict):
     # ── Control ────────────────────────────────────────────────────────────────
     fast_mode: bool          # True → use sdxl-turbo (fast, lower quality)
     no_gen: bool             # True → skip SDXL, use black background
+    no_post: bool            # True → skip Instagram publishing
     openrouter_on: bool      # True → use OpenRouter instead of Ollama for copy
     approved: bool           # True after user types 'y' at approval gate
     posted: bool             # True after successful Instagram post
