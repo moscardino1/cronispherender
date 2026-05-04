@@ -1,5 +1,7 @@
 import os
 import subprocess
+import threading
+import time
 from flask import Flask
 from flask import jsonify
 from flask import request
@@ -36,12 +38,22 @@ def configure_telegram_webhook():
         return
 
     webhook_url = f"{public_url.rstrip('/')}/telegram/{secret}"
-    resp = requests.post(
-        f"https://api.telegram.org/bot{token}/setWebhook",
-        json={"url": webhook_url, "drop_pending_updates": True},
-        timeout=(5, 15),
-    )
-    print(f"🔗 Telegram webhook setup: {resp.status_code} {resp.text[:200]}", flush=True)
+    try:
+        resp = requests.post(
+            f"https://api.telegram.org/bot{token}/setWebhook",
+            json={"url": webhook_url, "drop_pending_updates": True},
+            timeout=(5, 15),
+        )
+        print(f"🔗 Telegram webhook setup: {resp.status_code} {resp.text[:200]}", flush=True)
+    except Exception as exc:
+        print(f"⚠️ Telegram webhook setup failed: {exc}", flush=True)
+
+def configure_telegram_webhook_async():
+    def _runner():
+        time.sleep(2)
+        configure_telegram_webhook()
+
+    threading.Thread(target=_runner, daemon=True).start()
 
 if __name__ == "__main__":
     materialize_session_secrets()
@@ -49,7 +61,7 @@ if __name__ == "__main__":
     telegram_mode = os.environ.get("TELEGRAM_MODE", "polling").lower()
     if telegram_mode == "webhook":
         print("🚀 Starting Telegram Webhook Orchestrator...", flush=True)
-        configure_telegram_webhook()
+        configure_telegram_webhook_async()
     else:
         print("🚀 Starting Telegram Polling Orchestrator...", flush=True)
         subprocess.Popen(["python3", "-u", "telegram_launcher.py"])
@@ -57,4 +69,4 @@ if __name__ == "__main__":
     # Start the web server. Render provides PORT automatically.
     port = int(os.environ.get("PORT", 7860))
     print(f"🌐 Starting Web Server on port {port}...", flush=True)
-    app.run(host='0.0.0.0', port=port)
+    app.run(host='0.0.0.0', port=port, threaded=True)
