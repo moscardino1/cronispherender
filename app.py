@@ -7,7 +7,10 @@ from flask import jsonify
 from flask import request
 import requests
 from flask import send_from_directory
+from dotenv import load_dotenv
 from tools.runtime_secrets import materialize_session_secrets
+
+load_dotenv()
 
 app = Flask(__name__)
 
