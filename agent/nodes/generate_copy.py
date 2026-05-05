@@ -9,6 +9,7 @@ Sends context to Ollama llama3.1:8b and receives structured Italian copy:
 
 from __future__ import annotations
 import json
+import os
 import re
 from agent.state import AgentState
 from tools.ollama_client import generate_copy_json
@@ -50,6 +51,8 @@ def generate_copy(state: AgentState) -> dict:
         )
         # Check if we got a real result or a fallback 'service unavailable' slide
         if not result.get("slides") or "Errore" in result["slides"][0]:
+            if os.environ.get("RENDER") == "true":
+                raise RuntimeError("OpenRouter non disponibile su Render")
             console.print("[yellow]⚠ OpenRouter non disponibile. Reindirizzamento automatico su Ollama...[/yellow]")
             result = generate_copy_json(topic=topic, category=category, tone=tone, article_context=article_context)
     else:

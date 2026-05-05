@@ -1,0 +1,15 @@
+FROM python:3.10-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+
+COPY requirements-render.txt .
+RUN pip install --upgrade pip && pip install -r requirements-render.txt
+
+COPY . .
+
+RUN mkdir -p output session
+
+CMD ["python", "-u", "app.py"]

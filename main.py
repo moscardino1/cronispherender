@@ -164,6 +164,7 @@ def main():
     console.print(Rule(style="dim"))
     if final_state.get("error"):
         console.print(f"[red]❌ Errore: {final_state['error']}[/red]")
+        sys.exit(1)
     elif final_state.get("posted"):
         console.print(Panel(
             f"[bold green]✅ PUBBLICATO SU INSTAGRAM![/bold green]\n"

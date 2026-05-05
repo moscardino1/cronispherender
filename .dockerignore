@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.template
+
+.git
+.gitignore
+.DS_Store
+
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+output/
+session/*.json
+cronisphere.log

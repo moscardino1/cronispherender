@@ -4,6 +4,8 @@ services:
     runtime: docker
     plan: free
     autoDeploy: true
+    dockerfilePath: ./Dockerfile.render
+    healthCheckPath: /health
     envVars:
       - key: TELEGRAM_MODE
         value: webhook
@@ -14,7 +16,7 @@ services:
       - key: IMAGE_PROVIDER
         value: api
       - key: IMAGE_PROVIDERS
-        value: pexels,pixabay
+        value: pexels
       - key: IG_PUBLISH_MODE
         value: graph
       - key: IG_GRAPH_API_VERSION

@@ -14,6 +14,10 @@ load_dotenv()
 
 app = Flask(__name__)
 
+
+def _is_render() -> bool:
+    return os.environ.get("RENDER") == "true"
+
 @app.route('/')
 def home():
     return "<h1>🤖 Cronisphere Bot is Online</h1><p>Telegram Orchestrator is running in the background.</p>"
@@ -52,7 +56,7 @@ def configure_telegram_webhook():
     try:
         resp = requests.post(
             f"https://api.telegram.org/bot{token}/setWebhook",
-            json={"url": webhook_url, "drop_pending_updates": True},
+            json={"url": webhook_url, "drop_pending_updates": False},
             timeout=(5, 15),
         )
         print(f"🔗 Telegram webhook setup: {resp.status_code} {resp.text[:200]}", flush=True)
@@ -66,8 +70,36 @@ def configure_telegram_webhook_async():
 
     threading.Thread(target=_runner, daemon=True).start()
 
+
+def validate_render_env() -> None:
+    if not _is_render():
+        return
+
+    required = [
+        "TELEGRAM_BOT_TOKEN",
+        "TELEGRAM_CHAT_ID",
+        "TELEGRAM_WEBHOOK_SECRET",
+        "PUBLIC_MEDIA_SECRET",
+        "IG_PUBLISH_MODE",
+        "IG_GRAPH_ACCESS_TOKEN",
+        "IG_GRAPH_USER_ID",
+        "IMAGE_PROVIDER",
+        "IMAGE_MODE",
+        "PEXELS_API_KEY",
+    ]
+
+    missing = [name for name in required if not os.environ.get(name)]
+    if not (os.environ.get("OPENROUTER_API_KEY") or os.environ.get("OPENROUTERKEY")):
+        missing.append("OPENROUTER_API_KEY or OPENROUTERKEY")
+
+    if missing:
+        print(f"⚠️ Missing Render env vars: {', '.join(missing)}", flush=True)
+    else:
+        print("✅ Render env check passed.", flush=True)
+
 if __name__ == "__main__":
     materialize_session_secrets()
+    validate_render_env()
 
     telegram_mode = os.environ.get("TELEGRAM_MODE", "polling").lower()
     if telegram_mode == "webhook":
