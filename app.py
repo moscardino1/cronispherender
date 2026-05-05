@@ -20,11 +20,35 @@ def _is_render() -> bool:
 
 @app.route('/')
 def home():
-    return "<h1>🤖 Cronisphere Bot is Online</h1><p>Telegram Orchestrator is running in the background.</p>"
+    from tools.dashboard import build_dashboard_status, render_public_home
+
+    html = render_public_home(build_dashboard_status(private=False))
+    return html, 200, {"Content-Type": "text/html; charset=utf-8"}
 
 @app.route('/health')
 def health():
     return jsonify({"ok": True})
+
+@app.route('/dashboard')
+def dashboard():
+    from tools.dashboard import build_dashboard_status, dashboard_authorized, render_private_dashboard
+
+    if not dashboard_authorized(request.args.get("token")):
+        return jsonify({"ok": False}), 404
+
+    refresh = request.args.get("refresh") == "1"
+    html = render_private_dashboard(build_dashboard_status(private=True, refresh=refresh))
+    return html, 200, {"Content-Type": "text/html; charset=utf-8"}
+
+@app.route('/api/status')
+def api_status():
+    from tools.dashboard import build_dashboard_status, dashboard_authorized
+
+    if not dashboard_authorized(request.args.get("token")):
+        return jsonify({"ok": False}), 404
+
+    refresh = request.args.get("refresh") == "1"
+    return jsonify(build_dashboard_status(private=True, refresh=refresh))
 
 @app.route('/media/<path:filename>')
 def media(filename):
@@ -80,6 +104,7 @@ def validate_render_env() -> None:
         "TELEGRAM_CHAT_ID",
         "TELEGRAM_WEBHOOK_SECRET",
         "PUBLIC_MEDIA_SECRET",
+        "DASHBOARD_SECRET",
         "IG_PUBLISH_MODE",
         "IG_GRAPH_ACCESS_TOKEN",
         "IG_GRAPH_USER_ID",

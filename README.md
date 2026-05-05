@@ -29,6 +29,9 @@ TELEGRAM_MODE=webhook
 TELEGRAM_BOT_TOKEN=...
 TELEGRAM_CHAT_ID=...
 TELEGRAM_WEBHOOK_SECRET=...
+DASHBOARD_SECRET=...
+DASHBOARD_CACHE_TTL_SECONDS=600
+DASHBOARD_MAX_RUNS=20
 
 OPENROUTER_API_KEY=...
 OPENROUTERKEY=...
@@ -50,6 +53,17 @@ PUBLIC_MEDIA_SECRET=...
 `IG_GRAPH_USER_ID` must be the Instagram professional account ID from `instagram_business_account.id`, not the Facebook Page ID.
 
 Do not commit `.env`, `session/*.json`, `output/`, or `cronisphere.log`.
+
+## Render Dashboard
+
+The Flask web service exposes three lightweight routes:
+
+- `/health`: tiny Render/UptimeRobot health check.
+- `/`: public safe status page with no quotas, captions, tokens, or errors.
+- `/dashboard?token=<DASHBOARD_SECRET>`: private dashboard with provider checks, quotas, recent runs, previews, captions, and publish status.
+- `/api/status?token=<DASHBOARD_SECRET>`: private JSON version of the dashboard.
+
+Provider checks are cached in memory for `DASHBOARD_CACHE_TTL_SECONDS` so opening the dashboard does not constantly hit OpenRouter, Pexels, Pixabay, Meta, or Telegram. New output folders get a `run.json` manifest with preview and publish status; older folders still appear with status `unknown`.
 
 ## Meta Token Setup
 

@@ -18,6 +18,7 @@ from tools.image_gen import generate_image
 from tools.image_sources import fetch_background_images
 from tools.google_images import fetch_google_images
 from tools.compositor import composite_slide
+from tools.run_manifest import update_run_manifest
 from rich.console import Console
 from rich.panel import Panel
 
@@ -47,6 +48,7 @@ def generate_images(state: AgentState) -> dict:
     image_paths: list[str] = []
 
     background_paths: list[str] = []
+    image_error = None
     image_provider = os.getenv("IMAGE_PROVIDER", "api").lower()
     try:
         if image_provider == "browser":
@@ -56,6 +58,7 @@ def generate_images(state: AgentState) -> dict:
         elif os.getenv("IMAGE_SEARCH_ENABLED", "true").lower() != "false":
             background_paths = fetch_background_images(state["topic"], count=3, output_dir=output_dir / "api")
     except Exception as e:
+        image_error = str(e)
         console.print(f"   [yellow]⚠ Errore fetch immagini: {e}. Procedo senza backgrounds.[/yellow]")
 
     for i, (prompt, slide_text) in enumerate(zip(image_prompts, slides), 1):
@@ -100,6 +103,19 @@ def generate_images(state: AgentState) -> dict:
     caption_file.write_text(
         state["caption"] + "\n\n" + " ".join(state["hashtags"]),
         encoding="utf-8",
+    )
+    update_run_manifest(
+        output_dir,
+        topic=state.get("topic"),
+        preview_status="ready",
+        publish_status="not_requested",
+        image_provider=image_provider,
+        image_providers=os.getenv("IMAGE_PROVIDERS", ""),
+        image_mode=os.getenv("IMAGE_MODE", ""),
+        openrouter_model=os.getenv("OPENROUTER_MODEL", ""),
+        slide_count=len(image_paths),
+        background_count=len(background_paths),
+        image_error=image_error,
     )
 
     # ── Approval Gate ────────────────────────────────────────────────────────

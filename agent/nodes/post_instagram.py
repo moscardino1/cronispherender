@@ -14,6 +14,7 @@ from pathlib import Path
 from agent.state import AgentState
 from rich.console import Console
 from rich.panel import Panel
+from tools.run_manifest import update_run_manifest, utc_now_iso
 
 console = Console()
 
@@ -27,36 +28,52 @@ def post_instagram(state: AgentState) -> dict:
     Runs Playwright to upload carousel + caption to Instagram.
     Skipped if approved=False.
     """
+    output_dir = state.get("output_dir", "output")
+
     if not state.get("approved"):
         console.print("\n[yellow]⏭  Post Instagram saltato (non approvato).[/yellow]")
+        _safe_update_manifest(output_dir, publish_status="skipped_not_approved", posted=False)
         return {"posted": False}
 
     if state.get("no_post"):
         console.print("\n[yellow]⏭  Post Instagram saltato (--no-post).[/yellow]")
+        _safe_update_manifest(output_dir, publish_status="skipped_dry_run", posted=False)
         return {"posted": False}
 
     image_paths = state["image_paths"]
     caption = state["caption"]
     hashtags = state["hashtags"]
     full_caption = f"{caption}\n\n{' '.join(hashtags)}"
-    output_dir = state.get("output_dir", "output")
 
     publish_mode = os.getenv("IG_PUBLISH_MODE", "playwright").lower()
     if publish_mode == "graph":
         console.print(f"\n[bold cyan]📱 POST_INSTAGRAM[/bold cyan] — avvio Instagram Graph API...")
+        _safe_update_manifest(output_dir, publish_status="publishing", posted=False, error="")
         try:
             from tools.instagram_graph import publish_carousel
 
-            return publish_carousel(image_paths, full_caption, output_dir)
+            result = publish_carousel(image_paths, full_caption, output_dir)
+            _safe_update_manifest(
+                output_dir,
+                publish_status="published",
+                posted=True,
+                instagram_media_id=result.get("instagram_media_id"),
+                published_at=utc_now_iso(),
+                error="",
+            )
+            return result
         except Exception as e:
             console.print(f"[red]❌ Errore Graph API posting: {e}[/red]")
+            _safe_update_manifest(output_dir, publish_status="failed", posted=False, error=str(e))
             return {"posted": False, "error": str(e)}
 
     console.print(f"\n[bold cyan]📱 POST_INSTAGRAM[/bold cyan] — avvio Playwright...")
+    _safe_update_manifest(output_dir, publish_status="publishing", posted=False, error="")
 
     if not COOKIES_PATH.exists():
         console.print(f"[red]❌ Cookie file non trovato: {COOKIES_PATH}[/red]")
         console.print("[dim]Esegui prima: python setup_instagram.py[/dim]")
+        _safe_update_manifest(output_dir, publish_status="failed", posted=False, error="Cookie file mancante")
         return {"posted": False, "error": "Cookie file mancante"}
 
     headless = state.get("headless", False)
@@ -65,10 +82,27 @@ def post_instagram(state: AgentState) -> dict:
         result = asyncio.run(
             _upload_carousel(image_paths, full_caption, output_dir, headless)
         )
+        _safe_update_manifest(
+            output_dir,
+            publish_status="published" if result.get("posted") else "failed",
+            posted=bool(result.get("posted")),
+            published_at=utc_now_iso() if result.get("posted") else None,
+            error=result.get("error", ""),
+        )
         return result
     except Exception as e:
         console.print(f"[red]❌ Errore posting: {e}[/red]")
+        _safe_update_manifest(output_dir, publish_status="failed", posted=False, error=str(e))
         return {"posted": False, "error": str(e)}
+
+
+def _safe_update_manifest(output_dir: str | Path | None, **updates) -> None:
+    if not output_dir:
+        return
+    try:
+        update_run_manifest(output_dir, **updates)
+    except Exception as exc:
+        console.print(f"[dim]Dashboard manifest update skipped: {exc}[/dim]")
 
 
 async def _upload_carousel(

@@ -73,6 +73,19 @@ docker exec -it cronisphere_bot python3 main.py REPOST --publish-dir output/2026
 
 ---
 
+## 4. Render Dashboard
+
+Su Render:
+
+- `/health` resta il controllo leggero per Render/UptimeRobot.
+- `/` mostra solo stato pubblico sicuro.
+- `/dashboard?token=<DASHBOARD_SECRET>` mostra quote provider, ultimi post, preview e stato pubblicazione.
+- `/api/status?token=<DASHBOARD_SECRET>` restituisce gli stessi dati in JSON.
+
+Imposta `DASHBOARD_SECRET` nelle variabili ambiente di Render e non condividerlo.
+
+---
+
 
 ## 💡 Note Importanti
 

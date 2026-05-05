@@ -23,6 +23,12 @@ services:
         value: v23.0
       - key: PUBLIC_MEDIA_SECRET
         generateValue: true
+      - key: DASHBOARD_SECRET
+        generateValue: true
+      - key: DASHBOARD_CACHE_TTL_SECONDS
+        value: "600"
+      - key: DASHBOARD_MAX_RUNS
+        value: "20"
       - key: TELEGRAM_BOT_TOKEN
         sync: false
       - key: TELEGRAM_CHAT_ID
