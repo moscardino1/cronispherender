@@ -10,6 +10,7 @@ import textwrap
 import hashlib
 import re
 import random
+import unicodedata
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
@@ -85,11 +86,47 @@ def _get_palette_for_run(output_path: str, randomized: bool = True):
     except Exception:
         return PALETTES[0]
 
+
+_DISPLAY_TEXT_REPLACEMENTS = str.maketrans({
+    "\u00a0": " ",   # no-break space
+    "\u2007": " ",   # figure space
+    "\u202f": " ",   # narrow no-break space
+    "\u200b": " ",   # zero-width space
+    "\u200c": " ",
+    "\u200d": " ",
+    "\ufeff": " ",
+    "\u00ad": "",    # soft hyphen
+    "\u2010": "-",
+    "\u2011": "-",
+    "\u2012": "-",
+    "\u2013": "-",
+    "\u2014": "-",
+    "\u2212": "-",
+    "\u2018": "'",
+    "\u2019": "'",
+    "\u02bc": "'",
+    "\u201c": '"',
+    "\u201d": '"',
+    "\u2026": "...",
+    "\u2044": "/",
+    "\ufffd": " ",
+    "\u25a1": " ",
+})
+
+
+def _normalize_display_text(text: str) -> str:
+    """Keep readable Italian text, remove hidden glyphs that render as tofu boxes."""
+    text = unicodedata.normalize("NFKC", str(text)).translate(_DISPLAY_TEXT_REPLACEMENTS)
+    text = "".join(" " if unicodedata.category(ch).startswith("C") else ch for ch in text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
 def _clean_slide_text(text: str) -> str:
     """Rimuove prefissi inutili come 'SLIDE 1 (GANCIO):' o 'SLIDE 1:' ecc."""
-    text = re.sub(r'^SLIDE\s*\d+\s*(?:\([^)]*\))?\s*:\s*', '', text.strip(), flags=re.IGNORECASE)
-    text = re.sub(r'^Slide\s*\d+\s*-\s*', '', text.strip(), flags=re.IGNORECASE)
-    return text.strip()
+    text = _normalize_display_text(text)
+    text = re.sub(r'^SLIDE\s*\d+\s*(?:\([^)]*\))?\s*:\s*', '', text, flags=re.IGNORECASE)
+    text = re.sub(r'^Slide\s*\d+\s*-\s*', '', text, flags=re.IGNORECASE)
+    return _normalize_display_text(text)
 
 def composite_slide(
     slide_text: str,
