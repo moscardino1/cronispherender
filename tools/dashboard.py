@@ -55,6 +55,13 @@ def render_public_home(status: dict[str, Any]) -> str:
     if last_run:
         last_text = f"Last run: {_escape(last_run.get('id'))} ({_escape(last_run.get('age'))})"
 
+    dashboard_secret = os.getenv("DASHBOARD_SECRET", "").strip()
+    dashboard_href = "/dashboard"
+    dashboard_copy = "DASHBOARD_SECRET is not configured yet."
+    if dashboard_secret:
+        dashboard_href = f"/dashboard?{urlencode({'token': dashboard_secret})}"
+        dashboard_copy = "Open quotas, provider checks, recent posts, captions, and publish status."
+
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -70,16 +77,18 @@ def render_public_home(status: dict[str, Any]) -> str:
       <h1>Bot online</h1>
       <p class="muted">Telegram webhook and Render service are available.</p>
       <div class="cards two">
-        <article class="card">
+        <a class="card link-card" href="/health">
           <span class="pill ok">Online</span>
           <h2>Service</h2>
-          <p>Health checks should use <code>/health</code>.</p>
-        </article>
-        <article class="card">
+          <p>Wake and check the Render service with <code>/health</code>.</p>
+          <span class="card-action">Open health</span>
+        </a>
+        <a class="card link-card" href="{_escape(dashboard_href)}">
           <span class="pill neutral">Private</span>
           <h2>Dashboard</h2>
-          <p>Open <code>/dashboard?token=YOUR_DASHBOARD_SECRET</code> for quotas and post history.</p>
-        </article>
+          <p>{_escape(dashboard_copy)}</p>
+          <span class="card-action">Open dashboard</span>
+        </a>
       </div>
       <p class="footnote">{last_text}</p>
     </section>
@@ -569,6 +578,10 @@ code { background: var(--panel-2); border: 1px solid var(--line); border-radius:
 .cards.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cards.four, .cards.providers { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px; }
+a.card { color: inherit; display: block; text-decoration: none; }
+.link-card { min-height: 180px; transition: border-color .15s ease, transform .15s ease; }
+.link-card:hover { border-color: rgba(245, 239, 231, .55); transform: translateY(-1px); }
+.card-action { color: var(--text); display: inline-flex; font-weight: 700; margin-top: 8px; }
 .button { color: var(--bg); background: var(--text); border-radius: 6px; padding: 10px 14px; text-decoration: none; font-weight: 700; white-space: nowrap; }
 .pill { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; margin-bottom: 12px; font-size: 12px; text-transform: uppercase; }
 .pill.ok, .pill.published { color: var(--ok); border-color: rgba(56, 211, 159, .4); }
