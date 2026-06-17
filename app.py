@@ -80,7 +80,7 @@ def scheduled_post():
 def scheduled_status():
     if not _scheduled_authorized(_scheduled_token()):
         return jsonify({"ok": False}), 404
-    return jsonify({"ok": True, **scheduled_post_status})
+    return jsonify({"ok": True, **scheduled_post_status, "recent_logs": _recent_scheduled_logs()})
 
 @app.route('/media/<path:filename>')
 def media(filename):
@@ -95,6 +95,27 @@ def _scheduled_token() -> str | None:
 def _scheduled_authorized(token: str | None) -> bool:
     expected = os.environ.get("SCHEDULED_POST_SECRET") or os.environ.get("DASHBOARD_SECRET", "")
     return bool(expected and token == expected)
+
+def _recent_scheduled_logs() -> list[str]:
+    log_path = "cronisphere.log"
+    try:
+        with open(log_path, "r", encoding="utf-8") as handle:
+            lines = handle.readlines()[-120:]
+    except OSError:
+        return []
+
+    relevant_markers = (
+        "SCHEDULED_",
+        "FETCH_NEWS",
+        "GENERATE_COPY",
+        "GENERATE_IMAGES",
+        "POST_INSTAGRAM",
+        "PUBBLICATO",
+        "Errore",
+        "Instagram API error",
+    )
+    relevant = [line.strip() for line in lines if any(marker in line for marker in relevant_markers)]
+    return relevant[-40:]
 
 def _run_scheduled_post(kind: str) -> None:
     try:

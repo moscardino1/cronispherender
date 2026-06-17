@@ -30,6 +30,7 @@ jobs:
             kind="ai"
           fi
           echo "kind=$kind" >> "$GITHUB_OUTPUT"
+          echo "Selected kind: $kind"
 
       - name: Trigger Render scheduled post
         env:
@@ -39,10 +40,15 @@ jobs:
         run: |
           set -euo pipefail
           base_url="${CRONISPHERE_PUBLIC_URL%/}"
-          curl --fail --show-error --silent \
+          echo "Triggering Render scheduled post"
+          echo "Base URL: $base_url"
+          echo "Kind: $KIND"
+          response="$(curl --fail --show-error --silent \
             --request POST \
             --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
-            "$base_url/api/scheduled-post?kind=$KIND"
+            "$base_url/api/scheduled-post?kind=$KIND")"
+          echo "Trigger response:"
+          echo "$response" | python3 -m json.tool
 
       - name: Wait for completion
         env:
@@ -57,12 +63,11 @@ jobs:
               "$base_url/api/scheduled-status")"
             state="$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("state",""))' <<< "$status")"
             echo "Attempt $attempt: $state"
+            echo "$status" | python3 -m json.tool
             if [ "$state" = "completed" ]; then
-              echo "$status"
               exit 0
             fi
             if [ "$state" = "failed" ]; then
-              echo "$status"
               exit 1
             fi
             sleep 60

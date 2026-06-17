@@ -4,6 +4,8 @@ Queries ANSA + Corriere RSS and optionally NewsAPI, returns top-5 articles.
 """
 
 from __future__ import annotations
+import json
+import os
 from agent.state import AgentState
 from tools.rss_client import fetch_rss_articles
 from tools.newsapi_client import fetch_newsapi_articles
@@ -20,6 +22,16 @@ def fetch_news(state: AgentState) -> dict:
     """
     topic = state["topic"]
     console.print(f"\n[bold cyan]📰 FETCH_NEWS[/bold cyan] — ricerca: '{topic}'")
+
+    source_articles_json = os.getenv("CRONISPHERE_SOURCE_ARTICLES_JSON", "").strip()
+    if source_articles_json:
+        try:
+            source_articles = json.loads(source_articles_json)
+            if isinstance(source_articles, list) and source_articles:
+                console.print(f"   Fonte schedulata → {len(source_articles[:5])} articoli pre-selezionati")
+                return {"articles": source_articles[:5]}
+        except json.JSONDecodeError as exc:
+            console.print(f"   [yellow]⚠ Fonte schedulata non valida: {exc}[/yellow]")
 
     articles: list[dict] = []
 
