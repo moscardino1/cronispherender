@@ -61,7 +61,7 @@ def api_status():
 
 @app.route('/api/scheduled-post', methods=['POST'])
 def scheduled_post():
-    if not _scheduled_authorized(request.args.get("token")):
+    if not _scheduled_authorized(_scheduled_token()):
         return jsonify({"ok": False}), 404
 
     payload = request.get_json(silent=True, cache=False) or {}
@@ -78,7 +78,7 @@ def scheduled_post():
 
 @app.route('/api/scheduled-status')
 def scheduled_status():
-    if not _scheduled_authorized(request.args.get("token")):
+    if not _scheduled_authorized(_scheduled_token()):
         return jsonify({"ok": False}), 404
     return jsonify({"ok": True, **scheduled_post_status})
 
@@ -88,6 +88,9 @@ def media(filename):
     if not expected_secret or request.args.get("secret") != expected_secret:
         return jsonify({"ok": False}), 404
     return send_from_directory("output", filename)
+
+def _scheduled_token() -> str | None:
+    return request.headers.get("X-Scheduled-Post-Secret") or request.args.get("token")
 
 def _scheduled_authorized(token: str | None) -> bool:
     expected = os.environ.get("SCHEDULED_POST_SECRET") or os.environ.get("DASHBOARD_SECRET", "")

@@ -41,7 +41,8 @@ jobs:
           base_url="${CRONISPHERE_PUBLIC_URL%/}"
           curl --fail --show-error --silent \
             --request POST \
-            "$base_url/api/scheduled-post?token=$SCHEDULED_POST_SECRET&kind=$KIND"
+            --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
+            "$base_url/api/scheduled-post?kind=$KIND"
 
       - name: Wait for completion
         env:
@@ -51,7 +52,9 @@ jobs:
           set -euo pipefail
           base_url="${CRONISPHERE_PUBLIC_URL%/}"
           for attempt in $(seq 1 45); do
-            status="$(curl --fail --show-error --silent "$base_url/api/scheduled-status?token=$SCHEDULED_POST_SECRET")"
+            status="$(curl --fail --show-error --silent \
+              --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
+              "$base_url/api/scheduled-status")"
             state="$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("state",""))' <<< "$status")"
             echo "Attempt $attempt: $state"
             if [ "$state" = "completed" ]; then
