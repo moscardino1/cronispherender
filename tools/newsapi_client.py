@@ -13,7 +13,7 @@ load_dotenv()
 _NEWSAPI_KEY = os.getenv("NEWSAPI_KEY", "").strip()
 
 
-def fetch_newsapi_articles(topic: str, max_results: int = 5) -> list[dict]:
+def fetch_newsapi_articles(topic: str, max_results: int = 5, sort_by: str = "publishedAt") -> list[dict]:
     """
     Fetch articles from NewsAPI for the given topic.
     Returns empty list if NEWSAPI_KEY is not configured.
@@ -38,7 +38,7 @@ def fetch_newsapi_articles(topic: str, max_results: int = 5) -> list[dict]:
     response = client.get_everything(
         q=topic,
         language="it",
-        sort_by="publishedAt",
+        sort_by=sort_by,
         page_size=max_results,
     )
 

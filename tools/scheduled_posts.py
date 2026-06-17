@@ -6,7 +6,7 @@ import sys
 import json
 import time
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 
@@ -14,14 +14,15 @@ import requests
 from dotenv import load_dotenv
 
 from tools.rss_client import fetch_rss_articles
+from tools.newsapi_client import fetch_newsapi_articles
 
 load_dotenv()
 
 ScheduledKind = Literal["finance", "ai"]
 
 TOPIC_QUERIES: dict[ScheduledKind, str] = {
-    "finance": "mercati finanza borsa azioni banche BCE Fed crypto",
-    "ai": "intelligenza artificiale AI OpenAI Google Microsoft Nvidia chip",
+    "finance": "mercati OR borsa OR Wall Street OR BCE OR Fed OR bitcoin OR banche when:1d",
+    "ai": "\"intelligenza artificiale\" OR AI OR OpenAI OR Nvidia OR Google DeepMind OR chip when:1d",
 }
 
 TOPIC_PREFIX: dict[ScheduledKind, str] = {
@@ -56,31 +57,319 @@ STOPWORDS = {
     "uno",
 }
 
+SOURCE_AUTHORITY = {
+    "reuters": 35,
+    "bloomberg": 34,
+    "financial times": 33,
+    "wall street journal": 32,
+    "wsj": 32,
+    "cnbc": 28,
+    "marketwatch": 24,
+    "the information": 30,
+    "the verge": 26,
+    "wired": 25,
+    "techcrunch": 24,
+    "mit technology review": 30,
+    "il sole 24 ore": 31,
+    "sole 24 ore": 31,
+    "ansa": 24,
+    "ansa economia": 25,
+    "ansa tech": 24,
+    "repubblica": 20,
+    "corriere": 20,
+    "google news it": 8,
+    "google finance": 8,
+}
+
+KIND_KEYWORDS: dict[ScheduledKind, set[str]] = {
+    "finance": {
+        "mercati",
+        "borsa",
+        "azioni",
+        "wall",
+        "street",
+        "fed",
+        "bce",
+        "tassi",
+        "spread",
+        "bitcoin",
+        "crypto",
+        "banche",
+        "inflazione",
+        "nasdaq",
+        "s&p",
+    },
+    "ai": {
+        "ai",
+        "ia",
+        "intelligenza artificiale",
+        "artificial intelligence",
+        "intelligenza",
+        "artificiale",
+        "artificial",
+        "intelligence",
+        "openai",
+        "anthropic",
+        "claude",
+        "nvidia",
+        "google",
+        "deepmind",
+        "microsoft",
+        "chip",
+        "semiconduttori",
+        "modello",
+        "llm",
+        "machine",
+        "learning",
+    },
+}
+
 
 def choose_daily_topic(kind: ScheduledKind) -> tuple[str, list[dict]]:
-    """Pick a daily editorial topic from the most repeated/recent RSS results."""
+    """Pick the most relevant/authoritative daily story for a scheduled topic."""
     query = TOPIC_QUERIES[kind]
     _log_to_file(f"SCHEDULED_TOPIC_SEARCH kind={kind} query='{query}'")
-    articles = fetch_rss_articles(query, max_results=15)
+    articles = _collect_candidate_articles(kind, query)
     _log_to_file(f"SCHEDULED_TOPIC_SEARCH_RESULTS count={len(articles)}")
     if not articles:
         raise RuntimeError(f"Nessuna notizia RSS trovata per {kind}; salto pubblicazione.")
 
-    clusters = Counter()
-    for article in articles:
-        clusters.update(_title_keywords(article.get("title", "")))
+    scored = _rank_candidate_articles(kind, articles)
+    for idx, (score, article, reasons) in enumerate(scored[:8], 1):
+        _log_to_file(
+            "SCHEDULED_TOPIC_CANDIDATE "
+            f"rank={idx} score={score:.1f} source={_publisher_name(article)} "
+            f"reasons={reasons} title={article.get('title')}"
+        )
 
-    def article_score(article: dict) -> tuple[int, int, str]:
-        keywords = _title_keywords(article.get("title", ""))
-        cluster_score = sum(clusters[word] for word in keywords)
-        source_bonus = 2 if "Google" in article.get("source", "") else 0
-        return (cluster_score + source_bonus, int(article.get("_score", 0)), article.get("published", ""))
+    selected_score, selected, selected_reasons = scored[0]
+    if selected_score < 38:
+        raise RuntimeError(
+            "Nessuna notizia abbastanza rilevante/autorevole per pubblicare "
+            f"(best_score={selected_score:.1f}, title={selected.get('title')})."
+        )
 
-    selected = max(articles, key=article_score)
-    related = [selected] + [article for article in articles if article is not selected]
+    related = _related_articles(selected, [article for _, article, _ in scored])
     topic = f"{TOPIC_PREFIX[kind]}: {selected['title']}"
-    _log_to_file(f"SCHEDULED_TOPIC_SELECTED source={selected.get('source')} title={selected.get('title')}")
+    _log_to_file(
+        "SCHEDULED_TOPIC_SELECTED "
+        f"score={selected_score:.1f} source={_publisher_name(selected)} "
+        f"reasons={selected_reasons} title={selected.get('title')}"
+    )
     return topic, related[:5]
+
+
+def _collect_candidate_articles(kind: ScheduledKind, query: str) -> list[dict]:
+    articles: list[dict] = []
+    try:
+        articles.extend(fetch_rss_articles(query, max_results=50))
+    except Exception as exc:
+        _log_to_file(f"SCHEDULED_RSS_ERROR {exc}")
+
+    try:
+        newsapi_articles = fetch_newsapi_articles(query.replace(" OR ", " "), max_results=20, sort_by="popularity")
+        for article in newsapi_articles:
+            article["_popularity_source"] = "newsapi"
+        articles.extend(newsapi_articles)
+        _log_to_file(f"SCHEDULED_NEWSAPI_POPULARITY count={len(newsapi_articles)}")
+    except Exception as exc:
+        _log_to_file(f"SCHEDULED_NEWSAPI_SKIP {exc}")
+
+    deduped: list[dict] = []
+    seen: set[str] = set()
+    for article in articles:
+        title = article.get("title", "").strip()
+        if not title or _is_generic_title(title):
+            continue
+        key = " ".join(_title_keywords(title)[:8])
+        if key in seen:
+            continue
+        seen.add(key)
+        if not _is_recent_article(article):
+            continue
+        if _topic_relevance(kind, article) <= 0:
+            continue
+        deduped.append(article)
+    _log_to_file(f"SCHEDULED_RECENT_DEDUPED count={len(deduped)}")
+    return deduped
+
+
+def _rank_candidate_articles(kind: ScheduledKind, articles: list[dict]) -> list[tuple[float, dict, str]]:
+    keyword_clusters = Counter()
+    for article in articles:
+        keyword_clusters.update(set(_title_keywords(article.get("title", ""))))
+
+    now = datetime.now(timezone.utc)
+    scored: list[tuple[float, dict, str]] = []
+    for article in articles:
+        title_keywords = set(_title_keywords(article.get("title", "")))
+        cluster_score = min(sum(keyword_clusters[word] for word in title_keywords), 45)
+        source_score = _source_authority(article)
+        relevance_score = _topic_relevance(kind, article) * 8
+        recency_score = _recency_score(article, now)
+        event_score = _event_importance_score(kind, article)
+        generic_penalty = _generic_market_penalty(kind, article)
+        popularity_score = 14 if article.get("_popularity_source") == "newsapi" else 0
+        source_diversity_score = min(len({_publisher_name(a) for a in _related_articles(article, articles)}), 5) * 3
+        score = (
+            cluster_score
+            + source_score
+            + relevance_score
+            + recency_score
+            + event_score
+            + popularity_score
+            + source_diversity_score
+            - generic_penalty
+        )
+        reasons = (
+            f"cluster={cluster_score},authority={source_score},relevance={relevance_score},"
+            f"recency={recency_score},event={event_score},popularity={popularity_score},"
+            f"sources={source_diversity_score},generic_penalty={generic_penalty}"
+        )
+        scored.append((score, article, reasons))
+
+    scored.sort(key=lambda item: item[0], reverse=True)
+    return scored
+
+
+def _related_articles(selected: dict, articles: list[dict]) -> list[dict]:
+    selected_keywords = set(_title_keywords(selected.get("title", "")))
+
+    def overlap(article: dict) -> tuple[int, int]:
+        keywords = set(_title_keywords(article.get("title", "")))
+        return (len(selected_keywords & keywords), _source_authority(article))
+
+    related = sorted(articles, key=overlap, reverse=True)
+    return [article for article in related if overlap(article)[0] >= 1][:6] or [selected]
+
+
+def _publisher_name(article: dict) -> str:
+    title = article.get("title", "")
+    if " - " in title:
+        suffix = title.rsplit(" - ", 1)[1].strip()
+        if suffix:
+            return suffix
+    return article.get("source", "unknown")
+
+
+def _source_authority(article: dict) -> int:
+    publisher = _publisher_name(article).lower()
+    for name, score in SOURCE_AUTHORITY.items():
+        if name in publisher:
+            return score
+    return 12
+
+
+def _topic_relevance(kind: ScheduledKind, article: dict) -> int:
+    text = f"{article.get('title', '')} {article.get('snippet', '')}".lower()
+    normalized = "".join(ch.lower() if ch.isalnum() else " " for ch in text)
+    tokens = set(normalized.split())
+    score = 0
+    for keyword in KIND_KEYWORDS[kind]:
+        if " " in keyword:
+            phrase = " ".join(keyword.split())
+            if phrase in normalized:
+                score += 1
+        elif keyword in tokens:
+            score += 1
+    return score
+
+
+def _event_importance_score(kind: ScheduledKind, article: dict) -> int:
+    text = f"{article.get('title', '')} {article.get('snippet', '')}".lower()
+    if kind == "finance":
+        weights = {
+            "fed": 30,
+            "bce": 24,
+            "tassi": 26,
+            "inflazione": 22,
+            "pil": 18,
+            "occupazione": 18,
+            "trimestrale": 16,
+            "utili": 16,
+            "bitcoin": 18,
+            "etf": 16,
+            "petrolio": 14,
+            "dazi": 14,
+        }
+    else:
+        weights = {
+            "openai": 28,
+            "nvidia": 26,
+            "anthropic": 24,
+            "google": 20,
+            "deepmind": 22,
+            "microsoft": 18,
+            "chip": 20,
+            "modello": 16,
+            "llm": 18,
+            "data center": 18,
+            "investimento": 18,
+            "accordo": 14,
+            "regol": 14,
+        }
+    return min(sum(weight for keyword, weight in weights.items() if keyword in text), 42)
+
+
+def _generic_market_penalty(kind: ScheduledKind, article: dict) -> int:
+    if kind != "finance":
+        return 0
+    title = article.get("title", "").lower()
+    generic_market = (
+        title.startswith("borsa:")
+        or "europa in ordine sparso" in title
+        or "milano piatta" in title
+        or "finale fiacco" in title
+    )
+    has_real_event = any(word in title for word in ["fed", "bce", "tassi", "inflazione", "pil", "bitcoin", "dazi"])
+    return 22 if generic_market and not has_real_event else 0
+
+
+def _recency_score(article: dict, now: datetime) -> int:
+    published = _parse_published(article.get("published", ""))
+    if not published:
+        return 4
+    age = now - published
+    if age < timedelta(hours=8):
+        return 18
+    if age < timedelta(hours=24):
+        return 14
+    if age < timedelta(hours=48):
+        return 8
+    return 0
+
+
+def _is_recent_article(article: dict, max_age_hours: int = 48) -> bool:
+    published = _parse_published(article.get("published", ""))
+    if not published:
+        return False
+    age = datetime.now(timezone.utc) - published
+    return timedelta(0) <= age <= timedelta(hours=max_age_hours)
+
+
+def _parse_published(value: str) -> datetime | None:
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed
+    except ValueError:
+        return None
+
+
+def _is_generic_title(title: str) -> bool:
+    normalized = title.lower()
+    generic_phrases = [
+        "le ultime notizie",
+        "news in tempo reale",
+        "notizie di oggi",
+        "diretta",
+        "live",
+        "cronaca",
+    ]
+    return any(phrase in normalized for phrase in generic_phrases)
 
 
 def run_scheduled_post(kind: ScheduledKind) -> dict:
