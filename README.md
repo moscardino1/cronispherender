@@ -62,8 +62,35 @@ The Flask web service exposes three lightweight routes:
 - `/`: public safe status page with no quotas, captions, tokens, or errors.
 - `/dashboard?token=<DASHBOARD_SECRET>`: private dashboard with provider checks, quotas, recent runs, previews, captions, and publish status.
 - `/api/status?token=<DASHBOARD_SECRET>`: private JSON version of the dashboard.
+- `/api/scheduled-post?token=<SCHEDULED_POST_SECRET>&kind=finance|ai`: private trigger used by GitHub Actions for daily autopublish jobs.
+- `/api/scheduled-status?token=<SCHEDULED_POST_SECRET>`: private status endpoint polled by GitHub Actions while a scheduled job runs.
 
 Provider checks are cached in memory for `DASHBOARD_CACHE_TTL_SECONDS` so opening the dashboard does not constantly hit OpenRouter, Pexels, Pixabay, Meta, or Telegram. New output folders get a `run.json` manifest with preview and publish status; older folders still appear with status `unknown`.
+
+## Daily Scheduled Posts
+
+GitHub Actions wakes the Render service twice a day and asks it to publish:
+
+- `finance`: every day at `08:00 UTC`.
+- `ai`: every day at `16:00 UTC`.
+
+The workflow is `.github/workflows/daily-instagram-posts.yml`. It can also be run manually with `workflow_dispatch`.
+
+Required GitHub repository secrets:
+
+```env
+CRONISPHERE_PUBLIC_URL=https://your-render-service.onrender.com
+SCHEDULED_POST_SECRET=the-same-value-configured-on-render
+```
+
+Required Render environment variable:
+
+```env
+SCHEDULED_POST_SECRET=...
+SCHEDULED_POST_NOTIFY_TELEGRAM=true
+```
+
+The scheduled endpoint runs on Render, not inside GitHub Actions, so Instagram Graph API can fetch the generated carousel images from the same `/media/...` URLs already used by manual publishing.
 
 ## Meta Token Setup
 
@@ -84,8 +111,7 @@ business_management
 4. Run:
 
 ```text
-me/accounts?fields=id,name,instagram_business_account{id,username}
-```
+me/accounts?fields=id,name,access_token,instagram_business_account{id,username}```
 
 5. Copy `instagram_business_account.id` into `IG_GRAPH_USER_ID`.
 
