@@ -25,6 +25,10 @@ services:
         generateValue: true
       - key: DASHBOARD_SECRET
         generateValue: true
+      - key: SCHEDULED_POST_SECRET
+        generateValue: true
+      - key: SCHEDULED_POST_NOTIFY_TELEGRAM
+        value: "true"
       - key: DASHBOARD_CACHE_TTL_SECONDS
         value: "600"
       - key: DASHBOARD_MAX_RUNS

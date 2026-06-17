@@ -14,6 +14,15 @@ load_dotenv()
 
 app = Flask(__name__)
 
+scheduled_post_lock = threading.Lock()
+scheduled_post_status = {
+    "state": "idle",
+    "kind": None,
+    "result": None,
+    "error": None,
+    "updated_at": None,
+}
+
 
 def _is_render() -> bool:
     return os.environ.get("RENDER") == "true"
@@ -50,12 +59,74 @@ def api_status():
     refresh = request.args.get("refresh") == "1"
     return jsonify(build_dashboard_status(private=True, refresh=refresh))
 
+@app.route('/api/scheduled-post', methods=['POST'])
+def scheduled_post():
+    if not _scheduled_authorized(request.args.get("token")):
+        return jsonify({"ok": False}), 404
+
+    payload = request.get_json(silent=True, cache=False) or {}
+    kind = request.args.get("kind") or payload.get("kind", "")
+    if kind not in {"finance", "ai"}:
+        return jsonify({"ok": False, "error": "kind must be finance or ai"}), 400
+
+    if not scheduled_post_lock.acquire(blocking=False):
+        return jsonify({"ok": False, "state": "busy", "status": scheduled_post_status}), 409
+
+    thread = threading.Thread(target=_run_scheduled_post, args=(kind,), daemon=True)
+    thread.start()
+    return jsonify({"ok": True, "state": "started", "kind": kind}), 202
+
+@app.route('/api/scheduled-status')
+def scheduled_status():
+    if not _scheduled_authorized(request.args.get("token")):
+        return jsonify({"ok": False}), 404
+    return jsonify({"ok": True, **scheduled_post_status})
+
 @app.route('/media/<path:filename>')
 def media(filename):
     expected_secret = os.environ.get("PUBLIC_MEDIA_SECRET") or os.environ.get("TELEGRAM_WEBHOOK_SECRET", "")
     if not expected_secret or request.args.get("secret") != expected_secret:
         return jsonify({"ok": False}), 404
     return send_from_directory("output", filename)
+
+def _scheduled_authorized(token: str | None) -> bool:
+    expected = os.environ.get("SCHEDULED_POST_SECRET") or os.environ.get("DASHBOARD_SECRET", "")
+    return bool(expected and token == expected)
+
+def _run_scheduled_post(kind: str) -> None:
+    try:
+        scheduled_post_status.update(
+            {
+                "state": "running",
+                "kind": kind,
+                "result": None,
+                "error": None,
+                "updated_at": time.time(),
+            }
+        )
+        try:
+            from tools.scheduled_posts import run_scheduled_post
+
+            result = run_scheduled_post(kind)  # type: ignore[arg-type]
+            scheduled_post_status.update(
+                {
+                    "state": "completed" if result.get("ok") else "failed",
+                    "result": result,
+                    "error": result.get("error"),
+                    "updated_at": time.time(),
+                }
+            )
+        except Exception as exc:
+            scheduled_post_status.update(
+                {
+                    "state": "failed",
+                    "result": None,
+                    "error": str(exc),
+                    "updated_at": time.time(),
+                }
+            )
+    finally:
+        scheduled_post_lock.release()
 
 @app.route('/telegram/<path:secret>', methods=['POST'])
 def telegram_webhook(secret):
