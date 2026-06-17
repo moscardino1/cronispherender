@@ -9,7 +9,9 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
+from urllib.parse import quote_plus
 
+import feedparser
 import requests
 from dotenv import load_dotenv
 
@@ -22,7 +24,33 @@ ScheduledKind = Literal["finance", "ai"]
 
 TOPIC_QUERIES: dict[ScheduledKind, str] = {
     "finance": "mercati OR borsa OR Wall Street OR BCE OR Fed OR bitcoin OR banche when:1d",
-    "ai": "\"intelligenza artificiale\" OR AI OR OpenAI OR Nvidia OR Google DeepMind OR chip when:1d",
+    "ai": "OpenAI OR Anthropic OR Claude OR ChatGPT OR Nvidia OR \"Sam Altman\" OR LLM when:2d",
+}
+
+EXTRA_GOOGLE_QUERIES: dict[ScheduledKind, list[tuple[str, str, str, str]]] = {
+    "finance": [
+        ("Fed OR ECB OR Wall Street OR stocks OR bitcoin OR markets when:1d", "Google News US Finance", "en-US", "US"),
+    ],
+    "ai": [
+        (
+            "OpenAI OR Anthropic OR Claude OR ChatGPT OR \"Sam Altman\" OR \"Google DeepMind\" when:2d",
+            "Google News US AI",
+            "en-US",
+            "US",
+        ),
+        (
+            "Nvidia OR \"AI chip\" OR \"data center\" OR \"artificial intelligence\" when:2d",
+            "Google News US AI Chips",
+            "en-US",
+            "US",
+        ),
+        (
+            "\"AI startup\" OR \"AI IPO\" OR \"LLM\" OR \"AI funding\" when:2d",
+            "Google News US AI Deals",
+            "en-US",
+            "US",
+        ),
+    ],
 }
 
 TOPIC_PREFIX: dict[ScheduledKind, str] = {
@@ -55,6 +83,20 @@ STOPWORDS = {
     "tra",
     "una",
     "uno",
+    "the",
+    "and",
+    "for",
+    "from",
+    "with",
+    "that",
+    "this",
+    "into",
+    "after",
+    "over",
+    "about",
+    "says",
+    "said",
+    "new",
 }
 
 SOURCE_AUTHORITY = {
@@ -66,9 +108,18 @@ SOURCE_AUTHORITY = {
     "cnbc": 28,
     "marketwatch": 24,
     "the information": 30,
+    "axios": 27,
+    "semafor": 25,
+    "business insider": 22,
+    "fortune": 22,
+    "forbes": 20,
     "the verge": 26,
     "wired": 25,
     "techcrunch": 24,
+    "venturebeat": 23,
+    "ars technica": 24,
+    "the decoder": 23,
+    "technology review": 30,
     "mit technology review": 30,
     "il sole 24 ore": 31,
     "sole 24 ore": 31,
@@ -78,6 +129,10 @@ SOURCE_AUTHORITY = {
     "repubblica": 20,
     "corriere": 20,
     "google news it": 8,
+    "google news us ai": 10,
+    "google news us ai chips": 10,
+    "google news us ai deals": 10,
+    "google news us finance": 10,
     "google finance": 8,
 }
 
@@ -111,6 +166,9 @@ KIND_KEYWORDS: dict[ScheduledKind, set[str]] = {
         "openai",
         "anthropic",
         "claude",
+        "chatgpt",
+        "sam",
+        "altman",
         "nvidia",
         "google",
         "deepmind",
@@ -121,6 +179,11 @@ KIND_KEYWORDS: dict[ScheduledKind, set[str]] = {
         "llm",
         "machine",
         "learning",
+        "startup",
+        "ipo",
+        "funding",
+        "valuation",
+        "acquisition",
     },
 }
 
@@ -166,8 +229,24 @@ def _collect_candidate_articles(kind: ScheduledKind, query: str) -> list[dict]:
     except Exception as exc:
         _log_to_file(f"SCHEDULED_RSS_ERROR {exc}")
 
+    for google_query, source, hl, gl in EXTRA_GOOGLE_QUERIES.get(kind, []):
+        try:
+            google_articles = _fetch_google_news_articles(google_query, source, hl=hl, gl=gl, max_results=35)
+            articles.extend(google_articles)
+            _log_to_file(
+                f"SCHEDULED_GOOGLE_NEWS source={source} count={len(google_articles)} query='{google_query}'"
+            )
+        except Exception as exc:
+            _log_to_file(f"SCHEDULED_GOOGLE_NEWS_ERROR source={source} error={exc}")
+
     try:
-        newsapi_articles = fetch_newsapi_articles(query.replace(" OR ", " "), max_results=20, sort_by="popularity")
+        language = "en" if kind == "ai" else "it"
+        newsapi_articles = fetch_newsapi_articles(
+            _newsapi_query(kind),
+            max_results=20,
+            sort_by="popularity",
+            language=language,
+        )
         for article in newsapi_articles:
             article["_popularity_source"] = "newsapi"
         articles.extend(newsapi_articles)
@@ -192,6 +271,52 @@ def _collect_candidate_articles(kind: ScheduledKind, query: str) -> list[dict]:
         deduped.append(article)
     _log_to_file(f"SCHEDULED_RECENT_DEDUPED count={len(deduped)}")
     return deduped
+
+
+def _fetch_google_news_articles(
+    query: str,
+    source: str,
+    hl: str,
+    gl: str,
+    max_results: int,
+) -> list[dict]:
+    ceid_lang = hl.split("-", 1)[0]
+    url = (
+        "https://news.google.com/rss/search?"
+        f"q={quote_plus(query)}&hl={hl}&gl={gl}&ceid={gl}:{ceid_lang}"
+    )
+    feed = feedparser.parse(url)
+    articles: list[dict] = []
+    for entry in feed.entries[:max_results]:
+        title = getattr(entry, "title", "").strip()
+        link = getattr(entry, "link", "").strip()
+        summary = getattr(entry, "summary", getattr(entry, "description", "")).strip()
+        published = None
+        for attr in ("published_parsed", "updated_parsed"):
+            value = getattr(entry, attr, None)
+            if value:
+                try:
+                    published = datetime(*value[:6], tzinfo=timezone.utc)
+                    break
+                except Exception:
+                    pass
+        if title and link:
+            articles.append(
+                {
+                    "title": title,
+                    "source": source,
+                    "url": link,
+                    "snippet": summary[:250] if summary else "",
+                    "published": published.isoformat() if published else "",
+                }
+            )
+    return articles
+
+
+def _newsapi_query(kind: ScheduledKind) -> str:
+    if kind == "ai":
+        return 'OpenAI OR Anthropic OR Claude OR ChatGPT OR Nvidia OR "artificial intelligence" OR LLM'
+    return "mercati OR borsa OR Wall Street OR BCE OR Fed OR bitcoin OR banche"
 
 
 def _rank_candidate_articles(kind: ScheduledKind, articles: list[dict]) -> list[tuple[float, dict, str]]:
@@ -253,7 +378,7 @@ def _publisher_name(article: dict) -> str:
 
 
 def _source_authority(article: dict) -> int:
-    publisher = _publisher_name(article).lower()
+    publisher = _publisher_name(article).lower().replace("-", " ").replace(".", " ")
     for name, score in SOURCE_AUTHORITY.items():
         if name in publisher:
             return score
@@ -305,6 +430,13 @@ def _event_importance_score(kind: ScheduledKind, article: dict) -> int:
             "llm": 18,
             "data center": 18,
             "investimento": 18,
+            "funding": 18,
+            "valuation": 18,
+            "ipo": 20,
+            "startup": 14,
+            "acquisition": 16,
+            "sam altman": 18,
+            "chatgpt": 18,
             "accordo": 14,
             "regol": 14,
         }
