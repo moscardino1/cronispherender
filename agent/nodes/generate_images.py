@@ -81,12 +81,19 @@ def generate_images(state: AgentState) -> dict:
         
         # Composite text overlay + logo + background (with transparency)
         try:
+            visual_style = os.getenv("CRONISPHERE_VISUAL_STYLE", "")
+            style_opacity = {
+                "market_open": 0.58,
+                "ai_brief": 0.82,
+                "power_shift": 0.62,
+                "night_dossier": 0.48,
+            }.get(visual_style, 0.4)
             composite_slide(
                 base_image_path=bg_img_path,
                 slide_text=slide_text,
                 slide_number=i,
                 output_path=str(final_path),
-                bg_opacity=0.4 if bg_img_path else 1.0, # Transparency for backgrounds
+                bg_opacity=style_opacity if bg_img_path else 1.0,
             )
         except Exception as e:
             console.print(f"   [red]Errore compositing {i}: {e}[/red]")

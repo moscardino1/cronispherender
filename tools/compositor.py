@@ -184,15 +184,20 @@ def composite_slide(
                 bg = bg.resize((1080, new_h), Image.Resampling.LANCZOS)
                 bg = bg.crop((0, (new_h - 1350) // 2, 1080, (new_h + 1350) // 2))
             
-            if visual_style == "ai_brief":
-                bg_opacity = min(bg_opacity, 0.22)
-            elif visual_style == "market_open":
-                bg_opacity = min(bg_opacity, 0.32)
-
             # Apply transparency to the background image
             if bg_opacity < 1.0:
                 alpha = bg.getchannel('A')
                 alpha = alpha.point(lambda i: int(i * bg_opacity))
+                bg.putalpha(alpha)
+
+            # The lunch brief uses photography as a strong right-hand rail,
+            # leaving the editorial copy on a clean paper-like field.
+            if visual_style == "ai_brief":
+                alpha = bg.getchannel("A")
+                rail_mask = Image.new("L", CANVAS_SIZE, 0)
+                rail_draw = ImageDraw.Draw(rail_mask)
+                rail_draw.rectangle((760, 0, 1080, 1350), fill=255)
+                alpha = Image.composite(alpha, Image.new("L", CANVAS_SIZE, 0), rail_mask)
                 bg.putalpha(alpha)
             
             # Create a black background base for the transparency to layer onto
@@ -202,17 +207,28 @@ def composite_slide(
             draw = ImageDraw.Draw(img, "RGBA")
             
             # Overall darkening for better contrast
-            darken_color = (245, 246, 240, 180) if visual_style == "ai_brief" else (0, 0, 0, 120)
+            if visual_style == "ai_brief":
+                darken_color = (245, 246, 240, 18)
+            elif visual_style == "market_open":
+                darken_color = (0, 12, 14, 82)
+            elif visual_style == "power_shift":
+                darken_color = (38, 0, 3, 88)
+            elif visual_style == "night_dossier":
+                darken_color = (2, 7, 18, 118)
+            else:
+                darken_color = (0, 0, 0, 120)
             darken = Image.new("RGBA", CANVAS_SIZE, darken_color)
             
             # Central and Bottom vignette - adjusted for 1350 height
             overlay = Image.new("RGBA", CANVAS_SIZE, (0, 0, 0, 0))
             over_draw = ImageDraw.Draw(overlay)
             for y in range(1350):
-                if y > 675: # Bottom half
-                    alpha = int(max(40, min(220, (y - 500) / 600 * 255)))
+                if visual_style == "ai_brief":
+                    alpha = 0
+                elif y > 675: # Bottom half
+                    alpha = int(max(20, min(175, (y - 500) / 600 * 210)))
                 else: # Top half
-                    alpha = int(max(30, min(180, (500 - y) / 600 * 255)))
+                    alpha = int(max(20, min(135, (500 - y) / 600 * 180)))
                 
                 over_draw.line([(0, y), (1080, y)], fill=(bg_color[0], bg_color[1], bg_color[2], alpha))
             
