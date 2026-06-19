@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 import json
@@ -668,15 +669,89 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
             return f"output generico/fallback rilevato: '{phrase}'."
 
     selected_title = source_articles[0].get("title", "")
-    title_keywords = [word for word in _title_keywords(selected_title) if len(word) > 4]
-    matched = [word for word in title_keywords[:6] if word in normalized]
-    if title_keywords and len(matched) < 2:
+    anchor_matches = _quality_anchor_matches(selected_title, caption_text)
+    _log_to_file(f"SCHEDULED_QUALITY_ANCHORS matches={anchor_matches}")
+    if not anchor_matches:
         return f"caption/slide non ancorate alla news selezionata: {selected_title}"
 
     if len(caption_text.strip()) < 120:
         return "caption troppo corta per un post schedulato."
 
     return ""
+
+
+def _quality_anchor_matches(title: str, caption: str) -> list[str]:
+    caption_normalized = _normalize_text(caption)
+    matches: list[str] = []
+
+    source_suffix = title.rsplit(" - ", 1)[1].strip() if " - " in title else ""
+    ignored_entities = {
+        "exclusive",
+        "news",
+        "report",
+        "reuters",
+        "bloomberg",
+        "cnbc",
+        "wsj",
+        "journal",
+        "decoder",
+    }
+    if source_suffix:
+        ignored_entities.update(_normalize_text(source_suffix).split())
+
+    entities = re.findall(r"\b[A-Z][A-Za-z0-9&.-]{2,}\b", title)
+    for entity in entities:
+        normalized_entity = _normalize_text(entity)
+        if normalized_entity in ignored_entities:
+            continue
+        if normalized_entity and normalized_entity in caption_normalized:
+            matches.append(f"entity:{entity}")
+
+    title_numbers = re.findall(r"\b\d+(?:[.,]\d+)?\b", title)
+    for number in title_numbers:
+        normalized_number = number.replace(",", ".")
+        if normalized_number in caption_normalized.replace(",", "."):
+            matches.append(f"number:{number}")
+
+    exact_keywords = [
+        word
+        for word in _normalize_text(title).split()
+        if len(word) > 4 and word not in STOPWORDS and word not in ignored_entities
+    ]
+    exact_matches = [word for word in exact_keywords if word in caption_normalized]
+    if len(exact_matches) >= 2:
+        matches.append(f"keywords:{','.join(exact_matches[:4])}")
+
+    concept_aliases = {
+        "rates": ("tassi",),
+        "hike": ("rialzo", "aumento"),
+        "sinks": ("calo", "crollo", "perde"),
+        "cheaper": ("econom", "costo"),
+        "billion": ("miliard",),
+        "million": ("milion",),
+        "betting": ("invest", "scommess"),
+        "funding": ("finanziament", "raccolta"),
+        "joins": ("entra", "passa"),
+        "researcher": ("ricercator",),
+        "startup": ("startup",),
+        "models": ("modell",),
+        "chips": ("chip",),
+    }
+    normalized_title = _normalize_text(title)
+    semantic_matches = []
+    for source_word, aliases in concept_aliases.items():
+        if source_word not in normalized_title:
+            continue
+        if any(alias in caption_normalized for alias in aliases):
+            semantic_matches.append(source_word)
+    if len(semantic_matches) >= 2:
+        matches.append(f"translated:{','.join(semantic_matches[:4])}")
+
+    return list(dict.fromkeys(matches))
+
+
+def _normalize_text(text: str) -> str:
+    return " ".join("".join(ch.lower() if ch.isalnum() else " " for ch in text).split())
 
 
 def _notify(text: str) -> None:
