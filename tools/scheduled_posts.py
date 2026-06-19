@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 from urllib.parse import quote_plus
+from zoneinfo import ZoneInfo
 
 import feedparser
 import requests
@@ -18,6 +19,7 @@ from dotenv import load_dotenv
 
 from tools.rss_client import fetch_rss_articles
 from tools.newsapi_client import fetch_newsapi_articles
+from tools.run_manifest import read_run_manifest
 
 load_dotenv()
 
@@ -511,6 +513,22 @@ def run_scheduled_post(kind: ScheduledKind) -> dict:
         raise ValueError(f"Unsupported scheduled post kind: {kind}")
 
     started_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    existing_run = _published_run_today(kind)
+    if existing_run:
+        message = f"Post {kind} già pubblicato oggi; run duplicata saltata."
+        _log_to_file(f"SCHEDULED_DUPLICATE_SKIP kind={kind} output_dir={existing_run}")
+        _notify(message)
+        return {
+            "ok": True,
+            "kind": kind,
+            "skipped": True,
+            "skip_reason": "already_published_today",
+            "output_dir": existing_run,
+            "started_at": started_at,
+            "finished_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+            "return_code": 0,
+        }
+
     topic, source_articles = choose_daily_topic(kind)
     _log_to_file(f"--- SCHEDULED {kind.upper()} RUN START: {topic} ---")
     _notify(f"Avvio post schedulato <b>{kind}</b>:\n{topic}")
@@ -582,6 +600,31 @@ def run_scheduled_post(kind: ScheduledKind) -> dict:
         _notify(f"Errore pubblicazione post schedulato <b>{kind}</b>:\n{result['error']}")
 
     return result
+
+
+def _published_run_today(kind: ScheduledKind) -> str:
+    output_base = Path("output")
+    if not output_base.exists():
+        return ""
+
+    local_tz = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))
+    today = datetime.now(local_tz).date()
+    expected_prefix = TOPIC_PREFIX[kind].lower()
+
+    for output_dir in sorted(output_base.iterdir(), reverse=True):
+        if not output_dir.is_dir():
+            continue
+        manifest = read_run_manifest(output_dir)
+        if not manifest.get("posted") and manifest.get("publish_status") != "published":
+            continue
+        if not str(manifest.get("topic", "")).lower().startswith(expected_prefix):
+            continue
+
+        timestamp = manifest.get("published_at") or manifest.get("updated_at")
+        published_at = _parse_published(str(timestamp or ""))
+        if published_at and published_at.astimezone(local_tz).date() == today:
+            return str(output_dir.resolve())
+    return ""
 
 
 def _run_command(cmd: list[str], env: dict[str, str]) -> dict:
