@@ -745,6 +745,7 @@ def run_scheduled_post(
         return result
 
     _log_to_file("SCHEDULED_QUALITY_PASS")
+    _send_scheduled_preview(output_dir, str(slot_label), topic)
     publish_cmd = [sys.executable, "-u", "main.py", "REPOST", "--publish-dir", output_dir, "--headless"]
     _log_to_file("SCHEDULED_PUBLISH_START")
     publish_result = _run_command(publish_cmd, env)
@@ -980,6 +981,35 @@ def _notify(text: str) -> None:
             )
         except Exception as exc:
             _log_to_file(f"Telegram scheduled notification failed: {exc}")
+
+
+def _send_scheduled_preview(output_dir: str, slot_label: str, topic: str) -> None:
+    if os.getenv("SCHEDULED_POST_NOTIFY_TELEGRAM", "true").lower() == "false":
+        return
+    token = os.getenv("TELEGRAM_BOT_TOKEN")
+    chat_id = os.getenv("TELEGRAM_CHAT_ID")
+    if not token or not chat_id:
+        return
+
+    output_path = Path(output_dir)
+    _notify(f"Anteprima <b>{slot_label}</b> approvata dal quality gate:\n{topic}")
+    for slide_path in sorted(output_path.glob("slide_*.png")):
+        try:
+            with slide_path.open("rb") as image:
+                response = requests.post(
+                    f"https://api.telegram.org/bot{token}/sendPhoto",
+                    data={"chat_id": chat_id},
+                    files={"photo": image},
+                    timeout=(5, 30),
+                )
+                response.raise_for_status()
+        except Exception as exc:
+            _log_to_file(f"Telegram scheduled preview image failed: {slide_path.name}: {exc}")
+
+    caption_path = output_path / "caption.txt"
+    if caption_path.exists():
+        caption = caption_path.read_text(encoding="utf-8")[:3500]
+        _notify(f"<b>Caption preview</b>\n\n{caption}")
 
 
 def _log_to_file(text: str) -> None:

@@ -317,8 +317,8 @@ def composite_slide(
         safe_top = 135 + 120
         safe_bottom = 1215 - 120
     else:
-        safe_top = 150
-        safe_bottom = 1200
+        safe_top = 225
+        safe_bottom = 1180
     
     safe_height = safe_bottom - safe_top
     
@@ -333,7 +333,12 @@ def composite_slide(
     elif is_cover and visual_style == "power_shift":
         t_size, b_size = 88, 42
     
-    # Iterative fit loop
+    # Iterative fit loop. Dense analysis slides may need substantially smaller
+    # body text than covers; never stop shrinking while content still overflows.
+    min_title_size = 32 if not is_cover else 38
+    min_body_size = 20 if not is_cover else 26
+    title_spacing = 15
+    body_spacing = 12
     while True:
         title_font = _load_font(FONT_HEADLINE, t_size)
         body_font = _load_font(FONT_HEADLINE, b_size)
@@ -346,21 +351,33 @@ def composite_slide(
         body_wrapped = textwrap.fill(body, width=chars_per_line_body) if body else ""
         
         # Measure
-        title_bbox = draw.multiline_textbbox((0, 0), title_wrapped, font=title_font, spacing=15, align=align_mode)
+        title_bbox = draw.multiline_textbbox(
+            (0, 0), title_wrapped, font=title_font, spacing=title_spacing, align=align_mode
+        )
         title_h = title_bbox[3] - title_bbox[1]
         
         body_h = 0
         if body_wrapped:
-            body_bbox = draw.multiline_textbbox((0, 0), body_wrapped, font=body_font, spacing=12, align=align_mode)
+            body_bbox = draw.multiline_textbbox(
+                (0, 0), body_wrapped, font=body_font, spacing=body_spacing, align=align_mode
+            )
             body_h = body_bbox[3] - body_bbox[1] + 50
             
         total_h = title_h + body_h
         
-        # If it fits or we've reached minimums, stop
-        if total_h <= safe_height or (t_size <= 40 and b_size <= 28):
+        if total_h <= safe_height:
             break
-        t_size -= 2
-        b_size -= 2
+        if t_size > min_title_size:
+            t_size -= 2
+        if b_size > min_body_size:
+            b_size -= 2
+        if t_size <= min_title_size and b_size <= min_body_size:
+            # Last resort for unusually verbose model output: tighten leading.
+            if body_spacing > 4:
+                title_spacing = max(6, title_spacing - 2)
+                body_spacing = max(4, body_spacing - 2)
+                continue
+            break
 
     # Vertical position
     if is_cover and visual_style == "night_dossier":
@@ -378,7 +395,18 @@ def composite_slide(
         y_cursor = max(safe_top, min(y_cursor, safe_bottom - total_h))
 
     # Helper for shadow (Supports both align modes)
-    def draw_text_with_shadow(draw, x, y, text, font, fill, align="left", shadow_color=None, offset=None):
+    def draw_text_with_shadow(
+        draw,
+        x,
+        y,
+        text,
+        font,
+        fill,
+        align="left",
+        shadow_color=None,
+        offset=None,
+        spacing=12,
+    ):
         if shadow_color is None:
             shadow_color = (255, 255, 255, 0) if visual_style == "ai_brief" else (0, 0, 0, 220)
         if offset is None:
@@ -386,17 +414,35 @@ def composite_slide(
         anchor = "ma" if align == "center" else None
         # Shadow
         draw.multiline_text((x+offset[0], y+offset[1]), text, font=font, fill=shadow_color, 
-                            spacing=15 if font == title_font else 12, align=align, anchor=anchor)
+                            spacing=spacing, align=align, anchor=anchor)
         # Main text
         draw.multiline_text((x, y), text, font=font, fill=fill, 
-                            spacing=15 if font == title_font else 12, align=align, anchor=anchor)
+                            spacing=spacing, align=align, anchor=anchor)
 
     # Final Draw
     draw_x = 540 if is_cover and align_mode == "center" else text_margin
-    draw_text_with_shadow(draw, draw_x, y_cursor, title_wrapped, font=title_font, fill=accent, align=align_mode)
+    draw_text_with_shadow(
+        draw,
+        draw_x,
+        y_cursor,
+        title_wrapped,
+        font=title_font,
+        fill=accent,
+        align=align_mode,
+        spacing=title_spacing,
+    )
     if body_wrapped:
         y_cursor += title_h + (60 if is_cover else 50)
-        draw_text_with_shadow(draw, draw_x, y_cursor, body_wrapped, font=body_font, fill=accent, align=align_mode)
+        draw_text_with_shadow(
+            draw,
+            draw_x,
+            y_cursor,
+            body_wrapped,
+            font=body_font,
+            fill=accent,
+            align=align_mode,
+            spacing=body_spacing,
+        )
 
     # 7. Final Polish (Footer at 1350)
     handle_font = _load_font(FONT_BODY, 24)
