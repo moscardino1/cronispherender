@@ -247,7 +247,13 @@ def composite_slide(
     elif visual_style == "ai_brief":
         draw.rectangle((760, 0, 1080, 1350), fill=(210, 48, 52, 28))
         draw.ellipse((790, 205, 1010, 425), outline=(210, 48, 52, 180), width=8)
-        draw.text((900, 315), "AI", font=_load_font(FONT_BODY, 72), fill=(210, 48, 52, 210), anchor="mm")
+        draw.text(
+            (900, 312),
+            "AI",
+            font=_load_font(FONT_HEADLINE, 150),
+            fill=(210, 48, 52, 235),
+            anchor="mm",
+        )
     elif visual_style == "power_shift":
         draw.polygon([(0, 0), (330, 0), (0, 330)], fill=(238, 65, 54, 155))
         draw.rectangle((80, 1185, 1000, 1194), fill=accent)
