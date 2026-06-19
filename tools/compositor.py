@@ -34,6 +34,20 @@ PALETTES = [
     ((15, 25, 35), (200, 240, 250), (200, 240, 250, 120)),
 ]
 
+STYLE_PALETTES = {
+    "market_open": ((6, 18, 22), (104, 242, 198), (104, 242, 198, 135)),
+    "ai_brief": ((235, 238, 232), (18, 22, 24), (210, 48, 52, 150)),
+    "power_shift": ((34, 8, 12), (255, 236, 214), (238, 65, 54, 160)),
+    "night_dossier": ((9, 13, 24), (223, 198, 143), (116, 156, 214, 135)),
+}
+
+STYLE_METADATA = {
+    "market_open": ("MARKET OPEN", "LIVE SIGNAL"),
+    "ai_brief": ("AI LUNCH BRIEF", "ONE IDEA"),
+    "power_shift": ("CAPITAL & POWER", "WHO WINS"),
+    "night_dossier": ("NIGHT DOSSIER", "SECOND ORDER"),
+}
+
 # Paths
 ASSETS_DIR = Path(__file__).parent.parent / "assets"
 LOGO_PATH = ASSETS_DIR / "logo.png"
@@ -63,11 +77,14 @@ def _get_random_palette():
     
     return bg_rgb, acc_rgb, sec_rgba
 
-def _get_palette_for_run(output_path: str, randomized: bool = True):
+def _get_palette_for_run(output_path: str, randomized: bool = True, visual_style: str = ""):
     """
     Pick a palette for the run. 
     If randomized=True, it generates a unique one for this specific run.
     """
+    if visual_style in STYLE_PALETTES:
+        return STYLE_PALETTES[visual_style]
+
     if randomized:
         # We seed the random with the parent directory name (the run timestamp)
         # so all slides in the same run get the same random color.
@@ -139,7 +156,12 @@ def composite_slide(
     """
     Creates a premium editorial slide. Dynamic colors for grid aesthetics.
     """
-    bg_color, accent, secondary = _get_palette_for_run(output_path, randomized=True)
+    visual_style = os.getenv("CRONISPHERE_VISUAL_STYLE", "")
+    bg_color, accent, secondary = _get_palette_for_run(
+        output_path,
+        randomized=True,
+        visual_style=visual_style,
+    )
 
     # 1. Create Base Canvas
     img = Image.new("RGB", CANVAS_SIZE, color=bg_color)
@@ -162,6 +184,11 @@ def composite_slide(
                 bg = bg.resize((1080, new_h), Image.Resampling.LANCZOS)
                 bg = bg.crop((0, (new_h - 1350) // 2, 1080, (new_h + 1350) // 2))
             
+            if visual_style == "ai_brief":
+                bg_opacity = min(bg_opacity, 0.22)
+            elif visual_style == "market_open":
+                bg_opacity = min(bg_opacity, 0.32)
+
             # Apply transparency to the background image
             if bg_opacity < 1.0:
                 alpha = bg.getchannel('A')
@@ -175,16 +202,17 @@ def composite_slide(
             draw = ImageDraw.Draw(img, "RGBA")
             
             # Overall darkening for better contrast
-            darken = Image.new("RGBA", CANVAS_SIZE, (0, 0, 0, 120)) # Slightly darker for 4:5
+            darken_color = (245, 246, 240, 180) if visual_style == "ai_brief" else (0, 0, 0, 120)
+            darken = Image.new("RGBA", CANVAS_SIZE, darken_color)
             
             # Central and Bottom vignette - adjusted for 1350 height
             overlay = Image.new("RGBA", CANVAS_SIZE, (0, 0, 0, 0))
             over_draw = ImageDraw.Draw(overlay)
             for y in range(1350):
                 if y > 675: # Bottom half
-                    alpha = int(max(40, min(240, (y - 500) / 600 * 255)))
+                    alpha = int(max(40, min(220, (y - 500) / 600 * 255)))
                 else: # Top half
-                    alpha = int(max(40, min(200, (500 - y) / 600 * 255)))
+                    alpha = int(max(30, min(180, (500 - y) / 600 * 255)))
                 
                 over_draw.line([(0, y), (1080, y)], fill=(bg_color[0], bg_color[1], bg_color[2], alpha))
             
@@ -212,13 +240,23 @@ def composite_slide(
     draw.line([(margin, frame_top), (1000, frame_top)], fill=secondary, width=1)
     draw.line([(margin, frame_bottom), (1000, frame_bottom)], fill=secondary, width=1)
     
-    # Targeting crosses
-    cross_size = 15
-    draw.line([(margin-cross_size, frame_top), (margin+cross_size, frame_top)], fill=accent, width=2)
-    draw.line([(margin, frame_top-cross_size), (margin, frame_top+cross_size)], fill=accent, width=2)
-    
-    draw.line([(1000-cross_size, frame_top), (1000+cross_size, frame_top)], fill=accent, width=2)
-    draw.line([(1000, frame_top-cross_size), (1000, frame_top+cross_size)], fill=accent, width=2)
+    if visual_style == "market_open":
+        draw.rectangle((80, 205, 94, 1165), fill=accent)
+        for y in range(240, 1160, 92):
+            draw.line((120, y, 980, y), fill=(accent[0], accent[1], accent[2], 24), width=1)
+    elif visual_style == "ai_brief":
+        draw.rectangle((760, 0, 1080, 1350), fill=(210, 48, 52, 28))
+        draw.ellipse((790, 205, 1010, 425), outline=(210, 48, 52, 180), width=8)
+        draw.text((900, 315), "AI", font=_load_font(FONT_BODY, 72), fill=(210, 48, 52, 210), anchor="mm")
+    elif visual_style == "power_shift":
+        draw.polygon([(0, 0), (330, 0), (0, 330)], fill=(238, 65, 54, 155))
+        draw.rectangle((80, 1185, 1000, 1194), fill=accent)
+    else:
+        cross_size = 15
+        draw.line([(margin-cross_size, frame_top), (margin+cross_size, frame_top)], fill=accent, width=2)
+        draw.line([(margin, frame_top-cross_size), (margin, frame_top+cross_size)], fill=accent, width=2)
+        draw.line([(1000-cross_size, frame_top), (1000+cross_size, frame_top)], fill=accent, width=2)
+        draw.line([(1000, frame_top-cross_size), (1000, frame_top+cross_size)], fill=accent, width=2)
 
     # 4. Brand Logo
     if LOGO_PATH.exists():
@@ -240,8 +278,12 @@ def composite_slide(
     meta_font = _load_font(FONT_BODY, 18)
     label_font = _load_font(FONT_BODY, 24)
     
-    draw.text((1000, 75), "[ CLASSIFIED // CRONISPHERE ]", font=meta_font, fill=secondary, anchor="ra")
-    draw.text((1000, 100), f"DATA.STREAM // {slide_number}.0{total_slides}", font=label_font, fill=accent, anchor="ra")
+    style_label, style_signal = STYLE_METADATA.get(
+        visual_style,
+        ("CLASSIFIED", "DATA STREAM"),
+    )
+    draw.text((1000, 75), f"[ {style_label} // CRONISPHERE ]", font=meta_font, fill=secondary, anchor="ra")
+    draw.text((1000, 100), f"{style_signal} // {slide_number}.0{total_slides}", font=label_font, fill=accent, anchor="ra")
 
     # 6. Content Rendering with Dynamic Layout
     is_cover = (slide_number == 1)
@@ -257,9 +299,18 @@ def composite_slide(
         body = lines[1] if len(lines) > 1 else ""
 
     # --- Smart Font Scaling Logic ---
-    # Cover slide has wider margins for grid safety
+    # Cover geometry changes by editorial format to keep the grid varied.
     text_margin = 120 if is_cover else 100
+    if visual_style == "market_open":
+        text_margin = 145
+    elif visual_style == "ai_brief":
+        text_margin = 90
+    elif visual_style == "power_shift":
+        text_margin = 105
+
     max_text_width = 1080 - (text_margin * 2)
+    if visual_style == "ai_brief":
+        max_text_width = 650
     
     # Grid safety for cover (1:1 center square is y=135 to 1215)
     if is_cover:
@@ -274,7 +325,13 @@ def composite_slide(
     # Starting Sizes
     t_size = 72 if is_cover else 65
     b_size = 48 if is_cover else 44
-    align_mode = "center" if is_cover else "left"
+    align_mode = "center" if is_cover and visual_style == "night_dossier" else "left"
+    if is_cover and visual_style == "market_open":
+        t_size, b_size = 82, 44
+    elif is_cover and visual_style == "ai_brief":
+        t_size, b_size = 76, 38
+    elif is_cover and visual_style == "power_shift":
+        t_size, b_size = 88, 42
     
     # Iterative fit loop
     while True:
@@ -306,16 +363,26 @@ def composite_slide(
         b_size -= 2
 
     # Vertical position
-    if is_cover:
+    if is_cover and visual_style == "night_dossier":
         # Perfectly centered in the 1080x1080 square
         y_cursor = 135 + (1080 - total_h) // 2
+    elif is_cover and visual_style == "market_open":
+        y_cursor = max(310, safe_top)
+    elif is_cover and visual_style == "ai_brief":
+        y_cursor = max(430, safe_top)
+    elif is_cover and visual_style == "power_shift":
+        y_cursor = max(360, safe_top)
     else:
         # Centered in the full 1350 height but clamped for safety
         y_cursor = (1350 - total_h) // 2
         y_cursor = max(safe_top, min(y_cursor, safe_bottom - total_h))
 
     # Helper for shadow (Supports both align modes)
-    def draw_text_with_shadow(draw, x, y, text, font, fill, align="left", shadow_color=(0,0,0,220), offset=(3,3)):
+    def draw_text_with_shadow(draw, x, y, text, font, fill, align="left", shadow_color=None, offset=None):
+        if shadow_color is None:
+            shadow_color = (255, 255, 255, 0) if visual_style == "ai_brief" else (0, 0, 0, 220)
+        if offset is None:
+            offset = (0, 0) if visual_style == "ai_brief" else (3, 3)
         anchor = "ma" if align == "center" else None
         # Shadow
         draw.multiline_text((x+offset[0], y+offset[1]), text, font=font, fill=shadow_color, 
@@ -325,7 +392,7 @@ def composite_slide(
                             spacing=15 if font == title_font else 12, align=align, anchor=anchor)
 
     # Final Draw
-    draw_x = 540 if is_cover else text_margin
+    draw_x = 540 if is_cover and align_mode == "center" else text_margin
     draw_text_with_shadow(draw, draw_x, y_cursor, title_wrapped, font=title_font, fill=accent, align=align_mode)
     if body_wrapped:
         y_cursor += title_h + (60 if is_cover else 50)

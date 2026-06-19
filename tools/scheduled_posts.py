@@ -24,6 +24,38 @@ from tools.run_manifest import read_run_manifest
 load_dotenv()
 
 ScheduledKind = Literal["finance", "ai"]
+ScheduledSlot = Literal["market_open", "ai_lunch", "power_close", "night_dossier"]
+
+SLOT_CONFIG: dict[ScheduledSlot, dict[str, str]] = {
+    "market_open": {
+        "kind": "finance",
+        "label": "Market Open",
+        "visual_style": "market_open",
+        "editorial_format": "market_open",
+        "query": "Fed OR ECB OR stocks OR Wall Street OR bitcoin OR markets OR earnings when:1d",
+    },
+    "ai_lunch": {
+        "kind": "ai",
+        "label": "AI Lunch Brief",
+        "visual_style": "ai_brief",
+        "editorial_format": "ai_brief",
+        "query": "OpenAI OR Anthropic OR Claude OR ChatGPT OR Nvidia OR \"Sam Altman\" OR LLM when:2d",
+    },
+    "power_close": {
+        "kind": "finance",
+        "label": "Capital & Power",
+        "visual_style": "power_shift",
+        "editorial_format": "power_shift",
+        "query": "IPO OR M&A OR earnings OR banks OR private equity OR tariffs OR markets when:1d",
+    },
+    "night_dossier": {
+        "kind": "ai",
+        "label": "Night Dossier",
+        "visual_style": "night_dossier",
+        "editorial_format": "night_dossier",
+        "query": "AI funding OR AI IPO OR OpenAI OR Anthropic OR Nvidia OR AI chips OR data center when:2d",
+    },
+}
 
 TOPIC_QUERIES: dict[ScheduledKind, str] = {
     "finance": "mercati OR borsa OR Wall Street OR BCE OR Fed OR bitcoin OR banche when:1d",
@@ -156,6 +188,17 @@ KIND_KEYWORDS: dict[ScheduledKind, set[str]] = {
         "inflazione",
         "nasdaq",
         "s&p",
+        "ipo",
+        "earnings",
+        "utili",
+        "merger",
+        "acquisition",
+        "private",
+        "equity",
+        "tariffs",
+        "dazi",
+        "capital",
+        "deal",
     },
     "ai": {
         "ai",
@@ -191,9 +234,12 @@ KIND_KEYWORDS: dict[ScheduledKind, set[str]] = {
 }
 
 
-def choose_daily_topic(kind: ScheduledKind) -> tuple[str, list[dict]]:
+def choose_daily_topic(
+    kind: ScheduledKind,
+    query_override: str | None = None,
+) -> tuple[str, list[dict], str]:
     """Pick the most relevant/authoritative daily story for a scheduled topic."""
-    query = TOPIC_QUERIES[kind]
+    query = query_override or TOPIC_QUERIES[kind]
     _log_to_file(f"SCHEDULED_TOPIC_SEARCH kind={kind} query='{query}'")
     articles = _collect_candidate_articles(kind, query)
     _log_to_file(f"SCHEDULED_TOPIC_SEARCH_RESULTS count={len(articles)}")
@@ -208,7 +254,24 @@ def choose_daily_topic(kind: ScheduledKind) -> tuple[str, list[dict]]:
             f"reasons={reasons} title={article.get('title')}"
         )
 
-    selected_score, selected, selected_reasons = scored[0]
+    published_stories = _recent_published_stories(days=7)
+    selected_score = 0.0
+    selected: dict = {}
+    selected_reasons = ""
+    for candidate_score, candidate, candidate_reasons in scored:
+        duplicate = _matching_published_story(candidate.get("title", ""), published_stories)
+        if duplicate:
+            _log_to_file(
+                "SCHEDULED_STORY_DUPLICATE_SKIP "
+                f"title={candidate.get('title')} matched={duplicate.get('topic')}"
+            )
+            continue
+        selected_score, selected, selected_reasons = candidate_score, candidate, candidate_reasons
+        break
+
+    if not selected:
+        raise RuntimeError("Tutte le storie rilevanti risultano già pubblicate negli ultimi 7 giorni.")
+
     if selected_score < 38:
         raise RuntimeError(
             "Nessuna notizia abbastanza rilevante/autorevole per pubblicare "
@@ -217,12 +280,13 @@ def choose_daily_topic(kind: ScheduledKind) -> tuple[str, list[dict]]:
 
     related = _related_articles(selected, [article for _, article, _ in scored])
     topic = f"{TOPIC_PREFIX[kind]}: {selected['title']}"
+    story_fingerprint = _story_fingerprint(selected["title"])
     _log_to_file(
         "SCHEDULED_TOPIC_SELECTED "
         f"score={selected_score:.1f} source={_publisher_name(selected)} "
         f"reasons={selected_reasons} title={selected.get('title')}"
     )
-    return topic, related[:5]
+    return topic, related[:5], story_fingerprint
 
 
 def _collect_candidate_articles(kind: ScheduledKind, query: str) -> list[dict]:
@@ -231,6 +295,16 @@ def _collect_candidate_articles(kind: ScheduledKind, query: str) -> list[dict]:
         articles.extend(fetch_rss_articles(query, max_results=50))
     except Exception as exc:
         _log_to_file(f"SCHEDULED_RSS_ERROR {exc}")
+
+    try:
+        direct_source = f"Google News US {kind.title()} Slot"
+        direct_articles = _fetch_google_news_articles(query, direct_source, hl="en-US", gl="US", max_results=40)
+        articles.extend(direct_articles)
+        _log_to_file(
+            f"SCHEDULED_GOOGLE_NEWS source={direct_source} count={len(direct_articles)} query='{query}'"
+        )
+    except Exception as exc:
+        _log_to_file(f"SCHEDULED_GOOGLE_NEWS_ERROR source=slot_query error={exc}")
 
     for google_query, source, hl, gl in EXTRA_GOOGLE_QUERIES.get(kind, []):
         try:
@@ -371,6 +445,77 @@ def _related_articles(selected: dict, articles: list[dict]) -> list[dict]:
     return [article for article in related if overlap(article)[0] >= 1][:6] or [selected]
 
 
+def _recent_published_stories(days: int) -> list[dict]:
+    output_base = Path("output")
+    if not output_base.exists():
+        return []
+
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    stories: list[dict] = []
+    for output_dir in output_base.iterdir():
+        if not output_dir.is_dir():
+            continue
+        manifest = read_run_manifest(output_dir)
+        if not manifest.get("posted") and manifest.get("publish_status") != "published":
+            continue
+        timestamp = _parse_published(str(manifest.get("published_at") or manifest.get("updated_at") or ""))
+        if not timestamp or timestamp < cutoff:
+            continue
+        topic = str(manifest.get("topic", ""))
+        if not topic:
+            continue
+        stories.append(
+            {
+                "topic": topic,
+                "fingerprint": manifest.get("story_fingerprint") or _story_fingerprint(topic),
+                "terms": _story_terms(topic),
+            }
+        )
+    return stories
+
+
+def _matching_published_story(title: str, published_stories: list[dict]) -> dict | None:
+    candidate_terms = _story_terms(title)
+    if not candidate_terms:
+        return None
+    candidate_fingerprint = _story_fingerprint(title)
+
+    for story in published_stories:
+        if candidate_fingerprint == story.get("fingerprint"):
+            return story
+        existing_terms = set(story.get("terms") or [])
+        union = candidate_terms | existing_terms
+        overlap = candidate_terms & existing_terms
+        similarity = len(overlap) / len(union) if union else 0
+        if similarity >= 0.45 or (len(overlap) >= 3 and len(overlap) / len(candidate_terms) >= 0.6):
+            return story
+    return None
+
+
+def _story_terms(title: str) -> set[str]:
+    publisher = title.rsplit(" - ", 1)[1] if " - " in title else ""
+    ignored = STOPWORDS | set(_normalize_text(publisher).split()) | {
+        "finanza",
+        "notizia",
+        "giorno",
+        "intelligenza",
+        "artificiale",
+        "exclusive",
+    }
+    return {
+        word
+        for word in _normalize_text(title).split()
+        if len(word) > 3 and word not in ignored
+    }
+
+
+def _story_fingerprint(title: str) -> str:
+    import hashlib
+
+    normalized = "|".join(sorted(_story_terms(title)))
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:20]
+
+
 def _publisher_name(article: dict) -> str:
     title = article.get("title", "")
     if " - " in title:
@@ -419,6 +564,13 @@ def _event_importance_score(kind: ScheduledKind, article: dict) -> int:
             "etf": 16,
             "petrolio": 14,
             "dazi": 14,
+            "tariffs": 14,
+            "earnings": 18,
+            "ipo": 20,
+            "merger": 18,
+            "acquisition": 18,
+            "private equity": 20,
+            "deal": 14,
         }
     else:
         weights = {
@@ -507,37 +659,51 @@ def _is_generic_title(title: str) -> bool:
     return any(phrase in normalized for phrase in generic_phrases)
 
 
-def run_scheduled_post(kind: ScheduledKind) -> dict:
+def run_scheduled_post(
+    kind: ScheduledKind | None = None,
+    slot: ScheduledSlot | None = None,
+) -> dict:
     """Generate and publish one scheduled Instagram carousel."""
+    slot_config = SLOT_CONFIG.get(slot) if slot else None
+    if slot_config:
+        kind = slot_config["kind"]  # type: ignore[assignment]
     if kind not in TOPIC_QUERIES:
         raise ValueError(f"Unsupported scheduled post kind: {kind}")
 
     started_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-    existing_run = _published_run_today(kind)
+    existing_run = _published_slot_today(slot) if slot else ""
     if existing_run:
-        message = f"Post {kind} già pubblicato oggi; run duplicata saltata."
-        _log_to_file(f"SCHEDULED_DUPLICATE_SKIP kind={kind} output_dir={existing_run}")
+        message = f"Slot {slot} già pubblicato oggi; run duplicata saltata."
+        _log_to_file(f"SCHEDULED_SLOT_DUPLICATE_SKIP slot={slot} output_dir={existing_run}")
         _notify(message)
         return {
             "ok": True,
             "kind": kind,
+            "slot": slot,
             "skipped": True,
-            "skip_reason": "already_published_today",
+            "skip_reason": "slot_already_published_today",
             "output_dir": existing_run,
             "started_at": started_at,
             "finished_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
             "return_code": 0,
         }
 
-    topic, source_articles = choose_daily_topic(kind)
-    _log_to_file(f"--- SCHEDULED {kind.upper()} RUN START: {topic} ---")
-    _notify(f"Avvio post schedulato <b>{kind}</b>:\n{topic}")
+    query_override = slot_config.get("query") if slot_config else None
+    topic, source_articles, story_fingerprint = choose_daily_topic(kind, query_override=query_override)
+    slot_label = slot_config.get("label") if slot_config else kind
+    _log_to_file(f"--- SCHEDULED {str(slot_label).upper()} RUN START: {topic} ---")
+    _notify(f"Avvio <b>{slot_label}</b>:\n{topic}")
 
     env = os.environ.copy()
     env.setdefault("IMAGE_MODE", "search")
     env.setdefault("IMAGE_PROVIDER", "api")
     env.setdefault("IG_PUBLISH_MODE", "graph")
     env["CRONISPHERE_SOURCE_ARTICLES_JSON"] = json.dumps(source_articles, ensure_ascii=False)
+    env["CRONISPHERE_STORY_FINGERPRINT"] = story_fingerprint
+    env["CRONISPHERE_SCHEDULED_SLOT"] = slot or "adhoc"
+    if slot_config:
+        env["CRONISPHERE_EDITORIAL_FORMAT"] = slot_config["editorial_format"]
+        env["CRONISPHERE_VISUAL_STYLE"] = slot_config["visual_style"]
 
     generate_cmd = [sys.executable, "-u", "main.py", topic, "--headless", "--OR", "--no-post"]
     _log_to_file("SCHEDULED_GENERATE_START dry_run=true")
@@ -548,6 +714,7 @@ def run_scheduled_post(kind: ScheduledKind) -> dict:
         result = {
             "ok": False,
             "kind": kind,
+            "slot": slot,
             "topic": topic,
             "source_articles": source_articles,
             "output_dir": output_dir,
@@ -565,6 +732,7 @@ def run_scheduled_post(kind: ScheduledKind) -> dict:
         result = {
             "ok": False,
             "kind": kind,
+            "slot": slot,
             "topic": topic,
             "source_articles": source_articles,
             "output_dir": output_dir,
@@ -585,6 +753,7 @@ def run_scheduled_post(kind: ScheduledKind) -> dict:
     result = {
         "ok": return_code == 0,
         "kind": kind,
+        "slot": slot,
         "topic": topic,
         "source_articles": source_articles,
         "output_dir": output_dir,
@@ -602,22 +771,22 @@ def run_scheduled_post(kind: ScheduledKind) -> dict:
     return result
 
 
-def _published_run_today(kind: ScheduledKind) -> str:
+def _published_slot_today(slot: ScheduledSlot | None) -> str:
+    if not slot:
+        return ""
     output_base = Path("output")
     if not output_base.exists():
         return ""
 
     local_tz = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))
     today = datetime.now(local_tz).date()
-    expected_prefix = TOPIC_PREFIX[kind].lower()
-
     for output_dir in sorted(output_base.iterdir(), reverse=True):
         if not output_dir.is_dir():
             continue
         manifest = read_run_manifest(output_dir)
         if not manifest.get("posted") and manifest.get("publish_status") != "published":
             continue
-        if not str(manifest.get("topic", "")).lower().startswith(expected_prefix):
+        if manifest.get("scheduled_slot") != slot:
             continue
 
         timestamp = manifest.get("published_at") or manifest.get("updated_at")

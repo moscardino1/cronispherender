@@ -66,15 +66,20 @@ def scheduled_post():
 
     payload = request.get_json(silent=True, cache=False) or {}
     kind = request.args.get("kind") or payload.get("kind", "")
-    if kind not in {"finance", "ai"}:
+    slot = request.args.get("slot") or payload.get("slot", "")
+    valid_slots = {"market_open", "ai_lunch", "power_close", "night_dossier"}
+    if slot:
+        if slot not in valid_slots:
+            return jsonify({"ok": False, "error": "invalid scheduled slot"}), 400
+    elif kind not in {"finance", "ai"}:
         return jsonify({"ok": False, "error": "kind must be finance or ai"}), 400
 
     if not scheduled_post_lock.acquire(blocking=False):
         return jsonify({"ok": False, "state": "busy", "status": scheduled_post_status}), 409
 
-    thread = threading.Thread(target=_run_scheduled_post, args=(kind,), daemon=True)
+    thread = threading.Thread(target=_run_scheduled_post, args=(kind or None, slot or None), daemon=True)
     thread.start()
-    return jsonify({"ok": True, "state": "started", "kind": kind}), 202
+    return jsonify({"ok": True, "state": "started", "kind": kind or None, "slot": slot or None}), 202
 
 @app.route('/api/scheduled-status')
 def scheduled_status():
@@ -117,12 +122,13 @@ def _recent_scheduled_logs() -> list[str]:
     relevant = [line.strip() for line in lines if any(marker in line for marker in relevant_markers)]
     return relevant[-40:]
 
-def _run_scheduled_post(kind: str) -> None:
+def _run_scheduled_post(kind: str | None, slot: str | None) -> None:
     try:
         scheduled_post_status.update(
             {
                 "state": "running",
                 "kind": kind,
+                "slot": slot,
                 "result": None,
                 "error": None,
                 "updated_at": time.time(),
@@ -131,7 +137,7 @@ def _run_scheduled_post(kind: str) -> None:
         try:
             from tools.scheduled_posts import run_scheduled_post
 
-            result = run_scheduled_post(kind)  # type: ignore[arg-type]
+            result = run_scheduled_post(kind=kind, slot=slot)  # type: ignore[arg-type]
             scheduled_post_status.update(
                 {
                     "state": "completed" if result.get("ok") else "failed",

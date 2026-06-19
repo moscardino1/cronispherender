@@ -62,17 +62,23 @@ The Flask web service exposes three lightweight routes:
 - `/`: public safe status page with no quotas, captions, tokens, or errors.
 - `/dashboard?token=<DASHBOARD_SECRET>`: private dashboard with provider checks, quotas, recent runs, previews, captions, and publish status.
 - `/api/status?token=<DASHBOARD_SECRET>`: private JSON version of the dashboard.
-- `/api/scheduled-post?token=<SCHEDULED_POST_SECRET>&kind=finance|ai`: private trigger used by GitHub Actions for daily autopublish jobs.
+- `/api/scheduled-post?slot=market_open|ai_lunch|power_close|night_dossier`: private trigger used by GitHub Actions. Authenticate with the `X-Scheduled-Post-Secret` header.
 - `/api/scheduled-status?token=<SCHEDULED_POST_SECRET>`: private status endpoint polled by GitHub Actions while a scheduled job runs.
 
 Provider checks are cached in memory for `DASHBOARD_CACHE_TTL_SECONDS` so opening the dashboard does not constantly hit OpenRouter, Pexels, Pixabay, Meta, or Telegram. New output folders get a `run.json` manifest with preview and publish status; older folders still appear with status `unknown`.
 
 ## Daily Scheduled Posts
 
-GitHub Actions wakes the Render service twice a day and asks it to publish:
+GitHub Actions wakes the Render service four times a day:
 
-- `finance`: every day at `08:00 UTC`.
-- `ai`: every day at `16:00 UTC`.
+- `market_open`: `06:45 UTC`, fast finance/market signal.
+- `ai_lunch`: `10:45 UTC`, concise AI business brief.
+- `power_close`: `15:45 UTC`, capital, incentives, winners and losers.
+- `night_dossier`: `19:45 UTC`, deeper AI/technology analysis.
+
+During Italian daylight-saving time these correspond approximately to 08:45, 12:45, 17:45, and 21:45. GitHub cron is UTC and may start with some delay.
+
+Each slot has its own editorial prompt and visual identity. Published story fingerprints are compared across the previous seven days; duplicate stories are skipped in favor of the next ranked candidate.
 
 The workflow is `.github/workflows/daily-instagram-posts.yml`. It can also be run manually with `workflow_dispatch`.
 

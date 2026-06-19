@@ -18,6 +18,29 @@ from rich.panel import Panel
 
 console = Console()
 
+EDITORIAL_FORMATS = {
+    "market_open": (
+        "FORMAT: MARKET OPEN. Apri con il movimento o la decisione che cambia la giornata. "
+        "Slide 2: cosa è successo e quale meccanismo muove prezzi/liquidità. "
+        "Slide 3: watchlist concreta per le prossime 24 ore. Ritmo rapido, numerico, operativo."
+    ),
+    "ai_brief": (
+        "FORMAT: AI LUNCH BRIEF. Spiega una sola svolta di prodotto, business o talento. "
+        "Hook chiarissimo; poi modello economico e vantaggio competitivo; chiudi con chi guadagna "
+        "e chi perde. Niente panoramiche generiche sul settore AI."
+    ),
+    "power_shift": (
+        "FORMAT: CAPITAL & POWER. Trova l'angolo meno ovvio e leggermente contrarian. "
+        "Slide 2: segui capitale, incentivi e potere negoziale. Slide 3: vincitori, perdenti "
+        "e conseguenza di secondo ordine. Evita il semplice recap di mercato."
+    ),
+    "night_dossier": (
+        "FORMAT: NIGHT DOSSIER. Tono calmo, autorevole e più profondo. "
+        "Parti da un fatto preciso, poi collega tecnologia, capitale e strategia. "
+        "Chiudi con una tesi memorabile, non con una CTA promozionale."
+    ),
+}
+
 
 def generate_copy(state: AgentState) -> dict:
     """
@@ -37,6 +60,10 @@ def generate_copy(state: AgentState) -> dict:
         f"- [{art.get('source','?')}] {art['title']}: {art.get('snippet','')}"
         for art in articles[:5]
     )
+    editorial_format = os.getenv("CRONISPHERE_EDITORIAL_FORMAT", "")
+    if editorial_format in EDITORIAL_FORMATS:
+        article_context += f"\n\nDIREZIONE EDITORIALE OBBLIGATORIA:\n{EDITORIAL_FORMATS[editorial_format]}"
+        console.print(f"   [dim]Formato editoriale: {editorial_format}[/dim]")
 
     # --- Universal Fallback (Smart Redirect) ---
     result = None
