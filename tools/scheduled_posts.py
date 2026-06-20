@@ -869,7 +869,22 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
         return "preview generata senza caption/output verificabile."
 
     caption_text = caption_path.read_text(encoding="utf-8")
-    normalized = caption_text.lower()
+    content_path = output_path / "content.json"
+    generated_text = caption_text
+    if content_path.exists():
+        try:
+            content = json.loads(content_path.read_text(encoding="utf-8"))
+            generated_text = "\n".join(
+                [
+                    *(str(slide) for slide in content.get("slides", [])),
+                    str(content.get("caption", "")),
+                    " ".join(str(tag) for tag in content.get("hashtags", [])),
+                ]
+            )
+        except (OSError, json.JSONDecodeError):
+            generated_text = caption_text
+
+    normalized = generated_text.lower()
     forbidden = [
         "cronisphere analizza finanza, crypto e ai",
         "analisi in elaborazione",
@@ -881,8 +896,25 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
         if phrase in normalized:
             return f"output generico/fallback rilevato: '{phrase}'."
 
+    if "cronosphere" in normalized:
+        return "brand scritto come Cronosphere invece di Cronisphere."
+
+    current_year = datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))).year
+    stale_years = sorted(
+        {
+            int(year)
+            for year in re.findall(r"\b(?:19|20)\d{2}\b", generated_text)
+            if int(year) <= current_year - 2
+        }
+    )
+    if stale_years:
+        return (
+            f"anni obsoleti rilevati nel copy {stale_years}; "
+            f"il contenuto deve essere ancorato al {current_year}."
+        )
+
     selected_title = source_articles[0].get("title", "")
-    anchor_matches = _quality_anchor_matches(selected_title, caption_text)
+    anchor_matches = _quality_anchor_matches(selected_title, generated_text)
     _log_to_file(f"SCHEDULED_QUALITY_ANCHORS matches={anchor_matches}")
     if not anchor_matches:
         return f"caption/slide non ancorate alla news selezionata: {selected_title}"

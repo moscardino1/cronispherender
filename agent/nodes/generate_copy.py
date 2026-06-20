@@ -11,6 +11,8 @@ from __future__ import annotations
 import json
 import os
 import re
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from agent.state import AgentState
 from tools.ollama_client import generate_copy_json
 from rich.console import Console
@@ -56,9 +58,18 @@ def generate_copy(state: AgentState) -> dict:
     openrouter_on = state.get("openrouter_on", False)
 
     # Build article summaries for context
+    today = datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome")))
     article_context = "\n".join(
-        f"- [{art.get('source','?')}] {art['title']}: {art.get('snippet','')}"
+        f"- [{art.get('source','?')}] pubblicato {art.get('published') or 'data non disponibile'} "
+        f"| {art['title']}: {art.get('snippet','')}"
         for art in articles[:5]
+    )
+    article_context = (
+        f"DATA CORRENTE: {today.strftime('%d %B %Y')} ({today.year}).\n"
+        "REGOLE TEMPORALI: tratta come attuali solo eventi supportati dalle fonti recenti qui sotto. "
+        f"Non presentare il 2024 o anni precedenti come presente: oggi siamo nel {today.year}. "
+        "Se citi un evento storico, dichiaralo esplicitamente come confronto storico.\n\n"
+        f"{article_context}"
     )
     editorial_format = os.getenv("CRONISPHERE_EDITORIAL_FORMAT", "")
     if editorial_format in EDITORIAL_FORMATS:
@@ -122,8 +133,15 @@ def generate_copy(state: AgentState) -> dict:
             normalized_prompts.append(str(p))
 
     # Ensure lengths and types are exact
-    slides = (normalized_slides + ["Punto di vista editoriale in arrivo...", "Analisi in corso...", "Continua a seguirci."])[:3]
-    hashtags = (hashtags + ["#cronisphere"] * 20)[:20]
+    slides = [
+        _normalize_brand_name(text)
+        for text in (normalized_slides + ["Punto di vista editoriale in arrivo...", "Analisi in corso...", "Continua a seguirci."])[:3]
+    ]
+    caption = _normalize_brand_name(str(caption))
+    hashtags = [
+        _normalize_brand_name(str(tag))
+        for tag in (hashtags + ["#cronisphere"] * 20)[:20]
+    ]
     image_prompts = (normalized_prompts + ["editorial photography, cinematic lighting"] * 3)[:3]
 
     # Display
@@ -140,3 +158,7 @@ def generate_copy(state: AgentState) -> dict:
         "hashtags": hashtags,
         "image_prompts": image_prompts,
     }
+
+
+def _normalize_brand_name(text: str) -> str:
+    return re.sub(r"cronosphere", "Cronisphere", text, flags=re.IGNORECASE)

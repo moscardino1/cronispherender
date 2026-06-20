@@ -11,7 +11,7 @@ Lancia l'agente direttamente dal tuo terminale passando il topic come argomento:
 
 ```bash
 # Esecuzione standard (con Ollama locale)
-python main.py "Il futuro dell'IA nel 2024"
+python main.py "Il futuro dell'IA nel 2026"
 
 # Esecuzione veloce con OpenRouter (Cloud)
 python main.py "Bitcoin Halving" --OR

@@ -6,6 +6,7 @@ Shows preview paths and waits for user approval.
 """
 
 from __future__ import annotations
+import json
 import os
 import subprocess
 import platform
@@ -109,6 +110,20 @@ def generate_images(state: AgentState) -> dict:
     caption_file = output_dir / "caption.txt"
     caption_file.write_text(
         state["caption"] + "\n\n" + " ".join(state["hashtags"]),
+        encoding="utf-8",
+    )
+    content_file = output_dir / "content.json"
+    content_file.write_text(
+        json.dumps(
+            {
+                "topic": state.get("topic"),
+                "slides": slides,
+                "caption": state["caption"],
+                "hashtags": state["hashtags"],
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
         encoding="utf-8",
     )
     update_run_manifest(

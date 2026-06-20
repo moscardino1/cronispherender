@@ -135,6 +135,7 @@ def _normalize_display_text(text: str) -> str:
     """Keep readable Italian text, remove hidden glyphs that render as tofu boxes."""
     text = unicodedata.normalize("NFKC", str(text)).translate(_DISPLAY_TEXT_REPLACEMENTS)
     text = "".join(" " if unicodedata.category(ch).startswith("C") else ch for ch in text)
+    text = re.sub(r"cronosphere", "Cronisphere", text, flags=re.IGNORECASE)
     return re.sub(r"\s+", " ", text).strip()
 
 
