@@ -255,11 +255,17 @@ def choose_daily_topic(
         )
 
     published_stories = _recent_published_stories(days=7)
+    instagram_stories = _recent_instagram_captions(days=7)
+    _log_to_file(
+        f"SCHEDULED_DEDUPE_HISTORY local={len(published_stories)} instagram={len(instagram_stories)}"
+    )
     selected_score = 0.0
     selected: dict = {}
     selected_reasons = ""
     for candidate_score, candidate, candidate_reasons in scored:
         duplicate = _matching_published_story(candidate.get("title", ""), published_stories)
+        if not duplicate:
+            duplicate = _matching_instagram_caption(candidate.get("title", ""), instagram_stories)
         if duplicate:
             _log_to_file(
                 "SCHEDULED_STORY_DUPLICATE_SKIP "
@@ -411,6 +417,7 @@ def _rank_candidate_articles(kind: ScheduledKind, articles: list[dict]) -> list[
         recency_score = _recency_score(article, now)
         event_score = _event_importance_score(kind, article)
         generic_penalty = _generic_market_penalty(kind, article)
+        unsupported_source_penalty = _unsupported_source_penalty(article, articles)
         popularity_score = 14 if article.get("_popularity_source") == "newsapi" else 0
         source_diversity_score = min(len({_publisher_name(a) for a in _related_articles(article, articles)}), 5) * 3
         score = (
@@ -422,11 +429,13 @@ def _rank_candidate_articles(kind: ScheduledKind, articles: list[dict]) -> list[
             + popularity_score
             + source_diversity_score
             - generic_penalty
+            - unsupported_source_penalty
         )
         reasons = (
             f"cluster={cluster_score},authority={source_score},relevance={relevance_score},"
             f"recency={recency_score},event={event_score},popularity={popularity_score},"
-            f"sources={source_diversity_score},generic_penalty={generic_penalty}"
+            f"sources={source_diversity_score},generic_penalty={generic_penalty},"
+            f"unsupported_source_penalty={unsupported_source_penalty}"
         )
         scored.append((score, article, reasons))
 
@@ -474,6 +483,45 @@ def _recent_published_stories(days: int) -> list[dict]:
     return stories
 
 
+def _recent_instagram_captions(days: int) -> list[dict]:
+    token = os.getenv("IG_GRAPH_ACCESS_TOKEN", "").strip()
+    user_id = os.getenv("IG_GRAPH_USER_ID", "").strip()
+    version = os.getenv("IG_GRAPH_API_VERSION", "v23.0").strip()
+    if not token or not user_id:
+        return []
+
+    try:
+        response = requests.get(
+            f"https://graph.facebook.com/{version}/{user_id}/media",
+            params={
+                "fields": "id,caption,timestamp",
+                "limit": 40,
+                "access_token": token,
+            },
+            timeout=(5, 20),
+        )
+        response.raise_for_status()
+        media = response.json().get("data", [])
+    except Exception as exc:
+        _log_to_file(f"SCHEDULED_INSTAGRAM_HISTORY_SKIP error={exc}")
+        return []
+
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    stories: list[dict] = []
+    for item in media:
+        timestamp = _parse_published(str(item.get("timestamp", "")))
+        caption = str(item.get("caption", "")).strip()
+        if not timestamp or timestamp < cutoff or not caption:
+            continue
+        stories.append(
+            {
+                "topic": f"Instagram media {item.get('id')}",
+                "caption": caption,
+            }
+        )
+    return stories
+
+
 def _matching_published_story(title: str, published_stories: list[dict]) -> dict | None:
     candidate_terms = _story_terms(title)
     if not candidate_terms:
@@ -488,6 +536,29 @@ def _matching_published_story(title: str, published_stories: list[dict]) -> dict
         overlap = candidate_terms & existing_terms
         similarity = len(overlap) / len(union) if union else 0
         if similarity >= 0.45 or (len(overlap) >= 3 and len(overlap) / len(candidate_terms) >= 0.6):
+            return story
+    return None
+
+
+def _matching_instagram_caption(title: str, instagram_stories: list[dict]) -> dict | None:
+    title_entities = {
+        _normalize_text(entity)
+        for entity in re.findall(r"\b[A-Z][A-Za-z0-9&.-]{2,}\b", title)
+        if _normalize_text(entity) not in {"exclusive", "reuters", "bloomberg", "cnbc", "wsj"}
+    }
+    title_numbers = set(re.findall(r"\b\d+(?:[.,]\d+)?\b", title))
+
+    for story in instagram_stories:
+        caption = _normalize_text(story.get("caption", ""))
+        entity_matches = {entity for entity in title_entities if entity and entity in caption}
+        number_matches = {number for number in title_numbers if number in caption}
+        keyword_matches = set(_story_terms(title)) & set(_story_terms(caption))
+
+        if len(entity_matches) >= 2:
+            return story
+        if entity_matches and number_matches:
+            return story
+        if len(keyword_matches) >= 4:
             return story
     return None
 
@@ -531,6 +602,21 @@ def _source_authority(article: dict) -> int:
         if name in publisher:
             return score
     return 12
+
+
+def _unsupported_source_penalty(article: dict, articles: list[dict]) -> int:
+    """Penalize unknown publishers unless a stronger outlet corroborates the same story."""
+    if _source_authority(article) > 12:
+        return 0
+
+    candidate_terms = set(_title_keywords(article.get("title", "")))
+    for other in articles:
+        if other is article or _source_authority(other) < 24:
+            continue
+        other_terms = set(_title_keywords(other.get("title", "")))
+        if len(candidate_terms & other_terms) >= 2:
+            return 0
+    return 34
 
 
 def _topic_relevance(kind: ScheduledKind, article: dict) -> int:
