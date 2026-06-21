@@ -69,16 +69,19 @@ Provider checks are cached in memory for `DASHBOARD_CACHE_TTL_SECONDS` so openin
 
 ## Daily Scheduled Posts
 
-GitHub Actions wakes the Render service four times a day:
+GitHub Actions wakes the Render service five times a day:
 
 - `market_open`: `06:45 UTC`, fast finance/market signal.
 - `ai_lunch`: `10:45 UTC`, concise AI business brief.
+- `tech_signal`: `13:15 UTC`, product, models, chips, robotics and infrastructure.
 - `power_close`: `15:45 UTC`, capital, incentives, winners and losers.
 - `night_dossier`: `19:45 UTC`, deeper AI/technology analysis.
 
-During Italian daylight-saving time these correspond approximately to 08:45, 12:45, 17:45, and 21:45. GitHub cron is UTC and may start with some delay.
+During Italian daylight-saving time these correspond approximately to 08:45, 12:45, 15:15, 17:45, and 21:45. GitHub cron is UTC and may start with some delay.
 
 Each slot has its own editorial prompt and visual identity. Published story fingerprints are compared across the previous seven days; duplicate stories are skipped in favor of the next ranked candidate.
+
+Scheduled sourcing is restricted to a premium whitelist: Financial Times, The New York Times, The Washington Post, The Economist, Reuters, Bloomberg, The Wall Street Journal, TechCrunch, The Verge, Wired, MIT Technology Review, and The Information. If no relevant recent story exists from these sources, the slot is skipped instead of publishing lower-quality filler.
 
 The workflow is `.github/workflows/daily-instagram-posts.yml`. It can also be run manually with `workflow_dispatch`.
 

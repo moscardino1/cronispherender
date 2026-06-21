@@ -86,6 +86,7 @@ def generate_images(state: AgentState) -> dict:
             style_opacity = {
                 "market_open": 0.58,
                 "ai_brief": 0.82,
+                "tech_signal": 0.68,
                 "power_shift": 0.62,
                 "night_dossier": 0.48,
             }.get(visual_style, 0.4)

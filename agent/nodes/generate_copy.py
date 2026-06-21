@@ -31,6 +31,11 @@ EDITORIAL_FORMATS = {
         "Hook chiarissimo; poi modello economico e vantaggio competitivo; chiudi con chi guadagna "
         "e chi perde. Niente panoramiche generiche sul settore AI."
     ),
+    "tech_signal": (
+        "FORMAT: TECH SIGNAL. Seleziona una novità concreta di prodotto, modello, chip, robotica "
+        "o infrastruttura. Slide 1: cosa è cambiato. Slide 2: come funziona e perché è diverso. "
+        "Slide 3: quale mercato o comportamento modifica nei prossimi 6-12 mesi. Tono netto e accessibile."
+    ),
     "power_shift": (
         "FORMAT: CAPITAL & POWER. Trova l'angolo meno ovvio e leggermente contrarian. "
         "Slide 2: segui capitale, incentivi e potere negoziale. Slide 3: vincitori, perdenti "

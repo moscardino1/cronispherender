@@ -4,6 +4,7 @@ on:
   schedule:
     - cron: "45 6 * * *"
     - cron: "45 10 * * *"
+    - cron: "15 13 * * *"
     - cron: "45 15 * * *"
     - cron: "45 19 * * *"
   workflow_dispatch:
@@ -15,6 +16,7 @@ on:
         options:
           - market_open
           - ai_lunch
+          - tech_signal
           - power_close
           - night_dossier
 
@@ -32,6 +34,8 @@ jobs:
             slot="market_open"
           elif [ "${{ github.event.schedule }}" = "45 10 * * *" ]; then
             slot="ai_lunch"
+          elif [ "${{ github.event.schedule }}" = "15 13 * * *" ]; then
+            slot="tech_signal"
           elif [ "${{ github.event.schedule }}" = "45 15 * * *" ]; then
             slot="power_close"
           else

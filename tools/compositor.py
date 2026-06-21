@@ -37,6 +37,7 @@ PALETTES = [
 STYLE_PALETTES = {
     "market_open": ((6, 18, 22), (104, 242, 198), (104, 242, 198, 135)),
     "ai_brief": ((235, 238, 232), (18, 22, 24), (210, 48, 52, 150)),
+    "tech_signal": ((7, 22, 27), (112, 232, 255), (255, 210, 74, 150)),
     "power_shift": ((34, 8, 12), (255, 236, 214), (238, 65, 54, 160)),
     "night_dossier": ((9, 13, 24), (223, 198, 143), (116, 156, 214, 135)),
 }
@@ -44,6 +45,7 @@ STYLE_PALETTES = {
 STYLE_METADATA = {
     "market_open": ("MARKET OPEN", "LIVE SIGNAL"),
     "ai_brief": ("AI LUNCH BRIEF", "ONE IDEA"),
+    "tech_signal": ("TECH SIGNAL", "WHAT CHANGED"),
     "power_shift": ("CAPITAL & POWER", "WHO WINS"),
     "night_dossier": ("NIGHT DOSSIER", "SECOND ORDER"),
 }
@@ -274,6 +276,11 @@ def composite_slide(
     elif visual_style == "power_shift":
         draw.polygon([(0, 0), (330, 0), (0, 330)], fill=(238, 65, 54, 155))
         draw.rectangle((80, 1185, 1000, 1194), fill=accent)
+    elif visual_style == "tech_signal":
+        draw.rectangle((80, 210, 1000, 480), outline=(112, 232, 255, 120), width=3)
+        draw.rectangle((80, 1180, 1000, 1190), fill=(255, 210, 74, 210))
+        for x in range(110, 1000, 145):
+            draw.line((x, 220, x, 470), fill=(112, 232, 255, 25), width=1)
     else:
         cross_size = 15
         draw.line([(margin-cross_size, frame_top), (margin+cross_size, frame_top)], fill=accent, width=2)
@@ -330,6 +337,8 @@ def composite_slide(
         text_margin = 90
     elif visual_style == "power_shift":
         text_margin = 105
+    elif visual_style == "tech_signal":
+        text_margin = 105
 
     max_text_width = 1080 - (text_margin * 2)
     if visual_style == "ai_brief":
@@ -355,6 +364,8 @@ def composite_slide(
         t_size, b_size = 76, 38
     elif is_cover and visual_style == "power_shift":
         t_size, b_size = 88, 42
+    elif is_cover and visual_style == "tech_signal":
+        t_size, b_size = 78, 42
     
     # Iterative fit loop. Dense analysis slides may need substantially smaller
     # body text than covers; never stop shrinking while content still overflows.
@@ -412,6 +423,8 @@ def composite_slide(
         y_cursor = max(430, safe_top)
     elif is_cover and visual_style == "power_shift":
         y_cursor = max(360, safe_top)
+    elif is_cover and visual_style == "tech_signal":
+        y_cursor = max(320, safe_top)
     else:
         # Centered in the full 1350 height but clamped for safety
         y_cursor = (1350 - total_h) // 2

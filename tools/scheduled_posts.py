@@ -24,7 +24,7 @@ from tools.run_manifest import read_run_manifest
 load_dotenv()
 
 ScheduledKind = Literal["finance", "ai"]
-ScheduledSlot = Literal["market_open", "ai_lunch", "power_close", "night_dossier"]
+ScheduledSlot = Literal["market_open", "ai_lunch", "tech_signal", "power_close", "night_dossier"]
 
 SLOT_CONFIG: dict[ScheduledSlot, dict[str, str]] = {
     "market_open": {
@@ -40,6 +40,13 @@ SLOT_CONFIG: dict[ScheduledSlot, dict[str, str]] = {
         "visual_style": "ai_brief",
         "editorial_format": "ai_brief",
         "query": "OpenAI OR Anthropic OR Claude OR ChatGPT OR Nvidia OR \"Sam Altman\" OR LLM when:2d",
+    },
+    "tech_signal": {
+        "kind": "ai",
+        "label": "Tech Signal",
+        "visual_style": "tech_signal",
+        "editorial_format": "tech_signal",
+        "query": "AI product OR AI model OR AI chips OR robotics OR cybersecurity OR data center when:2d",
     },
     "power_close": {
         "kind": "finance",
@@ -138,6 +145,11 @@ SOURCE_AUTHORITY = {
     "reuters": 35,
     "bloomberg": 34,
     "financial times": 33,
+    "new york times": 33,
+    "nytimes": 33,
+    "washington post": 32,
+    "the economist": 35,
+    "economist": 35,
     "wall street journal": 32,
     "wsj": 32,
     "cnbc": 28,
@@ -169,6 +181,25 @@ SOURCE_AUTHORITY = {
     "google news us ai deals": 10,
     "google news us finance": 10,
     "google finance": 8,
+}
+
+PREMIUM_SOURCE_NAMES = {
+    "reuters",
+    "bloomberg",
+    "financial times",
+    "new york times",
+    "nytimes",
+    "washington post",
+    "the economist",
+    "economist",
+    "wall street journal",
+    "wsj",
+    "techcrunch",
+    "the verge",
+    "wired",
+    "mit technology review",
+    "technology review",
+    "the information",
 }
 
 KIND_KEYWORDS: dict[ScheduledKind, set[str]] = {
@@ -342,6 +373,8 @@ def _collect_candidate_articles(kind: ScheduledKind, query: str) -> list[dict]:
     for article in articles:
         title = article.get("title", "").strip()
         if not title or _is_generic_title(title):
+            continue
+        if not _is_premium_source(article):
             continue
         key = " ".join(_title_keywords(title)[:8])
         if key in seen:
@@ -604,6 +637,11 @@ def _source_authority(article: dict) -> int:
     return 12
 
 
+def _is_premium_source(article: dict) -> bool:
+    publisher = _publisher_name(article).lower().replace("-", " ").replace(".", " ")
+    return any(name in publisher for name in PREMIUM_SOURCE_NAMES)
+
+
 def _unsupported_source_penalty(article: dict, articles: list[dict]) -> int:
     """Penalize unknown publishers unless a stronger outlet corroborates the same story."""
     if _source_authority(article) > 12:
@@ -631,6 +669,27 @@ def _topic_relevance(kind: ScheduledKind, article: dict) -> int:
                 score += 1
         elif keyword in tokens:
             score += 1
+    if kind == "ai":
+        strong_markers = {
+            "ai",
+            "openai",
+            "anthropic",
+            "chatgpt",
+            "nvidia",
+            "deepmind",
+            "llm",
+            "artificial intelligence",
+            "machine learning",
+            "data center",
+            "robotics",
+            "cybersecurity",
+        }
+        has_strong_marker = any(
+            marker in tokens if " " not in marker else marker in normalized
+            for marker in strong_markers
+        )
+        if not has_strong_marker:
+            return 0
     return score
 
 

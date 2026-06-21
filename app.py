@@ -67,7 +67,7 @@ def scheduled_post():
     payload = request.get_json(silent=True, cache=False) or {}
     kind = request.args.get("kind") or payload.get("kind", "")
     slot = request.args.get("slot") or payload.get("slot", "")
-    valid_slots = {"market_open", "ai_lunch", "power_close", "night_dossier"}
+    valid_slots = {"market_open", "ai_lunch", "tech_signal", "power_close", "night_dossier"}
     if slot:
         if slot not in valid_slots:
             return jsonify({"ok": False, "error": "invalid scheduled slot"}), 400
