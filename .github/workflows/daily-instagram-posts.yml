@@ -69,18 +69,35 @@ jobs:
         run: |
           set -euo pipefail
           base_url="${CRONISPHERE_PUBLIC_URL%/}"
-          for attempt in $(seq 1 45); do
+          seen_running="false"
+          idle_after_running=0
+          for attempt in $(seq 1 20); do
             status="$(curl --fail --show-error --silent \
               --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
               "$base_url/api/scheduled-status")"
             state="$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("state",""))' <<< "$status")"
+            published="$(python3 -c 'import json,sys; d=json.load(sys.stdin); logs=\"\\n\".join(d.get(\"recent_logs\",[])); result=d.get(\"result\") or {}; print(\"true\" if result.get(\"ok\") is True or \"PUBBLICATO SU INSTAGRAM\" in logs or \"SCHEDULED_PUBLISH_DONE return_code=0\" in logs else \"false\")' <<< "$status")"
             echo "Attempt $attempt: $state"
             echo "$status" | python3 -m json.tool
+            if [ "$published" = "true" ]; then
+              echo "Publication confirmed by Render logs/result."
+              exit 0
+            fi
             if [ "$state" = "completed" ]; then
               exit 0
             fi
             if [ "$state" = "failed" ]; then
               exit 1
+            fi
+            if [ "$state" = "running" ]; then
+              seen_running="true"
+              idle_after_running=0
+            elif [ "$state" = "idle" ] && [ "$seen_running" = "true" ]; then
+              idle_after_running=$((idle_after_running + 1))
+              if [ "$idle_after_running" -ge 2 ]; then
+                echo "Render lost in-memory job state before publication confirmation."
+                exit 1
+              fi
             fi
             sleep 60
           done
