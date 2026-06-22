@@ -6,7 +6,6 @@ Dynamic Luxury Conspiracy aesthetic — "The Intelligence Dossier".
 
 from __future__ import annotations
 import os
-import textwrap
 import hashlib
 import re
 import random
@@ -148,6 +147,32 @@ def _clean_slide_text(text: str) -> str:
     text = re.sub(r'^Slide\s*\d+\s*-\s*', '', text, flags=re.IGNORECASE)
     return _normalize_display_text(text)
 
+
+def _wrap_text_to_pixels(
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    font: ImageFont.FreeTypeFont,
+    max_width: int,
+) -> str:
+    """Wrap text using the rendered font width instead of character estimates."""
+    lines: list[str] = []
+    current = ""
+
+    for word in text.split():
+        candidate = f"{current} {word}".strip()
+        if not current or draw.textlength(candidate, font=font) <= max_width:
+            current = candidate
+            continue
+
+        lines.append(current)
+        current = word
+
+    if current:
+        lines.append(current)
+
+    return "\n".join(lines)
+
+
 def composite_slide(
     slide_text: str,
     slide_number: int,
@@ -277,10 +302,7 @@ def composite_slide(
         draw.polygon([(0, 0), (330, 0), (0, 330)], fill=(238, 65, 54, 155))
         draw.rectangle((80, 1185, 1000, 1194), fill=accent)
     elif visual_style == "tech_signal":
-        draw.rectangle((80, 210, 1000, 480), outline=(112, 232, 255, 120), width=3)
         draw.rectangle((80, 1180, 1000, 1190), fill=(255, 210, 74, 210))
-        for x in range(110, 1000, 145):
-            draw.line((x, 220, x, 470), fill=(112, 232, 255, 25), width=1)
     else:
         cross_size = 15
         draw.line([(margin-cross_size, frame_top), (margin+cross_size, frame_top)], fill=accent, width=2)
@@ -377,12 +399,14 @@ def composite_slide(
         title_font = _load_font(FONT_HEADLINE, t_size)
         body_font = _load_font(FONT_HEADLINE, b_size)
         
-        # Wrap
-        chars_per_line_title = int(max_text_width / (t_size * 0.45))
-        chars_per_line_body = int(max_text_width / (b_size * 0.45))
-        
-        title_wrapped = textwrap.fill(title, width=chars_per_line_title)
-        body_wrapped = textwrap.fill(body, width=chars_per_line_body) if body else ""
+        # Wrap against the actual font metrics. Character-count estimates can
+        # overflow badly with wide uppercase display type.
+        title_wrapped = _wrap_text_to_pixels(draw, title, title_font, max_text_width)
+        body_wrapped = (
+            _wrap_text_to_pixels(draw, body, body_font, max_text_width)
+            if body
+            else ""
+        )
         
         # Measure
         title_bbox = draw.multiline_textbbox(
@@ -457,6 +481,22 @@ def composite_slide(
 
     # Final Draw
     draw_x = 540 if is_cover and align_mode == "center" else text_margin
+    if is_cover and visual_style == "tech_signal":
+        box_top = y_cursor - 30
+        box_bottom = y_cursor + title_h + 30
+        draw.rectangle(
+            (80, box_top, 1000, box_bottom),
+            fill=(7, 22, 27, 150),
+            outline=(112, 232, 255, 190),
+            width=3,
+        )
+        for x in range(110, 1000, 145):
+            draw.line(
+                (x, box_top + 10, x, box_bottom - 10),
+                fill=(112, 232, 255, 22),
+                width=1,
+            )
+
     draw_text_with_shadow(
         draw,
         draw_x,
