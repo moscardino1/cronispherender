@@ -1045,17 +1045,23 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
         return "brand scritto come Cronosphere invece di Cronisphere."
 
     current_year = datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))).year
-    stale_years = sorted(
+    historical_years = sorted(
         {
             int(year)
             for year in re.findall(r"\b(?:19|20)\d{2}\b", generated_text)
             if int(year) <= current_year - 2
         }
     )
-    if stale_years:
+    misrepresented_years = _misrepresented_stale_years(generated_text, current_year)
+    if misrepresented_years:
         return (
-            f"anni obsoleti rilevati nel copy {stale_years}; "
-            f"il contenuto deve essere ancorato al {current_year}."
+            f"anni passati presentati come attuali nel copy {misrepresented_years}; "
+            f"oggi siamo nel {current_year}."
+        )
+    if historical_years:
+        _log_to_file(
+            "SCHEDULED_QUALITY_HISTORICAL_YEARS "
+            f"allowed={historical_years} current_year={current_year}"
         )
 
     selected_title = source_articles[0].get("title", "")
@@ -1068,6 +1074,30 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
         return "caption troppo corta per un post schedulato."
 
     return ""
+
+
+def _misrepresented_stale_years(text: str, current_year: int) -> list[int]:
+    """Return old years explicitly described as the current date."""
+    normalized = _normalize_text(text).replace("quest anno", "questanno")
+    stale_years = {
+        int(year)
+        for year in re.findall(r"\b(?:19|20)\d{2}\b", normalized)
+        if int(year) <= current_year - 2
+    }
+    invalid: list[int] = []
+
+    for year in stale_years:
+        patterns = (
+            rf"\b(?:oggi|attualmente|adesso|al momento)\s+"
+            rf"(?:(?:siamo|ci troviamo|e|è)\s+)?(?:nel|nell anno|anno)?\s*\b{year}\b",
+            rf"\b(?:nel|nell anno)\s+\b{year}\b[\s,]*(?:oggi|attualmente|adesso|al momento)\b",
+            rf"\b(?:questanno|anno corrente)\s*(?:e|è|:)?\s*\b{year}\b",
+            rf"\b{year}\b\s*(?:e|è)?\s*(?:questanno|l anno corrente)\b",
+        )
+        if any(re.search(pattern, normalized) for pattern in patterns):
+            invalid.append(year)
+
+    return sorted(invalid)
 
 
 def _quality_anchor_matches(title: str, caption: str) -> list[str]:

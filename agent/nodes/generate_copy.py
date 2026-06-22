@@ -73,7 +73,8 @@ def generate_copy(state: AgentState) -> dict:
         f"DATA CORRENTE: {today.strftime('%d %B %Y')} ({today.year}).\n"
         "REGOLE TEMPORALI: tratta come attuali solo eventi supportati dalle fonti recenti qui sotto. "
         f"Non presentare il 2024 o anni precedenti come presente: oggi siamo nel {today.year}. "
-        "Se citi un evento storico, dichiaralo esplicitamente come confronto storico.\n\n"
+        "Puoi citare anni precedenti quando servono come contesto storico, indicando chiaramente "
+        "che si tratta del passato (per esempio: 'nel 2008, durante la crisi').\n\n"
         f"{article_context}"
     )
     editorial_format = os.getenv("CRONISPHERE_EDITORIAL_FORMAT", "")
