@@ -87,6 +87,18 @@ def scheduled_status():
         return jsonify({"ok": False}), 404
     return jsonify({"ok": True, **scheduled_post_status, "recent_logs": _recent_scheduled_logs()})
 
+@app.route('/api/editorial-highlight', methods=['POST'])
+def editorial_highlight():
+    if not _scheduled_authorized(_scheduled_token()):
+        return jsonify({"ok": False}), 404
+
+    try:
+        from tools.editorial_highlight import publish_editorial_highlight
+
+        return jsonify(publish_editorial_highlight()), 200
+    except Exception as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 500
+
 @app.route('/media/<path:filename>')
 def media(filename):
     expected_secret = os.environ.get("PUBLIC_MEDIA_SECRET") or os.environ.get("TELEGRAM_WEBHOOK_SECRET", "")

@@ -65,7 +65,7 @@ def publish_carousel(image_paths: list[str], caption: str, output_dir: str) -> d
     return {"posted": True, "instagram_media_id": media_id}
 
 
-def publish_story(image_path: str, output_dir: str) -> dict:
+def publish_story(image_path: str, output_dir: str, prepare: bool = True) -> dict:
     """Publish the carousel cover as a dedicated 9:16 Instagram Story."""
     token = os.getenv("IG_GRAPH_ACCESS_TOKEN", "").strip()
     ig_user_id = os.getenv("IG_GRAPH_USER_ID", "").strip()
@@ -74,7 +74,7 @@ def publish_story(image_path: str, output_dir: str) -> dict:
     if not token or not ig_user_id:
         raise InstagramGraphError("Missing IG_GRAPH_ACCESS_TOKEN or IG_GRAPH_USER_ID")
 
-    story_path = _prepare_story_image(image_path, output_dir)
+    story_path = _prepare_story_image(image_path, output_dir) if prepare else _ensure_jpeg(image_path)
     story_url = _public_media_url(story_path, output_dir)
     base_url = f"https://graph.facebook.com/{api_version}/{ig_user_id}"
 

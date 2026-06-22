@@ -1,0 +1,22 @@
+name: Publish editorial highlight stories
+
+on:
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Publish editorial onboarding stories
+        env:
+          CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
+          SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
+        run: |
+          set -euo pipefail
+          base_url="${CRONISPHERE_PUBLIC_URL%/}"
+          response="$(curl --fail --show-error --silent \
+            --request POST \
+            --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
+            "$base_url/api/editorial-highlight")"
+          echo "$response" | python3 -m json.tool

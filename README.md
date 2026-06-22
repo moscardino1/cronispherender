@@ -69,6 +69,7 @@ The Flask web service exposes three lightweight routes:
 - `/api/status?token=<DASHBOARD_SECRET>`: private JSON version of the dashboard.
 - `/api/scheduled-post?slot=market_open|ai_lunch|power_close|night_dossier`: private trigger used by GitHub Actions. Authenticate with the `X-Scheduled-Post-Secret` header.
 - `/api/scheduled-status?token=<SCHEDULED_POST_SECRET>`: private status endpoint polled by GitHub Actions while a scheduled job runs.
+- `/api/editorial-highlight`: one-time protected publisher for the five editorial onboarding Stories.
 
 Provider checks are cached in memory for `DASHBOARD_CACHE_TTL_SECONDS` so opening the dashboard does not constantly hit OpenRouter, Pexels, Pixabay, Meta, or Telegram. New output folders get a `run.json` manifest with preview and publish status; older folders still appear with status `unknown`.
 
@@ -89,6 +90,12 @@ Each slot has its own editorial prompt and visual identity. Published story fing
 Scheduled sourcing is restricted to a premium whitelist: Financial Times, The New York Times, The Washington Post, The Economist, Reuters, Bloomberg, The Wall Street Journal, TechCrunch, The Verge, Wired, MIT Technology Review, and The Information. If no relevant recent story exists from these sources, the slot is skipped instead of publishing lower-quality filler.
 
 The workflow is `.github/workflows/daily-instagram-posts.yml`. It can also be run manually with `workflow_dispatch`.
+
+The manual workflow `.github/workflows/editorial-highlight.yml` publishes five
+onboarding Stories explaining Cronisphere's editorial promise, daily formats,
+method, participation model, and financial-information disclaimer. Instagram
+does not expose Highlight management through the publishing API, so after the
+Stories appear, add them to a Highlight named `START HERE` from the mobile app.
 
 Required GitHub repository secrets:
 
