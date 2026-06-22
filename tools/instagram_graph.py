@@ -6,10 +6,11 @@ from pathlib import Path
 from urllib.parse import quote, urlencode
 
 import requests
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from rich.console import Console
 
 console = Console()
+ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
 
 
 class InstagramGraphError(RuntimeError):
@@ -62,6 +63,121 @@ def publish_carousel(image_paths: list[str], caption: str, output_dir: str) -> d
 
     console.print(f"   Published Instagram media id: {media_id}")
     return {"posted": True, "instagram_media_id": media_id}
+
+
+def publish_story(image_path: str, output_dir: str) -> dict:
+    """Publish the carousel cover as a dedicated 9:16 Instagram Story."""
+    token = os.getenv("IG_GRAPH_ACCESS_TOKEN", "").strip()
+    ig_user_id = os.getenv("IG_GRAPH_USER_ID", "").strip()
+    api_version = os.getenv("IG_GRAPH_API_VERSION", "v23.0").strip()
+
+    if not token or not ig_user_id:
+        raise InstagramGraphError("Missing IG_GRAPH_ACCESS_TOKEN or IG_GRAPH_USER_ID")
+
+    story_path = _prepare_story_image(image_path, output_dir)
+    story_url = _public_media_url(story_path, output_dir)
+    base_url = f"https://graph.facebook.com/{api_version}/{ig_user_id}"
+
+    console.print("   Publishing cover as Instagram Story...")
+    container_id = _create_media_container(
+        f"{base_url}/media",
+        token,
+        {"image_url": story_url, "media_type": "STORIES"},
+    )
+    resp = requests.post(
+        f"{base_url}/media_publish",
+        data={"creation_id": container_id, "access_token": token},
+        timeout=(5, 30),
+    )
+    data = _json_or_error(resp)
+    media_id = data.get("id")
+    if not media_id:
+        raise InstagramGraphError(f"Story publish succeeded without media id: {data}")
+
+    console.print(f"   Published Instagram Story id: {media_id}")
+    return {
+        "story_posted": True,
+        "instagram_story_media_id": media_id,
+        "story_image_path": story_path,
+    }
+
+
+def _prepare_story_image(image_path: str, output_dir: str) -> str:
+    """Create a polished 1080x1920 Story while preserving the full cover."""
+    source_path = Path(image_path)
+    destination = Path(output_dir) / "story_cover.jpg"
+
+    with Image.open(source_path) as source:
+        source = source.convert("RGB")
+
+        background = source.copy()
+        background_ratio = max(1080 / background.width, 1920 / background.height)
+        background = background.resize(
+            (
+                int(background.width * background_ratio),
+                int(background.height * background_ratio),
+            ),
+            Image.Resampling.LANCZOS,
+        )
+        left = (background.width - 1080) // 2
+        top = (background.height - 1920) // 2
+        background = background.crop((left, top, left + 1080, top + 1920))
+        background = background.filter(ImageFilter.GaussianBlur(radius=32))
+
+        shade = Image.new("RGBA", (1080, 1920), (0, 0, 0, 135))
+        canvas = background.convert("RGBA")
+        canvas.alpha_composite(shade)
+
+        cover = source.copy()
+        cover.thumbnail((960, 1200), Image.Resampling.LANCZOS)
+        cover_x = (1080 - cover.width) // 2
+        cover_y = 285
+
+        shadow = Image.new("RGBA", (cover.width + 36, cover.height + 36), (0, 0, 0, 0))
+        shadow_draw = ImageDraw.Draw(shadow)
+        shadow_draw.rectangle(
+            (18, 18, cover.width + 18, cover.height + 18),
+            fill=(0, 0, 0, 165),
+        )
+        shadow = shadow.filter(ImageFilter.GaussianBlur(radius=16))
+        canvas.alpha_composite(shadow, (cover_x - 18, cover_y - 18))
+        canvas.paste(cover, (cover_x, cover_y))
+
+        draw = ImageDraw.Draw(canvas)
+        label_font = _story_font(42)
+        cta_font = _story_font(30)
+        draw.text(
+            (540, 120),
+            "NUOVO POST",
+            font=label_font,
+            fill=(255, 255, 255, 255),
+            anchor="ma",
+        )
+        draw.text(
+            (540, 1720),
+            "LEGGI IL CAROSELLO NEL FEED",
+            font=cta_font,
+            fill=(255, 255, 255, 235),
+            anchor="ma",
+        )
+        draw.text(
+            (540, 1780),
+            "@cronispherenews",
+            font=cta_font,
+            fill=(255, 210, 74, 255),
+            anchor="ma",
+        )
+        canvas.convert("RGB").save(destination, format="JPEG", quality=94, optimize=True)
+
+    return str(destination)
+
+
+def _story_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    font_path = ASSETS_DIR / "Roboto-Bold.ttf"
+    try:
+        return ImageFont.truetype(str(font_path), size)
+    except Exception:
+        return ImageFont.load_default()
 
 
 def _create_media_container(endpoint: str, token: str, payload: dict[str, str]) -> str:

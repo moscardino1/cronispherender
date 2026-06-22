@@ -47,10 +47,15 @@ IG_PUBLISH_MODE=graph
 IG_GRAPH_ACCESS_TOKEN=...
 IG_GRAPH_USER_ID=1784...
 IG_GRAPH_API_VERSION=v23.0
+IG_AUTO_STORY=true
 PUBLIC_MEDIA_SECRET=...
 ```
 
 `IG_GRAPH_USER_ID` must be the Instagram professional account ID from `instagram_business_account.id`, not the Facebook Page ID.
+
+With `IG_AUTO_STORY=true`, every successful Graph API carousel is followed by a
+1080x1920 Story built from the cover slide. Story failures are logged separately
+and do not mark the already-published feed post as failed.
 
 Do not commit `.env`, `session/*.json`, `output/`, or `cronisphere.log`.
 

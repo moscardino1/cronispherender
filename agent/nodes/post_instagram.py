@@ -50,14 +50,30 @@ def post_instagram(state: AgentState) -> dict:
         console.print(f"\n[bold cyan]📱 POST_INSTAGRAM[/bold cyan] — avvio Instagram Graph API...")
         _safe_update_manifest(output_dir, publish_status="publishing", posted=False, error="")
         try:
-            from tools.instagram_graph import publish_carousel
+            from tools.instagram_graph import publish_carousel, publish_story
 
             result = publish_carousel(image_paths, full_caption, output_dir)
+            if os.getenv("IG_AUTO_STORY", "true").lower() not in {"0", "false", "no"}:
+                try:
+                    story_result = publish_story(image_paths[0], output_dir)
+                    result.update(story_result)
+                except Exception as story_error:
+                    console.print(f"[yellow]Story non pubblicata: {story_error}[/yellow]")
+                    result.update(
+                        {
+                            "story_posted": False,
+                            "story_error": str(story_error),
+                        }
+                    )
             _safe_update_manifest(
                 output_dir,
                 publish_status="published",
                 posted=True,
                 instagram_media_id=result.get("instagram_media_id"),
+                story_status="published" if result.get("story_posted") else "failed",
+                story_posted=bool(result.get("story_posted")),
+                instagram_story_media_id=result.get("instagram_story_media_id"),
+                story_error=result.get("story_error", ""),
                 published_at=utc_now_iso(),
                 error="",
             )
