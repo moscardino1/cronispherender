@@ -1,15 +1,18 @@
 from __future__ import annotations
 
-import json
 import os
+from pathlib import Path
 
+from dotenv import load_dotenv
 from google_auth_oauthlib.flow import InstalledAppFlow
 
 
 SCOPE = "https://www.googleapis.com/auth/youtube.upload"
+ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
 
 
 def main() -> None:
+    load_dotenv(ENV_PATH)
     client_id = os.getenv("YOUTUBE_CLIENT_ID", "").strip()
     client_secret = os.getenv("YOUTUBE_CLIENT_SECRET", "").strip()
     if not client_id or not client_secret:
@@ -34,16 +37,29 @@ def main() -> None:
     if not credentials.refresh_token:
         raise SystemExit("Google returned no refresh token. Revoke the app grant and retry.")
 
-    print(
-        json.dumps(
-            {
-                "YOUTUBE_CLIENT_ID": client_id,
-                "YOUTUBE_CLIENT_SECRET": client_secret,
-                "YOUTUBE_REFRESH_TOKEN": credentials.refresh_token,
-            },
-            indent=2,
-        )
-    )
+    _set_env_value("YOUTUBE_REFRESH_TOKEN", credentials.refresh_token)
+    print("YouTube authorization complete. YOUTUBE_REFRESH_TOKEN was saved to .env.")
+
+
+def _set_env_value(key: str, value: str) -> None:
+    lines = ENV_PATH.read_text(encoding="utf-8").splitlines() if ENV_PATH.exists() else []
+    replacement = f"{key}={value}"
+    updated: list[str] = []
+    found = False
+
+    for line in lines:
+        if line.strip().startswith(f"{key}="):
+            updated.append(replacement)
+            found = True
+        else:
+            updated.append(line)
+
+    if not found:
+        if updated and updated[-1]:
+            updated.append("")
+        updated.append(replacement)
+
+    ENV_PATH.write_text("\n".join(updated) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
