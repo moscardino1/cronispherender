@@ -134,6 +134,11 @@ up to four published slots; the later `night_dossier` is not included because
 it publishes after the requested YouTube cutoff. Rerunning the workflow is safe:
 once a YouTube video ID has been stored for a date, another upload is skipped.
 
+Render's free filesystem can be recycled during deploys. The collector therefore
+uses local run manifests when available and falls back to Instagram Graph API
+media for the requested date, downloading carousel covers into a temporary
+daily recovery directory before rendering.
+
 The protected endpoints are:
 
 - `POST /api/youtube-daily`: start rendering and optional upload.

@@ -1,4 +1,4 @@
-from tools.youtube_daily import DailyStory, build_daily_script
+from tools.youtube_daily import DailyStory, _instagram_cover_url, _parse_datetime, build_daily_script
 
 
 def test_daily_script_has_intro_stories_and_outro() -> None:
@@ -27,6 +27,27 @@ def test_daily_script_has_intro_stories_and_outro() -> None:
     assert "#Shorts" in script["description"]
 
 
+def test_instagram_carousel_uses_first_image_child() -> None:
+    item = {
+        "media_url": "https://example.com/fallback.jpg",
+        "children": {
+            "data": [
+                {"media_type": "VIDEO", "media_url": "https://example.com/video.mp4"},
+                {"media_type": "IMAGE", "media_url": "https://example.com/cover.jpg"},
+            ]
+        },
+    }
+    assert _instagram_cover_url(item) == "https://example.com/cover.jpg"
+
+
+def test_meta_timestamp_without_colon_is_supported() -> None:
+    parsed = _parse_datetime("2026-06-23T13:30:35+0000")
+    assert parsed is not None
+    assert parsed.isoformat() == "2026-06-23T13:30:35+00:00"
+
+
 if __name__ == "__main__":
     test_daily_script_has_intro_stories_and_outro()
+    test_instagram_carousel_uses_first_image_child()
+    test_meta_timestamp_without_colon_is_supported()
     print("youtube daily tests passed")

@@ -14,6 +14,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+import requests
 
 from tools.run_manifest import read_run_manifest, utc_now_iso
 
@@ -142,7 +143,76 @@ def collect_daily_stories(date_value: str) -> list[DailyStory]:
 
     stories.sort(key=lambda item: (SLOT_ORDER.get(item.slot, 99), item.published_at))
     max_stories = int(os.getenv("YOUTUBE_DAILY_MAX_STORIES", "4"))
-    return stories[:max_stories]
+    if stories:
+        return stories[:max_stories]
+    return _collect_instagram_stories(target_date, timezone, max_stories)
+
+
+def _collect_instagram_stories(
+    target_date,
+    timezone: ZoneInfo,
+    max_stories: int,
+) -> list[DailyStory]:
+    """Recover the editorial day from Instagram when Render's disk was recycled."""
+    token = os.getenv("IG_GRAPH_ACCESS_TOKEN", "").strip()
+    user_id = os.getenv("IG_GRAPH_USER_ID", "").strip()
+    version = os.getenv("IG_GRAPH_API_VERSION", "v23.0").strip()
+    if not token or not user_id:
+        return []
+
+    response = requests.get(
+        f"https://graph.facebook.com/{version}/{user_id}/media",
+        params={
+            "fields": "id,caption,timestamp,media_type,media_url,children{media_type,media_url}",
+            "limit": 30,
+            "access_token": token,
+        },
+        timeout=(5, 30),
+    )
+    response.raise_for_status()
+    media_items = response.json().get("data", [])
+    recovery_dir = OUTPUT_ROOT / "youtube" / target_date.isoformat() / "instagram"
+    recovery_dir.mkdir(parents=True, exist_ok=True)
+    recovered: list[DailyStory] = []
+
+    for item in media_items:
+        published_at = str(item.get("timestamp") or "")
+        published_dt = _parse_datetime(published_at)
+        if not published_dt or published_dt.astimezone(timezone).date() != target_date:
+            continue
+
+        image_url = _instagram_cover_url(item)
+        caption = str(item.get("caption") or "").strip()
+        if not image_url or not caption:
+            continue
+
+        media_id = str(item.get("id") or len(recovered))
+        image_path = recovery_dir / f"{media_id}.jpg"
+        image_response = requests.get(image_url, timeout=(5, 45))
+        image_response.raise_for_status()
+        image_path.write_bytes(image_response.content)
+
+        headline = caption.splitlines()[0].strip()
+        recovered.append(
+            DailyStory(
+                slot="instagram_feed",
+                topic=headline or "Cronisphere Daily",
+                caption=caption,
+                slides=[image_path],
+                published_at=published_at,
+            )
+        )
+
+    recovered.sort(key=lambda item: item.published_at)
+    return recovered[:max_stories]
+
+
+def _instagram_cover_url(item: dict[str, Any]) -> str:
+    children = (item.get("children") or {}).get("data") or []
+    for child in children:
+        if child.get("media_type") == "IMAGE" and child.get("media_url"):
+            return str(child["media_url"])
+    return str(item.get("media_url") or "")
 
 
 def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, Any]:
@@ -628,7 +698,9 @@ def _cover_resize(image: Image.Image, size: tuple[int, int]) -> Image.Image:
 
 def _parse_datetime(value: str) -> datetime | None:
     try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        normalized = value.replace("Z", "+00:00")
+        normalized = re.sub(r"([+-]\d{2})(\d{2})$", r"\1:\2", normalized)
+        parsed = datetime.fromisoformat(normalized)
         return parsed if parsed.tzinfo else parsed.replace(tzinfo=ZoneInfo("UTC"))
     except ValueError:
         return None
