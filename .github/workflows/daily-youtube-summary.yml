@@ -41,9 +41,20 @@ jobs:
           set -euo pipefail
           base_url="${CRONISPHERE_PUBLIC_URL%/}"
           for attempt in $(seq 1 25); do
-            status="$(curl --fail --show-error --silent \
-              --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
-              "$base_url/api/youtube-status")"
+            status=""
+            for request_attempt in $(seq 1 5); do
+              if status="$(curl --fail --show-error --silent \
+                --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
+                "$base_url/api/youtube-status")"; then
+                break
+              fi
+              echo "Status request $request_attempt failed; retrying..."
+              sleep 15
+            done
+            if [ -z "$status" ]; then
+              echo "Render status endpoint remained unavailable."
+              exit 1
+            fi
             state="$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("state",""))' <<< "$status")"
             echo "Attempt $attempt: $state"
             echo "$status" | python3 -m json.tool

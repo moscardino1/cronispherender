@@ -139,6 +139,10 @@ uses local run manifests when available and falls back to Instagram Graph API
 media for the requested date, downloading carousel covers into a temporary
 daily recovery directory before rendering.
 
+The Render preset uses 24 fps, one FFmpeg thread, and ultrafast H.264 encoding
+to stay within the free instance's memory and CPU limits. GitHub polling retries
+temporary Render 502/503 responses.
+
 The protected endpoints are:
 
 - `POST /api/youtube-daily`: start rendering and optional upload.

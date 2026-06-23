@@ -65,5 +65,11 @@ services:
         value: "4"
       - key: YOUTUBE_TTS_VOICE
         value: it-IT-DiegoNeural
+      - key: YOUTUBE_FRAME_RATE
+        value: "24"
       - key: YOUTUBE_FFMPEG_PRESET
-        value: veryfast
+        value: ultrafast
+      - key: YOUTUBE_FFMPEG_CRF
+        value: "23"
+      - key: YOUTUBE_FFMPEG_THREADS
+        value: "1"

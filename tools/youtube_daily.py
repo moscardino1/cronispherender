@@ -92,8 +92,10 @@ def run_daily_youtube(date_value: str | None = None, upload: bool = True) -> dic
     elif upload:
         result.update(
             {
+                "ok": False,
                 "uploaded": False,
                 "upload_skipped": "missing_youtube_oauth_credentials",
+                "error": "YouTube OAuth credentials are missing on Render",
             }
         )
 
@@ -547,8 +549,7 @@ def _render_segment(
     duration: float,
     ffmpeg: str,
 ) -> None:
-    frames = max(1, int(duration * 30))
-    zoom = f"zoompan=z='min(zoom+0.0007,1.035)':d={frames}:s=1080x1920:fps=30"
+    frame_rate = os.getenv("YOUTUBE_FRAME_RATE", "24")
     subprocess.run(
         [
             ffmpeg,
@@ -560,15 +561,17 @@ def _render_segment(
             "-i",
             str(audio_path),
             "-vf",
-            zoom,
+            f"scale=1080:1920:flags=lanczos,fps={frame_rate},format=yuv420p",
             "-t",
             f"{duration:.3f}",
             "-c:v",
             "libx264",
             "-preset",
-            os.getenv("YOUTUBE_FFMPEG_PRESET", "veryfast"),
+            os.getenv("YOUTUBE_FFMPEG_PRESET", "ultrafast"),
             "-crf",
-            "20",
+            os.getenv("YOUTUBE_FFMPEG_CRF", "23"),
+            "-threads",
+            os.getenv("YOUTUBE_FFMPEG_THREADS", "1"),
             "-pix_fmt",
             "yuv420p",
             "-c:a",
