@@ -113,6 +113,75 @@ SCHEDULED_POST_NOTIFY_TELEGRAM=true
 
 The scheduled endpoint runs on Render, not inside GitHub Actions, so Instagram Graph API can fetch the generated carousel images from the same `/media/...` URLs already used by manual publishing.
 
+## Daily YouTube Short
+
+Cronisphere can turn the Instagram posts already published during the Italian
+editorial day into one vertical YouTube briefing:
+
+```text
+Published Instagram run manifests
+  -> daily story collector
+  -> deterministic Italian video script
+  -> branded 1080x1920 frames
+  -> free Italian narration
+  -> FFmpeg H.264/AAC Short
+  -> YouTube Data API upload
+```
+
+GitHub Actions triggers Render every day at `19:00 UTC` using
+`.github/workflows/daily-youtube-summary.yml`. At that time the collector uses
+up to four published slots; the later `night_dossier` is not included because
+it publishes after the requested YouTube cutoff. Rerunning the workflow is safe:
+once a YouTube video ID has been stored for a date, another upload is skipped.
+
+The protected endpoints are:
+
+- `POST /api/youtube-daily`: start rendering and optional upload.
+- `GET /api/youtube-status`: inspect the running job and final result.
+
+Render needs FFmpeg, which is installed by `Dockerfile.render`. Narration uses
+the free `edge-tts` client on Render and macOS `say` for local previews. If
+narration is unavailable, rendering continues with a silent audio track.
+
+### YouTube OAuth Setup
+
+1. Create or select a Google Cloud project.
+2. Enable **YouTube Data API v3**.
+3. Configure the OAuth consent screen.
+4. Create an OAuth client with application type **Desktop app**.
+5. Set the client values locally:
+
+```env
+YOUTUBE_CLIENT_ID=...
+YOUTUBE_CLIENT_SECRET=...
+```
+
+6. Install the local requirements and run:
+
+```bash
+python3 -m tools.youtube_oauth
+```
+
+7. Authorize the Cronisphere YouTube channel and copy the printed refresh token.
+8. Add these variables to Render:
+
+```env
+YOUTUBE_CLIENT_ID=...
+YOUTUBE_CLIENT_SECRET=...
+YOUTUBE_REFRESH_TOKEN=...
+YOUTUBE_PRIVACY_STATUS=private
+```
+
+Uploads default to `private`. API projects created after July 28, 2020 may be
+restricted to private uploads until Google completes its compliance audit.
+After a private test succeeds, change `YOUTUBE_PRIVACY_STATUS` to `public`.
+
+To render locally without uploading:
+
+```bash
+python3 -m tools.youtube_daily --date 2026-06-23 --no-upload
+```
+
 ## Meta Token Setup
 
 In Meta Graph API Explorer:

@@ -53,3 +53,17 @@ services:
         sync: false
       - key: IG_GRAPH_USER_ID
         sync: false
+      - key: YOUTUBE_CLIENT_ID
+        sync: false
+      - key: YOUTUBE_CLIENT_SECRET
+        sync: false
+      - key: YOUTUBE_REFRESH_TOKEN
+        sync: false
+      - key: YOUTUBE_PRIVACY_STATUS
+        value: private
+      - key: YOUTUBE_DAILY_MAX_STORIES
+        value: "4"
+      - key: YOUTUBE_TTS_VOICE
+        value: it-IT-DiegoNeural
+      - key: YOUTUBE_FFMPEG_PRESET
+        value: veryfast

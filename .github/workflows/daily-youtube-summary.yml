@@ -1,0 +1,59 @@
+name: Daily YouTube summary
+
+on:
+  schedule:
+    - cron: "0 19 * * *"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Optional editorial date in YYYY-MM-DD format"
+        required: false
+        type: string
+
+jobs:
+  trigger-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Trigger YouTube daily render
+        env:
+          CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
+          SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
+          EDITORIAL_DATE: ${{ inputs.date }}
+        run: |
+          set -euo pipefail
+          base_url="${CRONISPHERE_PUBLIC_URL%/}"
+          endpoint="$base_url/api/youtube-daily"
+          if [ -n "${EDITORIAL_DATE:-}" ]; then
+            endpoint="$endpoint?date=$EDITORIAL_DATE"
+          fi
+          response="$(curl --fail --show-error --silent \
+            --request POST \
+            --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
+            "$endpoint")"
+          echo "$response" | python3 -m json.tool
+
+      - name: Wait for render and upload
+        env:
+          CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
+          SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
+        run: |
+          set -euo pipefail
+          base_url="${CRONISPHERE_PUBLIC_URL%/}"
+          for attempt in $(seq 1 25); do
+            status="$(curl --fail --show-error --silent \
+              --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
+              "$base_url/api/youtube-status")"
+            state="$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("state",""))' <<< "$status")"
+            echo "Attempt $attempt: $state"
+            echo "$status" | python3 -m json.tool
+            if [ "$state" = "completed" ]; then
+              exit 0
+            fi
+            if [ "$state" = "failed" ]; then
+              exit 1
+            fi
+            sleep 60
+          done
+          echo "Timed out waiting for YouTube daily job"
+          exit 1

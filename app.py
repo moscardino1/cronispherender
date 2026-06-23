@@ -22,6 +22,13 @@ scheduled_post_status = {
     "error": None,
     "updated_at": None,
 }
+youtube_daily_lock = threading.Lock()
+youtube_daily_status = {
+    "state": "idle",
+    "result": None,
+    "error": None,
+    "updated_at": None,
+}
 
 
 def _is_render() -> bool:
@@ -99,6 +106,25 @@ def editorial_highlight():
     except Exception as exc:
         return jsonify({"ok": False, "error": str(exc)}), 500
 
+@app.route('/api/youtube-daily', methods=['POST'])
+def youtube_daily():
+    if not _scheduled_authorized(_scheduled_token()):
+        return jsonify({"ok": False}), 404
+    if not youtube_daily_lock.acquire(blocking=False):
+        return jsonify({"ok": False, "state": "busy", "status": youtube_daily_status}), 409
+
+    payload = request.get_json(silent=True, cache=False) or {}
+    date_value = request.args.get("date") or payload.get("date")
+    thread = threading.Thread(target=_run_youtube_daily, args=(date_value,), daemon=True)
+    thread.start()
+    return jsonify({"ok": True, "state": "started", "date": date_value}), 202
+
+@app.route('/api/youtube-status')
+def youtube_status():
+    if not _scheduled_authorized(_scheduled_token()):
+        return jsonify({"ok": False}), 404
+    return jsonify({"ok": True, **youtube_daily_status})
+
 @app.route('/media/<path:filename>')
 def media(filename):
     expected_secret = os.environ.get("PUBLIC_MEDIA_SECRET") or os.environ.get("TELEGRAM_WEBHOOK_SECRET", "")
@@ -169,6 +195,40 @@ def _run_scheduled_post(kind: str | None, slot: str | None) -> None:
             )
     finally:
         scheduled_post_lock.release()
+
+def _run_youtube_daily(date_value: str | None) -> None:
+    try:
+        youtube_daily_status.update(
+            {
+                "state": "running",
+                "result": None,
+                "error": None,
+                "updated_at": time.time(),
+            }
+        )
+        try:
+            from tools.youtube_daily import run_daily_youtube
+
+            result = run_daily_youtube(date_value=date_value, upload=True)
+            youtube_daily_status.update(
+                {
+                    "state": "completed" if result.get("ok") else "failed",
+                    "result": result,
+                    "error": result.get("error"),
+                    "updated_at": time.time(),
+                }
+            )
+        except Exception as exc:
+            youtube_daily_status.update(
+                {
+                    "state": "failed",
+                    "result": None,
+                    "error": str(exc),
+                    "updated_at": time.time(),
+                }
+            )
+    finally:
+        youtube_daily_lock.release()
 
 @app.route('/telegram/<path:secret>', methods=['POST'])
 def telegram_webhook(secret):
