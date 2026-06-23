@@ -137,6 +137,9 @@ def _normalize_display_text(text: str) -> str:
     text = unicodedata.normalize("NFKC", str(text)).translate(_DISPLAY_TEXT_REPLACEMENTS)
     text = "".join(" " if unicodedata.category(ch).startswith("C") else ch for ch in text)
     text = re.sub(r"cronosphere", "Cronisphere", text, flags=re.IGNORECASE)
+    text = re.sub(r"([?!])\s*\.+", r"\1", text)
+    text = re.sub(r"\.{2,}", ".", text)
+    text = re.sub(r"([?!]){2,}", r"\1", text)
     return re.sub(r"\s+", " ", text).strip()
 
 
@@ -145,7 +148,8 @@ def _clean_slide_text(text: str) -> str:
     text = _normalize_display_text(text)
     text = re.sub(r'^SLIDE\s*\d+\s*(?:\([^)]*\))?\s*:\s*', '', text, flags=re.IGNORECASE)
     text = re.sub(r'^Slide\s*\d+\s*-\s*', '', text, flags=re.IGNORECASE)
-    return _normalize_display_text(text)
+    text = _normalize_display_text(text)
+    return re.sub(r"\.(?=(?:[\"')\]]*)$)", "", text).rstrip()
 
 
 def _wrap_text_to_pixels(
@@ -280,9 +284,10 @@ def composite_slide(
     frame_top = 180
     frame_bottom = 1250
     
-    # Frame lines
-    draw.line([(margin, frame_top), (1000, frame_top)], fill=secondary, width=1)
-    draw.line([(margin, frame_bottom), (1000, frame_bottom)], fill=secondary, width=1)
+    # Keep the AI brief's editorial furniture out of the photography rail.
+    frame_right = 720 if visual_style == "ai_brief" else 1000
+    draw.line([(margin, frame_top), (frame_right, frame_top)], fill=secondary, width=1)
+    draw.line([(margin, frame_bottom), (frame_right, frame_bottom)], fill=secondary, width=1)
     
     if visual_style == "market_open":
         draw.rectangle((80, 205, 94, 1165), fill=accent)
@@ -334,8 +339,20 @@ def composite_slide(
         visual_style,
         ("CLASSIFIED", "DATA STREAM"),
     )
-    draw.text((1000, 75), f"[ {style_label} // CRONISPHERE ]", font=meta_font, fill=secondary, anchor="ra")
-    draw.text((1000, 100), f"{style_signal} // {slide_number}.0{total_slides}", font=label_font, fill=accent, anchor="ra")
+    if visual_style == "ai_brief":
+        meta_font = _load_font(FONT_BODY, 16)
+        label_font = _load_font(FONT_BODY, 21)
+        draw.text((720, 75), "[ AI BRIEF // CRONISPHERE ]", font=meta_font, fill=secondary, anchor="ra")
+        draw.text(
+            (720, 100),
+            f"{style_signal} // {slide_number}.{total_slides}",
+            font=label_font,
+            fill=accent,
+            anchor="ra",
+        )
+    else:
+        draw.text((1000, 75), f"[ {style_label} // CRONISPHERE ]", font=meta_font, fill=secondary, anchor="ra")
+        draw.text((1000, 100), f"{style_signal} // {slide_number}.0{total_slides}", font=label_font, fill=accent, anchor="ra")
 
     # 6. Content Rendering with Dynamic Layout
     is_cover = (slide_number == 1)
@@ -346,9 +363,9 @@ def composite_slide(
         title = parts[0].strip()
         body = parts[1].strip()
     else:
-        lines = slide_text.replace("\n", " ").split(". ", 1)
-        title = lines[0] + "." if len(lines) > 0 else slide_text
-        body = lines[1] if len(lines) > 1 else ""
+        parts = re.split(r"(?<=[.!?])\s+", slide_text.replace("\n", " "), maxsplit=1)
+        title = parts[0] if parts else slide_text
+        body = parts[1] if len(parts) > 1 else ""
 
     # --- Smart Font Scaling Logic ---
     # Cover geometry changes by editorial format to keep the grid varied.
@@ -523,11 +540,22 @@ def composite_slide(
     # 7. Final Polish (Footer at 1350)
     handle_font = _load_font(FONT_BODY, 24)
     footer_y = 1350 - margin - 15
-    draw.text((margin, footer_y), "SOURCE_ID: @cronispherenews", font=handle_font, fill=secondary)
-    
-    h_coord = hashlib.md5(output_path.encode()).hexdigest()
-    coord = f"LAT: {int(h_coord[:2], 16)}.X // LNG: -{int(h_coord[2:4], 16)}.Y"
-    draw.text((1000, footer_y), coord, font=handle_font, fill=secondary, anchor="ra")
+    if visual_style == "ai_brief":
+        handle_font = _load_font(FONT_BODY, 20)
+        draw.text((margin, footer_y), "@cronispherenews", font=handle_font, fill=secondary)
+        draw.text(
+            (720, footer_y),
+            "AI / BUSINESS / POWER",
+            font=handle_font,
+            fill=secondary,
+            anchor="ra",
+        )
+    else:
+        draw.text((margin, footer_y), "SOURCE_ID: @cronispherenews", font=handle_font, fill=secondary)
+
+        h_coord = hashlib.md5(output_path.encode()).hexdigest()
+        coord = f"LAT: {int(h_coord[:2], 16)}.X // LNG: -{int(h_coord[2:4], 16)}.Y"
+        draw.text((1000, footer_y), coord, font=handle_font, fill=secondary, anchor="ra")
 
     # Save
     img.save(output_path, "PNG")

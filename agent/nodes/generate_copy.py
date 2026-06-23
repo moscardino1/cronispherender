@@ -10,10 +10,10 @@ Sends context to Ollama llama3.1:8b and receives structured Italian copy:
 from __future__ import annotations
 import json
 import os
-import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from agent.state import AgentState
+from tools.copy_polish import normalize_brand_name, polish_social_text
 from tools.ollama_client import generate_copy_json
 from rich.console import Console
 from rich.panel import Panel
@@ -140,12 +140,12 @@ def generate_copy(state: AgentState) -> dict:
 
     # Ensure lengths and types are exact
     slides = [
-        _normalize_brand_name(text)
+        polish_social_text(text, strip_final_period=True)
         for text in (normalized_slides + ["Punto di vista editoriale in arrivo...", "Analisi in corso...", "Continua a seguirci."])[:3]
     ]
-    caption = _normalize_brand_name(str(caption))
+    caption = polish_social_text(str(caption), strip_final_period=True)
     hashtags = [
-        _normalize_brand_name(str(tag))
+        normalize_brand_name(str(tag))
         for tag in (hashtags + ["#cronisphere"] * 20)[:20]
     ]
     image_prompts = (normalized_prompts + ["editorial photography, cinematic lighting"] * 3)[:3]
@@ -164,7 +164,3 @@ def generate_copy(state: AgentState) -> dict:
         "hashtags": hashtags,
         "image_prompts": image_prompts,
     }
-
-
-def _normalize_brand_name(text: str) -> str:
-    return re.sub(r"cronosphere", "Cronisphere", text, flags=re.IGNORECASE)
