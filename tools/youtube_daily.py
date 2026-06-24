@@ -462,7 +462,6 @@ def _render_vertical_frame(
     draw = ImageDraw.Draw(canvas, "RGBA")
 
     _draw_youtube_texture(draw, accent_soft, segment_index)
-    _draw_logo(canvas, draw, accent, segment)
 
     if segment["kind"] == "intro":
         _render_intro_frame(draw, segment, accent, text_color, muted_color, max(0, total_segments - 2))
@@ -479,6 +478,7 @@ def _render_vertical_frame(
     else:
         _render_poster_story(canvas, draw, segment, full_background, accent, text_color, muted_color)
 
+    _draw_logo(canvas, draw, accent, segment)
     _draw_youtube_footer(draw, accent, total_segments, segment_index)
     canvas.convert("RGB").save(destination, "JPEG", quality=94, optimize=True)
 
@@ -656,7 +656,17 @@ def _draw_headline_summary(
     muted_color: tuple[int, int, int, int],
 ) -> None:
     x, y = origin
-    headline_font = _fit_font(draw, segment["headline"], "PlayfairDisplay.ttf", headline_size, 42, max_width, max_height)
+    summary = segment.get("summary", "")
+    headline_max_height = max_height if not summary else max(150, int(max_height * 0.66))
+    headline_font = _fit_font(
+        draw,
+        segment["headline"],
+        "PlayfairDisplay.ttf",
+        headline_size,
+        38,
+        max_width,
+        headline_max_height,
+    )
     headline = _wrap(draw, segment["headline"], headline_font, max_width)
     draw.multiline_text(
         (x, y),
@@ -672,12 +682,21 @@ def _draw_headline_summary(
         spacing=18,
     )
 
-    summary = segment.get("summary", "")
     if summary:
-        summary_font = _fit_font(draw, summary, "Roboto-Bold.ttf", summary_size, 29, max_width, 250)
+        summary_y = headline_box[3] + 56
+        summary_available = max(70, y + max_height - summary_y)
+        summary_font = _fit_font(
+            draw,
+            summary,
+            "Roboto-Bold.ttf",
+            summary_size,
+            24,
+            max_width,
+            summary_available,
+        )
         summary_text = _wrap(draw, summary, summary_font, max_width)
         draw.multiline_text(
-            (x, headline_box[3] + 56),
+            (x, summary_y),
             summary_text,
             font=summary_font,
             fill=muted_color,
