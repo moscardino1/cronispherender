@@ -141,6 +141,47 @@ STOPWORDS = {
     "new",
 }
 
+ENTITY_STOPWORDS = STOPWORDS | {
+    "ai",
+    "api",
+    "ceo",
+    "cfo",
+    "cto",
+    "eu",
+    "us",
+    "uk",
+    "usa",
+    "fed",
+    "ecb",
+    "bce",
+    "ipo",
+    "llm",
+    "m&a",
+    "news",
+    "report",
+    "exclusive",
+    "analysis",
+    "reuters",
+    "bloomberg",
+    "cnbc",
+    "wsj",
+    "ft",
+    "financial",
+    "times",
+    "new",
+    "york",
+    "washington",
+    "wall",
+    "street",
+    "post",
+    "economist",
+    "verge",
+    "wired",
+    "techcrunch",
+    "journal",
+    "decoder",
+}
+
 SOURCE_AUTHORITY = {
     "reuters": 35,
     "bloomberg": 34,
@@ -511,6 +552,7 @@ def _recent_published_stories(days: int) -> list[dict]:
                 "topic": topic,
                 "fingerprint": manifest.get("story_fingerprint") or _story_fingerprint(topic),
                 "terms": _story_terms(topic),
+                "entities": _story_entities(topic),
             }
         )
     return stories
@@ -550,6 +592,8 @@ def _recent_instagram_captions(days: int) -> list[dict]:
             {
                 "topic": f"Instagram media {item.get('id')}",
                 "caption": caption,
+                "terms": _story_terms(caption),
+                "entities": _story_entities(caption),
             }
         )
     return stories
@@ -570,22 +614,22 @@ def _matching_published_story(title: str, published_stories: list[dict]) -> dict
         similarity = len(overlap) / len(union) if union else 0
         if similarity >= 0.45 or (len(overlap) >= 3 and len(overlap) / len(candidate_terms) >= 0.6):
             return story
+        entity_overlap = _entity_overlap(title, story.get("topic", ""))
+        if _same_entity_story(entity_overlap, overlap):
+            return story
     return None
 
 
 def _matching_instagram_caption(title: str, instagram_stories: list[dict]) -> dict | None:
-    title_entities = {
-        _normalize_text(entity)
-        for entity in re.findall(r"\b[A-Z][A-Za-z0-9&.-]{2,}\b", title)
-        if _normalize_text(entity) not in {"exclusive", "reuters", "bloomberg", "cnbc", "wsj"}
-    }
+    title_entities = _story_entities(title)
     title_numbers = set(re.findall(r"\b\d+(?:[.,]\d+)?\b", title))
+    title_terms = _story_terms(title)
 
     for story in instagram_stories:
         caption = _normalize_text(story.get("caption", ""))
         entity_matches = {entity for entity in title_entities if entity and entity in caption}
         number_matches = {number for number in title_numbers if number in caption}
-        keyword_matches = set(_story_terms(title)) & set(_story_terms(caption))
+        keyword_matches = title_terms & set(story.get("terms") or _story_terms(caption))
 
         if len(entity_matches) >= 2:
             return story
@@ -593,7 +637,25 @@ def _matching_instagram_caption(title: str, instagram_stories: list[dict]) -> di
             return story
         if len(keyword_matches) >= 4:
             return story
+        entity_overlap = title_entities & set(story.get("entities") or _story_entities(story.get("caption", "")))
+        if _same_entity_story(entity_overlap, keyword_matches):
+            return story
     return None
+
+
+def _entity_overlap(candidate_text: str, existing_text: str) -> set[str]:
+    return _story_entities(candidate_text) & _story_entities(existing_text)
+
+
+def _same_entity_story(entity_overlap: set[str], term_overlap: set[str]) -> bool:
+    if not entity_overlap:
+        return False
+    has_specific_phrase = any(" " in entity for entity in entity_overlap)
+    if has_specific_phrase and len(term_overlap) >= 1:
+        return True
+    if len(entity_overlap) >= 2 and len(term_overlap) >= 1:
+        return True
+    return len(entity_overlap) >= 1 and len(term_overlap) >= 2
 
 
 def _story_terms(title: str) -> set[str]:
@@ -611,6 +673,27 @@ def _story_terms(title: str) -> set[str]:
         for word in _normalize_text(title).split()
         if len(word) > 3 and word not in ignored
     }
+
+
+def _story_entities(text: str) -> set[str]:
+    """Extract distinctive people/company names for semantic dedupe."""
+    title = text.split("\n", 1)[0]
+    if " - " in title:
+        title = title.rsplit(" - ", 1)[0]
+
+    entities: set[str] = set()
+    for match in re.finditer(r"\b[A-Z][A-Za-z0-9&.-]{2,}(?:\s+[A-Z][A-Za-z0-9&.-]{2,}){0,3}\b", title):
+        phrase = match.group(0).strip()
+        normalized_phrase = _normalize_text(phrase)
+        words = [word for word in normalized_phrase.split() if word not in ENTITY_STOPWORDS]
+        if not words:
+            continue
+        if len(words) >= 2:
+            entities.add(" ".join(words))
+        for word in words:
+            if len(word) >= 5:
+                entities.add(word)
+    return entities
 
 
 def _story_fingerprint(title: str) -> str:

@@ -1,4 +1,10 @@
-from tools.scheduled_posts import _misrepresented_stale_years
+from tools.scheduled_posts import (
+    _matching_instagram_caption,
+    _matching_published_story,
+    _misrepresented_stale_years,
+    _story_entities,
+    _story_terms,
+)
 
 
 def test_historical_years_are_allowed() -> None:
@@ -15,7 +21,33 @@ def test_old_year_presented_as_current_is_rejected() -> None:
     assert _misrepresented_stale_years("Nel 2024, attualmente, il mercato accelera.", 2026) == [2024]
 
 
+def test_entity_dedupe_blocks_same_story_with_rewritten_headline() -> None:
+    title = "Eide Bailly buys Basten to expand AI consulting practice - TechCrunch"
+    previous = {
+        "topic": "Intelligenza artificiale, notizia del giorno: Basten joins Eide Bailly in AI services push",
+        "fingerprint": "different",
+        "terms": _story_terms("Basten joins Eide Bailly in AI services push"),
+        "entities": _story_entities("Basten joins Eide Bailly in AI services push"),
+    }
+
+    assert _matching_published_story(title, [previous]) == previous
+
+
+def test_instagram_caption_entity_dedupe_blocks_same_cluster() -> None:
+    title = "Eide Bailly buys Basten to expand AI consulting practice - TechCrunch"
+    previous = {
+        "topic": "Instagram media 123",
+        "caption": "Basten entra in Eide Bailly: il segnale e' che i servizi AI stanno consolidando.",
+        "terms": _story_terms("Basten entra in Eide Bailly: il segnale e' che i servizi AI stanno consolidando."),
+        "entities": _story_entities("Basten entra in Eide Bailly: il segnale e' che i servizi AI stanno consolidando."),
+    }
+
+    assert _matching_instagram_caption(title, [previous]) == previous
+
+
 if __name__ == "__main__":
     test_historical_years_are_allowed()
     test_old_year_presented_as_current_is_rejected()
+    test_entity_dedupe_blocks_same_story_with_rewritten_headline()
+    test_instagram_caption_entity_dedupe_blocks_same_cluster()
     print("scheduled quality tests passed")
