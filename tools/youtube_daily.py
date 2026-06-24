@@ -258,14 +258,16 @@ def _instagram_cover_url(item: dict[str, Any]) -> str:
 
 def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, Any]:
     date_label = datetime.strptime(date_value, "%Y-%m-%d").strftime("%d/%m/%Y")
+    story_count = len(stories)
     segments: list[dict[str, str]] = [
         {
             "kind": "intro",
             "label": "CRONISPHERE DAILY",
             "headline": f"Le notizie che contano, {date_label}",
             "narration": (
-                "Cronisphere Daily. Finanza, intelligenza artificiale e potere: "
-                "ecco cosa ha cambiato davvero la giornata."
+                f"Cronisphere Daily del {date_label}. "
+                f"Oggi teniamo insieme {story_count} segnali: mercati, tecnologia e potere. "
+                "Partiamo da quello che cambia davvero il quadro."
             ),
         }
     ]
@@ -273,6 +275,8 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
     for index, story in enumerate(stories, 1):
         headline = _clean_topic(story.topic)
         summary = _summary_sentence(story.caption or headline)
+        spoken_headline = _spoken_text(_clean_topic(story.topic, limit=220))
+        spoken_summary = _spoken_text(_summary_sentence(story.caption or spoken_headline, limit=320))
         segments.append(
             {
                 "kind": "story",
@@ -281,7 +285,7 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
                 "label": f"{index:02d} / {len(stories):02d} · {_slot_label(story.slot)}",
                 "headline": headline,
                 "summary": summary,
-                "narration": f"Notizia {index}. {headline}. {summary}",
+                "narration": _story_narration(index, story_count, story.slot, spoken_headline, spoken_summary),
             }
         )
 
@@ -292,8 +296,9 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
             "label": "THE SIGNAL",
             "headline": "Il vantaggio non è sapere tutto. È capire prima cosa conta.",
             "narration": (
-                "Il vantaggio non è sapere tutto. È capire prima cosa conta. "
-                "Segui Cronisphere per il prossimo segnale."
+                "Il filo della giornata è questo: non conta inseguire ogni titolo, "
+                "ma capire dove si stanno spostando capitale, attenzione e potere. "
+                "Cronisphere torna domani con il prossimo briefing."
             ),
         }
     )
@@ -759,6 +764,8 @@ def _draw_youtube_footer(
 
 def _create_narration(text: str, destination: Path) -> None:
     voice = os.getenv("YOUTUBE_TTS_VOICE", "it-IT-DiegoNeural")
+    tts_rate = os.getenv("YOUTUBE_TTS_RATE", "+6%")
+    tts_pitch = os.getenv("YOUTUBE_TTS_PITCH", "-2Hz")
     ffmpeg = shutil.which("ffmpeg")
     ffprobe = shutil.which("ffprobe")
     if not ffmpeg or not ffprobe:
@@ -768,7 +775,16 @@ def _create_narration(text: str, destination: Path) -> None:
         if platform.system() == "Darwin" and shutil.which("say"):
             aiff_path = destination.with_suffix(".aiff")
             subprocess.run(
-                ["say", "-v", os.getenv("YOUTUBE_MACOS_VOICE", "Alice"), "-o", str(aiff_path), text],
+                [
+                    "say",
+                    "-v",
+                    os.getenv("YOUTUBE_MACOS_VOICE", "Alice"),
+                    "-r",
+                    os.getenv("YOUTUBE_MACOS_RATE", "185"),
+                    "-o",
+                    str(aiff_path),
+                    text,
+                ],
                 check=True,
                 capture_output=True,
             )
@@ -783,7 +799,7 @@ def _create_narration(text: str, destination: Path) -> None:
 
         import edge_tts
 
-        asyncio.run(edge_tts.Communicate(text, voice).save(str(destination)))
+        asyncio.run(edge_tts.Communicate(text, voice, rate=tts_rate, pitch=tts_pitch).save(str(destination)))
         if _audio_is_valid(destination, ffprobe):
             return
     except Exception:
@@ -886,7 +902,34 @@ def _media_duration(path: Path, ffprobe: str) -> float:
         return 4.0
 
 
-def _clean_topic(topic: str) -> str:
+def _story_narration(index: int, total: int, slot: str, headline: str, summary: str) -> str:
+    if index == 1:
+        prefix = "Il primo segnale riguarda"
+    elif index == total:
+        prefix = "Chiudiamo su"
+    else:
+        prefix = {
+            "ai_lunch": "Nel capitolo intelligenza artificiale, guardiamo a",
+            "tech_signal": "Sul fronte tecnologia, attenzione a",
+            "power_close": "Nel capitale e nel potere, pesa",
+            "night_dossier": "Per il dossier serale, resta centrale",
+            "market_open": "Dai mercati seguiamo",
+        }.get(slot, "Il prossimo segnale riguarda")
+
+    summary = summary.strip()
+    if summary:
+        return f"{prefix} {headline}. Qui il punto non è solo il titolo: {summary}."
+    return f"{prefix} {headline}."
+
+
+def _spoken_text(text: str) -> str:
+    text = re.sub(r"\s+#\w+", "", text)
+    text = text.replace("…", "")
+    text = re.sub(r"\s+", " ", text).strip(" .")
+    return text
+
+
+def _clean_topic(topic: str, limit: int = 110) -> str:
     topic = re.sub(
         r"^(?:finanza|ai),?\s*notizia del giorno:\s*",
         "",
@@ -894,13 +937,13 @@ def _clean_topic(topic: str) -> str:
         flags=re.IGNORECASE,
     )
     topic = re.sub(r"\s+-\s+[^-]{2,40}$", "", topic).strip()
-    return _shorten(topic, 110)
+    return _shorten(topic, limit)
 
 
-def _summary_sentence(text: str) -> str:
+def _summary_sentence(text: str, limit: int = 190) -> str:
     text = re.sub(r"\s+", " ", text).strip()
     text = re.sub(r"\s+#\w+", "", text)
-    return _shorten(text, 190).rstrip(".")
+    return _shorten(text, limit).rstrip(".")
 
 
 def _shorten(text: str, limit: int) -> str:
