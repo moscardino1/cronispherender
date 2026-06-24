@@ -29,6 +29,45 @@ SLOT_ORDER = {
     "power_close": 3,
     "night_dossier": 4,
 }
+YOUTUBE_PALETTES = {
+    "market_open": {
+        "accent": (50, 220, 180, 255),
+        "accent_soft": (50, 220, 180, 54),
+        "shadow": (3, 28, 25, 210),
+        "wash": (4, 20, 18, 168),
+    },
+    "ai_lunch": {
+        "accent": (142, 235, 255, 255),
+        "accent_soft": (142, 235, 255, 50),
+        "shadow": (8, 19, 32, 215),
+        "wash": (5, 12, 24, 166),
+    },
+    "tech_signal": {
+        "accent": (255, 208, 96, 255),
+        "accent_soft": (255, 208, 96, 54),
+        "shadow": (34, 24, 7, 215),
+        "wash": (26, 17, 5, 164),
+    },
+    "power_close": {
+        "accent": (255, 126, 112, 255),
+        "accent_soft": (255, 126, 112, 52),
+        "shadow": (32, 10, 13, 215),
+        "wash": (22, 7, 10, 166),
+    },
+    "night_dossier": {
+        "accent": (188, 156, 255, 255),
+        "accent_soft": (188, 156, 255, 52),
+        "shadow": (18, 13, 34, 220),
+        "wash": (11, 8, 24, 172),
+    },
+    "daily": {
+        "accent": (112, 232, 255, 255),
+        "accent_soft": (112, 232, 255, 48),
+        "shadow": (4, 13, 18, 212),
+        "wash": (4, 13, 18, 174),
+    },
+}
+STORY_LAYOUTS = ("poster", "split", "signal_tape", "focus_card", "quote_wall")
 
 
 @dataclass
@@ -237,6 +276,8 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
         segments.append(
             {
                 "kind": "story",
+                "slot": story.slot,
+                "layout": STORY_LAYOUTS[(index - 1) % len(STORY_LAYOUTS)],
                 "label": f"{index:02d} / {len(stories):02d} · {_slot_label(story.slot)}",
                 "headline": headline,
                 "summary": summary,
@@ -247,6 +288,7 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
     segments.append(
         {
             "kind": "outro",
+            "slot": "daily",
             "label": "THE SIGNAL",
             "headline": "Il vantaggio non è sapere tutto. È capire prima cosa conta.",
             "narration": (
@@ -289,11 +331,15 @@ def render_daily_short(
         if segment["kind"] == "story":
             background_path = stories[story_index].slides[0]
             story_index += 1
+        elif segment["kind"] == "intro" and stories and stories[0].slides:
+            background_path = stories[0].slides[0]
+        elif segment["kind"] == "outro" and stories and stories[-1].slides:
+            background_path = stories[-1].slides[0]
 
         frame_path = segment_dir / f"frame_{index:02d}.jpg"
         audio_path = segment_dir / f"audio_{index:02d}.mp3"
         video_path = segment_dir / f"video_{index:02d}.mp4"
-        _render_vertical_frame(segment, frame_path, background_path)
+        _render_vertical_frame(segment, frame_path, background_path, index, len(script["segments"]))
         _create_narration(segment["narration"], audio_path)
         duration = max(3.8, _media_duration(audio_path, ffprobe))
         _render_segment(frame_path, audio_path, video_path, duration, ffmpeg)
@@ -390,55 +436,237 @@ def _render_vertical_frame(
     segment: dict[str, str],
     destination: Path,
     background_path: Path | None,
+    segment_index: int,
+    total_segments: int,
 ) -> None:
+    palette = YOUTUBE_PALETTES.get(segment.get("slot", ""), YOUTUBE_PALETTES["daily"])
+    accent = palette["accent"]
+    accent_soft = palette["accent_soft"]
+    text_color = (248, 246, 238, 255)
+    muted_color = (225, 232, 230, 230)
+    layout = segment.get("layout") or ("intro" if segment["kind"] == "intro" else "outro")
+
     if background_path and background_path.exists():
         with Image.open(background_path) as source:
             source = source.convert("RGB")
-            background = _cover_resize(source, CANVAS).filter(ImageFilter.GaussianBlur(28))
+            full_background = _cover_resize(source, CANVAS)
+            background = full_background.filter(ImageFilter.GaussianBlur(18))
+            sharp_cover = _cover_resize(source, (920, 920))
     else:
-        background = Image.new("RGB", CANVAS, (6, 18, 22))
+        full_background = Image.new("RGB", CANVAS, (6, 18, 22))
+        background = full_background
+        sharp_cover = None
 
     canvas = background.convert("RGBA")
-    canvas.alpha_composite(Image.new("RGBA", CANVAS, (4, 13, 18, 188)))
+    canvas.alpha_composite(Image.new("RGBA", CANVAS, palette["wash"]))
     draw = ImageDraw.Draw(canvas, "RGBA")
-    accent = (112, 232, 255, 255)
 
-    for x in range(0, CANVAS[0], 120):
-        draw.line((x, 0, x, CANVAS[1]), fill=(112, 232, 255, 14), width=1)
-    for y in range(0, CANVAS[1], 120):
-        draw.line((0, y, CANVAS[0], y), fill=(112, 232, 255, 14), width=1)
+    _draw_youtube_texture(draw, accent_soft, segment_index)
+    _draw_logo(canvas, draw, accent, segment)
 
-    draw.rectangle((64, 64, 1016, 1856), outline=(112, 232, 255, 110), width=2)
-    draw.rectangle((64, 64, 82, 1856), fill=(112, 232, 255, 220))
+    if segment["kind"] == "intro":
+        _render_intro_frame(draw, segment, accent, text_color, muted_color, max(0, total_segments - 2))
+    elif segment["kind"] == "outro":
+        _render_outro_frame(draw, segment, accent, text_color, muted_color)
+    elif layout == "split":
+        _render_split_story(canvas, draw, segment, sharp_cover, accent, text_color, muted_color)
+    elif layout == "signal_tape":
+        _render_signal_tape_story(canvas, draw, segment, sharp_cover, accent, text_color, muted_color)
+    elif layout == "focus_card":
+        _render_focus_card_story(canvas, draw, segment, sharp_cover, accent, text_color, muted_color)
+    elif layout == "quote_wall":
+        _render_quote_wall_story(canvas, draw, segment, sharp_cover, accent, text_color, muted_color)
+    else:
+        _render_poster_story(canvas, draw, segment, full_background, accent, text_color, muted_color)
 
+    _draw_youtube_footer(draw, accent, total_segments, segment_index)
+    canvas.convert("RGB").save(destination, "JPEG", quality=94, optimize=True)
+
+
+def _draw_logo(
+    canvas: Image.Image,
+    draw: ImageDraw.ImageDraw,
+    accent: tuple[int, int, int, int],
+    segment: dict[str, str],
+) -> None:
     logo_path = ASSETS_DIR / "logo.png"
     if logo_path.exists():
         with Image.open(logo_path) as logo_source:
             logo = logo_source.convert("RGBA")
-            logo.thumbnail((92, 92), Image.Resampling.LANCZOS)
-            canvas.paste(logo, (128, 112), logo)
+            logo.thumbnail((82, 82), Image.Resampling.LANCZOS)
+            canvas.paste(logo, (88, 88), logo)
 
     draw.text(
-        (952, 144),
+        (992, 118),
         segment["label"],
-        font=_font("Roboto-Bold.ttf", 28),
+        font=_font("Roboto-Bold.ttf", 25),
         fill=accent,
         anchor="ra",
     )
-    draw.line((128, 260, 952, 260), fill=(112, 232, 255, 130), width=2)
 
-    headline_font = _fit_font(draw, segment["headline"], "PlayfairDisplay.ttf", 92, 58, 820, 650)
-    headline = _wrap(draw, segment["headline"], headline_font, 820)
-    headline_y = 400 if segment["kind"] != "story" else 350
+
+def _draw_youtube_texture(
+    draw: ImageDraw.ImageDraw,
+    accent_soft: tuple[int, int, int, int],
+    segment_index: int,
+) -> None:
+    spacing = 150 if segment_index % 2 else 120
+    for x in range(-80, CANVAS[0] + 80, spacing):
+        draw.line((x, 0, x + 420, CANVAS[1]), fill=accent_soft, width=1)
+    if segment_index % 3 == 0:
+        for y in range(220, CANVAS[1], 210):
+            draw.line((0, y, CANVAS[0], y), fill=accent_soft, width=1)
+    draw.rectangle((48, 48, 1032, 1872), outline=accent_soft, width=2)
+
+
+def _render_intro_frame(
+    draw: ImageDraw.ImageDraw,
+    segment: dict[str, str],
+    accent: tuple[int, int, int, int],
+    text_color: tuple[int, int, int, int],
+    muted_color: tuple[int, int, int, int],
+    story_count: int,
+) -> None:
+    draw.rectangle((76, 1195, 1004, 1568), fill=(0, 0, 0, 112), outline=accent, width=3)
+    draw.rectangle((76, 1195, 180, 1568), fill=accent)
+    draw.text((128, 390), "TODAY'S SIGNAL", font=_font("Roboto-Bold.ttf", 36), fill=accent)
     draw.multiline_text(
-        (128, headline_y),
+        (128, 475),
+        f"{story_count} notizie\nin meno di\nun minuto",
+        font=_font("PlayfairDisplay.ttf", 104),
+        fill=text_color,
+        spacing=20,
+    )
+    draw.text((226, 1272), "CRONISPHERE DAILY", font=_font("Roboto-Bold.ttf", 44), fill=text_color)
+    draw.multiline_text(
+        (226, 1344),
+        _wrap(draw, segment["headline"], _font("Roboto-Bold.ttf", 38), 700),
+        font=_font("Roboto-Bold.ttf", 38),
+        fill=muted_color,
+        spacing=16,
+    )
+
+
+def _render_outro_frame(
+    draw: ImageDraw.ImageDraw,
+    segment: dict[str, str],
+    accent: tuple[int, int, int, int],
+    text_color: tuple[int, int, int, int],
+    muted_color: tuple[int, int, int, int],
+) -> None:
+    draw.rectangle((96, 360, 984, 1480), fill=(0, 0, 0, 114), outline=accent, width=3)
+    draw.text((150, 430), "SAVE THIS BRIEFING", font=_font("Roboto-Bold.ttf", 34), fill=accent)
+    headline_font = _fit_font(draw, segment["headline"], "PlayfairDisplay.ttf", 86, 48, 760, 650)
+    draw.multiline_text(
+        (150, 560),
+        _wrap(draw, segment["headline"], headline_font, 760),
+        font=headline_font,
+        fill=text_color,
+        spacing=18,
+    )
+    draw.text((150, 1325), "Follow @cronispherenews", font=_font("Roboto-Bold.ttf", 42), fill=muted_color)
+
+
+def _render_poster_story(
+    canvas: Image.Image,
+    draw: ImageDraw.ImageDraw,
+    segment: dict[str, str],
+    full_background: Image.Image,
+    accent: tuple[int, int, int, int],
+    text_color: tuple[int, int, int, int],
+    muted_color: tuple[int, int, int, int],
+) -> None:
+    hero = full_background.convert("RGBA")
+    hero.alpha_composite(Image.new("RGBA", CANVAS, (0, 0, 0, 82)))
+    canvas.alpha_composite(hero)
+    draw.rectangle((92, 1040, 988, 1625), fill=(0, 0, 0, 130), outline=accent, width=3)
+    _draw_headline_summary(draw, segment, (134, 1105), 810, 390, 78, 44, text_color, muted_color)
+
+
+def _render_split_story(
+    canvas: Image.Image,
+    draw: ImageDraw.ImageDraw,
+    segment: dict[str, str],
+    sharp_cover: Image.Image | None,
+    accent: tuple[int, int, int, int],
+    text_color: tuple[int, int, int, int],
+    muted_color: tuple[int, int, int, int],
+) -> None:
+    _paste_cover(canvas, sharp_cover, (82, 250, 998, 980), radius=0)
+    draw.rectangle((82, 1015, 998, 1595), fill=(0, 0, 0, 124), outline=accent, width=3)
+    draw.rectangle((82, 1015, 998, 1082), fill=accent)
+    draw.text((126, 1032), "WHY IT MATTERS", font=_font("Roboto-Bold.ttf", 31), fill=(5, 14, 18, 255))
+    _draw_headline_summary(draw, segment, (126, 1128), 830, 390, 68, 40, text_color, muted_color)
+
+
+def _render_signal_tape_story(
+    canvas: Image.Image,
+    draw: ImageDraw.ImageDraw,
+    segment: dict[str, str],
+    sharp_cover: Image.Image | None,
+    accent: tuple[int, int, int, int],
+    text_color: tuple[int, int, int, int],
+    muted_color: tuple[int, int, int, int],
+) -> None:
+    _paste_cover(canvas, sharp_cover, (130, 290, 950, 1045), radius=0)
+    for y in (230, 1045):
+        draw.rectangle((0, y, 1080, y + 88), fill=accent)
+        draw.text((82, y + 24), "BREAKING SIGNAL / CRONISPHERE / DAILY", font=_font("Roboto-Bold.ttf", 30), fill=(8, 14, 18, 255))
+    _draw_headline_summary(draw, segment, (112, 1175), 856, 390, 70, 40, text_color, muted_color)
+
+
+def _render_focus_card_story(
+    canvas: Image.Image,
+    draw: ImageDraw.ImageDraw,
+    segment: dict[str, str],
+    sharp_cover: Image.Image | None,
+    accent: tuple[int, int, int, int],
+    text_color: tuple[int, int, int, int],
+    muted_color: tuple[int, int, int, int],
+) -> None:
+    _paste_cover(canvas, sharp_cover, (395, 245, 1010, 860), radius=0)
+    draw.rectangle((82, 530, 790, 1510), fill=(0, 0, 0, 142), outline=accent, width=3)
+    draw.text((128, 605), "THE TAKE", font=_font("Roboto-Bold.ttf", 34), fill=accent)
+    _draw_headline_summary(draw, segment, (128, 710), 590, 600, 70, 38, text_color, muted_color)
+
+
+def _render_quote_wall_story(
+    canvas: Image.Image,
+    draw: ImageDraw.ImageDraw,
+    segment: dict[str, str],
+    sharp_cover: Image.Image | None,
+    accent: tuple[int, int, int, int],
+    text_color: tuple[int, int, int, int],
+    muted_color: tuple[int, int, int, int],
+) -> None:
+    _paste_cover(canvas, sharp_cover, (84, 220, 996, 790), radius=0)
+    draw.text((104, 900), '"', font=_font("PlayfairDisplay.ttf", 178), fill=accent)
+    _draw_headline_summary(draw, segment, (164, 960), 800, 520, 76, 40, text_color, muted_color)
+
+
+def _draw_headline_summary(
+    draw: ImageDraw.ImageDraw,
+    segment: dict[str, str],
+    origin: tuple[int, int],
+    max_width: int,
+    max_height: int,
+    headline_size: int,
+    summary_size: int,
+    text_color: tuple[int, int, int, int],
+    muted_color: tuple[int, int, int, int],
+) -> None:
+    x, y = origin
+    headline_font = _fit_font(draw, segment["headline"], "PlayfairDisplay.ttf", headline_size, 42, max_width, max_height)
+    headline = _wrap(draw, segment["headline"], headline_font, max_width)
+    draw.multiline_text(
+        (x, y),
         headline,
         font=headline_font,
-        fill=(248, 246, 238, 255),
+        fill=text_color,
         spacing=18,
     )
     headline_box = draw.multiline_textbbox(
-        (128, headline_y),
+        (x, y),
         headline,
         font=headline_font,
         spacing=18,
@@ -446,17 +674,49 @@ def _render_vertical_frame(
 
     summary = segment.get("summary", "")
     if summary:
-        summary_font = _font("Roboto-Bold.ttf", 42)
-        summary_text = _wrap(draw, summary, summary_font, 820)
+        summary_font = _fit_font(draw, summary, "Roboto-Bold.ttf", summary_size, 29, max_width, 250)
+        summary_text = _wrap(draw, summary, summary_font, max_width)
         draw.multiline_text(
-            (128, min(1280, headline_box[3] + 100)),
+            (x, headline_box[3] + 56),
             summary_text,
             font=summary_font,
-            fill=(225, 232, 230, 240),
-            spacing=22,
+            fill=muted_color,
+            spacing=18,
         )
 
-    draw.line((128, 1630, 952, 1630), fill=(112, 232, 255, 130), width=2)
+
+def _paste_cover(
+    canvas: Image.Image,
+    cover: Image.Image | None,
+    box: tuple[int, int, int, int],
+    radius: int = 0,
+) -> None:
+    if cover is None:
+        return
+    width = box[2] - box[0]
+    height = box[3] - box[1]
+    image = _cover_resize(cover.convert("RGB"), (width, height)).convert("RGBA")
+    mask = Image.new("L", (width, height), 255)
+    if radius:
+        mask_draw = ImageDraw.Draw(mask)
+        mask_draw.rounded_rectangle((0, 0, width, height), radius=radius, fill=255)
+    shadow = Image.new("RGBA", (width + 36, height + 36), (0, 0, 0, 0))
+    shadow_draw = ImageDraw.Draw(shadow)
+    shadow_draw.rectangle((18, 18, width + 18, height + 18), fill=(0, 0, 0, 150))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(18))
+    canvas.alpha_composite(shadow, (box[0] - 18, box[1] - 18))
+    canvas.paste(image, (box[0], box[1]), mask)
+
+
+def _draw_youtube_footer(
+    draw: ImageDraw.ImageDraw,
+    accent: tuple[int, int, int, int],
+    total_segments: int,
+    segment_index: int,
+) -> None:
+    progress_width = int(824 * ((segment_index + 1) / max(1, total_segments)))
+    draw.rectangle((128, 1630, 952, 1638), fill=(248, 246, 238, 42))
+    draw.rectangle((128, 1630, 128 + progress_width, 1638), fill=accent)
     draw.text(
         (128, 1690),
         "@cronispherenews",
@@ -476,8 +736,6 @@ def _render_vertical_frame(
         font=_font("Roboto-Bold.ttf", 38),
         fill=(248, 246, 238, 255),
     )
-
-    canvas.convert("RGB").save(destination, "JPEG", quality=94, optimize=True)
 
 
 def _create_narration(text: str, destination: Path) -> None:
