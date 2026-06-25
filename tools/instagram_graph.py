@@ -255,13 +255,28 @@ def _create_media_container(endpoint: str, token: str, payload: dict[str, str]) 
     creation_id = data.get("id")
     if not creation_id:
         raise InstagramGraphError(f"Container create succeeded without id: {data}")
-    _wait_until_ready(creation_id, token, os.getenv("IG_GRAPH_API_VERSION", "v23.0").strip())
+    if "video_url" in payload:
+        _wait_until_ready(
+            creation_id,
+            token,
+            os.getenv("IG_GRAPH_API_VERSION", "v23.0").strip(),
+            attempts=120,
+            delay_seconds=5,
+        )
+    else:
+        _wait_until_ready(creation_id, token, os.getenv("IG_GRAPH_API_VERSION", "v23.0").strip())
     return creation_id
 
 
-def _wait_until_ready(container_id: str, token: str, api_version: str) -> None:
+def _wait_until_ready(
+    container_id: str,
+    token: str,
+    api_version: str,
+    attempts: int = 20,
+    delay_seconds: int = 3,
+) -> None:
     status_url = f"https://graph.facebook.com/{api_version}/{container_id}"
-    for _ in range(20):
+    for _ in range(attempts):
         resp = requests.get(
             status_url,
             params={"fields": "status_code,status", "access_token": token},
@@ -273,7 +288,7 @@ def _wait_until_ready(container_id: str, token: str, api_version: str) -> None:
             return
         if status == "ERROR":
             raise InstagramGraphError(f"Media container failed: {data}")
-        time.sleep(3)
+        time.sleep(delay_seconds)
     raise InstagramGraphError(f"Timed out waiting for media container {container_id}")
 
 
