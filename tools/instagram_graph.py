@@ -283,7 +283,7 @@ def _public_media_url(image_path: str, output_dir: str) -> str:
     if not public_url or not secret:
         raise InstagramGraphError("Missing RENDER_EXTERNAL_URL/PUBLIC_URL or PUBLIC_MEDIA_SECRET")
 
-    root = Path(output_dir).resolve().parent
+    root = Path("output").resolve()
     rel_path = Path(image_path).resolve().relative_to(root)
     quoted = "/".join(quote(part) for part in rel_path.parts)
     return f"{public_url}/media/{quoted}?{urlencode({'secret': secret})}"

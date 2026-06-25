@@ -1,3 +1,7 @@
+import os
+from pathlib import Path
+
+from tools.instagram_graph import _public_media_url
 from tools.youtube_daily import DailyStory, _instagram_cover_url, _parse_datetime, build_daily_script
 
 
@@ -51,8 +55,19 @@ def test_meta_timestamp_without_colon_is_supported() -> None:
     assert parsed.isoformat() == "2026-06-23T13:30:35+00:00"
 
 
+def test_youtube_video_public_media_url_keeps_youtube_prefix() -> None:
+    os.environ["PUBLIC_URL"] = "https://example.com"
+    os.environ["PUBLIC_MEDIA_SECRET"] = "secret"
+    path = Path("output/youtube/2026-06-24/cronisphere-daily.mp4").resolve()
+
+    url = _public_media_url(str(path), "output/youtube/2026-06-24")
+
+    assert "/media/youtube/2026-06-24/cronisphere-daily.mp4" in url
+
+
 if __name__ == "__main__":
     test_daily_script_has_intro_stories_and_outro()
     test_instagram_carousel_uses_first_image_child()
     test_meta_timestamp_without_colon_is_supported()
+    test_youtube_video_public_media_url_keeps_youtube_prefix()
     print("youtube daily tests passed")
