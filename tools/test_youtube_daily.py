@@ -27,6 +27,9 @@ def test_daily_script_has_intro_stories_and_outro() -> None:
     assert "#Shorts" in script["description"]
     assert "Notizia 1" not in script["segments"][1]["narration"]
     assert "…" not in script["segments"][1]["narration"]
+    assert script["segments"][1]["label"] == "MARKET OPEN"
+    narrations = " ".join(segment["narration"] for segment in script["segments"])
+    assert narrations.count("Cronisfére") == 1
 
 
 def test_instagram_carousel_uses_first_image_child() -> None:

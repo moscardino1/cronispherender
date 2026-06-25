@@ -265,9 +265,9 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
             "label": "CRONISPHERE DAILY",
             "headline": f"Le notizie che contano, {date_label}",
             "narration": (
-                f"Cronisphere Daily del {date_label}. "
-                f"Oggi teniamo insieme {story_count} segnali: mercati, tecnologia e potere. "
-                "Partiamo da quello che cambia davvero il quadro."
+                f"{_spoken_brand()} Daily del {date_label}. "
+                f"Oggi il filo passa attraverso {story_count} segnali: mercati, tecnologia e potere. "
+                "La domanda non è che cosa è successo, ma cosa cambia da domani."
             ),
         }
     ]
@@ -282,7 +282,7 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
                 "kind": "story",
                 "slot": story.slot,
                 "layout": STORY_LAYOUTS[(index - 1) % len(STORY_LAYOUTS)],
-                "label": f"{index:02d} / {len(stories):02d} · {_slot_label(story.slot)}",
+                "label": _slot_label(story.slot),
                 "headline": headline,
                 "summary": summary,
                 "narration": _story_narration(index, story_count, story.slot, spoken_headline, spoken_summary),
@@ -296,9 +296,8 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
             "label": "THE SIGNAL",
             "headline": "Il vantaggio non è sapere tutto. È capire prima cosa conta.",
             "narration": (
-                "Il filo della giornata è questo: non conta inseguire ogni titolo, "
-                "ma capire dove si stanno spostando capitale, attenzione e potere. "
-                "Cronisphere torna domani con il prossimo briefing."
+                "Il quadro finale è semplice: le notizie contano quando spostano capitale, "
+                "attenzione o potere. Domani ripartiamo da lì."
             ),
         }
     )
@@ -904,22 +903,26 @@ def _media_duration(path: Path, ffprobe: str) -> float:
 
 def _story_narration(index: int, total: int, slot: str, headline: str, summary: str) -> str:
     if index == 1:
-        prefix = "Il primo segnale riguarda"
+        prefix = "Il punto di partenza"
     elif index == total:
-        prefix = "Chiudiamo su"
+        prefix = "Il pezzo finale del quadro"
     else:
         prefix = {
-            "ai_lunch": "Nel capitolo intelligenza artificiale, guardiamo a",
-            "tech_signal": "Sul fronte tecnologia, attenzione a",
-            "power_close": "Nel capitale e nel potere, pesa",
-            "night_dossier": "Per il dossier serale, resta centrale",
-            "market_open": "Dai mercati seguiamo",
-        }.get(slot, "Il prossimo segnale riguarda")
+            "ai_lunch": "Da qui il discorso si sposta sull'intelligenza artificiale",
+            "tech_signal": "Il passaggio tecnologico da tenere d'occhio",
+            "power_close": "Sul lato capitale e potere",
+            "night_dossier": "Nel dossier serale resta centrale",
+            "market_open": "Dai mercati arriva un secondo indizio",
+        }.get(slot, "Il passaggio successivo")
 
     summary = summary.strip()
     if summary:
-        return f"{prefix} {headline}. Qui il punto non è solo il titolo: {summary}."
-    return f"{prefix} {headline}."
+        return f"{prefix}: {headline}. La lettura è questa: {summary}."
+    return f"{prefix}: {headline}."
+
+
+def _spoken_brand() -> str:
+    return os.getenv("YOUTUBE_SPOKEN_BRAND", "Cronisfére").strip() or "Cronisfére"
 
 
 def _spoken_text(text: str) -> str:
