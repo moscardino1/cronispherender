@@ -29,6 +29,13 @@ youtube_daily_status = {
     "error": None,
     "updated_at": None,
 }
+youtube_instagram_lock = threading.Lock()
+youtube_instagram_status = {
+    "state": "idle",
+    "result": None,
+    "error": None,
+    "updated_at": None,
+}
 
 
 def _is_render() -> bool:
@@ -124,6 +131,25 @@ def youtube_status():
     if not _scheduled_authorized(_scheduled_token()):
         return jsonify({"ok": False}), 404
     return jsonify({"ok": True, **youtube_daily_status})
+
+@app.route('/api/youtube-instagram', methods=['POST'])
+def youtube_instagram():
+    if not _scheduled_authorized(_scheduled_token()):
+        return jsonify({"ok": False}), 404
+    if not youtube_instagram_lock.acquire(blocking=False):
+        return jsonify({"ok": False, "state": "busy", "status": youtube_instagram_status}), 409
+
+    payload = request.get_json(silent=True, cache=False) or {}
+    date_value = request.args.get("date") or payload.get("date")
+    thread = threading.Thread(target=_run_youtube_instagram, args=(date_value,), daemon=True)
+    thread.start()
+    return jsonify({"ok": True, "state": "started", "date": date_value}), 202
+
+@app.route('/api/youtube-instagram-status')
+def youtube_instagram_status_route():
+    if not _scheduled_authorized(_scheduled_token()):
+        return jsonify({"ok": False}), 404
+    return jsonify({"ok": True, **youtube_instagram_status})
 
 @app.route('/media/<path:filename>')
 def media(filename):
@@ -229,6 +255,40 @@ def _run_youtube_daily(date_value: str | None) -> None:
             )
     finally:
         youtube_daily_lock.release()
+
+def _run_youtube_instagram(date_value: str | None) -> None:
+    try:
+        youtube_instagram_status.update(
+            {
+                "state": "running",
+                "result": None,
+                "error": None,
+                "updated_at": time.time(),
+            }
+        )
+        try:
+            from tools.youtube_daily import publish_daily_video_to_instagram
+
+            result = publish_daily_video_to_instagram(date_value=date_value)
+            youtube_instagram_status.update(
+                {
+                    "state": "completed" if result.get("ok") else "failed",
+                    "result": result,
+                    "error": result.get("error"),
+                    "updated_at": time.time(),
+                }
+            )
+        except Exception as exc:
+            youtube_instagram_status.update(
+                {
+                    "state": "failed",
+                    "result": None,
+                    "error": str(exc),
+                    "updated_at": time.time(),
+                }
+            )
+    finally:
+        youtube_instagram_lock.release()
 
 @app.route('/telegram/<path:secret>', methods=['POST'])
 def telegram_webhook(secret):

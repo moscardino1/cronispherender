@@ -436,6 +436,68 @@ def upload_youtube_video(video_path: Path, script: dict[str, Any]) -> dict[str, 
     }
 
 
+def publish_daily_video_to_instagram(date_value: str | None = None) -> dict[str, Any]:
+    timezone = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))
+    target_date = (
+        datetime.strptime(date_value, "%Y-%m-%d").date()
+        if date_value
+        else datetime.now(timezone).date()
+    )
+    output_dir = OUTPUT_ROOT / "youtube" / target_date.isoformat()
+    manifest_path = output_dir / "run.json"
+    manifest = _read_json(manifest_path)
+    video_path = Path(str(manifest.get("video_path") or output_dir / "cronisphere-daily.mp4"))
+    if not video_path.is_absolute():
+        video_path = Path(video_path)
+    if not video_path.exists():
+        raise RuntimeError(f"YouTube daily video not found for {target_date.isoformat()}: {video_path}")
+
+    script_path = output_dir / "script.json"
+    script = _read_json(script_path)
+    caption = _instagram_reel_caption(script, target_date.isoformat())
+
+    from tools.instagram_graph import publish_reel, publish_video_story
+
+    result: dict[str, Any] = {
+        "ok": True,
+        "date": target_date.isoformat(),
+        "video_path": str(video_path),
+    }
+    result.update(publish_reel(str(video_path), caption, str(output_dir)))
+    try:
+        result.update(publish_video_story(str(video_path), str(output_dir)))
+    except Exception as exc:
+        result.update({"video_story_posted": False, "video_story_error": str(exc)})
+
+    manifest.update(
+        {
+            "instagram_reel": {
+                "posted": result.get("reel_posted", False),
+                "instagram_reel_media_id": result.get("instagram_reel_media_id"),
+                "posted_at": utc_now_iso(),
+            },
+            "instagram_video_story": {
+                "posted": result.get("video_story_posted", False),
+                "instagram_video_story_media_id": result.get("instagram_video_story_media_id"),
+                "error": result.get("video_story_error"),
+                "posted_at": utc_now_iso(),
+            },
+        }
+    )
+    _write_json(manifest_path, manifest)
+    return result
+
+
+def _instagram_reel_caption(script: dict[str, Any], date_value: str) -> str:
+    date_label = datetime.strptime(date_value, "%Y-%m-%d").strftime("%d/%m/%Y")
+    title = str(script.get("title") or f"Briefing mercati e AI del {date_label}")
+    return (
+        f"{title}\n\n"
+        "Il filo della giornata in meno di un minuto: cosa muove capitale, tecnologia e potere.\n\n"
+        "#Cronisphere #ReelsItalia #Finanza #IntelligenzaArtificiale #Mercati #TechNews"
+    )
+
+
 def _render_vertical_frame(
     segment: dict[str, str],
     destination: Path,

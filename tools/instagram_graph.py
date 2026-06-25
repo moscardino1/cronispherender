@@ -102,6 +102,75 @@ def publish_story(image_path: str, output_dir: str, prepare: bool = True) -> dic
     }
 
 
+def publish_reel(video_path: str, caption: str, output_dir: str) -> dict:
+    """Publish a vertical MP4 as an Instagram Reel."""
+    token = os.getenv("IG_GRAPH_ACCESS_TOKEN", "").strip()
+    ig_user_id = os.getenv("IG_GRAPH_USER_ID", "").strip()
+    api_version = os.getenv("IG_GRAPH_API_VERSION", "v23.0").strip()
+
+    if not token or not ig_user_id:
+        raise InstagramGraphError("Missing IG_GRAPH_ACCESS_TOKEN or IG_GRAPH_USER_ID")
+
+    video_url = _public_media_url(video_path, output_dir)
+    base_url = f"https://graph.facebook.com/{api_version}/{ig_user_id}"
+
+    console.print("   Publishing video as Instagram Reel...")
+    container_id = _create_media_container(
+        f"{base_url}/media",
+        token,
+        {
+            "media_type": "REELS",
+            "video_url": video_url,
+            "caption": caption[:2200],
+            "share_to_feed": "true",
+        },
+    )
+    resp = requests.post(
+        f"{base_url}/media_publish",
+        data={"creation_id": container_id, "access_token": token},
+        timeout=(5, 30),
+    )
+    data = _json_or_error(resp)
+    media_id = data.get("id")
+    if not media_id:
+        raise InstagramGraphError(f"Reel publish succeeded without media id: {data}")
+
+    console.print(f"   Published Instagram Reel id: {media_id}")
+    return {"reel_posted": True, "instagram_reel_media_id": media_id}
+
+
+def publish_video_story(video_path: str, output_dir: str) -> dict:
+    """Publish a vertical MP4 as an Instagram Story."""
+    token = os.getenv("IG_GRAPH_ACCESS_TOKEN", "").strip()
+    ig_user_id = os.getenv("IG_GRAPH_USER_ID", "").strip()
+    api_version = os.getenv("IG_GRAPH_API_VERSION", "v23.0").strip()
+
+    if not token or not ig_user_id:
+        raise InstagramGraphError("Missing IG_GRAPH_ACCESS_TOKEN or IG_GRAPH_USER_ID")
+
+    video_url = _public_media_url(video_path, output_dir)
+    base_url = f"https://graph.facebook.com/{api_version}/{ig_user_id}"
+
+    console.print("   Publishing video as Instagram Story...")
+    container_id = _create_media_container(
+        f"{base_url}/media",
+        token,
+        {"media_type": "STORIES", "video_url": video_url},
+    )
+    resp = requests.post(
+        f"{base_url}/media_publish",
+        data={"creation_id": container_id, "access_token": token},
+        timeout=(5, 30),
+    )
+    data = _json_or_error(resp)
+    media_id = data.get("id")
+    if not media_id:
+        raise InstagramGraphError(f"Video Story publish succeeded without media id: {data}")
+
+    console.print(f"   Published Instagram video Story id: {media_id}")
+    return {"video_story_posted": True, "instagram_video_story_media_id": media_id}
+
+
 def _prepare_story_image(image_path: str, output_dir: str) -> str:
     """Create a polished 1080x1920 Story while preserving the full cover."""
     source_path = Path(image_path)
