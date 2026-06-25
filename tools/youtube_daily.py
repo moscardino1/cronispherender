@@ -79,7 +79,7 @@ class DailyStory:
     published_at: str
 
 
-def run_daily_youtube(date_value: str | None = None, upload: bool = True) -> dict[str, Any]:
+def run_daily_youtube(date_value: str | None = None, upload: bool = True, force: bool = False) -> dict[str, Any]:
     timezone = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))
     target_date = (
         datetime.strptime(date_value, "%Y-%m-%d").date()
@@ -91,7 +91,7 @@ def run_daily_youtube(date_value: str | None = None, upload: bool = True) -> dic
     manifest_path = output_dir / "run.json"
     existing = _read_json(manifest_path)
 
-    if existing.get("youtube_video_id"):
+    if existing.get("youtube_video_id") and not force:
         return {
             "ok": True,
             "skipped": True,
@@ -123,6 +123,7 @@ def run_daily_youtube(date_value: str | None = None, upload: bool = True) -> dic
         "script_path": str(script_path),
         "rendered_at": utc_now_iso(),
         "upload_requested": upload,
+        "forced": force,
     }
 
     if upload and youtube_credentials_configured():
@@ -1117,10 +1118,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Render and optionally upload the daily Cronisphere Short.")
     parser.add_argument("--date", help="Local editorial date in YYYY-MM-DD format.")
     parser.add_argument("--no-upload", action="store_true", help="Render without uploading to YouTube.")
+    parser.add_argument("--force", action="store_true", help="Render/upload even if a video id already exists for the date.")
     args = parser.parse_args()
     print(
         json.dumps(
-            run_daily_youtube(date_value=args.date, upload=not args.no_upload),
+            run_daily_youtube(date_value=args.date, upload=not args.no_upload, force=args.force),
             ensure_ascii=False,
             indent=2,
         )

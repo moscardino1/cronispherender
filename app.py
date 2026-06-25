@@ -122,9 +122,10 @@ def youtube_daily():
 
     payload = request.get_json(silent=True, cache=False) or {}
     date_value = request.args.get("date") or payload.get("date")
-    thread = threading.Thread(target=_run_youtube_daily, args=(date_value,), daemon=True)
+    force = request.args.get("force") in {"1", "true", "yes"} or bool(payload.get("force"))
+    thread = threading.Thread(target=_run_youtube_daily, args=(date_value, force), daemon=True)
     thread.start()
-    return jsonify({"ok": True, "state": "started", "date": date_value}), 202
+    return jsonify({"ok": True, "state": "started", "date": date_value, "force": force}), 202
 
 @app.route('/api/youtube-status')
 def youtube_status():
@@ -222,7 +223,7 @@ def _run_scheduled_post(kind: str | None, slot: str | None) -> None:
     finally:
         scheduled_post_lock.release()
 
-def _run_youtube_daily(date_value: str | None) -> None:
+def _run_youtube_daily(date_value: str | None, force: bool = False) -> None:
     try:
         youtube_daily_status.update(
             {
@@ -235,7 +236,7 @@ def _run_youtube_daily(date_value: str | None) -> None:
         try:
             from tools.youtube_daily import run_daily_youtube
 
-            result = run_daily_youtube(date_value=date_value, upload=True)
+            result = run_daily_youtube(date_value=date_value, upload=True, force=force)
             youtube_daily_status.update(
                 {
                     "state": "completed" if result.get("ok") else "failed",
