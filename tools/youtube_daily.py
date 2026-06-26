@@ -205,7 +205,7 @@ def _collect_instagram_stories(
     response = requests.get(
         f"https://graph.facebook.com/{version}/{user_id}/media",
         params={
-            "fields": "id,caption,timestamp,media_type,media_url,children{media_type,media_url}",
+            "fields": "id,caption,timestamp,media_type,media_url,thumbnail_url,children{media_type,media_url,thumbnail_url}",
             "limit": 30,
             "access_token": token,
         },
@@ -233,6 +233,10 @@ def _collect_instagram_stories(
         image_response = requests.get(image_url, timeout=(5, 45))
         image_response.raise_for_status()
         image_path.write_bytes(image_response.content)
+        if not _is_valid_image(image_path):
+            _log_youtube(f"YOUTUBE_INSTAGRAM_RECOVERY_SKIP_INVALID_IMAGE id={media_id} url={image_url}")
+            image_path.unlink(missing_ok=True)
+            continue
 
         headline = caption.splitlines()[0].strip()
         recovered.append(
@@ -254,7 +258,13 @@ def _instagram_cover_url(item: dict[str, Any]) -> str:
     for child in children:
         if child.get("media_type") == "IMAGE" and child.get("media_url"):
             return str(child["media_url"])
-    return str(item.get("media_url") or "")
+        if child.get("media_type") in {"VIDEO", "REELS"} and child.get("thumbnail_url"):
+            return str(child["thumbnail_url"])
+    if item.get("media_type") == "IMAGE":
+        return str(item.get("media_url") or "")
+    if item.get("media_type") in {"VIDEO", "REELS"}:
+        return str(item.get("thumbnail_url") or "")
+    return ""
 
 
 def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, Any]:
@@ -1085,6 +1095,15 @@ def _cover_resize(image: Image.Image, size: tuple[int, int]) -> Image.Image:
     return resized.crop((left, top, left + size[0], top + size[1]))
 
 
+def _is_valid_image(path: Path) -> bool:
+    try:
+        with Image.open(path) as image:
+            image.verify()
+        return True
+    except Exception:
+        return False
+
+
 def _parse_datetime(value: str) -> datetime | None:
     try:
         normalized = value.replace("Z", "+00:00")
@@ -1110,6 +1129,14 @@ def _write_json(path: Path, data: dict[str, Any]) -> None:
         encoding="utf-8",
     )
     temp_path.replace(path)
+
+
+def _log_youtube(message: str) -> None:
+    try:
+        with open("cronisphere.log", "a", encoding="utf-8") as handle:
+            handle.write(f"[{utc_now_iso()}] {message}\n")
+    except OSError:
+        pass
 
 
 if __name__ == "__main__":

@@ -49,6 +49,20 @@ def test_instagram_carousel_uses_first_image_child() -> None:
     assert _instagram_cover_url(item) == "https://example.com/cover.jpg"
 
 
+def test_instagram_video_uses_thumbnail_not_media_url() -> None:
+    item = {
+        "media_type": "VIDEO",
+        "media_url": "https://example.com/reel.mp4",
+        "thumbnail_url": "https://example.com/reel-cover.jpg",
+    }
+    assert _instagram_cover_url(item) == "https://example.com/reel-cover.jpg"
+
+
+def test_instagram_video_without_thumbnail_is_skipped() -> None:
+    item = {"media_type": "VIDEO", "media_url": "https://example.com/reel.mp4"}
+    assert _instagram_cover_url(item) == ""
+
+
 def test_meta_timestamp_without_colon_is_supported() -> None:
     parsed = _parse_datetime("2026-06-23T13:30:35+0000")
     assert parsed is not None
@@ -68,6 +82,8 @@ def test_youtube_video_public_media_url_keeps_youtube_prefix() -> None:
 if __name__ == "__main__":
     test_daily_script_has_intro_stories_and_outro()
     test_instagram_carousel_uses_first_image_child()
+    test_instagram_video_uses_thumbnail_not_media_url()
+    test_instagram_video_without_thumbnail_is_skipped()
     test_meta_timestamp_without_colon_is_supported()
     test_youtube_video_public_media_url_keeps_youtube_prefix()
     print("youtube daily tests passed")
