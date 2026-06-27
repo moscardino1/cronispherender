@@ -2,6 +2,8 @@ import os
 import subprocess
 import threading
 import time
+import json
+from pathlib import Path
 from flask import Flask
 from flask import jsonify
 from flask import request
@@ -36,6 +38,7 @@ youtube_instagram_status = {
     "error": None,
     "updated_at": None,
 }
+STATUS_DIR = Path("output/job_status")
 
 
 def _is_render() -> bool:
@@ -123,6 +126,18 @@ def youtube_daily():
     payload = request.get_json(silent=True, cache=False) or {}
     date_value = request.args.get("date") or payload.get("date")
     force = request.args.get("force") in {"1", "true", "yes"} or bool(payload.get("force"))
+    _update_job_status(
+        youtube_daily_status,
+        "youtube_daily",
+        {
+            "state": "queued",
+            "date": date_value,
+            "force": force,
+            "result": None,
+            "error": None,
+            "updated_at": time.time(),
+        },
+    )
     thread = threading.Thread(target=_run_youtube_daily, args=(date_value, force), daemon=True)
     thread.start()
     return jsonify({"ok": True, "state": "started", "date": date_value, "force": force}), 202
@@ -131,7 +146,7 @@ def youtube_daily():
 def youtube_status():
     if not _scheduled_authorized(_scheduled_token()):
         return jsonify({"ok": False}), 404
-    return jsonify({"ok": True, **youtube_daily_status})
+    return jsonify({"ok": True, **_read_job_status("youtube_daily", youtube_daily_status)})
 
 @app.route('/api/youtube-instagram', methods=['POST'])
 def youtube_instagram():
@@ -142,6 +157,17 @@ def youtube_instagram():
 
     payload = request.get_json(silent=True, cache=False) or {}
     date_value = request.args.get("date") or payload.get("date")
+    _update_job_status(
+        youtube_instagram_status,
+        "youtube_instagram",
+        {
+            "state": "queued",
+            "date": date_value,
+            "result": None,
+            "error": None,
+            "updated_at": time.time(),
+        },
+    )
     thread = threading.Thread(target=_run_youtube_instagram, args=(date_value,), daemon=True)
     thread.start()
     return jsonify({"ok": True, "state": "started", "date": date_value}), 202
@@ -150,7 +176,7 @@ def youtube_instagram():
 def youtube_instagram_status_route():
     if not _scheduled_authorized(_scheduled_token()):
         return jsonify({"ok": False}), 404
-    return jsonify({"ok": True, **youtube_instagram_status})
+    return jsonify({"ok": True, **_read_job_status("youtube_instagram", youtube_instagram_status)})
 
 @app.route('/media/<path:filename>')
 def media(filename):
@@ -186,6 +212,30 @@ def _recent_scheduled_logs() -> list[str]:
     )
     relevant = [line.strip() for line in lines if any(marker in line for marker in relevant_markers)]
     return relevant[-40:]
+
+def _job_status_path(name: str) -> Path:
+    return STATUS_DIR / f"{name}.json"
+
+def _read_job_status(name: str, fallback: dict) -> dict:
+    path = _job_status_path(name)
+    try:
+        with path.open("r", encoding="utf-8") as handle:
+            data = json.load(handle)
+        if isinstance(data, dict):
+            return data
+    except (OSError, json.JSONDecodeError):
+        pass
+    return dict(fallback)
+
+def _update_job_status(target: dict, name: str, updates: dict) -> None:
+    target.update(updates)
+    try:
+        STATUS_DIR.mkdir(parents=True, exist_ok=True)
+        temp_path = _job_status_path(name).with_suffix(".tmp")
+        temp_path.write_text(json.dumps(target, ensure_ascii=False, indent=2), encoding="utf-8")
+        temp_path.replace(_job_status_path(name))
+    except OSError as exc:
+        print(f"⚠️ Could not persist {name} status: {exc}", flush=True)
 
 def _run_scheduled_post(kind: str | None, slot: str | None) -> None:
     try:
@@ -225,68 +275,89 @@ def _run_scheduled_post(kind: str | None, slot: str | None) -> None:
 
 def _run_youtube_daily(date_value: str | None, force: bool = False) -> None:
     try:
-        youtube_daily_status.update(
+        _update_job_status(
+            youtube_daily_status,
+            "youtube_daily",
             {
                 "state": "running",
+                "date": date_value,
+                "force": force,
                 "result": None,
                 "error": None,
                 "updated_at": time.time(),
-            }
+            },
         )
         try:
             from tools.youtube_daily import run_daily_youtube
 
             result = run_daily_youtube(date_value=date_value, upload=True, force=force)
-            youtube_daily_status.update(
+            _update_job_status(
+                youtube_daily_status,
+                "youtube_daily",
                 {
                     "state": "completed" if result.get("ok") else "failed",
+                    "date": result.get("date") or date_value,
+                    "force": force,
                     "result": result,
                     "error": result.get("error"),
                     "updated_at": time.time(),
-                }
+                },
             )
         except Exception as exc:
-            youtube_daily_status.update(
+            _update_job_status(
+                youtube_daily_status,
+                "youtube_daily",
                 {
                     "state": "failed",
+                    "date": date_value,
+                    "force": force,
                     "result": None,
                     "error": str(exc),
                     "updated_at": time.time(),
-                }
+                },
             )
     finally:
         youtube_daily_lock.release()
 
 def _run_youtube_instagram(date_value: str | None) -> None:
     try:
-        youtube_instagram_status.update(
+        _update_job_status(
+            youtube_instagram_status,
+            "youtube_instagram",
             {
                 "state": "running",
+                "date": date_value,
                 "result": None,
                 "error": None,
                 "updated_at": time.time(),
-            }
+            },
         )
         try:
             from tools.youtube_daily import publish_daily_video_to_instagram
 
             result = publish_daily_video_to_instagram(date_value=date_value)
-            youtube_instagram_status.update(
+            _update_job_status(
+                youtube_instagram_status,
+                "youtube_instagram",
                 {
                     "state": "completed" if result.get("ok") else "failed",
+                    "date": result.get("date") or date_value,
                     "result": result,
                     "error": result.get("error"),
                     "updated_at": time.time(),
-                }
+                },
             )
         except Exception as exc:
-            youtube_instagram_status.update(
+            _update_job_status(
+                youtube_instagram_status,
+                "youtube_instagram",
                 {
                     "state": "failed",
+                    "date": date_value,
                     "result": None,
                     "error": str(exc),
                     "updated_at": time.time(),
-                }
+                },
             )
     finally:
         youtube_instagram_lock.release()
