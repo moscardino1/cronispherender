@@ -467,7 +467,7 @@ def publish_daily_video_to_instagram(date_value: str | None = None) -> dict[str,
     script = _read_json(script_path)
     caption = _instagram_reel_caption(script, target_date.isoformat())
 
-    from tools.instagram_graph import publish_reel, publish_video_story
+    from tools.instagram_graph import publish_reel, publish_story, publish_video_story
 
     result: dict[str, Any] = {
         "ok": True,
@@ -478,7 +478,17 @@ def publish_daily_video_to_instagram(date_value: str | None = None) -> dict[str,
     try:
         result.update(publish_video_story(str(video_path), str(output_dir)))
     except Exception as exc:
-        result.update({"video_story_posted": False, "video_story_error": str(exc)})
+        fallback_story_path = _render_instagram_video_story_fallback(script, output_dir, target_date.isoformat())
+        fallback_result = publish_story(str(fallback_story_path), str(output_dir), prepare=False)
+        result.update(
+            {
+                "video_story_posted": False,
+                "video_story_error": str(exc),
+                "story_fallback_posted": fallback_result.get("story_posted", False),
+                "instagram_story_media_id": fallback_result.get("instagram_story_media_id"),
+                "story_fallback_path": str(fallback_story_path),
+            }
+        )
 
     manifest.update(
         {
@@ -491,6 +501,9 @@ def publish_daily_video_to_instagram(date_value: str | None = None) -> dict[str,
                 "posted": result.get("video_story_posted", False),
                 "instagram_video_story_media_id": result.get("instagram_video_story_media_id"),
                 "error": result.get("video_story_error"),
+                "fallback_posted": result.get("story_fallback_posted", False),
+                "instagram_story_media_id": result.get("instagram_story_media_id"),
+                "fallback_path": result.get("story_fallback_path"),
                 "posted_at": utc_now_iso(),
             },
         }
@@ -507,6 +520,80 @@ def _instagram_reel_caption(script: dict[str, Any], date_value: str) -> str:
         "Il filo della giornata in meno di un minuto: cosa muove capitale, tecnologia e potere.\n\n"
         "#Cronisphere #ReelsItalia #Finanza #IntelligenzaArtificiale #Mercati #TechNews"
     )
+
+
+def _render_instagram_video_story_fallback(
+    script: dict[str, Any],
+    output_dir: Path,
+    date_value: str,
+) -> Path:
+    date_label = datetime.strptime(date_value, "%Y-%m-%d").strftime("%d/%m/%Y")
+    segments = [segment for segment in script.get("segments", []) if segment.get("kind") != "intro"]
+    first_segment = segments[0] if segments else {}
+    palette = YOUTUBE_PALETTES.get(str(first_segment.get("slot") or ""), YOUTUBE_PALETTES["daily"])
+    accent = palette["accent"]
+    accent_soft = palette["accent_soft"]
+    headline = str(script.get("title") or first_segment.get("headline") or "Cronisphere Daily")
+
+    destination = output_dir / "instagram_daily_story.jpg"
+    canvas = Image.new("RGBA", CANVAS, (5, 10, 14, 255))
+    texture = Image.new("RGBA", CANVAS, (0, 0, 0, 0))
+    texture_draw = ImageDraw.Draw(texture)
+    for index, y in enumerate(range(-240, CANVAS[1], 180)):
+        color = accent_soft if index % 2 == 0 else (255, 255, 255, 22)
+        texture_draw.rectangle((-120, y, 1240, y + 54), fill=color)
+    texture = texture.rotate(-10, resample=Image.Resampling.BICUBIC, expand=False)
+    canvas.alpha_composite(texture)
+
+    draw = ImageDraw.Draw(canvas)
+    draw.rounded_rectangle((88, 118, 992, 1760), radius=34, outline=accent, width=3, fill=(6, 13, 18, 218))
+    draw.text((126, 188), "CRONISPHERE DAILY", font=_font("Roboto-Bold.ttf", 54), fill=accent)
+    draw.text((126, 266), date_label, font=_font("Roboto-Bold.ttf", 36), fill=(226, 238, 242, 220))
+
+    headline_font = _fit_font(draw, headline, "Roboto-Bold.ttf", 88, 48, 828, 440)
+    wrapped_headline = _wrap(draw, headline, headline_font, 828)
+    draw.multiline_text((126, 470), wrapped_headline, font=headline_font, fill=(255, 255, 255, 255), spacing=16)
+
+    points = [
+        _clean_story_line(str(segment.get("headline") or segment.get("label") or ""))
+        for segment in segments[:3]
+    ]
+    points = [point for point in points if point]
+    y = 1040
+    point_font = _font("Roboto-Bold.ttf", 38)
+    for point in points:
+        draw.rounded_rectangle((126, y, 164, y + 38), radius=19, fill=accent)
+        draw.multiline_text(
+            (190, y - 8),
+            _wrap(draw, point, point_font, 700),
+            font=point_font,
+            fill=(236, 244, 246, 245),
+            spacing=10,
+        )
+        y += 178
+
+    draw.rounded_rectangle((126, 1556, 954, 1670), radius=20, fill=accent)
+    draw.text(
+        (540, 1620),
+        "GUARDA IL REEL NEL FEED",
+        font=_font("Roboto-Bold.ttf", 42),
+        fill=(4, 10, 14, 255),
+        anchor="mm",
+    )
+    draw.text(
+        (540, 1732),
+        "@cronispherenews",
+        font=_font("Roboto-Bold.ttf", 34),
+        fill=(238, 246, 248, 230),
+        anchor="mm",
+    )
+    canvas.convert("RGB").save(destination, format="JPEG", quality=94, optimize=True)
+    return destination
+
+
+def _clean_story_line(text: str) -> str:
+    text = re.sub(r"\s+", " ", text).strip()
+    return _shorten(text.rstrip(".!?"), 78)
 
 
 def _render_vertical_frame(
