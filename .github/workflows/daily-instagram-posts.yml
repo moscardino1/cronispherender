@@ -55,10 +55,43 @@ jobs:
           echo "Triggering Render scheduled post"
           echo "Base URL: $base_url"
           echo "Slot: $SLOT"
-          response="$(curl --fail --show-error --silent \
-            --request POST \
-            --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
-            "$base_url/api/scheduled-post?slot=$SLOT")"
+          response=""
+          for attempt in $(seq 1 5); do
+            echo "Trigger attempt $attempt"
+            if response="$(curl --fail --show-error --silent \
+              --connect-timeout 10 \
+              --max-time 45 \
+              --retry 2 \
+              --retry-all-errors \
+              --retry-delay 10 \
+              --request POST \
+              --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
+              "$base_url/api/scheduled-post?slot=$SLOT")"; then
+              break
+            fi
+
+            status="$(curl --fail --show-error --silent \
+              --connect-timeout 10 \
+              --max-time 20 \
+              --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
+              "$base_url/api/scheduled-status" || true)"
+            if [ -n "$status" ]; then
+              state="$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("state",""))' <<< "$status")"
+              active_slot="$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("slot",""))' <<< "$status")"
+              echo "Status after trigger failure: $state / $active_slot"
+              echo "$status" | python3 -m json.tool || true
+              if [ "$state" = "running" ] && [ "$active_slot" = "$SLOT" ]; then
+                response='{"ok": true, "state": "already_running"}'
+                break
+              fi
+            fi
+
+            sleep 30
+          done
+          if [ -z "$response" ]; then
+            echo "Could not trigger Render scheduled post after retries."
+            exit 1
+          fi
           echo "Trigger response:"
           echo "$response" | python3 -m json.tool
 
