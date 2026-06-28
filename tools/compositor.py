@@ -184,6 +184,7 @@ def composite_slide(
     base_image_path: str | None = None,
     total_slides: int = 3,
     bg_opacity: float = 0.4, # 0.0 to 1.0
+    source_label: str = "",
 ) -> str:
     """
     Creates a premium editorial slide. Dynamic colors for grid aesthetics.
@@ -539,7 +540,9 @@ def composite_slide(
 
     # 7. Final Polish (Footer at 1350)
     handle_font = _load_font(FONT_BODY, 24)
+    source_font = _load_font(FONT_BODY, 18)
     footer_y = 1350 - margin - 15
+    source_text = _clean_source_label(source_label)
     if visual_style == "ai_brief":
         handle_font = _load_font(FONT_BODY, 20)
         draw.text((margin, footer_y), "@cronispherenews", font=handle_font, fill=secondary)
@@ -557,6 +560,39 @@ def composite_slide(
         coord = f"LAT: {int(h_coord[:2], 16)}.X // LNG: -{int(h_coord[2:4], 16)}.Y"
         draw.text((1000, footer_y), coord, font=handle_font, fill=secondary, anchor="ra")
 
+    if source_text and slide_number == total_slides:
+        source_max_width = 860 if visual_style == "ai_brief" else 920
+        source_x = margin
+        source_y = 1188
+        source_wrapped = _wrap_text_to_pixels(draw, source_text, source_font, source_max_width)
+        source_box = draw.multiline_textbbox((0, 0), source_wrapped, font=source_font, spacing=5)
+        source_height = source_box[3] - source_box[1]
+        draw.rounded_rectangle(
+            (
+                source_x - 14,
+                source_y - 10,
+                source_x + source_max_width + 14,
+                source_y + source_height + 14,
+            ),
+            radius=8,
+            fill=(0, 0, 0, 88) if visual_style != "ai_brief" else (255, 255, 255, 165),
+        )
+        draw.multiline_text(
+            (source_x, source_y),
+            source_wrapped,
+            font=source_font,
+            fill=secondary,
+            spacing=5,
+        )
+
     # Save
     img.save(output_path, "PNG")
     return output_path
+
+
+def _clean_source_label(text: str) -> str:
+    text = _clean_slide_text(text)
+    text = re.sub(r"\s+", " ", text).strip()
+    if not text:
+        return ""
+    return text[:180].rstrip(" ,;:-")

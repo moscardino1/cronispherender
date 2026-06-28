@@ -47,6 +47,7 @@ def generate_images(state: AgentState) -> dict:
     slides = state["slides"]
     no_gen = state.get("no_gen", False)
     image_paths: list[str] = []
+    source_label = _source_label_from_env()
 
     background_paths: list[str] = []
     image_error = None
@@ -95,7 +96,9 @@ def generate_images(state: AgentState) -> dict:
                 slide_text=slide_text,
                 slide_number=i,
                 output_path=str(final_path),
+                total_slides=len(slides),
                 bg_opacity=style_opacity if bg_img_path else 1.0,
+                source_label=source_label,
             )
         except Exception as e:
             console.print(f"   [red]Errore compositing {i}: {e}[/red]")
@@ -121,6 +124,7 @@ def generate_images(state: AgentState) -> dict:
                 "slides": slides,
                 "caption": state["caption"],
                 "hashtags": state["hashtags"],
+                "source_label": source_label,
             },
             ensure_ascii=False,
             indent=2,
@@ -143,6 +147,7 @@ def generate_images(state: AgentState) -> dict:
         slide_count=len(image_paths),
         background_count=len(background_paths),
         image_error=image_error,
+        source_label=source_label,
     )
 
     # ── Approval Gate ────────────────────────────────────────────────────────
@@ -196,3 +201,53 @@ def generate_images(state: AgentState) -> dict:
         "output_dir": str(output_dir.resolve()),
         "approved": approved,
     }
+
+
+def _source_label_from_env() -> str:
+    raw = os.getenv("CRONISPHERE_SOURCE_ARTICLES_JSON", "").strip()
+    if not raw:
+        return ""
+    try:
+        articles = json.loads(raw)
+    except json.JSONDecodeError:
+        return ""
+    if not isinstance(articles, list) or not articles:
+        return ""
+
+    article = articles[0] if isinstance(articles[0], dict) else {}
+    title = str(article.get("title") or "").strip()
+    publisher = _publisher_from_article(article)
+    title = _strip_source_suffix(title, publisher)
+    title = _shorten_source_title(title)
+    if publisher and title:
+        return f"Fonte: {publisher} - \"{title}\""
+    if publisher:
+        return f"Fonte: {publisher}"
+    if title:
+        return f"Fonte: \"{title}\""
+    return ""
+
+
+def _publisher_from_article(article: dict) -> str:
+    title = str(article.get("title") or "")
+    source = str(article.get("source") or "").strip()
+    if " - " in title:
+        suffix = title.rsplit(" - ", 1)[1].strip()
+        if suffix:
+            return suffix
+    return source
+
+
+def _strip_source_suffix(title: str, publisher: str) -> str:
+    if " - " in title:
+        head, suffix = title.rsplit(" - ", 1)
+        if not publisher or suffix.strip().lower() == publisher.strip().lower():
+            return head.strip()
+    return title
+
+
+def _shorten_source_title(title: str, limit: int = 112) -> str:
+    title = " ".join(title.split())
+    if len(title) <= limit:
+        return title
+    return title[:limit].rsplit(" ", 1)[0].rstrip(" ,;:-") + "..."
