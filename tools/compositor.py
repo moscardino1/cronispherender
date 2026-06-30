@@ -37,6 +37,8 @@ STYLE_PALETTES = {
     "market_open": ((6, 18, 22), (104, 242, 198), (104, 242, 198, 135)),
     "ai_brief": ((235, 238, 232), (18, 22, 24), (210, 48, 52, 150)),
     "tech_signal": ((7, 22, 27), (112, 232, 255), (255, 210, 74, 150)),
+    "hipster_tabloid": ((236, 230, 210), (231, 255, 68), (8, 8, 8, 220)),
+    "hipster_field_report": ((214, 206, 186), (248, 64, 53), (22, 22, 22, 220)),
     "power_shift": ((34, 8, 12), (255, 236, 214), (238, 65, 54, 160)),
     "night_dossier": ((9, 13, 24), (223, 198, 143), (116, 156, 214, 135)),
 }
@@ -45,6 +47,8 @@ STYLE_METADATA = {
     "market_open": ("MARKET OPEN", "LIVE SIGNAL"),
     "ai_brief": ("AI LUNCH BRIEF", "ONE IDEA"),
     "tech_signal": ("TECH SIGNAL", "WHAT CHANGED"),
+    "hipster_tabloid": ("TECH SIGNAL", "TABLOID CUT"),
+    "hipster_field_report": ("FIELD REPORT", "SOURCE TAPE"),
     "power_shift": ("CAPITAL & POWER", "WHO WINS"),
     "night_dossier": ("NIGHT DOSSIER", "SECOND ORDER"),
 }
@@ -195,6 +199,16 @@ def composite_slide(
         randomized=True,
         visual_style=visual_style,
     )
+    if visual_style in {"hipster_tabloid", "hipster_field_report"}:
+        return _composite_hipster_slide(
+            slide_text=slide_text,
+            slide_number=slide_number,
+            output_path=output_path,
+            base_image_path=base_image_path,
+            total_slides=total_slides,
+            source_label=source_label,
+            variant=visual_style,
+        )
 
     # 1. Create Base Canvas
     img = Image.new("RGB", CANVAS_SIZE, color=bg_color)
@@ -596,3 +610,320 @@ def _clean_source_label(text: str) -> str:
     if not text:
         return ""
     return text[:180].rstrip(" ,;:-")
+
+
+def _composite_hipster_slide(
+    slide_text: str,
+    slide_number: int,
+    output_path: str,
+    base_image_path: str | None,
+    total_slides: int,
+    source_label: str,
+    variant: str,
+) -> str:
+    title, body = _split_slide_title_body(slide_text)
+    display_title = _hipster_display_title(title, body)
+    if variant == "hipster_field_report":
+        image = _render_hipster_field_report(
+            title=display_title,
+            body=body,
+            slide_number=slide_number,
+            output_path=output_path,
+            base_image_path=base_image_path,
+            total_slides=total_slides,
+            source_label=source_label,
+        )
+    else:
+        image = _render_hipster_tabloid(
+            title=display_title,
+            body=body,
+            slide_number=slide_number,
+            output_path=output_path,
+            total_slides=total_slides,
+            source_label=source_label,
+        )
+    image.save(output_path, "PNG")
+    return output_path
+
+
+def _hipster_display_title(title: str, body: str) -> str:
+    if body and len(title.split()) <= 3:
+        combined = f"{title} {body}".strip()
+        words = combined.split()
+        return " ".join(words[:8]).rstrip(" ,;:-")
+    return title
+
+
+def _split_slide_title_body(slide_text: str) -> tuple[str, str]:
+    text = _clean_slide_text(slide_text)
+    if ":" in text and text.find(":") < 80:
+        title, body = text.split(":", 1)
+        return title.strip(), body.strip()
+    parts = re.split(r"(?<=[.!?])\s+", text.replace("\n", " "), maxsplit=1)
+    title = parts[0].strip() if parts else text
+    body = parts[1].strip() if len(parts) > 1 else ""
+    return title, body
+
+
+def _render_hipster_tabloid(
+    title: str,
+    body: str,
+    slide_number: int,
+    output_path: str,
+    total_slides: int,
+    source_label: str,
+) -> Image.Image:
+    paper = (236, 230, 210, 255)
+    black = (8, 8, 8, 255)
+    acid = (231, 255, 68, 255)
+    red = (248, 64, 53, 255)
+    canvas = Image.new("RGBA", CANVAS_SIZE, paper)
+    draw = ImageDraw.Draw(canvas, "RGBA")
+
+    draw.rectangle((0, 0, 1080, 176), fill=black)
+    draw.rectangle((0, 176, 1080, 230), fill=acid)
+    for x in range(-90, 1120, 78):
+        draw.polygon([(x, 176), (x + 38, 176), (x + 72, 230), (x + 34, 230)], fill=black)
+    _paste_logo(canvas, (70, 52), max_size=(96, 96), invert=True)
+    draw.text((194, 75), "CRONISPHERE", font=_load_font(FONT_BODY, 36), fill=(255, 255, 255, 255))
+
+    draw.text((80, 266), "TECH SIGNAL", font=_load_font(FONT_BODY, 27), fill=black)
+    draw.text((1000, 266), f"{slide_number}.0{total_slides}", font=_load_font(FONT_BODY, 24), fill=black, anchor="ra")
+
+    title_box = (74, 330, 1006, 730 if slide_number == 1 else 700)
+    title_font = _fit_font_for_box(draw, title.upper(), FONT_HEADLINE, 118 if slide_number == 1 else 94, 54, title_box[2] - title_box[0] - 52, title_box[3] - title_box[1], spacing=2)
+    title_wrapped = _wrap_text_to_pixels(draw, title.upper(), title_font, title_box[2] - title_box[0] - 52)
+    title_color = acid if slide_number == 1 else ((255, 255, 255, 255) if slide_number == 2 else red)
+    _draw_highlighted_lines(
+        draw,
+        title_wrapped,
+        title_font,
+        x=title_box[0],
+        y=title_box[1],
+        max_width=title_box[2] - title_box[0],
+        text_fill=title_color,
+        highlight_fill=black,
+        spacing=8,
+        pad_x=22,
+        pad_y=8,
+    )
+
+    body_text = body or "La notizia non e solo il fatto: e dove si sposta il potere."
+    body_top = 780 if slide_number == 1 else 750
+    body_font = _fit_font_for_box(draw, body_text, FONT_BODY, 42, 26, 840, 220, spacing=12)
+    body_wrapped = _wrap_text_to_pixels(draw, body_text, body_font, 840)
+    _draw_highlighted_lines(
+        draw,
+        body_wrapped,
+        body_font,
+        x=74,
+        y=body_top,
+        max_width=932,
+        text_fill=paper,
+        highlight_fill=black,
+        spacing=10,
+        pad_x=20,
+        pad_y=7,
+    )
+
+    if source_label and slide_number == total_slides:
+        source = _clean_source_label(source_label)
+        draw.rectangle((74, 1092, 1006, 1162), outline=black, width=4)
+        draw.text((96, 1114), _shorten_for_width(draw, source, _load_font(FONT_BODY, 24), 860), font=_load_font(FONT_BODY, 24), fill=black)
+
+    footer = "NOT FINANCIAL ADVICE / SAVE THE SIGNAL"
+    if slide_number != 1:
+        footer = "@cronispherenews / READ, DOUBT, SAVE"
+    draw.text((80, 1248), footer, font=_load_font(FONT_BODY, 25), fill=(8, 8, 8, 220))
+    return _add_print_noise(canvas, 14)
+
+
+def _render_hipster_field_report(
+    title: str,
+    body: str,
+    slide_number: int,
+    output_path: str,
+    base_image_path: str | None,
+    total_slides: int,
+    source_label: str,
+) -> Image.Image:
+    paper = (214, 206, 186, 255)
+    black = (22, 22, 22, 255)
+    red = (248, 64, 53, 255)
+    white = (245, 240, 222, 255)
+    canvas = Image.new("RGBA", CANVAS_SIZE, paper)
+    draw = ImageDraw.Draw(canvas, "RGBA")
+
+    draw.rectangle((58, 58, 1022, 1292), outline=black, width=5)
+    draw.rectangle((72, 74, 1008, 134), fill=black)
+    draw.text((92, 88), "CRONISPHERE / FIELD REPORT", font=_load_font(FONT_BODY, 24), fill=paper)
+    _paste_logo(canvas, (870, 82), max_size=(70, 70), invert=False)
+
+    photo = _field_photo_block(base_image_path)
+    canvas.alpha_composite(photo.rotate(-2, expand=True), (118, 168))
+
+    title_area = (92, 740, 988, 968)
+    title_font = _fit_font_for_box(draw, title.upper(), FONT_HEADLINE, 80, 44, 820, 214, spacing=-2)
+    title_wrapped = _wrap_text_to_pixels(draw, title.upper(), title_font, 820)
+    _draw_highlighted_lines(
+        draw,
+        title_wrapped,
+        title_font,
+        x=title_area[0],
+        y=title_area[1],
+        max_width=title_area[2] - title_area[0],
+        text_fill=white if slide_number != 2 else black,
+        highlight_fill=black if slide_number != 2 else red,
+        spacing=-2,
+        pad_x=20,
+        pad_y=5,
+    )
+
+    body_text = body or "La domanda non e il titolo. E chi guadagna quando tutti guardano altrove."
+    body_font = _fit_font_for_box(draw, body_text, FONT_BODY, 32, 24, 820, 130, spacing=8)
+    body_wrapped = _wrap_text_to_pixels(draw, body_text, body_font, 820)
+    body_y = 1000
+    _draw_highlighted_lines(
+        draw,
+        body_wrapped,
+        body_font,
+        x=92,
+        y=body_y,
+        max_width=896,
+        text_fill=paper,
+        highlight_fill=black,
+        spacing=8,
+        pad_x=20,
+        pad_y=7,
+    )
+
+    if source_label and slide_number == total_slides:
+        source = _clean_source_label(source_label)
+        draw.text((92, 1238), _shorten_for_width(draw, source, _load_font(FONT_BODY, 18), 850), font=_load_font(FONT_BODY, 18), fill=(22, 22, 22, 220))
+    else:
+        draw.text((92, 1238), f"ISSUE {slide_number:02d} / @cronispherenews", font=_load_font(FONT_BODY, 18), fill=(22, 22, 22, 220))
+
+    h_coord = hashlib.md5(output_path.encode()).hexdigest()[:6].upper()
+    draw.text((988, 1238), f"TAPE {h_coord}", font=_load_font(FONT_BODY, 18), fill=(22, 22, 22, 180), anchor="ra")
+    return _add_print_noise(canvas, 10)
+
+
+def _field_photo_block(base_image_path: str | None) -> Image.Image:
+    if base_image_path and os.path.exists(base_image_path):
+        try:
+            source = Image.open(base_image_path).convert("RGBA")
+            photo = _cover_resize_rgba(source, (820, 500))
+            gray = photo.convert("L").convert("RGBA")
+            shade = Image.new("RGBA", (820, 500), (20, 28, 30, 95))
+            gray.alpha_composite(shade)
+            photo = gray
+        except Exception:
+            photo = Image.new("RGBA", (820, 500), (35, 45, 49, 255))
+    else:
+        photo = Image.new("RGBA", (820, 500), (35, 45, 49, 255))
+
+    draw = ImageDraw.Draw(photo, "RGBA")
+    for radius in range(16, 500, 17):
+        draw.ellipse(
+            (410 - radius, 250 - radius, 410 + radius, 250 + radius),
+            outline=(255, 255, 245, 120),
+            width=6,
+        )
+    draw.rectangle((78, 72, 742, 428), outline=(255, 255, 245, 150), width=5)
+    draw.rectangle((0, 420, 820, 500), fill=(12, 12, 12, 230))
+    return photo
+
+
+def _draw_highlighted_lines(
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    font: ImageFont.FreeTypeFont,
+    x: int,
+    y: int,
+    max_width: int,
+    text_fill: tuple[int, int, int, int],
+    highlight_fill: tuple[int, int, int, int],
+    spacing: int = 6,
+    pad_x: int = 16,
+    pad_y: int = 6,
+) -> None:
+    cursor = y
+    for line in text.splitlines() or [text]:
+        bbox = draw.textbbox((0, 0), line, font=font)
+        line_width = min(max_width, bbox[2] - bbox[0] + (pad_x * 2))
+        line_height = bbox[3] - bbox[1]
+        draw.rectangle((x, cursor - pad_y, x + line_width, cursor + line_height + pad_y), fill=highlight_fill)
+        draw.text((x + pad_x, cursor - bbox[1]), line, font=font, fill=text_fill)
+        cursor += line_height + (pad_y * 2) + spacing
+
+
+def _fit_font_for_box(
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    font_path: Path,
+    start_size: int,
+    min_size: int,
+    max_width: int,
+    max_height: int,
+    spacing: int = 8,
+) -> ImageFont.FreeTypeFont:
+    for size in range(start_size, min_size - 1, -2):
+        font = _load_font(font_path, size)
+        wrapped = _wrap_text_to_pixels(draw, text, font, max_width)
+        bbox = draw.multiline_textbbox((0, 0), wrapped, font=font, spacing=spacing)
+        if bbox[2] - bbox[0] <= max_width and bbox[3] - bbox[1] <= max_height:
+            return font
+    return _load_font(font_path, min_size)
+
+
+def _shorten_for_width(
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    font: ImageFont.FreeTypeFont,
+    max_width: int,
+) -> str:
+    if draw.textlength(text, font=font) <= max_width:
+        return text
+    shortened = text
+    while shortened and draw.textlength(shortened + "...", font=font) > max_width:
+        shortened = shortened.rsplit(" ", 1)[0] if " " in shortened else shortened[:-1]
+    return shortened.rstrip(" ,;:-") + "..."
+
+
+def _paste_logo(
+    canvas: Image.Image,
+    xy: tuple[int, int],
+    max_size: tuple[int, int],
+    invert: bool,
+) -> None:
+    if not LOGO_PATH.exists():
+        return
+    try:
+        logo = Image.open(LOGO_PATH).convert("RGBA")
+        logo.thumbnail(max_size, Image.Resampling.LANCZOS)
+        if invert:
+            r, g, b, a = logo.split()
+            rgb = Image.merge("RGB", (r, g, b)).point(lambda value: 255 - value)
+            logo = Image.merge("RGBA", (*rgb.split(), a))
+        canvas.alpha_composite(logo, xy)
+    except Exception:
+        return
+
+
+def _cover_resize_rgba(source: Image.Image, size: tuple[int, int]) -> Image.Image:
+    source = source.convert("RGBA")
+    target_w, target_h = size
+    ratio = max(target_w / source.width, target_h / source.height)
+    resized = source.resize((int(source.width * ratio), int(source.height * ratio)), Image.Resampling.LANCZOS)
+    left = (resized.width - target_w) // 2
+    top = (resized.height - target_h) // 2
+    return resized.crop((left, top, left + target_w, top + target_h))
+
+
+def _add_print_noise(image: Image.Image, opacity: int) -> Image.Image:
+    noise = Image.effect_noise(CANVAS_SIZE, 36).convert("L")
+    alpha = noise.point(lambda value: int(value * opacity / 255))
+    texture = Image.merge("RGBA", (noise, noise, noise, alpha))
+    base = image.convert("RGBA")
+    base.alpha_composite(texture)
+    return base.convert("RGB")

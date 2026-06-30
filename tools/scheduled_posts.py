@@ -44,7 +44,7 @@ SLOT_CONFIG: dict[ScheduledSlot, dict[str, str]] = {
     "tech_signal": {
         "kind": "ai",
         "label": "Tech Signal",
-        "visual_style": "tech_signal",
+        "visual_style": "hipster_tabloid",
         "editorial_format": "tech_signal",
         "query": "AI product OR AI model OR AI chips OR robotics OR cybersecurity OR data center when:2d",
     },
@@ -58,7 +58,7 @@ SLOT_CONFIG: dict[ScheduledSlot, dict[str, str]] = {
     "night_dossier": {
         "kind": "ai",
         "label": "Night Dossier",
-        "visual_style": "night_dossier",
+        "visual_style": "hipster_field_report",
         "editorial_format": "night_dossier",
         "query": "AI funding OR AI IPO OR OpenAI OR Anthropic OR Nvidia OR AI chips OR data center when:2d",
     },
