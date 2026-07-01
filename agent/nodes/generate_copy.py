@@ -51,6 +51,7 @@ EDITORIAL_FORMATS = {
 
 HIPSTER_STYLES = {"hipster_tabloid", "hipster_field_report"}
 MAX_HIPSTER_SLIDES = 5
+CONTINUATION_PREFIX = "CONTINUATION"
 
 
 def generate_copy(state: AgentState) -> dict:
@@ -203,12 +204,13 @@ def _split_dense_slide(slide: str) -> list[str]:
         return [slide]
 
     chunks = _chunk_words(body_words, 28)
-    headings = [title, "Perche conta", "La conseguenza"]
     pieces = []
     for idx, chunk in enumerate(chunks[:3]):
-        heading = headings[idx] if idx < len(headings) else "Il punto"
         text = " ".join(chunk).strip()
-        pieces.append(f"{heading}: {text}" if text else heading)
+        if idx == 0:
+            pieces.append(f"{title}: {text}" if text else title)
+        elif text:
+            pieces.append(f"{CONTINUATION_PREFIX}: {text}")
     return pieces or [slide]
 
 

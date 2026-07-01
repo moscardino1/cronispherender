@@ -647,6 +647,10 @@ def _composite_hipster_slide(
 
 
 def _hipster_display_title(title: str, body: str) -> str:
+    if not title.strip():
+        return ""
+    if _is_continuation_title(title):
+        return ""
     if body and len(title.split()) <= 3:
         combined = f"{title} {body}".strip()
         words = combined.split()
@@ -658,11 +662,17 @@ def _split_slide_title_body(slide_text: str) -> tuple[str, str]:
     text = _clean_slide_text(slide_text)
     if ":" in text and text.find(":") < 80:
         title, body = text.split(":", 1)
+        if _is_continuation_title(title):
+            return "", body.strip()
         return title.strip(), body.strip()
     parts = re.split(r"(?<=[.!?])\s+", text.replace("\n", " "), maxsplit=1)
     title = parts[0].strip() if parts else text
     body = parts[1].strip() if len(parts) > 1 else ""
     return title, body
+
+
+def _is_continuation_title(title: str) -> bool:
+    return title.strip().upper() in {"CONTINUATION", "CONTINUA", "SEGUE"}
 
 
 def _render_hipster_tabloid(
@@ -692,41 +702,46 @@ def _render_hipster_tabloid(
 
     reserve_top = 1074 if source_label and slide_number == total_slides else 1190
     title_box = (74, 330, 1006, 730 if slide_number == 1 else 690)
-    title_font = _fit_highlight_font_for_box(
-        draw,
-        title.upper(),
-        FONT_HEADLINE,
-        118 if slide_number == 1 else 94,
-        48,
-        title_box[2] - title_box[0] - 52,
-        title_box[3] - title_box[1],
-        spacing=8,
-        pad_y=8,
-    )
-    title_wrapped = _wrap_text_to_pixels(draw, title.upper(), title_font, title_box[2] - title_box[0] - 52)
-    title_color = acid if slide_number == 1 else ((255, 255, 255, 255) if slide_number == 2 else red)
-    title_bottom = _draw_highlighted_lines(
-        draw,
-        title_wrapped,
-        title_font,
-        x=title_box[0],
-        y=title_box[1],
-        max_width=title_box[2] - title_box[0],
-        text_fill=title_color,
-        highlight_fill=black,
-        spacing=8,
-        pad_x=22,
-        pad_y=8,
-    )
+    if title:
+        title_font = _fit_highlight_font_for_box(
+            draw,
+            title.upper(),
+            FONT_HEADLINE,
+            118 if slide_number == 1 else 94,
+            48,
+            title_box[2] - title_box[0] - 52,
+            title_box[3] - title_box[1],
+            spacing=8,
+            pad_y=8,
+        )
+        title_wrapped = _wrap_text_to_pixels(draw, title.upper(), title_font, title_box[2] - title_box[0] - 52)
+        title_color = acid if slide_number == 1 else ((255, 255, 255, 255) if slide_number == 2 else red)
+        title_bottom = _draw_highlighted_lines(
+            draw,
+            title_wrapped,
+            title_font,
+            x=title_box[0],
+            y=title_box[1],
+            max_width=title_box[2] - title_box[0],
+            text_fill=title_color,
+            highlight_fill=black,
+            spacing=8,
+            pad_x=22,
+            pad_y=8,
+        )
+    else:
+        draw.text((80, 350), "CONTINUA", font=_load_font(FONT_BODY, 30), fill=black)
+        draw.line((74, 402, 1006, 402), fill=black, width=5)
+        title_bottom = 426
 
     body_text = body or "La notizia non e solo il fatto: e dove si sposta il potere."
-    body_top = max(title_bottom + 42, 760 if slide_number == 1 else 720)
+    body_top = max(title_bottom + 42, 760 if slide_number == 1 else 720) if title else 500
     body_height = max(96, reserve_top - body_top - 22)
     body_font = _fit_highlight_font_for_box(
         draw,
         body_text,
         FONT_BODY,
-        42,
+        42 if title else 50,
         20,
         840,
         body_height,
@@ -792,31 +807,36 @@ def _render_hipster_field_report(
         reserve_top = 1200
     title_top = 168 + photo_height + 76
     title_area = (92, title_top, 988, title_top + 220)
-    title_font = _fit_highlight_font_for_box(
-        draw,
-        title.upper(),
-        FONT_HEADLINE,
-        80,
-        40,
-        820,
-        title_area[3] - title_area[1],
-        spacing=2,
-        pad_y=5,
-    )
-    title_wrapped = _wrap_text_to_pixels(draw, title.upper(), title_font, 820)
-    title_bottom = _draw_highlighted_lines(
-        draw,
-        title_wrapped,
-        title_font,
-        x=title_area[0],
-        y=title_area[1],
-        max_width=title_area[2] - title_area[0],
-        text_fill=white if slide_number != 2 else black,
-        highlight_fill=black if slide_number != 2 else red,
-        spacing=-2,
-        pad_x=20,
-        pad_y=5,
-    )
+    if title:
+        title_font = _fit_highlight_font_for_box(
+            draw,
+            title.upper(),
+            FONT_HEADLINE,
+            80,
+            40,
+            820,
+            title_area[3] - title_area[1],
+            spacing=2,
+            pad_y=5,
+        )
+        title_wrapped = _wrap_text_to_pixels(draw, title.upper(), title_font, 820)
+        title_bottom = _draw_highlighted_lines(
+            draw,
+            title_wrapped,
+            title_font,
+            x=title_area[0],
+            y=title_area[1],
+            max_width=title_area[2] - title_area[0],
+            text_fill=white if slide_number != 2 else black,
+            highlight_fill=black if slide_number != 2 else red,
+            spacing=-2,
+            pad_x=20,
+            pad_y=5,
+        )
+    else:
+        draw.text((92, title_top), "CONTINUA", font=_load_font(FONT_BODY, 24), fill=(22, 22, 22, 220))
+        draw.line((92, title_top + 44, 988, title_top + 44), fill=black, width=4)
+        title_bottom = title_top + 70
 
     body_text = body or "La domanda non e il titolo. E chi guadagna quando tutti guardano altrove."
     body_y = title_bottom + 34
@@ -825,7 +845,7 @@ def _render_hipster_field_report(
         draw,
         body_text,
         FONT_BODY,
-        32,
+        32 if title else 38,
         20,
         820,
         body_height,
