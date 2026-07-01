@@ -798,7 +798,7 @@ def _render_hipster_field_report(
     draw.text((92, 88), "CRONISPHERE / FIELD REPORT", font=_load_font(FONT_BODY, 24), fill=paper)
     _paste_logo(canvas, (870, 82), max_size=(70, 70), invert=False)
 
-    photo_height = 460 if slide_number == 1 else 410
+    photo_height = 440 if slide_number == 1 else 340
     photo = _field_photo_block(base_image_path, height=photo_height)
     canvas.alpha_composite(photo.rotate(-2, expand=True), (118, 168))
 

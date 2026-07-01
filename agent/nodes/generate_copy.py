@@ -180,10 +180,11 @@ def _expand_hipster_carousel(slides: list[str], prompts: list[str]) -> tuple[lis
     expanded_slides: list[str] = []
     expanded_prompts: list[str] = []
     fallback_prompt = prompts[-1] if prompts else "editorial photography, cinematic lighting"
+    visual_style = os.getenv("CRONISPHERE_VISUAL_STYLE", "")
 
     for index, slide in enumerate(slides):
         prompt = prompts[index] if index < len(prompts) else fallback_prompt
-        pieces = _split_dense_slide(slide)
+        pieces = _split_dense_slide(slide, visual_style=visual_style)
         for piece in pieces:
             if len(expanded_slides) >= MAX_HIPSTER_SLIDES:
                 break
@@ -195,15 +196,18 @@ def _expand_hipster_carousel(slides: list[str], prompts: list[str]) -> tuple[lis
     return expanded_slides[:MAX_HIPSTER_SLIDES], expanded_prompts[:MAX_HIPSTER_SLIDES]
 
 
-def _split_dense_slide(slide: str) -> list[str]:
+def _split_dense_slide(slide: str, visual_style: str = "") -> list[str]:
     title, body = _split_title_body(slide)
     body_words = body.split()
     title_words = title.split()
     total_words = len(title_words) + len(body_words)
-    if total_words <= 42 or len(body_words) <= 28:
+    total_limit = 34 if visual_style == "hipster_field_report" else 42
+    body_limit = 22 if visual_style == "hipster_field_report" else 28
+    chunk_size = 22 if visual_style == "hipster_field_report" else 28
+    if total_words <= total_limit or len(body_words) <= body_limit:
         return [slide]
 
-    chunks = _chunk_words(body_words, 28)
+    chunks = _chunk_words(body_words, chunk_size)
     pieces = []
     for idx, chunk in enumerate(chunks[:3]):
         text = " ".join(chunk).strip()
