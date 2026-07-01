@@ -1,6 +1,6 @@
 """
 Node 4 — generate_images
-Generates 3 editorial-style 1080×1080 images using SDXL on MPS (Apple M1),
+Generates 3-5 editorial-style 1080×1080 images using SDXL on MPS (Apple M1),
 then composites slide text + logo overlay with Pillow.
 Shows preview paths and waits for user approval.
 """
@@ -29,7 +29,7 @@ console = Console()
 def generate_images(state: AgentState) -> dict:
     """
     LangGraph node — generate_images.
-    Generates 3 slides and composites text overlay + logo.
+    Generates carousel slides and composites text overlay + logo.
     Pauses for user approval before returning.
     """
     console.print(f"\n[bold cyan]🎨 GENERATE_IMAGES[/bold cyan] — avvio pipeline immagini...")
@@ -104,6 +104,8 @@ def generate_images(state: AgentState) -> dict:
             )
         except Exception as e:
             console.print(f"   [red]Errore compositing {i}: {e}[/red]")
+            if os.getenv("CRONISPHERE_VISUAL_STYLE", "") in {"hipster_tabloid", "hipster_field_report"}:
+                raise
             # Minimal fallback: black slide if everything fails
             from PIL import Image
             img = Image.new("RGB", (1080, 1080), color=(20, 20, 30))

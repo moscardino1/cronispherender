@@ -690,11 +690,22 @@ def _render_hipster_tabloid(
     draw.text((80, 266), "TECH SIGNAL", font=_load_font(FONT_BODY, 27), fill=black)
     draw.text((1000, 266), f"{slide_number}.0{total_slides}", font=_load_font(FONT_BODY, 24), fill=black, anchor="ra")
 
-    title_box = (74, 330, 1006, 730 if slide_number == 1 else 700)
-    title_font = _fit_font_for_box(draw, title.upper(), FONT_HEADLINE, 118 if slide_number == 1 else 94, 54, title_box[2] - title_box[0] - 52, title_box[3] - title_box[1], spacing=2)
+    reserve_top = 1074 if source_label and slide_number == total_slides else 1190
+    title_box = (74, 330, 1006, 730 if slide_number == 1 else 690)
+    title_font = _fit_highlight_font_for_box(
+        draw,
+        title.upper(),
+        FONT_HEADLINE,
+        118 if slide_number == 1 else 94,
+        48,
+        title_box[2] - title_box[0] - 52,
+        title_box[3] - title_box[1],
+        spacing=8,
+        pad_y=8,
+    )
     title_wrapped = _wrap_text_to_pixels(draw, title.upper(), title_font, title_box[2] - title_box[0] - 52)
     title_color = acid if slide_number == 1 else ((255, 255, 255, 255) if slide_number == 2 else red)
-    _draw_highlighted_lines(
+    title_bottom = _draw_highlighted_lines(
         draw,
         title_wrapped,
         title_font,
@@ -709,10 +720,21 @@ def _render_hipster_tabloid(
     )
 
     body_text = body or "La notizia non e solo il fatto: e dove si sposta il potere."
-    body_top = 780 if slide_number == 1 else 750
-    body_font = _fit_font_for_box(draw, body_text, FONT_BODY, 42, 26, 840, 220, spacing=12)
+    body_top = max(title_bottom + 42, 760 if slide_number == 1 else 720)
+    body_height = max(96, reserve_top - body_top - 22)
+    body_font = _fit_highlight_font_for_box(
+        draw,
+        body_text,
+        FONT_BODY,
+        42,
+        20,
+        840,
+        body_height,
+        spacing=10,
+        pad_y=7,
+    )
     body_wrapped = _wrap_text_to_pixels(draw, body_text, body_font, 840)
-    _draw_highlighted_lines(
+    body_bottom = _draw_highlighted_lines(
         draw,
         body_wrapped,
         body_font,
@@ -725,6 +747,8 @@ def _render_hipster_tabloid(
         pad_x=20,
         pad_y=7,
     )
+    if body_bottom > reserve_top:
+        raise ValueError(f"hipster_tabloid layout overflow: body bottom {body_bottom} > reserve {reserve_top}")
 
     if source_label and slide_number == total_slides:
         source = _clean_source_label(source_label)
@@ -759,13 +783,28 @@ def _render_hipster_field_report(
     draw.text((92, 88), "CRONISPHERE / FIELD REPORT", font=_load_font(FONT_BODY, 24), fill=paper)
     _paste_logo(canvas, (870, 82), max_size=(70, 70), invert=False)
 
-    photo = _field_photo_block(base_image_path)
+    photo_height = 460 if slide_number == 1 else 410
+    photo = _field_photo_block(base_image_path, height=photo_height)
     canvas.alpha_composite(photo.rotate(-2, expand=True), (118, 168))
 
-    title_area = (92, 740, 988, 968)
-    title_font = _fit_font_for_box(draw, title.upper(), FONT_HEADLINE, 80, 44, 820, 214, spacing=-2)
+    reserve_top = 1210
+    if source_label and slide_number == total_slides:
+        reserve_top = 1200
+    title_top = 168 + photo_height + 76
+    title_area = (92, title_top, 988, title_top + 220)
+    title_font = _fit_highlight_font_for_box(
+        draw,
+        title.upper(),
+        FONT_HEADLINE,
+        80,
+        40,
+        820,
+        title_area[3] - title_area[1],
+        spacing=2,
+        pad_y=5,
+    )
     title_wrapped = _wrap_text_to_pixels(draw, title.upper(), title_font, 820)
-    _draw_highlighted_lines(
+    title_bottom = _draw_highlighted_lines(
         draw,
         title_wrapped,
         title_font,
@@ -780,10 +819,21 @@ def _render_hipster_field_report(
     )
 
     body_text = body or "La domanda non e il titolo. E chi guadagna quando tutti guardano altrove."
-    body_font = _fit_font_for_box(draw, body_text, FONT_BODY, 32, 24, 820, 130, spacing=8)
+    body_y = title_bottom + 34
+    body_height = max(92, reserve_top - body_y - 20)
+    body_font = _fit_highlight_font_for_box(
+        draw,
+        body_text,
+        FONT_BODY,
+        32,
+        20,
+        820,
+        body_height,
+        spacing=8,
+        pad_y=7,
+    )
     body_wrapped = _wrap_text_to_pixels(draw, body_text, body_font, 820)
-    body_y = 1000
-    _draw_highlighted_lines(
+    body_bottom = _draw_highlighted_lines(
         draw,
         body_wrapped,
         body_font,
@@ -796,6 +846,8 @@ def _render_hipster_field_report(
         pad_x=20,
         pad_y=7,
     )
+    if body_bottom > reserve_top:
+        raise ValueError(f"hipster_field_report layout overflow: body bottom {body_bottom} > reserve {reserve_top}")
 
     if source_label and slide_number == total_slides:
         source = _clean_source_label(source_label)
@@ -808,29 +860,31 @@ def _render_hipster_field_report(
     return _add_print_noise(canvas, 10)
 
 
-def _field_photo_block(base_image_path: str | None) -> Image.Image:
+def _field_photo_block(base_image_path: str | None, height: int = 500) -> Image.Image:
+    size = (820, height)
     if base_image_path and os.path.exists(base_image_path):
         try:
             source = Image.open(base_image_path).convert("RGBA")
-            photo = _cover_resize_rgba(source, (820, 500))
+            photo = _cover_resize_rgba(source, size)
             gray = photo.convert("L").convert("RGBA")
-            shade = Image.new("RGBA", (820, 500), (20, 28, 30, 95))
+            shade = Image.new("RGBA", size, (20, 28, 30, 95))
             gray.alpha_composite(shade)
             photo = gray
         except Exception:
-            photo = Image.new("RGBA", (820, 500), (35, 45, 49, 255))
+            photo = Image.new("RGBA", size, (35, 45, 49, 255))
     else:
-        photo = Image.new("RGBA", (820, 500), (35, 45, 49, 255))
+        photo = Image.new("RGBA", size, (35, 45, 49, 255))
 
     draw = ImageDraw.Draw(photo, "RGBA")
+    center_y = height // 2
     for radius in range(16, 500, 17):
         draw.ellipse(
-            (410 - radius, 250 - radius, 410 + radius, 250 + radius),
+            (410 - radius, center_y - radius, 410 + radius, center_y + radius),
             outline=(255, 255, 245, 120),
             width=6,
         )
-    draw.rectangle((78, 72, 742, 428), outline=(255, 255, 245, 150), width=5)
-    draw.rectangle((0, 420, 820, 500), fill=(12, 12, 12, 230))
+    draw.rectangle((78, 72, 742, max(120, height - 72)), outline=(255, 255, 245, 150), width=5)
+    draw.rectangle((0, max(0, height - 80), 820, height), fill=(12, 12, 12, 230))
     return photo
 
 
@@ -846,7 +900,7 @@ def _draw_highlighted_lines(
     spacing: int = 6,
     pad_x: int = 16,
     pad_y: int = 6,
-) -> None:
+) -> int:
     cursor = y
     for line in text.splitlines() or [text]:
         bbox = draw.textbbox((0, 0), line, font=font)
@@ -855,6 +909,41 @@ def _draw_highlighted_lines(
         draw.rectangle((x, cursor - pad_y, x + line_width, cursor + line_height + pad_y), fill=highlight_fill)
         draw.text((x + pad_x, cursor - bbox[1]), line, font=font, fill=text_fill)
         cursor += line_height + (pad_y * 2) + spacing
+    return cursor
+
+
+def _fit_highlight_font_for_box(
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    font_path: Path,
+    start_size: int,
+    min_size: int,
+    max_width: int,
+    max_height: int,
+    spacing: int = 6,
+    pad_y: int = 6,
+) -> ImageFont.FreeTypeFont:
+    for size in range(start_size, min_size - 1, -2):
+        font = _load_font(font_path, size)
+        wrapped = _wrap_text_to_pixels(draw, text, font, max_width)
+        if _highlighted_block_height(draw, wrapped, font, spacing=spacing, pad_y=pad_y) <= max_height:
+            return font
+    return _load_font(font_path, min_size)
+
+
+def _highlighted_block_height(
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    font: ImageFont.FreeTypeFont,
+    spacing: int,
+    pad_y: int,
+) -> int:
+    total = 0
+    lines = text.splitlines() or [text]
+    for line in lines:
+        bbox = draw.textbbox((0, 0), line, font=font)
+        total += (bbox[3] - bbox[1]) + (pad_y * 2) + spacing
+    return max(0, total - spacing)
 
 
 def _fit_font_for_box(

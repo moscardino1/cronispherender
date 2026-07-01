@@ -1,15 +1,16 @@
 """
 Node 3 — generate_copy
 Sends context to Ollama llama3.1:8b and receives structured Italian copy:
-  - 3 slide texts
+  - 3-5 slide texts
   - Instagram caption
   - 20 hashtags
-  - 3 SDXL image prompts
+  - 3-5 SDXL image prompts
 """
 
 from __future__ import annotations
 import json
 import os
+import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from agent.state import AgentState
@@ -47,6 +48,9 @@ EDITORIAL_FORMATS = {
         "Chiudi con una tesi memorabile, non con una CTA promozionale."
     ),
 }
+
+HIPSTER_STYLES = {"hipster_tabloid", "hipster_field_report"}
+MAX_HIPSTER_SLIDES = 5
 
 
 def generate_copy(state: AgentState) -> dict:
@@ -138,8 +142,9 @@ def generate_copy(state: AgentState) -> dict:
         else:
             normalized_prompts.append(str(p))
 
-    # Ensure lengths and types are exact
-    slides = [
+    # Ensure lengths and types. Hipster layouts may expand dense copy into
+    # two extra carousel slides so the typography keeps its shape.
+    base_slides = [
         polish_social_text(text, strip_final_period=True)
         for text in (normalized_slides + ["Punto di vista editoriale in arrivo...", "Analisi in corso...", "Continua a seguirci."])[:3]
     ]
@@ -148,7 +153,11 @@ def generate_copy(state: AgentState) -> dict:
         normalize_brand_name(str(tag))
         for tag in (hashtags + ["#cronisphere"] * 20)[:20]
     ]
-    image_prompts = (normalized_prompts + ["editorial photography, cinematic lighting"] * 3)[:3]
+    base_prompts = (normalized_prompts + ["editorial photography, cinematic lighting"] * 3)[:3]
+    if os.getenv("CRONISPHERE_VISUAL_STYLE", "") in HIPSTER_STYLES:
+        slides, image_prompts = _expand_hipster_carousel(base_slides, base_prompts)
+    else:
+        slides, image_prompts = base_slides, base_prompts
 
     # Display
     for i, slide in enumerate(slides, 1):
@@ -164,3 +173,69 @@ def generate_copy(state: AgentState) -> dict:
         "hashtags": hashtags,
         "image_prompts": image_prompts,
     }
+
+
+def _expand_hipster_carousel(slides: list[str], prompts: list[str]) -> tuple[list[str], list[str]]:
+    expanded_slides: list[str] = []
+    expanded_prompts: list[str] = []
+    fallback_prompt = prompts[-1] if prompts else "editorial photography, cinematic lighting"
+
+    for index, slide in enumerate(slides):
+        prompt = prompts[index] if index < len(prompts) else fallback_prompt
+        pieces = _split_dense_slide(slide)
+        for piece in pieces:
+            if len(expanded_slides) >= MAX_HIPSTER_SLIDES:
+                break
+            expanded_slides.append(piece)
+            expanded_prompts.append(prompt)
+        if len(expanded_slides) >= MAX_HIPSTER_SLIDES:
+            break
+
+    return expanded_slides[:MAX_HIPSTER_SLIDES], expanded_prompts[:MAX_HIPSTER_SLIDES]
+
+
+def _split_dense_slide(slide: str) -> list[str]:
+    title, body = _split_title_body(slide)
+    body_words = body.split()
+    title_words = title.split()
+    total_words = len(title_words) + len(body_words)
+    if total_words <= 42 or len(body_words) <= 28:
+        return [slide]
+
+    chunks = _chunk_words(body_words, 28)
+    headings = [title, "Perche conta", "La conseguenza"]
+    pieces = []
+    for idx, chunk in enumerate(chunks[:3]):
+        heading = headings[idx] if idx < len(headings) else "Il punto"
+        text = " ".join(chunk).strip()
+        pieces.append(f"{heading}: {text}" if text else heading)
+    return pieces or [slide]
+
+
+def _split_title_body(slide: str) -> tuple[str, str]:
+    text = re.sub(r"\s+", " ", slide).strip()
+    if ":" in text and text.find(":") < 80:
+        title, body = text.split(":", 1)
+        return title.strip(), body.strip()
+    parts = re.split(r"(?<=[.!?])\s+", text, maxsplit=1)
+    if len(parts) > 1:
+        return parts[0].strip(), parts[1].strip()
+    words = text.split()
+    return " ".join(words[:8]).strip(), " ".join(words[8:]).strip()
+
+
+def _chunk_words(words: list[str], chunk_size: int) -> list[list[str]]:
+    chunks: list[list[str]] = []
+    current: list[str] = []
+    for word in words:
+        current.append(word)
+        sentence_end = bool(re.search(r"[.!?]$", word))
+        if len(current) >= chunk_size and sentence_end:
+            chunks.append(current)
+            current = []
+        elif len(current) >= chunk_size + 8:
+            chunks.append(current)
+            current = []
+    if current:
+        chunks.append(current)
+    return chunks
