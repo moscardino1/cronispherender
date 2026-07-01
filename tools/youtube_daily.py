@@ -127,15 +127,29 @@ def run_daily_youtube(date_value: str | None = None, upload: bool = True, force:
     }
 
     if upload and youtube_credentials_configured():
-        upload_result = upload_youtube_video(video_path, script)
-        result.update(upload_result)
+        try:
+            upload_result = upload_youtube_video(video_path, script)
+            result.update(upload_result)
+        except Exception as exc:
+            error = str(exc)
+            token_revoked = "invalid_grant" in error or "expired or revoked" in error
+            result.update(
+                {
+                    "ok": True,
+                    "uploaded": False,
+                    "upload_skipped": "youtube_oauth_refresh_failed" if token_revoked else "youtube_upload_failed",
+                    "upload_error": error,
+                    "needs_youtube_reauth": token_revoked,
+                }
+            )
     elif upload:
         result.update(
             {
-                "ok": False,
+                "ok": True,
                 "uploaded": False,
                 "upload_skipped": "missing_youtube_oauth_credentials",
-                "error": "YouTube OAuth credentials are missing on Render",
+                "upload_error": "YouTube OAuth credentials are missing on Render",
+                "needs_youtube_reauth": True,
             }
         )
 
@@ -603,6 +617,10 @@ def _render_vertical_frame(
     segment_index: int,
     total_segments: int,
 ) -> None:
+    if os.getenv("YOUTUBE_VISUAL_STYLE", "hipster").strip().lower() == "hipster":
+        _render_hipster_vertical_frame(segment, destination, background_path, segment_index, total_segments)
+        return
+
     palette = YOUTUBE_PALETTES.get(segment.get("slot", ""), YOUTUBE_PALETTES["daily"])
     accent = palette["accent"]
     accent_soft = palette["accent_soft"]
@@ -645,6 +663,123 @@ def _render_vertical_frame(
     _draw_logo(canvas, draw, accent, segment)
     _draw_youtube_footer(draw, accent, total_segments, segment_index)
     canvas.convert("RGB").save(destination, "JPEG", quality=94, optimize=True)
+
+
+def _render_hipster_vertical_frame(
+    segment: dict[str, str],
+    destination: Path,
+    background_path: Path | None,
+    segment_index: int,
+    total_segments: int,
+) -> None:
+    paper = (236, 230, 210, 255)
+    black = (8, 8, 8, 255)
+    acid = (231, 255, 68, 255)
+    red = (248, 64, 53, 255)
+    canvas = Image.new("RGBA", CANVAS, paper)
+    draw = ImageDraw.Draw(canvas, "RGBA")
+
+    draw.rectangle((0, 0, 1080, 210), fill=black)
+    draw.rectangle((0, 210, 1080, 282), fill=acid)
+    for x in range(-110, 1160, 86):
+        draw.polygon([(x, 210), (x + 42, 210), (x + 82, 282), (x + 40, 282)], fill=black)
+    _draw_logo(canvas, draw, acid, {"label": ""})
+    draw.text((190, 88), "CRONISPHERE", font=_font("Roboto-Bold.ttf", 42), fill=(255, 255, 255, 255))
+    label = segment.get("label") or "DAILY"
+    draw.text((88, 338), label, font=_font("Roboto-Bold.ttf", 32), fill=black)
+    draw.text((992, 338), f"{segment_index + 1}.0{total_segments}", font=_font("Roboto-Bold.ttf", 28), fill=black, anchor="ra")
+
+    cover: Image.Image | None = None
+    if background_path and background_path.exists():
+        try:
+            with Image.open(background_path) as source:
+                cover = _cover_resize(source.convert("RGB"), (892, 560)).convert("RGBA")
+        except Exception:
+            cover = None
+    if cover is not None:
+        gray = cover.convert("L").convert("RGBA")
+        gray.alpha_composite(Image.new("RGBA", gray.size, (20, 28, 30, 78)))
+        canvas.alpha_composite(gray.rotate(-2, expand=True), (94, 415))
+    else:
+        draw.rectangle((94, 430, 986, 990), fill=(28, 34, 34, 255))
+        for radius in range(28, 330, 24):
+            draw.ellipse((540 - radius, 710 - radius, 540 + radius, 710 + radius), outline=(245, 240, 222, 110), width=5)
+
+    if segment["kind"] == "intro":
+        headline = segment.get("headline") or "Il briefing di oggi"
+        summary = f"{max(0, total_segments - 2)} storie, una linea editoriale"
+    elif segment["kind"] == "outro":
+        headline = segment.get("headline") or "Salva il briefing"
+        summary = "Rileggi i post, confronta le fonti, torna domani"
+    else:
+        headline = segment.get("headline") or segment.get("topic") or "Segnale del giorno"
+        summary = segment.get("summary") or ""
+
+    headline_font = _fit_font(draw, headline.upper(), "PlayfairDisplay.ttf", 86, 42, 860, 360)
+    headline_wrapped = _wrap(draw, headline.upper(), headline_font, 860)
+    title_fill = acid if segment_index % 3 == 0 else ((255, 255, 255, 255) if segment_index % 3 == 1 else red)
+    title_bottom = _draw_youtube_highlighted_lines(
+        draw,
+        headline_wrapped,
+        headline_font,
+        86,
+        1070,
+        908,
+        title_fill,
+        black,
+        spacing=8,
+        pad_x=22,
+        pad_y=8,
+    )
+
+    if summary:
+        summary_font = _fit_font(draw, summary, "Roboto-Bold.ttf", 44, 26, 850, 260)
+        summary_wrapped = _wrap(draw, summary, summary_font, 850)
+        _draw_youtube_highlighted_lines(
+            draw,
+            summary_wrapped,
+            summary_font,
+            86,
+            min(title_bottom + 54, 1450),
+            908,
+            paper,
+            black,
+            spacing=10,
+            pad_x=20,
+            pad_y=7,
+        )
+
+    progress_width = int(824 * ((segment_index + 1) / max(1, total_segments)))
+    draw.rectangle((128, 1640, 952, 1648), fill=(8, 8, 8, 50))
+    draw.rectangle((128, 1640, 128 + progress_width, 1648), fill=red if segment_index % 2 else acid)
+    draw.text((128, 1700), "@cronispherenews", font=_font("Roboto-Bold.ttf", 32), fill=black)
+    draw.text((952, 1700), "READ, DOUBT, SAVE", font=_font("Roboto-Bold.ttf", 28), fill=black, anchor="ra")
+    draw.text((128, 1794), "FINANZA / AI / POTERE", font=_font("Roboto-Bold.ttf", 34), fill=(8, 8, 8, 230))
+    canvas.convert("RGB").save(destination, "JPEG", quality=94, optimize=True)
+
+
+def _draw_youtube_highlighted_lines(
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+    x: int,
+    y: int,
+    max_width: int,
+    text_fill: tuple[int, int, int, int],
+    highlight_fill: tuple[int, int, int, int],
+    spacing: int = 6,
+    pad_x: int = 16,
+    pad_y: int = 6,
+) -> int:
+    cursor = y
+    for line in text.splitlines() or [text]:
+        bbox = draw.textbbox((0, 0), line, font=font)
+        line_width = min(max_width, bbox[2] - bbox[0] + (pad_x * 2))
+        line_height = bbox[3] - bbox[1]
+        draw.rectangle((x, cursor - pad_y, x + line_width, cursor + line_height + pad_y), fill=highlight_fill)
+        draw.text((x + pad_x, cursor - bbox[1]), line, font=font, fill=text_fill)
+        cursor += line_height + (pad_y * 2) + spacing
+    return cursor
 
 
 def _draw_logo(

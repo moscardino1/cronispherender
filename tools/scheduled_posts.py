@@ -30,14 +30,14 @@ SLOT_CONFIG: dict[ScheduledSlot, dict[str, str]] = {
     "market_open": {
         "kind": "finance",
         "label": "Market Open",
-        "visual_style": "market_open",
+        "visual_style": "hipster_tabloid",
         "editorial_format": "market_open",
         "query": "Fed OR ECB OR stocks OR Wall Street OR bitcoin OR markets OR earnings when:1d",
     },
     "ai_lunch": {
         "kind": "ai",
         "label": "AI Lunch Brief",
-        "visual_style": "ai_brief",
+        "visual_style": "hipster_field_report",
         "editorial_format": "ai_brief",
         "query": "OpenAI OR Anthropic OR Claude OR ChatGPT OR Nvidia OR \"Sam Altman\" OR LLM when:2d",
     },
@@ -51,7 +51,7 @@ SLOT_CONFIG: dict[ScheduledSlot, dict[str, str]] = {
     "power_close": {
         "kind": "finance",
         "label": "Capital & Power",
-        "visual_style": "power_shift",
+        "visual_style": "hipster_tabloid",
         "editorial_format": "power_shift",
         "query": "IPO OR M&A OR earnings OR banks OR private equity OR tariffs OR markets when:1d",
     },
