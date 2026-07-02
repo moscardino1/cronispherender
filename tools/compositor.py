@@ -742,7 +742,7 @@ def _render_hipster_tabloid(
         body_text,
         FONT_BODY,
         42 if title else 50,
-        20,
+        16,
         840,
         body_height,
         spacing=10,

@@ -143,6 +143,16 @@ def generate_copy(state: AgentState) -> dict:
         else:
             normalized_prompts.append(str(p))
 
+    if _is_generic_copy(normalized_slides, caption):
+        source_title = _source_title_from_topic(topic)
+        normalized_slides = _fallback_slides_from_source(source_title, category)
+        caption = (
+            f"{source_title}. Il punto non e il titolo: e cosa cambia per capitale, "
+            "tecnologia e potere negoziale nelle prossime settimane"
+        )
+        if not normalized_prompts:
+            normalized_prompts = [f"editorial news photo about {source_title}"]
+
     # Ensure lengths and types. Hipster layouts may expand dense copy into
     # two extra carousel slides so the typography keeps its shape.
     base_slides = [
@@ -201,9 +211,9 @@ def _split_dense_slide(slide: str, visual_style: str = "") -> list[str]:
     body_words = body.split()
     title_words = title.split()
     total_words = len(title_words) + len(body_words)
-    total_limit = 34 if visual_style == "hipster_field_report" else 42
-    body_limit = 22 if visual_style == "hipster_field_report" else 28
-    chunk_size = 22 if visual_style == "hipster_field_report" else 28
+    total_limit = 30 if visual_style == "hipster_field_report" else 32
+    body_limit = 18 if visual_style == "hipster_field_report" else 20
+    chunk_size = 18 if visual_style == "hipster_field_report" else 20
     if total_words <= total_limit or len(body_words) <= body_limit:
         return [slide]
 
@@ -245,3 +255,36 @@ def _chunk_words(words: list[str], chunk_size: int) -> list[list[str]]:
     if current:
         chunks.append(current)
     return chunks
+
+
+def _is_generic_copy(slides: list[str], caption: str) -> bool:
+    text = " ".join([*slides, caption]).lower()
+    generic_phrases = (
+        "cronisphere analizza finanza, crypto e ai",
+        "punto di vista editoriale in arrivo",
+        "analisi in corso",
+        "approfondimento tecnico",
+        "continua a seguirci",
+    )
+    return any(phrase in text for phrase in generic_phrases)
+
+
+def _source_title_from_topic(topic: str) -> str:
+    cleaned = re.sub(r"^(finanza|intelligenza artificiale|ai|tech),?\s*notizia del giorno:\s*", "", topic, flags=re.IGNORECASE)
+    cleaned = cleaned.strip(" .")
+    return cleaned or topic.strip() or "La notizia del giorno"
+
+
+def _fallback_slides_from_source(source_title: str, category: str) -> list[str]:
+    lower_category = category.lower()
+    if "fin" in lower_category:
+        return [
+            f"Il segnale: {source_title}",
+            "La domanda vera: chi cambia prezzo, credito o potere negoziale dopo questa mossa?",
+            "Cosa guardare: reazione dei mercati, guidance degli operatori e secondo effetto sul capitale",
+        ]
+    return [
+        f"Il segnale AI: {source_title}",
+        "La domanda vera: non solo modello o prodotto, ma distribuzione, accesso e potere dei clienti",
+        "Cosa guardare: chi integra per primo, chi paga meno compute e chi perde vantaggio",
+    ]
