@@ -200,11 +200,11 @@ def _structure_hipster_carousel(
     if not headline or headline.lower() in {"analisi in corso", "approfondimento tecnico"}:
         headline = _clean_editorial_line(source_title, 9)
 
-    opener = _clean_body_line(body_1 or body_2 or _default_opener(category), 30)
-    mechanism_title = _clean_title_or_default(title_2, _default_mechanism_title(category), 7)
-    mechanism_body = _clean_body_line(body_2 or body_1 or _default_mechanism(category), 34)
-    closing_title = _clean_title_or_default(title_3, "La chiusura", 7)
-    closing_body = _clean_body_line(body_3 or _default_watch(category), 30)
+    opener = _clean_body_line(body_1 or body_2 or _default_opener(category), 46)
+    mechanism_title = _default_mechanism_title(category)
+    mechanism_body = _clean_body_line(_body_from_title_and_body(title_2, body_2, body_1 or _default_mechanism(category)), 56)
+    closing_title = "Cosa guardare"
+    closing_body = _clean_body_line(_body_from_title_and_body(title_3, body_3, _default_watch(category)), 50)
 
     structured = [
         f"{headline}: {opener}",
@@ -245,13 +245,6 @@ def _clean_editorial_line(text: str, max_words: int) -> str:
     return candidate
 
 
-def _clean_title_or_default(text: str, default: str, max_words: int) -> str:
-    title = _clean_editorial_line(text, max_words) if text else ""
-    if len(re.findall(r"\w+", title)) < 2:
-        return default
-    return title
-
-
 def _clean_body_line(text: str, max_words: int) -> str:
     text = re.sub(r"\s+", " ", text).strip(" .")
     text = re.sub(r"^(il fatto|il meccanismo|cosa guardare|perche conta|la conseguenza|la chiusura)\s*:\s*", "", text, flags=re.IGNORECASE)
@@ -271,6 +264,25 @@ def _clean_body_line(text: str, max_words: int) -> str:
         picked.append(sentence.strip(" ."))
         count += len(sentence_words)
     return " ".join(picked).strip(" ,;:-.") or " ".join(words[:max_words]).strip(" ,;:-.")
+
+
+def _body_from_title_and_body(title: str, body: str, fallback: str) -> str:
+    cleaned_title = re.sub(r"\s+", " ", title).strip(" .")
+    cleaned_body = re.sub(r"\s+", " ", body).strip(" .")
+    structural = {
+        "il fatto",
+        "il meccanismo",
+        "perche conta",
+        "perche conta?",
+        "cosa guardare",
+        "cosa guardare?",
+        "la conseguenza",
+        "la chiusura",
+    }
+    if cleaned_title.lower() in structural:
+        return cleaned_body or fallback
+    combined = " ".join(part for part in [cleaned_title, cleaned_body] if part).strip()
+    return combined or fallback
 
 
 def _strip_source_suffix(text: str) -> str:

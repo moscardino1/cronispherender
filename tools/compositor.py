@@ -724,21 +724,21 @@ def _render_hipster_tabloid(
     draw.text((1000, 266), f"{slide_number}.0{total_slides}", font=_load_font(FONT_BODY, 24), fill=black, anchor="ra")
 
     photo_top = 308
-    photo_height = 350 if slide_number == 1 else 310
+    photo_height = 300 if slide_number == 1 else 260
     photo = _field_photo_block(base_image_path, height=photo_height)
     canvas.alpha_composite(photo, (130, photo_top))
     draw.rectangle((130, photo_top, 950, photo_top + photo_height), outline=black, width=5)
 
     reserve_top = 1074 if source_label and slide_number == total_slides else 1190
-    title_top = photo_top + photo_height + (34 if slide_number == 1 else 30)
-    title_box = (74, title_top, 1006, title_top + (190 if slide_number == 1 else 164))
+    title_top = photo_top + photo_height + (26 if slide_number == 1 else 24)
+    title_box = (74, title_top, 1006, title_top + (154 if slide_number == 1 else 124))
     if title:
         title_font = _fit_highlight_font_for_box(
             draw,
             title.upper(),
             FONT_HEADLINE,
-            72 if slide_number == 1 else 60,
-            34,
+            62 if slide_number == 1 else 52,
+            24,
             title_box[2] - title_box[0] - 52,
             title_box[3] - title_box[1],
             spacing=8,
@@ -766,20 +766,20 @@ def _render_hipster_tabloid(
 
     body_text = body.strip()
     if body_text:
-        body_top = title_bottom + 28
+        body_top = title_bottom + 22
         body_height = max(96, reserve_top - body_top - 22)
         body_font = _fit_highlight_font_for_box(
             draw,
             body_text,
             FONT_BODY,
-            31 if title else 38,
-            17,
-            840,
+            28 if title else 36,
+            13,
+            860,
             body_height,
-            spacing=8,
-            pad_y=7,
+            spacing=6,
+            pad_y=6,
         )
-        body_wrapped = _wrap_text_to_pixels(draw, body_text, body_font, 840)
+        body_wrapped = _wrap_text_to_pixels(draw, body_text, body_font, 860)
         body_bottom = _draw_highlighted_lines(
             draw,
             body_wrapped,
@@ -789,9 +789,9 @@ def _render_hipster_tabloid(
             max_width=932,
             text_fill=paper,
             highlight_fill=black,
-            spacing=8,
-            pad_x=20,
-            pad_y=7,
+            spacing=6,
+            pad_x=18,
+            pad_y=6,
         )
         if body_bottom > reserve_top:
             raise ValueError(f"hipster_tabloid layout overflow: body bottom {body_bottom} > reserve {reserve_top}")
@@ -829,22 +829,22 @@ def _render_hipster_field_report(
     draw.text((92, 88), "CRONISPHERE / FIELD REPORT", font=_load_font(FONT_BODY, 24), fill=paper)
     _paste_logo(canvas, (870, 82), max_size=(70, 70), invert=False)
 
-    photo_height = 360 if slide_number == 1 else 300
+    photo_height = 300 if slide_number == 1 else 250
     photo = _field_photo_block(base_image_path, height=photo_height)
     canvas.alpha_composite(photo.rotate(-2, expand=True), (118, 168))
 
     reserve_top = 1210
     if source_label and slide_number == total_slides:
         reserve_top = 1200
-    title_top = 168 + photo_height + 54
-    title_area = (92, title_top, 988, title_top + 178)
+    title_top = 168 + photo_height + 42
+    title_area = (92, title_top, 988, title_top + 142)
     if title:
         title_font = _fit_highlight_font_for_box(
             draw,
             title.upper(),
             FONT_HEADLINE,
-            68,
-            34,
+            58,
+            24,
             820,
             title_area[3] - title_area[1],
             spacing=2,
@@ -871,20 +871,20 @@ def _render_hipster_field_report(
 
     body_text = body.strip()
     if body_text:
-        body_y = title_bottom + 28
+        body_y = title_bottom + 22
         body_height = max(92, reserve_top - body_y - 20)
         body_font = _fit_highlight_font_for_box(
             draw,
             body_text,
             FONT_BODY,
-            30 if title else 36,
-            17,
-            820,
+            27 if title else 34,
+            13,
+            840,
             body_height,
-            spacing=8,
-            pad_y=7,
+            spacing=6,
+            pad_y=6,
         )
-        body_wrapped = _wrap_text_to_pixels(draw, body_text, body_font, 820)
+        body_wrapped = _wrap_text_to_pixels(draw, body_text, body_font, 840)
         body_bottom = _draw_highlighted_lines(
             draw,
             body_wrapped,
@@ -894,9 +894,9 @@ def _render_hipster_field_report(
             max_width=896,
             text_fill=paper,
             highlight_fill=black,
-            spacing=8,
-            pad_x=20,
-            pad_y=7,
+            spacing=6,
+            pad_x=18,
+            pad_y=6,
         )
         if body_bottom > reserve_top:
             raise ValueError(f"hipster_field_report layout overflow: body bottom {body_bottom} > reserve {reserve_top}")
@@ -932,7 +932,6 @@ def _field_photo_block(base_image_path: str | None, height: int = 500) -> Image.
             draw.line((x, 0, x + height, height), fill=(255, 255, 245, 48), width=8)
         draw.text((52, height // 2 - 18), "IMAGE SOURCE PENDING", font=_load_font(FONT_BODY, 28), fill=(255, 255, 245, 180))
     draw.rectangle((28, 28, 792, max(80, height - 28)), outline=(255, 255, 245, 120), width=4)
-    draw.rectangle((0, max(0, height - 80), 820, height), fill=(12, 12, 12, 230))
     return photo
 
 
