@@ -200,11 +200,11 @@ def _structure_hipster_carousel(
     if not headline or headline.lower() in {"analisi in corso", "approfondimento tecnico"}:
         headline = _clean_editorial_line(source_title, 9)
 
-    opener = _clean_body_line(body_1 or body_2 or _default_opener(category), 46)
+    opener = _clean_body_line(body_1 or body_2 or _default_opener(category), 68)
     mechanism_title = _default_mechanism_title(category)
-    mechanism_body = _clean_body_line(_body_from_title_and_body(title_2, body_2, body_1 or _default_mechanism(category)), 56)
+    mechanism_body = _clean_body_line(_body_from_title_and_body(title_2, body_2, body_1 or _default_mechanism(category)), 72)
     closing_title = "Cosa guardare"
-    closing_body = _clean_body_line(_body_from_title_and_body(title_3, body_3, _default_watch(category)), 50)
+    closing_body = _clean_body_line(_body_from_title_and_body(title_3, body_3, _default_watch(category)), 68)
 
     structured = [
         f"{headline}: {opener}",
@@ -250,9 +250,9 @@ def _clean_body_line(text: str, max_words: int) -> str:
     text = re.sub(r"^(il fatto|il meccanismo|cosa guardare|perche conta|la conseguenza|la chiusura)\s*:\s*", "", text, flags=re.IGNORECASE)
     words = text.split()
     if len(words) <= max_words:
-        return text
+        return _ensure_sentence_end(text)
 
-    sentences = re.split(r"(?<=[.!?])\s+", text)
+    sentences = [sentence.strip(" .") for sentence in re.split(r"(?<=[.!?])\s+", text) if sentence.strip(" .")]
     picked: list[str] = []
     count = 0
     for sentence in sentences:
@@ -260,10 +260,19 @@ def _clean_body_line(text: str, max_words: int) -> str:
         if picked and count + len(sentence_words) > max_words:
             break
         if len(sentence_words) > max_words and not picked:
-            return " ".join(sentence_words[:max_words]).strip(" ,;:-.")
+            return _ensure_sentence_end(sentence)
         picked.append(sentence.strip(" ."))
         count += len(sentence_words)
-    return " ".join(picked).strip(" ,;:-.") or " ".join(words[:max_words]).strip(" ,;:-.")
+    return _ensure_sentence_end(" ".join(picked).strip(" ,;:-.") or text)
+
+
+def _ensure_sentence_end(text: str) -> str:
+    text = re.sub(r"\s+", " ", text).strip(" .")
+    if not text:
+        return text
+    if re.search(r"[!?]$", text):
+        return text
+    return f"{text}."
 
 
 def _body_from_title_and_body(title: str, body: str, fallback: str) -> str:
@@ -281,7 +290,7 @@ def _body_from_title_and_body(title: str, body: str, fallback: str) -> str:
     }
     if cleaned_title.lower() in structural:
         return cleaned_body or fallback
-    combined = " ".join(part for part in [cleaned_title, cleaned_body] if part).strip()
+    combined = ". ".join(part for part in [cleaned_title, cleaned_body] if part).strip()
     return combined or fallback
 
 

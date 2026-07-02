@@ -70,20 +70,30 @@ Genera un carosello Instagram da 3 slide. Rispondi SOLO con il JSON, zero testo 
 
 ━━━ STRUTTURA SLIDE ━━━
 
-slides[0] — HOOK INTELLETTUALE (massimo 12 parole):
-  Una domanda o un dato sorprendente che forza il lettore a fermarsi.
-  
-slides[1] — ANALISI TECNICA PROFONDA (REQUISITO MINIMO: 120-150 parole):
-  Questa slide deve essere densamente popolata di testo tecnico.
-  Non sintetizzare troppo: vogliamo profondità.
-  
-  BLOCCO FATTI (60-70 parole): Dati, numeri, entità, percentuali, date esatte.
-  BLOCCO MECCANISMO (60-80 parole): Spiega il funzionamento tecnico (es. liquidità, 
-  leverage, correlazione, market making). Sii il 'The Economist' della situazione.
+Ogni slide deve avere questa forma obbligatoria:
+"Titolo breve: corpo informativo in 2 frasi complete."
 
-slides[2] — IMPLICAZIONI E SCENARI (REQUISITO MINIMO: 100-120 parole):
-  Analisi delle conseguenze sistemiche. Chi sono i vincitori e i perdenti?
-  Qual è la proiezione a 6-12 mesi? Termina con "— Cronisphere."
+slides[0] — IL FATTO (45-60 parole):
+  Titolo breve, massimo 9 parole. Nel corpo spiega cosa è successo, chi sono gli
+  attori principali, e perché la notizia è rilevante oggi. Usa date, numeri o
+  entità dal context quando presenti. Non fare solo hook: deve informare.
+
+slides[1] — IL MECCANISMO (50-70 parole):
+  Titolo breve, massimo 5 parole. Nel corpo spiega come funziona il meccanismo:
+  incentivi, pricing, distribuzione, liquidità, compute, regolazione, margini o
+  potere negoziale. Deve dare conoscenza vera, non slogan.
+
+slides[2] — COSA GUARDARE (45-65 parole):
+  Titolo breve, massimo 5 parole. Nel corpo chiudi con conseguenze operative:
+  segnali da monitorare, vincitori/perdenti, impatto a 3-12 mesi. La fonte verrà
+  aggiunta graficamente: non scrivere "Fonte:" nel testo slide.
+
+REGOLE DI COPY:
+- Scrivi frasi complete. Non finire mai una slide con una frase sospesa.
+- Non usare puntini di sospensione.
+- Non usare frasi generiche come "il mercato è volatile" o "resta da vedere".
+- Meglio due frasi dense e chiare che una frase lunga e confusa.
+- Non terminare le slide con "— Cronisphere": il brand è già nel layout.
 
 ━━━ ALTRI CAMPI ━━━
 
@@ -106,9 +116,9 @@ slides[2] — IMPLICAZIONI E SCENARI (REQUISITO MINIMO: 100-120 parole):
 ━━━ JSON DA RESTITUIRE ━━━
 {{
   "slides": [
-    "hook intellettuale max 12 parole senza prefisso",
-    "analisi dettagliata 110-140 parole (fatti + meccanismo)",
-    "implicazioni profonde 90-110 parole con chiusura"
+    "Titolo slide 1: corpo informativo di 45-60 parole in 2 frasi complete",
+    "Titolo slide 2: corpo informativo di 50-70 parole in 2 frasi complete",
+    "Titolo slide 3: corpo informativo di 45-65 parole in 2 frasi complete"
   ],
   "caption": "testo narrativo 180-220 caratteri zero hashtag — Cronisphere.",
   "hashtags": ["#Tag1","#Tag2","#Tag3","#Tag4","#Tag5","#Tag6","#Tag7","#Tag8","#Tag9","#Tag10","#Tag11","#Tag12","#Tag13","#Tag14","#Tag15","#Tag16","#Tag17","#Tag18","#Tag19","#Tag20"],
