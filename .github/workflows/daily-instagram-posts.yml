@@ -109,7 +109,7 @@ jobs:
               --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
               "$base_url/api/scheduled-status")"
             state="$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("state",""))' <<< "$status")"
-            published="$(python3 -c 'import json,sys; d=json.load(sys.stdin); logs="\n".join(d.get("recent_logs",[])); result=d.get("result") or {}; print("true" if result.get("ok") is True or "PUBBLICATO SU INSTAGRAM" in logs or "SCHEDULED_PUBLISH_DONE return_code=0" in logs else "false")' <<< "$status")"
+            published="$(python3 -c 'import json,os,sys; d=json.load(sys.stdin); result=d.get("result") or {}; print("true" if result.get("ok") is True and result.get("slot") == os.environ.get("SLOT") else "false")' <<< "$status")"
             echo "Attempt $attempt: $state"
             echo "$status" | python3 -m json.tool
             if [ "$published" = "true" ]; then
