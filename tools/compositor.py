@@ -639,6 +639,7 @@ def _composite_hipster_slide(
             body=body,
             slide_number=slide_number,
             output_path=output_path,
+            base_image_path=base_image_path,
             total_slides=total_slides,
             source_label=source_label,
         )
@@ -664,6 +665,8 @@ def _split_slide_title_body(slide_text: str) -> tuple[str, str]:
         title, body = text.split(":", 1)
         if _is_continuation_title(title):
             return "", body.strip()
+        if _is_editorial_role_title(title):
+            return f"{title.strip()}: {body.strip()}", ""
         return title.strip(), body.strip()
     parts = re.split(r"(?<=[.!?])\s+", text.replace("\n", " "), maxsplit=1)
     title = parts[0].strip() if parts else text
@@ -675,11 +678,16 @@ def _is_continuation_title(title: str) -> bool:
     return title.strip().upper() in {"CONTINUATION", "CONTINUA", "SEGUE"}
 
 
+def _is_editorial_role_title(title: str) -> bool:
+    return title.strip().upper() in {"IL FATTO", "IL MECCANISMO", "COSA GUARDARE"}
+
+
 def _render_hipster_tabloid(
     title: str,
     body: str,
     slide_number: int,
     output_path: str,
+    base_image_path: str | None,
     total_slides: int,
     source_label: str,
 ) -> Image.Image:
@@ -700,15 +708,22 @@ def _render_hipster_tabloid(
     draw.text((80, 266), "TECH SIGNAL", font=_load_font(FONT_BODY, 27), fill=black)
     draw.text((1000, 266), f"{slide_number}.0{total_slides}", font=_load_font(FONT_BODY, 24), fill=black, anchor="ra")
 
+    photo_top = 324
+    photo_height = 430 if slide_number == 1 else 360
+    photo = _field_photo_block(base_image_path, height=photo_height)
+    canvas.alpha_composite(photo, (130, photo_top))
+    draw.rectangle((130, photo_top, 950, photo_top + photo_height), outline=black, width=5)
+
     reserve_top = 1074 if source_label and slide_number == total_slides else 1190
-    title_box = (74, 330, 1006, 730 if slide_number == 1 else 690)
+    title_top = photo_top + photo_height + (46 if slide_number == 1 else 40)
+    title_box = (74, title_top, 1006, title_top + (230 if slide_number == 1 else 190))
     if title:
         title_font = _fit_highlight_font_for_box(
             draw,
             title.upper(),
             FONT_HEADLINE,
-            118 if slide_number == 1 else 94,
-            48,
+            82 if slide_number == 1 else 68,
+            38,
             title_box[2] - title_box[0] - 52,
             title_box[3] - title_box[1],
             spacing=8,
@@ -730,40 +745,41 @@ def _render_hipster_tabloid(
             pad_y=8,
         )
     else:
-        draw.text((80, 350), "CONTINUA", font=_load_font(FONT_BODY, 30), fill=black)
-        draw.line((74, 402, 1006, 402), fill=black, width=5)
-        title_bottom = 426
+        draw.text((80, title_top), "CONTINUA", font=_load_font(FONT_BODY, 30), fill=black)
+        draw.line((74, title_top + 52, 1006, title_top + 52), fill=black, width=5)
+        title_bottom = title_top + 76
 
-    body_text = body or "La notizia non e solo il fatto: e dove si sposta il potere."
-    body_top = max(title_bottom + 42, 760 if slide_number == 1 else 720) if title else 500
-    body_height = max(96, reserve_top - body_top - 22)
-    body_font = _fit_highlight_font_for_box(
-        draw,
-        body_text,
-        FONT_BODY,
-        42 if title else 50,
-        16,
-        840,
-        body_height,
-        spacing=10,
-        pad_y=7,
-    )
-    body_wrapped = _wrap_text_to_pixels(draw, body_text, body_font, 840)
-    body_bottom = _draw_highlighted_lines(
-        draw,
-        body_wrapped,
-        body_font,
-        x=74,
-        y=body_top,
-        max_width=932,
-        text_fill=paper,
-        highlight_fill=black,
-        spacing=10,
-        pad_x=20,
-        pad_y=7,
-    )
-    if body_bottom > reserve_top:
-        raise ValueError(f"hipster_tabloid layout overflow: body bottom {body_bottom} > reserve {reserve_top}")
+    body_text = body.strip()
+    if body_text:
+        body_top = title_bottom + 34
+        body_height = max(96, reserve_top - body_top - 22)
+        body_font = _fit_highlight_font_for_box(
+            draw,
+            body_text,
+            FONT_BODY,
+            34 if title else 40,
+            18,
+            840,
+            body_height,
+            spacing=8,
+            pad_y=7,
+        )
+        body_wrapped = _wrap_text_to_pixels(draw, body_text, body_font, 840)
+        body_bottom = _draw_highlighted_lines(
+            draw,
+            body_wrapped,
+            body_font,
+            x=74,
+            y=body_top,
+            max_width=932,
+            text_fill=paper,
+            highlight_fill=black,
+            spacing=8,
+            pad_x=20,
+            pad_y=7,
+        )
+        if body_bottom > reserve_top:
+            raise ValueError(f"hipster_tabloid layout overflow: body bottom {body_bottom} > reserve {reserve_top}")
 
     if source_label and slide_number == total_slides:
         source = _clean_source_label(source_label)
@@ -838,36 +854,37 @@ def _render_hipster_field_report(
         draw.line((92, title_top + 44, 988, title_top + 44), fill=black, width=4)
         title_bottom = title_top + 70
 
-    body_text = body or "La domanda non e il titolo. E chi guadagna quando tutti guardano altrove."
-    body_y = title_bottom + 34
-    body_height = max(92, reserve_top - body_y - 20)
-    body_font = _fit_highlight_font_for_box(
-        draw,
-        body_text,
-        FONT_BODY,
-        32 if title else 38,
-        20,
-        820,
-        body_height,
-        spacing=8,
-        pad_y=7,
-    )
-    body_wrapped = _wrap_text_to_pixels(draw, body_text, body_font, 820)
-    body_bottom = _draw_highlighted_lines(
-        draw,
-        body_wrapped,
-        body_font,
-        x=92,
-        y=body_y,
-        max_width=896,
-        text_fill=paper,
-        highlight_fill=black,
-        spacing=8,
-        pad_x=20,
-        pad_y=7,
-    )
-    if body_bottom > reserve_top:
-        raise ValueError(f"hipster_field_report layout overflow: body bottom {body_bottom} > reserve {reserve_top}")
+    body_text = body.strip()
+    if body_text:
+        body_y = title_bottom + 34
+        body_height = max(92, reserve_top - body_y - 20)
+        body_font = _fit_highlight_font_for_box(
+            draw,
+            body_text,
+            FONT_BODY,
+            32 if title else 38,
+            20,
+            820,
+            body_height,
+            spacing=8,
+            pad_y=7,
+        )
+        body_wrapped = _wrap_text_to_pixels(draw, body_text, body_font, 820)
+        body_bottom = _draw_highlighted_lines(
+            draw,
+            body_wrapped,
+            body_font,
+            x=92,
+            y=body_y,
+            max_width=896,
+            text_fill=paper,
+            highlight_fill=black,
+            spacing=8,
+            pad_x=20,
+            pad_y=7,
+        )
+        if body_bottom > reserve_top:
+            raise ValueError(f"hipster_field_report layout overflow: body bottom {body_bottom} > reserve {reserve_top}")
 
     if source_label and slide_number == total_slides:
         source = _clean_source_label(source_label)

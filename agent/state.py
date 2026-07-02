@@ -17,10 +17,10 @@ class AgentState(TypedDict):
     articles: list[dict]     # Top-5: {title, source, url, snippet, published}
 
     # ── generate_copy output ───────────────────────────────────────────────────
-    slides: list[str]        # 3-5 slide texts (Italian)
+    slides: list[str]        # 3 slide texts (Italian)
     caption: str             # Instagram caption (Italian, ≤ 150 words)
     hashtags: list[str]      # 20 hashtags (mixed IT/EN)
-    image_prompts: list[str] # 3-5 SDXL prompts (English, editorial style)
+    image_prompts: list[str] # 3 SDXL prompts (English, editorial style)
 
     # ── generate_images output ─────────────────────────────────────────────────
     image_paths: list[str]   # Absolute paths to composited PNGs

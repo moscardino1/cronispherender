@@ -1,10 +1,10 @@
 """
 Node 3 — generate_copy
 Sends context to Ollama llama3.1:8b and receives structured Italian copy:
-  - 3-5 slide texts
+  - 3 slide texts
   - Instagram caption
   - 20 hashtags
-  - 3-5 SDXL image prompts
+  - 3 SDXL image prompts
 """
 
 from __future__ import annotations
@@ -50,8 +50,6 @@ EDITORIAL_FORMATS = {
 }
 
 HIPSTER_STYLES = {"hipster_tabloid", "hipster_field_report"}
-MAX_HIPSTER_SLIDES = 5
-CONTINUATION_PREFIX = "CONTINUATION"
 
 
 def generate_copy(state: AgentState) -> dict:
@@ -153,8 +151,8 @@ def generate_copy(state: AgentState) -> dict:
         if not normalized_prompts:
             normalized_prompts = [f"editorial news photo about {source_title}"]
 
-    # Ensure lengths and types. Hipster layouts may expand dense copy into
-    # two extra carousel slides so the typography keeps its shape.
+    # Ensure lengths and types. Hipster layouts use a strict editorial
+    # three-slide structure so the post feels designed, not auto-filled.
     base_slides = [
         polish_social_text(text, strip_final_period=True)
         for text in (normalized_slides + ["Punto di vista editoriale in arrivo...", "Analisi in corso...", "Continua a seguirci."])[:3]
@@ -166,7 +164,7 @@ def generate_copy(state: AgentState) -> dict:
     ]
     base_prompts = (normalized_prompts + ["editorial photography, cinematic lighting"] * 3)[:3]
     if os.getenv("CRONISPHERE_VISUAL_STYLE", "") in HIPSTER_STYLES:
-        slides, image_prompts = _expand_hipster_carousel(base_slides, base_prompts)
+        slides, image_prompts = _structure_hipster_carousel(base_slides, base_prompts, topic, category)
     else:
         slides, image_prompts = base_slides, base_prompts
 
@@ -186,46 +184,32 @@ def generate_copy(state: AgentState) -> dict:
     }
 
 
-def _expand_hipster_carousel(slides: list[str], prompts: list[str]) -> tuple[list[str], list[str]]:
-    expanded_slides: list[str] = []
-    expanded_prompts: list[str] = []
-    fallback_prompt = prompts[-1] if prompts else "editorial photography, cinematic lighting"
-    visual_style = os.getenv("CRONISPHERE_VISUAL_STYLE", "")
+def _structure_hipster_carousel(
+    slides: list[str],
+    prompts: list[str],
+    topic: str,
+    category: str,
+) -> tuple[list[str], list[str]]:
+    source_title = _source_title_from_topic(topic)
+    source_title = _strip_source_suffix(source_title)
+    title_1, body_1 = _split_title_body(slides[0] if slides else source_title)
+    title_2, body_2 = _split_title_body(slides[1] if len(slides) > 1 else "")
+    title_3, body_3 = _split_title_body(slides[2] if len(slides) > 2 else "")
 
-    for index, slide in enumerate(slides):
-        prompt = prompts[index] if index < len(prompts) else fallback_prompt
-        pieces = _split_dense_slide(slide, visual_style=visual_style)
-        for piece in pieces:
-            if len(expanded_slides) >= MAX_HIPSTER_SLIDES:
-                break
-            expanded_slides.append(piece)
-            expanded_prompts.append(prompt)
-        if len(expanded_slides) >= MAX_HIPSTER_SLIDES:
-            break
+    cover = _clean_editorial_line(title_1 or source_title, 10)
+    if not cover or cover.lower() in {"analisi in corso", "approfondimento tecnico"}:
+        cover = _clean_editorial_line(source_title, 10)
 
-    return expanded_slides[:MAX_HIPSTER_SLIDES], expanded_prompts[:MAX_HIPSTER_SLIDES]
-
-
-def _split_dense_slide(slide: str, visual_style: str = "") -> list[str]:
-    title, body = _split_title_body(slide)
-    body_words = body.split()
-    title_words = title.split()
-    total_words = len(title_words) + len(body_words)
-    total_limit = 30 if visual_style == "hipster_field_report" else 32
-    body_limit = 18 if visual_style == "hipster_field_report" else 20
-    chunk_size = 18 if visual_style == "hipster_field_report" else 20
-    if total_words <= total_limit or len(body_words) <= body_limit:
-        return [slide]
-
-    chunks = _chunk_words(body_words, chunk_size)
-    pieces = []
-    for idx, chunk in enumerate(chunks[:3]):
-        text = " ".join(chunk).strip()
-        if idx == 0:
-            pieces.append(f"{title}: {text}" if text else title)
-        elif text:
-            pieces.append(f"{CONTINUATION_PREFIX}: {text}")
-    return pieces or [slide]
+    mechanism_source = body_2 or title_2 or body_1 or _default_mechanism(category)
+    watch_source = body_3 or title_3 or _default_watch(category)
+    structured = [
+        f"IL FATTO: {cover}",
+        f"IL MECCANISMO: {_clean_editorial_line(mechanism_source, 18)}",
+        f"COSA GUARDARE: {_clean_editorial_line(watch_source, 18)}",
+    ]
+    fallback_prompt = prompts[-1] if prompts else "editorial news photography, real subject, magazine layout"
+    structured_prompts = (prompts + [fallback_prompt] * 3)[:3]
+    return structured, structured_prompts
 
 
 def _split_title_body(slide: str) -> tuple[str, str]:
@@ -236,25 +220,41 @@ def _split_title_body(slide: str) -> tuple[str, str]:
     parts = re.split(r"(?<=[.!?])\s+", text, maxsplit=1)
     if len(parts) > 1:
         return parts[0].strip(), parts[1].strip()
+    return text, ""
+
+
+def _clean_editorial_line(text: str, max_words: int) -> str:
+    text = re.sub(r"\s+", " ", text).strip(" .")
+    text = re.sub(r"^(il fatto|il meccanismo|cosa guardare|perche conta|la conseguenza)\s*:\s*", "", text, flags=re.IGNORECASE)
+    first_sentence = re.split(r"(?<=[.!?])\s+", text, maxsplit=1)[0].strip(" .")
+    if first_sentence and len(first_sentence.split()) <= max_words:
+        return first_sentence
+
     words = text.split()
-    return " ".join(words[:8]).strip(), " ".join(words[8:]).strip()
+    if len(words) <= max_words:
+        return text.strip(" .")
+    candidate = " ".join(words[:max_words]).strip(" ,;:-.")
+    if "," in candidate:
+        left = candidate.rsplit(",", 1)[0].strip(" ,;:-.")
+        if len(left.split()) >= 5:
+            return left
+    return candidate
 
 
-def _chunk_words(words: list[str], chunk_size: int) -> list[list[str]]:
-    chunks: list[list[str]] = []
-    current: list[str] = []
-    for word in words:
-        current.append(word)
-        sentence_end = bool(re.search(r"[.!?]$", word))
-        if len(current) >= chunk_size and sentence_end:
-            chunks.append(current)
-            current = []
-        elif len(current) >= chunk_size + 8:
-            chunks.append(current)
-            current = []
-    if current:
-        chunks.append(current)
-    return chunks
+def _strip_source_suffix(text: str) -> str:
+    return re.sub(r"\s+-\s+(Reuters|Bloomberg(?:\\.com)?|Financial Times|FT|WSJ|The Wall Street Journal|The New York Times|NYT|The Washington Post|TechCrunch|The Verge|Wired|MIT Technology Review|The Economist)\s*$", "", text, flags=re.IGNORECASE).strip()
+
+
+def _default_mechanism(category: str) -> str:
+    if "fin" in category.lower():
+        return "Il mercato sta prezzando chi controlla capitale, rischio e timing"
+    return "La partita si sposta da modello a distribuzione, compute e clienti enterprise"
+
+
+def _default_watch(category: str) -> str:
+    if "fin" in category.lower():
+        return "Guarda rendimenti, volumi e reazione dei titoli collegati"
+    return "Guarda integrazioni, costi di compute e mosse dei concorrenti"
 
 
 def _is_generic_copy(slides: list[str], caption: str) -> bool:
