@@ -1,4 +1,5 @@
 from tools.scheduled_posts import (
+    _hipster_slide_quality_error,
     _matching_instagram_caption,
     _matching_published_story,
     _misrepresented_stale_years,
@@ -45,9 +46,20 @@ def test_instagram_caption_entity_dedupe_blocks_same_cluster() -> None:
     assert _matching_instagram_caption(title, [previous]) == previous
 
 
+def test_hipster_slide_quality_requires_title_and_body() -> None:
+    slides = [
+        "Fed cambia tono: Il mercato legge il segnale come una possibile svolta su tassi, credito e rischio.",
+        "Il meccanismo: Meno guidance ufficiale aumenta il peso di rendimenti, dati macro e posizionamento degli investitori.",
+        "La chiusura: Guarda curva dei tassi, banche regionali e titoli growth sensibili al costo del capitale.",
+    ]
+    assert _hipster_slide_quality_error(slides) == ""
+    assert "contenuto troppo corto" in _hipster_slide_quality_error(["Titolo valido: poco", *slides[1:]])
+
+
 if __name__ == "__main__":
     test_historical_years_are_allowed()
     test_old_year_presented_as_current_is_rejected()
     test_entity_dedupe_blocks_same_story_with_rewritten_headline()
     test_instagram_caption_entity_dedupe_blocks_same_cluster()
+    test_hipster_slide_quality_requires_title_and_body()
     print("scheduled quality tests passed")

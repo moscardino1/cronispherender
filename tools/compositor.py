@@ -11,7 +11,7 @@ import re
 import random
 import unicodedata
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageEnhance, ImageFont
 
 # ── Design Tokens ─────────────────────────────────────────────────────────────
 CANVAS_SIZE = (1080, 1350) # 4:5 Portrait format
@@ -652,6 +652,8 @@ def _hipster_display_title(title: str, body: str) -> str:
         return ""
     if _is_continuation_title(title):
         return ""
+    if _is_structural_title(title):
+        return title
     if body and len(title.split()) <= 3:
         combined = f"{title} {body}".strip()
         words = combined.split()
@@ -666,7 +668,7 @@ def _split_slide_title_body(slide_text: str) -> tuple[str, str]:
         if _is_continuation_title(title):
             return "", body.strip()
         if _is_editorial_role_title(title):
-            return f"{title.strip()}: {body.strip()}", ""
+            return title.strip(), body.strip()
         return title.strip(), body.strip()
     parts = re.split(r"(?<=[.!?])\s+", text.replace("\n", " "), maxsplit=1)
     title = parts[0].strip() if parts else text
@@ -680,6 +682,19 @@ def _is_continuation_title(title: str) -> bool:
 
 def _is_editorial_role_title(title: str) -> bool:
     return title.strip().upper() in {"IL FATTO", "IL MECCANISMO", "COSA GUARDARE"}
+
+
+def _is_structural_title(title: str) -> bool:
+    normalized = title.strip().lower()
+    return normalized in {
+        "il meccanismo",
+        "perche conta",
+        "perche conta?",
+        "la chiusura",
+        "cosa guardare",
+        "cosa guardare?",
+        "la conseguenza",
+    }
 
 
 def _render_hipster_tabloid(
@@ -708,22 +723,22 @@ def _render_hipster_tabloid(
     draw.text((80, 266), "TECH SIGNAL", font=_load_font(FONT_BODY, 27), fill=black)
     draw.text((1000, 266), f"{slide_number}.0{total_slides}", font=_load_font(FONT_BODY, 24), fill=black, anchor="ra")
 
-    photo_top = 324
-    photo_height = 430 if slide_number == 1 else 360
+    photo_top = 308
+    photo_height = 350 if slide_number == 1 else 310
     photo = _field_photo_block(base_image_path, height=photo_height)
     canvas.alpha_composite(photo, (130, photo_top))
     draw.rectangle((130, photo_top, 950, photo_top + photo_height), outline=black, width=5)
 
     reserve_top = 1074 if source_label and slide_number == total_slides else 1190
-    title_top = photo_top + photo_height + (46 if slide_number == 1 else 40)
-    title_box = (74, title_top, 1006, title_top + (230 if slide_number == 1 else 190))
+    title_top = photo_top + photo_height + (34 if slide_number == 1 else 30)
+    title_box = (74, title_top, 1006, title_top + (190 if slide_number == 1 else 164))
     if title:
         title_font = _fit_highlight_font_for_box(
             draw,
             title.upper(),
             FONT_HEADLINE,
-            82 if slide_number == 1 else 68,
-            38,
+            72 if slide_number == 1 else 60,
+            34,
             title_box[2] - title_box[0] - 52,
             title_box[3] - title_box[1],
             spacing=8,
@@ -751,14 +766,14 @@ def _render_hipster_tabloid(
 
     body_text = body.strip()
     if body_text:
-        body_top = title_bottom + 34
+        body_top = title_bottom + 28
         body_height = max(96, reserve_top - body_top - 22)
         body_font = _fit_highlight_font_for_box(
             draw,
             body_text,
             FONT_BODY,
-            34 if title else 40,
-            18,
+            31 if title else 38,
+            17,
             840,
             body_height,
             spacing=8,
@@ -814,22 +829,22 @@ def _render_hipster_field_report(
     draw.text((92, 88), "CRONISPHERE / FIELD REPORT", font=_load_font(FONT_BODY, 24), fill=paper)
     _paste_logo(canvas, (870, 82), max_size=(70, 70), invert=False)
 
-    photo_height = 440 if slide_number == 1 else 340
+    photo_height = 360 if slide_number == 1 else 300
     photo = _field_photo_block(base_image_path, height=photo_height)
     canvas.alpha_composite(photo.rotate(-2, expand=True), (118, 168))
 
     reserve_top = 1210
     if source_label and slide_number == total_slides:
         reserve_top = 1200
-    title_top = 168 + photo_height + 76
-    title_area = (92, title_top, 988, title_top + 220)
+    title_top = 168 + photo_height + 54
+    title_area = (92, title_top, 988, title_top + 178)
     if title:
         title_font = _fit_highlight_font_for_box(
             draw,
             title.upper(),
             FONT_HEADLINE,
-            80,
-            40,
+            68,
+            34,
             820,
             title_area[3] - title_area[1],
             spacing=2,
@@ -856,14 +871,14 @@ def _render_hipster_field_report(
 
     body_text = body.strip()
     if body_text:
-        body_y = title_bottom + 34
+        body_y = title_bottom + 28
         body_height = max(92, reserve_top - body_y - 20)
         body_font = _fit_highlight_font_for_box(
             draw,
             body_text,
             FONT_BODY,
-            32 if title else 38,
-            20,
+            30 if title else 36,
+            17,
             820,
             body_height,
             spacing=8,
@@ -903,24 +918,20 @@ def _field_photo_block(base_image_path: str | None, height: int = 500) -> Image.
         try:
             source = Image.open(base_image_path).convert("RGBA")
             photo = _cover_resize_rgba(source, size)
-            gray = photo.convert("L").convert("RGBA")
-            shade = Image.new("RGBA", size, (20, 28, 30, 95))
-            gray.alpha_composite(shade)
-            photo = gray
+            photo = ImageEnhance.Contrast(photo).enhance(1.12)
+            shade = Image.new("RGBA", size, (10, 10, 10, 32))
+            photo.alpha_composite(shade)
         except Exception:
             photo = Image.new("RGBA", size, (35, 45, 49, 255))
     else:
         photo = Image.new("RGBA", size, (35, 45, 49, 255))
 
     draw = ImageDraw.Draw(photo, "RGBA")
-    center_y = height // 2
-    for radius in range(16, 500, 17):
-        draw.ellipse(
-            (410 - radius, center_y - radius, 410 + radius, center_y + radius),
-            outline=(255, 255, 245, 120),
-            width=6,
-        )
-    draw.rectangle((78, 72, 742, max(120, height - 72)), outline=(255, 255, 245, 150), width=5)
+    if not (base_image_path and os.path.exists(base_image_path)):
+        for x in range(-height, 900, 42):
+            draw.line((x, 0, x + height, height), fill=(255, 255, 245, 48), width=8)
+        draw.text((52, height // 2 - 18), "IMAGE SOURCE PENDING", font=_load_font(FONT_BODY, 28), fill=(255, 255, 245, 180))
+    draw.rectangle((28, 28, 792, max(80, height - 28)), outline=(255, 255, 245, 120), width=4)
     draw.rectangle((0, max(0, height - 80), 820, height), fill=(12, 12, 12, 230))
     return photo
 

@@ -151,8 +151,8 @@ def generate_copy(state: AgentState) -> dict:
         if not normalized_prompts:
             normalized_prompts = [f"editorial news photo about {source_title}"]
 
-    # Ensure lengths and types. Hipster layouts use a strict editorial
-    # three-slide structure so the post feels designed, not auto-filled.
+    # Ensure lengths and types. Hipster layouts use a strict three-slide
+    # editorial structure: title, explanation, closing/source context.
     base_slides = [
         polish_social_text(text, strip_final_period=True)
         for text in (normalized_slides + ["Punto di vista editoriale in arrivo...", "Analisi in corso...", "Continua a seguirci."])[:3]
@@ -196,16 +196,20 @@ def _structure_hipster_carousel(
     title_2, body_2 = _split_title_body(slides[1] if len(slides) > 1 else "")
     title_3, body_3 = _split_title_body(slides[2] if len(slides) > 2 else "")
 
-    cover = _clean_editorial_line(title_1 or source_title, 10)
-    if not cover or cover.lower() in {"analisi in corso", "approfondimento tecnico"}:
-        cover = _clean_editorial_line(source_title, 10)
+    headline = _clean_editorial_line(title_1 or source_title, 9)
+    if not headline or headline.lower() in {"analisi in corso", "approfondimento tecnico"}:
+        headline = _clean_editorial_line(source_title, 9)
 
-    mechanism_source = body_2 or title_2 or body_1 or _default_mechanism(category)
-    watch_source = body_3 or title_3 or _default_watch(category)
+    opener = _clean_body_line(body_1 or body_2 or _default_opener(category), 30)
+    mechanism_title = _clean_editorial_line(title_2, 7) if title_2 else _default_mechanism_title(category)
+    mechanism_body = _clean_body_line(body_2 or body_1 or _default_mechanism(category), 34)
+    closing_title = _clean_editorial_line(title_3, 7) if title_3 else "La chiusura"
+    closing_body = _clean_body_line(body_3 or _default_watch(category), 30)
+
     structured = [
-        f"IL FATTO: {cover}",
-        f"IL MECCANISMO: {_clean_editorial_line(mechanism_source, 18)}",
-        f"COSA GUARDARE: {_clean_editorial_line(watch_source, 18)}",
+        f"{headline}: {opener}",
+        f"{mechanism_title}: {mechanism_body}",
+        f"{closing_title}: {closing_body}",
     ]
     fallback_prompt = prompts[-1] if prompts else "editorial news photography, real subject, magazine layout"
     structured_prompts = (prompts + [fallback_prompt] * 3)[:3]
@@ -241,8 +245,41 @@ def _clean_editorial_line(text: str, max_words: int) -> str:
     return candidate
 
 
+def _clean_body_line(text: str, max_words: int) -> str:
+    text = re.sub(r"\s+", " ", text).strip(" .")
+    text = re.sub(r"^(il fatto|il meccanismo|cosa guardare|perche conta|la conseguenza|la chiusura)\s*:\s*", "", text, flags=re.IGNORECASE)
+    words = text.split()
+    if len(words) <= max_words:
+        return text
+
+    sentences = re.split(r"(?<=[.!?])\s+", text)
+    picked: list[str] = []
+    count = 0
+    for sentence in sentences:
+        sentence_words = sentence.split()
+        if picked and count + len(sentence_words) > max_words:
+            break
+        if len(sentence_words) > max_words and not picked:
+            return " ".join(sentence_words[:max_words]).strip(" ,;:-.")
+        picked.append(sentence.strip(" ."))
+        count += len(sentence_words)
+    return " ".join(picked).strip(" ,;:-.") or " ".join(words[:max_words]).strip(" ,;:-.")
+
+
 def _strip_source_suffix(text: str) -> str:
     return re.sub(r"\s+-\s+(Reuters|Bloomberg(?:\\.com)?|Financial Times|FT|WSJ|The Wall Street Journal|The New York Times|NYT|The Washington Post|TechCrunch|The Verge|Wired|MIT Technology Review|The Economist)\s*$", "", text, flags=re.IGNORECASE).strip()
+
+
+def _default_opener(category: str) -> str:
+    if "fin" in category.lower():
+        return "La notizia muove aspettative, pricing degli asset e narrativa di mercato nelle prossime sedute"
+    return "La notizia conta perche sposta prodotto, distribuzione e vantaggio competitivo nell'AI reale"
+
+
+def _default_mechanism_title(category: str) -> str:
+    if "fin" in category.lower():
+        return "Il meccanismo"
+    return "Perche conta"
 
 
 def _default_mechanism(category: str) -> str:

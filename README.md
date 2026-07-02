@@ -89,6 +89,9 @@ Each slot has its own editorial prompt and visual identity. Published story fing
 
 Scheduled sourcing is restricted to a premium whitelist: Financial Times, The New York Times, The Washington Post, The Economist, Reuters, Bloomberg, The Wall Street Journal, TechCrunch, The Verge, Wired, MIT Technology Review, and The Information. If no relevant recent story exists from these sources, the slot is skipped instead of publishing lower-quality filler.
 
+The post structure, slot map, and current visual rules are documented in
+[`docs/EDITORIAL_SYSTEM.md`](docs/EDITORIAL_SYSTEM.md).
+
 The workflow is `.github/workflows/daily-instagram-posts.yml`. It can also be run manually with `workflow_dispatch`.
 
 The manual workflow `.github/workflows/editorial-highlight.yml` publishes five

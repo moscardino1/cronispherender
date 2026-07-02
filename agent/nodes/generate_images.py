@@ -129,6 +129,8 @@ def generate_images(state: AgentState) -> dict:
                 "caption": state["caption"],
                 "hashtags": state["hashtags"],
                 "source_label": source_label,
+                "visual_style": os.getenv("CRONISPHERE_VISUAL_STYLE", ""),
+                "editorial_format": os.getenv("CRONISPHERE_EDITORIAL_FORMAT", ""),
             },
             ensure_ascii=False,
             indent=2,

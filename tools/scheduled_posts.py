@@ -1099,6 +1099,7 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
     caption_text = caption_path.read_text(encoding="utf-8")
     content_path = output_path / "content.json"
     generated_text = caption_text
+    content: dict = {}
     if content_path.exists():
         try:
             content = json.loads(content_path.read_text(encoding="utf-8"))
@@ -1126,6 +1127,12 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
 
     if "cronosphere" in normalized:
         return "brand scritto come Cronosphere invece di Cronisphere."
+
+    visual_style = str(content.get("visual_style") or "")
+    if visual_style.startswith("hipster_"):
+        slide_error = _hipster_slide_quality_error(content.get("slides", []))
+        if slide_error:
+            return slide_error
 
     current_year = datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))).year
     historical_years = sorted(
@@ -1155,6 +1162,27 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
 
     if len(caption_text.strip()) < 120:
         return "caption troppo corta per un post schedulato."
+
+    return ""
+
+
+def _hipster_slide_quality_error(slides: object) -> str:
+    if not isinstance(slides, list) or len(slides) != 3:
+        return "carousel hipster deve avere esattamente 3 slide editoriali."
+
+    for index, raw_slide in enumerate(slides, 1):
+        slide = re.sub(r"\s+", " ", str(raw_slide)).strip()
+        if ":" not in slide or slide.find(":") > 90:
+            return f"slide {index} senza struttura titolo: corpo."
+        title, body = slide.split(":", 1)
+        title_words = re.findall(r"\w+", title)
+        body_words = re.findall(r"\w+", body)
+        if len(title_words) < 2:
+            return f"slide {index} titolo troppo povero."
+        if len(body_words) < 12:
+            return f"slide {index} contenuto troppo corto."
+        if len(body_words) > 42:
+            return f"slide {index} contenuto troppo lungo per il layout hipster."
 
     return ""
 
