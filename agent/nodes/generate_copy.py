@@ -201,9 +201,9 @@ def _structure_hipster_carousel(
         headline = _clean_editorial_line(source_title, 9)
 
     opener = _clean_body_line(body_1 or body_2 or _default_opener(category), 30)
-    mechanism_title = _clean_editorial_line(title_2, 7) if title_2 else _default_mechanism_title(category)
+    mechanism_title = _clean_title_or_default(title_2, _default_mechanism_title(category), 7)
     mechanism_body = _clean_body_line(body_2 or body_1 or _default_mechanism(category), 34)
-    closing_title = _clean_editorial_line(title_3, 7) if title_3 else "La chiusura"
+    closing_title = _clean_title_or_default(title_3, "La chiusura", 7)
     closing_body = _clean_body_line(body_3 or _default_watch(category), 30)
 
     structured = [
@@ -243,6 +243,13 @@ def _clean_editorial_line(text: str, max_words: int) -> str:
         if len(left.split()) >= 5:
             return left
     return candidate
+
+
+def _clean_title_or_default(text: str, default: str, max_words: int) -> str:
+    title = _clean_editorial_line(text, max_words) if text else ""
+    if len(re.findall(r"\w+", title)) < 2:
+        return default
+    return title
 
 
 def _clean_body_line(text: str, max_words: int) -> str:
