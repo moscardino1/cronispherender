@@ -73,17 +73,19 @@ Genera un carosello Instagram da 3 slide. Rispondi SOLO con il JSON, zero testo 
 Ogni slide deve avere questa forma obbligatoria:
 "Titolo breve: corpo informativo in 2 frasi complete."
 
-slides[0] — IL FATTO (45-60 parole):
+slides[0] — IL FATTO (60-80 parole):
   Titolo breve, massimo 9 parole. Nel corpo spiega cosa è successo, chi sono gli
   attori principali, e perché la notizia è rilevante oggi. Usa date, numeri o
-  entità dal context quando presenti. Non fare solo hook: deve informare.
+  entità dal context quando presenti. Non fare solo hook: deve informare e
+  dare al lettore il contesto minimo per capire la vicenda senza aprire l'articolo.
 
-slides[1] — IL MECCANISMO (50-70 parole):
+slides[1] — IL MECCANISMO (70-95 parole):
   Titolo breve, massimo 5 parole. Nel corpo spiega come funziona il meccanismo:
   incentivi, pricing, distribuzione, liquidità, compute, regolazione, margini o
-  potere negoziale. Deve dare conoscenza vera, non slogan.
+  potere negoziale. Deve dare conoscenza vera, non slogan. Questa è la slide
+  più importante: deve sembrare una mini-sintesi di un articolo serio.
 
-slides[2] — COSA GUARDARE (45-65 parole):
+slides[2] — COSA GUARDARE (60-85 parole):
   Titolo breve, massimo 5 parole. Nel corpo chiudi con conseguenze operative:
   segnali da monitorare, vincitori/perdenti, impatto a 3-12 mesi. La fonte verrà
   aggiunta graficamente: non scrivere "Fonte:" nel testo slide.
@@ -92,7 +94,8 @@ REGOLE DI COPY:
 - Scrivi frasi complete. Non finire mai una slide con una frase sospesa.
 - Non usare puntini di sospensione.
 - Non usare frasi generiche come "il mercato è volatile" o "resta da vedere".
-- Meglio due frasi dense e chiare che una frase lunga e confusa.
+- Scrivi 2-3 frasi per slide. Ogni frase deve aggiungere un'informazione nuova.
+- Meglio tre frasi dense e chiare che una frase lunga e confusa.
 - Non terminare le slide con "— Cronisphere": il brand è già nel layout.
 
 ━━━ ALTRI CAMPI ━━━
@@ -116,9 +119,9 @@ REGOLE DI COPY:
 ━━━ JSON DA RESTITUIRE ━━━
 {{
   "slides": [
-    "Titolo slide 1: corpo informativo di 45-60 parole in 2 frasi complete",
-    "Titolo slide 2: corpo informativo di 50-70 parole in 2 frasi complete",
-    "Titolo slide 3: corpo informativo di 45-65 parole in 2 frasi complete"
+    "Titolo slide 1: corpo informativo di 60-80 parole in 2-3 frasi complete",
+    "Titolo slide 2: corpo informativo di 70-95 parole in 2-3 frasi complete",
+    "Titolo slide 3: corpo informativo di 60-85 parole in 2-3 frasi complete"
   ],
   "caption": "testo narrativo 180-220 caratteri zero hashtag — Cronisphere.",
   "hashtags": ["#Tag1","#Tag2","#Tag3","#Tag4","#Tag5","#Tag6","#Tag7","#Tag8","#Tag9","#Tag10","#Tag11","#Tag12","#Tag13","#Tag14","#Tag15","#Tag16","#Tag17","#Tag18","#Tag19","#Tag20"],

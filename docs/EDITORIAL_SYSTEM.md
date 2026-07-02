@@ -25,11 +25,12 @@ Every Instagram feed post must be exactly three slides.
 
 1. Slide 1: title + content
    - Title: the core news angle.
-   - Content: why this is the story of the day, in one complete thought.
+   - Content: what happened, who is involved, and why it matters today.
 
 2. Slide 2: title + content
    - Title: the mechanism, market logic, or product/business angle.
-   - Content: how the story works underneath the headline.
+   - Content: how the story works underneath the headline. This is the main
+     knowledge slide and should read like a compact article synthesis.
 
 3. Slide 3: title + content + source footer
    - Title: the closing takeaway.
@@ -42,10 +43,19 @@ The generated slide text must use this shape:
 Short title: Complete body sentence with real content and no truncation.
 ```
 
+Target density:
+
+- Slide 1: 60-80 words, usually 2-3 complete sentences.
+- Slide 2: 70-95 words, usually 2-3 complete sentences.
+- Slide 3: 60-85 words, usually 2-3 complete sentences.
+
+The post should feel like a high-attention-span article compressed for a
+low-attention feed: fast to scan, but genuinely informative.
+
 Posts should never publish when:
 
 - a slide has no body text;
-- a body is too short to contain analysis;
+- a body is too short to contain analysis, currently below 45 words;
 - a body is too long for the hipster layout;
 - the text looks like a generic fallback;
 - the selected source is not reflected in the generated copy.

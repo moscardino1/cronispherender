@@ -200,11 +200,11 @@ def _structure_hipster_carousel(
     if not headline or headline.lower() in {"analisi in corso", "approfondimento tecnico"}:
         headline = _clean_editorial_line(source_title, 9)
 
-    opener = _clean_body_line(body_1 or body_2 or _default_opener(category), 68)
+    opener = _clean_body_line(body_1 or body_2 or _default_opener(category), 90)
     mechanism_title = _default_mechanism_title(category)
-    mechanism_body = _clean_body_line(_body_from_title_and_body(title_2, body_2, body_1 or _default_mechanism(category)), 72)
+    mechanism_body = _clean_body_line(_body_from_title_and_body(title_2, body_2, body_1 or _default_mechanism(category)), 105)
     closing_title = "Cosa guardare"
-    closing_body = _clean_body_line(_body_from_title_and_body(title_3, body_3, _default_watch(category)), 68)
+    closing_body = _clean_body_line(_body_from_title_and_body(title_3, body_3, _default_watch(category)), 92)
 
     structured = [
         f"{headline}: {opener}",
@@ -300,8 +300,16 @@ def _strip_source_suffix(text: str) -> str:
 
 def _default_opener(category: str) -> str:
     if "fin" in category.lower():
-        return "La notizia muove aspettative, pricing degli asset e narrativa di mercato nelle prossime sedute"
-    return "La notizia conta perche sposta prodotto, distribuzione e vantaggio competitivo nell'AI reale"
+        return (
+            "La notizia conta perche cambia le aspettative su liquidita, costo del capitale e propensione al rischio. "
+            "Il punto non e il titolo in se, ma il modo in cui investitori e operatori riprezzano duration, credito "
+            "e settori piu sensibili nelle prossime sedute."
+        )
+    return (
+        "La notizia conta perche sposta il confine tra demo tecnologica e prodotto distribuito davvero. "
+        "Nel mercato AI il valore non nasce solo dal modello, ma da accesso ai clienti, integrazione nei workflow, "
+        "costo di compute e capacita di trasformare uso sperimentale in ricavi ricorrenti."
+    )
 
 
 def _default_mechanism_title(category: str) -> str:
@@ -312,14 +320,30 @@ def _default_mechanism_title(category: str) -> str:
 
 def _default_mechanism(category: str) -> str:
     if "fin" in category.lower():
-        return "Il mercato sta prezzando chi controlla capitale, rischio e timing"
-    return "La partita si sposta da modello a distribuzione, compute e clienti enterprise"
+        return (
+            "Il meccanismo passa dal prezzo degli asset al costo del rischio. Quando cambiano aspettative su tassi, "
+            "utili o liquidita, il mercato non reagisce solo alla notizia: ricalibra multipli, spread, coperture e "
+            "posizionamento. Chi e esposto a duration o leva sente prima il movimento."
+        )
+    return (
+        "Il meccanismo e distribuzione piu economia unitaria. I modelli diventano difendibili quando entrano nei dati, "
+        "nei permessi e nei processi delle aziende, perche a quel punto il cliente valuta produttivita, compliance e "
+        "costo operativo, non solo benchmark tecnici o annunci di prodotto."
+    )
 
 
 def _default_watch(category: str) -> str:
     if "fin" in category.lower():
-        return "Guarda rendimenti, volumi e reazione dei titoli collegati"
-    return "Guarda integrazioni, costi di compute e mosse dei concorrenti"
+        return (
+            "Guarda se il movimento resta confinato al titolo della news o si allarga a rendimenti, volumi, credito e "
+            "settori collegati. La conferma arriva quando la reazione dura piu di una seduta e cambia la narrativa su "
+            "utili, finanziamento o allocazione del capitale."
+        )
+    return (
+        "Guarda rinnovi pagati, costi di compute, integrazioni enterprise e risposta dei concorrenti. Se i clienti "
+        "adottano senza sconti pesanti, la storia passa da hype a infrastruttura; se l'uso resta pilota, il vantaggio "
+        "rimane fragile e facilmente copiabile."
+    )
 
 
 def _is_generic_copy(slides: list[str], caption: str) -> bool:

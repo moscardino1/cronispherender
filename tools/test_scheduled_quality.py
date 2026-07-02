@@ -48,9 +48,9 @@ def test_instagram_caption_entity_dedupe_blocks_same_cluster() -> None:
 
 def test_hipster_slide_quality_requires_title_and_body() -> None:
     slides = [
-        "Fed cambia tono: Il mercato legge il segnale come una possibile svolta su tassi, credito, dollaro e rischio nelle prossime sedute. Il punto è capire se la liquidità torna a sostenere multipli e credito.",
-        "Il meccanismo: Meno guidance ufficiale aumenta il peso di rendimenti, dati macro, liquidita e posizionamento degli investitori professionali nelle prossime sedute. Questo cambia il modo in cui il mercato prezza rischio e duration.",
-        "Cosa guardare: Guarda curva dei tassi, banche regionali, titoli growth e reazione del credito sensibile al costo del capitale questa settimana. Se il movimento si allarga, il segnale diventa macro e non solo tecnico.",
+        "Fed cambia tono: Il mercato legge il segnale come una possibile svolta su tassi, credito, dollaro e rischio nelle prossime sedute. Il punto è capire se la liquidità torna a sostenere multipli e credito, oppure se gli investitori stanno solo riducendo esposizione dopo un rally troppo concentrato. La differenza cambia portafogli e hedging.",
+        "Il meccanismo: Meno guidance ufficiale aumenta il peso di rendimenti, dati macro, liquidita e posizionamento degli investitori professionali nelle prossime sedute. Questo cambia il modo in cui il mercato prezza rischio, duration e utili futuri, perché ogni dato diventa un input diretto per allocazione e coperture. La volatilità diventa informazione.",
+        "Cosa guardare: Guarda curva dei tassi, banche regionali, titoli growth e reazione del credito sensibile al costo del capitale questa settimana. Se il movimento si allarga, il segnale diventa macro e non solo tecnico, soprattutto per aziende che dipendono da finanziamento economico o multipli elevati. La conferma arriva dai volumi.",
     ]
     assert _hipster_slide_quality_error(slides) == ""
     assert "contenuto troppo corto" in _hipster_slide_quality_error(["Titolo valido: poco", *slides[1:]])

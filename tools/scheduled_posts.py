@@ -1179,9 +1179,9 @@ def _hipster_slide_quality_error(slides: object) -> str:
         body_words = re.findall(r"\w+", body)
         if len(title_words) < 2:
             return f"slide {index} titolo troppo povero."
-        if len(body_words) < 30:
+        if len(body_words) < 45:
             return f"slide {index} contenuto troppo corto."
-        if len(body_words) > 95:
+        if len(body_words) > 115:
             return f"slide {index} contenuto troppo lungo per il layout hipster."
         if not re.search(r"[.!?]\s*$", body.strip()):
             return f"slide {index} contenuto senza frase completa finale."
