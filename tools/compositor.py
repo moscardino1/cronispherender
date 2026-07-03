@@ -928,11 +928,43 @@ def _field_photo_block(base_image_path: str | None, height: int = 500) -> Image.
 
     draw = ImageDraw.Draw(photo, "RGBA")
     if not (base_image_path and os.path.exists(base_image_path)):
-        for x in range(-height, 900, 42):
-            draw.line((x, 0, x + height, height), fill=(255, 255, 245, 48), width=8)
-        draw.text((52, height // 2 - 18), "IMAGE SOURCE PENDING", font=_load_font(FONT_BODY, 28), fill=(255, 255, 245, 180))
+        _draw_geometric_photo_fallback(draw, size)
     draw.rectangle((28, 28, 792, max(80, height - 28)), outline=(255, 255, 245, 120), width=4)
     return photo
+
+
+def _draw_geometric_photo_fallback(draw: ImageDraw.ImageDraw, size: tuple[int, int]) -> None:
+    width, height = size
+    cream = (255, 255, 245, 130)
+    muted = (255, 255, 245, 70)
+    dark = (8, 8, 8, 115)
+    accent = random.choice(
+        [
+            (231, 255, 68, 150),
+            (248, 64, 53, 145),
+            (112, 232, 255, 130),
+            (245, 240, 222, 145),
+        ]
+    )
+
+    mode = random.choice(("diagonal", "blocks"))
+    if mode == "diagonal":
+        step = random.choice((34, 42, 56))
+        for x in range(-height, width + height, step):
+            draw.line((x, 0, x + height, height), fill=muted, width=random.choice((5, 7, 9)))
+        for x in range(-height // 2, width + height, step * 3):
+            draw.line((x, height, x + height, 0), fill=dark, width=18)
+    elif mode == "blocks":
+        for _ in range(12):
+            x1 = random.randint(-40, width - 80)
+            y1 = random.randint(-20, height - 45)
+            x2 = x1 + random.randint(90, 260)
+            y2 = y1 + random.randint(18, 64)
+            draw.rectangle((x1, y1, x2, y2), fill=random.choice((muted, dark, accent)))
+        for x in range(42, width, 92):
+            draw.line((x, 0, x, height), fill=(255, 255, 245, 34), width=3)
+    draw.rectangle((0, 0, width, height), outline=cream, width=8)
+    draw.line((0, height - 8, width, height - 8), fill=accent, width=12)
 
 
 def _draw_highlighted_lines(
