@@ -52,6 +52,11 @@ Target density:
 The post should feel like a high-attention-span article compressed for a
 low-attention feed: fast to scan, but genuinely informative.
 
+An optional fourth slide, `Market Tape`, can be appended when the post mentions
+a recognized ticker and live market data is available. It shows current price,
+daily move, and a recent mini-chart. If market data is unavailable, the post
+publishes without the fourth slide rather than using fake prices.
+
 Posts should never publish when:
 
 - a slide has no body text;

@@ -1167,10 +1167,14 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
 
 
 def _hipster_slide_quality_error(slides: object) -> str:
-    if not isinstance(slides, list) or len(slides) != 3:
-        return "carousel hipster deve avere esattamente 3 slide editoriali."
+    if not isinstance(slides, list) or len(slides) not in {3, 4}:
+        return "carousel hipster deve avere 3 slide editoriali e al massimo una Market Tape opzionale."
 
-    for index, raw_slide in enumerate(slides, 1):
+    editorial_slides = slides[:3]
+    if len(slides) == 4 and not str(slides[3]).lower().startswith("market tape"):
+        return "quarta slide ammessa solo come Market Tape."
+
+    for index, raw_slide in enumerate(editorial_slides, 1):
         slide = re.sub(r"\s+", " ", str(raw_slide)).strip()
         if ":" not in slide or slide.find(":") > 90:
             return f"slide {index} senza struttura titolo: corpo."

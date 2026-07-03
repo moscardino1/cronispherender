@@ -53,6 +53,8 @@ def test_hipster_slide_quality_requires_title_and_body() -> None:
         "Cosa guardare: Guarda curva dei tassi, banche regionali, titoli growth e reazione del credito sensibile al costo del capitale questa settimana. Se il movimento si allarga, il segnale diventa macro e non solo tecnico, soprattutto per aziende che dipendono da finanziamento economico o multipli elevati. La conferma arriva dai volumi.",
     ]
     assert _hipster_slide_quality_error(slides) == ""
+    assert _hipster_slide_quality_error([*slides, "Market Tape NVDA: $194.83 (+2.1%)"]) == ""
+    assert "quarta slide" in _hipster_slide_quality_error([*slides, "Extra: non valida"])
     assert "contenuto troppo corto" in _hipster_slide_quality_error(["Titolo valido: poco", *slides[1:]])
     assert "frase completa" in _hipster_slide_quality_error([slides[0].rstrip("."), *slides[1:]])
 

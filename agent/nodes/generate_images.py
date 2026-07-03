@@ -18,7 +18,8 @@ from agent.state import AgentState
 from tools.image_gen import generate_image
 from tools.image_sources import fetch_background_images
 from tools.google_images import fetch_google_images
-from tools.compositor import composite_slide
+from tools.compositor import composite_slide, render_market_tape_slide
+from tools.market_tape import detect_ticker, fetch_market_tape
 from tools.run_manifest import update_run_manifest
 from rich.console import Console
 from rich.panel import Panel
@@ -48,6 +49,27 @@ def generate_images(state: AgentState) -> dict:
     no_gen = state.get("no_gen", False)
     image_paths: list[str] = []
     source_label = _source_label_from_env()
+    market_tape = None
+    if os.getenv("CRONISPHERE_MARKET_TAPE", "true").lower() != "false":
+        ticker_context = "\n".join(
+            [
+                str(state.get("topic") or ""),
+                *[str(slide) for slide in slides],
+                str(state.get("caption") or ""),
+                source_label,
+            ]
+        )
+        ticker = detect_ticker(ticker_context)
+        if ticker:
+            market_tape = fetch_market_tape(ticker)
+            if market_tape:
+                console.print(
+                    f"   [dim]Market Tape rilevata: {market_tape.ticker} "
+                    f"{market_tape.price:,.2f} ({market_tape.change_pct:+.1f}%)[/dim]"
+                )
+            else:
+                console.print(f"   [yellow]⚠ Market Tape saltata: dati non disponibili per {ticker}[/yellow]")
+    total_render_slides = len(slides) + (1 if market_tape else 0)
 
     background_paths: list[str] = []
     image_error = None
@@ -98,7 +120,7 @@ def generate_images(state: AgentState) -> dict:
                 slide_text=slide_text,
                 slide_number=i,
                 output_path=str(final_path),
-                total_slides=len(slides),
+                total_slides=total_render_slides,
                 bg_opacity=style_opacity if bg_img_path else 1.0,
                 source_label=source_label,
             )
@@ -113,6 +135,24 @@ def generate_images(state: AgentState) -> dict:
 
         image_paths.append(str(final_path.resolve()))
         console.print(f"   [green]✓ Slide {i} salvata:[/green] {final_path.name}")
+
+    if market_tape:
+        final_path = output_dir / f"slide_{len(image_paths) + 1}.png"
+        currency_symbol = "$" if market_tape.currency == "USD" else f"{market_tape.currency} "
+        price_label = f"{currency_symbol}{market_tape.price:,.2f}"
+        change_label = f"{market_tape.change_pct:+.1f}%"
+        render_market_tape_slide(
+            ticker=market_tape.ticker,
+            price_label=price_label,
+            change_label=change_label,
+            closes=market_tape.closes,
+            output_path=str(final_path),
+            provider_label=market_tape.provider,
+            total_slides=total_render_slides,
+        )
+        image_paths.append(str(final_path.resolve()))
+        slides.append(f"Market Tape {market_tape.ticker}: {price_label} ({change_label})")
+        console.print(f"   [green]✓ Market Tape aggiunta:[/green] {market_tape.ticker} {price_label} {change_label}")
 
     # Save caption to file for reference
     caption_file = output_dir / "caption.txt"
@@ -131,6 +171,7 @@ def generate_images(state: AgentState) -> dict:
                 "source_label": source_label,
                 "visual_style": os.getenv("CRONISPHERE_VISUAL_STYLE", ""),
                 "editorial_format": os.getenv("CRONISPHERE_EDITORIAL_FORMAT", ""),
+                "market_tape": market_tape.__dict__ if market_tape else None,
             },
             ensure_ascii=False,
             indent=2,
@@ -154,6 +195,7 @@ def generate_images(state: AgentState) -> dict:
         background_count=len(background_paths),
         image_error=image_error,
         source_label=source_label,
+        market_tape=market_tape.__dict__ if market_tape else None,
     )
 
     # ── Approval Gate ────────────────────────────────────────────────────────

@@ -912,6 +912,93 @@ def _render_hipster_field_report(
     return _add_print_noise(canvas, 10)
 
 
+def render_market_tape_slide(
+    ticker: str,
+    price_label: str,
+    change_label: str,
+    closes: list[float],
+    output_path: str,
+    provider_label: str = "Yahoo Finance",
+    total_slides: int = 4,
+) -> str:
+    paper = (236, 230, 210, 255)
+    black = (8, 8, 8, 255)
+    acid = (231, 255, 68, 255)
+    red = (248, 64, 53, 255)
+    white = (245, 240, 222, 255)
+    canvas = Image.new("RGBA", CANVAS_SIZE, paper)
+    draw = ImageDraw.Draw(canvas, "RGBA")
+
+    draw.rectangle((0, 0, 1080, 176), fill=black)
+    draw.rectangle((0, 176, 1080, 230), fill=acid)
+    for x in range(-90, 1120, 78):
+        draw.polygon([(x, 176), (x + 38, 176), (x + 72, 230), (x + 34, 230)], fill=black)
+    _paste_logo(canvas, (70, 52), max_size=(96, 96), invert=True)
+    draw.text((194, 75), "CRONISPHERE", font=_load_font(FONT_BODY, 36), fill=white)
+
+    draw.text((80, 266), "MARKET TAPE", font=_load_font(FONT_BODY, 27), fill=black)
+    draw.text((1000, 266), f"{total_slides}.0{total_slides}", font=_load_font(FONT_BODY, 24), fill=black, anchor="ra")
+
+    draw.rectangle((74, 326, 1006, 480), fill=black)
+    draw.text((104, 344), ticker.upper(), font=_load_font(FONT_HEADLINE, 104), fill=acid)
+    draw.text((980, 356), price_label, font=_load_font(FONT_BODY, 42), fill=white, anchor="ra")
+    change_color = acid if not change_label.startswith("-") else red
+    draw.text((980, 414), f"{change_label} TODAY", font=_load_font(FONT_BODY, 31), fill=change_color, anchor="ra")
+
+    chart = (104, 550, 976, 920)
+    draw.rectangle(chart, outline=black, width=5)
+    draw.rectangle((chart[0] + 8, chart[1] + 8, chart[2] - 8, chart[3] - 8), outline=(8, 8, 8, 80), width=2)
+    for i in range(1, 5):
+        y = chart[1] + i * (chart[3] - chart[1]) // 5
+        draw.line((chart[0], y, chart[2], y), fill=(8, 8, 8, 55), width=2)
+    for i in range(1, 7):
+        x = chart[0] + i * (chart[2] - chart[0]) // 7
+        draw.line((x, chart[1], x, chart[3]), fill=(8, 8, 8, 45), width=2)
+
+    values = [float(value) for value in closes if value is not None]
+    if len(values) >= 2:
+        min_value = min(values)
+        max_value = max(values)
+        spread = max(max_value - min_value, 0.01)
+        points = []
+        for index, value in enumerate(values):
+            x = chart[0] + 24 + index * (chart[2] - chart[0] - 48) / (len(values) - 1)
+            y = chart[3] - 26 - ((value - min_value) / spread) * (chart[3] - chart[1] - 52)
+            points.append((x, y))
+        polygon = points + [(points[-1][0], chart[3] - 24), (points[0][0], chart[3] - 24)]
+        draw.polygon(polygon, fill=(231, 255, 68, 45))
+        draw.line(points, fill=black, width=8, joint="curve")
+        draw.line(points, fill=acid if values[-1] >= values[0] else red, width=4, joint="curve")
+        draw.ellipse((points[-1][0] - 9, points[-1][1] - 9, points[-1][0] + 9, points[-1][1] + 9), fill=red)
+
+    draw.rectangle((74, 982, 438, 1046), fill=black)
+    draw.text((96, 989), "PRICE CHECK", font=_load_font(FONT_HEADLINE, 54), fill=red)
+    body = (
+        "Prezzo e trend recente non sono una raccomandazione: servono a leggere se "
+        "la notizia sta gia entrando nel mercato o resta narrativa."
+    )
+    body_font = _load_font(FONT_BODY, 30)
+    wrapped = _wrap_text_to_pixels(draw, body, body_font, 850)
+    _draw_highlighted_lines(
+        draw,
+        wrapped,
+        body_font,
+        x=74,
+        y=1078,
+        max_width=900,
+        text_fill=paper,
+        highlight_fill=black,
+        spacing=8,
+        pad_x=20,
+        pad_y=6,
+    )
+
+    draw.text((80, 1248), "NOT FINANCIAL ADVICE / MARKET DATA", font=_load_font(FONT_BODY, 23), fill=(8, 8, 8, 220))
+    draw.text((1000, 1248), provider_label, font=_load_font(FONT_BODY, 19), fill=(8, 8, 8, 175), anchor="ra")
+    _add_print_noise(canvas, 14).save(output_path, "PNG")
+    return output_path
+
+
 def _field_photo_block(base_image_path: str | None, height: int = 500) -> Image.Image:
     size = (820, height)
     if base_image_path and os.path.exists(base_image_path):
