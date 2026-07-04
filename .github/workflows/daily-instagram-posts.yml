@@ -7,6 +7,7 @@ on:
     - cron: "15 13 * * *"
     - cron: "45 15 * * *"
     - cron: "45 19 * * *"
+    - cron: "30 20 * * *"
   workflow_dispatch:
     inputs:
       slot:
@@ -19,6 +20,7 @@ on:
           - tech_signal
           - power_close
           - night_dossier
+          - daily_editorial
 
 jobs:
   trigger-render:
@@ -38,8 +40,10 @@ jobs:
             slot="tech_signal"
           elif [ "${{ github.event.schedule }}" = "45 15 * * *" ]; then
             slot="power_close"
-          else
+          elif [ "${{ github.event.schedule }}" = "45 19 * * *" ]; then
             slot="night_dossier"
+          else
+            slot="daily_editorial"
           fi
           echo "slot=$slot" >> "$GITHUB_OUTPUT"
           echo "Selected slot: $slot"

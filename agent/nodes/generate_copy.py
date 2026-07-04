@@ -47,6 +47,16 @@ EDITORIAL_FORMATS = {
         "Parti da un fatto preciso, poi collega tecnologia, capitale e strategia. "
         "Chiudi con una tesi memorabile, non con una CTA promozionale."
     ),
+    "daily_editorial": (
+        "FORMAT: DAILY EDITORIAL. Non scegliere una nuova news: lavora sulla MEMORIA EDITORIALE "
+        "dei post pubblicati oggi. Scrivi come un breve editoriale italiano: asciutto, colto, "
+        "un po' novecentesco, con ombre di Montale, Ungaretti, Svevo e D'Annunzio, ma senza "
+        "imitare frasi o stilemi riconoscibili. Deve restare informativo: finanza e AI come "
+        "segnali di capitale, potere, lavoro, infrastruttura e desiderio. Slide 1: la tesi "
+        "della giornata. Slide 2: il meccanismo comune tra le storie. Slide 3: cosa Cronisphere "
+        "ha imparato oggi e quale domanda resta aperta. Evita 'notizia 1/2/3', evita CTA, "
+        "evita prosa fumosa: ogni slide deve avere fatti e interpretazione."
+    ),
 }
 
 HIPSTER_STYLES = {"hipster_tabloid", "hipster_field_report"}
@@ -84,6 +94,14 @@ def generate_copy(state: AgentState) -> dict:
     if editorial_format in EDITORIAL_FORMATS:
         article_context += f"\n\nDIREZIONE EDITORIALE OBBLIGATORIA:\n{EDITORIAL_FORMATS[editorial_format]}"
         console.print(f"   [dim]Formato editoriale: {editorial_format}[/dim]")
+    editorial_memory = os.getenv("CRONISPHERE_EDITORIAL_MEMORY_JSON", "").strip()
+    if editorial_memory:
+        article_context += (
+            "\n\nMEMORIA EDITORIALE OBBLIGATORIA:\n"
+            "Usa questi appunti come fonte primaria dell'editoriale. Non inventare post non presenti.\n"
+            f"{editorial_memory}"
+        )
+        console.print("   [dim]Memoria editoriale: attiva[/dim]")
 
     # --- Universal Fallback (Smart Redirect) ---
     result = None
@@ -201,9 +219,14 @@ def _structure_hipster_carousel(
         headline = _clean_editorial_line(source_title, 9)
 
     opener = _clean_body_line(body_1 or body_2 or _default_opener(category), 90)
-    mechanism_title = _default_mechanism_title(category)
+    if os.getenv("CRONISPHERE_EDITORIAL_FORMAT", "") == "daily_editorial":
+        headline = _clean_editorial_line(title_1 or "La tesi del giorno", 8)
+        mechanism_title = _clean_editorial_line(title_2 or "Il meccanismo", 6)
+        closing_title = _clean_editorial_line(title_3 or "Cosa resta", 6)
+    else:
+        mechanism_title = _default_mechanism_title(category)
+        closing_title = "Cosa guardare"
     mechanism_body = _clean_body_line(_body_from_title_and_body(title_2, body_2, body_1 or _default_mechanism(category)), 105)
-    closing_title = "Cosa guardare"
     closing_body = _clean_body_line(_body_from_title_and_body(title_3, body_3, _default_watch(category)), 92)
 
     structured = [

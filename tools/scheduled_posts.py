@@ -20,11 +20,12 @@ from dotenv import load_dotenv
 from tools.rss_client import fetch_rss_articles
 from tools.newsapi_client import fetch_newsapi_articles
 from tools.run_manifest import read_run_manifest
+from tools.editorial_memory import build_daily_editorial_source_articles, record_editorial_result
 
 load_dotenv()
 
 ScheduledKind = Literal["finance", "ai"]
-ScheduledSlot = Literal["market_open", "ai_lunch", "tech_signal", "power_close", "night_dossier"]
+ScheduledSlot = Literal["market_open", "ai_lunch", "tech_signal", "power_close", "night_dossier", "daily_editorial"]
 
 SLOT_CONFIG: dict[ScheduledSlot, dict[str, str]] = {
     "market_open": {
@@ -61,6 +62,14 @@ SLOT_CONFIG: dict[ScheduledSlot, dict[str, str]] = {
         "visual_style": "hipster_field_report",
         "editorial_format": "night_dossier",
         "query": "AI funding OR AI IPO OR OpenAI OR Anthropic OR Nvidia OR AI chips OR data center when:2d",
+    },
+    "daily_editorial": {
+        "kind": "ai",
+        "label": "Daily Editorial",
+        "visual_style": "hipster_field_report",
+        "editorial_format": "daily_editorial",
+        "query": "",
+        "market_tape": "false",
     },
 }
 
@@ -916,8 +925,28 @@ def run_scheduled_post(
             "return_code": 0,
         }
 
-    query_override = slot_config.get("query") if slot_config else None
-    topic, source_articles, story_fingerprint = choose_daily_topic(kind, query_override=query_override)
+    editorial_memory_context = ""
+    if slot == "daily_editorial":
+        try:
+            topic, source_articles, story_fingerprint, editorial_memory_context = build_daily_editorial_source_articles()
+        except RuntimeError as exc:
+            result = {
+                "ok": False,
+                "kind": kind,
+                "slot": slot,
+                "skipped": True,
+                "skip_reason": "daily_editorial_memory_empty",
+                "started_at": started_at,
+                "finished_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+                "return_code": 0,
+                "error": str(exc),
+            }
+            _log_to_file(f"SCHEDULED_DAILY_EDITORIAL_SKIP reason={exc}")
+            _notify(f"Editoriale serale saltato:\n{exc}")
+            return result
+    else:
+        query_override = slot_config.get("query") if slot_config else None
+        topic, source_articles, story_fingerprint = choose_daily_topic(kind, query_override=query_override)
     slot_label = slot_config.get("label") if slot_config else kind
     _log_to_file(f"--- SCHEDULED {str(slot_label).upper()} RUN START: {topic} ---")
     _notify(f"Avvio <b>{slot_label}</b>:\n{topic}")
@@ -929,9 +958,13 @@ def run_scheduled_post(
     env["CRONISPHERE_SOURCE_ARTICLES_JSON"] = json.dumps(source_articles, ensure_ascii=False)
     env["CRONISPHERE_STORY_FINGERPRINT"] = story_fingerprint
     env["CRONISPHERE_SCHEDULED_SLOT"] = slot or "adhoc"
+    if editorial_memory_context:
+        env["CRONISPHERE_EDITORIAL_MEMORY_JSON"] = editorial_memory_context
     if slot_config:
         env["CRONISPHERE_EDITORIAL_FORMAT"] = slot_config["editorial_format"]
         env["CRONISPHERE_VISUAL_STYLE"] = slot_config["visual_style"]
+        if "market_tape" in slot_config:
+            env["CRONISPHERE_MARKET_TAPE"] = slot_config["market_tape"]
 
     generate_cmd = [sys.executable, "-u", "main.py", topic, "--headless", "--OR", "--no-post"]
     _log_to_file("SCHEDULED_GENERATE_START dry_run=true")
@@ -954,7 +987,10 @@ def run_scheduled_post(
         _notify(f"Errore generazione post schedulato <b>{kind}</b>:\n{result['error']}")
         return result
 
-    quality_error = _scheduled_quality_error(output_dir, topic, source_articles)
+    if slot == "daily_editorial":
+        quality_error = _daily_editorial_quality_error(output_dir)
+    else:
+        quality_error = _scheduled_quality_error(output_dir, topic, source_articles)
     if quality_error:
         _log_to_file(f"SCHEDULED_QUALITY_FAIL reason={quality_error}")
         result = {
@@ -992,6 +1028,8 @@ def run_scheduled_post(
     }
 
     if return_code == 0:
+        if slot == "daily_editorial":
+            record_editorial_result(output_dir, published=True)
         _notify(f"Post schedulato <b>{kind}</b> pubblicato.\n{topic}")
     else:
         result["error"] = _summarize_failure(publish_result["log_lines"])
@@ -1162,6 +1200,59 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
 
     if len(caption_text.strip()) < 120:
         return "caption troppo corta per un post schedulato."
+
+    return ""
+
+
+def _daily_editorial_quality_error(output_dir: str) -> str:
+    output_path = Path(output_dir)
+    caption_path = output_path / "caption.txt"
+    content_path = output_path / "content.json"
+    if not output_dir or not output_path.exists() or not caption_path.exists() or not content_path.exists():
+        return "editoriale generato senza output verificabile."
+
+    try:
+        content = json.loads(content_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return "content.json editoriale non leggibile."
+
+    generated_text = "\n".join(
+        [
+            *(str(slide) for slide in content.get("slides", [])),
+            str(content.get("caption", "")),
+            " ".join(str(tag) for tag in content.get("hashtags", [])),
+        ]
+    )
+    normalized = generated_text.lower()
+    forbidden = [
+        "cronisphere analizza finanza, crypto e ai",
+        "analisi in elaborazione",
+        "punto di vista editoriale in arrivo",
+        "notizia 1",
+        "notizia 2",
+        "notizia 3",
+    ]
+    for phrase in forbidden:
+        if phrase in normalized:
+            return f"editoriale generico/fallback rilevato: '{phrase}'."
+    if "cronosphere" in normalized:
+        return "brand scritto come Cronosphere invece di Cronisphere."
+
+    slide_error = _hipster_slide_quality_error(content.get("slides", []))
+    if slide_error:
+        return slide_error
+
+    caption_text = caption_path.read_text(encoding="utf-8")
+    if len(caption_text.strip()) < 180:
+        return "caption editoriale troppo corta."
+
+    current_year = datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))).year
+    misrepresented_years = _misrepresented_stale_years(generated_text, current_year)
+    if misrepresented_years:
+        return (
+            f"anni passati presentati come attuali nel copy {misrepresented_years}; "
+            f"oggi siamo nel {current_year}."
+        )
 
     return ""
 
