@@ -1042,32 +1042,61 @@ def run_scheduled_post(
             env["CRONISPHERE_MARKET_TAPE"] = slot_config["market_tape"]
 
     generate_cmd = [sys.executable, "-u", "main.py", topic, "--headless", "--OR", "--no-post"]
-    _log_to_file("SCHEDULED_GENERATE_START dry_run=true")
-    generate_result = _run_command(generate_cmd, env)
-    output_dir = generate_result["output_dir"]
-    _log_to_file(f"SCHEDULED_GENERATE_DONE return_code={generate_result['return_code']} output_dir={output_dir}")
-    if generate_result["return_code"] != 0:
-        result = {
-            "ok": False,
-            "kind": kind,
-            "slot": slot,
-            "topic": topic,
-            "source_articles": source_articles,
-            "output_dir": output_dir,
-            "started_at": started_at,
-            "finished_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
-            "return_code": generate_result["return_code"],
-            "error": _summarize_failure(generate_result["log_lines"]),
-        }
-        _notify(f"Errore generazione post schedulato <b>{kind}</b>:\n{result['error']}")
-        return result
+    max_generate_attempts = max(1, int(os.getenv("SCHEDULED_GENERATE_MAX_ATTEMPTS", "2")))
+    output_dir = ""
+    quality_error = ""
+    generate_result: dict = {"return_code": 1, "output_dir": "", "log_lines": []}
+    for attempt in range(1, max_generate_attempts + 1):
+        if attempt > 1 and quality_error:
+            env["CRONISPHERE_RETRY_REASON"] = quality_error
+        elif attempt == 1:
+            env.pop("CRONISPHERE_RETRY_REASON", None)
 
-    if slot == "daily_editorial":
-        quality_error = _daily_editorial_quality_error(output_dir)
-    else:
-        quality_error = _scheduled_quality_error(output_dir, topic, source_articles)
-    if quality_error:
-        _log_to_file(f"SCHEDULED_QUALITY_FAIL reason={quality_error}")
+        _log_to_file(f"SCHEDULED_GENERATE_START dry_run=true attempt={attempt}/{max_generate_attempts}")
+        generate_result = _run_command(generate_cmd, env)
+        output_dir = generate_result["output_dir"]
+        _log_to_file(
+            "SCHEDULED_GENERATE_DONE "
+            f"attempt={attempt}/{max_generate_attempts} "
+            f"return_code={generate_result['return_code']} output_dir={output_dir}"
+        )
+
+        if generate_result["return_code"] != 0:
+            error_summary = _summarize_failure(generate_result["log_lines"])
+            if attempt < max_generate_attempts and _retryable_generation_error(error_summary):
+                _log_to_file(f"SCHEDULED_GENERATE_RETRY reason={error_summary}")
+                time.sleep(15)
+                continue
+            result = {
+                "ok": False,
+                "kind": kind,
+                "slot": slot,
+                "topic": topic,
+                "source_articles": source_articles,
+                "output_dir": output_dir,
+                "started_at": started_at,
+                "finished_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+                "return_code": generate_result["return_code"],
+                "error": error_summary,
+            }
+            _notify(f"Errore generazione post schedulato <b>{kind}</b>:\n{result['error']}")
+            return result
+
+        if slot == "daily_editorial":
+            quality_error = _daily_editorial_quality_error(output_dir)
+        else:
+            quality_error = _scheduled_quality_error(output_dir, topic, source_articles)
+        if not quality_error:
+            break
+
+        _log_to_file(
+            f"SCHEDULED_QUALITY_FAIL attempt={attempt}/{max_generate_attempts} reason={quality_error}"
+        )
+        if attempt < max_generate_attempts and _retryable_quality_error(quality_error):
+            _log_to_file(f"SCHEDULED_QUALITY_RETRY reason={quality_error}")
+            time.sleep(10)
+            continue
+
         result = {
             "ok": False,
             "kind": kind,
@@ -1181,6 +1210,45 @@ def _run_command(cmd: list[str], env: dict[str, str]) -> dict:
     if not output_dir:
         output_dir = _latest_output_dir_since(started_at)
     return {"return_code": return_code, "output_dir": output_dir, "log_lines": log_lines}
+
+
+def _retryable_generation_error(error: str) -> bool:
+    normalized = error.lower()
+    retryable_markers = (
+        "429",
+        "timeout",
+        "timed out",
+        "temporarily",
+        "rate limit",
+        "connection",
+        "openrouter",
+        "non disponibile",
+        "service unavailable",
+    )
+    return any(marker in normalized for marker in retryable_markers)
+
+
+def _retryable_quality_error(error: str) -> bool:
+    normalized = error.lower()
+    retryable_markers = (
+        "contenuto troppo corto",
+        "titolo troppo povero",
+        "senza struttura titolo",
+        "senza frase completa",
+        "caption troppo corta",
+        "output generico",
+        "fallback rilevato",
+        "brand scritto",
+    )
+    non_retryable_markers = (
+        "nessuna fonte reale",
+        "non ancorate alla news",
+        "anni passati presentati",
+        "memoria editoriale insufficiente",
+    )
+    return any(marker in normalized for marker in retryable_markers) and not any(
+        marker in normalized for marker in non_retryable_markers
+    )
 
 
 def _title_keywords(title: str) -> list[str]:

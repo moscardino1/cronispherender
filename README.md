@@ -102,6 +102,10 @@ The workflow is `.github/workflows/daily-instagram-posts.yml`. It can also be ru
 For manual runs, set `publish=false` to generate the carousel, send the Telegram
 preview, and stop before Instagram publishing.
 
+Scheduled generation retries recoverable OpenRouter/generation failures and
+quality-gate failures such as short slide bodies or weak slide titles. Configure
+attempts with `SCHEDULED_GENERATE_MAX_ATTEMPTS` (default `2`).
+
 The manual workflow `.github/workflows/editorial-highlight.yml` publishes five
 onboarding Stories explaining Cronisphere's editorial promise, daily formats,
 method, participation model, and financial-information disclaimer. Instagram

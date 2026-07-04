@@ -102,6 +102,16 @@ def generate_copy(state: AgentState) -> dict:
             f"{editorial_memory}"
         )
         console.print("   [dim]Memoria editoriale: attiva[/dim]")
+    retry_reason = os.getenv("CRONISPHERE_RETRY_REASON", "").strip()
+    if retry_reason:
+        article_context += (
+            "\n\nCORREZIONE OBBLIGATORIA PER RETRY:\n"
+            f"Il tentativo precedente e stato bloccato dal quality gate per: {retry_reason}. "
+            "Rigenera il copy correggendo esattamente questo difetto. Mantieni 3 slide con struttura "
+            "'Titolo: corpo', titoli da almeno 2 parole, corpi informativi completi da 55-95 parole, "
+            "frasi concluse e nessun testo generico."
+        )
+        console.print(f"   [dim]Retry quality gate: {retry_reason}[/dim]")
 
     # --- Universal Fallback (Smart Redirect) ---
     result = None
