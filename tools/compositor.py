@@ -53,6 +53,16 @@ STYLE_METADATA = {
     "night_dossier": ("NIGHT DOSSIER", "SECOND ORDER"),
 }
 
+SCHEDULE_LABELS = {
+    "market_open": "MARKET_OPEN / 06:45 UTC",
+    "ai_lunch": "AI_LUNCH / 10:45 UTC",
+    "tech_signal": "TECH_SIGNAL / 13:15 UTC",
+    "power_close": "POWER_CLOSE / 15:45 UTC",
+    "night_dossier": "NIGHT_DOSSIER / 19:45 UTC",
+    "daily_editorial": "DAILY_EDITORIAL / 20:30 UTC",
+    "schedule_announcement": "SCHEDULE / UPDATED",
+}
+
 # Paths
 ASSETS_DIR = Path(__file__).parent.parent / "assets"
 LOGO_PATH = ASSETS_DIR / "logo.png"
@@ -612,6 +622,13 @@ def _clean_source_label(text: str) -> str:
     return text[:180].rstrip(" ,;:-")
 
 
+def _schedule_header_label(default: str = "") -> str:
+    slot = os.getenv("CRONISPHERE_SCHEDULED_SLOT", "").strip()
+    if slot in SCHEDULE_LABELS:
+        return SCHEDULE_LABELS[slot]
+    return default
+
+
 def _composite_hipster_slide(
     slide_text: str,
     slide_number: int,
@@ -720,7 +737,7 @@ def _render_hipster_tabloid(
     _paste_logo(canvas, (70, 52), max_size=(96, 96), invert=True)
     draw.text((194, 75), "CRONISPHERE", font=_load_font(FONT_BODY, 36), fill=(255, 255, 255, 255))
 
-    draw.text((80, 266), "TECH SIGNAL", font=_load_font(FONT_BODY, 27), fill=black)
+    draw.text((80, 266), _schedule_header_label("TECH SIGNAL"), font=_load_font(FONT_BODY, 27), fill=black)
     draw.text((1000, 266), f"{slide_number}.0{total_slides}", font=_load_font(FONT_BODY, 24), fill=black, anchor="ra")
 
     photo_top = 308
@@ -826,7 +843,7 @@ def _render_hipster_field_report(
 
     draw.rectangle((58, 58, 1022, 1292), outline=black, width=5)
     draw.rectangle((72, 74, 1008, 134), fill=black)
-    draw.text((92, 88), "CRONISPHERE / FIELD REPORT", font=_load_font(FONT_BODY, 24), fill=paper)
+    draw.text((92, 88), f"CRONISPHERE / {_schedule_header_label('FIELD REPORT')}", font=_load_font(FONT_BODY, 24), fill=paper)
     _paste_logo(canvas, (870, 82), max_size=(70, 70), invert=False)
 
     photo_height = 300 if slide_number == 1 else 250
@@ -936,7 +953,7 @@ def render_market_tape_slide(
     _paste_logo(canvas, (70, 52), max_size=(96, 96), invert=True)
     draw.text((194, 75), "CRONISPHERE", font=_load_font(FONT_BODY, 36), fill=white)
 
-    draw.text((80, 266), "MARKET TAPE", font=_load_font(FONT_BODY, 27), fill=black)
+    draw.text((80, 266), _schedule_header_label("MARKET TAPE"), font=_load_font(FONT_BODY, 27), fill=black)
     draw.text((1000, 266), f"{total_slides}.0{total_slides}", font=_load_font(FONT_BODY, 24), fill=black, anchor="ra")
 
     draw.rectangle((74, 326, 1006, 480), fill=black)

@@ -25,6 +25,10 @@ The `daily_editorial` slot runs after the normal news cycle. It reads
 published, and writes an editorial that treats finance and AI as one cultural
 and economic diary rather than as separate headlines.
 
+The manual `schedule_announcement` slot publishes a deterministic timetable
+carousel whenever the public schedule changes. It is available in GitHub
+Actions manual dispatch and is not part of the daily cron.
+
 ## Carousel Contract
 
 Every Instagram feed post must be exactly three slides.

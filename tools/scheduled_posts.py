@@ -21,11 +21,20 @@ from tools.rss_client import fetch_rss_articles
 from tools.newsapi_client import fetch_newsapi_articles
 from tools.run_manifest import read_run_manifest
 from tools.editorial_memory import build_daily_editorial_source_articles, record_editorial_result
+from tools.schedule_announcement import build_schedule_post
 
 load_dotenv()
 
 ScheduledKind = Literal["finance", "ai"]
-ScheduledSlot = Literal["market_open", "ai_lunch", "tech_signal", "power_close", "night_dossier", "daily_editorial"]
+ScheduledSlot = Literal[
+    "market_open",
+    "ai_lunch",
+    "tech_signal",
+    "power_close",
+    "night_dossier",
+    "daily_editorial",
+    "schedule_announcement",
+]
 
 SLOT_CONFIG: dict[ScheduledSlot, dict[str, str]] = {
     "market_open": {
@@ -68,6 +77,14 @@ SLOT_CONFIG: dict[ScheduledSlot, dict[str, str]] = {
         "label": "Daily Editorial",
         "visual_style": "hipster_field_report",
         "editorial_format": "daily_editorial",
+        "query": "",
+        "market_tape": "false",
+    },
+    "schedule_announcement": {
+        "kind": "ai",
+        "label": "Schedule Announcement",
+        "visual_style": "hipster_tabloid",
+        "editorial_format": "schedule_announcement",
         "query": "",
         "market_tape": "false",
     },
@@ -924,6 +941,47 @@ def run_scheduled_post(
             "finished_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
             "return_code": 0,
         }
+
+    if slot == "schedule_announcement":
+        slot_label = slot_config.get("label") if slot_config else "Schedule Announcement"
+        topic = "Cronisphere editorial schedule"
+        _log_to_file(f"--- SCHEDULED {str(slot_label).upper()} RUN START: {topic} ---")
+        _notify(f"Avvio <b>{slot_label}</b>:\n{topic}")
+
+        env = os.environ.copy()
+        env.setdefault("IG_PUBLISH_MODE", "graph")
+        env["CRONISPHERE_SCHEDULED_SLOT"] = slot
+        env["CRONISPHERE_EDITORIAL_FORMAT"] = "schedule_announcement"
+        env["CRONISPHERE_VISUAL_STYLE"] = "hipster_tabloid"
+        env["CRONISPHERE_MARKET_TAPE"] = "false"
+
+        _log_to_file("SCHEDULED_GENERATE_START deterministic_schedule=true")
+        output_dir = str(build_schedule_post().resolve())
+        _log_to_file(f"SCHEDULED_GENERATE_DONE return_code=0 output_dir={output_dir}")
+        _send_scheduled_preview(output_dir, str(slot_label), topic)
+
+        publish_cmd = [sys.executable, "-u", "main.py", "REPOST", "--publish-dir", output_dir, "--headless"]
+        _log_to_file("SCHEDULED_PUBLISH_START")
+        publish_result = _run_command(publish_cmd, env)
+        return_code = publish_result["return_code"]
+        _log_to_file(f"SCHEDULED_PUBLISH_DONE return_code={return_code}")
+        result = {
+            "ok": return_code == 0,
+            "kind": kind,
+            "slot": slot,
+            "topic": topic,
+            "source_articles": [],
+            "output_dir": output_dir,
+            "started_at": started_at,
+            "finished_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+            "return_code": return_code,
+        }
+        if return_code == 0:
+            _notify(f"Post palinsesto pubblicato.\n{topic}")
+        else:
+            result["error"] = _summarize_failure(publish_result["log_lines"])
+            _notify(f"Errore pubblicazione post palinsesto:\n{result['error']}")
+        return result
 
     editorial_memory_context = ""
     if slot == "daily_editorial":

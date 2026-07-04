@@ -67,7 +67,7 @@ The Flask web service exposes three lightweight routes:
 - `/`: public safe status page with no quotas, captions, tokens, or errors.
 - `/dashboard?token=<DASHBOARD_SECRET>`: private dashboard with provider checks, quotas, recent runs, previews, captions, and publish status.
 - `/api/status?token=<DASHBOARD_SECRET>`: private JSON version of the dashboard.
-- `/api/scheduled-post?slot=market_open|ai_lunch|tech_signal|power_close|night_dossier|daily_editorial`: private trigger used by GitHub Actions. Authenticate with the `X-Scheduled-Post-Secret` header.
+- `/api/scheduled-post?slot=market_open|ai_lunch|tech_signal|power_close|night_dossier|daily_editorial|schedule_announcement`: private trigger used by GitHub Actions. Authenticate with the `X-Scheduled-Post-Secret` header.
 - `/api/scheduled-status?token=<SCHEDULED_POST_SECRET>`: private status endpoint polled by GitHub Actions while a scheduled job runs.
 - `/api/editorial-highlight`: one-time protected publisher for the five editorial onboarding Stories.
 
@@ -89,6 +89,9 @@ During Italian daylight-saving time these correspond approximately to 08:45, 12:
 Each slot has its own editorial prompt and visual identity. Published story fingerprints are compared across the previous seven days; duplicate stories are skipped in favor of the next ranked candidate.
 
 The end-of-day editorial writes and reads `output/editorial_memory.json`. It summarizes the day's published posts, recurring terms, open questions, and the generated editorial result. The post uses that memory as its source instead of fetching a new article.
+
+The manual `schedule_announcement` slot publishes a deterministic carousel with
+the current editorial timetable. It is not scheduled automatically.
 
 Scheduled sourcing is restricted to a premium whitelist: Financial Times, The New York Times, The Washington Post, The Economist, Reuters, Bloomberg, The Wall Street Journal, TechCrunch, The Verge, Wired, MIT Technology Review, and The Information. If no relevant recent story exists from these sources, the slot is skipped instead of publishing lower-quality filler.
 

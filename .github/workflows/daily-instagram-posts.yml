@@ -21,6 +21,7 @@ on:
           - power_close
           - night_dossier
           - daily_editorial
+          - schedule_announcement
 
 jobs:
   trigger-render:
