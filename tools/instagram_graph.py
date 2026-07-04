@@ -30,6 +30,30 @@ def publish_carousel(image_paths: list[str], caption: str, output_dir: str) -> d
     image_urls = [_public_media_url(path, output_dir) for path in publish_paths]
     base_url = f"https://graph.facebook.com/{api_version}/{ig_user_id}"
 
+    if len(image_urls) == 1:
+        console.print("   Publishing single image through Instagram Graph API...")
+        media_id = _create_media_container(
+            f"{base_url}/media",
+            token,
+            {
+                "image_url": image_urls[0],
+                "caption": caption[:2200],
+            },
+        )
+        _wait_until_ready(media_id, token, api_version)
+        resp = requests.post(
+            f"{base_url}/media_publish",
+            data={"creation_id": media_id, "access_token": token},
+            timeout=(5, 30),
+        )
+        data = _json_or_error(resp)
+        published_id = data.get("id")
+        if not published_id:
+            raise InstagramGraphError(f"Publish succeeded without media id: {data}")
+
+        console.print(f"   Published Instagram media id: {published_id}")
+        return {"posted": True, "instagram_media_id": published_id}
+
     console.print(f"   Publishing carousel through Instagram Graph API ({len(image_urls)} slides)...")
     child_ids = [
         _create_media_container(

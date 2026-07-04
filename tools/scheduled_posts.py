@@ -925,7 +925,7 @@ def run_scheduled_post(
         raise ValueError(f"Unsupported scheduled post kind: {kind}")
 
     started_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-    existing_run = _published_slot_today(slot) if slot else ""
+    existing_run = _published_slot_today(slot) if slot and slot != "schedule_announcement" else ""
     if existing_run:
         message = f"Slot {slot} già pubblicato oggi; run duplicata saltata."
         _log_to_file(f"SCHEDULED_SLOT_DUPLICATE_SKIP slot={slot} output_dir={existing_run}")

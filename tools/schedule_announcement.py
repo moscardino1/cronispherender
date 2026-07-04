@@ -2,20 +2,25 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from datetime import datetime
 from pathlib import Path
 
-from tools.compositor import composite_slide
+from PIL import Image, ImageDraw, ImageFont
+
 from tools.run_manifest import update_run_manifest
 
+CANVAS = (1080, 1350)
+ASSETS_DIR = Path(__file__).parent.parent / "assets"
+FONT_HEADLINE = ASSETS_DIR / "PlayfairDisplay.ttf"
+FONT_BODY = ASSETS_DIR / "Roboto-Bold.ttf"
+
 SCHEDULE_LINES = [
-    ("market_open", "06:45 UTC", "08:45 IT", "fast finance / market signal"),
-    ("ai_lunch", "10:45 UTC", "12:45 IT", "concise AI business brief"),
-    ("tech_signal", "13:15 UTC", "15:15 IT", "models, chips, products, infrastructure"),
-    ("power_close", "15:45 UTC", "17:45 IT", "capital, incentives, winners and losers"),
-    ("night_dossier", "19:45 UTC", "21:45 IT", "deeper AI and technology analysis"),
-    ("daily_editorial", "20:30 UTC", "22:30 IT", "memory-based end-of-day editorial"),
+    ("08:45", "Market Open", "il primo segnale dei mercati"),
+    ("12:45", "AI Lunch", "una storia AI, business first"),
+    ("15:15", "Tech Signal", "modelli, chip, prodotti, infrastruttura"),
+    ("17:45", "Power Close", "capitale, incentivi, chi vince"),
+    ("21:45", "Night Dossier", "il punto profondo della sera"),
+    ("22:30", "Daily Editorial", "la memoria del giorno"),
 ]
 
 
@@ -24,105 +29,148 @@ def build_schedule_post() -> Path:
     output_dir = Path("output") / run_ts
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    previous_slot = os.environ.get("CRONISPHERE_SCHEDULED_SLOT")
-    previous_style = os.environ.get("CRONISPHERE_VISUAL_STYLE")
-    os.environ["CRONISPHERE_SCHEDULED_SLOT"] = "schedule_announcement"
-    os.environ["CRONISPHERE_VISUAL_STYLE"] = "hipster_tabloid"
-    try:
-        slides = [
-            (
-                "Il palinsesto del giorno: Sei appuntamenti al giorno, dal primo segnale dei mercati "
-                "all'editoriale serale. Ogni post ha un ruolo preciso: informare senza rumore, collegare "
-                "finanza e AI, lasciare una domanda utile invece di una notifica in piu."
-            ),
-            (
-                "La mappa della giornata: 06:45 UTC market_open. 10:45 UTC ai_lunch. 13:15 UTC tech_signal. "
-                "15:45 UTC power_close. 19:45 UTC night_dossier. 20:30 UTC daily_editorial. "
-                "In Italia d'estate: 08:45, 12:45, 15:15, 17:45, 21:45, 22:30."
-            ),
-            (
-                "Come leggere Cronisphere oggi: Market Open misura il prezzo del rischio. AI Lunch guarda prodotti e business. "
-                "Tech Signal cerca cosa cambia davvero. Power Close segue capitale e incentivi. Night Dossier "
-                "unisce i punti. Daily Editorial impara dalla memoria del giorno."
-            ),
-        ]
-        prompts = [
-            "editorial magazine schedule board, financial newspapers, AI terminals, high contrast",
-            "printed timetable, newsroom wall, market screens and notes, magazine photography",
-            "annotated editorial desk, notebook, finance charts, AI headlines, documentary photo",
-        ]
-        image_paths: list[str] = []
-        for index, slide in enumerate(slides, 1):
-            slide_path = output_dir / f"slide_{index}.png"
-            composite_slide(
-                base_image_path=None,
-                slide_text=slide,
-                slide_number=index,
-                output_path=str(slide_path),
-                total_slides=len(slides),
-                bg_opacity=1.0,
-                source_label="Fonte: Cronisphere editorial schedule",
-            )
-            image_paths.append(str(slide_path.resolve()))
+    slide_path = output_dir / "slide_1.png"
+    _render_one_page_schedule(slide_path)
 
-        caption = (
-            "Nuovo palinsesto Cronisphere: sei appuntamenti al giorno per seguire finanza, AI, capitale e potere "
-            "senza vivere dentro il rumore del feed. Salva questo post: e la mappa della giornata"
-        )
-        hashtags = [
-            "#Cronisphere",
-            "#FinanzaItalia",
-            "#AIItalia",
-            "#Mercati",
-            "#TechNews",
-            "#Investing",
-            "#AINews",
-            "#FinTech",
-            "#Economia",
-            "#AnalisiFinanziaria",
-            "#NewsItalia",
-            "#BusinessNews",
-        ]
-        (output_dir / "caption.txt").write_text(caption + "\n\n" + " ".join(hashtags), encoding="utf-8")
-        (output_dir / "content.json").write_text(
-            json.dumps(
-                {
-                    "topic": "Cronisphere editorial schedule",
-                    "slides": slides,
-                    "caption": caption,
-                    "hashtags": hashtags,
-                    "source_label": "Fonte: Cronisphere editorial schedule",
-                    "visual_style": "hipster_tabloid",
-                    "editorial_format": "schedule_announcement",
-                },
-                ensure_ascii=False,
-                indent=2,
-            ),
-            encoding="utf-8",
-        )
-        update_run_manifest(
-            output_dir,
-            topic="Cronisphere editorial schedule",
-            preview_status="ready",
-            publish_status="not_requested",
-            scheduled_slot="schedule_announcement",
-            editorial_format="schedule_announcement",
-            visual_style="hipster_tabloid",
-            slide_count=len(image_paths),
-            source_label="Fonte: Cronisphere editorial schedule",
-        )
-    finally:
-        if previous_slot is None:
-            os.environ.pop("CRONISPHERE_SCHEDULED_SLOT", None)
-        else:
-            os.environ["CRONISPHERE_SCHEDULED_SLOT"] = previous_slot
-        if previous_style is None:
-            os.environ.pop("CRONISPHERE_VISUAL_STYLE", None)
-        else:
-            os.environ["CRONISPHERE_VISUAL_STYLE"] = previous_style
+    caption = (
+        "Il palinsesto Cronisphere, in ora italiana. Sei appuntamenti al giorno: mercati al mattino, "
+        "AI a pranzo, tech nel pomeriggio, capitale verso sera, dossier notturno ed editoriale finale "
+        "costruito sulla memoria dei post pubblicati"
+    )
+    hashtags = [
+        "#Cronisphere",
+        "#FinanzaItalia",
+        "#AIItalia",
+        "#Mercati",
+        "#TechNews",
+        "#Investing",
+        "#AINews",
+        "#FinTech",
+        "#Economia",
+        "#AnalisiFinanziaria",
+        "#BusinessNews",
+        "#NewsItalia",
+    ]
+    slides = [
+        "Palinsesto Cronisphere: 08:45 Market Open. 12:45 AI Lunch. 15:15 Tech Signal. "
+        "17:45 Power Close. 21:45 Night Dossier. 22:30 Daily Editorial."
+    ]
+    (output_dir / "caption.txt").write_text(caption + "\n\n" + " ".join(hashtags), encoding="utf-8")
+    (output_dir / "content.json").write_text(
+        json.dumps(
+            {
+                "topic": "Cronisphere editorial schedule",
+                "slides": slides,
+                "caption": caption,
+                "hashtags": hashtags,
+                "source_label": "Cronisphere editorial schedule",
+                "visual_style": "schedule_one_pager",
+                "editorial_format": "schedule_announcement",
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    update_run_manifest(
+        output_dir,
+        topic="Cronisphere editorial schedule",
+        preview_status="ready",
+        publish_status="not_requested",
+        scheduled_slot="schedule_announcement",
+        editorial_format="schedule_announcement",
+        visual_style="schedule_one_pager",
+        slide_count=1,
+        source_label="Cronisphere editorial schedule",
+    )
 
     print(output_dir.resolve())
     return output_dir
+
+
+def _render_one_page_schedule(output_path: Path) -> None:
+    paper = (236, 230, 210)
+    ink = (12, 12, 10)
+    red = (238, 55, 45)
+    acid = (218, 255, 62)
+    muted = (92, 88, 76)
+
+    image = Image.new("RGB", CANVAS, paper)
+    draw = ImageDraw.Draw(image)
+
+    # Print-inspired frame.
+    draw.rectangle((42, 42, 1038, 1308), outline=ink, width=5)
+    draw.rectangle((62, 62, 1018, 1288), outline=ink, width=2)
+    draw.rectangle((0, 0, 1080, 118), fill=ink)
+    draw.text((68, 42), "CRONISPHERE", font=_font(FONT_BODY, 36), fill=paper)
+    draw.text((1012, 46), "ORA ITALIANA", font=_font(FONT_BODY, 24), fill=acid, anchor="ra")
+
+    draw.text((68, 158), "PALINSESTO", font=_font(FONT_HEADLINE, 92), fill=ink)
+    draw.rectangle((68, 253, 654, 316), fill=ink)
+    draw.text((88, 256), "DEL GIORNO", font=_font(FONT_HEADLINE, 58), fill=acid)
+    draw.text((690, 260), "6 POST", font=_font(FONT_BODY, 38), fill=red)
+
+    intro = "Finanza e AI senza rumore: ogni orario ha un compito, non un riempitivo."
+    draw.multiline_text(
+        (70, 346),
+        _wrap(draw, intro, _font(FONT_BODY, 30), 900),
+        font=_font(FONT_BODY, 30),
+        fill=ink,
+        spacing=8,
+    )
+
+    y = 452
+    for index, (time_label, name, role) in enumerate(SCHEDULE_LINES):
+        row_h = 112
+        fill = ink if index % 2 == 0 else None
+        outline = ink
+        if fill:
+            draw.rounded_rectangle((70, y, 1010, y + row_h), radius=6, fill=fill)
+            time_fill = acid
+            name_fill = paper
+            role_fill = (214, 206, 186)
+        else:
+            draw.rounded_rectangle((70, y, 1010, y + row_h), radius=6, outline=outline, width=4)
+            time_fill = red
+            name_fill = ink
+            role_fill = muted
+
+        draw.text((98, y + 24), time_label, font=_font(FONT_HEADLINE, 46), fill=time_fill)
+        draw.text((284, y + 22), name.upper(), font=_font(FONT_BODY, 34), fill=name_fill)
+        draw.text((284, y + 64), role, font=_font(FONT_BODY, 24), fill=role_fill)
+        draw.text((970, y + 36), f"0{index + 1}", font=_font(FONT_BODY, 31), fill=time_fill, anchor="ra")
+        y += row_h + 18
+
+    draw.rectangle((70, 1240, 1010, 1244), fill=ink)
+    draw.text((70, 1262), "@cronispherenews", font=_font(FONT_BODY, 26), fill=ink)
+    draw.text((1010, 1262), "save this map", font=_font(FONT_BODY, 26), fill=red, anchor="ra")
+
+    image.save(output_path, "PNG")
+
+
+def _font(path: Path, size: int):
+    try:
+        return ImageFont.truetype(str(path), size)
+    except Exception:
+        return ImageFont.load_default()
+
+
+def _wrap(draw: ImageDraw.ImageDraw, text: str, font, max_width: int) -> str:
+    words = text.split()
+    lines: list[str] = []
+    current = ""
+    for word in words:
+        candidate = f"{current} {word}".strip()
+        bbox = draw.textbbox((0, 0), candidate, font=font)
+        if bbox[2] - bbox[0] <= max_width:
+            current = candidate
+            continue
+        if current:
+            lines.append(current)
+        current = word
+    if current:
+        lines.append(current)
+    return "\n".join(lines)
 
 
 def main() -> None:

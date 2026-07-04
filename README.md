@@ -77,14 +77,14 @@ Provider checks are cached in memory for `DASHBOARD_CACHE_TTL_SECONDS` so openin
 
 GitHub Actions wakes the Render service six times a day:
 
-- `market_open`: `06:45 UTC`, fast finance/market signal.
-- `ai_lunch`: `10:45 UTC`, concise AI business brief.
-- `tech_signal`: `13:15 UTC`, product, models, chips, robotics and infrastructure.
-- `power_close`: `15:45 UTC`, capital, incentives, winners and losers.
-- `night_dossier`: `19:45 UTC`, deeper AI/technology analysis.
-- `daily_editorial`: `20:30 UTC`, end-of-day editorial built from the memory of posts already published.
+- `market_open`: `08:45` Italy summer time, fast finance/market signal.
+- `ai_lunch`: `12:45` Italy summer time, concise AI business brief.
+- `tech_signal`: `15:15` Italy summer time, product, models, chips, robotics and infrastructure.
+- `power_close`: `17:45` Italy summer time, capital, incentives, winners and losers.
+- `night_dossier`: `21:45` Italy summer time, deeper AI/technology analysis.
+- `daily_editorial`: `22:30` Italy summer time, end-of-day editorial built from the memory of posts already published.
 
-During Italian daylight-saving time these correspond approximately to 08:45, 12:45, 15:15, 17:45, 21:45, and 22:30. GitHub cron is UTC and may start with some delay.
+GitHub cron is configured in UTC under the hood and may start with some delay.
 
 Each slot has its own editorial prompt and visual identity. Published story fingerprints are compared across the previous seven days; duplicate stories are skipped in favor of the next ranked candidate.
 
