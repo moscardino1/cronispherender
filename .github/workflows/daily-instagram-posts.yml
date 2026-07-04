@@ -72,8 +72,6 @@ jobs:
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
           SLOT: ${{ steps.choose.outputs.slot }}
           PUBLISH: ${{ steps.choose.outputs.publish }}
-          SLOT: ${{ steps.choose.outputs.slot }}
-          PUBLISH: ${{ steps.choose.outputs.publish }}
         run: |
           set -euo pipefail
           base_url="${CRONISPHERE_PUBLIC_URL%/}"
@@ -124,6 +122,8 @@ jobs:
         env:
           CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
+          SLOT: ${{ steps.choose.outputs.slot }}
+          PUBLISH: ${{ steps.choose.outputs.publish }}
         run: |
           set -euo pipefail
           base_url="${CRONISPHERE_PUBLIC_URL%/}"
