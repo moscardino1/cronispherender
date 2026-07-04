@@ -15,12 +15,12 @@ FONT_HEADLINE = ASSETS_DIR / "PlayfairDisplay.ttf"
 FONT_BODY = ASSETS_DIR / "Roboto-Bold.ttf"
 
 SCHEDULE_LINES = [
-    ("08:45", "Market Open", "il primo segnale dei mercati"),
-    ("12:45", "AI Lunch", "una storia AI, business first"),
-    ("15:15", "Tech Signal", "modelli, chip, prodotti, infrastruttura"),
-    ("17:45", "Power Close", "capitale, incentivi, chi vince"),
+    ("08:45", "Market Open", "mercati, rischio, apertura"),
+    ("12:45", "AI Lunch", "una storia AI da capire"),
+    ("15:15", "Tech Signal", "prodotti, chip, infrastruttura"),
+    ("17:45", "Power Close", "capitale, incentivi, potere"),
     ("21:45", "Night Dossier", "il punto profondo della sera"),
-    ("22:30", "Daily Editorial", "la memoria del giorno"),
+    ("22:30", "Daily Editorial", "cosa abbiamo imparato oggi"),
 ]
 
 
@@ -89,61 +89,50 @@ def build_schedule_post() -> Path:
 
 
 def _render_one_page_schedule(output_path: Path) -> None:
-    paper = (236, 230, 210)
-    ink = (12, 12, 10)
-    red = (238, 55, 45)
-    acid = (218, 255, 62)
-    muted = (92, 88, 76)
+    paper = (232, 226, 206)
+    ink = (13, 13, 12)
+    red = (236, 54, 44)
+    acid = (221, 255, 64)
+    muted = (89, 84, 74)
+    pale = (246, 241, 222)
 
     image = Image.new("RGB", CANVAS, paper)
     draw = ImageDraw.Draw(image)
 
-    # Print-inspired frame.
-    draw.rectangle((42, 42, 1038, 1308), outline=ink, width=5)
-    draw.rectangle((62, 62, 1018, 1288), outline=ink, width=2)
-    draw.rectangle((0, 0, 1080, 118), fill=ink)
-    draw.text((68, 42), "CRONISPHERE", font=_font(FONT_BODY, 36), fill=paper)
-    draw.text((1012, 46), "ORA ITALIANA", font=_font(FONT_BODY, 24), fill=acid, anchor="ra")
+    # Clean editorial poster: one clear page, no technical labels.
+    draw.rectangle((0, 0, 1080, 116), fill=ink)
+    draw.text((70, 40), "CRONISPHERE", font=_font(FONT_BODY, 34), fill=pale)
+    draw.text((1010, 42), "ora italiana", font=_font(FONT_BODY, 24), fill=acid, anchor="ra")
 
-    draw.text((68, 158), "PALINSESTO", font=_font(FONT_HEADLINE, 92), fill=ink)
-    draw.rectangle((68, 253, 654, 316), fill=ink)
-    draw.text((88, 256), "DEL GIORNO", font=_font(FONT_HEADLINE, 58), fill=acid)
-    draw.text((690, 260), "6 POST", font=_font(FONT_BODY, 38), fill=red)
+    draw.text((70, 172), "OGGI", font=_font(FONT_HEADLINE, 122), fill=ink)
+    draw.text((70, 288), "SU CRONISPHERE", font=_font(FONT_HEADLINE, 66), fill=red)
+    draw.rectangle((690, 194, 1010, 264), fill=ink)
+    draw.text((710, 208), "6 appuntamenti", font=_font(FONT_BODY, 31), fill=acid)
 
-    intro = "Finanza e AI senza rumore: ogni orario ha un compito, non un riempitivo."
-    draw.multiline_text(
-        (70, 346),
-        _wrap(draw, intro, _font(FONT_BODY, 30), 900),
-        font=_font(FONT_BODY, 30),
-        fill=ink,
-        spacing=8,
-    )
+    intro = "Una mappa semplice: quando aprire la pagina e cosa aspettarti."
+    draw.multiline_text((72, 374), _wrap(draw, intro, _font(FONT_BODY, 28), 840), font=_font(FONT_BODY, 28), fill=muted, spacing=8)
 
-    y = 452
+    line_x = 206
+    top_y = 502
+    bottom_y = 1146
+    draw.line((line_x, top_y - 20, line_x, bottom_y + 10), fill=ink, width=5)
+
     for index, (time_label, name, role) in enumerate(SCHEDULE_LINES):
-        row_h = 112
-        fill = ink if index % 2 == 0 else None
-        outline = ink
-        if fill:
-            draw.rounded_rectangle((70, y, 1010, y + row_h), radius=6, fill=fill)
-            time_fill = acid
-            name_fill = paper
-            role_fill = (214, 206, 186)
+        y = top_y + index * 112
+        dot_fill = red if index % 2 else acid
+        draw.ellipse((line_x - 18, y + 10, line_x + 18, y + 46), fill=dot_fill, outline=ink, width=3)
+        draw.text((70, y), time_label, font=_font(FONT_HEADLINE, 48), fill=ink)
+        if index in {0, 3, 5}:
+            draw.rectangle((258, y - 4, 938, y + 48), fill=ink)
+            draw.text((276, y + 4), name.upper(), font=_font(FONT_BODY, 31), fill=pale)
         else:
-            draw.rounded_rectangle((70, y, 1010, y + row_h), radius=6, outline=outline, width=4)
-            time_fill = red
-            name_fill = ink
-            role_fill = muted
+            draw.text((276, y + 2), name.upper(), font=_font(FONT_BODY, 31), fill=ink)
+        draw.text((276, y + 55), role, font=_font(FONT_BODY, 24), fill=muted)
+        draw.text((1010, y + 13), f"0{index + 1}", font=_font(FONT_BODY, 25), fill=red if index % 2 else ink, anchor="ra")
 
-        draw.text((98, y + 24), time_label, font=_font(FONT_HEADLINE, 46), fill=time_fill)
-        draw.text((284, y + 22), name.upper(), font=_font(FONT_BODY, 34), fill=name_fill)
-        draw.text((284, y + 64), role, font=_font(FONT_BODY, 24), fill=role_fill)
-        draw.text((970, y + 36), f"0{index + 1}", font=_font(FONT_BODY, 31), fill=time_fill, anchor="ra")
-        y += row_h + 18
-
-    draw.rectangle((70, 1240, 1010, 1244), fill=ink)
-    draw.text((70, 1262), "@cronispherenews", font=_font(FONT_BODY, 26), fill=ink)
-    draw.text((1010, 1262), "save this map", font=_font(FONT_BODY, 26), fill=red, anchor="ra")
+    draw.rectangle((70, 1216, 1010, 1220), fill=ink)
+    draw.text((70, 1246), "@cronispherenews", font=_font(FONT_BODY, 25), fill=ink)
+    draw.text((1010, 1246), "salva la mappa", font=_font(FONT_BODY, 25), fill=red, anchor="ra")
 
     image.save(output_path, "PNG")
 

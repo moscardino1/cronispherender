@@ -54,12 +54,12 @@ STYLE_METADATA = {
 }
 
 SCHEDULE_LABELS = {
-    "market_open": "MARKET_OPEN / 08:45",
-    "ai_lunch": "AI_LUNCH / 12:45",
-    "tech_signal": "TECH_SIGNAL / 15:15",
-    "power_close": "POWER_CLOSE / 17:45",
-    "night_dossier": "NIGHT_DOSSIER / 21:45",
-    "daily_editorial": "DAILY_EDITORIAL / 22:30",
+    "market_open": "Market Open / 08:45",
+    "ai_lunch": "AI Lunch / 12:45",
+    "tech_signal": "Tech Signal / 15:15",
+    "power_close": "Power Close / 17:45",
+    "night_dossier": "Night Dossier / 21:45",
+    "daily_editorial": "Daily Editorial / 22:30",
     "schedule_announcement": "SCHEDULE / UPDATED",
 }
 
