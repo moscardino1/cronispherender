@@ -35,6 +35,9 @@ jobs:
   trigger-render:
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    concurrency:
+      group: daily-instagram-posts
+      cancel-in-progress: false
     steps:
       - name: Choose editorial slot
         id: choose

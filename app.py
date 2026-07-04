@@ -20,6 +20,8 @@ scheduled_post_lock = threading.Lock()
 scheduled_post_status = {
     "state": "idle",
     "kind": None,
+    "slot": None,
+    "publish": True,
     "result": None,
     "error": None,
     "updated_at": None,
@@ -112,7 +114,8 @@ def scheduled_post():
 def scheduled_status():
     if not _scheduled_authorized(_scheduled_token()):
         return jsonify({"ok": False}), 404
-    return jsonify({"ok": True, **scheduled_post_status, "recent_logs": _recent_scheduled_logs()})
+    status = _read_job_status("scheduled_post", scheduled_post_status)
+    return jsonify({"ok": True, **status, "recent_logs": _recent_scheduled_logs()})
 
 @app.route('/api/editorial-highlight', methods=['POST'])
 def editorial_highlight():
@@ -249,7 +252,9 @@ def _update_job_status(target: dict, name: str, updates: dict) -> None:
 
 def _run_scheduled_post(kind: str | None, slot: str | None, publish: bool = True) -> None:
     try:
-        scheduled_post_status.update(
+        _update_job_status(
+            scheduled_post_status,
+            "scheduled_post",
             {
                 "state": "running",
                 "kind": kind,
@@ -258,28 +263,39 @@ def _run_scheduled_post(kind: str | None, slot: str | None, publish: bool = True
                 "result": None,
                 "error": None,
                 "updated_at": time.time(),
-            }
+            },
         )
         try:
             from tools.scheduled_posts import run_scheduled_post
 
             result = run_scheduled_post(kind=kind, slot=slot, publish=publish)  # type: ignore[arg-type]
-            scheduled_post_status.update(
+            state = "completed" if result.get("ok") or result.get("skipped") else "failed"
+            _update_job_status(
+                scheduled_post_status,
+                "scheduled_post",
                 {
-                    "state": "completed" if result.get("ok") else "failed",
+                    "state": state,
+                    "kind": result.get("kind") or kind,
+                    "slot": result.get("slot") or slot,
+                    "publish": publish,
                     "result": result,
                     "error": result.get("error"),
                     "updated_at": time.time(),
-                }
+                },
             )
         except Exception as exc:
-            scheduled_post_status.update(
+            _update_job_status(
+                scheduled_post_status,
+                "scheduled_post",
                 {
                     "state": "failed",
+                    "kind": kind,
+                    "slot": slot,
+                    "publish": publish,
                     "result": None,
                     "error": str(exc),
                     "updated_at": time.time(),
-                }
+                },
             )
     finally:
         scheduled_post_lock.release()
