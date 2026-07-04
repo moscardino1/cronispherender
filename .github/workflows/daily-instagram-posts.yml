@@ -22,6 +22,14 @@ on:
           - night_dossier
           - daily_editorial
           - schedule_announcement
+      publish:
+        description: "Publish to Instagram after preview"
+        required: true
+        default: "true"
+        type: choice
+        options:
+          - "true"
+          - "false"
 
 jobs:
   trigger-render:
@@ -33,27 +41,39 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             slot="${{ inputs.slot }}"
+            publish="${{ inputs.publish }}"
           elif [ "${{ github.event.schedule }}" = "45 6 * * *" ]; then
             slot="market_open"
+            publish="true"
           elif [ "${{ github.event.schedule }}" = "45 10 * * *" ]; then
             slot="ai_lunch"
+            publish="true"
           elif [ "${{ github.event.schedule }}" = "15 13 * * *" ]; then
             slot="tech_signal"
+            publish="true"
           elif [ "${{ github.event.schedule }}" = "45 15 * * *" ]; then
             slot="power_close"
+            publish="true"
           elif [ "${{ github.event.schedule }}" = "45 19 * * *" ]; then
             slot="night_dossier"
+            publish="true"
           else
             slot="daily_editorial"
+            publish="true"
           fi
           echo "slot=$slot" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
           echo "Selected slot: $slot"
+          echo "Publish: $publish"
 
       - name: Trigger Render scheduled post
         env:
           CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
           SLOT: ${{ steps.choose.outputs.slot }}
+          PUBLISH: ${{ steps.choose.outputs.publish }}
+          SLOT: ${{ steps.choose.outputs.slot }}
+          PUBLISH: ${{ steps.choose.outputs.publish }}
         run: |
           set -euo pipefail
           base_url="${CRONISPHERE_PUBLIC_URL%/}"
@@ -71,7 +91,7 @@ jobs:
               --retry-delay 10 \
               --request POST \
               --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
-              "$base_url/api/scheduled-post?slot=$SLOT")"; then
+              "$base_url/api/scheduled-post?slot=$SLOT&publish=$PUBLISH")"; then
               break
             fi
 

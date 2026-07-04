@@ -99,6 +99,8 @@ The post structure, slot map, and current visual rules are documented in
 [`docs/EDITORIAL_SYSTEM.md`](docs/EDITORIAL_SYSTEM.md).
 
 The workflow is `.github/workflows/daily-instagram-posts.yml`. It can also be run manually with `workflow_dispatch`.
+For manual runs, set `publish=false` to generate the carousel, send the Telegram
+preview, and stop before Instagram publishing.
 
 The manual workflow `.github/workflows/editorial-highlight.yml` publishes five
 onboarding Stories explaining Cronisphere's editorial promise, daily formats,

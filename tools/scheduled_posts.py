@@ -916,6 +916,7 @@ def _is_generic_title(title: str) -> bool:
 def run_scheduled_post(
     kind: ScheduledKind | None = None,
     slot: ScheduledSlot | None = None,
+    publish: bool = True,
 ) -> dict:
     """Generate and publish one scheduled Instagram carousel."""
     slot_config = SLOT_CONFIG.get(slot) if slot else None
@@ -925,7 +926,7 @@ def run_scheduled_post(
         raise ValueError(f"Unsupported scheduled post kind: {kind}")
 
     started_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-    existing_run = _published_slot_today(slot) if slot and slot != "schedule_announcement" else ""
+    existing_run = _published_slot_today(slot) if publish and slot and slot != "schedule_announcement" else ""
     if existing_run:
         message = f"Slot {slot} già pubblicato oggi; run duplicata saltata."
         _log_to_file(f"SCHEDULED_SLOT_DUPLICATE_SKIP slot={slot} output_dir={existing_run}")
@@ -959,6 +960,22 @@ def run_scheduled_post(
         output_dir = str(build_schedule_post().resolve())
         _log_to_file(f"SCHEDULED_GENERATE_DONE return_code=0 output_dir={output_dir}")
         _send_scheduled_preview(output_dir, str(slot_label), topic)
+
+        if not publish:
+            result = {
+                "ok": True,
+                "kind": kind,
+                "slot": slot,
+                "topic": topic,
+                "source_articles": [],
+                "output_dir": output_dir,
+                "preview_only": True,
+                "started_at": started_at,
+                "finished_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+                "return_code": 0,
+            }
+            _notify(f"Preview palinsesto generata, non pubblicata.\n{topic}")
+            return result
 
         publish_cmd = [sys.executable, "-u", "main.py", "REPOST", "--publish-dir", output_dir, "--headless"]
         _log_to_file("SCHEDULED_PUBLISH_START")
@@ -1068,6 +1085,22 @@ def run_scheduled_post(
 
     _log_to_file("SCHEDULED_QUALITY_PASS")
     _send_scheduled_preview(output_dir, str(slot_label), topic)
+    if not publish:
+        result = {
+            "ok": True,
+            "kind": kind,
+            "slot": slot,
+            "topic": topic,
+            "source_articles": source_articles,
+            "output_dir": output_dir,
+            "preview_only": True,
+            "started_at": started_at,
+            "finished_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+            "return_code": 0,
+        }
+        _notify(f"Preview <b>{slot_label}</b> generata, non pubblicata.\n{topic}")
+        return result
+
     publish_cmd = [sys.executable, "-u", "main.py", "REPOST", "--publish-dir", output_dir, "--headless"]
     _log_to_file("SCHEDULED_PUBLISH_START")
     publish_result = _run_command(publish_cmd, env)

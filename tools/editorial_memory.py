@@ -4,9 +4,12 @@ import hashlib
 import json
 import os
 import re
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from typing import Any
 from zoneinfo import ZoneInfo
+
+import requests
 
 from tools.run_manifest import read_run_manifest
 
@@ -22,6 +25,16 @@ SLOT_NAMES = {
     "night_dossier": "Night Dossier",
 }
 
+NON_EDITORIAL_MEMORY_SLOTS = {"daily_editorial", "schedule_announcement"}
+NON_EDITORIAL_CAPTION_MARKERS = {
+    "palinsesto",
+    "ora italiana",
+    "save this map",
+    "salva la mappa",
+    "quando vengono postati",
+    "schedule",
+}
+
 
 def build_daily_editorial_source_articles(
     *,
@@ -33,9 +46,20 @@ def build_daily_editorial_source_articles(
     target_date = target_date or datetime.now(local_tz).date()
     posts = _collect_recent_posts(local_tz, lookback_days=lookback_days)
     today_posts = [post for post in posts if post["date"] == target_date.isoformat()]
+    if len(today_posts) < int(os.getenv("CRONISPHERE_EDITORIAL_MIN_POSTS", "2")):
+        recovered = _collect_instagram_memory_posts(target_date, local_tz, lookback_days=3)
+        known_keys = {_post_key(post) for post in today_posts}
+        for post in recovered:
+            if _post_key(post) not in known_keys:
+                today_posts.append(post)
+                known_keys.add(_post_key(post))
     previous_posts = [post for post in posts if post["date"] != target_date.isoformat()]
-    if not today_posts:
-        raise RuntimeError("Nessun post pubblicato oggi trovato nella memoria locale: editoriale saltato.")
+    min_posts = int(os.getenv("CRONISPHERE_EDITORIAL_MIN_POSTS", "2"))
+    if len(today_posts) < min_posts:
+        raise RuntimeError(
+            f"Memoria editoriale insufficiente: trovati {len(today_posts)} post news di oggi, "
+            f"minimo richiesto {min_posts}. Palinsesti e post di servizio sono esclusi."
+        )
 
     memory = _load_memory()
     memory_entry = _build_memory_entry(target_date, today_posts, previous_posts)
@@ -104,7 +128,7 @@ def _collect_recent_posts(local_tz: ZoneInfo, *, lookback_days: int) -> list[dic
         if not manifest.get("posted") and manifest.get("publish_status") != "published":
             continue
         slot = str(manifest.get("scheduled_slot") or "adhoc")
-        if slot == "daily_editorial":
+        if slot in NON_EDITORIAL_MEMORY_SLOTS:
             continue
 
         published_at = str(manifest.get("published_at") or manifest.get("updated_at") or "")
@@ -133,6 +157,83 @@ def _collect_recent_posts(local_tz: ZoneInfo, *, lookback_days: int) -> list[dic
 
     posts.sort(key=lambda item: (item["date"], item["published_at"], item["slot"]))
     return posts
+
+
+def _collect_instagram_memory_posts(target_date: date, local_tz: ZoneInfo, *, lookback_days: int) -> list[dict]:
+    token = os.getenv("IG_GRAPH_ACCESS_TOKEN", "").strip()
+    user_id = os.getenv("IG_GRAPH_USER_ID", "").strip()
+    version = os.getenv("IG_GRAPH_API_VERSION", "v23.0").strip()
+    if not token or not user_id:
+        return []
+
+    try:
+        response = requests.get(
+            f"https://graph.facebook.com/{version}/{user_id}/media",
+            params={
+                "fields": "id,caption,timestamp,media_type",
+                "limit": 30,
+                "access_token": token,
+            },
+            timeout=(5, 30),
+        )
+        response.raise_for_status()
+    except requests.RequestException:
+        return []
+
+    posts: list[dict] = []
+    for item in response.json().get("data", []):
+        caption = str(item.get("caption") or "").strip()
+        published_at = str(item.get("timestamp") or "")
+        published_dt = _parse_datetime(published_at)
+        if not caption or not published_dt:
+            continue
+        local_day = published_dt.astimezone(local_tz).date()
+        if local_day > target_date or local_day < target_date - timedelta(days=lookback_days):
+            continue
+        if _is_service_caption(caption):
+            continue
+
+        headline = _caption_headline(caption)
+        posts.append(
+            {
+                "date": target_date.isoformat(),
+                "slot": "instagram_feed",
+                "slot_label": "Instagram Feed",
+                "topic": headline,
+                "source": "Instagram published post",
+                "slides": _caption_sentences(caption),
+                "caption": caption,
+                "published_at": published_dt.isoformat(),
+            }
+        )
+
+    posts.sort(key=lambda item: item["published_at"])
+    return posts[:8]
+
+
+def _is_service_caption(caption: str) -> bool:
+    normalized = _normalize(caption)
+    if any(marker in normalized for marker in NON_EDITORIAL_CAPTION_MARKERS):
+        return True
+    if "daily editorial" in normalized and "memoria" in normalized:
+        return True
+    return False
+
+
+def _caption_headline(caption: str) -> str:
+    first_line = caption.splitlines()[0].strip()
+    first_line = re.sub(r"#\w+", "", first_line).strip(" .")
+    return _shorten(first_line or "Post Cronisphere", 180)
+
+
+def _caption_sentences(caption: str) -> list[str]:
+    clean = re.sub(r"#\w+", "", caption)
+    sentences = [part.strip() for part in re.split(r"(?<=[.!?])\s+", clean) if len(part.split()) > 8]
+    return [_shorten(sentence, 260) for sentence in sentences[:3]]
+
+
+def _post_key(post: dict[str, Any]) -> str:
+    return _normalize(str(post.get("topic") or ""))[:120]
 
 
 def _build_memory_entry(target_date: date, today_posts: list[dict], previous_posts: list[dict]) -> dict:
@@ -298,3 +399,9 @@ def _shorten(text: str, limit: int) -> str:
     if len(text) <= limit:
         return text
     return text[:limit].rsplit(" ", 1)[0].rstrip(" ,;:-") + "..."
+
+
+def _normalize(text: str) -> str:
+    text = str(text).lower()
+    text = "".join(ch if ch.isalnum() else " " for ch in text)
+    return re.sub(r"\s+", " ", text).strip()

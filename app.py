@@ -84,6 +84,8 @@ def scheduled_post():
     payload = request.get_json(silent=True, cache=False) or {}
     kind = request.args.get("kind") or payload.get("kind", "")
     slot = request.args.get("slot") or payload.get("slot", "")
+    publish_raw = str(request.args.get("publish") or payload.get("publish") or "true").lower()
+    publish = publish_raw not in {"0", "false", "no", "preview"}
     valid_slots = {
         "market_open",
         "ai_lunch",
@@ -102,9 +104,9 @@ def scheduled_post():
     if not scheduled_post_lock.acquire(blocking=False):
         return jsonify({"ok": False, "state": "busy", "status": scheduled_post_status}), 409
 
-    thread = threading.Thread(target=_run_scheduled_post, args=(kind or None, slot or None), daemon=True)
+    thread = threading.Thread(target=_run_scheduled_post, args=(kind or None, slot or None, publish), daemon=True)
     thread.start()
-    return jsonify({"ok": True, "state": "started", "kind": kind or None, "slot": slot or None}), 202
+    return jsonify({"ok": True, "state": "started", "kind": kind or None, "slot": slot or None, "publish": publish}), 202
 
 @app.route('/api/scheduled-status')
 def scheduled_status():
@@ -245,13 +247,14 @@ def _update_job_status(target: dict, name: str, updates: dict) -> None:
     except OSError as exc:
         print(f"⚠️ Could not persist {name} status: {exc}", flush=True)
 
-def _run_scheduled_post(kind: str | None, slot: str | None) -> None:
+def _run_scheduled_post(kind: str | None, slot: str | None, publish: bool = True) -> None:
     try:
         scheduled_post_status.update(
             {
                 "state": "running",
                 "kind": kind,
                 "slot": slot,
+                "publish": publish,
                 "result": None,
                 "error": None,
                 "updated_at": time.time(),
@@ -260,7 +263,7 @@ def _run_scheduled_post(kind: str | None, slot: str | None) -> None:
         try:
             from tools.scheduled_posts import run_scheduled_post
 
-            result = run_scheduled_post(kind=kind, slot=slot)  # type: ignore[arg-type]
+            result = run_scheduled_post(kind=kind, slot=slot, publish=publish)  # type: ignore[arg-type]
             scheduled_post_status.update(
                 {
                     "state": "completed" if result.get("ok") else "failed",
