@@ -216,17 +216,21 @@ def _collect_instagram_stories(
     if not token or not user_id:
         return []
 
-    response = requests.get(
-        f"https://graph.facebook.com/{version}/{user_id}/media",
-        params={
-            "fields": "id,caption,timestamp,media_type,media_url,thumbnail_url,children{media_type,media_url,thumbnail_url}",
-            "limit": 30,
-            "access_token": token,
-        },
-        timeout=(5, 30),
-    )
-    response.raise_for_status()
-    media_items = response.json().get("data", [])
+    try:
+        response = requests.get(
+            f"https://graph.facebook.com/{version}/{user_id}/media",
+            params={
+                "fields": "id,caption,timestamp,media_type,media_url,thumbnail_url,children{media_type,media_url,thumbnail_url}",
+                "limit": 30,
+                "access_token": token,
+            },
+            timeout=(5, 30),
+        )
+        response.raise_for_status()
+        media_items = response.json().get("data", [])
+    except requests.RequestException as exc:
+        _log_youtube(f"YOUTUBE_INSTAGRAM_RECOVERY_FAILED error={_safe_request_error(exc)}")
+        return []
     recovery_dir = OUTPUT_ROOT / "youtube" / target_date.isoformat() / "instagram"
     recovery_dir.mkdir(parents=True, exist_ok=True)
     recovered: list[DailyStory] = []
@@ -284,16 +288,13 @@ def _instagram_cover_url(item: dict[str, Any]) -> str:
 def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, Any]:
     date_label = datetime.strptime(date_value, "%Y-%m-%d").strftime("%d/%m/%Y")
     story_count = len(stories)
+    voice_style = _youtube_voice_style()
     segments: list[dict[str, str]] = [
         {
             "kind": "intro",
             "label": "CRONISPHERE DAILY",
             "headline": f"Le notizie che contano, {date_label}",
-            "narration": (
-                f"{_spoken_brand()} Daily del {date_label}. "
-                f"Oggi il filo passa attraverso {story_count} segnali: mercati, tecnologia e potere. "
-                "La domanda non è che cosa è successo, ma cosa cambia da domani."
-            ),
+            "narration": _intro_narration(date_label, story_count, voice_style),
         }
     ]
 
@@ -310,7 +311,14 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
                 "label": _slot_label(story.slot),
                 "headline": headline,
                 "summary": summary,
-                "narration": _story_narration(index, story_count, story.slot, spoken_headline, spoken_summary),
+                "narration": _story_narration(
+                    index,
+                    story_count,
+                    story.slot,
+                    spoken_headline,
+                    spoken_summary,
+                    voice_style,
+                ),
             }
         )
 
@@ -320,10 +328,7 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
             "slot": "daily",
             "label": "THE SIGNAL",
             "headline": "Il vantaggio non è sapere tutto. È capire prima cosa conta.",
-            "narration": (
-                "Il quadro finale è semplice: le notizie contano quando spostano capitale, "
-                "attenzione o potere. Domani ripartiamo da lì."
-            ),
+            "narration": _outro_narration(voice_style),
         }
     )
 
@@ -1057,16 +1062,21 @@ def _draw_youtube_footer(
 
 
 def _create_narration(text: str, destination: Path) -> None:
-    voice = os.getenv("YOUTUBE_TTS_VOICE", "it-IT-DiegoNeural")
-    tts_rate = os.getenv("YOUTUBE_TTS_RATE", "+6%")
-    tts_pitch = os.getenv("YOUTUBE_TTS_PITCH", "-2Hz")
+    voice_style = _youtube_voice_style()
+    default_voice = "it-IT-IsabellaNeural" if voice_style == "italian_market_radio" else "it-IT-DiegoNeural"
+    default_rate = "-2%" if voice_style == "italian_market_radio" else "+6%"
+    default_pitch = "-1Hz" if voice_style == "italian_market_radio" else "-2Hz"
+    voice = os.getenv("YOUTUBE_TTS_VOICE", default_voice)
+    tts_rate = os.getenv("YOUTUBE_TTS_RATE", default_rate)
+    tts_pitch = os.getenv("YOUTUBE_TTS_PITCH", default_pitch)
     ffmpeg = shutil.which("ffmpeg")
     ffprobe = shutil.which("ffprobe")
     if not ffmpeg or not ffprobe:
         raise RuntimeError("ffmpeg and ffprobe are required for narration")
 
     try:
-        if platform.system() == "Darwin" and shutil.which("say"):
+        use_macos_say = os.getenv("YOUTUBE_USE_MACOS_SAY", "1").strip().lower() not in {"0", "false", "no"}
+        if use_macos_say and platform.system() == "Darwin" and shutil.which("say"):
             aiff_path = destination.with_suffix(".aiff")
             subprocess.run(
                 [
@@ -1089,11 +1099,20 @@ def _create_narration(text: str, destination: Path) -> None:
             )
             aiff_path.unlink(missing_ok=True)
             if _audio_is_valid(destination, ffprobe):
+                _polish_narration(destination, ffmpeg, ffprobe)
                 return
 
         import edge_tts
 
-        asyncio.run(edge_tts.Communicate(text, voice, rate=tts_rate, pitch=tts_pitch).save(str(destination)))
+        raw_destination = destination.with_name(f"{destination.stem}_raw{destination.suffix}")
+        raw_destination.unlink(missing_ok=True)
+        asyncio.run(edge_tts.Communicate(text, voice, rate=tts_rate, pitch=tts_pitch).save(str(raw_destination)))
+        if _audio_is_valid(raw_destination, ffprobe):
+            raw_destination.replace(destination)
+            _polish_narration(destination, ffmpeg, ffprobe)
+            raw_destination.unlink(missing_ok=True)
+        else:
+            raw_destination.unlink(missing_ok=True)
         if _audio_is_valid(destination, ffprobe):
             return
     except Exception:
@@ -1118,6 +1137,50 @@ def _create_narration(text: str, destination: Path) -> None:
         check=True,
         capture_output=True,
     )
+
+
+def _polish_narration(path: Path, ffmpeg: str, ffprobe: str) -> None:
+    if os.getenv("YOUTUBE_AUDIO_POLISH", "1").strip().lower() in {"0", "false", "no"}:
+        return
+
+    polished = path.with_name(f"{path.stem}_polished{path.suffix}")
+    audio_filter = ",".join(
+        [
+            "aformat=channel_layouts=stereo",
+            "highpass=f=75",
+            "lowpass=f=12500",
+            "equalizer=f=220:t=q:w=1:g=-1.5",
+            "equalizer=f=3200:t=q:w=1.2:g=2.2",
+            "acompressor=threshold=-18dB:ratio=2.2:attack=8:release=140",
+            "loudnorm=I=-16:TP=-1.5:LRA=11",
+            "apad=pad_dur=0.18",
+        ]
+    )
+    try:
+        subprocess.run(
+            [
+                ffmpeg,
+                "-y",
+                "-i",
+                str(path),
+                "-af",
+                audio_filter,
+                "-codec:a",
+                "libmp3lame",
+                "-q:a",
+                "3",
+                str(polished),
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        if _audio_is_valid(polished, ffprobe):
+            polished.replace(path)
+        else:
+            polished.unlink(missing_ok=True)
+    except Exception:
+        polished.unlink(missing_ok=True)
 
 
 def _audio_is_valid(path: Path, ffprobe: str) -> bool:
@@ -1196,7 +1259,49 @@ def _media_duration(path: Path, ffprobe: str) -> float:
         return 4.0
 
 
-def _story_narration(index: int, total: int, slot: str, headline: str, summary: str) -> str:
+def _youtube_voice_style() -> str:
+    return os.getenv("YOUTUBE_VOICE_STYLE", "italian_market_radio").strip().lower()
+
+
+def _intro_narration(date_label: str, story_count: int, voice_style: str) -> str:
+    if voice_style == "italian_market_radio":
+        return (
+            f"{_spoken_brand()}, briefing del {date_label}. "
+            f"Oggi non facciamo il giro delle notizie. Seguiamo {story_count} segnali. "
+            "Dove si muove il capitale. Dove accelera l'intelligenza artificiale. "
+            "E dove il potere cambia mano."
+        )
+    return (
+        f"{_spoken_brand()} Daily del {date_label}. "
+        f"Oggi il filo passa attraverso {story_count} segnali: mercati, tecnologia e potere. "
+        "La domanda non è che cosa è successo, ma cosa cambia da domani."
+    )
+
+
+def _outro_narration(voice_style: str) -> str:
+    if voice_style == "italian_market_radio":
+        return (
+            "La linea di oggi è questa. "
+            "Le notizie contano solo quando spostano capitale, attenzione o potere. "
+            "Il resto è rumore. Domani ripartiamo da qui."
+        )
+    return (
+        "Il quadro finale è semplice: le notizie contano quando spostano capitale, "
+        "attenzione o potere. Domani ripartiamo da lì."
+    )
+
+
+def _story_narration(
+    index: int,
+    total: int,
+    slot: str,
+    headline: str,
+    summary: str,
+    voice_style: str = "",
+) -> str:
+    if voice_style == "italian_market_radio":
+        return _market_radio_story_narration(index, total, slot, headline, summary)
+
     if index == 1:
         prefix = "Il punto di partenza"
     elif index == total:
@@ -1214,6 +1319,28 @@ def _story_narration(index: int, total: int, slot: str, headline: str, summary: 
     if summary:
         return f"{prefix}: {headline}. La lettura è questa: {summary}."
     return f"{prefix}: {headline}."
+
+
+def _market_radio_story_narration(index: int, total: int, slot: str, headline: str, summary: str) -> str:
+    headline = _spoken_text(headline)
+    summary = _spoken_text(summary)
+    opening = {
+        "market_open": "Partiamo dai mercati.",
+        "ai_lunch": "A metà giornata, il segnale arriva dall'intelligenza artificiale.",
+        "tech_signal": "Sul fronte tecnologia, il punto è questo.",
+        "power_close": "Nel finale di seduta, guardiamo chi guadagna potere.",
+        "night_dossier": "Nel dossier serale resta una domanda.",
+    }.get(slot, "Il segnale successivo è questo.")
+
+    bridge = "Non è solo cronaca."
+    if index == 1:
+        bridge = "È il primo indizio della giornata."
+    elif index == total:
+        bridge = "Ed è il pezzo che chiude il quadro."
+
+    if summary:
+        return f"{opening} {headline}. {bridge} {summary}. Cosa guardare adesso: chi paga il prezzo, e chi incassa il vantaggio."
+    return f"{opening} {headline}. {bridge} Cosa guardare adesso: chi paga il prezzo, e chi incassa il vantaggio."
 
 
 def _spoken_brand() -> str:
@@ -1359,6 +1486,12 @@ def _log_youtube(message: str) -> None:
             handle.write(f"[{utc_now_iso()}] {message}\n")
     except OSError:
         pass
+
+
+def _safe_request_error(exc: object) -> str:
+    text = str(exc)
+    text = re.sub(r"(access_token=)[^&\s)]+", r"\1<redacted>", text)
+    return text
 
 
 if __name__ == "__main__":

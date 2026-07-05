@@ -168,8 +168,11 @@ The protected endpoints are:
 Render needs FFmpeg, which is installed by `Dockerfile.render`. Narration uses
 the free `edge-tts` client on Render and macOS `say` for local previews. If
 narration is unavailable, rendering continues with a silent audio track.
-Use `YOUTUBE_TTS_RATE` and `YOUTUBE_TTS_PITCH` to tune the Render voice; the
-default is slightly faster and flatter for a finance-briefing feel.
+The default `YOUTUBE_VOICE_STYLE=italian_market_radio` uses a more conversational
+Italian script, `it-IT-IsabellaNeural`, slower pacing, and a light FFmpeg vocal
+polish. Use `YOUTUBE_TTS_VOICE`, `YOUTUBE_TTS_RATE`, and `YOUTUBE_TTS_PITCH` to
+tune it. Set `YOUTUBE_USE_MACOS_SAY=0` locally to preview the same Edge voice
+used on Render.
 
 ### YouTube OAuth Setup
 
