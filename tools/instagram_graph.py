@@ -17,6 +17,51 @@ class InstagramGraphError(RuntimeError):
     pass
 
 
+def check_graph_credentials() -> dict:
+    """Validate that the Instagram Graph token can access the configured IG user."""
+    token = os.getenv("IG_GRAPH_ACCESS_TOKEN", "").strip()
+    ig_user_id = os.getenv("IG_GRAPH_USER_ID", "").strip()
+    api_version = os.getenv("IG_GRAPH_API_VERSION", "v23.0").strip()
+
+    if not token or not ig_user_id:
+        return {
+            "ok": False,
+            "error": "Missing IG_GRAPH_ACCESS_TOKEN or IG_GRAPH_USER_ID",
+        }
+
+    try:
+        resp = requests.get(
+            f"https://graph.facebook.com/{api_version}/{ig_user_id}",
+            params={"fields": "id,username,account_type", "access_token": token},
+            timeout=(5, 20),
+        )
+    except requests.RequestException as exc:
+        return {"ok": False, "error": f"Instagram Graph preflight request failed: {exc}"}
+
+    try:
+        data = resp.json()
+    except ValueError:
+        return {
+            "ok": False,
+            "error": f"Instagram Graph preflight returned non-JSON response: {resp.status_code}",
+        }
+
+    if resp.status_code >= 400 or "error" in data:
+        graph_error = data.get("error") if isinstance(data.get("error"), dict) else {}
+        return {
+            "ok": False,
+            "error": _friendly_graph_error(resp.status_code, graph_error),
+            "graph_error": graph_error,
+        }
+
+    return {
+        "ok": True,
+        "id": data.get("id"),
+        "username": data.get("username"),
+        "account_type": data.get("account_type"),
+    }
+
+
 def publish_carousel(image_paths: list[str], caption: str, output_dir: str) -> dict:
     """Publish a carousel using Instagram Content Publishing API."""
     token = os.getenv("IG_GRAPH_ACCESS_TOKEN", "").strip()
@@ -348,3 +393,15 @@ def _json_or_error(resp: requests.Response) -> dict:
     if resp.status_code >= 400 or "error" in data:
         raise InstagramGraphError(f"Instagram API error: {resp.status_code} {data}")
     return data
+
+
+def _friendly_graph_error(status_code: int, graph_error: dict) -> str:
+    code = graph_error.get("code")
+    subcode = graph_error.get("error_subcode")
+    message = str(graph_error.get("message") or "Unknown Instagram Graph error")
+    if code == 190:
+        message = (
+            "Instagram Graph token expired or invalid. Refresh IG_GRAPH_ACCESS_TOKEN "
+            "on Render, then rerun the slot."
+        )
+    return f"{message} (http={status_code}, code={code}, subcode={subcode})"

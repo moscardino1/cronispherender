@@ -88,6 +88,8 @@ GitHub cron is configured in UTC under the hood and may start with some delay.
 
 Each slot has its own editorial prompt and visual identity. Published story fingerprints are compared across the previous seven days; duplicate stories are skipped in favor of the next ranked candidate.
 
+Before generating a publish run, the scheduler checks that the configured Instagram Graph token can access the Instagram account. If GitHub logs `Instagram Graph token expired or invalid` with `code=190` / `subcode=463`, refresh `IG_GRAPH_ACCESS_TOKEN` in Render and rerun the slot.
+
 The end-of-day editorial writes and reads `output/editorial_memory.json`. It summarizes the day's published posts, recurring terms, open questions, and the generated editorial result. The post uses that memory as its source instead of fetching a new article.
 
 The manual `schedule_announcement` slot publishes a deterministic carousel with
@@ -292,6 +294,10 @@ The user token has no accessible Facebook Pages. Confirm the Facebook user has P
 `Unsupported post request ... does not support this operation`
 
 `IG_GRAPH_USER_ID` is probably a Facebook Page ID. Use `instagram_business_account.id`.
+
+`Instagram Graph token expired or invalid (code=190, subcode=463)`
+
+The Meta token was expired or invalidated. Generate a fresh Instagram Graph token, update `IG_GRAPH_ACCESS_TOKEN` in Render, redeploy, and rerun the missed slot.
 
 `Missing Render env vars`
 

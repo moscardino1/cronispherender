@@ -604,7 +604,7 @@ def _recent_instagram_captions(days: int) -> list[dict]:
         response.raise_for_status()
         media = response.json().get("data", [])
     except Exception as exc:
-        _log_to_file(f"SCHEDULED_INSTAGRAM_HISTORY_SKIP error={exc}")
+        _log_to_file(f"SCHEDULED_INSTAGRAM_HISTORY_SKIP error={_safe_log_error(exc)}")
         return []
 
     cutoff = datetime.now(timezone.utc) - timedelta(days=days)
@@ -623,6 +623,34 @@ def _recent_instagram_captions(days: int) -> list[dict]:
             }
         )
     return stories
+
+
+def _instagram_publish_preflight(publish: bool) -> str:
+    if not publish:
+        return ""
+    if os.getenv("IG_PUBLISH_MODE", "graph").strip().lower() != "graph":
+        return ""
+
+    try:
+        from tools.instagram_graph import check_graph_credentials
+
+        status = check_graph_credentials()
+    except Exception as exc:
+        return f"Instagram Graph preflight failed: {_safe_log_error(exc)}"
+
+    if status.get("ok"):
+        username = status.get("username") or status.get("id") or "configured Instagram account"
+        _log_to_file(f"SCHEDULED_INSTAGRAM_PREFLIGHT_OK account={username}")
+        return ""
+    return str(status.get("error") or "Instagram Graph preflight failed")
+
+
+def _safe_log_error(exc: object) -> str:
+    text = str(exc)
+    text = re.sub(r"(access_token=)[^&\s]+", r"\1<redacted>", text)
+    text = re.sub(r"('access_token':\s*')[^']+", r"\1<redacted>", text)
+    text = re.sub(r'("access_token":\s*")[^"]+', r'\1<redacted>', text)
+    return text
 
 
 def _matching_published_story(title: str, published_stories: list[dict]) -> dict | None:
@@ -941,6 +969,21 @@ def run_scheduled_post(
             "started_at": started_at,
             "finished_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
             "return_code": 0,
+        }
+
+    preflight_error = _instagram_publish_preflight(publish)
+    if preflight_error:
+        _log_to_file(f"SCHEDULED_INSTAGRAM_PREFLIGHT_FAIL reason={preflight_error}")
+        _notify(f"Post schedulato non avviato:\n{preflight_error}")
+        return {
+            "ok": False,
+            "kind": kind,
+            "slot": slot,
+            "skip_reason": "instagram_preflight_failed",
+            "started_at": started_at,
+            "finished_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+            "return_code": 1,
+            "error": preflight_error,
         }
 
     if slot == "schedule_announcement":
