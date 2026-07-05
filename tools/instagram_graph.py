@@ -32,7 +32,7 @@ def check_graph_credentials() -> dict:
     try:
         resp = requests.get(
             f"https://graph.facebook.com/{api_version}/{ig_user_id}",
-            params={"fields": "id,username,account_type", "access_token": token},
+            params={"fields": "id,username", "access_token": token},
             timeout=(5, 20),
         )
     except requests.RequestException as exc:
@@ -58,7 +58,6 @@ def check_graph_credentials() -> dict:
         "ok": True,
         "id": data.get("id"),
         "username": data.get("username"),
-        "account_type": data.get("account_type"),
     }
 
 
