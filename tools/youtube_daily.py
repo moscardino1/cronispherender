@@ -1115,8 +1115,8 @@ def _create_narration(text: str, destination: Path) -> None:
             raw_destination.unlink(missing_ok=True)
         if _audio_is_valid(destination, ffprobe):
             return
-    except Exception:
-        pass
+    except Exception as exc:
+        _log_youtube(f"YOUTUBE_TTS_FAILED fallback=silent error={_safe_request_error(exc)}")
 
     destination.unlink(missing_ok=True)
     duration = max(4.0, len(text.split()) / 2.5)
