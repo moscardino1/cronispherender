@@ -55,7 +55,9 @@ EDITORIAL_FORMATS = {
         "segnali di capitale, potere, lavoro, infrastruttura e desiderio. Slide 1: la tesi "
         "della giornata. Slide 2: il meccanismo comune tra le storie. Slide 3: cosa Cronisphere "
         "ha imparato oggi e quale domanda resta aperta. Evita 'notizia 1/2/3', evita CTA, "
-        "evita prosa fumosa: ogni slide deve avere fatti e interpretazione."
+        "evita prosa fumosa: ogni slide deve avere fatti e interpretazione. Ogni slide deve avere "
+        "un titolo breve e un corpo autonomo: non ripetere il titolo nel corpo, non duplicare la "
+        "stessa espressione due volte, non lasciare nomi o frasi tagliate a metà."
     ),
 }
 
@@ -237,11 +239,19 @@ def _structure_hipster_carousel(
         headline = _clean_editorial_line(title_1 or "La tesi del giorno", 8)
         mechanism_title = _clean_editorial_line(title_2 or "Il meccanismo", 6)
         closing_title = _clean_editorial_line(title_3 or "Cosa resta", 6)
+        mechanism_body = _clean_body_line(
+            _remove_leading_title(body_2 or body_1, mechanism_title) or _default_mechanism(category),
+            105,
+        )
+        closing_body = _clean_body_line(
+            _remove_leading_title(body_3, closing_title) or _default_watch(category),
+            92,
+        )
     else:
         mechanism_title = _default_mechanism_title(category)
         closing_title = "Cosa guardare"
-    mechanism_body = _clean_body_line(_body_from_title_and_body(title_2, body_2, body_1 or _default_mechanism(category)), 105)
-    closing_body = _clean_body_line(_body_from_title_and_body(title_3, body_3, _default_watch(category)), 92)
+        mechanism_body = _clean_body_line(_body_from_title_and_body(title_2, body_2, body_1 or _default_mechanism(category)), 105)
+        closing_body = _clean_body_line(_body_from_title_and_body(title_3, body_3, _default_watch(category)), 92)
 
     structured = [
         f"{headline}: {opener}",
@@ -285,6 +295,7 @@ def _clean_editorial_line(text: str, max_words: int) -> str:
 def _clean_body_line(text: str, max_words: int) -> str:
     text = re.sub(r"\s+", " ", text).strip(" .")
     text = re.sub(r"^(il fatto|il meccanismo|cosa guardare|perche conta|la conseguenza|la chiusura)\s*:\s*", "", text, flags=re.IGNORECASE)
+    text = _collapse_repeated_phrases(text)
     words = text.split()
     if len(words) <= max_words:
         return _ensure_sentence_end(text)
@@ -301,6 +312,45 @@ def _clean_body_line(text: str, max_words: int) -> str:
         picked.append(sentence.strip(" ."))
         count += len(sentence_words)
     return _ensure_sentence_end(" ".join(picked).strip(" ,;:-.") or text)
+
+
+def _collapse_repeated_phrases(text: str) -> str:
+    words = text.split()
+    for size in range(5, 1, -1):
+        cleaned: list[str] = []
+        index = 0
+        while index < len(words):
+            current = words[index : index + size]
+            following = words[index + size : index + (2 * size)]
+            if current and len(current) == len(following) and _same_words(current, following):
+                cleaned.extend(current)
+                index += 2 * size
+            else:
+                cleaned.append(words[index])
+                index += 1
+        words = cleaned
+    return " ".join(words)
+
+
+def _remove_leading_title(body: str, title: str) -> str:
+    body = re.sub(r"\s+", " ", body).strip(" .")
+    title = re.sub(r"\s+", " ", title).strip(" .")
+    if not body or not title:
+        return body
+    pattern = rf"^{re.escape(title)}\s*[:.;,-]?\s+"
+    cleaned = re.sub(pattern, "", body, flags=re.IGNORECASE).strip(" .")
+    return _sentence_case_first(cleaned)
+
+
+def _sentence_case_first(text: str) -> str:
+    if not text:
+        return text
+    return text[0].upper() + text[1:]
+
+
+def _same_words(left: list[str], right: list[str]) -> bool:
+    normalize = lambda word: re.sub(r"\W+", "", word.lower())
+    return [normalize(word) for word in left] == [normalize(word) for word in right]
 
 
 def _ensure_sentence_end(text: str) -> str:
