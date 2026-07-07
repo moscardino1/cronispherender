@@ -354,13 +354,24 @@ def choose_daily_topic(
 
     published_stories = _recent_published_stories(days=7)
     instagram_stories = _recent_instagram_captions(days=7)
+    same_day_stories = _same_day_story_history([*published_stories, *instagram_stories])
     _log_to_file(
-        f"SCHEDULED_DEDUPE_HISTORY local={len(published_stories)} instagram={len(instagram_stories)}"
+        "SCHEDULED_DEDUPE_HISTORY "
+        f"local={len(published_stories)} instagram={len(instagram_stories)} same_day={len(same_day_stories)}"
     )
     selected_score = 0.0
     selected: dict = {}
     selected_reasons = ""
     for candidate_score, candidate, candidate_reasons in scored:
+        duplicate = _matching_same_day_theme(candidate, same_day_stories)
+        if duplicate:
+            _log_to_file(
+                "SCHEDULED_SAME_DAY_THEME_SKIP "
+                f"title={candidate.get('title')} matched={duplicate.get('topic')} "
+                f"reason={duplicate.get('match_reason', 'semantic')}"
+            )
+            continue
+
         duplicate = _matching_published_story(candidate.get("title", ""), published_stories)
         if not duplicate:
             duplicate = _matching_instagram_caption(candidate.get("title", ""), instagram_stories)
@@ -579,6 +590,7 @@ def _recent_published_stories(days: int) -> list[dict]:
                 "fingerprint": manifest.get("story_fingerprint") or _story_fingerprint(topic),
                 "terms": _story_terms(topic),
                 "entities": _story_entities(topic),
+                "timestamp": timestamp.isoformat(),
             }
         )
     return stories
@@ -616,13 +628,21 @@ def _recent_instagram_captions(days: int) -> list[dict]:
             continue
         stories.append(
             {
-                "topic": f"Instagram media {item.get('id')}",
+                "topic": _caption_topic(caption, item.get("id")),
                 "caption": caption,
                 "terms": _story_terms(caption),
                 "entities": _story_entities(caption),
+                "timestamp": timestamp.isoformat(),
             }
         )
     return stories
+
+
+def _caption_topic(caption: str, media_id: object) -> str:
+    first_line = caption.splitlines()[0].strip()
+    if first_line:
+        return first_line[:140].rstrip()
+    return f"Instagram media {media_id}"
 
 
 def _instagram_publish_preflight(publish: bool) -> str:
@@ -695,6 +715,187 @@ def _matching_instagram_caption(title: str, instagram_stories: list[dict]) -> di
         if _same_entity_story(entity_overlap, keyword_matches):
             return story
     return None
+
+
+def _same_day_story_history(stories: list[dict]) -> list[dict]:
+    local_tz = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))
+    today = datetime.now(local_tz).date()
+    same_day: list[dict] = []
+    for story in stories:
+        timestamp = _parse_published(str(story.get("timestamp") or ""))
+        if not timestamp or timestamp.astimezone(local_tz).date() != today:
+            continue
+        same_day.append(story)
+    return same_day
+
+
+def _matching_same_day_theme(candidate: dict, same_day_stories: list[dict]) -> dict | None:
+    if not same_day_stories:
+        return None
+
+    candidate_text = " ".join(
+        str(candidate.get(key) or "")
+        for key in ("title", "snippet", "description")
+    )
+    candidate_terms = _story_terms(candidate_text)
+    candidate_entities = _story_entities(candidate_text)
+    candidate_fingerprint = _story_fingerprint(candidate_text)
+    candidate_signature = _story_signature_terms(candidate_text)
+    if not candidate_terms and not candidate_entities:
+        return None
+
+    for story in same_day_stories:
+        existing_text = " ".join(
+            str(story.get(key) or "")
+            for key in ("topic", "caption")
+        )
+        existing_terms = set(story.get("terms") or _story_terms(existing_text))
+        existing_entities = set(story.get("entities") or _story_entities(existing_text))
+        existing_signature = _story_signature_terms(existing_text)
+        if candidate_fingerprint and candidate_fingerprint == story.get("fingerprint"):
+            return {**story, "match_reason": "same_fingerprint"}
+
+        term_overlap = candidate_terms & existing_terms
+        entity_overlap = candidate_entities & existing_entities
+        signature_overlap = candidate_signature & existing_signature
+        union = candidate_terms | existing_terms
+        jaccard = len(term_overlap) / len(union) if union else 0.0
+        coverage = len(term_overlap) / max(1, min(len(candidate_terms), len(existing_terms)))
+
+        if len(entity_overlap) >= 2 and (signature_overlap or len(term_overlap) >= 2):
+            return {
+                **story,
+                "match_reason": (
+                    f"entity_overlap:{','.join(sorted(entity_overlap)[:4])};"
+                    f"signature={','.join(sorted(signature_overlap)[:4]) or 'terms'}"
+                ),
+            }
+        if entity_overlap and signature_overlap:
+            return {
+                **story,
+                "match_reason": (
+                    f"entity_theme:{','.join(sorted(entity_overlap)[:3])};"
+                    f"signature={','.join(sorted(signature_overlap)[:4])}"
+                ),
+            }
+        if entity_overlap and len(term_overlap) >= 4 and jaccard >= 0.20:
+            return {
+                **story,
+                "match_reason": (
+                    f"entity_term_similarity:{','.join(sorted(entity_overlap)[:3])};"
+                    f"jaccard={jaccard:.2f};terms={','.join(sorted(term_overlap)[:5])}"
+                ),
+            }
+        if len(term_overlap) >= 5 and (jaccard >= 0.28 or coverage >= 0.45):
+            return {
+                **story,
+                "match_reason": (
+                    f"term_similarity:jaccard={jaccard:.2f};coverage={coverage:.2f};"
+                    f"terms={','.join(sorted(term_overlap)[:5])}"
+                ),
+            }
+    return None
+
+
+def _story_signature_terms(text: str) -> set[str]:
+    normalized = _normalize_text(text)
+    groups = {
+        "listing_market": {
+            "listing",
+            "listed",
+            "nasdaq",
+            "inclusion",
+            "ipo",
+            "quotazione",
+            "debutto",
+            "mercato",
+            "borsa",
+        },
+        "trading_liquidity": {
+            "trading",
+            "shares",
+            "stock",
+            "stocks",
+            "scambi",
+            "azioni",
+            "liquidita",
+            "liquidità",
+            "volumi",
+        },
+        "bank_results": {
+            "bank",
+            "banks",
+            "earnings",
+            "results",
+            "quarterly",
+            "banche",
+            "banca",
+            "risultati",
+            "trimestrali",
+            "utili",
+        },
+        "manager_hiring": {
+            "hire",
+            "hiring",
+            "appoints",
+            "appointed",
+            "names",
+            "manager",
+            "executive",
+            "ceo",
+            "cfo",
+            "assume",
+            "assunzione",
+            "nomina",
+            "manager",
+            "dirigente",
+            "amministratore",
+        },
+        "lease_contract": {
+            "lease",
+            "contract",
+            "deal",
+            "agreement",
+            "campus",
+            "contratto",
+            "accordo",
+            "locazione",
+            "infrastruttura",
+            "infrastrutture",
+        },
+        "chip_supply": {
+            "chip",
+            "chips",
+            "nvidia",
+            "gpu",
+            "server",
+            "semiconductor",
+            "semiconduttori",
+            "fornitura",
+            "supply",
+        },
+        "rates_policy": {
+            "fed",
+            "ecb",
+            "bce",
+            "minutes",
+            "rates",
+            "yield",
+            "yields",
+            "tassi",
+            "rendimenti",
+            "verbali",
+            "inflazione",
+        },
+    }
+    tokens = set(normalized.split())
+    signature: set[str] = set()
+    for label, aliases in groups.items():
+        if any(alias in tokens for alias in aliases):
+            signature.add(label)
+    for number in re.findall(r"\b\d+(?:[.,]\d+)?\b", normalized):
+        signature.add(f"number:{number.replace(',', '.')}")
+    return signature
 
 
 def _entity_overlap(candidate_text: str, existing_text: str) -> set[str]:
