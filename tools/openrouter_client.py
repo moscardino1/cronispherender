@@ -107,7 +107,7 @@ def generate_copy_openrouter(
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": user_prompt},
             ],
-            "temperature": 0.65,
+            "temperature": 0.45,
         }
             
         try:

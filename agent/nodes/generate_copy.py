@@ -88,6 +88,10 @@ def generate_copy(state: AgentState) -> dict:
         f"Non presentare il 2024 o anni precedenti come presente: oggi siamo nel {today.year}. "
         "Puoi citare anni precedenti quando servono come contesto storico, indicando chiaramente "
         "che si tratta del passato (per esempio: 'nel 2008, durante la crisi').\n\n"
+        "REGOLE LINGUA: le fonti sotto possono essere in inglese, ma slide e caption finali devono "
+        "essere scritte in italiano naturale da redazione italiana. Non copiare frasi, titoli o "
+        "costruzioni inglesi nel corpo del post. Traduci e rielabora tutto, mantenendo solo brand, "
+        "ticker e termini tecnici internazionali come AI, LLM, chip, cloud, IPO, guidance, spread.\n\n"
         f"{article_context}"
     )
     editorial_format = os.getenv("CRONISPHERE_EDITORIAL_FORMAT", "")
@@ -109,7 +113,7 @@ def generate_copy(state: AgentState) -> dict:
             f"Il tentativo precedente e stato bloccato dal quality gate per: {retry_reason}. "
             "Rigenera il copy correggendo esattamente questo difetto. Mantieni 3 slide con struttura "
             "'Titolo: corpo', titoli da almeno 2 parole, corpi informativi completi da 55-95 parole, "
-            "frasi concluse e nessun testo generico."
+            "frasi concluse, nessun testo generico e lingua italiana naturale in slide e caption."
         )
         console.print(f"   [dim]Retry quality gate: {retry_reason}[/dim]")
 

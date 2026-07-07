@@ -55,7 +55,12 @@ REGOLE FERREE:
    Lessico ammesso: 'liquidità', 'correlazione', 'esposizione', 'vettore', 'spread', 'adozione istituzionale',
    'capitalizzazione', 'paradigma', 'entropia', 'architettura', 'deterrente', 'valore atteso'.
 5. Focus esclusivo: FINANZA · CRYPTO · AI TECH. Nient'altro.
-6. LINGUA: Tutto il contenuto (slide, caption, hook) deve essere rigorosamente in ITALIANO. Anche se le fonti nel context sono in inglese, devi tradurre e rielaborare tutto in italiano professionale. Sono ammessi termini tecnici inglesi solo se di uso comune nel settore (es. 'spread', 'leverage', 'bear market').
+6. LINGUA: Tutto il contenuto visibile al lettore deve essere rigorosamente in ITALIANO.
+   Le fonti nel CONTEXT possono essere in inglese: NON copiarne frasi, titoli o sintassi.
+   Devi tradurre, sintetizzare e riscrivere come un editor italiano. Slide e caption non devono
+   contenere paragrafi o frasi in inglese. Sono ammessi solo termini tecnici ormai normali nel
+   lessico finanziario/tech italiano, come spread, leverage, cloud, chip, data center, startup,
+   benchmark, buyback, guidance, IPO, AI, LLM.
 """
 
 # ── User prompt template v4 ───────────────────────────────────────────────────
@@ -65,6 +70,14 @@ CATEGORIA: {category}
 
 CONTEXT — usa SOLO questi fatti e numeri, non inventare altri:
 {article_context}
+
+LINGUA OBBLIGATORIA:
+- Le fonti possono essere in inglese, ma il carosello finale deve essere in italiano naturale.
+- Non copiare titoli inglesi nel corpo delle slide.
+- Non scrivere frasi come "The company said", "according to", "investors are watching".
+- Traduci e rielabora: "The company said revenue rose" diventa "La società indica ricavi in crescita".
+- Un lettore italiano deve percepire il post come scritto da una redazione italiana, non come traduzione grezza.
+- L'unica eccezione sono termini tecnici/brand/ticker: AI, LLM, cloud, chip, IPO, guidance, buyback, spread, Nvidia, OpenAI.
 
 Genera un carosello Instagram da 3 slide. Rispondi SOLO con il JSON, zero testo fuori.
 
