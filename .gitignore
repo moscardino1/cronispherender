@@ -1,6 +1,7 @@
 .env
 .env.*
 !.env.template
+token
 
 __pycache__/
 *.py[cod]
