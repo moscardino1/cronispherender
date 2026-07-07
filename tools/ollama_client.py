@@ -61,6 +61,9 @@ REGOLE FERREE:
    contenere paragrafi o frasi in inglese. Sono ammessi solo termini tecnici ormai normali nel
    lessico finanziario/tech italiano, come spread, leverage, cloud, chip, data center, startup,
    benchmark, buyback, guidance, IPO, AI, LLM.
+7. Il JSON che restituisci è considerato già pubblicabile su Instagram: non lasciare correzioni
+   implicite a un secondo passaggio. Prima di rispondere, rileggi mentalmente slide e caption:
+   se trovi una frase inglese, riscrivila in italiano prima di emettere il JSON.
 """
 
 # ── User prompt template v4 ───────────────────────────────────────────────────
@@ -78,6 +81,13 @@ LINGUA OBBLIGATORIA:
 - Traduci e rielabora: "The company said revenue rose" diventa "La società indica ricavi in crescita".
 - Un lettore italiano deve percepire il post come scritto da una redazione italiana, non come traduzione grezza.
 - L'unica eccezione sono termini tecnici/brand/ticker: AI, LLM, cloud, chip, IPO, guidance, buyback, spread, Nvidia, OpenAI.
+
+CHECK FINALE PRIMA DEL JSON:
+1. slides[0], slides[1], slides[2] sono tutte in italiano.
+2. caption è in italiano.
+3. Nessun corpo slide contiene una frase inglese presa dalla fonte.
+4. I prompt immagini restano invece in inglese, perché servono al generatore immagini.
+5. Se una di queste condizioni non è vera, correggi internamente e solo dopo restituisci il JSON.
 
 Genera un carosello Instagram da 3 slide. Rispondi SOLO con il JSON, zero testo fuori.
 
@@ -256,7 +266,7 @@ def generate_copy_json(
     llm = ChatOllama(
         model=_MODEL,
         base_url=_BASE_URL,
-        temperature=0.65,   # lower = più preciso con i numeri, meno inventivo
+        temperature=0.35,   # lower = più preciso con i numeri, meno inventivo
         num_predict=2048,
         num_ctx=8192,
     )
