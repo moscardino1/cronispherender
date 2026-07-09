@@ -75,7 +75,8 @@ Provider checks are cached in memory for `DASHBOARD_CACHE_TTL_SECONDS` so openin
 
 ## Daily Scheduled Posts
 
-GitHub Actions wakes the Render service six times a day:
+GitHub Actions wakes the Render service six times a day. These are the target
+Italian posting times:
 
 - `market_open`: `08:45` Italy summer time, fast finance/market signal.
 - `ai_lunch`: `12:45` Italy summer time, concise AI business brief.
@@ -84,7 +85,10 @@ GitHub Actions wakes the Render service six times a day:
 - `night_dossier`: `21:45` Italy summer time, deeper AI/technology analysis.
 - `daily_editorial`: `22:30` Italy summer time, end-of-day editorial built from the memory of posts already published.
 
-GitHub cron is configured in UTC under the hood and may start with some delay.
+GitHub cron is configured in UTC under the hood and often starts late on the
+free runner queue. The workflow is therefore scheduled about two hours earlier
+than the target Italian times, so late GitHub starts still land close to the
+human editorial day.
 
 Each slot has its own editorial prompt and visual identity. Published story fingerprints are compared across the previous seven days; duplicate stories are skipped in favor of the next ranked candidate.
 
@@ -145,8 +149,9 @@ Published Instagram run manifests
   -> YouTube Data API upload
 ```
 
-GitHub Actions triggers Render every day at `19:00 UTC` using
-`.github/workflows/daily-youtube-summary.yml`. At that time the collector uses
+GitHub Actions triggers Render every day using
+`.github/workflows/daily-youtube-summary.yml`, currently scheduled early to
+land around the Italian evening slot despite GitHub queue delay. At that time the collector uses
 up to four published slots; the later `night_dossier` is not included because
 it publishes after the requested YouTube cutoff. Rerunning the workflow is safe:
 once a YouTube video ID has been stored for a date, another upload is skipped.

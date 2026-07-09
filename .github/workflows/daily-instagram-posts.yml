@@ -2,12 +2,14 @@ name: Daily Instagram posts
 
 on:
   schedule:
-    - cron: "45 6 * * *"
-    - cron: "45 10 * * *"
-    - cron: "15 13 * * *"
-    - cron: "45 15 * * *"
-    - cron: "45 19 * * *"
-    - cron: "30 20 * * *"
+    # GitHub scheduled workflows often start 60-150 minutes late.
+    # These UTC crons are intentionally early to land near the Italian target times.
+    - cron: "45 4 * * *"
+    - cron: "45 8 * * *"
+    - cron: "15 11 * * *"
+    - cron: "45 13 * * *"
+    - cron: "45 17 * * *"
+    - cron: "30 18 * * *"
   workflow_dispatch:
     inputs:
       slot:
@@ -45,19 +47,19 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             slot="${{ inputs.slot }}"
             publish="${{ inputs.publish }}"
-          elif [ "${{ github.event.schedule }}" = "45 6 * * *" ]; then
+          elif [ "${{ github.event.schedule }}" = "45 4 * * *" ]; then
             slot="market_open"
             publish="true"
-          elif [ "${{ github.event.schedule }}" = "45 10 * * *" ]; then
+          elif [ "${{ github.event.schedule }}" = "45 8 * * *" ]; then
             slot="ai_lunch"
             publish="true"
-          elif [ "${{ github.event.schedule }}" = "15 13 * * *" ]; then
+          elif [ "${{ github.event.schedule }}" = "15 11 * * *" ]; then
             slot="tech_signal"
             publish="true"
-          elif [ "${{ github.event.schedule }}" = "45 15 * * *" ]; then
+          elif [ "${{ github.event.schedule }}" = "45 13 * * *" ]; then
             slot="power_close"
             publish="true"
-          elif [ "${{ github.event.schedule }}" = "45 19 * * *" ]; then
+          elif [ "${{ github.event.schedule }}" = "45 17 * * *" ]; then
             slot="night_dossier"
             publish="true"
           else
@@ -138,6 +140,8 @@ jobs:
               "$base_url/api/scheduled-status")"
             state="$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("state",""))' <<< "$status")"
             published="$(python3 -c 'import json,os,sys; d=json.load(sys.stdin); result=d.get("result") or {}; print("true" if result.get("ok") is True and result.get("slot") == os.environ.get("SLOT") else "false")' <<< "$status")"
+            result_present="$(python3 -c 'import json,sys; d=json.load(sys.stdin); print("true" if isinstance(d.get("result"), dict) else "false")' <<< "$status")"
+            result_error="$(python3 -c 'import json,sys; d=json.load(sys.stdin); result=d.get("result") or {}; print(result.get("error") or result.get("skip_reason") or "")' <<< "$status")"
             echo "Attempt $attempt: $state"
             echo "$status" | python3 -m json.tool
             if [ "$published" = "true" ]; then
@@ -145,7 +149,12 @@ jobs:
               exit 0
             fi
             if [ "$state" = "completed" ]; then
-              exit 0
+              if [ "$result_present" = "true" ]; then
+                echo "Render completed without successful publication: $result_error"
+                exit 1
+              fi
+              echo "Render completed without a result payload."
+              exit 1
             fi
             if [ "$state" = "failed" ]; then
               exit 1

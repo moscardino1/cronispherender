@@ -385,6 +385,9 @@ def _read_json(path: Path) -> dict:
 def _parse_datetime(value: str) -> datetime | None:
     if not value:
         return None
+    value = value.strip()
+    if re.search(r"[+-]\d{4}$", value):
+        value = f"{value[:-2]}:{value[-2:]}"
     try:
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError:

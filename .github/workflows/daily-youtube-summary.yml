@@ -2,7 +2,8 @@ name: Daily YouTube summary
 
 on:
   schedule:
-    - cron: "0 19 * * *"
+    # GitHub scheduled workflows often start late; run early to land near the Italian evening target.
+    - cron: "0 18 * * *"
   workflow_dispatch:
     inputs:
       date:

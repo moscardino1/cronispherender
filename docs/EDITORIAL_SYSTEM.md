@@ -6,19 +6,22 @@ copy changes.
 
 ## Daily Schedule
 
-GitHub Actions runs in UTC. In Italian daylight-saving time, add two hours.
+The table shows the target Italian editorial times. GitHub Actions still runs in
+UTC, but the cron entries are intentionally about two hours earlier because
+GitHub scheduled workflows frequently start late on the free runner queue.
 
-| Slot | UTC | Italy summer time | Topic | Layout | Editorial role |
+| Slot | Target Italy time | GitHub cron UTC | Topic | Layout | Editorial role |
 | --- | ---: | ---: | --- | --- | --- |
-| `market_open` | 06:45 | 08:45 | Finance | `hipster_tabloid` | Fast market signal |
-| `ai_lunch` | 10:45 | 12:45 | AI | `hipster_field_report` | AI business/product brief |
-| `tech_signal` | 13:15 | 15:15 | AI/tech | `hipster_tabloid` | Product, models, chips, infra |
-| `power_close` | 15:45 | 17:45 | Finance | `hipster_tabloid` | Capital, incentives, second-order effects |
-| `night_dossier` | 19:45 | 21:45 | AI/tech | `hipster_field_report` | Deeper evening analysis |
-| `daily_editorial` | 20:30 | 22:30 | Memory | `hipster_field_report` | End-of-day literary editorial |
+| `market_open` | 08:45 | 04:45 | Finance | `hipster_tabloid` | Fast market signal |
+| `ai_lunch` | 12:45 | 08:45 | AI | `hipster_field_report` | AI business/product brief |
+| `tech_signal` | 15:15 | 11:15 | AI/tech | `hipster_tabloid` | Product, models, chips, infra |
+| `power_close` | 17:45 | 13:45 | Finance | `hipster_tabloid` | Capital, incentives, second-order effects |
+| `night_dossier` | 21:45 | 17:45 | AI/tech | `hipster_field_report` | Deeper evening analysis |
+| `daily_editorial` | 22:30 | 18:30 | Memory | `hipster_field_report` | End-of-day literary editorial |
 
-The YouTube daily Short runs at 19:00 UTC and summarizes the Instagram posts
-already available before that cutoff.
+The YouTube daily Short is scheduled at 18:00 UTC to land near the Italian
+evening slot and summarizes the Instagram posts already available before that
+cutoff.
 
 The `daily_editorial` slot runs after the normal news cycle. It reads
 `output/editorial_memory.json`, updates the current day with the posts already
