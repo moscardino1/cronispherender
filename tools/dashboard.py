@@ -64,8 +64,7 @@ def render_public_home(status: dict[str, Any]) -> str:
     dashboard_href = "/control-center"
     dashboard_copy = "DASHBOARD_SECRET is not configured yet."
     if dashboard_secret:
-        dashboard_href = f"/control-center?{urlencode({'token': dashboard_secret})}"
-        dashboard_copy = "Open editorial config, traces, logs, provider checks, recent posts, captions, and publish status."
+        dashboard_copy = "Open editorial config, traces, logs, provider checks, recent posts, captions, and publish status with your private token."
 
     return f"""<!doctype html>
 <html lang="en">
