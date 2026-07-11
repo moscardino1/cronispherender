@@ -39,9 +39,15 @@ jobs:
         env:
           CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
+          EDITORIAL_DATE: ${{ inputs.date }}
         run: |
           set -euo pipefail
           base_url="${CRONISPHERE_PUBLIC_URL%/}"
+          endpoint="$base_url/api/youtube-daily"
+          if [ -n "${EDITORIAL_DATE:-}" ]; then
+            endpoint="$endpoint?date=$EDITORIAL_DATE"
+          fi
+          idle_resets=0
           for attempt in $(seq 1 25); do
             status=""
             for request_attempt in $(seq 1 5); do
@@ -69,8 +75,19 @@ jobs:
               exit 1
             fi
             if [ "$state" = "idle" ]; then
-              echo "YouTube job returned idle after being triggered; the app worker likely restarted or lost the background job."
-              exit 1
+              if [ "$idle_resets" -ge 3 ]; then
+                echo "YouTube job returned idle too many times after being triggered."
+                exit 1
+              fi
+              idle_resets=$((idle_resets + 1))
+              echo "YouTube job returned idle after being triggered; retrying render trigger ($idle_resets/3)."
+              retry_response="$(curl --fail --show-error --silent \
+                --request POST \
+                --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
+                "$endpoint")"
+              echo "$retry_response" | python3 -m json.tool
+              sleep 30
+              continue
             fi
             sleep 60
           done
