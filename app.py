@@ -353,11 +353,12 @@ def _run_youtube_daily(date_value: str | None, force: bool = False) -> None:
             from tools.youtube_daily import run_daily_youtube
 
             result = run_daily_youtube(date_value=date_value, upload=True, force=force)
+            completed = bool(result.get("ok") or result.get("skipped"))
             _update_job_status(
                 youtube_daily_status,
                 "youtube_daily",
                 {
-                    "state": "completed" if result.get("ok") else "failed",
+                    "state": "completed" if completed else "failed",
                     "date": result.get("date") or date_value,
                     "force": force,
                     "result": result,

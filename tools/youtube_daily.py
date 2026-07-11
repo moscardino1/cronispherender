@@ -102,7 +102,9 @@ def run_daily_youtube(date_value: str | None = None, upload: bool = True, force:
     stories = collect_daily_stories(target_date.isoformat())
     if not stories:
         return {
-            "ok": False,
+            "ok": True,
+            "skipped": True,
+            "skip_reason": "no_published_instagram_stories",
             "error": f"No published Instagram stories found for {target_date.isoformat()}",
             "date": target_date.isoformat(),
         }

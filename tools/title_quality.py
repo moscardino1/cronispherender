@@ -50,6 +50,8 @@ def _has_broken_mixed_case(word: str) -> bool:
         return False
     if word in {"iPhone", "eBay", "OpenAI", "ChatGPT", "DeepMind", "YouTube", "GitHub", "Nvidia"}:
         return False
+    if re.fullmatch(r"[A-Z][a-z]{2,}(?:[A-Z][a-z0-9]+)+", word):
+        return False
     letters = [ch for ch in word if ch.isalpha()]
     uppercase_after_lower = any(
         letters[index].isupper() and any(prev.islower() for prev in letters[:index])

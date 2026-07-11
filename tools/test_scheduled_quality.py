@@ -72,6 +72,8 @@ def test_title_quality_rejects_malformed_daily_editorial_title(tmp_path) -> None
     bad_title = "FINANZA E AI SEgnALI DI CONVERGENZA"
     assert "maiuscole/minuscole" in title_quality_error(bad_title)
     assert "tronco" in title_quality_error("Finanza e AI segnali di convergenza: il 10")
+    assert title_quality_error("EasyJet cambia rotta") == ""
+    assert title_quality_error("OpenAI ripensa Wall Street") == ""
 
     slides = [
         f"{bad_title}: Il mercato legge insieme capitale, modelli e infrastruttura con un lessico meno separato. La giornata dice che credito, chip, cloud e piattaforme non sono capitoli diversi, ma una stessa catena di potere economico. Quando il denaro cerca produttivita, l'AI diventa bilancio, non ornamento narrativo.",
