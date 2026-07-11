@@ -23,6 +23,8 @@ class AgentState(TypedDict):
     image_prompts: list[str] # 3 SDXL prompts (English, editorial style)
     copy_model_used: str     # Provider/model used for the generated copy
     copy_attempted_models: list[str] # Candidate copy models attempted, when available
+    copy_raw_result: dict    # Raw structured copy result before final normalization
+    copy_base_slides: list[str] # Normalized model slides before layout-specific restructuring
 
     # ── generate_images output ─────────────────────────────────────────────────
     image_paths: list[str]   # Absolute paths to composited PNGs

@@ -68,6 +68,17 @@ def dashboard():
     html = render_private_dashboard(build_dashboard_status(private=True, refresh=refresh))
     return html, 200, {"Content-Type": "text/html; charset=utf-8"}
 
+@app.route('/control-center')
+def control_center():
+    from tools.dashboard import build_dashboard_status, dashboard_authorized, render_private_dashboard
+
+    if not dashboard_authorized(request.args.get("token")):
+        return jsonify({"ok": False}), 404
+
+    refresh = request.args.get("refresh") == "1"
+    html = render_private_dashboard(build_dashboard_status(private=True, refresh=refresh), title="Control center")
+    return html, 200, {"Content-Type": "text/html; charset=utf-8"}
+
 @app.route('/api/status')
 def api_status():
     from tools.dashboard import build_dashboard_status, dashboard_authorized

@@ -99,6 +99,8 @@ def generate_images(state: AgentState) -> dict:
         "copy": {
             "model": state.get("copy_model_used") or os.getenv("OPENROUTER_MODEL", ""),
             "attempted_models": state.get("copy_attempted_models", []),
+            "raw_result": state.get("copy_raw_result", {}),
+            "base_slides": state.get("copy_base_slides", []),
             "slides": slides,
             "caption": state.get("caption"),
             "hashtags": state.get("hashtags"),

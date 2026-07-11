@@ -118,6 +118,8 @@ def main():
         "image_prompts": [],
         "copy_model_used": "",
         "copy_attempted_models": [],
+        "copy_raw_result": {},
+        "copy_base_slides": [],
         "image_paths": [],
         "output_dir": "",
         "fast_mode": fast_mode,

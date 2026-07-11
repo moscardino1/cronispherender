@@ -165,6 +165,7 @@ def generate_copy(state: AgentState) -> dict:
     # Final validation fallback
     if not result:
         result = {"slides": ["Analisi in corso", "Approfondimento tecnico", "Cronisphere."], "caption": "", "hashtags": [], "image_prompts": []}
+    raw_result_for_trace = _copy_result_for_trace(result)
 
     slides = result.get("slides", ["", "", ""])
     caption = result.get("caption", "")
@@ -235,6 +236,8 @@ def generate_copy(state: AgentState) -> dict:
         "image_prompts": image_prompts,
         "copy_model_used": copy_model_used,
         "copy_attempted_models": copy_attempted_models,
+        "copy_raw_result": raw_result_for_trace,
+        "copy_base_slides": base_slides,
     }
 
 
@@ -286,6 +289,22 @@ def _structure_hipster_carousel(
     fallback_prompt = prompts[-1] if prompts else "editorial news photography, real subject, magazine layout"
     structured_prompts = (prompts + [fallback_prompt] * 3)[:3]
     return structured, structured_prompts
+
+
+def _copy_result_for_trace(result: dict) -> dict:
+    allowed = {
+        "slides",
+        "caption",
+        "hashtags",
+        "image_prompts",
+        "_openrouter_model",
+        "_openrouter_attempted_models",
+    }
+    trace: dict = {}
+    for key in allowed:
+        if key in result:
+            trace[key] = result.get(key)
+    return trace
 
 
 def _split_title_body(slide: str) -> tuple[str, str]:

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hmac
 import html
+import json
 import os
 import time
 from datetime import datetime, timezone
@@ -11,6 +12,7 @@ from urllib.parse import quote, urlencode
 
 import requests
 
+from tools.editorial_config import editorial_formats, editorial_slots, editorial_prompt
 from tools.editorial_trace import read_decision_trace
 from tools.run_manifest import read_run_manifest
 
@@ -45,6 +47,8 @@ def build_dashboard_status(private: bool = False, refresh: bool = False) -> dict
             "cache_ttl_seconds": _env_int("DASHBOARD_CACHE_TTL_SECONDS", 600),
         }
         status["providers"] = _provider_status(refresh=refresh)
+        status["editorial"] = _editorial_status()
+        status["recent_logs"] = _recent_logs()
 
     return status
 
@@ -57,11 +61,11 @@ def render_public_home(status: dict[str, Any]) -> str:
         last_text = f"Last run: {_escape(last_run.get('id'))} ({_escape(last_run.get('age'))})"
 
     dashboard_secret = os.getenv("DASHBOARD_SECRET", "").strip()
-    dashboard_href = "/dashboard"
+    dashboard_href = "/control-center"
     dashboard_copy = "DASHBOARD_SECRET is not configured yet."
     if dashboard_secret:
-        dashboard_href = f"/dashboard?{urlencode({'token': dashboard_secret})}"
-        dashboard_copy = "Open quotas, provider checks, recent posts, captions, and publish status."
+        dashboard_href = f"/control-center?{urlencode({'token': dashboard_secret})}"
+        dashboard_copy = "Open editorial config, traces, logs, provider checks, recent posts, captions, and publish status."
 
     return f"""<!doctype html>
 <html lang="en">
@@ -86,9 +90,9 @@ def render_public_home(status: dict[str, Any]) -> str:
         </a>
         <a class="card link-card" href="{_escape(dashboard_href)}">
           <span class="pill neutral">Private</span>
-          <h2>Dashboard</h2>
+          <h2>Control center</h2>
           <p>{_escape(dashboard_copy)}</p>
-          <span class="card-action">Open dashboard</span>
+          <span class="card-action">Open control center</span>
         </a>
       </div>
       <p class="footnote">{last_text}</p>
@@ -98,8 +102,10 @@ def render_public_home(status: dict[str, Any]) -> str:
 </html>"""
 
 
-def render_private_dashboard(status: dict[str, Any]) -> str:
+def render_private_dashboard(status: dict[str, Any], title: str = "Render dashboard") -> str:
     provider_cards = "\n".join(_render_provider_card(name, data) for name, data in status.get("providers", {}).items())
+    editorial_html = _render_editorial_status(status.get("editorial") or {})
+    log_html = _render_recent_logs(status.get("recent_logs") or [])
     run_cards = "\n".join(_render_run_card(run) for run in status.get("runs", []))
     if not run_cards:
         run_cards = '<article class="card"><p class="muted">No output folders found yet.</p></article>'
@@ -112,7 +118,7 @@ def render_private_dashboard(status: dict[str, Any]) -> str:
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cronisphere Dashboard</title>
+  <title>Cronisphere Control Center</title>
   <style>{_CSS}</style>
 </head>
 <body>
@@ -120,7 +126,7 @@ def render_private_dashboard(status: dict[str, Any]) -> str:
     <header class="topbar">
       <div>
         <p class="eyebrow">Cronisphere</p>
-        <h1>Render dashboard</h1>
+        <h1>{_escape(title)}</h1>
         <p class="muted">Generated {generated}. Provider checks are cached for {_escape(config.get('cache_ttl_seconds'))} seconds.</p>
       </div>
       <a class="button" href="?{_escape(refresh_query)}">Refresh checks</a>
@@ -142,6 +148,16 @@ def render_private_dashboard(status: dict[str, Any]) -> str:
     </section>
 
     <section>
+      <h2>Editorial control</h2>
+      {editorial_html}
+    </section>
+
+    <section>
+      <h2>Recent Render logs</h2>
+      {log_html}
+    </section>
+
+    <section>
       <h2>Recent runs</h2>
       <div class="runs">{run_cards}</div>
     </section>
@@ -158,6 +174,45 @@ def _provider_status(refresh: bool = False) -> dict[str, Any]:
         "instagram": _cached("instagram", _check_instagram, refresh),
         "telegram": _cached("telegram", _check_telegram, refresh),
     }
+
+
+def _editorial_status() -> dict[str, Any]:
+    slots = editorial_slots()
+    formats = editorial_formats()
+    prompt_summaries = {}
+    for slot, config in slots.items():
+        prompt_id = str(config.get("editorial_format") or "")
+        prompt = editorial_prompt(prompt_id)
+        prompt_summaries[slot] = {
+            "prompt_id": prompt_id,
+            "prompt_preview": prompt[:360],
+            "prompt_chars": len(prompt),
+        }
+    return {
+        "slots": slots,
+        "formats": formats,
+        "prompts": prompt_summaries,
+    }
+
+
+def _recent_logs(limit: int = 80) -> list[str]:
+    log_path = Path("cronisphere.log")
+    try:
+        lines = log_path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    markers = (
+        "SCHEDULED_",
+        "FETCH_NEWS",
+        "GENERATE_COPY",
+        "GENERATE_IMAGES",
+        "POST_INSTAGRAM",
+        "OpenRouter",
+        "Errore",
+        "error",
+    )
+    relevant = [line for line in lines if any(marker in line for marker in markers)]
+    return [_redact(line)[-900:] for line in relevant[-limit:]]
 
 
 def _cached(name: str, fn, refresh: bool) -> dict[str, Any]:
@@ -418,6 +473,97 @@ def _render_provider_card(name: str, data: dict[str, Any]) -> str:
 </article>"""
 
 
+def _render_editorial_status(editorial: dict[str, Any]) -> str:
+    slots = editorial.get("slots") if isinstance(editorial.get("slots"), dict) else {}
+    formats = editorial.get("formats") if isinstance(editorial.get("formats"), dict) else {}
+    prompts = editorial.get("prompts") if isinstance(editorial.get("prompts"), dict) else {}
+
+    slot_cards = "".join(
+        _render_slot_card(slot, config, prompts.get(slot) if isinstance(prompts.get(slot), dict) else {})
+        for slot, config in slots.items()
+        if isinstance(config, dict)
+    )
+    if not slot_cards:
+        slot_cards = '<article class="card"><p class="muted">No editable slot config loaded.</p></article>'
+
+    format_swatches = "".join(
+        _render_format_swatch(name, config)
+        for name, config in formats.items()
+        if isinstance(config, dict)
+    )
+    if not format_swatches:
+        format_swatches = '<p class="muted">No editable format config loaded.</p>'
+
+    return f"""
+      <div class="format-swatches">{format_swatches}</div>
+      <div class="slot-grid">{slot_cards}</div>
+    """
+
+
+def _render_slot_card(slot: str, config: dict[str, Any], prompt: dict[str, Any]) -> str:
+    title_rules = config.get("title_rules") if isinstance(config.get("title_rules"), dict) else {}
+    query = str(config.get("query") or "")
+    query_preview = query[:220] + ("..." if len(query) > 220 else "")
+    prompt_preview = str(prompt.get("prompt_preview") or "")
+    prompt_preview = prompt_preview[:260] + ("..." if len(prompt_preview) > 260 else "")
+    title_rule_text = (
+        f"{title_rules.get('min_words', '?')}-{title_rules.get('max_words', '?')} words / "
+        f"{title_rules.get('min_chars', '?')}-{title_rules.get('max_chars', '?')} chars"
+    )
+    return f"""<article class="card slot-card">
+      <div class="run-head">
+        <div>
+          <h3>{_escape(config.get("label") or slot)}</h3>
+          <p class="muted">{_escape(slot)}</p>
+        </div>
+        <span class="pill neutral">{_escape(config.get("visual_style") or "style?")}</span>
+      </div>
+      <dl class="compact">
+        <dt>Prompt</dt><dd>{_escape(config.get("editorial_format"))}</dd>
+        <dt>Title rules</dt><dd>{_escape(title_rule_text)}</dd>
+        <dt>Market tape</dt><dd>{_escape(config.get("market_tape", "true"))}</dd>
+        <dt>Query</dt><dd>{_escape(query_preview or "n/a")}</dd>
+      </dl>
+      <details>
+        <summary>Prompt preview</summary>
+        <p class="caption">{_escape(prompt_preview or "No prompt loaded.")}</p>
+      </details>
+    </article>"""
+
+
+def _render_format_swatch(name: str, config: dict[str, Any]) -> str:
+    palette = config.get("palette") if isinstance(config.get("palette"), dict) else {}
+    background = _css_rgb(palette.get("background"), fallback="#191d24")
+    accent = _css_rgb(palette.get("accent"), fallback="#f5efe7")
+    secondary = _css_rgb(palette.get("secondary"), fallback="#a7a9b2")
+    return f"""<article class="format-swatch" style="--swatch-bg:{background};--swatch-accent:{accent};--swatch-secondary:{secondary};">
+      <span></span>
+      <div>
+        <strong>{_escape(config.get("label") or name)}</strong>
+        <small>{_escape(config.get("signal") or name)}</small>
+      </div>
+    </article>"""
+
+
+def _css_rgb(value: Any, fallback: str) -> str:
+    if not isinstance(value, list) or len(value) < 3:
+        return fallback
+    try:
+        channels = [int(value[0]), int(value[1]), int(value[2])]
+    except (TypeError, ValueError):
+        return fallback
+    return f"rgb({channels[0]} {channels[1]} {channels[2]})"
+
+
+def _render_recent_logs(lines: list[str]) -> str:
+    if not lines:
+        return '<article class="card"><p class="muted">No recent scheduled logs found.</p></article>'
+    rows = "\n".join(f"<li>{_escape(line)}</li>" for line in lines[-80:])
+    return f"""<article class="card log-card">
+      <ol class="log-list">{rows}</ol>
+    </article>"""
+
+
 def _render_run_card(run: dict[str, Any]) -> str:
     slides = "".join(
         f'<img src="{_escape(slide.get("url"))}" alt="{_escape(slide.get("name"))}" loading="lazy">'
@@ -479,6 +625,15 @@ def _render_decision_trace(trace: dict[str, Any]) -> str:
         rejected_rows = '<li class="muted">No rejected duplicate/theme candidates recorded.</li>'
 
     slides = copy.get("slides") if isinstance(copy.get("slides"), list) else []
+    base_slides = copy.get("base_slides") if isinstance(copy.get("base_slides"), list) else []
+    raw_result = copy.get("raw_result") if isinstance(copy.get("raw_result"), dict) else {}
+    raw_json = json.dumps(raw_result, ensure_ascii=False, indent=2)[:5000] if raw_result else ""
+    base_slide_rows = "".join(
+        f"<li><strong>Base {index}</strong>: {_escape(slide)}</li>"
+        for index, slide in enumerate(base_slides[:4], 1)
+    )
+    if not base_slide_rows:
+        base_slide_rows = '<li class="muted">No base model slides recorded.</li>'
     slide_rows = "".join(
         f"<li><strong>Slide {index}</strong>: {_escape(slide)}</li>"
         for index, slide in enumerate(slides[:4], 1)
@@ -517,6 +672,12 @@ def _render_decision_trace(trace: dict[str, Any]) -> str:
     <ol class="trace-list">{candidate_rows}</ol>
     <h4>Rejected alternatives</h4>
     <ul class="trace-list">{rejected_rows}</ul>
+    <h4>OpenRouter/model output</h4>
+    <ol class="trace-list">{base_slide_rows}</ol>
+    <details>
+      <summary>Raw structured copy JSON</summary>
+      <pre class="json-block">{_escape(raw_json or "No raw model result recorded.")}</pre>
+    </details>
     <h4>Parsed slides</h4>
     <ol class="trace-list">{slide_rows}</ol>
     <h4>Image sources</h4>
@@ -671,6 +832,12 @@ code { background: var(--panel-2); border: 1px solid var(--line); border-radius:
 .cards { display: grid; gap: 14px; }
 .cards.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cards.four, .cards.providers { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.slot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.format-swatches { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.format-swatch { align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; display: inline-flex; gap: 10px; padding: 10px 12px; }
+.format-swatch span { background: linear-gradient(135deg, var(--swatch-bg), var(--swatch-bg) 48%, var(--swatch-accent) 49%, var(--swatch-accent) 68%, var(--swatch-secondary) 69%); border: 1px solid var(--line); display: block; height: 34px; width: 34px; }
+.format-swatch strong, .format-swatch small { display: block; }
+.format-swatch small { color: var(--muted); font-size: 12px; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px; }
 a.card { color: inherit; display: block; text-decoration: none; }
 .link-card { min-height: 180px; transition: border-color .15s ease, transform .15s ease; }
@@ -697,8 +864,11 @@ summary { cursor: pointer; color: var(--text); }
 .trace-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .trace-list { margin: 0; padding-left: 22px; color: var(--text); }
 .trace-list li { margin: 8px 0; overflow-wrap: anywhere; }
+.log-list { color: var(--muted); font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; margin: 0; max-height: 420px; overflow: auto; padding-left: 20px; }
+.log-list li { margin: 6px 0; overflow-wrap: anywhere; }
+.json-block { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; color: var(--muted); font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; max-height: 360px; overflow: auto; padding: 12px; white-space: pre-wrap; }
 @media (max-width: 900px) {
-  .cards.two, .cards.four, .cards.providers { grid-template-columns: 1fr; }
+  .cards.two, .cards.four, .cards.providers, .slot-grid { grid-template-columns: 1fr; }
   .trace-grid { grid-template-columns: 1fr; }
   .topbar, .run-head { display: block; }
   .button { display: inline-block; margin-top: 12px; }

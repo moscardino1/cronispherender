@@ -97,10 +97,11 @@ Posts should never publish when:
 - the text looks like a generic fallback;
 - the selected source is not reflected in the generated copy.
 
-Every generated run should be inspectable from the dashboard. The run trace
-must show candidate articles, the selected article and score components,
-duplicate/theme rejections, copy model details, slide parsing, image sources,
-and the final quality-gate result.
+Every generated run should be inspectable from `/control-center` on Render,
+using `?token=<DASHBOARD_SECRET>`. The run trace must show candidate articles,
+the selected article and score components, duplicate/theme rejections, copy
+model details, raw structured copy output, base model slides, slide parsing,
+image sources, recent Render logs, and the final quality-gate result.
 
 ## Current Visual Layouts
 

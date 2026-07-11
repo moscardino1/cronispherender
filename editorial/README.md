@@ -4,6 +4,9 @@ This folder is the manual control layer for Cronisphere's editorial behavior.
 Edit these files when you want to adjust taste, prompts, slot identity, query
 focus, or visual assignments without changing Python code.
 
+The Render control center reads these files at runtime:
+`/control-center?token=<DASHBOARD_SECRET>`.
+
 ## Files
 
 - `slots.json`: schedule slots, source queries, visual style, editorial prompt id,

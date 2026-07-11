@@ -66,12 +66,13 @@ The Flask web service exposes three lightweight routes:
 - `/health`: tiny Render/UptimeRobot health check.
 - `/`: public safe status page with no quotas, captions, tokens, or errors.
 - `/dashboard?token=<DASHBOARD_SECRET>`: private dashboard with provider checks, quotas, recent runs, previews, captions, and publish status.
+- `/control-center?token=<DASHBOARD_SECRET>`: private visual control center for editable editorial config, recent Render logs, and per-post tracing.
 - `/api/status?token=<DASHBOARD_SECRET>`: private JSON version of the dashboard.
 - `/api/scheduled-post?slot=market_open|ai_lunch|tech_signal|power_close|night_dossier|daily_editorial|schedule_announcement`: private trigger used by GitHub Actions. Authenticate with the `X-Scheduled-Post-Secret` header.
 - `/api/scheduled-status?token=<SCHEDULED_POST_SECRET>`: private status endpoint polled by GitHub Actions while a scheduled job runs.
 - `/api/editorial-highlight`: one-time protected publisher for the five editorial onboarding Stories.
 
-Provider checks are cached in memory for `DASHBOARD_CACHE_TTL_SECONDS` so opening the dashboard does not constantly hit OpenRouter, Pexels, Pixabay, Meta, or Telegram. New output folders get a `run.json` manifest with preview and publish status; older folders still appear with status `unknown`.
+Provider checks are cached in memory for `DASHBOARD_CACHE_TTL_SECONDS` so opening the dashboard does not constantly hit OpenRouter, Pexels, Pixabay, Meta, or Telegram. New output folders get a `run.json` manifest with preview and publish status; older folders still appear with status `unknown`. New traces include the selected story, ranked alternatives, rejected candidates, raw structured copy output, base model slides, parsed final slides, and image sources.
 
 ## Daily Scheduled Posts
 
