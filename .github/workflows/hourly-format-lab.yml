@@ -1,0 +1,26 @@
+name: Hourly Format Lab
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+jobs:
+  refresh-format-lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Generate Render format prototypes
+        env:
+          CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
+          SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
+        run: |
+          set -euo pipefail
+          base_url="${CRONISPHERE_PUBLIC_URL%/}"
+          response="$(curl --fail --show-error --silent \
+            --connect-timeout 10 \
+            --max-time 90 \
+            --request POST \
+            --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
+            "$base_url/api/format-lab")"
+          echo "$response" | python3 -m json.tool

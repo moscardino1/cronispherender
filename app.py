@@ -140,6 +140,21 @@ def editorial_highlight():
     except Exception as exc:
         return jsonify({"ok": False, "error": str(exc)}), 500
 
+@app.route('/api/format-lab', methods=['POST'])
+def format_lab():
+    if not _scheduled_authorized(_scheduled_token()):
+        return jsonify({"ok": False}), 404
+
+    try:
+        from tools.prototype_formats import render_format_prototypes
+
+        output_dir = render_format_prototypes()
+        _append_log(f"FORMAT_LAB_DONE output_dir={output_dir}")
+        return jsonify({"ok": True, "output_dir": str(output_dir), "publish_status": "lab_only_not_published"}), 200
+    except Exception as exc:
+        _append_log(f"FORMAT_LAB_FAIL error={exc}")
+        return jsonify({"ok": False, "error": str(exc)}), 500
+
 @app.route('/api/youtube-daily', methods=['POST'])
 def youtube_daily():
     if not _scheduled_authorized(_scheduled_token()):
@@ -230,12 +245,21 @@ def _recent_scheduled_logs() -> list[str]:
         "GENERATE_COPY",
         "GENERATE_IMAGES",
         "POST_INSTAGRAM",
+        "FORMAT_LAB",
         "PUBBLICATO",
         "Errore",
         "Instagram API error",
     )
     relevant = [line.strip() for line in lines if any(marker in line for marker in relevant_markers)]
     return relevant[-40:]
+
+def _append_log(message: str) -> None:
+    timestamp = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())
+    try:
+        with open("cronisphere.log", "a", encoding="utf-8") as handle:
+            handle.write(f"[{timestamp}] {message}\n")
+    except OSError:
+        pass
 
 def _job_status_path(name: str) -> Path:
     return STATUS_DIR / f"{name}.json"

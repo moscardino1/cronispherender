@@ -49,6 +49,7 @@ def build_dashboard_status(private: bool = False, refresh: bool = False) -> dict
         status["providers"] = _provider_status(refresh=refresh)
         status["editorial"] = _editorial_status()
         status["recent_logs"] = _recent_logs()
+        status["format_lab"] = _format_lab_status()
 
     return status
 
@@ -104,6 +105,7 @@ def render_public_home(status: dict[str, Any]) -> str:
 def render_private_dashboard(status: dict[str, Any], title: str = "Render dashboard") -> str:
     provider_cards = "\n".join(_render_provider_card(name, data) for name, data in status.get("providers", {}).items())
     editorial_html = _render_editorial_status(status.get("editorial") or {})
+    format_lab_html = _render_format_lab(status.get("format_lab") or {})
     log_html = _render_recent_logs(status.get("recent_logs") or [])
     run_cards = "\n".join(_render_run_card(run) for run in status.get("runs", []))
     if not run_cards:
@@ -149,6 +151,11 @@ def render_private_dashboard(status: dict[str, Any], title: str = "Render dashbo
     <section>
       <h2>Editorial control</h2>
       {editorial_html}
+    </section>
+
+    <section>
+      <h2>Format Lab</h2>
+      {format_lab_html}
     </section>
 
     <section>
@@ -206,12 +213,49 @@ def _recent_logs(limit: int = 80) -> list[str]:
         "GENERATE_COPY",
         "GENERATE_IMAGES",
         "POST_INSTAGRAM",
+        "FORMAT_LAB",
         "OpenRouter",
         "Errore",
         "error",
     )
     relevant = [line for line in lines if any(marker in line for marker in markers)]
     return [_redact(line)[-900:] for line in relevant[-limit:]]
+
+
+def _format_lab_status() -> dict[str, Any]:
+    root = Path("output/format_prototypes")
+    if not root.exists():
+        return {"exists": False, "runs": []}
+    dirs = sorted([path for path in root.iterdir() if path.is_dir()], key=lambda path: path.stat().st_mtime, reverse=True)
+    runs = []
+    for run_dir in dirs[:3]:
+        manifest_path = run_dir / "manifest.json"
+        manifest: dict[str, Any] = {}
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
+        except (OSError, json.JSONDecodeError):
+            manifest = {}
+        formats = []
+        for style_dir in sorted([path for path in run_dir.iterdir() if path.is_dir()]):
+            slides = _slide_paths(style_dir)
+            formats.append(
+                {
+                    "id": style_dir.name,
+                    "label": style_dir.name.replace("_", " ").title(),
+                    "slides": [{"name": path.name, "url": _media_url(path)} for path in slides],
+                }
+            )
+        runs.append(
+            {
+                "id": run_dir.name,
+                "created_at": manifest.get("created_at") or _created_from_name(run_dir) or _from_timestamp(run_dir.stat().st_mtime),
+                "age": _age(manifest.get("created_at") or _from_timestamp(run_dir.stat().st_mtime)),
+                "benchmark": manifest.get("benchmark", ""),
+                "publish_status": manifest.get("publish_status", "lab_only"),
+                "formats": formats,
+            }
+        )
+    return {"exists": True, "runs": runs}
 
 
 def _cached(name: str, fn, refresh: bool) -> dict[str, Any]:
@@ -563,6 +607,44 @@ def _render_recent_logs(lines: list[str]) -> str:
     </article>"""
 
 
+def _render_format_lab(lab: dict[str, Any]) -> str:
+    runs = lab.get("runs") if isinstance(lab.get("runs"), list) else []
+    if not runs:
+        return """<article class="card">
+          <p class="muted">No Format Lab run yet. Trigger <code>/api/format-lab</code> or wait for the hourly workflow.</p>
+        </article>"""
+    latest = runs[0]
+    format_cards = []
+    for item in latest.get("formats", []):
+        if not isinstance(item, dict):
+            continue
+        thumbs = "".join(
+            f'<img src="{_escape(slide.get("url"))}" alt="{_escape(item.get("id"))} {index}" loading="lazy">'
+            for index, slide in enumerate(item.get("slides", [])[:3], 1)
+            if isinstance(slide, dict) and slide.get("url")
+        )
+        if not thumbs:
+            thumbs = '<p class="muted">Images generated, but media URLs need PUBLIC_MEDIA_SECRET.</p>'
+        format_cards.append(
+            f"""<article class="card lab-format">
+              <h3>{_escape(item.get("label") or item.get("id"))}</h3>
+              <div class="lab-thumbs">{thumbs}</div>
+            </article>"""
+        )
+    cards = "\n".join(format_cards) or '<article class="card"><p class="muted">No lab formats found.</p></article>'
+    return f"""<article class="card lab-head">
+      <div class="run-head">
+        <div>
+          <h3>Latest lab: {_escape(latest.get("id"))}</h3>
+          <p class="muted">{_escape(latest.get("age"))} · {_escape(latest.get("publish_status"))}</p>
+        </div>
+        <span class="pill neutral">Lab only</span>
+      </div>
+      <p class="muted">{_escape(latest.get("benchmark") or "Margin-inspired visual prototypes translated into Cronisphere formats.")}</p>
+    </article>
+    <div class="lab-grid">{cards}</div>"""
+
+
 def _render_run_card(run: dict[str, Any]) -> str:
     slides = "".join(
         f'<img src="{_escape(slide.get("url"))}" alt="{_escape(slide.get("name"))}" loading="lazy">'
@@ -837,6 +919,11 @@ code { background: var(--panel-2); border: 1px solid var(--line); border-radius:
 .format-swatch span { background: linear-gradient(135deg, var(--swatch-bg), var(--swatch-bg) 48%, var(--swatch-accent) 49%, var(--swatch-accent) 68%, var(--swatch-secondary) 69%); border: 1px solid var(--line); display: block; height: 34px; width: 34px; }
 .format-swatch strong, .format-swatch small { display: block; }
 .format-swatch small { color: var(--muted); font-size: 12px; }
+.lab-head { margin-bottom: 14px; }
+.lab-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.lab-format h3 { margin-bottom: 12px; }
+.lab-thumbs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.lab-thumbs img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border: 1px solid var(--line); border-radius: 6px; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px; }
 a.card { color: inherit; display: block; text-decoration: none; }
 .link-card { min-height: 180px; transition: border-color .15s ease, transform .15s ease; }
@@ -867,7 +954,7 @@ summary { cursor: pointer; color: var(--text); }
 .log-list li { margin: 6px 0; overflow-wrap: anywhere; }
 .json-block { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; color: var(--muted); font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; max-height: 360px; overflow: auto; padding: 12px; white-space: pre-wrap; }
 @media (max-width: 900px) {
-  .cards.two, .cards.four, .cards.providers, .slot-grid { grid-template-columns: 1fr; }
+  .cards.two, .cards.four, .cards.providers, .slot-grid, .lab-grid { grid-template-columns: 1fr; }
   .trace-grid { grid-template-columns: 1fr; }
   .topbar, .run-head { display: block; }
   .button { display: inline-block; margin-top: 12px; }

@@ -27,6 +27,42 @@
         "secondary": [245, 245, 238, 150]
       }
     },
+    "data_pulse": {
+      "label": "DATA PULSE",
+      "signal": "TODAY'S NUMBER",
+      "palette": {
+        "background": [5, 11, 13],
+        "accent": [32, 230, 139],
+        "secondary": [245, 186, 56, 150]
+      }
+    },
+    "power_cover": {
+      "label": "POWER COVER",
+      "signal": "FACE / CAPITAL",
+      "palette": {
+        "background": [4, 4, 5],
+        "accent": [255, 255, 255],
+        "secondary": [255, 73, 73, 180]
+      }
+    },
+    "prediction_board": {
+      "label": "PREDICTION BOARD",
+      "signal": "MARKET ODDS",
+      "palette": {
+        "background": [7, 12, 10],
+        "accent": [32, 230, 139],
+        "secondary": [245, 245, 238, 160]
+      }
+    },
+    "market_meme": {
+      "label": "MARKET MEME",
+      "signal": "SOCIAL ALPHA",
+      "palette": {
+        "background": [248, 248, 246],
+        "accent": [18, 22, 24],
+        "secondary": [45, 62, 242, 190]
+      }
+    },
     "hipster_tabloid": {
       "label": "TECH SIGNAL",
       "signal": "TABLOID CUT",

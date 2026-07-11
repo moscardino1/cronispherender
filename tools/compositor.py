@@ -43,6 +43,10 @@ STYLE_PALETTES = {
     "news_cut": ((246, 246, 241), (18, 22, 24), (204, 25, 34, 150)),
     "dossier": ((222, 217, 204), (16, 20, 22), (171, 40, 36, 150)),
     "signal": ((8, 14, 18), (120, 242, 220), (245, 245, 238, 150)),
+    "data_pulse": ((5, 11, 13), (32, 230, 139), (245, 186, 56, 150)),
+    "power_cover": ((4, 4, 5), (255, 255, 255), (255, 73, 73, 180)),
+    "prediction_board": ((7, 12, 10), (32, 230, 139), (245, 245, 238, 160)),
+    "market_meme": ((248, 248, 246), (18, 22, 24), (45, 62, 242, 190)),
     "power_shift": ((34, 8, 12), (255, 236, 214), (238, 65, 54, 160)),
     "night_dossier": ((9, 13, 24), (223, 198, 143), (116, 156, 214, 135)),
 }
@@ -56,6 +60,10 @@ STYLE_METADATA = {
     "news_cut": ("NEWS CUT", "FRONT PAGE"),
     "dossier": ("DOSSIER", "ANALYSIS FILE"),
     "signal": ("SIGNAL", "WHAT CHANGED"),
+    "data_pulse": ("DATA PULSE", "TODAY'S NUMBER"),
+    "power_cover": ("POWER COVER", "FACE / CAPITAL"),
+    "prediction_board": ("PREDICTION BOARD", "MARKET ODDS"),
+    "market_meme": ("MARKET MEME", "SOCIAL ALPHA"),
     "power_shift": ("CAPITAL & POWER", "WHO WINS"),
     "night_dossier": ("NIGHT DOSSIER", "SECOND ORDER"),
 }
@@ -220,7 +228,17 @@ def composite_slide(
         randomized=True,
         visual_style=visual_style,
     )
-    if visual_style in {"hipster_tabloid", "hipster_field_report", "news_cut", "dossier", "signal"}:
+    if visual_style in {
+        "hipster_tabloid",
+        "hipster_field_report",
+        "news_cut",
+        "dossier",
+        "signal",
+        "data_pulse",
+        "power_cover",
+        "prediction_board",
+        "market_meme",
+    }:
         return _composite_hipster_slide(
             slide_text=slide_text,
             slide_number=slide_number,
@@ -687,6 +705,44 @@ def _composite_hipster_slide(
             total_slides=total_slides,
             source_label=source_label,
         )
+    elif variant == "data_pulse":
+        image = _render_data_pulse(
+            title=display_title,
+            body=body,
+            slide_number=slide_number,
+            output_path=output_path,
+            total_slides=total_slides,
+            source_label=source_label,
+        )
+    elif variant == "power_cover":
+        image = _render_power_cover(
+            title=display_title,
+            body=body,
+            slide_number=slide_number,
+            output_path=output_path,
+            base_image_path=base_image_path,
+            total_slides=total_slides,
+            source_label=source_label,
+        )
+    elif variant == "prediction_board":
+        image = _render_prediction_board(
+            title=display_title,
+            body=body,
+            slide_number=slide_number,
+            output_path=output_path,
+            total_slides=total_slides,
+            source_label=source_label,
+        )
+    elif variant == "market_meme":
+        image = _render_market_meme(
+            title=display_title,
+            body=body,
+            slide_number=slide_number,
+            output_path=output_path,
+            base_image_path=base_image_path,
+            total_slides=total_slides,
+            source_label=source_label,
+        )
     elif variant == "hipster_field_report":
         image = _render_hipster_field_report(
             title=display_title,
@@ -884,6 +940,201 @@ def _render_signal(
 
     draw.text((72, 1282), "SAVE THE SIGNAL / COMPARE THE INCENTIVES", font=_load_font(FONT_BODY, 20), fill=(235, 240, 232, 170))
     return _add_print_noise(canvas, 5)
+
+
+def _extract_metric(title: str, body: str) -> str:
+    text = f"{title} {body}"
+    patterns = [
+        r"([+-]?\d+(?:[,.]\d+)?\s*%)",
+        r"([+-]?\d+(?:[,.]\d+)?\s*(?:mld|miliardi|trn|trilioni|bn|billion)\s*\$?)",
+        r"(\$?\s*\d+(?:[,.]\d+)?\s*(?:mld|bn|trn|%)?)",
+    ]
+    for pattern in patterns:
+        match = re.search(pattern, text, flags=re.IGNORECASE)
+        if match:
+            return re.sub(r"\s+", " ", match.group(1)).strip()
+    return "37%"
+
+
+def _render_data_pulse(
+    title: str,
+    body: str,
+    slide_number: int,
+    output_path: str,
+    total_slides: int,
+    source_label: str,
+) -> Image.Image:
+    bg = (5, 11, 13, 255)
+    panel = (15, 17, 20, 235)
+    green = (32, 230, 139, 255)
+    amber = (245, 186, 56, 255)
+    white = (244, 247, 244, 255)
+    muted = (130, 138, 145, 255)
+    accent = green if slide_number % 2 else amber
+    metric = _extract_metric(title, body)
+
+    canvas = Image.new("RGBA", CANVAS_SIZE, bg)
+    draw = ImageDraw.Draw(canvas, "RGBA")
+    for radius, alpha in ((420, 10), (300, 14), (180, 18)):
+        draw.ellipse((540 - radius, 320 - radius, 540 + radius, 320 + radius), fill=(accent[0], accent[1], accent[2], alpha))
+
+    badge_w = 280
+    draw.rounded_rectangle((58, 50, 58 + badge_w, 108), radius=10, fill=accent)
+    draw.text((84, 66), "IL DATO DI OGGI", font=_load_font(FONT_BODY, 25), fill=(4, 7, 9, 255))
+    draw.text((58, 142), "AGGIORNATO  ·  FORMAT LAB", font=_load_font(FONT_BODY, 21), fill=muted)
+    draw.text((1018, 54), f"{slide_number}/{total_slides}", font=_load_font(FONT_BODY, 23), fill=white, anchor="ra")
+
+    title_font = _fit_font_for_box(draw, title, FONT_BODY, 44, 24, 940, 132, spacing=4)
+    title_wrapped = _wrap_text_to_pixels(draw, title, title_font, 940)
+    draw.multiline_text((58, 208), title_wrapped, font=title_font, fill=white, spacing=5)
+
+    metric_font = _fit_font_for_box(draw, metric, FONT_BODY, 154, 72, 840, 190, spacing=0)
+    metric_width = draw.textlength(metric, font=metric_font)
+    metric_x = 540 - metric_width / 2
+    draw.text((metric_x + 5, 435 + 6), metric, font=metric_font, fill=(0, 0, 0, 220))
+    draw.text((metric_x, 435), metric, font=metric_font, fill=(245, 255, 250, 255))
+    draw.line((150, 610, 930, 548), fill=(255, 255, 255, 230), width=7)
+    draw.line((150, 610, 930, 548), fill=accent, width=2)
+    draw.line((900, 542, 930, 548, 914, 574), fill=(255, 255, 255, 230), width=6)
+
+    chart_points = [(90, 810), (210, 760), (305, 836), (430, 714), (548, 748), (654, 690), (760, 720), (888, 650), (1000, 612)]
+    draw.line(chart_points, fill=(accent[0], accent[1], accent[2], 210), width=5, joint="curve")
+    for x, y in chart_points[-3:]:
+        draw.ellipse((x - 7, y - 7, x + 7, y + 7), fill=accent)
+
+    box_top = 930
+    draw.rounded_rectangle((58, box_top, 1022, 1230), radius=16, fill=panel, outline=(255, 255, 255, 18), width=2)
+    draw.rectangle((58, box_top, 66, 1230), fill=accent)
+    draw.text((102, box_top + 34), "COSA SIGNIFICA", font=_load_font(FONT_BODY, 21), fill=muted)
+    body_font = _fit_font_for_box(draw, body, FONT_BODY, 31, 17, 840, 190, spacing=7)
+    body_wrapped = _wrap_text_to_pixels(draw, body, body_font, 840)
+    draw.multiline_text((102, box_top + 78), body_wrapped, font=body_font, fill=white, spacing=7)
+    footer = _format_source_for_footer(draw, source_label, 820) if source_label else "@cronispherenews"
+    draw.text((102, 1258), footer, font=_load_font(FONT_BODY, 18), fill=muted)
+    return _add_print_noise(canvas, 3)
+
+
+def _render_power_cover(
+    title: str,
+    body: str,
+    slide_number: int,
+    output_path: str,
+    base_image_path: str | None,
+    total_slides: int,
+    source_label: str,
+) -> Image.Image:
+    canvas = Image.new("RGBA", CANVAS_SIZE, (5, 5, 6, 255))
+    draw = ImageDraw.Draw(canvas, "RGBA")
+    photo = _field_photo_block(base_image_path, height=1350).resize(CANVAS_SIZE)
+    photo = ImageEnhance.Contrast(photo).enhance(1.18)
+    photo = ImageEnhance.Color(photo).enhance(0.82)
+    canvas.alpha_composite(photo, (0, 0))
+    draw.rectangle((0, 0, 1080, 1350), fill=(0, 0, 0, 58))
+    draw.rectangle((0, 700, 1080, 1350), fill=(0, 0, 0, 168))
+    draw.text((58, 66), "CRONISPHERE", font=_load_font(FONT_BODY, 33), fill=(255, 76, 76, 255))
+    draw.text((1018, 68), f"{slide_number}/{total_slides}", font=_load_font(FONT_BODY, 22), fill=(255, 255, 255, 210), anchor="ra")
+
+    title_font = _fit_font_for_box(draw, title.upper(), FONT_HEADLINE, 88, 40, 940, 360, spacing=0)
+    title_wrapped = _wrap_text_to_pixels(draw, title.upper(), title_font, 940)
+    title_bbox = draw.multiline_textbbox((0, 0), title_wrapped, font=title_font, spacing=-2)
+    title_y = 890 - (title_bbox[3] - title_bbox[1]) // 2
+    draw.multiline_text((58, title_y), title_wrapped, font=title_font, fill=(255, 255, 255, 255), spacing=-2)
+    if body:
+        body_font = _fit_font_for_box(draw, body, FONT_BODY, 34, 18, 900, 115, spacing=7)
+        draw.multiline_text((58, 1128), _wrap_text_to_pixels(draw, body, body_font, 900), font=body_font, fill=(255, 255, 255, 230), spacing=7)
+    footer = _format_source_for_footer(draw, source_label, 760) if source_label else "POWER COVER / FORMAT LAB"
+    draw.text((58, 1260), footer, font=_load_font(FONT_BODY, 18), fill=(255, 255, 255, 175))
+    return _add_print_noise(canvas, 5)
+
+
+def _render_prediction_board(
+    title: str,
+    body: str,
+    slide_number: int,
+    output_path: str,
+    total_slides: int,
+    source_label: str,
+) -> Image.Image:
+    bg = (7, 12, 10, 255)
+    green = (32, 230, 139, 255)
+    red = (255, 77, 77, 255)
+    white = (244, 247, 244, 255)
+    muted = (126, 138, 132, 255)
+    metric = _extract_metric(title, body)
+    if "%" not in metric:
+        metric = "37%"
+
+    canvas = Image.new("RGBA", CANVAS_SIZE, bg)
+    draw = ImageDraw.Draw(canvas, "RGBA")
+    draw.rounded_rectangle((54, 50, 1026, 1296), radius=22, outline=(255, 255, 255, 32), width=2, fill=(10, 18, 15, 255))
+    draw.text((88, 84), "CRONISPHERE PREDICTION BOARD", font=_load_font(FONT_BODY, 24), fill=green)
+    draw.text((992, 84), "LIVE ODDS", font=_load_font(FONT_BODY, 22), fill=muted, anchor="ra")
+    draw.line((88, 138, 992, 138), fill=(255, 255, 255, 28), width=2)
+
+    title_font = _fit_font_for_box(draw, title, FONT_BODY, 50, 28, 880, 178, spacing=6)
+    draw.multiline_text((88, 190), _wrap_text_to_pixels(draw, title, title_font, 880), font=title_font, fill=white, spacing=6)
+
+    draw.rounded_rectangle((88, 410, 992, 710), radius=20, fill=(5, 10, 8, 255), outline=(32, 230, 139, 70), width=2)
+    draw.text((128, 450), "YES", font=_load_font(FONT_BODY, 34), fill=green)
+    metric_font = _fit_font_for_box(draw, metric, FONT_HEADLINE, 164, 80, 600, 170, spacing=0)
+    draw.text((952, 468), metric, font=metric_font, fill=green, anchor="ra")
+    draw.text((128, 638), "+8 pts today", font=_load_font(FONT_BODY, 30), fill=(255, 255, 255, 205))
+
+    bars = [0.22, 0.31, 0.28, 0.42, 0.39, 0.55, 0.51, 0.62, 0.68, 0.74]
+    x0, y0 = 114, 840
+    for i, value in enumerate(bars):
+        x = x0 + i * 82
+        y = y0 - int(value * 190)
+        draw.rounded_rectangle((x, y, x + 46, y0), radius=8, fill=(32, 230, 139, 80 + i * 12))
+    draw.line((96, 850, 990, 850), fill=(255, 255, 255, 40), width=2)
+
+    draw.text((88, 930), "PERCHE IL MERCATO CI CREDE", font=_load_font(FONT_BODY, 22), fill=muted)
+    body_font = _fit_font_for_box(draw, body, FONT_BODY, 31, 17, 860, 210, spacing=7)
+    draw.multiline_text((88, 978), _wrap_text_to_pixels(draw, body, body_font, 860), font=body_font, fill=white, spacing=7)
+    if source_label:
+        draw.text((88, 1238), _format_source_for_footer(draw, source_label, 820), font=_load_font(FONT_BODY, 18), fill=muted)
+    draw.text((992, 1238), "NOT A BET / WATCH THE INCENTIVES", font=_load_font(FONT_BODY, 18), fill=red, anchor="ra")
+    return _add_print_noise(canvas, 3)
+
+
+def _render_market_meme(
+    title: str,
+    body: str,
+    slide_number: int,
+    output_path: str,
+    base_image_path: str | None,
+    total_slides: int,
+    source_label: str,
+) -> Image.Image:
+    paper = (248, 248, 246, 255)
+    black = (18, 22, 24, 255)
+    blue = (35, 58, 232, 255)
+    canvas = Image.new("RGBA", CANVAS_SIZE, (8, 8, 9, 255))
+    draw = ImageDraw.Draw(canvas, "RGBA")
+    draw.rectangle((0, 0, 1080, 1350), fill=(0, 0, 0, 255))
+    draw.rounded_rectangle((92, 96, 988, 1228), radius=18, fill=paper)
+    draw.ellipse((132, 142, 210, 220), fill=(28, 28, 30, 255))
+    draw.text((151, 169), "C", font=_load_font(FONT_BODY, 35), fill=(255, 76, 76, 255))
+    draw.text((232, 148), "@cronisphere", font=_load_font(FONT_BODY, 31), fill=black)
+    draw.text((232, 188), "market meme desk", font=_load_font(FONT_BODY, 21), fill=(105, 112, 118, 255))
+
+    tweet = f"{title}. {body}".strip()
+    tweet_font = _fit_font_for_box(draw, tweet, FONT_BODY, 36, 22, 790, 210, spacing=8)
+    draw.multiline_text((132, 272), _wrap_text_to_pixels(draw, tweet, tweet_font, 790), font=tweet_font, fill=black, spacing=8)
+
+    photo = _field_photo_block(base_image_path, height=410)
+    canvas.alpha_composite(photo, (132, 540))
+    draw.rounded_rectangle((132, 540, 948, 950), radius=12, outline=(18, 22, 24, 60), width=2)
+    draw.rectangle((170, 886, 620, 970), fill=blue)
+    metric = _extract_metric(title, body)
+    draw.text((196, 904), metric.upper(), font=_load_font(FONT_HEADLINE, 58), fill=(255, 255, 255, 255))
+
+    draw.text((132, 1030), "This is not a real tweet. It is a Cronisphere market meme.", font=_load_font(FONT_BODY, 20), fill=(105, 112, 118, 255))
+    draw.text((132, 1082), "LIKE   REPOST   SEND", font=_load_font(FONT_BODY, 24), fill=black)
+    if source_label:
+        draw.text((132, 1172), _format_source_for_footer(draw, source_label, 760), font=_load_font(FONT_BODY, 17), fill=(105, 112, 118, 255))
+    draw.text((92, 1270), f"MARKET MEME / {slide_number}.{total_slides}", font=_load_font(FONT_BODY, 18), fill=(255, 255, 255, 150))
+    return _add_print_noise(canvas, 4)
 
 
 def _hipster_display_title(title: str, body: str) -> str:

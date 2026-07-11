@@ -7,6 +7,11 @@ focus, or visual assignments without changing Python code.
 The Render control center reads these files at runtime:
 `/control-center?token=<DASHBOARD_SECRET>`.
 
+The `Format Lab` section in the control center is refreshed by the hourly
+lab-only workflow. It compares experimental visual systems such as `data_pulse`,
+`power_cover`, `prediction_board`, and `market_meme` before any format is
+promoted into scheduled posting.
+
 ## Files
 
 - `slots.json`: schedule slots, source queries, visual style, editorial prompt id,
