@@ -104,9 +104,33 @@ Scheduled sourcing is restricted to a premium whitelist: Financial Times, The Ne
 The post structure, slot map, and current visual rules are documented in
 [`docs/EDITORIAL_SYSTEM.md`](docs/EDITORIAL_SYSTEM.md).
 
-The workflow is `.github/workflows/daily-instagram-posts.yml`. It can also be run manually with `workflow_dispatch`.
-For manual runs, set `publish=false` to generate the carousel, send the Telegram
-preview, and stop before Instagram publishing.
+The workflow is `.github/workflows/daily-instagram-posts.yml`. Scheduled runs
+currently default to `publish=false`: they generate the carousel, send the
+Telegram preview, write the decision trace, and stop before Instagram
+publishing while the formats are being redesigned. Manual `workflow_dispatch`
+runs can still set `publish=true` when a post is explicitly approved.
+
+Each generated output folder includes `decision_trace.json`, which records the
+candidate stories, ranking scores, rejected alternatives, selected source,
+copy/model details, slide text, image sources, and scheduled quality-gate result.
+The private dashboard exposes this trace under each recent run.
+
+## Editorial Control
+
+Most editorial knobs are editable without code changes under `editorial/`:
+
+- `editorial/slots.json`: scheduled slot labels, source queries, visual style,
+  prompt id, title word/character limits, and market-tape behavior.
+- `editorial/formats.json`: visual format labels and palettes.
+- `editorial/prompts/*.md`: model-facing editorial directions for each format.
+
+The app loads these files at runtime and falls back to the Python defaults if a
+file is missing or invalid.
+
+Content-only run history is written to `data/post_history.json`. On Render, set
+`GITHUB_CONTENT_LOG_TOKEN` to a fine-scoped GitHub token with contents write
+access if you want the service to update that JSON file on GitHub after each
+approved preview or published post. No images are stored in this history.
 
 Scheduled generation retries recoverable OpenRouter/generation failures and
 quality-gate failures such as short slide bodies or weak slide titles. Configure

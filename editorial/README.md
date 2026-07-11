@@ -1,0 +1,27 @@
+# Cronisphere Editorial Desk
+
+This folder is the manual control layer for Cronisphere's editorial behavior.
+Edit these files when you want to adjust taste, prompts, slot identity, query
+focus, or visual assignments without changing Python code.
+
+## Files
+
+- `slots.json`: schedule slots, source queries, visual style, editorial prompt id,
+  and market tape flags.
+- `formats.json`: visual format metadata used by the compositor.
+- `prompts/*.md`: editable editorial directions injected into the copy prompt.
+
+## Safe Editing Rules
+
+- Keep slot ids stable: `market_open`, `ai_lunch`, `tech_signal`,
+  `power_close`, `night_dossier`, `daily_editorial`, `schedule_announcement`.
+- In `slots.json`, `editorial_format` must match a file in `prompts/`.
+- In `slots.json`, `visual_style` must match a renderer supported by
+  `tools/compositor.py`.
+- In `slots.json`, `title_rules` controls the title range for every slide in
+  that slot. Use `min_words`, `max_words`, `min_chars`, and `max_chars` to keep
+  titles inside the layout.
+- Markdown prompt files can be written naturally. They are passed directly to
+  the model as mandatory editorial direction.
+- Scheduled Instagram publishing is preview-only by default while formats are
+  being redesigned.

@@ -38,26 +38,81 @@ def get_available_free_models() -> list[str]:
         if resp.status_code == 200:
             data = resp.json()
             models = data.get("data", [])
-            # Filter free models
-            free_ids = [m["id"] for m in models if ":free" in m["id"]]
-            
-            # Heuristic sorting: prioritize known "powerhouse" models
-            priority_keywords = ["70b", "120b", "405b", "80b", "nemotron", "llama-3.3", "qwen3", "gemma-3"]
-            
-            def sort_key(m_id):
-                score = 0
-                for i, kw in enumerate(priority_keywords):
-                    if kw in m_id.lower():
-                        score += (len(priority_keywords) - i) * 10
-                return score
-
-            _CACHED_FREE_MODELS = sorted(free_ids, key=sort_key, reverse=True)
+            free_models = [m for m in models if _is_free_model(m)]
+            ranked = sorted(free_models, key=_free_model_quality_score, reverse=True)
+            _CACHED_FREE_MODELS = [str(m.get("id")) for m in ranked if m.get("id")]
             return _CACHED_FREE_MODELS
     except Exception as e:
         console.print(f"[dim]⚠ Errore durante auto-discovery modelli: {e}[/dim]")
     
     # Absolute fallback if API fails
     return ["meta-llama/llama-3.2-3b-instruct:free", "mistralai/mistral-7b-instruct:free"]
+
+
+def _is_free_model(model: dict) -> bool:
+    model_id = str(model.get("id") or "")
+    if ":free" in model_id:
+        return True
+    pricing = model.get("pricing") if isinstance(model.get("pricing"), dict) else {}
+    prompt_price = str(pricing.get("prompt", "")).strip()
+    completion_price = str(pricing.get("completion", "")).strip()
+    return prompt_price in {"0", "0.0", "0.000000"} and completion_price in {"0", "0.0", "0.000000"}
+
+
+def _free_model_quality_score(model: dict) -> float:
+    model_id = str(model.get("id") or "").lower()
+    name = str(model.get("name") or "").lower()
+    text = f"{model_id} {name}"
+    score = 0.0
+
+    # Prefer currently strong free large/MoE models when OpenRouter exposes them.
+    priority_keywords = {
+        "tencent/hy3": 180,
+        "gpt-oss-120b": 170,
+        "qwen3": 150,
+        "qwen-3": 150,
+        "llama-3.3": 145,
+        "nemotron": 140,
+        "deepseek": 135,
+        "gemma-3": 120,
+        "mistral": 70,
+    }
+    for keyword, weight in priority_keywords.items():
+        if keyword in text:
+            score += weight
+
+    for size, weight in (
+        ("405b", 90),
+        ("295b", 85),
+        ("120b", 80),
+        ("70b", 60),
+        ("32b", 35),
+        ("27b", 30),
+        ("14b", 20),
+        ("8b", 10),
+    ):
+        if size in text:
+            score += weight
+
+    supported = model.get("supported_parameters")
+    if isinstance(supported, list):
+        supported_text = " ".join(str(item).lower() for item in supported)
+        if "structured_outputs" in supported_text or "response_format" in supported_text:
+            score += 25
+        if "tools" in supported_text:
+            score += 8
+
+    try:
+        context_length = int(model.get("context_length") or 0)
+    except (TypeError, ValueError):
+        context_length = 0
+    score += min(context_length / 10000, 20)
+
+    # Keep tiny free demo models as fallbacks, not first-choice editorial writers.
+    if any(tiny in text for tiny in ("3b", "1b", "0.5b")):
+        score -= 50
+
+    return score
 
 def generate_copy_openrouter(
     topic: str,
@@ -98,7 +153,9 @@ def generate_copy_openrouter(
     elif pref_model:
         available_models.insert(0, pref_model) # Try it anyway
 
+    attempted_models: list[str] = []
     for current_model in available_models[:5]: # Try top 5 best free models
+        attempted_models.append(current_model)
         console.print(f"   [dim]Interrogando OpenRouter ({current_model})...[/dim]")
         
         payload = {
@@ -130,6 +187,8 @@ def generate_copy_openrouter(
             
             result = _extract_json(raw)
             result = _validate_and_fix(result, topic)
+            result["_openrouter_model"] = current_model
+            result["_openrouter_attempted_models"] = attempted_models
             return result
 
         except Exception as e:
@@ -138,11 +197,10 @@ def generate_copy_openrouter(
 
     # If all models fail
     console.print("[red]❌ Tutti i modelli OpenRouter disponibili hanno fallito.[/red]")
-    return _validate_and_fix({}, topic)
-
-    # If all models fail
-    console.print("[red]❌ Tutti i modelli OpenRouter hanno fallito.[/red]")
-    return _validate_and_fix({}, topic)
+    result = _validate_and_fix({}, topic)
+    result["_openrouter_model"] = ""
+    result["_openrouter_attempted_models"] = attempted_models
+    return result
 
 # ── CLI test ──────────────────────────────────────────────────────────────────
 if __name__ == "__main__":

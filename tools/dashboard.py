@@ -11,6 +11,7 @@ from urllib.parse import quote, urlencode
 
 import requests
 
+from tools.editorial_trace import read_decision_trace
 from tools.run_manifest import read_run_manifest
 
 _CACHE: dict[str, dict[str, Any]] = {}
@@ -361,6 +362,7 @@ def _list_runs(max_runs: int, private: bool) -> list[dict[str, Any]]:
 
         if private:
             caption = caption_path.read_text(encoding="utf-8") if caption_path.exists() else ""
+            decision_trace = read_decision_trace(output_dir)
             run.update({
                 "topic": manifest.get("topic", output_dir.name),
                 "caption": caption,
@@ -370,6 +372,7 @@ def _list_runs(max_runs: int, private: bool) -> list[dict[str, Any]]:
                 "error": manifest.get("error"),
                 "image_provider": manifest.get("image_provider"),
                 "openrouter_model": manifest.get("openrouter_model"),
+                "decision_trace": decision_trace,
             })
 
         runs.append(run)
@@ -424,6 +427,7 @@ def _render_run_card(run: dict[str, Any]) -> str:
     caption = _escape(run.get("caption", ""))[:2200]
     error = f'<p class="error">{_escape(run.get("error"))}</p>' if run.get("error") else ""
     media_id = run.get("instagram_media_id") or "n/a"
+    trace_html = _render_decision_trace(run.get("decision_trace") or {})
     return f"""<article class="run card">
   <div class="run-head">
     <div>
@@ -444,7 +448,96 @@ def _render_run_card(run: dict[str, Any]) -> str:
     <summary>Caption</summary>
     <p class="caption">{caption}</p>
   </details>
+  {trace_html}
 </article>"""
+
+
+def _render_decision_trace(trace: dict[str, Any]) -> str:
+    if not trace:
+        return """<details>
+    <summary>Decision trace</summary>
+    <p class="muted">No structured trace for this run.</p>
+  </details>"""
+
+    source = trace.get("source_decision") if isinstance(trace.get("source_decision"), dict) else {}
+    copy = trace.get("copy") if isinstance(trace.get("copy"), dict) else {}
+    images = trace.get("images") if isinstance(trace.get("images"), dict) else {}
+    quality = trace.get("quality") if isinstance(trace.get("quality"), dict) else {}
+    selected = source.get("selected") if isinstance(source.get("selected"), dict) else {}
+    candidates = source.get("candidates") if isinstance(source.get("candidates"), list) else []
+    rejected = source.get("rejected") if isinstance(source.get("rejected"), list) else []
+
+    candidate_rows = "".join(_render_candidate_row(candidate) for candidate in candidates[:8])
+    if not candidate_rows:
+        candidate_rows = '<li class="muted">No candidate ranking available.</li>'
+    rejected_rows = "".join(
+        f"<li><strong>{_escape(item.get('reason'))}</strong> - {_escape(item.get('title'))}</li>"
+        for item in rejected[:8]
+        if isinstance(item, dict)
+    )
+    if not rejected_rows:
+        rejected_rows = '<li class="muted">No rejected duplicate/theme candidates recorded.</li>'
+
+    slides = copy.get("slides") if isinstance(copy.get("slides"), list) else []
+    slide_rows = "".join(
+        f"<li><strong>Slide {index}</strong>: {_escape(slide)}</li>"
+        for index, slide in enumerate(slides[:4], 1)
+    )
+    if not slide_rows:
+        slide_rows = '<li class="muted">No slide parsing available.</li>'
+
+    backgrounds = images.get("backgrounds") if isinstance(images.get("backgrounds"), list) else []
+    background_rows = "".join(f"<li>{_escape(Path(str(path)).name)}</li>" for path in backgrounds[:6])
+    if not background_rows:
+        background_rows = '<li class="muted">No external backgrounds recorded.</li>'
+
+    return f"""<details class="trace">
+    <summary>Decision trace</summary>
+    <div class="trace-grid">
+      <section>
+        <h4>Selected story</h4>
+        <dl class="compact">
+          <dt>Source</dt><dd>{_escape(selected.get("source") or "unknown")}</dd>
+          <dt>Score</dt><dd>{_escape(selected.get("score") or "n/a")}</dd>
+          <dt>Title</dt><dd>{_escape(selected.get("title") or "n/a")}</dd>
+          <dt>Query</dt><dd>{_escape(source.get("query") or "n/a")}</dd>
+        </dl>
+      </section>
+      <section>
+        <h4>Copy</h4>
+        <dl class="compact">
+          <dt>Model</dt><dd>{_escape(copy.get("model") or "unknown")}</dd>
+          <dt>Slides</dt><dd>{_escape(len(slides))}</dd>
+          <dt>Quality</dt><dd>{_escape(quality.get("status") or "unknown")}</dd>
+          <dt>Images</dt><dd>{_escape(images.get("background_count", 0))} backgrounds</dd>
+        </dl>
+      </section>
+    </div>
+    <h4>Candidate ranking</h4>
+    <ol class="trace-list">{candidate_rows}</ol>
+    <h4>Rejected alternatives</h4>
+    <ul class="trace-list">{rejected_rows}</ul>
+    <h4>Parsed slides</h4>
+    <ol class="trace-list">{slide_rows}</ol>
+    <h4>Image sources</h4>
+    <ul class="trace-list">{background_rows}</ul>
+  </details>"""
+
+
+def _render_candidate_row(candidate: Any) -> str:
+    if not isinstance(candidate, dict):
+        return ""
+    reasons = candidate.get("reasons") if isinstance(candidate.get("reasons"), dict) else {}
+    reason_bits = ", ".join(
+        f"{key}={value:g}" if isinstance(value, float) else f"{key}={value}"
+        for key, value in reasons.items()
+    )
+    return (
+        f"<li><strong>#{_escape(candidate.get('rank'))} "
+        f"{_escape(candidate.get('source'))}</strong> "
+        f"score {_escape(candidate.get('score'))}: {_escape(candidate.get('title'))}"
+        f"<br><span class=\"muted\">{_escape(reason_bits)}</span></li>"
+    )
 
 
 def _metric_card(label: str, value: Any) -> str:
@@ -572,6 +665,7 @@ h1, h2, h3, p { margin-top: 0; }
 h1 { font-size: clamp(34px, 5vw, 64px); line-height: 1; margin-bottom: 12px; }
 h2 { font-size: 20px; margin: 30px 0 14px; }
 h3 { font-size: 17px; margin-bottom: 12px; }
+h4 { font-size: 14px; margin: 18px 0 8px; color: var(--text); }
 .muted, .footnote { color: var(--muted); }
 code { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
 .cards { display: grid; gap: 14px; }
@@ -599,8 +693,13 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .caption { white-space: pre-wrap; color: var(--muted); }
 .error { color: var(--error); }
 summary { cursor: pointer; color: var(--text); }
+.trace { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+.trace-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.trace-list { margin: 0; padding-left: 22px; color: var(--text); }
+.trace-list li { margin: 8px 0; overflow-wrap: anywhere; }
 @media (max-width: 900px) {
   .cards.two, .cards.four, .cards.providers { grid-template-columns: 1fr; }
+  .trace-grid { grid-template-columns: 1fr; }
   .topbar, .run-head { display: block; }
   .button { display: inline-block; margin-top: 12px; }
 }

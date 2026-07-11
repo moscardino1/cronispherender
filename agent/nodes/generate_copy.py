@@ -15,6 +15,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from agent.state import AgentState
 from tools.copy_polish import normalize_brand_name, polish_social_text
+from tools.editorial_config import editorial_prompt, title_rules_for
 from tools.ollama_client import generate_copy_json
 from rich.console import Console
 from rich.panel import Panel
@@ -61,7 +62,7 @@ EDITORIAL_FORMATS = {
     ),
 }
 
-HIPSTER_STYLES = {"hipster_tabloid", "hipster_field_report"}
+EDITORIAL_LAYOUT_STYLES = {"hipster_tabloid", "hipster_field_report", "news_cut", "dossier", "signal"}
 
 
 def generate_copy(state: AgentState) -> dict:
@@ -97,9 +98,21 @@ def generate_copy(state: AgentState) -> dict:
         f"{article_context}"
     )
     editorial_format = os.getenv("CRONISPHERE_EDITORIAL_FORMAT", "")
-    if editorial_format in EDITORIAL_FORMATS:
-        article_context += f"\n\nDIREZIONE EDITORIALE OBBLIGATORIA:\n{EDITORIAL_FORMATS[editorial_format]}"
+    visual_style = os.getenv("CRONISPHERE_VISUAL_STYLE", "")
+    scheduled_slot = os.getenv("CRONISPHERE_SCHEDULED_SLOT", "")
+    title_rules = title_rules_for(scheduled_slot, editorial_format, visual_style)
+    editorial_direction = editorial_prompt(editorial_format) or EDITORIAL_FORMATS.get(editorial_format, "")
+    if editorial_direction:
+        article_context += f"\n\nDIREZIONE EDITORIALE OBBLIGATORIA:\n{editorial_direction}"
         console.print(f"   [dim]Formato editoriale: {editorial_format}[/dim]")
+    article_context += (
+        "\n\nREGOLE TITOLI OBBLIGATORIE:\n"
+        "Ogni slide deve usare la forma 'Titolo: corpo'. "
+        f"Titolo: minimo {title_rules['min_words']} parole e {title_rules['min_chars']} caratteri; "
+        f"massimo {title_rules['max_words']} parole e {title_rules['max_chars']} caratteri. "
+        "Non usare titoli generici come 'Il fatto', 'Il meccanismo' o 'Cosa guardare' se puoi "
+        "scrivere un titolo piu specifico. Il corpo deve rimanere dopo i due punti."
+    )
     editorial_memory = os.getenv("CRONISPHERE_EDITORIAL_MEMORY_JSON", "").strip()
     if editorial_memory:
         article_context += (
@@ -157,6 +170,10 @@ def generate_copy(state: AgentState) -> dict:
     caption = result.get("caption", "")
     hashtags = result.get("hashtags", [])
     image_prompts = result.get("image_prompts", [])
+    copy_model_used = str(result.get("_openrouter_model") or os.getenv("OLLAMA_MODEL", "llama3.1"))
+    copy_attempted_models = result.get("_openrouter_attempted_models") or []
+    if not isinstance(copy_attempted_models, list):
+        copy_attempted_models = []
 
     # Normalize slides (handle cases where LLM returns dicts instead of strings)
     normalized_slides = []
@@ -197,8 +214,8 @@ def generate_copy(state: AgentState) -> dict:
         for tag in (hashtags + ["#cronisphere"] * 20)[:20]
     ]
     base_prompts = (normalized_prompts + ["editorial photography, cinematic lighting"] * 3)[:3]
-    if os.getenv("CRONISPHERE_VISUAL_STYLE", "") in HIPSTER_STYLES:
-        slides, image_prompts = _structure_hipster_carousel(base_slides, base_prompts, topic, category)
+    if os.getenv("CRONISPHERE_VISUAL_STYLE", "") in EDITORIAL_LAYOUT_STYLES:
+        slides, image_prompts = _structure_hipster_carousel(base_slides, base_prompts, topic, category, title_rules)
     else:
         slides, image_prompts = base_slides, base_prompts
 
@@ -209,12 +226,15 @@ def generate_copy(state: AgentState) -> dict:
     console.print(f"\n[bold]Caption:[/bold] {caption[:100]}...")
     console.print(f"[dim]Hashtag: {' '.join(hashtags[:5])} ...[/dim]")
     console.print(f"[dim]SDXL prompts generati: {len(image_prompts)}[/dim]")
+    console.print(f"[dim]Copy model: {copy_model_used or 'unknown'}[/dim]")
 
     return {
         "slides": slides,
         "caption": caption,
         "hashtags": hashtags,
         "image_prompts": image_prompts,
+        "copy_model_used": copy_model_used,
+        "copy_attempted_models": copy_attempted_models,
     }
 
 
@@ -223,22 +243,24 @@ def _structure_hipster_carousel(
     prompts: list[str],
     topic: str,
     category: str,
+    title_rules: dict[str, int] | None = None,
 ) -> tuple[list[str], list[str]]:
+    title_rules = title_rules or {"min_words": 2, "max_words": 8, "min_chars": 10, "max_chars": 56}
     source_title = _source_title_from_topic(topic)
     source_title = _strip_source_suffix(source_title)
     title_1, body_1 = _split_title_body(slides[0] if slides else source_title)
     title_2, body_2 = _split_title_body(slides[1] if len(slides) > 1 else "")
     title_3, body_3 = _split_title_body(slides[2] if len(slides) > 2 else "")
 
-    headline = _clean_editorial_line(title_1 or source_title, 9)
+    headline = _clean_editorial_line(title_1 or source_title, title_rules["max_words"])
     if not headline or headline.lower() in {"analisi in corso", "approfondimento tecnico"}:
-        headline = _clean_editorial_line(source_title, 9)
+        headline = _clean_editorial_line(source_title, title_rules["max_words"])
 
     opener = _clean_body_line(body_1 or body_2 or _default_opener(category), 90)
     if os.getenv("CRONISPHERE_EDITORIAL_FORMAT", "") == "daily_editorial":
-        headline = _clean_editorial_line(title_1 or "La tesi del giorno", 8)
-        mechanism_title = _clean_editorial_line(title_2 or "Il meccanismo", 6)
-        closing_title = _clean_editorial_line(title_3 or "Cosa resta", 6)
+        headline = _clean_editorial_line(title_1 or "La tesi del giorno", title_rules["max_words"])
+        mechanism_title = _clean_editorial_line(title_2 or "Il meccanismo", title_rules["max_words"])
+        closing_title = _clean_editorial_line(title_3 or "Cosa resta", title_rules["max_words"])
         mechanism_body = _clean_body_line(
             _remove_leading_title(body_2 or body_1, mechanism_title) or _default_mechanism(category),
             105,
@@ -253,6 +275,9 @@ def _structure_hipster_carousel(
         mechanism_body = _clean_body_line(_body_from_title_and_body(title_2, body_2, body_1 or _default_mechanism(category)), 105)
         closing_body = _clean_body_line(_body_from_title_and_body(title_3, body_3, _default_watch(category)), 92)
 
+    headline = _fit_title_to_rules(headline, title_rules, fallback=source_title)
+    mechanism_title = _fit_title_to_rules(mechanism_title, title_rules, fallback="Il meccanismo sotto")
+    closing_title = _fit_title_to_rules(closing_title, title_rules, fallback="Cosa guardare ora")
     structured = [
         f"{headline}: {opener}",
         f"{mechanism_title}: {mechanism_body}",
@@ -290,6 +315,34 @@ def _clean_editorial_line(text: str, max_words: int) -> str:
         if len(left.split()) >= 5:
             return left
     return candidate
+
+
+def _fit_title_to_rules(text: str, rules: dict[str, int], fallback: str) -> str:
+    title = _clean_editorial_line(text or fallback, rules["max_words"])
+    title = re.sub(r"\s+", " ", title).strip(" .,:;")
+    if len(title) > rules["max_chars"]:
+        shortened = title[: rules["max_chars"]].rsplit(" ", 1)[0].strip(" .,:;")
+        title = shortened or title[: rules["max_chars"]].strip(" .,:;")
+
+    words = title.split()
+    if len(words) > rules["max_words"]:
+        title = " ".join(words[: rules["max_words"]]).strip(" .,:;")
+        words = title.split()
+
+    if len(words) < rules["min_words"] or len(title) < rules["min_chars"]:
+        expanded = _clean_editorial_line(fallback, rules["max_words"])
+        if expanded and expanded.lower() != title.lower():
+            title = expanded
+        words = title.split()
+        if len(words) < rules["min_words"]:
+            title = f"{title} ora".strip()
+
+    if len(title) > rules["max_chars"]:
+        title = title[: rules["max_chars"]].rsplit(" ", 1)[0].strip(" .,:;")
+    words = title.split()
+    if len(words) > rules["max_words"]:
+        title = " ".join(words[: rules["max_words"]]).strip(" .,:;")
+    return title or _clean_editorial_line(fallback, rules["max_words"])
 
 
 def _clean_body_line(text: str, max_words: int) -> str:

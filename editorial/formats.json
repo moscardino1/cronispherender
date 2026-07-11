@@ -1,0 +1,49 @@
+{
+  "formats": {
+    "news_cut": {
+      "label": "NEWS CUT",
+      "signal": "FRONT PAGE",
+      "palette": {
+        "background": [246, 246, 241],
+        "accent": [18, 22, 24],
+        "secondary": [204, 25, 34, 150]
+      }
+    },
+    "dossier": {
+      "label": "DOSSIER",
+      "signal": "ANALYSIS FILE",
+      "palette": {
+        "background": [222, 217, 204],
+        "accent": [16, 20, 22],
+        "secondary": [171, 40, 36, 150]
+      }
+    },
+    "signal": {
+      "label": "SIGNAL",
+      "signal": "WHAT CHANGED",
+      "palette": {
+        "background": [8, 14, 18],
+        "accent": [120, 242, 220],
+        "secondary": [245, 245, 238, 150]
+      }
+    },
+    "hipster_tabloid": {
+      "label": "TECH SIGNAL",
+      "signal": "TABLOID CUT",
+      "palette": {
+        "background": [236, 230, 210],
+        "accent": [231, 255, 68],
+        "secondary": [8, 8, 8, 220]
+      }
+    },
+    "hipster_field_report": {
+      "label": "FIELD REPORT",
+      "signal": "SOURCE TAPE",
+      "palette": {
+        "background": [214, 206, 186],
+        "accent": [248, 64, 53],
+        "secondary": [22, 22, 22, 220]
+      }
+    }
+  }
+}

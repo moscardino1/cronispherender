@@ -49,22 +49,22 @@ jobs:
             publish="${{ inputs.publish }}"
           elif [ "${{ github.event.schedule }}" = "45 4 * * *" ]; then
             slot="market_open"
-            publish="true"
+            publish="false"
           elif [ "${{ github.event.schedule }}" = "45 8 * * *" ]; then
             slot="ai_lunch"
-            publish="true"
+            publish="false"
           elif [ "${{ github.event.schedule }}" = "15 11 * * *" ]; then
             slot="tech_signal"
-            publish="true"
+            publish="false"
           elif [ "${{ github.event.schedule }}" = "45 13 * * *" ]; then
             slot="power_close"
-            publish="true"
+            publish="false"
           elif [ "${{ github.event.schedule }}" = "45 17 * * *" ]; then
             slot="night_dossier"
-            publish="true"
+            publish="false"
           else
             slot="daily_editorial"
-            publish="true"
+            publish="false"
           fi
           echo "slot=$slot" >> "$GITHUB_OUTPUT"
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
@@ -139,13 +139,17 @@ jobs:
               --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
               "$base_url/api/scheduled-status")"
             state="$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("state",""))' <<< "$status")"
-            published="$(python3 -c 'import json,os,sys; d=json.load(sys.stdin); result=d.get("result") or {}; print("true" if result.get("ok") is True and result.get("slot") == os.environ.get("SLOT") else "false")' <<< "$status")"
+            completed="$(python3 -c 'import json,os,sys; d=json.load(sys.stdin); result=d.get("result") or {}; print("true" if result.get("ok") is True and result.get("slot") == os.environ.get("SLOT") else "false")' <<< "$status")"
             result_present="$(python3 -c 'import json,sys; d=json.load(sys.stdin); print("true" if isinstance(d.get("result"), dict) else "false")' <<< "$status")"
             result_error="$(python3 -c 'import json,sys; d=json.load(sys.stdin); result=d.get("result") or {}; print(result.get("error") or result.get("skip_reason") or "")' <<< "$status")"
             echo "Attempt $attempt: $state"
             echo "$status" | python3 -m json.tool
-            if [ "$published" = "true" ]; then
-              echo "Publication confirmed by Render logs/result."
+            if [ "$completed" = "true" ]; then
+              if [ "$PUBLISH" = "true" ]; then
+                echo "Publication confirmed by Render logs/result."
+              else
+                echo "Preview confirmed by Render logs/result."
+              fi
               exit 0
             fi
             if [ "$state" = "completed" ]; then

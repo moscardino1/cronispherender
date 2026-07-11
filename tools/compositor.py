@@ -12,6 +12,7 @@ import random
 import unicodedata
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageEnhance, ImageFont
+from tools.editorial_config import slot_label, style_metadata, style_palette
 
 # ── Design Tokens ─────────────────────────────────────────────────────────────
 CANVAS_SIZE = (1080, 1350) # 4:5 Portrait format
@@ -39,6 +40,9 @@ STYLE_PALETTES = {
     "tech_signal": ((7, 22, 27), (112, 232, 255), (255, 210, 74, 150)),
     "hipster_tabloid": ((236, 230, 210), (231, 255, 68), (8, 8, 8, 220)),
     "hipster_field_report": ((214, 206, 186), (248, 64, 53), (22, 22, 22, 220)),
+    "news_cut": ((246, 246, 241), (18, 22, 24), (204, 25, 34, 150)),
+    "dossier": ((222, 217, 204), (16, 20, 22), (171, 40, 36, 150)),
+    "signal": ((8, 14, 18), (120, 242, 220), (245, 245, 238, 150)),
     "power_shift": ((34, 8, 12), (255, 236, 214), (238, 65, 54, 160)),
     "night_dossier": ((9, 13, 24), (223, 198, 143), (116, 156, 214, 135)),
 }
@@ -49,6 +53,9 @@ STYLE_METADATA = {
     "tech_signal": ("TECH SIGNAL", "WHAT CHANGED"),
     "hipster_tabloid": ("TECH SIGNAL", "TABLOID CUT"),
     "hipster_field_report": ("FIELD REPORT", "SOURCE TAPE"),
+    "news_cut": ("NEWS CUT", "FRONT PAGE"),
+    "dossier": ("DOSSIER", "ANALYSIS FILE"),
+    "signal": ("SIGNAL", "WHAT CHANGED"),
     "power_shift": ("CAPITAL & POWER", "WHO WINS"),
     "night_dossier": ("NIGHT DOSSIER", "SECOND ORDER"),
 }
@@ -97,6 +104,10 @@ def _get_palette_for_run(output_path: str, randomized: bool = True, visual_style
     Pick a palette for the run. 
     If randomized=True, it generates a unique one for this specific run.
     """
+    configured_palette = style_palette(visual_style)
+    if configured_palette:
+        return configured_palette
+
     if visual_style in STYLE_PALETTES:
         return STYLE_PALETTES[visual_style]
 
@@ -209,7 +220,7 @@ def composite_slide(
         randomized=True,
         visual_style=visual_style,
     )
-    if visual_style in {"hipster_tabloid", "hipster_field_report"}:
+    if visual_style in {"hipster_tabloid", "hipster_field_report", "news_cut", "dossier", "signal"}:
         return _composite_hipster_slide(
             slide_text=slide_text,
             slide_number=slide_number,
@@ -364,6 +375,9 @@ def composite_slide(
         visual_style,
         ("CLASSIFIED", "DATA STREAM"),
     )
+    configured_metadata = style_metadata(visual_style)
+    if configured_metadata:
+        style_label, style_signal = configured_metadata
     if visual_style == "ai_brief":
         meta_font = _load_font(FONT_BODY, 16)
         label_font = _load_font(FONT_BODY, 21)
@@ -624,6 +638,9 @@ def _clean_source_label(text: str) -> str:
 
 def _schedule_header_label(default: str = "") -> str:
     slot = os.getenv("CRONISPHERE_SCHEDULED_SLOT", "").strip()
+    configured_label = slot_label(slot, "")
+    if configured_label:
+        return configured_label
     if slot in SCHEDULE_LABELS:
         return SCHEDULE_LABELS[slot]
     return default
@@ -640,7 +657,37 @@ def _composite_hipster_slide(
 ) -> str:
     title, body = _split_slide_title_body(slide_text)
     display_title = _hipster_display_title(title, body)
-    if variant == "hipster_field_report":
+    if variant == "news_cut":
+        image = _render_news_cut(
+            title=display_title,
+            body=body,
+            slide_number=slide_number,
+            output_path=output_path,
+            base_image_path=base_image_path,
+            total_slides=total_slides,
+            source_label=source_label,
+        )
+    elif variant == "dossier":
+        image = _render_dossier(
+            title=display_title,
+            body=body,
+            slide_number=slide_number,
+            output_path=output_path,
+            base_image_path=base_image_path,
+            total_slides=total_slides,
+            source_label=source_label,
+        )
+    elif variant == "signal":
+        image = _render_signal(
+            title=display_title,
+            body=body,
+            slide_number=slide_number,
+            output_path=output_path,
+            base_image_path=base_image_path,
+            total_slides=total_slides,
+            source_label=source_label,
+        )
+    elif variant == "hipster_field_report":
         image = _render_hipster_field_report(
             title=display_title,
             body=body,
@@ -662,6 +709,181 @@ def _composite_hipster_slide(
         )
     image.save(output_path, "PNG")
     return output_path
+
+
+def _format_source_for_footer(draw: ImageDraw.ImageDraw, source_label: str, max_width: int) -> str:
+    source = _clean_source_label(source_label)
+    if not source:
+        return ""
+    return _shorten_for_width(draw, source, _load_font(FONT_BODY, 19), max_width)
+
+
+def _render_news_cut(
+    title: str,
+    body: str,
+    slide_number: int,
+    output_path: str,
+    base_image_path: str | None,
+    total_slides: int,
+    source_label: str,
+) -> Image.Image:
+    paper = (247, 247, 242, 255)
+    ink = (18, 22, 24, 255)
+    red = (201, 26, 34, 255)
+    muted = (111, 116, 116, 255)
+    canvas = Image.new("RGBA", CANVAS_SIZE, paper)
+    draw = ImageDraw.Draw(canvas, "RGBA")
+
+    margin = 70
+    draw.rectangle((0, 0, 1080, 92), fill=ink)
+    _paste_logo(canvas, (margin, 24), max_size=(54, 54), invert=True)
+    draw.text((140, 34), "CRONISPHERE", font=_load_font(FONT_BODY, 28), fill=paper)
+    draw.text((1010, 36), f"{slide_number}/{total_slides}", font=_load_font(FONT_BODY, 22), fill=paper, anchor="ra")
+
+    label = _schedule_header_label("NEWS CUT").upper()
+    draw.text((margin, 124), label, font=_load_font(FONT_BODY, 24), fill=red)
+    draw.line((margin, 162, 1010, 162), fill=ink, width=3)
+
+    photo_height = 438 if slide_number == 1 else 360
+    photo = _field_photo_block(base_image_path, height=photo_height)
+    canvas.alpha_composite(photo, (margin, 190))
+    draw.rectangle((margin, 190, 890, 190 + photo_height), outline=ink, width=3)
+    draw.rectangle((912, 190, 1010, 190 + photo_height), fill=red if slide_number == 1 else ink)
+    draw.text((961, 210), "FILE", font=_load_font(FONT_BODY, 20), fill=paper, anchor="ma")
+    draw.text((961, 190 + photo_height - 28), f"0{slide_number}", font=_load_font(FONT_HEADLINE, 42), fill=paper, anchor="ma")
+
+    text_top = 190 + photo_height + 34
+    title_font = _fit_font_for_box(draw, title.upper(), FONT_HEADLINE, 72 if slide_number == 1 else 58, 30, 940, 170, spacing=4)
+    title_wrapped = _wrap_text_to_pixels(draw, title.upper(), title_font, 940)
+    title_bbox = draw.multiline_textbbox((0, 0), title_wrapped, font=title_font, spacing=4)
+    draw.multiline_text((margin, text_top), title_wrapped, font=title_font, fill=ink, spacing=4)
+    title_bottom = text_top + (title_bbox[3] - title_bbox[1])
+
+    body_top = title_bottom + 24
+    reserve_bottom = 1168 if source_label and slide_number == total_slides else 1220
+    body_font = _fit_font_for_box(draw, body, FONT_BODY, 31, 18, 900, max(80, reserve_bottom - body_top), spacing=8)
+    body_wrapped = _wrap_text_to_pixels(draw, body, body_font, 900)
+    draw.multiline_text((margin, body_top), body_wrapped, font=body_font, fill=ink, spacing=8)
+
+    if source_label and slide_number == total_slides:
+        source = _format_source_for_footer(draw, source_label, 860)
+        draw.rectangle((margin, 1182, 1010, 1228), fill=ink)
+        draw.text((92, 1194), source, font=_load_font(FONT_BODY, 19), fill=paper)
+
+    draw.line((margin, 1260, 1010, 1260), fill=(18, 22, 24, 80), width=2)
+    draw.text((margin, 1278), "@cronispherenews / editorial brief", font=_load_font(FONT_BODY, 18), fill=muted)
+    return _add_print_noise(canvas, 4)
+
+
+def _render_dossier(
+    title: str,
+    body: str,
+    slide_number: int,
+    output_path: str,
+    base_image_path: str | None,
+    total_slides: int,
+    source_label: str,
+) -> Image.Image:
+    paper = (222, 217, 204, 255)
+    ink = (16, 20, 22, 255)
+    red = (171, 40, 36, 255)
+    canvas = Image.new("RGBA", CANVAS_SIZE, paper)
+    draw = ImageDraw.Draw(canvas, "RGBA")
+
+    draw.rectangle((46, 46, 1034, 1304), outline=ink, width=3)
+    draw.rectangle((70, 72, 1010, 132), fill=ink)
+    draw.text((92, 90), f"CRONISPHERE / {_schedule_header_label('DOSSIER')}", font=_load_font(FONT_BODY, 22), fill=paper)
+    draw.text((990, 90), f"PAGE {slide_number:02d}", font=_load_font(FONT_BODY, 22), fill=paper, anchor="ra")
+
+    photo_height = 330 if slide_number == 1 else 280
+    photo = _field_photo_block(base_image_path, height=photo_height)
+    photo = photo.rotate(-1 if slide_number % 2 else 1, expand=True)
+    canvas.alpha_composite(photo, (108, 176))
+    draw.line((90, 170 + photo_height, 992, 140 + photo_height), fill=red, width=8)
+
+    title_top = 188 + photo_height + 36
+    title_font = _fit_font_for_box(draw, title.upper(), FONT_HEADLINE, 62, 28, 870, 150, spacing=2)
+    title_wrapped = _wrap_text_to_pixels(draw, title.upper(), title_font, 870)
+    title_bbox = draw.multiline_textbbox((0, 0), title_wrapped, font=title_font, spacing=2)
+    title_h = title_bbox[3] - title_bbox[1]
+    band_top = title_top - 14
+    band_bottom = title_top + title_h + 24
+    draw.rectangle((84, band_top, 996, band_bottom), fill=ink)
+    centered_title_y = band_top + ((band_bottom - band_top - title_h) // 2) - title_bbox[1]
+    draw.multiline_text((104, centered_title_y), title_wrapped, font=title_font, fill=(245, 240, 222, 255), spacing=2)
+
+    body_top = title_top + (title_bbox[3] - title_bbox[1]) + 52
+    reserve_bottom = 1194 if source_label and slide_number == total_slides else 1238
+    body_font = _fit_font_for_box(draw, body, FONT_BODY, 30, 17, 820, max(80, reserve_bottom - body_top), spacing=9)
+    body_wrapped = _wrap_text_to_pixels(draw, body, body_font, 820)
+    draw.rectangle((104, body_top - 18, 132, min(reserve_bottom, body_top + 260)), fill=red)
+    draw.multiline_text((154, body_top), body_wrapped, font=body_font, fill=ink, spacing=9)
+
+    if source_label and slide_number == total_slides:
+        source = _format_source_for_footer(draw, source_label, 820)
+        draw.text((104, 1218), source, font=_load_font(FONT_BODY, 19), fill=(16, 20, 22, 210))
+
+    stamp = hashlib.md5(output_path.encode()).hexdigest()[:8].upper()
+    draw.text((104, 1264), f"DOC {stamp}", font=_load_font(FONT_BODY, 18), fill=(16, 20, 22, 150))
+    draw.text((976, 1264), "READ THE MECHANISM", font=_load_font(FONT_BODY, 18), fill=(16, 20, 22, 150), anchor="ra")
+    return _add_print_noise(canvas, 12)
+
+
+def _render_signal(
+    title: str,
+    body: str,
+    slide_number: int,
+    output_path: str,
+    base_image_path: str | None,
+    total_slides: int,
+    source_label: str,
+) -> Image.Image:
+    bg = (8, 14, 18, 255)
+    panel = (235, 240, 232, 255)
+    cyan = (120, 242, 220, 255)
+    ink = (12, 18, 20, 255)
+    red = (235, 65, 58, 255)
+    canvas = Image.new("RGBA", CANVAS_SIZE, bg)
+    draw = ImageDraw.Draw(canvas, "RGBA")
+
+    for x in range(70, 1080, 118):
+        draw.line((x, 0, x, 1350), fill=(120, 242, 220, 20), width=1)
+    for y in range(80, 1350, 118):
+        draw.line((0, y, 1080, y), fill=(120, 242, 220, 14), width=1)
+
+    draw.text((72, 72), "CRONISPHERE", font=_load_font(FONT_BODY, 28), fill=cyan)
+    draw.text((1008, 72), f"{_schedule_header_label('SIGNAL')} / {slide_number}.{total_slides}", font=_load_font(FONT_BODY, 20), fill=(235, 240, 232, 180), anchor="ra")
+    _paste_logo(canvas, (72, 112), max_size=(58, 58), invert=True)
+
+    photo_height = 420 if slide_number == 1 else 340
+    photo = _field_photo_block(base_image_path, height=photo_height)
+    canvas.alpha_composite(photo, (190, 170))
+    draw.rectangle((190, 170, 1010, 170 + photo_height), outline=cyan, width=3)
+    draw.rectangle((70, 232, 280, 336), fill=cyan)
+    draw.text((92, 246), f"0{slide_number}", font=_load_font(FONT_HEADLINE, 74), fill=ink)
+
+    text_panel_top = 170 + photo_height + 32
+    text_panel_bottom = 1210 if source_label and slide_number == total_slides else 1240
+    draw.rectangle((70, text_panel_top, 1010, text_panel_bottom), fill=panel)
+    draw.rectangle((70, text_panel_top, 1010, text_panel_top + 12), fill=cyan)
+
+    title_font = _fit_font_for_box(draw, title.upper(), FONT_HEADLINE, 62, 28, 850, 145, spacing=2)
+    title_wrapped = _wrap_text_to_pixels(draw, title.upper(), title_font, 850)
+    title_bbox = draw.multiline_textbbox((0, 0), title_wrapped, font=title_font, spacing=2)
+    draw.multiline_text((104, text_panel_top + 42), title_wrapped, font=title_font, fill=ink, spacing=2)
+
+    body_top = text_panel_top + 42 + (title_bbox[3] - title_bbox[1]) + 28
+    body_font = _fit_font_for_box(draw, body, FONT_BODY, 29, 16, 840, max(80, text_panel_bottom - body_top - 26), spacing=8)
+    body_wrapped = _wrap_text_to_pixels(draw, body, body_font, 840)
+    draw.multiline_text((104, body_top), body_wrapped, font=body_font, fill=ink, spacing=8)
+    draw.rectangle((932, text_panel_top + 38, 972, text_panel_top + 78), fill=red)
+
+    if source_label and slide_number == total_slides:
+        source = _format_source_for_footer(draw, source_label, 820)
+        draw.text((104, 1232), source, font=_load_font(FONT_BODY, 18), fill=(235, 240, 232, 190))
+
+    draw.text((72, 1282), "SAVE THE SIGNAL / COMPARE THE INCENTIVES", font=_load_font(FONT_BODY, 20), fill=(235, 240, 232, 170))
+    return _add_print_noise(canvas, 5)
 
 
 def _hipster_display_title(title: str, body: str) -> str:

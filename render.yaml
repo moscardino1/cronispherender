@@ -61,6 +61,14 @@ services:
         sync: false
       - key: YOUTUBE_PRIVACY_STATUS
         value: private
+      - key: GITHUB_CONTENT_LOG_REPO
+        value: moscardino1/cronispherender
+      - key: GITHUB_CONTENT_LOG_BRANCH
+        value: main
+      - key: GITHUB_CONTENT_LOG_PATH
+        value: data/post_history.json
+      - key: GITHUB_CONTENT_LOG_TOKEN
+        sync: false
       - key: YOUTUBE_DAILY_MAX_STORIES
         value: "4"
       - key: YOUTUBE_TTS_VOICE

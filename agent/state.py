@@ -21,6 +21,8 @@ class AgentState(TypedDict):
     caption: str             # Instagram caption (Italian, ≤ 150 words)
     hashtags: list[str]      # 20 hashtags (mixed IT/EN)
     image_prompts: list[str] # 3 SDXL prompts (English, editorial style)
+    copy_model_used: str     # Provider/model used for the generated copy
+    copy_attempted_models: list[str] # Candidate copy models attempted, when available
 
     # ── generate_images output ─────────────────────────────────────────────────
     image_paths: list[str]   # Absolute paths to composited PNGs

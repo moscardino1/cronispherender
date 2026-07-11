@@ -19,6 +19,9 @@ from dotenv import load_dotenv
 
 from tools.rss_client import fetch_rss_articles
 from tools.newsapi_client import fetch_newsapi_articles
+from tools.editorial_config import editorial_slots, title_rules_for
+from tools.editorial_trace import read_decision_trace, write_decision_trace
+from tools.content_history import record_content_history
 from tools.run_manifest import read_run_manifest
 from tools.editorial_memory import build_daily_editorial_source_articles, record_editorial_result
 from tools.schedule_announcement import build_schedule_post
@@ -89,6 +92,7 @@ SLOT_CONFIG: dict[ScheduledSlot, dict[str, str]] = {
         "market_tape": "false",
     },
 }
+SLOT_CONFIG.update(editorial_slots())
 
 TOPIC_QUERIES: dict[ScheduledKind, str] = {
     "finance": "mercati OR borsa OR Wall Street OR BCE OR Fed OR bitcoin OR banche when:1d",
@@ -335,7 +339,7 @@ KIND_KEYWORDS: dict[ScheduledKind, set[str]] = {
 def choose_daily_topic(
     kind: ScheduledKind,
     query_override: str | None = None,
-) -> tuple[str, list[dict], str]:
+) -> tuple[str, list[dict], str, dict]:
     """Pick the most relevant/authoritative daily story for a scheduled topic."""
     query = query_override or TOPIC_QUERIES[kind]
     _log_to_file(f"SCHEDULED_TOPIC_SEARCH kind={kind} query='{query}'")
@@ -345,7 +349,19 @@ def choose_daily_topic(
         raise RuntimeError(f"Nessuna notizia RSS trovata per {kind}; salto pubblicazione.")
 
     scored = _rank_candidate_articles(kind, articles)
+    trace_candidates: list[dict] = []
     for idx, (score, article, reasons) in enumerate(scored[:8], 1):
+        trace_candidates.append(
+            {
+                "rank": idx,
+                "score": round(score, 1),
+                "source": _publisher_name(article),
+                "title": article.get("title"),
+                "url": article.get("url"),
+                "published": article.get("published"),
+                "reasons": _score_reasons_dict(reasons),
+            }
+        )
         _log_to_file(
             "SCHEDULED_TOPIC_CANDIDATE "
             f"rank={idx} score={score:.1f} source={_publisher_name(article)} "
@@ -362,9 +378,20 @@ def choose_daily_topic(
     selected_score = 0.0
     selected: dict = {}
     selected_reasons = ""
+    rejected: list[dict] = []
     for candidate_score, candidate, candidate_reasons in scored:
         duplicate = _matching_same_day_theme(candidate, same_day_stories)
         if duplicate:
+            rejected.append(
+                {
+                    "title": candidate.get("title"),
+                    "source": _publisher_name(candidate),
+                    "score": round(candidate_score, 1),
+                    "reason": "same_day_theme",
+                    "matched": duplicate.get("topic"),
+                    "match_reason": duplicate.get("match_reason", "semantic"),
+                }
+            )
             _log_to_file(
                 "SCHEDULED_SAME_DAY_THEME_SKIP "
                 f"title={candidate.get('title')} matched={duplicate.get('topic')} "
@@ -376,6 +403,15 @@ def choose_daily_topic(
         if not duplicate:
             duplicate = _matching_instagram_caption(candidate.get("title", ""), instagram_stories)
         if duplicate:
+            rejected.append(
+                {
+                    "title": candidate.get("title"),
+                    "source": _publisher_name(candidate),
+                    "score": round(candidate_score, 1),
+                    "reason": "recent_duplicate",
+                    "matched": duplicate.get("topic"),
+                }
+            )
             _log_to_file(
                 "SCHEDULED_STORY_DUPLICATE_SKIP "
                 f"title={candidate.get('title')} matched={duplicate.get('topic')}"
@@ -396,12 +432,56 @@ def choose_daily_topic(
     related = _related_articles(selected, [article for _, article, _ in scored])
     topic = f"{TOPIC_PREFIX[kind]}: {selected['title']}"
     story_fingerprint = _story_fingerprint(selected["title"])
+    selection_trace = {
+        "kind": kind,
+        "query": query,
+        "candidate_count": len(articles),
+        "candidates": trace_candidates,
+        "rejected": rejected[:12],
+        "selected": {
+            "score": round(selected_score, 1),
+            "source": _publisher_name(selected),
+            "title": selected.get("title"),
+            "url": selected.get("url"),
+            "published": selected.get("published"),
+            "reasons": _score_reasons_dict(selected_reasons),
+        },
+        "related_articles": [
+            {
+                "source": _publisher_name(article),
+                "title": article.get("title"),
+                "url": article.get("url"),
+                "published": article.get("published"),
+            }
+            for article in related[:5]
+        ],
+        "dedupe_history": {
+            "local_published": len(published_stories),
+            "instagram": len(instagram_stories),
+            "same_day": len(same_day_stories),
+        },
+    }
     _log_to_file(
         "SCHEDULED_TOPIC_SELECTED "
         f"score={selected_score:.1f} source={_publisher_name(selected)} "
         f"reasons={selected_reasons} title={selected.get('title')}"
     )
-    return topic, related[:5], story_fingerprint
+    return topic, related[:5], story_fingerprint, selection_trace
+
+
+def _score_reasons_dict(reasons: str) -> dict[str, float | str]:
+    parsed: dict[str, float | str] = {}
+    for part in reasons.split(","):
+        if "=" not in part:
+            continue
+        key, value = part.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+        try:
+            parsed[key] = float(value)
+        except ValueError:
+            parsed[key] = value
+    return parsed
 
 
 def _collect_candidate_articles(kind: ScheduledKind, query: str) -> list[dict]:
@@ -1196,9 +1276,9 @@ def run_scheduled_post(
         env = os.environ.copy()
         env.setdefault("IG_PUBLISH_MODE", "graph")
         env["CRONISPHERE_SCHEDULED_SLOT"] = slot
-        env["CRONISPHERE_EDITORIAL_FORMAT"] = "schedule_announcement"
-        env["CRONISPHERE_VISUAL_STYLE"] = "hipster_tabloid"
-        env["CRONISPHERE_MARKET_TAPE"] = "false"
+        env["CRONISPHERE_EDITORIAL_FORMAT"] = slot_config.get("editorial_format", "schedule_announcement") if slot_config else "schedule_announcement"
+        env["CRONISPHERE_VISUAL_STYLE"] = slot_config.get("visual_style", "news_cut") if slot_config else "news_cut"
+        env["CRONISPHERE_MARKET_TAPE"] = slot_config.get("market_tape", "false") if slot_config else "false"
 
         _log_to_file("SCHEDULED_GENERATE_START deterministic_schedule=true")
         output_dir = str(build_schedule_post().resolve())
@@ -1248,6 +1328,19 @@ def run_scheduled_post(
     if slot == "daily_editorial":
         try:
             topic, source_articles, story_fingerprint, editorial_memory_context = build_daily_editorial_source_articles()
+            selection_trace = {
+                "kind": kind,
+                "query": "editorial_memory",
+                "candidate_count": len(source_articles),
+                "selected": {
+                    "source": "Cronisphere Memory",
+                    "title": topic,
+                    "reasons": {"memory_posts": len(source_articles)},
+                },
+                "related_articles": source_articles,
+                "rejected": [],
+                "dedupe_history": {},
+            }
         except RuntimeError as exc:
             result = {
                 "ok": False,
@@ -1265,7 +1358,7 @@ def run_scheduled_post(
             return result
     else:
         query_override = slot_config.get("query") if slot_config else None
-        topic, source_articles, story_fingerprint = choose_daily_topic(kind, query_override=query_override)
+        topic, source_articles, story_fingerprint, selection_trace = choose_daily_topic(kind, query_override=query_override)
     slot_label = slot_config.get("label") if slot_config else kind
     _log_to_file(f"--- SCHEDULED {str(slot_label).upper()} RUN START: {topic} ---")
     _notify(f"Avvio <b>{slot_label}</b>:\n{topic}")
@@ -1275,6 +1368,7 @@ def run_scheduled_post(
     env.setdefault("IMAGE_PROVIDER", "api")
     env.setdefault("IG_PUBLISH_MODE", "graph")
     env["CRONISPHERE_SOURCE_ARTICLES_JSON"] = json.dumps(source_articles, ensure_ascii=False)
+    env["CRONISPHERE_SELECTION_TRACE_JSON"] = json.dumps(selection_trace, ensure_ascii=False)
     env["CRONISPHERE_STORY_FINGERPRINT"] = story_fingerprint
     env["CRONISPHERE_SCHEDULED_SLOT"] = slot or "adhoc"
     if editorial_memory_context:
@@ -1336,6 +1430,15 @@ def run_scheduled_post(
         _log_to_file(
             f"SCHEDULED_QUALITY_FAIL attempt={attempt}/{max_generate_attempts} reason={quality_error}"
         )
+        _record_quality_trace(
+            output_dir,
+            {
+                "status": "failed",
+                "attempt": attempt,
+                "max_attempts": max_generate_attempts,
+                "reason": quality_error,
+            },
+        )
         if attempt < max_generate_attempts and _retryable_quality_error(quality_error):
             _log_to_file(f"SCHEDULED_QUALITY_RETRY reason={quality_error}")
             time.sleep(10)
@@ -1357,6 +1460,14 @@ def run_scheduled_post(
         return result
 
     _log_to_file("SCHEDULED_QUALITY_PASS")
+    _record_quality_trace(
+        output_dir,
+        {
+            "status": "passed",
+            "attempts": attempt,
+            "max_attempts": max_generate_attempts,
+        },
+    )
     _send_scheduled_preview(output_dir, str(slot_label), topic)
     if not publish:
         result = {
@@ -1371,6 +1482,7 @@ def run_scheduled_post(
             "finished_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
             "return_code": 0,
         }
+        _record_content_history_safe(output_dir, status="preview_ready", result=result)
         _notify(f"Preview <b>{slot_label}</b> generata, non pubblicata.\n{topic}")
         return result
 
@@ -1394,6 +1506,7 @@ def run_scheduled_post(
     if return_code == 0:
         if slot == "daily_editorial":
             record_editorial_result(output_dir, published=True)
+        _record_content_history_safe(output_dir, status="published", result=result)
         _notify(f"Post schedulato <b>{kind}</b> pubblicato.\n{topic}")
     else:
         result["error"] = _summarize_failure(publish_result["log_lines"])
@@ -1425,6 +1538,28 @@ def _published_slot_today(slot: ScheduledSlot | None) -> str:
         if published_at and published_at.astimezone(local_tz).date() == today:
             return str(output_dir.resolve())
     return ""
+
+
+def _record_quality_trace(output_dir: str, quality: dict) -> None:
+    if not output_dir:
+        return
+    try:
+        trace = read_decision_trace(output_dir)
+        if not trace:
+            return
+        existing_quality = trace.get("quality") if isinstance(trace.get("quality"), dict) else {}
+        trace["quality"] = {**existing_quality, **quality}
+        write_decision_trace(output_dir, trace)
+    except Exception as exc:
+        _log_to_file(f"SCHEDULED_TRACE_UPDATE_SKIP error={_safe_log_error(exc)}")
+
+
+def _record_content_history_safe(output_dir: str, *, status: str, result: dict) -> None:
+    try:
+        record_content_history(output_dir, status=status, result=result)
+        _log_to_file(f"SCHEDULED_CONTENT_HISTORY_RECORDED status={status} output_dir={output_dir}")
+    except Exception as exc:
+        _log_to_file(f"SCHEDULED_CONTENT_HISTORY_SKIP error={_safe_log_error(exc)}")
 
 
 def _run_command(cmd: list[str], env: dict[str, str]) -> dict:
@@ -1480,13 +1615,14 @@ def _retryable_quality_error(error: str) -> bool:
         "senza struttura titolo",
         "senza frase completa",
         "caption troppo corta",
+        "non ancorate alla news",
+        "titolo fuori range",
         "output generico",
         "fallback rilevato",
         "brand scritto",
     )
     non_retryable_markers = (
         "nessuna fonte reale",
-        "non ancorate alla news",
         "anni passati presentati",
         "memoria editoriale insufficiente",
     )
@@ -1570,10 +1706,13 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
         return "brand scritto come Cronosphere invece di Cronisphere."
 
     visual_style = str(content.get("visual_style") or "")
-    if visual_style.startswith("hipster_"):
+    if visual_style in {"hipster_tabloid", "hipster_field_report", "news_cut", "dossier", "signal"}:
         slide_error = _hipster_slide_quality_error(content.get("slides", []))
         if slide_error:
             return slide_error
+        title_error = _slide_title_rules_error(content.get("slides", []), output_dir)
+        if title_error:
+            return title_error
 
     current_year = datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))).year
     historical_years = sorted(
@@ -1644,6 +1783,9 @@ def _daily_editorial_quality_error(output_dir: str) -> str:
     slide_error = _hipster_slide_quality_error(content.get("slides", []))
     if slide_error:
         return slide_error
+    title_error = _slide_title_rules_error(content.get("slides", []), output_dir)
+    if title_error:
+        return title_error
 
     caption_text = caption_path.read_text(encoding="utf-8")
     if len(caption_text.strip()) < 180:
@@ -1684,6 +1826,34 @@ def _hipster_slide_quality_error(slides: object) -> str:
         if not re.search(r"[.!?]\s*$", body.strip()):
             return f"slide {index} contenuto senza frase completa finale."
 
+    return ""
+
+
+def _slide_title_rules_error(slides: object, output_dir: str) -> str:
+    if not isinstance(slides, list):
+        return ""
+    manifest = read_run_manifest(output_dir)
+    slot = str(manifest.get("scheduled_slot") or "")
+    editorial_format = str(manifest.get("editorial_format") or "")
+    visual_style = str(manifest.get("visual_style") or "")
+    rules = title_rules_for(slot, editorial_format, visual_style)
+    for index, raw_slide in enumerate(slides[:3], 1):
+        slide = re.sub(r"\s+", " ", str(raw_slide)).strip()
+        if ":" not in slide:
+            continue
+        title = slide.split(":", 1)[0].strip()
+        title_words = re.findall(r"\w+", title)
+        char_count = len(title)
+        if len(title_words) < rules["min_words"] or len(title_words) > rules["max_words"]:
+            return (
+                f"slide {index} titolo fuori range parole "
+                f"({len(title_words)}; atteso {rules['min_words']}-{rules['max_words']})."
+            )
+        if char_count < rules["min_chars"] or char_count > rules["max_chars"]:
+            return (
+                f"slide {index} titolo fuori range caratteri "
+                f"({char_count}; atteso {rules['min_chars']}-{rules['max_chars']})."
+            )
     return ""
 
 
@@ -1767,6 +1937,11 @@ def _quality_anchor_matches(title: str, caption: str) -> list[str]:
         "startup": ("startup",),
         "models": ("modell",),
         "chips": ("chip",),
+        "earnings": ("utili", "trimestral", "risultat"),
+        "investors": ("investitor", "mercat"),
+        "higher": ("rialzo", "sale", "positiv"),
+        "wall": ("wall street",),
+        "street": ("wall street",),
     }
     normalized_title = _normalize_text(title)
     semantic_matches = []

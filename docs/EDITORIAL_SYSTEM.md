@@ -32,6 +32,25 @@ The manual `schedule_announcement` slot publishes a deterministic timetable
 carousel whenever the public schedule changes. It is available in GitHub
 Actions manual dispatch and is not part of the daily cron.
 
+During the format refactor, scheduled Instagram runs are preview-only by
+default. They still select a story, generate slides, send the Telegram preview,
+and write a `decision_trace.json` file in the output folder, but they do not
+publish unless a manual workflow run explicitly sets `publish=true`.
+
+The editable editorial control layer lives in `editorial/`:
+
+- `slots.json` controls slot labels, source queries, visual style assignments,
+  editorial prompt ids, title word/character limits, and market-tape flags.
+- `formats.json` controls visual format labels and palettes.
+- `prompts/*.md` contains model-facing editorial directions.
+
+Manual edits to these files are loaded by the app at runtime; Python constants
+remain as fallbacks only.
+
+Title limits are enforced after model generation and again in the scheduled
+quality gate. If a title falls outside its configured word or character range,
+the run retries before any preview can be approved.
+
 ## Carousel Contract
 
 Every Instagram feed post must be exactly three slides.
@@ -78,7 +97,50 @@ Posts should never publish when:
 - the text looks like a generic fallback;
 - the selected source is not reflected in the generated copy.
 
+Every generated run should be inspectable from the dashboard. The run trace
+must show candidate articles, the selected article and score components,
+duplicate/theme rejections, copy model details, slide parsing, image sources,
+and the final quality-gate result.
+
 ## Current Visual Layouts
+
+The refactor introduces three candidate format families for comparison before
+they replace the current production layouts.
+
+### `news_cut`
+
+Clean editorial news format inspired by newspaper/front-page hierarchy.
+
+- Real image is the first visual signal.
+- Strong but restrained headline.
+- Source, date/slot, and issue number are visible without becoming decoration.
+- Best for fast market and business stories that need immediate credibility.
+
+### `dossier`
+
+Analytical magazine/report format.
+
+- Image behaves like evidence inside a file.
+- Headline is boxed and heavier.
+- Body copy has room for mechanism and second-order effects.
+- Best for evening analysis, power shifts, and daily editorial synthesis.
+
+### `signal`
+
+Fresh tech/editorial format for product, AI, infrastructure, and model news.
+
+- Dark grid, modular panel, and high-contrast signal color.
+- Designed to feel more contemporary and less like a generic card.
+- Best for AI product, chip, cloud, startup, and software stories.
+
+Prototype renders can be generated locally with:
+
+```bash
+PYTHONPATH=. python3 tools/prototype_formats.py
+```
+
+The command writes one sample story through all three families under
+`output/format_prototypes/`.
 
 ### `hipster_tabloid`
 

@@ -19,6 +19,7 @@ from tools.image_gen import generate_image
 from tools.image_sources import fetch_background_images
 from tools.google_images import fetch_google_images
 from tools.compositor import composite_slide, render_market_tape_slide
+from tools.editorial_trace import write_decision_trace
 from tools.market_tape import detect_ticker, fetch_market_tape
 from tools.run_manifest import update_run_manifest
 from rich.console import Console
@@ -49,6 +50,7 @@ def generate_images(state: AgentState) -> dict:
     no_gen = state.get("no_gen", False)
     image_paths: list[str] = []
     source_label = _source_label_from_env()
+    selection_trace = _selection_trace_from_env()
     market_tape = None
     if os.getenv("CRONISPHERE_MARKET_TAPE", "true").lower() != "false":
         ticker_context = "\n".join(
@@ -85,6 +87,36 @@ def generate_images(state: AgentState) -> dict:
         image_error = str(e)
         console.print(f"   [yellow]⚠ Errore fetch immagini: {e}. Procedo senza backgrounds.[/yellow]")
 
+    trace = {
+        "run": {
+            "topic": state.get("topic"),
+            "scheduled_slot": os.getenv("CRONISPHERE_SCHEDULED_SLOT", ""),
+            "editorial_format": os.getenv("CRONISPHERE_EDITORIAL_FORMAT", ""),
+            "visual_style": os.getenv("CRONISPHERE_VISUAL_STYLE", ""),
+            "created_at": run_ts,
+        },
+        "source_decision": selection_trace,
+        "copy": {
+            "model": state.get("copy_model_used") or os.getenv("OPENROUTER_MODEL", ""),
+            "attempted_models": state.get("copy_attempted_models", []),
+            "slides": slides,
+            "caption": state.get("caption"),
+            "hashtags": state.get("hashtags"),
+            "image_prompts": image_prompts,
+        },
+        "images": {
+            "mode": os.getenv("IMAGE_MODE", ""),
+            "provider": image_provider,
+            "providers": os.getenv("IMAGE_PROVIDERS", ""),
+            "backgrounds": [str(path) for path in background_paths],
+            "background_count": len(background_paths),
+            "error": image_error,
+        },
+        "quality": {
+            "status": "pending",
+        },
+    }
+
     for i, (prompt, slide_text) in enumerate(zip(image_prompts, slides), 1):
         final_path = output_dir / f"slide_{i}.png"
         
@@ -112,6 +144,9 @@ def generate_images(state: AgentState) -> dict:
                 "tech_signal": 0.68,
                 "hipster_tabloid": 0.72,
                 "hipster_field_report": 0.88,
+                "news_cut": 0.86,
+                "dossier": 0.9,
+                "signal": 0.76,
                 "power_shift": 0.62,
                 "night_dossier": 0.48,
             }.get(visual_style, 0.4)
@@ -126,7 +161,7 @@ def generate_images(state: AgentState) -> dict:
             )
         except Exception as e:
             console.print(f"   [red]Errore compositing {i}: {e}[/red]")
-            if os.getenv("CRONISPHERE_VISUAL_STYLE", "") in {"hipster_tabloid", "hipster_field_report"}:
+            if os.getenv("CRONISPHERE_VISUAL_STYLE", "") in {"hipster_tabloid", "hipster_field_report", "news_cut", "dossier", "signal"}:
                 raise
             # Minimal fallback: black slide if everything fails
             from PIL import Image
@@ -178,6 +213,12 @@ def generate_images(state: AgentState) -> dict:
         ),
         encoding="utf-8",
     )
+    trace["images"]["rendered_slides"] = [Path(path).name for path in image_paths]
+    trace["images"]["market_tape"] = market_tape.__dict__ if market_tape else None
+    trace["quality"]["status"] = "preview_ready"
+    trace["quality"]["slide_count"] = len(image_paths)
+    trace["quality"]["source_label"] = source_label
+    write_decision_trace(output_dir, trace)
     update_run_manifest(
         output_dir,
         topic=state.get("topic"),
@@ -186,7 +227,7 @@ def generate_images(state: AgentState) -> dict:
         image_provider=image_provider,
         image_providers=os.getenv("IMAGE_PROVIDERS", ""),
         image_mode=os.getenv("IMAGE_MODE", ""),
-        openrouter_model=os.getenv("OPENROUTER_MODEL", ""),
+        openrouter_model=state.get("copy_model_used") or os.getenv("OPENROUTER_MODEL", ""),
         scheduled_slot=os.getenv("CRONISPHERE_SCHEDULED_SLOT", ""),
         editorial_format=os.getenv("CRONISPHERE_EDITORIAL_FORMAT", ""),
         visual_style=os.getenv("CRONISPHERE_VISUAL_STYLE", ""),
@@ -196,6 +237,7 @@ def generate_images(state: AgentState) -> dict:
         image_error=image_error,
         source_label=source_label,
         market_tape=market_tape.__dict__ if market_tape else None,
+        has_decision_trace=True,
     )
 
     # ── Approval Gate ────────────────────────────────────────────────────────
@@ -274,6 +316,17 @@ def _source_label_from_env() -> str:
     if title:
         return f"Fonte: \"{title}\""
     return ""
+
+
+def _selection_trace_from_env() -> dict:
+    raw = os.getenv("CRONISPHERE_SELECTION_TRACE_JSON", "").strip()
+    if not raw:
+        return {}
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        return {"error": "CRONISPHERE_SELECTION_TRACE_JSON was not valid JSON"}
+    return data if isinstance(data, dict) else {}
 
 
 def _publisher_from_article(article: dict) -> str:

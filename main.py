@@ -116,6 +116,8 @@ def main():
         "caption": "",
         "hashtags": [],
         "image_prompts": [],
+        "copy_model_used": "",
+        "copy_attempted_models": [],
         "image_paths": [],
         "output_dir": "",
         "fast_mode": fast_mode,
