@@ -3,9 +3,12 @@ from tools.scheduled_posts import (
     _matching_instagram_caption,
     _matching_published_story,
     _misrepresented_stale_years,
+    _slide_title_rules_error,
     _story_entities,
     _story_terms,
 )
+from tools.run_manifest import update_run_manifest
+from tools.title_quality import safe_title, title_quality_error
 
 
 def test_historical_years_are_allowed() -> None:
@@ -59,10 +62,41 @@ def test_hipster_slide_quality_requires_title_and_body() -> None:
     assert "frase completa" in _hipster_slide_quality_error([slides[0].rstrip("."), *slides[1:]])
 
 
+def test_title_quality_rejects_malformed_daily_editorial_title(tmp_path) -> None:
+    update_run_manifest(
+        tmp_path,
+        scheduled_slot="daily_editorial",
+        editorial_format="daily_editorial",
+        visual_style="dossier",
+    )
+    bad_title = "FINANZA E AI SEgnALI DI CONVERGENZA"
+    assert "maiuscole/minuscole" in title_quality_error(bad_title)
+    assert "tronco" in title_quality_error("Finanza e AI segnali di convergenza: il 10")
+
+    slides = [
+        f"{bad_title}: Il mercato legge insieme capitale, modelli e infrastruttura con un lessico meno separato. La giornata dice che credito, chip, cloud e piattaforme non sono capitoli diversi, ma una stessa catena di potere economico. Quando il denaro cerca produttivita, l'AI diventa bilancio, non ornamento narrativo.",
+        "Il meccanismo comune: Le storie del giorno mostrano che l'innovazione pesa quando entra nei vincoli reali di margini, energia, dati e distribuzione. La tecnologia promette efficienza, ma il capitale chiede ritorni, difese competitive e tempi verificabili. In mezzo nasce il segnale: chi controlla infrastruttura decide velocita e rendita.",
+        "La domanda aperta: Resta da capire se questa convergenza produce produttivita diffusa o solo nuove rendite concentrate. Cronisphere osserva proprio quel passaggio: quando una promessa tecnica diventa prezzo, lavoro, potere negoziale e disciplina finanziaria. La domanda non e quanto corre l'AI, ma chi puo permettersi di usarla bene.",
+    ]
+    assert "maiuscole/minuscole" in _slide_title_rules_error(slides, str(tmp_path))
+
+    rules = {"min_words": 2, "max_words": 8, "min_chars": 10, "max_chars": 56}
+    assert safe_title(
+        "FINANZA E AI SEgnALI DI CONVERGENZA: IL 10",
+        rules=rules,
+        fallback="Finanza e AI convergono",
+        generic_fallback="Segnali in convergenza",
+    ) == "Finanza e AI convergono"
+
+
 if __name__ == "__main__":
     test_historical_years_are_allowed()
     test_old_year_presented_as_current_is_rejected()
     test_entity_dedupe_blocks_same_story_with_rewritten_headline()
     test_instagram_caption_entity_dedupe_blocks_same_cluster()
     test_hipster_slide_quality_requires_title_and_body()
+    import tempfile
+    from pathlib import Path
+    with tempfile.TemporaryDirectory() as tmp:
+        test_title_quality_rejects_malformed_daily_editorial_title(Path(tmp))
     print("scheduled quality tests passed")

@@ -17,6 +17,7 @@ from agent.state import AgentState
 from tools.copy_polish import normalize_brand_name, polish_social_text
 from tools.editorial_config import editorial_prompt, title_rules_for
 from tools.ollama_client import generate_copy_json
+from tools.title_quality import safe_title
 from rich.console import Console
 from rich.panel import Panel
 
@@ -281,6 +282,25 @@ def _structure_hipster_carousel(
     headline = _fit_title_to_rules(headline, title_rules, fallback=source_title)
     mechanism_title = _fit_title_to_rules(mechanism_title, title_rules, fallback="Il meccanismo sotto")
     closing_title = _fit_title_to_rules(closing_title, title_rules, fallback="Cosa guardare ora")
+    if os.getenv("CRONISPHERE_EDITORIAL_FORMAT", "") == "daily_editorial":
+        headline = safe_title(
+            headline,
+            rules=title_rules,
+            fallback="Finanza e AI convergono",
+            generic_fallback="Segnali in convergenza",
+        )
+        mechanism_title = safe_title(
+            mechanism_title,
+            rules=title_rules,
+            fallback="Il meccanismo comune",
+            generic_fallback="Capitale e infrastruttura",
+        )
+        closing_title = safe_title(
+            closing_title,
+            rules=title_rules,
+            fallback="La domanda aperta",
+            generic_fallback="Cosa resta aperto",
+        )
     structured = [
         f"{headline}: {opener}",
         f"{mechanism_title}: {mechanism_body}",

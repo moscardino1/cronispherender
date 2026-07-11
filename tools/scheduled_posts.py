@@ -25,6 +25,7 @@ from tools.content_history import record_content_history
 from tools.run_manifest import read_run_manifest
 from tools.editorial_memory import build_daily_editorial_source_articles, record_editorial_result
 from tools.schedule_announcement import build_schedule_post
+from tools.title_quality import title_quality_error
 
 load_dotenv()
 
@@ -1844,6 +1845,9 @@ def _slide_title_rules_error(slides: object, output_dir: str) -> str:
         title = slide.split(":", 1)[0].strip()
         title_words = re.findall(r"\w+", title)
         char_count = len(title)
+        quality_error = title_quality_error(title)
+        if quality_error:
+            return f"slide {index} {quality_error}"
         if len(title_words) < rules["min_words"] or len(title_words) > rules["max_words"]:
             return (
                 f"slide {index} titolo fuori range parole "
