@@ -8,6 +8,8 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
+from pathlib import Path
 import requests
 from dotenv import load_dotenv
 from rich.console import Console
@@ -22,6 +24,12 @@ console = Console()
 _API_KEY = (os.getenv("OPENROUTER_API_KEY") or os.getenv("OPENROUTERKEY", "")).strip()
 _BASE_URL = "https://openrouter.ai/api/v1/chat/completions"
 _MODELS_URL = "https://openrouter.ai/api/v1/models"
+_RATE_LIMIT_CACHE_PATH = Path(os.getenv("OPENROUTER_RATE_LIMIT_CACHE", "data/openrouter_rate_limits.json"))
+_RATE_LIMIT_COOLDOWN_SECONDS = 7200
+try:
+    _RATE_LIMIT_COOLDOWN_SECONDS = int(os.getenv("OPENROUTER_RATE_LIMIT_COOLDOWN_SECONDS", "7200"))
+except ValueError:
+    pass
 
 # Cache for discovered free models
 _CACHED_FREE_MODELS = []
@@ -143,14 +151,14 @@ def generate_copy_openrouter(
     }
 
     # Discover free models
-    available_models = get_available_free_models()
+    available_models = _filter_rate_limited_models(get_available_free_models())
     
     # Ensure the user's preferred model is first if it's free
     pref_model = os.getenv("OPENROUTER_MODEL", "").strip()
     if pref_model and pref_model in available_models:
         available_models.remove(pref_model)
         available_models.insert(0, pref_model)
-    elif pref_model:
+    elif pref_model and not _is_model_rate_limited(pref_model):
         available_models.insert(0, pref_model) # Try it anyway
 
     attempted_models: list[str] = []
@@ -170,6 +178,14 @@ def generate_copy_openrouter(
         try:
             response = requests.post(_BASE_URL, headers=headers, json=payload, timeout=60)
             
+            if response.status_code == 429:
+                _remember_rate_limited_model(current_model)
+                console.print(
+                    f"   [yellow]⚠ OpenRouter rate limit su {current_model}. "
+                    "Lo salto temporaneamente e provo il prossimo...[/yellow]"
+                )
+                continue
+
             if response.status_code == 524:
                 console.print(f"   [yellow]⚠ Timeout (524) con {current_model}. Provo il prossimo...[/yellow]")
                 continue
@@ -201,6 +217,50 @@ def generate_copy_openrouter(
     result["_openrouter_model"] = ""
     result["_openrouter_attempted_models"] = attempted_models
     return result
+
+
+def _filter_rate_limited_models(models: list[str]) -> list[str]:
+    cache = _read_rate_limit_cache()
+    now = time.time()
+    filtered = [model for model in models if float(cache.get(model, 0) or 0) <= now]
+    return filtered or models
+
+
+def _is_model_rate_limited(model: str) -> bool:
+    return float(_read_rate_limit_cache().get(model, 0) or 0) > time.time()
+
+
+def _remember_rate_limited_model(model: str) -> None:
+    cache = _read_rate_limit_cache()
+    cache[model] = time.time() + _RATE_LIMIT_COOLDOWN_SECONDS
+    _write_rate_limit_cache(cache)
+
+
+def _read_rate_limit_cache() -> dict[str, float]:
+    try:
+        payload = json.loads(_RATE_LIMIT_CACHE_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    if not isinstance(payload, dict):
+        return {}
+    now = time.time()
+    cleaned: dict[str, float] = {}
+    for model, until in payload.items():
+        try:
+            until_float = float(until)
+        except (TypeError, ValueError):
+            continue
+        if until_float > now:
+            cleaned[str(model)] = until_float
+    return cleaned
+
+
+def _write_rate_limit_cache(cache: dict[str, float]) -> None:
+    try:
+        _RATE_LIMIT_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+        _RATE_LIMIT_CACHE_PATH.write_text(json.dumps(cache, indent=2, sort_keys=True), encoding="utf-8")
+    except OSError:
+        pass
 
 # ── CLI test ──────────────────────────────────────────────────────────────────
 if __name__ == "__main__":
