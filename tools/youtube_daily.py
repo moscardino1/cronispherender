@@ -482,7 +482,13 @@ def publish_daily_video_to_instagram(date_value: str | None = None) -> dict[str,
     if not video_path.is_absolute():
         video_path = Path(video_path)
     if not video_path.exists():
-        raise RuntimeError(f"YouTube daily video not found for {target_date.isoformat()}: {video_path}")
+        return {
+            "ok": True,
+            "skipped": True,
+            "skip_reason": "youtube_daily_video_missing",
+            "error": f"YouTube daily video not found for {target_date.isoformat()}: {video_path}",
+            "date": target_date.isoformat(),
+        }
 
     script_path = output_dir / "script.json"
     script = _read_json(script_path)

@@ -399,11 +399,12 @@ def _run_youtube_instagram(date_value: str | None) -> None:
             from tools.youtube_daily import publish_daily_video_to_instagram
 
             result = publish_daily_video_to_instagram(date_value=date_value)
+            completed = bool(result.get("ok") or result.get("skipped"))
             _update_job_status(
                 youtube_instagram_status,
                 "youtube_instagram",
                 {
-                    "state": "completed" if result.get("ok") else "failed",
+                    "state": "completed" if completed else "failed",
                     "date": result.get("date") or date_value,
                     "result": result,
                     "error": result.get("error"),

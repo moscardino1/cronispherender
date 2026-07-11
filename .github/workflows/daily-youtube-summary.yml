@@ -35,6 +35,7 @@ jobs:
           echo "$response" | python3 -m json.tool
 
       - name: Wait for render and upload
+        id: youtube_daily
         env:
           CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
@@ -60,6 +61,8 @@ jobs:
             echo "Attempt $attempt: $state"
             echo "$status" | python3 -m json.tool
             if [ "$state" = "completed" ]; then
+              skipped="$(python3 -c 'import json,sys; d=json.load(sys.stdin); r=d.get("result") or {}; print("true" if r.get("skipped") else "false")' <<< "$status")"
+              echo "youtube_skipped=$skipped" >> "$GITHUB_OUTPUT"
               exit 0
             fi
             if [ "$state" = "failed" ]; then
@@ -75,6 +78,7 @@ jobs:
           exit 1
 
       - name: Trigger Instagram Reel and Story
+        if: steps.youtube_daily.outputs.youtube_skipped != 'true'
         env:
           CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
@@ -93,6 +97,7 @@ jobs:
           echo "$response" | python3 -m json.tool
 
       - name: Wait for Instagram Reel
+        if: steps.youtube_daily.outputs.youtube_skipped != 'true'
         env:
           CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
