@@ -18,8 +18,9 @@ def title_quality_error(title: str) -> str:
     if not words:
         return "titolo senza parole."
 
-    last = words[-1].lower()
-    if last in _DANGLING_WORDS:
+    last_word = words[-1]
+    last = last_word.lower()
+    if last in _DANGLING_WORDS and not _is_preserved_acronym(last_word):
         return f"titolo tronco: finisce con '{words[-1]}'."
     if len(words) >= 2 and words[-2].lower() in _DANGLING_WORDS and re.fullmatch(r"\d+", words[-1]):
         return f"titolo tronco: finisce con '{words[-2]} {words[-1]}'."
@@ -31,6 +32,10 @@ def title_quality_error(title: str) -> str:
             return f"titolo con maiuscole/minuscole corrotte: '{word}'."
 
     return ""
+
+
+def _is_preserved_acronym(word: str) -> bool:
+    return bool(re.fullmatch(r"[A-Z]{2,}", word))
 
 
 def safe_title(title: str, *, rules: dict[str, int], fallback: str, generic_fallback: str) -> str:

@@ -72,7 +72,9 @@ def test_title_quality_rejects_malformed_daily_editorial_title(tmp_path) -> None
     bad_title = "FINANZA E AI SEgnALI DI CONVERGENZA"
     assert "maiuscole/minuscole" in title_quality_error(bad_title)
     assert "tronco" in title_quality_error("Finanza e AI segnali di convergenza: il 10")
+    assert "tronco" in title_quality_error("Finanza verso ai")
     assert title_quality_error("EasyJet cambia rotta") == ""
+    assert title_quality_error("Finanza verso AI") == ""
     assert title_quality_error("OpenAI ripensa Wall Street") == ""
 
     slides = [
