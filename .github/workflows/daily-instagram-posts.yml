@@ -132,8 +132,9 @@ jobs:
         run: |
           set -euo pipefail
           base_url="${CRONISPHERE_PUBLIC_URL%/}"
+          trigger_endpoint="$base_url/api/scheduled-post?slot=$SLOT&publish=$PUBLISH"
           seen_running="false"
-          idle_after_running=0
+          idle_resets=0
           for attempt in $(seq 1 20); do
             status="$(curl --fail --show-error --silent \
               --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
@@ -165,13 +166,30 @@ jobs:
             fi
             if [ "$state" = "running" ]; then
               seen_running="true"
-              idle_after_running=0
             elif [ "$state" = "idle" ] && [ "$seen_running" = "true" ]; then
-              idle_after_running=$((idle_after_running + 1))
-              if [ "$idle_after_running" -ge 2 ]; then
+              if [ "$PUBLISH" = "true" ]; then
                 echo "Render lost in-memory job state before publication confirmation."
                 exit 1
               fi
+              if [ "$idle_resets" -ge 3 ]; then
+                echo "Render returned idle too many times after preview trigger."
+                exit 1
+              fi
+              idle_resets=$((idle_resets + 1))
+              seen_running="false"
+              echo "Render returned idle after preview trigger; retrying scheduled preview ($idle_resets/3)."
+              retry_response="$(curl --fail --show-error --silent \
+                --connect-timeout 10 \
+                --max-time 45 \
+                --retry 2 \
+                --retry-all-errors \
+                --retry-delay 10 \
+                --request POST \
+                --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
+                "$trigger_endpoint")"
+              echo "$retry_response" | python3 -m json.tool
+              sleep 30
+              continue
             fi
             sleep 60
           done
