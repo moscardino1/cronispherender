@@ -1,14 +1,14 @@
 # Cronisphere News Bot
 
-Cronisphere turns a Telegram topic into an Italian Instagram carousel. The production path is designed for Render Free and avoids browser automation:
+Cronisphere turns a scheduled editorial slot or Telegram topic into an Italian Instagram carousel. The scheduled production path is designed for Render Free and avoids browser automation:
 
-1. Telegram sends a topic to the Render webhook.
+1. GitHub Actions triggers a scheduled slot on Render.
 2. RSS/NewsAPI gather context.
 3. OpenRouter writes slide copy, caption, hashtags, and visual prompts.
 4. Pexels/Pixabay provide image backgrounds.
 5. Pillow renders the carousel slides.
-6. Telegram sends the preview.
-7. Reply `Y` to publish through Instagram Graph API.
+6. The quality gate checks source anchoring, layout constraints, and title rules.
+7. Instagram Graph API publishes the carousel directly.
 
 The older Playwright browser publisher is still available locally with `IG_PUBLISH_MODE=playwright`, but Render should use `IG_PUBLISH_MODE=graph`.
 
@@ -112,10 +112,10 @@ The post structure, slot map, and current visual rules are documented in
 [`docs/EDITORIAL_SYSTEM.md`](docs/EDITORIAL_SYSTEM.md).
 
 The workflow is `.github/workflows/daily-instagram-posts.yml`. Scheduled runs
-currently default to `publish=false`: they generate the carousel, send the
-Telegram preview, write the decision trace, and stop before Instagram
-publishing while the formats are being redesigned. Manual `workflow_dispatch`
-runs can still set `publish=true` when a post is explicitly approved.
+publish directly after the quality gate passes. Manual `workflow_dispatch` runs
+can set `publish=false` for a dry run: they generate the carousel, write the
+decision trace, and stop before Instagram publishing without sending Telegram
+previews.
 
 Each generated output folder includes `decision_trace.json`, which records the
 candidate stories, ranking scores, rejected alternatives, selected source,
@@ -137,7 +137,7 @@ file is missing or invalid.
 Content-only run history is written to `data/post_history.json`. On Render, set
 `GITHUB_CONTENT_LOG_TOKEN` to a fine-scoped GitHub token with contents write
 access if you want the service to update that JSON file on GitHub after each
-approved preview or published post. No images are stored in this history.
+approved dry run or published post. No images are stored in this history.
 
 Scheduled generation retries recoverable OpenRouter/generation failures and
 quality-gate failures such as short slide bodies or weak slide titles. Configure
@@ -160,8 +160,11 @@ Required Render environment variable:
 
 ```env
 SCHEDULED_POST_SECRET=...
-SCHEDULED_POST_NOTIFY_TELEGRAM=true
 ```
+
+Scheduled Instagram runs do not use Telegram by default. Set
+`SCHEDULED_POST_NOTIFY_TELEGRAM=true` only if you explicitly want lightweight
+scheduled error notifications in Telegram; carousel previews are not sent.
 
 The scheduled endpoint runs on Render, not inside GitHub Actions, so Instagram Graph API can fetch the generated carousel images from the same `/media/...` URLs already used by manual publishing.
 

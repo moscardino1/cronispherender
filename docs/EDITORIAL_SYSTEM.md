@@ -32,10 +32,10 @@ The manual `schedule_announcement` slot publishes a deterministic timetable
 carousel whenever the public schedule changes. It is available in GitHub
 Actions manual dispatch and is not part of the daily cron.
 
-During the format refactor, scheduled Instagram runs are preview-only by
-default. They still select a story, generate slides, send the Telegram preview,
-and write a `decision_trace.json` file in the output folder, but they do not
-publish unless a manual workflow run explicitly sets `publish=true`.
+Scheduled Instagram runs publish directly after the quality gate passes. They
+select a story, generate slides, write a `decision_trace.json` file in the
+output folder, and then call Instagram Graph API. Manual workflow runs can set
+`publish=false` for a dry run; dry runs do not send Telegram previews.
 
 The editable editorial control layer lives in `editorial/`:
 

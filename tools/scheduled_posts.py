@@ -1284,8 +1284,6 @@ def run_scheduled_post(
         _log_to_file("SCHEDULED_GENERATE_START deterministic_schedule=true")
         output_dir = str(build_schedule_post().resolve())
         _log_to_file(f"SCHEDULED_GENERATE_DONE return_code=0 output_dir={output_dir}")
-        _send_scheduled_preview(output_dir, str(slot_label), topic)
-
         if not publish:
             result = {
                 "ok": True,
@@ -1299,7 +1297,6 @@ def run_scheduled_post(
                 "finished_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
                 "return_code": 0,
             }
-            _notify(f"Preview palinsesto generata, non pubblicata.\n{topic}")
             return result
 
         publish_cmd = [sys.executable, "-u", "main.py", "REPOST", "--publish-dir", output_dir, "--headless"]
@@ -1319,7 +1316,7 @@ def run_scheduled_post(
             "return_code": return_code,
         }
         if return_code == 0:
-            _notify(f"Post palinsesto pubblicato.\n{topic}")
+            _log_to_file(f"SCHEDULED_PUBLISH_OK slot={slot} output_dir={output_dir}")
         else:
             result["error"] = _summarize_failure(publish_result["log_lines"])
             _notify(f"Errore pubblicazione post palinsesto:\n{result['error']}")
@@ -1391,7 +1388,7 @@ def run_scheduled_post(
         elif attempt == 1:
             env.pop("CRONISPHERE_RETRY_REASON", None)
 
-        _log_to_file(f"SCHEDULED_GENERATE_START dry_run=true attempt={attempt}/{max_generate_attempts}")
+        _log_to_file(f"SCHEDULED_GENERATE_START publish={str(publish).lower()} attempt={attempt}/{max_generate_attempts}")
         generate_result = _run_command(generate_cmd, env)
         output_dir = generate_result["output_dir"]
         _log_to_file(
@@ -1469,7 +1466,6 @@ def run_scheduled_post(
             "max_attempts": max_generate_attempts,
         },
     )
-    _send_scheduled_preview(output_dir, str(slot_label), topic)
     if not publish:
         result = {
             "ok": True,
@@ -1483,8 +1479,7 @@ def run_scheduled_post(
             "finished_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
             "return_code": 0,
         }
-        _record_content_history_safe(output_dir, status="preview_ready", result=result)
-        _notify(f"Preview <b>{slot_label}</b> generata, non pubblicata.\n{topic}")
+        _record_content_history_safe(output_dir, status="dry_run_ready", result=result)
         return result
 
     publish_cmd = [sys.executable, "-u", "main.py", "REPOST", "--publish-dir", output_dir, "--headless"]
@@ -1508,7 +1503,7 @@ def run_scheduled_post(
         if slot == "daily_editorial":
             record_editorial_result(output_dir, published=True)
         _record_content_history_safe(output_dir, status="published", result=result)
-        _notify(f"Post schedulato <b>{kind}</b> pubblicato.\n{topic}")
+        _log_to_file(f"SCHEDULED_PUBLISH_OK slot={slot} output_dir={output_dir}")
     else:
         result["error"] = _summarize_failure(publish_result["log_lines"])
         _notify(f"Errore pubblicazione post schedulato <b>{kind}</b>:\n{result['error']}")
@@ -1965,7 +1960,7 @@ def _normalize_text(text: str) -> str:
 
 
 def _notify(text: str) -> None:
-    if os.getenv("SCHEDULED_POST_NOTIFY_TELEGRAM", "true").lower() == "false":
+    if os.getenv("SCHEDULED_POST_NOTIFY_TELEGRAM", "false").lower() != "true":
         return
     token = os.getenv("TELEGRAM_BOT_TOKEN")
     chat_id = os.getenv("TELEGRAM_CHAT_ID")
@@ -1978,35 +1973,6 @@ def _notify(text: str) -> None:
             )
         except Exception as exc:
             _log_to_file(f"Telegram scheduled notification failed: {exc}")
-
-
-def _send_scheduled_preview(output_dir: str, slot_label: str, topic: str) -> None:
-    if os.getenv("SCHEDULED_POST_NOTIFY_TELEGRAM", "true").lower() == "false":
-        return
-    token = os.getenv("TELEGRAM_BOT_TOKEN")
-    chat_id = os.getenv("TELEGRAM_CHAT_ID")
-    if not token or not chat_id:
-        return
-
-    output_path = Path(output_dir)
-    _notify(f"Anteprima <b>{slot_label}</b> approvata dal quality gate:\n{topic}")
-    for slide_path in sorted(output_path.glob("slide_*.png")):
-        try:
-            with slide_path.open("rb") as image:
-                response = requests.post(
-                    f"https://api.telegram.org/bot{token}/sendPhoto",
-                    data={"chat_id": chat_id},
-                    files={"photo": image},
-                    timeout=(5, 30),
-                )
-                response.raise_for_status()
-        except Exception as exc:
-            _log_to_file(f"Telegram scheduled preview image failed: {slide_path.name}: {exc}")
-
-    caption_path = output_path / "caption.txt"
-    if caption_path.exists():
-        caption = caption_path.read_text(encoding="utf-8")[:3500]
-        _notify(f"<b>Caption preview</b>\n\n{caption}")
 
 
 def _log_to_file(text: str) -> None:

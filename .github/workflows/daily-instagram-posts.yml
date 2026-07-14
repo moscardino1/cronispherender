@@ -25,7 +25,7 @@ on:
           - daily_editorial
           - schedule_announcement
       publish:
-        description: "Publish to Instagram after preview"
+        description: "Publish to Instagram after generation"
         required: true
         default: "true"
         type: choice
@@ -49,22 +49,22 @@ jobs:
             publish="${{ inputs.publish }}"
           elif [ "${{ github.event.schedule }}" = "45 4 * * *" ]; then
             slot="market_open"
-            publish="false"
+            publish="true"
           elif [ "${{ github.event.schedule }}" = "45 8 * * *" ]; then
             slot="ai_lunch"
-            publish="false"
+            publish="true"
           elif [ "${{ github.event.schedule }}" = "15 11 * * *" ]; then
             slot="tech_signal"
-            publish="false"
+            publish="true"
           elif [ "${{ github.event.schedule }}" = "45 13 * * *" ]; then
             slot="power_close"
-            publish="false"
+            publish="true"
           elif [ "${{ github.event.schedule }}" = "45 17 * * *" ]; then
             slot="night_dossier"
-            publish="false"
+            publish="true"
           else
             slot="daily_editorial"
-            publish="false"
+            publish="true"
           fi
           echo "slot=$slot" >> "$GITHUB_OUTPUT"
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
@@ -149,7 +149,7 @@ jobs:
               if [ "$PUBLISH" = "true" ]; then
                 echo "Publication confirmed by Render logs/result."
               else
-                echo "Preview confirmed by Render logs/result."
+                echo "Dry run confirmed by Render logs/result."
               fi
               exit 0
             fi
