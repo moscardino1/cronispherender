@@ -52,6 +52,7 @@ SLOT_CONFIG: dict[ScheduledSlot, dict[str, str]] = {
         "kind": "ai",
         "label": "AI Lunch Brief",
         "visual_style": "hipster_field_report",
+        "cover_treatment": "full_image",
         "editorial_format": "ai_brief",
         "query": "OpenAI OR Anthropic OR Claude OR ChatGPT OR Nvidia OR \"Sam Altman\" OR LLM when:2d",
     },
@@ -59,6 +60,7 @@ SLOT_CONFIG: dict[ScheduledSlot, dict[str, str]] = {
         "kind": "ai",
         "label": "Tech Signal",
         "visual_style": "hipster_tabloid",
+        "cover_treatment": "full_image",
         "editorial_format": "tech_signal",
         "query": "AI product OR AI model OR AI chips OR robotics OR cybersecurity OR data center when:2d",
     },
@@ -1374,6 +1376,8 @@ def run_scheduled_post(
     if slot_config:
         env["CRONISPHERE_EDITORIAL_FORMAT"] = slot_config["editorial_format"]
         env["CRONISPHERE_VISUAL_STYLE"] = slot_config["visual_style"]
+        if "cover_treatment" in slot_config:
+            env["CRONISPHERE_COVER_TREATMENT"] = slot_config["cover_treatment"]
         if "market_tape" in slot_config:
             env["CRONISPHERE_MARKET_TAPE"] = slot_config["market_tape"]
 

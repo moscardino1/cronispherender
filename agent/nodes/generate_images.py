@@ -52,6 +52,7 @@ def generate_images(state: AgentState) -> dict:
     source_label = _source_label_from_env()
     selection_trace = _selection_trace_from_env()
     market_tape = None
+    cover_treatment = os.getenv("CRONISPHERE_COVER_TREATMENT", "").strip()
     if os.getenv("CRONISPHERE_MARKET_TAPE", "true").lower() != "false":
         ticker_context = "\n".join(
             [
@@ -93,6 +94,7 @@ def generate_images(state: AgentState) -> dict:
             "scheduled_slot": os.getenv("CRONISPHERE_SCHEDULED_SLOT", ""),
             "editorial_format": os.getenv("CRONISPHERE_EDITORIAL_FORMAT", ""),
             "visual_style": os.getenv("CRONISPHERE_VISUAL_STYLE", ""),
+            "cover_treatment": cover_treatment,
             "created_at": run_ts,
         },
         "source_decision": selection_trace,
@@ -208,6 +210,7 @@ def generate_images(state: AgentState) -> dict:
                 "source_label": source_label,
                 "visual_style": os.getenv("CRONISPHERE_VISUAL_STYLE", ""),
                 "editorial_format": os.getenv("CRONISPHERE_EDITORIAL_FORMAT", ""),
+                "cover_treatment": cover_treatment,
                 "market_tape": market_tape.__dict__ if market_tape else None,
             },
             ensure_ascii=False,
@@ -233,6 +236,7 @@ def generate_images(state: AgentState) -> dict:
         scheduled_slot=os.getenv("CRONISPHERE_SCHEDULED_SLOT", ""),
         editorial_format=os.getenv("CRONISPHERE_EDITORIAL_FORMAT", ""),
         visual_style=os.getenv("CRONISPHERE_VISUAL_STYLE", ""),
+        cover_treatment=cover_treatment,
         story_fingerprint=os.getenv("CRONISPHERE_STORY_FINGERPRINT", ""),
         slide_count=len(image_paths),
         background_count=len(background_paths),

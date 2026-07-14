@@ -14,8 +14,8 @@ promoted into scheduled posting.
 
 ## Files
 
-- `slots.json`: schedule slots, source queries, visual style, editorial prompt id,
-  and market tape flags.
+- `slots.json`: schedule slots, source queries, visual style, optional cover
+  treatment, editorial prompt id, and market tape flags.
 - `formats.json`: visual format metadata used by the compositor.
 - `prompts/*.md`: editable editorial directions injected into the copy prompt.
 
@@ -26,10 +26,12 @@ promoted into scheduled posting.
 - In `slots.json`, `editorial_format` must match a file in `prompts/`.
 - In `slots.json`, `visual_style` must match a renderer supported by
   `tools/compositor.py`.
+- In `slots.json`, `cover_treatment: "full_image"` makes the first slide a
+  full-bleed image cover while keeping the remaining slides in the slot's
+  normal visual style.
 - In `slots.json`, `title_rules` controls the title range for every slide in
   that slot. Use `min_words`, `max_words`, `min_chars`, and `max_chars` to keep
   titles inside the layout.
 - Markdown prompt files can be written naturally. They are passed directly to
   the model as mandatory editorial direction.
-- Scheduled Instagram publishing is preview-only by default while formats are
-  being redesigned.
+- Scheduled Instagram runs publish directly after the quality gate passes.

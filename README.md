@@ -127,7 +127,8 @@ The private dashboard exposes this trace under each recent run.
 Most editorial knobs are editable without code changes under `editorial/`:
 
 - `editorial/slots.json`: scheduled slot labels, source queries, visual style,
-  prompt id, title word/character limits, and market-tape behavior.
+  optional cover treatment, prompt id, title word/character limits, and
+  market-tape behavior.
 - `editorial/formats.json`: visual format labels and palettes.
 - `editorial/prompts/*.md`: model-facing editorial directions for each format.
 

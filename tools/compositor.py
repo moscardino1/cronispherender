@@ -675,6 +675,24 @@ def _composite_hipster_slide(
 ) -> str:
     title, body = _split_slide_title_body(slide_text)
     display_title = _hipster_display_title(title, body)
+    if (
+        slide_number == 1
+        and os.getenv("CRONISPHERE_COVER_TREATMENT", "").strip() == "full_image"
+        and variant in {"hipster_tabloid", "hipster_field_report", "signal"}
+    ):
+        image = _render_full_image_cover(
+            title=display_title,
+            body=body,
+            slide_number=slide_number,
+            output_path=output_path,
+            base_image_path=base_image_path,
+            total_slides=total_slides,
+            source_label=source_label,
+            variant=variant,
+        )
+        image.save(output_path, "PNG")
+        return output_path
+
     if variant == "news_cut":
         image = _render_news_cut(
             title=display_title,
@@ -1296,6 +1314,94 @@ def _render_hipster_tabloid(
         footer = "@cronispherenews / READ, DOUBT, SAVE"
     draw.text((80, 1248), footer, font=_load_font(FONT_BODY, 25), fill=(8, 8, 8, 220))
     return _add_print_noise(canvas, 14)
+
+
+def _render_full_image_cover(
+    title: str,
+    body: str,
+    slide_number: int,
+    output_path: str,
+    base_image_path: str | None,
+    total_slides: int,
+    source_label: str,
+    variant: str,
+) -> Image.Image:
+    black = (8, 8, 8, 255)
+    cream = (246, 240, 222, 255)
+    acid = (231, 255, 68, 255)
+    red = (248, 64, 53, 255)
+    cyan = (120, 242, 220, 255)
+    accent = cyan if variant == "hipster_field_report" else acid
+
+    if base_image_path and os.path.exists(base_image_path):
+        try:
+            with Image.open(base_image_path) as source:
+                photo = _cover_resize_rgba(source, CANVAS_SIZE)
+            photo = ImageEnhance.Contrast(photo).enhance(1.12)
+            photo = ImageEnhance.Color(photo).enhance(0.9)
+        except Exception:
+            photo = Image.new("RGBA", CANVAS_SIZE, (32, 40, 42, 255))
+            _draw_geometric_photo_fallback(ImageDraw.Draw(photo, "RGBA"), CANVAS_SIZE)
+    else:
+        photo = Image.new("RGBA", CANVAS_SIZE, (32, 40, 42, 255))
+        _draw_geometric_photo_fallback(ImageDraw.Draw(photo, "RGBA"), CANVAS_SIZE)
+
+    canvas = photo.convert("RGBA")
+    draw = ImageDraw.Draw(canvas, "RGBA")
+    draw.rectangle((0, 0, 1080, 1350), fill=(0, 0, 0, 34))
+    draw.rectangle((0, 0, 1080, 230), fill=(0, 0, 0, 118))
+    draw.rectangle((0, 680, 1080, 1350), fill=(0, 0, 0, 174))
+
+    for y, alpha in ((190, 120), (205, 90), (220, 58)):
+        draw.line((58, y, 1022, y), fill=(accent[0], accent[1], accent[2], alpha), width=3)
+    for x in range(68, 1030, 118):
+        draw.line((x, 690, x, 1210), fill=(255, 255, 255, 18), width=1)
+
+    _paste_logo(canvas, (58, 62), max_size=(76, 76), invert=True)
+    draw.text((150, 76), "CRONISPHERE", font=_load_font(FONT_BODY, 33), fill=cream)
+    draw.text(
+        (1022, 78),
+        f"{_schedule_header_label('SIGNAL')} / {slide_number}.{total_slides}",
+        font=_load_font(FONT_BODY, 21),
+        fill=(246, 240, 222, 205),
+        anchor="ra",
+    )
+    draw.rectangle((58, 164, 382, 214), fill=accent)
+    draw.text((80, 176), "COVER STORY", font=_load_font(FONT_BODY, 22), fill=black)
+
+    title_text = title.upper()
+    title_font = _fit_font_for_box(draw, title_text, FONT_HEADLINE, 96, 38, 940, 280, spacing=-2)
+    title_wrapped = _wrap_text_to_pixels(draw, title_text, title_font, 940)
+    title_bbox = draw.multiline_textbbox((0, 0), title_wrapped, font=title_font, spacing=-2)
+    title_y = 824 - ((title_bbox[3] - title_bbox[1]) // 2)
+    draw.multiline_text((58 + 4, title_y + 5), title_wrapped, font=title_font, fill=(0, 0, 0, 220), spacing=-2)
+    draw.multiline_text((58, title_y), title_wrapped, font=title_font, fill=cream, spacing=-2)
+
+    body_text = body.strip()
+    if body_text:
+        body_font = _fit_font_for_box(draw, body_text, FONT_BODY, 31, 17, 900, 150, spacing=7)
+        body_wrapped = _wrap_text_to_pixels(draw, body_text, body_font, 900)
+        body_bbox = draw.multiline_textbbox((0, 0), body_wrapped, font=body_font, spacing=7)
+        body_top = min(1130, title_y + (title_bbox[3] - title_bbox[1]) + 42)
+        draw.rectangle(
+            (58, body_top - 18, 1022, body_top + (body_bbox[3] - body_bbox[1]) + 24),
+            fill=(0, 0, 0, 108),
+        )
+        draw.rectangle((58, body_top - 18, 68, body_top + (body_bbox[3] - body_bbox[1]) + 24), fill=red)
+        draw.multiline_text((88, body_top), body_wrapped, font=body_font, fill=(246, 240, 222, 232), spacing=7)
+
+    footer = "@cronispherenews / READ, DOUBT, SAVE"
+    draw.text((58, 1254), footer, font=_load_font(FONT_BODY, 23), fill=(246, 240, 222, 210))
+    if source_label:
+        source = _clean_source_label(source_label)
+        draw.text(
+            (1022, 1256),
+            _shorten_for_width(draw, source, _load_font(FONT_BODY, 17), 540),
+            font=_load_font(FONT_BODY, 17),
+            fill=(246, 240, 222, 160),
+            anchor="ra",
+        )
+    return _add_print_noise(canvas, 8)
 
 
 def _render_hipster_field_report(

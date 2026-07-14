@@ -40,7 +40,8 @@ output folder, and then call Instagram Graph API. Manual workflow runs can set
 The editable editorial control layer lives in `editorial/`:
 
 - `slots.json` controls slot labels, source queries, visual style assignments,
-  editorial prompt ids, title word/character limits, and market-tape flags.
+  optional cover treatments, editorial prompt ids, title word/character limits,
+  and market-tape flags.
 - `formats.json` controls visual format labels and palettes.
 - `prompts/*.md` contains model-facing editorial directions.
 
