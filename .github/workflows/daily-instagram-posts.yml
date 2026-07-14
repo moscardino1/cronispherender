@@ -135,6 +135,7 @@ jobs:
           trigger_endpoint="$base_url/api/scheduled-post?slot=$SLOT&publish=$PUBLISH"
           seen_running="false"
           idle_resets=0
+          publish_started="false"
           for attempt in $(seq 1 20); do
             status="$(curl --fail --show-error --silent \
               --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
@@ -143,6 +144,10 @@ jobs:
             completed="$(python3 -c 'import json,os,sys; d=json.load(sys.stdin); result=d.get("result") or {}; print("true" if result.get("ok") is True and result.get("slot") == os.environ.get("SLOT") else "false")' <<< "$status")"
             result_present="$(python3 -c 'import json,sys; d=json.load(sys.stdin); print("true" if isinstance(d.get("result"), dict) else "false")' <<< "$status")"
             result_error="$(python3 -c 'import json,sys; d=json.load(sys.stdin); result=d.get("result") or {}; print(result.get("error") or result.get("skip_reason") or "")' <<< "$status")"
+            has_publish_started="$(python3 -c 'import json,sys; d=json.load(sys.stdin); logs=d.get("recent_logs") or []; print("true" if any("SCHEDULED_PUBLISH_START" in str(line) or "SCHEDULED_PUBLISH_DONE" in str(line) for line in logs) else "false")' <<< "$status")"
+            if [ "$has_publish_started" = "true" ]; then
+              publish_started="true"
+            fi
             echo "Attempt $attempt: $state"
             echo "$status" | python3 -m json.tool
             if [ "$completed" = "true" ]; then
@@ -167,17 +172,17 @@ jobs:
             if [ "$state" = "running" ]; then
               seen_running="true"
             elif [ "$state" = "idle" ] && [ "$seen_running" = "true" ]; then
-              if [ "$PUBLISH" = "true" ]; then
+              if [ "$PUBLISH" = "true" ] && [ "$publish_started" = "true" ]; then
                 echo "Render lost in-memory job state before publication confirmation."
                 exit 1
               fi
               if [ "$idle_resets" -ge 3 ]; then
-                echo "Render returned idle too many times after preview trigger."
+                echo "Render returned idle too many times after scheduled trigger."
                 exit 1
               fi
               idle_resets=$((idle_resets + 1))
               seen_running="false"
-              echo "Render returned idle after preview trigger; retrying scheduled preview ($idle_resets/3)."
+              echo "Render returned idle before publication start; retrying scheduled run ($idle_resets/3)."
               retry_response="$(curl --fail --show-error --silent \
                 --connect-timeout 10 \
                 --max-time 45 \
