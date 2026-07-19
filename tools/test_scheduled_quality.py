@@ -9,6 +9,7 @@ from tools.scheduled_posts import (
 )
 from tools.run_manifest import update_run_manifest
 from tools.title_quality import safe_title, title_quality_error
+from agent.nodes.generate_copy import _fit_title_to_rules
 
 
 def test_historical_years_are_allowed() -> None:
@@ -93,6 +94,17 @@ def test_title_quality_rejects_malformed_daily_editorial_title(tmp_path) -> None
     ) == "Finanza e AI convergono"
 
 
+def test_title_fitting_repairs_dangling_preposition() -> None:
+    rules = {"min_words": 3, "max_words": 7, "min_chars": 14, "max_chars": 32}
+    title = _fit_title_to_rules(
+        "AI aperta cambia la gara con",
+        rules,
+        fallback="AI aperta cambia la gara con OpenAI e Anthropic",
+    )
+    assert title == "AI aperta cambia la gara"
+    assert title_quality_error(title) == ""
+
+
 if __name__ == "__main__":
     test_historical_years_are_allowed()
     test_old_year_presented_as_current_is_rejected()
@@ -103,4 +115,5 @@ if __name__ == "__main__":
     from pathlib import Path
     with tempfile.TemporaryDirectory() as tmp:
         test_title_quality_rejects_malformed_daily_editorial_title(Path(tmp))
+    test_title_fitting_repairs_dangling_preposition()
     print("scheduled quality tests passed")

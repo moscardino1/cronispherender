@@ -17,7 +17,7 @@ from agent.state import AgentState
 from tools.copy_polish import normalize_brand_name, polish_social_text
 from tools.editorial_config import editorial_prompt, title_rules_for
 from tools.ollama_client import generate_copy_json
-from tools.title_quality import safe_title
+from tools.title_quality import safe_title, title_quality_error
 from rich.console import Console
 from rich.panel import Panel
 
@@ -390,7 +390,38 @@ def _fit_title_to_rules(text: str, rules: dict[str, int], fallback: str) -> str:
     words = title.split()
     if len(words) > rules["max_words"]:
         title = " ".join(words[: rules["max_words"]]).strip(" .,:;")
-    return title or _clean_editorial_line(fallback, rules["max_words"])
+    return _repair_title_quality(title, rules, fallback)
+
+
+def _repair_title_quality(title: str, rules: dict[str, int], fallback: str) -> str:
+    candidates = [
+        title,
+        _clean_editorial_line(fallback, rules["max_words"]),
+        "Segnali da guardare",
+    ]
+    for candidate in candidates:
+        cleaned = re.sub(r"\s+", " ", candidate).strip(" .,:;")
+        while "titolo tronco" in title_quality_error(cleaned):
+            words = cleaned.split()
+            if len(words) <= rules["min_words"]:
+                break
+            shortened = " ".join(words[:-1]).strip(" .,:;")
+            if len(shortened) < rules["min_chars"]:
+                break
+            cleaned = shortened
+        words = re.findall(r"\w+", cleaned)
+        if (
+            not title_quality_error(cleaned)
+            and rules["min_words"] <= len(words) <= rules["max_words"]
+            and rules["min_chars"] <= len(cleaned) <= rules["max_chars"]
+        ):
+            return cleaned
+    return safe_title(
+        title,
+        rules=rules,
+        fallback=fallback,
+        generic_fallback="Segnali da guardare",
+    )
 
 
 def _clean_body_line(text: str, max_words: int) -> str:
