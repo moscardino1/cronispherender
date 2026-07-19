@@ -196,6 +196,13 @@ def _wrap_text_to_pixels(
     current = ""
 
     for word in text.split():
+        if draw.textlength(word, font=font) > max_width:
+            if current:
+                lines.append(current)
+                current = ""
+            lines.extend(_split_long_word_to_pixels(draw, word, font, max_width))
+            continue
+
         candidate = f"{current} {word}".strip()
         if not current or draw.textlength(candidate, font=font) <= max_width:
             current = candidate
@@ -208,6 +215,26 @@ def _wrap_text_to_pixels(
         lines.append(current)
 
     return "\n".join(lines)
+
+
+def _split_long_word_to_pixels(
+    draw: ImageDraw.ImageDraw,
+    word: str,
+    font: ImageFont.FreeTypeFont,
+    max_width: int,
+) -> list[str]:
+    chunks: list[str] = []
+    current = ""
+    for char in word:
+        candidate = current + char
+        if not current or draw.textlength(candidate, font=font) <= max_width:
+            current = candidate
+            continue
+        chunks.append(current)
+        current = char
+    if current:
+        chunks.append(current)
+    return chunks or [word]
 
 
 def composite_slide(
@@ -675,9 +702,11 @@ def _composite_hipster_slide(
 ) -> str:
     title, body = _split_slide_title_body(slide_text)
     display_title = _hipster_display_title(title, body)
+    has_real_cover_image = bool(base_image_path and os.path.exists(base_image_path))
     if (
         slide_number == 1
         and os.getenv("CRONISPHERE_COVER_TREATMENT", "").strip() == "full_image"
+        and has_real_cover_image
         and variant in {"hipster_tabloid", "hipster_field_report", "signal"}
     ):
         image = _render_full_image_cover(

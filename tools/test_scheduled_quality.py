@@ -1,12 +1,16 @@
+import json
+
 from tools.scheduled_posts import (
     _hipster_slide_quality_error,
     _matching_instagram_caption,
     _matching_published_story,
     _misrepresented_stale_years,
+    _scheduled_quality_error,
     _slide_title_rules_error,
     _story_entities,
     _story_terms,
 )
+from tools.editorial_trace import write_decision_trace
 from tools.run_manifest import update_run_manifest
 from tools.title_quality import safe_title, title_quality_error
 from agent.nodes.generate_copy import _fit_title_to_rules
@@ -105,6 +109,48 @@ def test_title_fitting_repairs_dangling_preposition() -> None:
     assert title_quality_error(title) == ""
 
 
+def test_scheduled_quality_rejects_missing_real_images(tmp_path) -> None:
+    slides = [
+        "OpenAI cambia accesso: OpenAI e Anthropic affrontano una pressione nuova sulla distribuzione dei modelli, perché la disponibilita piu ampia sposta il vantaggio competitivo verso prezzo, integrazione e controllo della domanda. Il punto non e solo chi ha il modello migliore, ma chi riesce a trasformarlo in margini difendibili.",
+        "Il meccanismo sotto: Quando l'AI diventa piu accessibile, il valore si muove dalla novita tecnica alla filiera commerciale. Cloud, canali enterprise, costi di inferenza e accordi con piattaforme decidono chi cattura il margine. Per questo una notizia sui modelli diventa una notizia sul potere di distribuzione.",
+        "Cosa guardare ora: La conferma arriva se OpenAI e Anthropic cambiano prezzi, pacchetti enterprise o accordi infrastrutturali nei prossimi mesi. Se l'accesso largo riduce la scarsita percepita, la competizione si sposta su fiducia, integrazione e capacita di sostenere costi computazionali senza bruciare margini.",
+    ]
+    caption = (
+        "OpenAI e Anthropic non competono solo sul modello: competono su distribuzione, "
+        "prezzo, fiducia e costo del compute. Questo dry run deve fallire se manca una "
+        "immagine reale, per evitare placeholder grafici nei post schedulati."
+    )
+    (tmp_path / "caption.txt").write_text(caption, encoding="utf-8")
+    (tmp_path / "content.json").write_text(
+        json.dumps(
+            {
+                "slides": slides,
+                "caption": caption,
+                "hashtags": ["#cronisphere"],
+                "visual_style": "signal",
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    write_decision_trace(
+        tmp_path,
+        {
+            "images": {
+                "mode": "search",
+                "background_count": 0,
+            }
+        },
+    )
+
+    error = _scheduled_quality_error(
+        str(tmp_path),
+        "OpenAI Anthropic",
+        [{"title": "OpenAI and Anthropic face wider AI availability - Reuters"}],
+    )
+    assert "nessuna immagine reale" in error
+
+
 if __name__ == "__main__":
     test_historical_years_are_allowed()
     test_old_year_presented_as_current_is_rejected()
@@ -115,5 +161,6 @@ if __name__ == "__main__":
     from pathlib import Path
     with tempfile.TemporaryDirectory() as tmp:
         test_title_quality_rejects_malformed_daily_editorial_title(Path(tmp))
+        test_scheduled_quality_rejects_missing_real_images(Path(tmp))
     test_title_fitting_repairs_dangling_preposition()
     print("scheduled quality tests passed")

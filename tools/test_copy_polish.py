@@ -1,5 +1,7 @@
 from tools.compositor import _clean_slide_text
+from tools.compositor import _load_font, _wrap_text_to_pixels
 from tools.copy_polish import polish_social_text
+from PIL import Image, ImageDraw
 
 
 def test_question_mark_does_not_gain_a_period() -> None:
@@ -24,9 +26,20 @@ def test_question_boundary_remains_clean() -> None:
     assert text == "OpenAI sta perdendo terreno? Il mercato cambia"
 
 
+def test_wrapping_splits_unbreakable_tokens() -> None:
+    image = Image.new("RGB", (240, 240), "white")
+    draw = ImageDraw.Draw(image)
+    font = _load_font("missing-font.ttf", 20)
+    wrapped = _wrap_text_to_pixels(draw, "Supercalifragilistichespiralidosissimo mercato", font, 72)
+    assert "\n" in wrapped
+    for line in wrapped.splitlines():
+        assert draw.textlength(line, font=font) <= 72
+
+
 if __name__ == "__main__":
     test_question_mark_does_not_gain_a_period()
     test_terminal_full_stop_is_removed_from_social_copy()
     test_internal_sentence_punctuation_is_preserved()
     test_question_boundary_remains_clean()
+    test_wrapping_splits_unbreakable_tokens()
     print("copy polish tests passed")
