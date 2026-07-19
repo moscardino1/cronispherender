@@ -108,6 +108,8 @@ def generate_images(state: AgentState) -> dict:
             "hashtags": state.get("hashtags"),
             "image_prompts": image_prompts,
         },
+        "editorial_os": state.get("editorial_os", {}),
+        "event_dossier": state.get("event_dossier", {}),
         "images": {
             "mode": os.getenv("IMAGE_MODE", ""),
             "provider": image_provider,

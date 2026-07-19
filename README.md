@@ -131,9 +131,20 @@ Most editorial knobs are editable without code changes under `editorial/`:
   market-tape behavior.
 - `editorial/formats.json`: visual format labels and palettes.
 - `editorial/prompts/*.md`: model-facing editorial directions for each format.
+- `editorial/constitution.json`: Cronisphere's versioned editorial constitution,
+  including mission, promise, epistemic rules, topic scoring, workflow, and
+  learning boundaries.
+- `editorial/memory/*.json`: lightweight semantic/procedural memory and future
+  learning proposals. This intentionally avoids PostgreSQL/pgvector for now.
 
 The app loads these files at runtime and falls back to the Python defaults if a
 file is missing or invalid.
+
+`tools/editorial_os.py` turns those files into a structured event dossier,
+weighted topic score, recurring question grid, and model-facing constraints.
+The dossier is passed into copy generation and recorded in `decision_trace.json`
+for each run. Scheduled publishing remains automatic after the quality gate; the
+old human approval-dashboard idea is not part of this MVP.
 
 Content-only run history is written to `data/post_history.json`. On Render, set
 `GITHUB_CONTENT_LOG_TOKEN` to a fine-scoped GitHub token with contents write

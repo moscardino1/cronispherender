@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "domains": {
+    "finance": {
+      "core_entities": [
+        "Fed",
+        "BCE",
+        "Wall Street",
+        "Nasdaq",
+        "S&P 500",
+        "Bitcoin",
+        "banche",
+        "private equity",
+        "mercato obbligazionario"
+      ],
+      "watch_terms": [
+        "tassi",
+        "inflazione",
+        "liquidita",
+        "credito",
+        "utili",
+        "guidance",
+        "dazi",
+        "M&A",
+        "IPO"
+      ]
+    },
+    "ai": {
+      "core_entities": [
+        "OpenAI",
+        "Anthropic",
+        "Google DeepMind",
+        "Microsoft",
+        "Nvidia",
+        "Meta",
+        "Apple",
+        "Amazon",
+        "startup AI"
+      ],
+      "watch_terms": [
+        "modelli",
+        "chip",
+        "data center",
+        "energia",
+        "cloud",
+        "agenti",
+        "robotica",
+        "valutazioni",
+        "regolazione"
+      ]
+    }
+  },
+  "italy_europe_markers": [
+    "Italia",
+    "Milano",
+    "Borsa Italiana",
+    "Europa",
+    "UE",
+    "BCE",
+    "euro",
+    "energia",
+    "industria",
+    "PMI",
+    "banche europee"
+  ],
+  "trusted_source_families": [
+    "Reuters",
+    "Bloomberg",
+    "Financial Times",
+    "The Economist",
+    "Wall Street Journal",
+    "New York Times",
+    "Washington Post",
+    "TechCrunch",
+    "The Verge",
+    "Wired",
+    "MIT Technology Review",
+    "The Information"
+  ]
+}

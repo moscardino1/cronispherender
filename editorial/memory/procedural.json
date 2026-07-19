@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "dossier_method": [
+    "Normalizza titolo, fonte, data e snippet.",
+    "Deduplica per entita, parole chiave e tema del giorno.",
+    "Costruisci un dossier con fatti verificati, fonti, attori, conseguenze e informazioni mancanti.",
+    "Separa sempre fatto, inferenza e opinione editoriale.",
+    "Seleziona l'angolo solo dopo una domanda contraria esplicita."
+  ],
+  "claim_method": [
+    "Ogni affermazione numerica deve comparire nelle fonti del dossier.",
+    "Ogni causalita forte deve essere riscritta come inferenza se non e provata.",
+    "Ogni superlativo deve essere eliminato o supportato.",
+    "Ogni slide deve poter sopravvivere togliendo gli aggettivi."
+  ],
+  "visual_method": [
+    "La visuale deve rispondere a una domanda, non decorare il tema.",
+    "Usare foto reali o layout editoriali coerenti prima di generare immagini libere.",
+    "Specificare entita visive richieste quando la storia riguarda aziende, chip, mercati, energia o infrastrutture."
+  ]
+}

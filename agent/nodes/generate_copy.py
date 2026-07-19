@@ -78,6 +78,7 @@ def generate_copy(state: AgentState) -> dict:
     tone = state["tone"]
     articles = state["articles"]
     openrouter_on = state.get("openrouter_on", False)
+    editorial_context = str(state.get("editorial_context") or "").strip()
 
     # Build article summaries for context
     today = datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome")))
@@ -106,6 +107,14 @@ def generate_copy(state: AgentState) -> dict:
     if editorial_direction:
         article_context += f"\n\nDIREZIONE EDITORIALE OBBLIGATORIA:\n{editorial_direction}"
         console.print(f"   [dim]Formato editoriale: {editorial_format}[/dim]")
+    if editorial_context:
+        article_context += (
+            "\n\nSISTEMA OPERATIVO EDITORIALE OBBLIGATORIO:\n"
+            f"{editorial_context}\n"
+            "Vincolo finale: il copy deve usare il dossier come base fattuale unica. "
+            "Non aggiungere nomi, numeri, causalita o conseguenze non presenti nelle fonti o nel dossier."
+        )
+        console.print("   [dim]Editorial OS: dossier/scoring attivi[/dim]")
     article_context += (
         "\n\nREGOLE TITOLI OBBLIGATORIE:\n"
         "Ogni slide deve usare la forma 'Titolo: corpo'. "

@@ -18,6 +18,14 @@ promoted into scheduled posting.
   treatment, editorial prompt id, and market tape flags.
 - `formats.json`: visual format metadata used by the compositor.
 - `prompts/*.md`: editable editorial directions injected into the copy prompt.
+- `constitution.json`: stable Cronisphere editorial constitution: identity,
+  promise, epistemic rules, scoring weights, workflow, and learning boundaries.
+- `memory/semantic.json`: durable domain memory for finance, AI, trusted source
+  families, and Italy/Europe markers.
+- `memory/procedural.json`: durable method memory for dossiers, claim checking,
+  and visual decisions.
+- `memory/learning_proposals.json`: append-only home for future learning
+  proposals. The runtime does not rewrite the constitution automatically.
 
 ## Safe Editing Rules
 
@@ -35,3 +43,8 @@ promoted into scheduled posting.
 - Markdown prompt files can be written naturally. They are passed directly to
   the model as mandatory editorial direction.
 - Scheduled Instagram runs publish directly after the quality gate passes.
+- The Editorial OS files are read by `tools/editorial_os.py`. They generate a
+  structured event dossier, a weighted topic score, recurring editorial
+  questions, and model-facing constraints before copy generation.
+- No database is required for this layer. Persistent state remains in versioned
+  JSON files and output traces.

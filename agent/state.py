@@ -15,6 +15,9 @@ class AgentState(TypedDict):
 
     # ── fetch_news output ──────────────────────────────────────────────────────
     articles: list[dict]     # Top-5: {title, source, url, snippet, published}
+    editorial_os: dict       # Constitution/dossier/scoring package for this run
+    event_dossier: dict      # Structured dossier built before copy generation
+    editorial_context: str   # Model-facing Editorial OS context
 
     # ── generate_copy output ───────────────────────────────────────────────────
     slides: list[str]        # 3 slide texts (Italian)

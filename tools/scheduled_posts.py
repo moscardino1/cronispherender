@@ -20,6 +20,11 @@ from dotenv import load_dotenv
 from tools.rss_client import fetch_rss_articles
 from tools.newsapi_client import fetch_newsapi_articles
 from tools.editorial_config import editorial_slots, title_rules_for
+from tools.editorial_os import (
+    automatic_editorial_checks,
+    build_event_dossier,
+    score_topic_candidate,
+)
 from tools.editorial_trace import read_decision_trace, write_decision_trace
 from tools.content_history import record_content_history
 from tools.run_manifest import read_run_manifest
@@ -433,6 +438,18 @@ def choose_daily_topic(
         )
 
     related = _related_articles(selected, [article for _, article, _ in scored])
+    selected_dossier = build_event_dossier(
+        topic=str(selected.get("title") or ""),
+        articles=related[:5],
+        kind=kind,
+        slot="",
+    )
+    selected_editorial_score = score_topic_candidate(
+        kind=kind,
+        article=selected,
+        related_articles=related[:5],
+        dossier=selected_dossier,
+    )
     topic = f"{TOPIC_PREFIX[kind]}: {selected['title']}"
     story_fingerprint = _story_fingerprint(selected["title"])
     selection_trace = {
@@ -448,6 +465,26 @@ def choose_daily_topic(
             "url": selected.get("url"),
             "published": selected.get("published"),
             "reasons": _score_reasons_dict(selected_reasons),
+        },
+        "event_dossier": selected_dossier,
+        "editorial_os": {
+            "scoring": selected_editorial_score,
+            "workflow": [
+                "collect",
+                "normalize",
+                "cluster",
+                "build_dossier",
+                "score_topics",
+                "select_angle",
+                "write_storyboard",
+                "verify_each_claim",
+                "render",
+                "publish",
+                "measure",
+                "learn",
+            ],
+            "approval_mode": "auto_approved_content",
+            "storage": "json_files_no_database",
         },
         "related_articles": [
             {
@@ -610,6 +647,12 @@ def _rank_candidate_articles(kind: ScheduledKind, articles: list[dict]) -> list[
         relevance_score = _topic_relevance(kind, article) * 8
         recency_score = _recency_score(article, now)
         event_score = _event_importance_score(kind, article)
+        editorial_score = score_topic_candidate(
+            kind=kind,
+            article=article,
+            related_articles=_related_articles(article, articles),
+        )
+        editorial_score_points = float(editorial_score.get("score_100") or 0.0) * 0.65
         generic_penalty = _generic_market_penalty(kind, article)
         unsupported_source_penalty = _unsupported_source_penalty(article, articles)
         popularity_score = 14 if article.get("_popularity_source") == "newsapi" else 0
@@ -620,6 +663,7 @@ def _rank_candidate_articles(kind: ScheduledKind, articles: list[dict]) -> list[
             + relevance_score
             + recency_score
             + event_score
+            + editorial_score_points
             + popularity_score
             + source_diversity_score
             - generic_penalty
@@ -627,7 +671,8 @@ def _rank_candidate_articles(kind: ScheduledKind, articles: list[dict]) -> list[
         )
         reasons = (
             f"cluster={cluster_score},authority={source_score},relevance={relevance_score},"
-            f"recency={recency_score},event={event_score},popularity={popularity_score},"
+            f"recency={recency_score},event={event_score},editorial_os={editorial_score_points:.1f},"
+            f"editorial_os_raw={editorial_score.get('score_100')},popularity={popularity_score},"
             f"sources={source_diversity_score},generic_penalty={generic_penalty},"
             f"unsupported_source_penalty={unsupported_source_penalty}"
         )
@@ -1740,10 +1785,27 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
     if not anchor_matches:
         return f"caption/slide non ancorate alla news selezionata: {selected_title}"
 
+    editorial_warnings = _editorial_os_quality_warnings(output_dir, generated_text)
+    if editorial_warnings:
+        _log_to_file("SCHEDULED_EDITORIAL_OS_WARNINGS " + " | ".join(editorial_warnings))
+        _record_quality_trace(output_dir, {"editorial_os_warnings": editorial_warnings})
+
     if len(caption_text.strip()) < 120:
         return "caption troppo corta per un post schedulato."
 
     return ""
+
+
+def _editorial_os_quality_warnings(output_dir: str, generated_text: str) -> list[str]:
+    trace = read_decision_trace(output_dir)
+    dossier = {}
+    if isinstance(trace.get("event_dossier"), dict):
+        dossier = trace["event_dossier"]
+    elif isinstance(trace.get("source_decision"), dict) and isinstance(
+        trace["source_decision"].get("event_dossier"), dict
+    ):
+        dossier = trace["source_decision"]["event_dossier"]
+    return automatic_editorial_checks(generated_text, dossier)
 
 
 def _daily_editorial_quality_error(output_dir: str) -> str:

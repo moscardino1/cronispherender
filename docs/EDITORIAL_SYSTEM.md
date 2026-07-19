@@ -44,9 +44,67 @@ The editable editorial control layer lives in `editorial/`:
   and market-tape flags.
 - `formats.json` controls visual format labels and palettes.
 - `prompts/*.md` contains model-facing editorial directions.
+- `constitution.json` defines Cronisphere's stable editorial identity, promise,
+  epistemic rules, topic-score weights, workflow, and learning boundaries.
+- `memory/*.json` keeps lightweight semantic, procedural, and learning-proposal
+  memory without introducing a database.
 
 Manual edits to these files are loaded by the app at runtime; Python constants
 remain as fallbacks only.
+
+## Editorial OS
+
+Cronisphere now has a local editorial operating layer in
+`tools/editorial_os.py`. It adapts the roast architecture to the current repo
+without PostgreSQL, pgvector, or a human approval dashboard. All scheduled
+content is treated as approved after automated gates pass.
+
+For every selected story the layer builds an event dossier:
+
+```json
+{
+  "event_id": "...",
+  "event": "...",
+  "actors": [],
+  "verified_facts": [],
+  "claims_in_dispute": [],
+  "primary_sources": [],
+  "secondary_sources": [],
+  "italy_connections": [],
+  "economic_consequences": [],
+  "technology_consequences": [],
+  "possible_angles": [],
+  "missing_information": [],
+  "source_confidence": 0.0
+}
+```
+
+It also applies the explicit topic formula from the constitution:
+
+```text
+topic_score =
+  relevance_to_cronisphere
++ economic_consequence
++ novelty
++ source_strength
++ angle_originality
++ visualizability
++ conversation_potential
++ line_coherence
+- theme_saturation_penalty
+- disinformation_risk_penalty
+```
+
+The scheduler still keeps its existing source authority, recency, dedupe, and
+quality gates. The Editorial OS score is added as an extra component, then the
+selected dossier and scoring are written into `decision_trace.json`.
+
+The copy node receives the dossier as mandatory context and is instructed not
+to add facts, names, numbers, causal claims, or consequences outside that
+dossier. Automatic editorial warnings are written into the quality trace when a
+post uses over-certain language, lacks dossier anchoring, or carries weak source
+confidence. These warnings do not reintroduce human approval; they make the run
+auditable.
 
 Title limits are enforced after model generation and again in the scheduled
 quality gate. If a title falls outside its configured word or character range,
