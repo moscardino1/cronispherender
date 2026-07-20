@@ -1379,7 +1379,9 @@ def _render_full_image_cover(
     draw = ImageDraw.Draw(canvas, "RGBA")
     draw.rectangle((0, 0, 1080, 1350), fill=(0, 0, 0, 34))
     draw.rectangle((0, 0, 1080, 230), fill=(0, 0, 0, 118))
-    draw.rectangle((0, 680, 1080, 1350), fill=(0, 0, 0, 174))
+    title_center_y = _full_image_cover_title_center_y(variant)
+    lower_overlay_top = 610 if variant == "signal" else 680
+    draw.rectangle((0, lower_overlay_top, 1080, 1350), fill=(0, 0, 0, 174))
 
     for y, alpha in ((190, 120), (205, 90), (220, 58)):
         draw.line((58, y, 1022, y), fill=(accent[0], accent[1], accent[2], alpha), width=3)
@@ -1401,8 +1403,12 @@ def _render_full_image_cover(
     title_text = title.upper()
     title_font = _fit_font_for_box(draw, title_text, FONT_HEADLINE, 96, 38, 940, 280, spacing=-2)
     title_wrapped = _wrap_text_to_pixels(draw, title_text, title_font, 940)
-    title_bbox = draw.multiline_textbbox((0, 0), title_wrapped, font=title_font, spacing=-2)
-    title_y = 824 - ((title_bbox[3] - title_bbox[1]) // 2)
+    title_y, _title_bottom, body_top = _full_image_cover_text_positions(
+        draw,
+        title_wrapped,
+        title_font,
+        title_center_y,
+    )
     draw.multiline_text((58 + 4, title_y + 5), title_wrapped, font=title_font, fill=(0, 0, 0, 220), spacing=-2)
     draw.multiline_text((58, title_y), title_wrapped, font=title_font, fill=cream, spacing=-2)
 
@@ -1411,7 +1417,6 @@ def _render_full_image_cover(
         body_font = _fit_font_for_box(draw, body_text, FONT_BODY, 31, 17, 900, 150, spacing=7)
         body_wrapped = _wrap_text_to_pixels(draw, body_text, body_font, 900)
         body_bbox = draw.multiline_textbbox((0, 0), body_wrapped, font=body_font, spacing=7)
-        body_top = min(1130, title_y + (title_bbox[3] - title_bbox[1]) + 42)
         draw.rectangle(
             (58, body_top - 18, 1022, body_top + (body_bbox[3] - body_bbox[1]) + 24),
             fill=(0, 0, 0, 108),
@@ -1431,6 +1436,23 @@ def _render_full_image_cover(
             anchor="ra",
         )
     return _add_print_noise(canvas, 8)
+
+
+def _full_image_cover_title_center_y(variant: str) -> int:
+    return 740 if variant == "signal" else 824
+
+
+def _full_image_cover_text_positions(
+    draw: ImageDraw.ImageDraw,
+    title_wrapped: str,
+    title_font: ImageFont.FreeTypeFont,
+    title_center_y: int,
+) -> tuple[int, int, int]:
+    title_bbox = draw.multiline_textbbox((0, 0), title_wrapped, font=title_font, spacing=-2)
+    title_y = title_center_y - ((title_bbox[1] + title_bbox[3]) // 2)
+    title_bottom = title_y + title_bbox[3]
+    body_top = min(1130, title_bottom + 56)
+    return title_y, title_bottom, body_top
 
 
 def _render_hipster_field_report(
