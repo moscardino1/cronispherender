@@ -6,6 +6,7 @@ from tools.compositor import (
     _full_image_cover_text_positions,
     _full_image_cover_title_center_y,
     _load_font,
+    _news_cut_title_body_gap,
     _wrap_text_to_pixels,
 )
 
@@ -33,7 +34,13 @@ def test_signal_full_image_body_clears_three_line_title() -> None:
     assert body_top - title_bottom >= 56
 
 
+def test_market_open_news_cut_title_body_gap_has_breathing_room() -> None:
+    assert _news_cut_title_body_gap(1) >= 44
+    assert _news_cut_title_body_gap(2) >= 36
+
+
 if __name__ == "__main__":
     test_signal_full_image_cover_title_sits_higher_than_legacy_center()
     test_signal_full_image_body_clears_three_line_title()
+    test_market_open_news_cut_title_body_gap_has_breathing_room()
     print("compositor layout tests passed")

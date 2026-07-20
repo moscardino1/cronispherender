@@ -853,16 +853,22 @@ def _render_news_cut(
     draw.rectangle((margin, 190, 890, 190 + photo_height), outline=ink, width=3)
     draw.rectangle((912, 190, 1010, 190 + photo_height), fill=red if slide_number == 1 else ink)
     draw.text((961, 210), "FILE", font=_load_font(FONT_BODY, 20), fill=paper, anchor="ma")
-    draw.text((961, 190 + photo_height - 28), f"0{slide_number}", font=_load_font(FONT_HEADLINE, 42), fill=paper, anchor="ma")
+    draw.text(
+        (961, 190 + photo_height - 48),
+        f"0{slide_number}",
+        font=_load_font(FONT_HEADLINE, 42),
+        fill=paper,
+        anchor="ma",
+    )
 
     text_top = 190 + photo_height + 34
     title_font = _fit_font_for_box(draw, title.upper(), FONT_HEADLINE, 72 if slide_number == 1 else 58, 30, 940, 170, spacing=4)
     title_wrapped = _wrap_text_to_pixels(draw, title.upper(), title_font, 940)
     title_bbox = draw.multiline_textbbox((0, 0), title_wrapped, font=title_font, spacing=4)
     draw.multiline_text((margin, text_top), title_wrapped, font=title_font, fill=ink, spacing=4)
-    title_bottom = text_top + (title_bbox[3] - title_bbox[1])
+    title_bottom = text_top + title_bbox[3]
 
-    body_top = title_bottom + 24
+    body_top = title_bottom + _news_cut_title_body_gap(slide_number)
     reserve_bottom = 1168 if source_label and slide_number == total_slides else 1220
     body_font = _fit_font_for_box(draw, body, FONT_BODY, 31, 18, 900, max(80, reserve_bottom - body_top), spacing=8)
     body_wrapped = _wrap_text_to_pixels(draw, body, body_font, 900)
@@ -876,6 +882,10 @@ def _render_news_cut(
     draw.line((margin, 1260, 1010, 1260), fill=(18, 22, 24, 80), width=2)
     draw.text((margin, 1278), "@cronispherenews / editorial brief", font=_load_font(FONT_BODY, 18), fill=muted)
     return _add_print_noise(canvas, 4)
+
+
+def _news_cut_title_body_gap(slide_number: int) -> int:
+    return 46 if slide_number == 1 else 38
 
 
 def _render_dossier(
