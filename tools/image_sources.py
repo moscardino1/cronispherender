@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -18,13 +19,17 @@ def fetch_background_images(query: str, count: int = 3, output_dir: str | Path =
 
     providers = [p.strip().lower() for p in os.getenv("IMAGE_PROVIDERS", "pexels,pixabay").split(",") if p.strip()]
     candidates: list[str] = []
+    search_queries = _image_search_queries(query)
 
-    for provider in providers:
-        if provider == "pexels":
-            candidates.extend(_search_pexels(query, count * 3))
-        elif provider == "pixabay":
-            candidates.extend(_search_pixabay(query, count * 3))
+    for search_query in search_queries:
+        for provider in providers:
+            if provider == "pexels":
+                candidates.extend(_search_pexels(search_query, count * 3))
+            elif provider == "pixabay":
+                candidates.extend(_search_pixabay(search_query, count * 3))
 
+            if len(candidates) >= count * 3:
+                break
         if len(candidates) >= count * 3:
             break
 
@@ -49,6 +54,54 @@ def fetch_background_images(query: str, count: int = 3, output_dir: str | Path =
         console.print("   [yellow]No API background images found; using generated editorial backgrounds.[/yellow]")
 
     return paths
+
+
+def _image_search_queries(query: str) -> list[str]:
+    cleaned = _clean_image_query(query)
+    normalized = cleaned.lower()
+    queries = [cleaned] if cleaned else []
+
+    targeted: list[str] = []
+    if any(term in normalized for term in ("apple", "jony ive", "device", "hardware")) and "openai" in normalized:
+        targeted.extend(["OpenAI Apple hardware device", "AI hardware device design"])
+    if any(term in normalized for term in ("nvidia", "asml", "chip", "semiconductor")):
+        targeted.extend(["AI semiconductor chip", "semiconductor factory technology"])
+    if any(term in normalized for term in ("data center", "compute", "cloud", "server")):
+        targeted.extend(["data center servers", "cloud computing servers"])
+    if any(term in normalized for term in ("cybersecurity", "security", "hack")):
+        targeted.extend(["cybersecurity operations center", "computer security monitoring"])
+    if any(term in normalized for term in ("robot", "robotics", "automation")):
+        targeted.extend(["robotics laboratory", "industrial robot technology"])
+    if any(term in normalized for term in ("openai", "anthropic", "claude", "chatgpt", "llm", "artificial intelligence", "ai ")):
+        targeted.extend(["artificial intelligence data center", "machine learning technology"])
+
+    slot = os.getenv("CRONISPHERE_SCHEDULED_SLOT", "").lower()
+    if slot in {"ai_lunch", "tech_signal"}:
+        targeted.extend(["artificial intelligence technology", "data center servers", "semiconductor chip"])
+
+    return _dedupe_queries([*queries, *targeted, "technology infrastructure", "business technology"])
+
+
+def _clean_image_query(query: str) -> str:
+    text = re.sub(r"^[^:]{0,80}:\s*", "", str(query or "")).strip()
+    text = re.sub(r"\s+-\s+[A-Z][A-Za-z0-9 .&]{2,}$", "", text).strip()
+    text = re.sub(r"[^\w\s$%.'-]", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    words = text.split()
+    return " ".join(words[:10])
+
+
+def _dedupe_queries(queries: list[str]) -> list[str]:
+    result: list[str] = []
+    seen: set[str] = set()
+    for query in queries:
+        cleaned = re.sub(r"\s+", " ", query).strip()
+        key = cleaned.lower()
+        if not cleaned or key in seen:
+            continue
+        seen.add(key)
+        result.append(cleaned)
+    return result[:8]
 
 
 def _search_pexels(query: str, limit: int) -> list[str]:
