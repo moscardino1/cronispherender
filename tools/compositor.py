@@ -844,9 +844,10 @@ def _render_clean_editorial(
     source_label: str,
 ) -> Image.Image:
     variant = _clean_editorial_variant()
-    paper = variant["paper"]
+    paper = variant["pastel"] if slide_number > 1 else variant["paper"]
     ink = variant["ink"]
     accent = variant["accent"]
+    bar = variant["bar"]
     soft = variant["muted"]
     label = _schedule_header_label("CRONISPHERE").upper()
 
@@ -865,11 +866,11 @@ def _render_clean_editorial(
     draw = ImageDraw.Draw(canvas, "RGBA")
     margin = 74
 
-    draw.rectangle((0, 0, 1080, 128), fill=paper)
-    draw.rectangle((margin, 58, margin + 12, 94), fill=accent)
+    draw.rectangle((0, 0, 1080, 128), fill=bar)
+    draw.rectangle((margin, 58, margin + 12, 94), fill=ink)
     draw.text((margin + 28, 56), label, font=_load_font(FONT_BODY, 24), fill=ink)
     draw.text((1006, 56), f"{slide_number}/{total_slides}", font=_load_font(FONT_BODY, 22), fill=soft, anchor="ra")
-    draw.line((margin, 126, 1006, 126), fill=variant["rule"], width=2)
+    draw.line((margin, 126, 1006, 126), fill=(25, 28, 31, 125), width=2)
 
     y = 190
     if title:
@@ -928,19 +929,20 @@ def _render_clean_editorial_cover(
     ink = variant["ink"]
     cream = variant["paper"]
     accent = variant["accent"]
+    bar = variant["bar"]
     title_x = variant["title_x"]
     title_y = variant["title_y"]
     title_width = max(560, 1022 - title_x)
 
     canvas = _clean_cover_photo(base_image_path)
     draw = ImageDraw.Draw(canvas, "RGBA")
-    draw.rectangle((0, 0, 1080, 166), fill=(25, 28, 31, 224))
+    draw.rectangle((0, 0, 1080, 166), fill=bar)
     draw.rectangle((0, 972, 1080, 1350), fill=(25, 28, 31, 232))
 
-    _paste_logo(canvas, (58, 54), max_size=(50, 50), invert=True)
-    draw.text((126, 61), label, font=_load_font(FONT_BODY, 24), fill=cream)
-    draw.text((1022, 62), f"1/{total_slides}", font=_load_font(FONT_BODY, 22), fill=(255, 255, 255, 210), anchor="ra")
-    draw.rectangle((58, 132, 1022, 136), fill=accent)
+    _paste_logo(canvas, (58, 54), max_size=(50, 50), invert=False)
+    draw.text((126, 61), label, font=_load_font(FONT_BODY, 24), fill=ink)
+    draw.text((1022, 62), f"1/{total_slides}", font=_load_font(FONT_BODY, 22), fill=(25, 28, 31, 210), anchor="ra")
+    draw.rectangle((58, 132, 1022, 136), fill=(25, 28, 31, 150))
 
     title_text = title.upper()
     title_font = _fit_highlight_font_for_box(
@@ -992,6 +994,16 @@ def _render_clean_editorial_cover(
 
 def _clean_editorial_variant() -> dict:
     slot = os.getenv("CRONISPHERE_SCHEDULED_SLOT", "").strip()
+    def variant(accent: tuple[int, int, int, int], title_x: int, title_y: int, deck_x: int) -> dict:
+        return {
+            "accent": accent,
+            "bar": _pastel_rgba(accent, strength=0.72),
+            "pastel": _pastel_rgba(accent, strength=0.18),
+            "title_x": title_x,
+            "title_y": title_y,
+            "deck_x": deck_x,
+        }
+
     base = {
         "paper": (255, 255, 255, 255),
         "ink": (25, 28, 31, 255),
@@ -1000,45 +1012,25 @@ def _clean_editorial_variant() -> dict:
         "footer": (25, 28, 31, 150),
     }
     variants = {
-        "market_open": {
-            "accent": (127, 132, 246, 255),
-            "title_x": 58,
-            "title_y": 560,
-            "deck_x": 58,
-        },
-        "ai_lunch": {
-            "accent": (88, 216, 246, 255),
-            "title_x": 134,
-            "title_y": 540,
-            "deck_x": 134,
-        },
-        "tech_signal": {
-            "accent": (178, 140, 255, 255),
-            "title_x": 276,
-            "title_y": 590,
-            "deck_x": 276,
-        },
-        "power_close": {
-            "accent": (246, 190, 114, 255),
-            "title_x": 58,
-            "title_y": 700,
-            "deck_x": 58,
-        },
-        "night_dossier": {
-            "accent": (109, 156, 255, 255),
-            "title_x": 168,
-            "title_y": 672,
-            "deck_x": 168,
-        },
-        "daily_editorial": {
-            "accent": (145, 232, 201, 255),
-            "title_x": 96,
-            "title_y": 628,
-            "deck_x": 96,
-        },
+        "market_open": variant((127, 132, 246, 255), 58, 560, 58),
+        "ai_lunch": variant((88, 216, 246, 255), 134, 540, 134),
+        "tech_signal": variant((178, 140, 255, 255), 276, 590, 276),
+        "power_close": variant((246, 190, 114, 255), 58, 700, 58),
+        "night_dossier": variant((109, 156, 255, 255), 168, 672, 168),
+        "daily_editorial": variant((145, 232, 201, 255), 96, 628, 96),
     }
-    layout = variants.get(slot, {"accent": (127, 132, 246, 255), "title_x": 58, "title_y": 610, "deck_x": 58})
+    layout = variants.get(slot, variant((127, 132, 246, 255), 58, 610, 58))
     return {**base, **layout}
+
+
+def _pastel_rgba(color: tuple[int, int, int, int], strength: float = 0.18) -> tuple[int, int, int, int]:
+    r, g, b = color[:3]
+    return (
+        int(255 * (1 - strength) + r * strength),
+        int(255 * (1 - strength) + g * strength),
+        int(255 * (1 - strength) + b * strength),
+        255,
+    )
 
 
 def _clean_cover_photo(base_image_path: str | None) -> Image.Image:
