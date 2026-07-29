@@ -67,6 +67,7 @@ def test_hipster_slide_quality_requires_title_and_body() -> None:
     assert "frase completa" in _hipster_slide_quality_error([slides[0].rstrip("."), *slides[1:]])
     assert _hipster_slide_quality_error(["Titolo cover: Deck breve ma leggibile per una cover editoriale pulita", *slides[1:]], relaxed_cover=True) == ""
     assert "frase completa" in _hipster_slide_quality_error([slides[0], slides[1].rstrip("."), slides[2]], relaxed_cover=True)
+    assert _hipster_slide_quality_error([slides[0], slides[1].rstrip("."), slides[2]], relaxed_terminal_punctuation=True) == ""
 
 
 def test_title_quality_rejects_malformed_daily_editorial_title(tmp_path) -> None:

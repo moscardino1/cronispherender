@@ -1763,6 +1763,7 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
         slide_error = _hipster_slide_quality_error(
             content.get("slides", []),
             relaxed_cover=visual_style == "clean_editorial",
+            relaxed_terminal_punctuation=visual_style == "clean_editorial",
         )
         if slide_error:
             return slide_error
@@ -1856,6 +1857,7 @@ def _daily_editorial_quality_error(output_dir: str) -> str:
     slide_error = _hipster_slide_quality_error(
         content.get("slides", []),
         relaxed_cover=str(content.get("visual_style") or "") == "clean_editorial",
+        relaxed_terminal_punctuation=str(content.get("visual_style") or "") == "clean_editorial",
     )
     if slide_error:
         return slide_error
@@ -1878,7 +1880,12 @@ def _daily_editorial_quality_error(output_dir: str) -> str:
     return ""
 
 
-def _hipster_slide_quality_error(slides: object, *, relaxed_cover: bool = False) -> str:
+def _hipster_slide_quality_error(
+    slides: object,
+    *,
+    relaxed_cover: bool = False,
+    relaxed_terminal_punctuation: bool = False,
+) -> str:
     if not isinstance(slides, list) or len(slides) not in {3, 4}:
         return "carousel hipster deve avere 3 slide editoriali e al massimo una Market Tape opzionale."
 
@@ -1903,7 +1910,7 @@ def _hipster_slide_quality_error(slides: object, *, relaxed_cover: bool = False)
             return f"slide {index} contenuto troppo corto."
         if len(body_words) > 115:
             return f"slide {index} contenuto troppo lungo per il layout hipster."
-        if not re.search(r"[.!?]\s*$", body.strip()):
+        if not relaxed_terminal_punctuation and not re.search(r"[.!?]\s*$", body.strip()):
             return f"slide {index} contenuto senza frase completa finale."
 
     return ""
