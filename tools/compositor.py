@@ -864,15 +864,24 @@ def _render_clean_editorial(
 
     canvas = Image.new("RGBA", CANVAS_SIZE, paper)
     draw = ImageDraw.Draw(canvas, "RGBA")
-    margin = 74
+    margin = 108
 
-    draw.rectangle((0, 0, 1080, 128), fill=bar)
-    draw.rectangle((margin, 58, margin + 12, 94), fill=ink)
-    draw.text((margin + 28, 56), label, font=_load_font(FONT_BODY, 24), fill=ink)
-    draw.text((1006, 56), f"{slide_number}/{total_slides}", font=_load_font(FONT_BODY, 22), fill=soft, anchor="ra")
-    draw.line((margin, 126, 1006, 126), fill=(25, 28, 31, 125), width=2)
+    draw.rectangle((0, 0, 1080, 162), fill=bar)
+    draw.rectangle((0, 0, 52, 1350), fill=accent)
+    draw.rectangle((52, 0, 66, 1350), fill=(25, 28, 31, 235))
+    draw.rectangle((66, 162, 1080, 186), fill=(25, 28, 31, 235))
+    draw.text((1016, 180), f"{slide_number:02d}", font=_load_font(FONT_HEADLINE, 176), fill=(25, 28, 31, 34), anchor="ra")
+    draw.text((1016, 1070), label.split("/")[0].strip(), font=_load_font(FONT_HEADLINE, 84), fill=(25, 28, 31, 22), anchor="ra")
 
-    y = 190
+    label_font = _load_font(FONT_BODY, 24)
+    tag_w = min(760, int(draw.textlength(label, font=label_font)) + 58)
+    draw.rectangle((margin, 50, margin + tag_w, 104), fill=ink)
+    draw.rectangle((margin + 18, 66, margin + 30, 88), fill=bar)
+    draw.text((margin + 44, 63), label, font=label_font, fill=paper)
+    draw.text((1006, 62), f"{slide_number}/{total_slides}", font=_load_font(FONT_BODY, 22), fill=ink, anchor="ra")
+    draw.line((margin, 126, 1006, 126), fill=(25, 28, 31, 185), width=4)
+
+    y = 244
     if title:
         title_text = title.upper()
         title_font = _fit_highlight_font_for_box(
@@ -887,6 +896,7 @@ def _render_clean_editorial(
             pad_y=8,
         )
         title_wrapped = _wrap_text_to_pixels(draw, title_text, title_font, 880)
+        draw.rectangle((margin - 14, y - 20, min(1018, margin + 820), y - 6), fill=accent)
         y = _draw_highlighted_lines(
             draw,
             title_wrapped,
@@ -910,11 +920,14 @@ def _render_clean_editorial(
 
     if source_label and slide_number == total_slides:
         source = _format_source_for_footer(draw, source_label, 850)
-        draw.text((margin, 1196), source, font=_load_font(FONT_BODY, 18), fill=soft)
+        draw.rectangle((margin, 1180, margin + 560, 1226), fill=(25, 28, 31, 235))
+        draw.text((margin + 18, 1194), source, font=_load_font(FONT_BODY, 18), fill=paper)
 
-    draw.text((margin, 1272), "CRONISPHERE", font=_load_font(FONT_BODY, 18), fill=variant["footer"])
-    draw.text((1006, 1272), "READ THE MECHANISM", font=_load_font(FONT_BODY, 18), fill=variant["footer"], anchor="ra")
-    return _add_print_noise(canvas.convert("RGB"), 2)
+    draw.rectangle((66, 1252, 1080, 1350), fill=(25, 28, 31, 244))
+    draw.rectangle((66, 1252, 244, 1350), fill=accent)
+    draw.text((108, 1280), "CRONISPHERE", font=_load_font(FONT_BODY, 19), fill=ink)
+    draw.text((1006, 1280), "READ THE MECHANISM", font=_load_font(FONT_BODY, 18), fill=(255, 255, 255, 210), anchor="ra")
+    return _add_print_noise(canvas.convert("RGB"), 3)
 
 
 def _render_clean_editorial_cover(
@@ -936,13 +949,20 @@ def _render_clean_editorial_cover(
 
     canvas = _clean_cover_photo(base_image_path)
     draw = ImageDraw.Draw(canvas, "RGBA")
-    draw.rectangle((0, 0, 1080, 166), fill=bar)
-    draw.rectangle((0, 972, 1080, 1350), fill=(25, 28, 31, 232))
+    draw.rectangle((0, 0, 1080, 204), fill=bar)
+    draw.rectangle((0, 0, 44, 1350), fill=accent)
+    draw.rectangle((44, 0, 58, 1350), fill=(25, 28, 31, 238))
+    draw.rectangle((0, 936, 1080, 1350), fill=(25, 28, 31, 238))
+    draw.rectangle((0, 936, 1080, 954), fill=accent)
 
-    _paste_logo(canvas, (58, 54), max_size=(50, 50), invert=False)
-    draw.text((126, 61), label, font=_load_font(FONT_BODY, 24), fill=ink)
-    draw.text((1022, 62), f"1/{total_slides}", font=_load_font(FONT_BODY, 22), fill=(25, 28, 31, 210), anchor="ra")
-    draw.rectangle((58, 132, 1022, 136), fill=(25, 28, 31, 150))
+    label_font = _load_font(FONT_BODY, 24)
+    tag_w = min(760, int(draw.textlength(label, font=label_font)) + 140)
+    draw.rectangle((74, 48, 74 + tag_w, 118), fill=ink)
+    _paste_logo(canvas, (94, 62), max_size=(40, 40), invert=True)
+    draw.text((152, 66), label, font=label_font, fill=cream)
+    draw.text((1024, 22), "01", font=_load_font(FONT_HEADLINE, 140), fill=(25, 28, 31, 42), anchor="ra")
+    draw.rectangle((74, 150, 1022, 158), fill=(25, 28, 31, 190))
+    draw.rectangle((74, 168, 350, 180), fill=ink)
 
     title_text = title.upper()
     title_font = _fit_highlight_font_for_box(
@@ -957,6 +977,7 @@ def _render_clean_editorial_cover(
         pad_y=8,
     )
     title_wrapped = _wrap_text_to_pixels(draw, title_text, title_font, title_width)
+    draw.rectangle((title_x - 12, title_y - 26, min(1022, title_x + 720), title_y - 10), fill=accent)
     _title_bottom = _draw_highlighted_lines(
         draw,
         title_wrapped,
@@ -977,9 +998,10 @@ def _render_clean_editorial_cover(
         deck_width = 900 if deck_x < 120 else 820
         body_font = _fit_font_for_box(draw, body_text, FONT_BODY, 34, 21, deck_width, 176, spacing=9)
         body_wrapped = _wrap_text_to_pixels(draw, body_text, body_font, deck_width)
-        draw.multiline_text((deck_x, 1022), body_wrapped, font=body_font, fill=(255, 255, 255, 238), spacing=9)
+        draw.rectangle((deck_x - 18, 1002, deck_x - 4, 1176), fill=accent)
+        draw.multiline_text((deck_x, 1016), body_wrapped, font=body_font, fill=(255, 255, 255, 238), spacing=9)
 
-    draw.text((58, 1260), "CRONISPHERE", font=_load_font(FONT_BODY, 19), fill=(255, 255, 255, 205))
+    draw.text((74, 1260), "CRONISPHERE", font=_load_font(FONT_BODY, 19), fill=(255, 255, 255, 205))
     source = _clean_source_label(source_label)
     if source:
         draw.text(
