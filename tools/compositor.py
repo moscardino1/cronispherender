@@ -49,6 +49,7 @@ STYLE_PALETTES = {
     "market_meme": ((248, 248, 246), (18, 22, 24), (45, 62, 242, 190)),
     "power_shift": ((34, 8, 12), (255, 236, 214), (238, 65, 54, 160)),
     "night_dossier": ((9, 13, 24), (223, 198, 143), (116, 156, 214, 135)),
+    "clean_editorial": ((255, 255, 255), (25, 28, 31), (127, 132, 246, 170)),
 }
 
 STYLE_METADATA = {
@@ -66,6 +67,7 @@ STYLE_METADATA = {
     "market_meme": ("MARKET MEME", "SOCIAL ALPHA"),
     "power_shift": ("CAPITAL & POWER", "WHO WINS"),
     "night_dossier": ("NIGHT DOSSIER", "SECOND ORDER"),
+    "clean_editorial": ("CRONISPHERE", "EDITORIAL"),
 }
 
 SCHEDULE_LABELS = {
@@ -265,6 +267,7 @@ def composite_slide(
         "power_cover",
         "prediction_board",
         "market_meme",
+        "clean_editorial",
     }:
         return _composite_hipster_slide(
             slide_text=slide_text,
@@ -790,6 +793,16 @@ def _composite_hipster_slide(
             total_slides=total_slides,
             source_label=source_label,
         )
+    elif variant == "clean_editorial":
+        image = _render_clean_editorial(
+            title=display_title,
+            body=body,
+            slide_number=slide_number,
+            output_path=output_path,
+            base_image_path=base_image_path,
+            total_slides=total_slides,
+            source_label=source_label,
+        )
     elif variant == "hipster_field_report":
         image = _render_hipster_field_report(
             title=display_title,
@@ -819,6 +832,231 @@ def _format_source_for_footer(draw: ImageDraw.ImageDraw, source_label: str, max_
     if not source:
         return ""
     return _shorten_for_width(draw, source, _load_font(FONT_BODY, 19), max_width)
+
+
+def _render_clean_editorial(
+    title: str,
+    body: str,
+    slide_number: int,
+    output_path: str,
+    base_image_path: str | None,
+    total_slides: int,
+    source_label: str,
+) -> Image.Image:
+    variant = _clean_editorial_variant()
+    paper = variant["paper"]
+    ink = variant["ink"]
+    accent = variant["accent"]
+    soft = variant["muted"]
+    label = _schedule_header_label("CRONISPHERE").upper()
+
+    if slide_number == 1:
+        return _render_clean_editorial_cover(
+            title=title,
+            body=body,
+            base_image_path=base_image_path,
+            total_slides=total_slides,
+            source_label=source_label,
+            label=label,
+            variant=variant,
+        )
+
+    canvas = Image.new("RGBA", CANVAS_SIZE, paper)
+    draw = ImageDraw.Draw(canvas, "RGBA")
+    margin = 74
+
+    draw.rectangle((0, 0, 1080, 128), fill=paper)
+    draw.rectangle((margin, 58, margin + 12, 94), fill=accent)
+    draw.text((margin + 28, 56), label, font=_load_font(FONT_BODY, 24), fill=ink)
+    draw.text((1006, 56), f"{slide_number}/{total_slides}", font=_load_font(FONT_BODY, 22), fill=soft, anchor="ra")
+    draw.line((margin, 126, 1006, 126), fill=variant["rule"], width=2)
+
+    y = 190
+    if title:
+        title_text = title.upper()
+        title_font = _fit_highlight_font_for_box(
+            draw,
+            title_text,
+            FONT_HEADLINE,
+            58,
+            30,
+            880,
+            180,
+            spacing=7,
+            pad_y=8,
+        )
+        title_wrapped = _wrap_text_to_pixels(draw, title_text, title_font, 880)
+        y = _draw_highlighted_lines(
+            draw,
+            title_wrapped,
+            title_font,
+            x=margin,
+            y=y,
+            max_width=930,
+            text_fill=paper,
+            highlight_fill=ink,
+            spacing=7,
+            pad_x=18,
+            pad_y=8,
+        ) + 54
+
+    body_text = body.strip() or title.strip()
+    reserve_bottom = 1170 if source_label and slide_number == total_slides else 1220
+    body_height = max(200, reserve_bottom - y)
+    body_font = _fit_font_for_box(draw, body_text, FONT_BODY, 43, 24, 880, body_height, spacing=11)
+    body_wrapped = _wrap_text_to_pixels(draw, body_text, body_font, 880)
+    draw.multiline_text((margin, y), body_wrapped, font=body_font, fill=ink, spacing=11)
+
+    if source_label and slide_number == total_slides:
+        source = _format_source_for_footer(draw, source_label, 850)
+        draw.text((margin, 1196), source, font=_load_font(FONT_BODY, 18), fill=soft)
+
+    draw.text((margin, 1272), "CRONISPHERE", font=_load_font(FONT_BODY, 18), fill=variant["footer"])
+    draw.text((1006, 1272), "READ THE MECHANISM", font=_load_font(FONT_BODY, 18), fill=variant["footer"], anchor="ra")
+    return _add_print_noise(canvas.convert("RGB"), 2)
+
+
+def _render_clean_editorial_cover(
+    title: str,
+    body: str,
+    base_image_path: str | None,
+    total_slides: int,
+    source_label: str,
+    label: str,
+    variant: dict,
+) -> Image.Image:
+    ink = variant["ink"]
+    cream = variant["paper"]
+    accent = variant["accent"]
+    title_x = variant["title_x"]
+    title_y = variant["title_y"]
+    title_width = max(560, 1022 - title_x)
+
+    canvas = _clean_cover_photo(base_image_path)
+    draw = ImageDraw.Draw(canvas, "RGBA")
+    draw.rectangle((0, 0, 1080, 166), fill=(25, 28, 31, 224))
+    draw.rectangle((0, 972, 1080, 1350), fill=(25, 28, 31, 232))
+
+    _paste_logo(canvas, (58, 54), max_size=(50, 50), invert=True)
+    draw.text((126, 61), label, font=_load_font(FONT_BODY, 24), fill=cream)
+    draw.text((1022, 62), f"1/{total_slides}", font=_load_font(FONT_BODY, 22), fill=(255, 255, 255, 210), anchor="ra")
+    draw.rectangle((58, 132, 1022, 136), fill=accent)
+
+    title_text = title.upper()
+    title_font = _fit_highlight_font_for_box(
+        draw,
+        title_text,
+        FONT_HEADLINE,
+        74,
+        38,
+        title_width,
+        350,
+        spacing=9,
+        pad_y=8,
+    )
+    title_wrapped = _wrap_text_to_pixels(draw, title_text, title_font, title_width)
+    _title_bottom = _draw_highlighted_lines(
+        draw,
+        title_wrapped,
+        title_font,
+        x=title_x,
+        y=title_y,
+        max_width=title_width + 44,
+        text_fill=cream,
+        highlight_fill=ink,
+        spacing=9,
+        pad_x=20,
+        pad_y=8,
+    )
+
+    body_text = body.strip()
+    if body_text:
+        deck_x = variant["deck_x"]
+        deck_width = 900 if deck_x < 120 else 820
+        body_font = _fit_font_for_box(draw, body_text, FONT_BODY, 34, 21, deck_width, 176, spacing=9)
+        body_wrapped = _wrap_text_to_pixels(draw, body_text, body_font, deck_width)
+        draw.multiline_text((deck_x, 1022), body_wrapped, font=body_font, fill=(255, 255, 255, 238), spacing=9)
+
+    draw.text((58, 1260), "CRONISPHERE", font=_load_font(FONT_BODY, 19), fill=(255, 255, 255, 205))
+    source = _clean_source_label(source_label)
+    if source:
+        draw.text(
+            (1022, 1262),
+            _shorten_for_width(draw, source, _load_font(FONT_BODY, 17), 560),
+            font=_load_font(FONT_BODY, 17),
+            fill=(255, 255, 255, 170),
+            anchor="ra",
+        )
+    return _add_print_noise(canvas.convert("RGB"), 4)
+
+
+def _clean_editorial_variant() -> dict:
+    slot = os.getenv("CRONISPHERE_SCHEDULED_SLOT", "").strip()
+    base = {
+        "paper": (255, 255, 255, 255),
+        "ink": (25, 28, 31, 255),
+        "muted": (25, 28, 31, 178),
+        "rule": (25, 28, 31, 82),
+        "footer": (25, 28, 31, 150),
+    }
+    variants = {
+        "market_open": {
+            "accent": (127, 132, 246, 255),
+            "title_x": 58,
+            "title_y": 560,
+            "deck_x": 58,
+        },
+        "ai_lunch": {
+            "accent": (88, 216, 246, 255),
+            "title_x": 134,
+            "title_y": 540,
+            "deck_x": 134,
+        },
+        "tech_signal": {
+            "accent": (178, 140, 255, 255),
+            "title_x": 276,
+            "title_y": 590,
+            "deck_x": 276,
+        },
+        "power_close": {
+            "accent": (246, 190, 114, 255),
+            "title_x": 58,
+            "title_y": 700,
+            "deck_x": 58,
+        },
+        "night_dossier": {
+            "accent": (109, 156, 255, 255),
+            "title_x": 168,
+            "title_y": 672,
+            "deck_x": 168,
+        },
+        "daily_editorial": {
+            "accent": (145, 232, 201, 255),
+            "title_x": 96,
+            "title_y": 628,
+            "deck_x": 96,
+        },
+    }
+    layout = variants.get(slot, {"accent": (127, 132, 246, 255), "title_x": 58, "title_y": 610, "deck_x": 58})
+    return {**base, **layout}
+
+
+def _clean_cover_photo(base_image_path: str | None) -> Image.Image:
+    if base_image_path and os.path.exists(base_image_path):
+        try:
+            with Image.open(base_image_path) as source:
+                photo = _cover_resize_rgba(source, CANVAS_SIZE)
+            photo = ImageEnhance.Contrast(photo).enhance(1.06)
+            photo = ImageEnhance.Color(photo).enhance(0.86)
+            return photo
+        except Exception:
+            pass
+
+    photo = Image.effect_noise(CANVAS_SIZE, 42).convert("L")
+    canvas = Image.merge("RGBA", (photo, photo, photo, Image.new("L", CANVAS_SIZE, 255)))
+    tint = Image.new("RGBA", CANVAS_SIZE, (34, 37, 38, 210))
+    canvas.alpha_composite(tint)
+    return canvas
 
 
 def _render_news_cut(
