@@ -1752,14 +1752,14 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
 
     visual_style = str(content.get("visual_style") or "")
     trace = read_decision_trace(output_dir)
-    if visual_style in {"hipster_tabloid", "hipster_field_report", "news_cut", "dossier", "signal"}:
+    if visual_style in {"hipster_tabloid", "hipster_field_report", "news_cut", "dossier", "signal", "clean_editorial"}:
         images_trace = trace.get("images") if isinstance(trace.get("images"), dict) else {}
         background_count = int(images_trace.get("background_count") or 0)
         image_mode = str(images_trace.get("mode") or "").lower()
         if image_mode == "search" and background_count < 1:
             return "nessuna immagine reale trovata: evito di pubblicare placeholder grafici."
 
-    if visual_style in {"hipster_tabloid", "hipster_field_report", "news_cut", "dossier", "signal"}:
+    if visual_style in {"hipster_tabloid", "hipster_field_report", "news_cut", "dossier", "signal", "clean_editorial"}:
         slide_error = _hipster_slide_quality_error(content.get("slides", []))
         if slide_error:
             return slide_error

@@ -76,6 +76,8 @@ def title_rules_for(slot: str = "", editorial_format: str = "", visual_style: st
         defaults.update({"min_words": 3, "max_words": 7, "min_chars": 14, "max_chars": 50})
     elif visual_style == "news_cut":
         defaults.update({"min_words": 3, "max_words": 7, "min_chars": 14, "max_chars": 48})
+    elif visual_style == "clean_editorial":
+        defaults.update({"min_words": 3, "max_words": 7, "min_chars": 14, "max_chars": 50})
     if editorial_format == "daily_editorial":
         defaults.update({"min_words": 3, "max_words": 6, "min_chars": 12, "max_chars": 40})
 
