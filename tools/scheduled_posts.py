@@ -1760,7 +1760,10 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
             return "nessuna immagine reale trovata: evito di pubblicare placeholder grafici."
 
     if visual_style in {"hipster_tabloid", "hipster_field_report", "news_cut", "dossier", "signal", "clean_editorial"}:
-        slide_error = _hipster_slide_quality_error(content.get("slides", []))
+        slide_error = _hipster_slide_quality_error(
+            content.get("slides", []),
+            relaxed_cover=visual_style == "clean_editorial",
+        )
         if slide_error:
             return slide_error
         title_error = _slide_title_rules_error(content.get("slides", []), output_dir)
@@ -1850,7 +1853,10 @@ def _daily_editorial_quality_error(output_dir: str) -> str:
     if "cronosphere" in normalized:
         return "brand scritto come Cronosphere invece di Cronisphere."
 
-    slide_error = _hipster_slide_quality_error(content.get("slides", []))
+    slide_error = _hipster_slide_quality_error(
+        content.get("slides", []),
+        relaxed_cover=str(content.get("visual_style") or "") == "clean_editorial",
+    )
     if slide_error:
         return slide_error
     title_error = _slide_title_rules_error(content.get("slides", []), output_dir)
@@ -1872,7 +1878,7 @@ def _daily_editorial_quality_error(output_dir: str) -> str:
     return ""
 
 
-def _hipster_slide_quality_error(slides: object) -> str:
+def _hipster_slide_quality_error(slides: object, *, relaxed_cover: bool = False) -> str:
     if not isinstance(slides, list) or len(slides) not in {3, 4}:
         return "carousel hipster deve avere 3 slide editoriali e al massimo una Market Tape opzionale."
 
@@ -1889,6 +1895,10 @@ def _hipster_slide_quality_error(slides: object) -> str:
         body_words = re.findall(r"\w+", body)
         if len(title_words) < 2:
             return f"slide {index} titolo troppo povero."
+        if relaxed_cover and index == 1:
+            if len(body_words) < 8:
+                return f"slide {index} deck cover troppo corto."
+            continue
         if len(body_words) < 45:
             return f"slide {index} contenuto troppo corto."
         if len(body_words) > 115:
