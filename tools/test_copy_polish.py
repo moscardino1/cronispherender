@@ -1,6 +1,7 @@
 from tools.compositor import _clean_slide_text
 from tools.compositor import _load_font, _wrap_text_to_pixels
 from tools.copy_polish import polish_social_text
+from agent.nodes.generate_copy import GeneratedPostCopy
 from PIL import Image, ImageDraw
 
 
@@ -36,10 +37,26 @@ def test_wrapping_splits_unbreakable_tokens() -> None:
         assert draw.textlength(line, font=font) <= 72
 
 
+def test_generated_post_copy_schema_normalizes_model_shapes() -> None:
+    parsed = GeneratedPostCopy.model_validate(
+        {
+            "slides": [{"one": "Titolo: Corpo"}, "Seconda: Corpo"],
+            "caption": 42,
+            "hashtags": [{"tag": "#Cronisphere"}, None],
+            "image_prompts": [{"prompt": "server racks no people"}],
+        }
+    )
+    assert parsed.slides == ["Titolo: Corpo", "Seconda: Corpo"]
+    assert parsed.caption == "42"
+    assert parsed.hashtags == ["#Cronisphere"]
+    assert parsed.image_prompts == ["server racks no people"]
+
+
 if __name__ == "__main__":
     test_question_mark_does_not_gain_a_period()
     test_terminal_full_stop_is_removed_from_social_copy()
     test_internal_sentence_punctuation_is_preserved()
     test_question_boundary_remains_clean()
     test_wrapping_splits_unbreakable_tokens()
+    test_generated_post_copy_schema_normalizes_model_shapes()
     print("copy polish tests passed")

@@ -994,8 +994,8 @@ def _render_clean_editorial_cover(
     page_box = layout["page_tag"]
     draw.rectangle(page_box, fill=ink)
     draw.text(((page_box[0] + page_box[2]) // 2, page_box[1] + 19), "01", font=_load_font(FONT_BODY, 28), fill=cream, anchor="ma")
-    draw.rectangle((74, 150, 1022, 158), fill=(25, 28, 31, 190))
-    draw.rectangle((74, 168, 350, 180), fill=ink)
+    draw.rectangle((74, 144, 1022, 150), fill=(25, 28, 31, 150))
+    draw.rectangle((74, 164, 288, 172), fill=ink)
 
     title_text = title.upper()
     title_wrap_width = max(420, title_width - 48)
@@ -1011,7 +1011,6 @@ def _render_clean_editorial_cover(
         pad_y=8,
     )
     title_wrapped = _wrap_text_to_pixels(draw, title_text, title_font, title_wrap_width)
-    draw.rectangle((title_x - 12, title_y - 26, min(1022, title_x + 720), title_y - 10), fill=accent)
     _title_bottom = _draw_highlighted_lines(
         draw,
         title_wrapped,

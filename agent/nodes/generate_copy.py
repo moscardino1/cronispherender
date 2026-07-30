@@ -14,6 +14,7 @@ import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from agent.state import AgentState
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from tools.copy_polish import normalize_brand_name, polish_social_text
 from tools.editorial_config import editorial_prompt, title_rules_for
 from tools.ollama_client import generate_copy_json
@@ -63,7 +64,37 @@ EDITORIAL_FORMATS = {
     ),
 }
 
-EDITORIAL_LAYOUT_STYLES = {"hipster_tabloid", "hipster_field_report", "news_cut", "dossier", "signal"}
+EDITORIAL_LAYOUT_STYLES = {"hipster_tabloid", "hipster_field_report", "news_cut", "dossier", "signal", "clean_editorial"}
+
+
+class GeneratedPostCopy(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    slides: list[str] = Field(default_factory=list)
+    caption: str = ""
+    hashtags: list[str] = Field(default_factory=list)
+    image_prompts: list[str] = Field(default_factory=list)
+
+    @field_validator("slides", "hashtags", "image_prompts", mode="before")
+    @classmethod
+    def _coerce_text_list(cls, value: object) -> list[str]:
+        if value is None:
+            return []
+        if not isinstance(value, list):
+            value = [value]
+        result: list[str] = []
+        for item in value:
+            if item is None:
+                continue
+            if isinstance(item, dict):
+                item = next(iter(item.values())) if item else ""
+            result.append(str(item))
+        return result
+
+    @field_validator("caption", mode="before")
+    @classmethod
+    def _coerce_caption(cls, value: object) -> str:
+        return "" if value is None else str(value)
 
 
 def generate_copy(state: AgentState) -> dict:
@@ -175,33 +206,20 @@ def generate_copy(state: AgentState) -> dict:
     # Final validation fallback
     if not result:
         result = {"slides": ["Analisi in corso", "Approfondimento tecnico", "Cronisphere."], "caption": "", "hashtags": [], "image_prompts": []}
+    parsed_result = GeneratedPostCopy.model_validate(result)
     raw_result_for_trace = _copy_result_for_trace(result)
 
-    slides = result.get("slides", ["", "", ""])
-    caption = result.get("caption", "")
-    hashtags = result.get("hashtags", [])
-    image_prompts = result.get("image_prompts", [])
+    slides = parsed_result.slides
+    caption = parsed_result.caption
+    hashtags = parsed_result.hashtags
+    image_prompts = parsed_result.image_prompts
     copy_model_used = str(result.get("_openrouter_model") or os.getenv("OLLAMA_MODEL", "llama3.1"))
     copy_attempted_models = result.get("_openrouter_attempted_models") or []
     if not isinstance(copy_attempted_models, list):
         copy_attempted_models = []
 
-    # Normalize slides (handle cases where LLM returns dicts instead of strings)
-    normalized_slides = []
-    for s in slides:
-        if isinstance(s, dict):
-            val = next(iter(s.values())) if s else ""
-            normalized_slides.append(str(val))
-        else:
-            normalized_slides.append(str(s))
-    # Normalize image_prompts similarly
-    normalized_prompts = []
-    for p in image_prompts:
-        if isinstance(p, dict):
-            val = next(iter(p.values())) if p else ""
-            normalized_prompts.append(str(val))
-        else:
-            normalized_prompts.append(str(p))
+    normalized_slides = slides
+    normalized_prompts = image_prompts
 
     if _is_generic_copy(normalized_slides, caption):
         source_title = _source_title_from_topic(topic)

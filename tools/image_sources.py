@@ -59,9 +59,11 @@ def fetch_background_images(query: str, count: int = 3, output_dir: str | Path =
 def _image_search_queries(query: str) -> list[str]:
     cleaned = _clean_image_query(query)
     normalized = cleaned.lower()
-    queries = [cleaned] if cleaned else []
+    slot = os.getenv("CRONISPHERE_SCHEDULED_SLOT", "").lower()
+    slot_queries = _slot_image_queries(slot)
+    queries = [] if slot_queries else ([cleaned] if cleaned else [])
 
-    targeted: list[str] = []
+    targeted: list[str] = [*slot_queries]
     if any(term in normalized for term in ("apple", "jony ive", "device", "hardware")) and "openai" in normalized:
         targeted.extend(["OpenAI Apple hardware device", "AI hardware device design"])
     if any(term in normalized for term in ("nvidia", "asml", "chip", "semiconductor")):
@@ -75,11 +77,30 @@ def _image_search_queries(query: str) -> list[str]:
     if any(term in normalized for term in ("openai", "anthropic", "claude", "chatgpt", "llm", "artificial intelligence", "ai ")):
         targeted.extend(["artificial intelligence data center", "machine learning technology"])
 
-    slot = os.getenv("CRONISPHERE_SCHEDULED_SLOT", "").lower()
     if slot in {"ai_lunch", "tech_signal"}:
         targeted.extend(["artificial intelligence technology", "data center servers", "semiconductor chip"])
+    elif slot in {"night_dossier", "daily_editorial"}:
+        targeted.extend(["technology infrastructure no people", "server racks no people", "semiconductor wafer macro"])
 
     return _dedupe_queries([*queries, *targeted, "technology infrastructure", "business technology"])
+
+
+def _slot_image_queries(slot: str) -> list[str]:
+    if slot == "night_dossier":
+        return [
+            "cybersecurity operations center screens no people",
+            "data center server racks dark no people",
+            "semiconductor wafer macro no people",
+            "AI governance documents technology no people",
+        ]
+    if slot == "daily_editorial":
+        return [
+            "data center server racks no people",
+            "technology infrastructure cables no people",
+            "semiconductor wafer macro no people",
+            "financial data screens no people",
+        ]
+    return []
 
 
 def _clean_image_query(query: str) -> str:
