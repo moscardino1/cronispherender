@@ -1764,6 +1764,7 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
             content.get("slides", []),
             relaxed_cover=visual_style == "clean_editorial",
             relaxed_terminal_punctuation=visual_style == "clean_editorial",
+            min_body_words=8 if visual_style == "clean_editorial" else 45,
         )
         if slide_error:
             return slide_error
@@ -1858,6 +1859,7 @@ def _daily_editorial_quality_error(output_dir: str) -> str:
         content.get("slides", []),
         relaxed_cover=str(content.get("visual_style") or "") == "clean_editorial",
         relaxed_terminal_punctuation=str(content.get("visual_style") or "") == "clean_editorial",
+        min_body_words=8 if str(content.get("visual_style") or "") == "clean_editorial" else 45,
     )
     if slide_error:
         return slide_error
@@ -1885,6 +1887,7 @@ def _hipster_slide_quality_error(
     *,
     relaxed_cover: bool = False,
     relaxed_terminal_punctuation: bool = False,
+    min_body_words: int = 45,
 ) -> str:
     if not isinstance(slides, list) or len(slides) not in {3, 4}:
         return "carousel hipster deve avere 3 slide editoriali e al massimo una Market Tape opzionale."
@@ -1906,7 +1909,7 @@ def _hipster_slide_quality_error(
             if len(body_words) < 8:
                 return f"slide {index} deck cover troppo corto."
             continue
-        if len(body_words) < 45:
+        if len(body_words) < min_body_words:
             return f"slide {index} contenuto troppo corto."
         if len(body_words) > 115:
             return f"slide {index} contenuto troppo lungo per il layout hipster."
@@ -1934,15 +1937,21 @@ def _slide_title_rules_error(slides: object, output_dir: str) -> str:
         quality_error = title_quality_error(title)
         if quality_error:
             return f"slide {index} {quality_error}"
-        if len(title_words) < rules["min_words"] or len(title_words) > rules["max_words"]:
+        if visual_style == "clean_editorial" and len(title_words) >= 2:
+            min_words = 2
+            min_chars = 10
+        else:
+            min_words = rules["min_words"]
+            min_chars = rules["min_chars"]
+        if len(title_words) < min_words or len(title_words) > rules["max_words"]:
             return (
                 f"slide {index} titolo fuori range parole "
-                f"({len(title_words)}; atteso {rules['min_words']}-{rules['max_words']})."
+                f"({len(title_words)}; atteso {min_words}-{rules['max_words']})."
             )
-        if char_count < rules["min_chars"] or char_count > rules["max_chars"]:
+        if char_count < min_chars or char_count > rules["max_chars"]:
             return (
                 f"slide {index} titolo fuori range caratteri "
-                f"({char_count}; atteso {rules['min_chars']}-{rules['max_chars']})."
+                f"({char_count}; atteso {min_chars}-{rules['max_chars']})."
             )
     return ""
 

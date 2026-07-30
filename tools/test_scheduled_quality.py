@@ -68,6 +68,33 @@ def test_hipster_slide_quality_requires_title_and_body() -> None:
     assert _hipster_slide_quality_error(["Titolo cover: Deck breve ma leggibile per una cover editoriale pulita", *slides[1:]], relaxed_cover=True) == ""
     assert "frase completa" in _hipster_slide_quality_error([slides[0], slides[1].rstrip("."), slides[2]], relaxed_cover=True)
     assert _hipster_slide_quality_error([slides[0], slides[1].rstrip("."), slides[2]], relaxed_terminal_punctuation=True) == ""
+    compact_slides = [
+        "Cover title: Deck breve ma leggibile per una cover editoriale pulita",
+        "Il meccanismo: Il punto operativo passa da annuncio a controllo di filiera, margini e responsabilita.",
+        "Cosa guardare: La conferma arriva da policy, contratti enterprise, costi di compute e tempi di adozione.",
+    ]
+    assert "contenuto troppo corto" in _hipster_slide_quality_error(compact_slides)
+    assert _hipster_slide_quality_error(
+        compact_slides,
+        relaxed_cover=True,
+        relaxed_terminal_punctuation=True,
+        min_body_words=8,
+    ) == ""
+
+
+def test_clean_editorial_title_rules_allow_short_section_labels(tmp_path) -> None:
+    update_run_manifest(
+        tmp_path,
+        scheduled_slot="ai_lunch",
+        editorial_format="ai_brief",
+        visual_style="clean_editorial",
+    )
+    slides = [
+        "OpenAI cambia passo: Deck compatto ma leggibile per una cover editoriale pulita.",
+        "Il meccanismo: Il punto operativo passa da annuncio a controllo di filiera, margini e responsabilita.",
+        "Cosa guardare: La conferma arriva da policy, contratti enterprise, costi di compute e tempi di adozione.",
+    ]
+    assert _slide_title_rules_error(slides, str(tmp_path)) == ""
 
 
 def test_title_quality_rejects_malformed_daily_editorial_title(tmp_path) -> None:
@@ -164,6 +191,7 @@ if __name__ == "__main__":
     from pathlib import Path
     with tempfile.TemporaryDirectory() as tmp:
         test_title_quality_rejects_malformed_daily_editorial_title(Path(tmp))
+        test_clean_editorial_title_rules_allow_short_section_labels(Path(tmp))
         test_scheduled_quality_rejects_missing_real_images(Path(tmp))
     test_title_fitting_repairs_dangling_preposition()
     print("scheduled quality tests passed")
