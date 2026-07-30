@@ -2,6 +2,7 @@ from PIL import Image, ImageDraw
 
 from tools.compositor import (
     FONT_HEADLINE,
+    _clean_cover_deck_text,
     _clean_editorial_cover_layout,
     _clean_editorial_internal_layout,
     _fit_font_for_box,
@@ -57,9 +58,19 @@ def test_clean_editorial_layout_keeps_chrome_out_of_text_regions() -> None:
     assert not _boxes_overlap(cover["page_tag"], cover["content"])
 
 
+def test_clean_cover_deck_text_stays_readable() -> None:
+    text = _clean_cover_deck_text(
+        "La questione non e soltanto un aggiornamento tecnico: e un cambio di equilibrio tra capitale, "
+        "infrastruttura, regole pubbliche e potere negoziale delle piattaforme."
+    )
+    assert len(text.split()) <= 22
+    assert text.endswith(".")
+
+
 if __name__ == "__main__":
     test_signal_full_image_cover_title_sits_higher_than_legacy_center()
     test_signal_full_image_body_clears_three_line_title()
     test_market_open_news_cut_title_body_gap_has_breathing_room()
     test_clean_editorial_layout_keeps_chrome_out_of_text_regions()
+    test_clean_cover_deck_text_stays_readable()
     print("compositor layout tests passed")

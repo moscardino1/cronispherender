@@ -1025,15 +1025,16 @@ def _render_clean_editorial_cover(
         pad_y=8,
     )
 
-    body_text = body.strip()
+    body_text = _clean_cover_deck_text(body)
     if body_text:
         deck_x = variant["deck_x"]
-        deck_width = min(880 if deck_x < 120 else 780, layout["content"][2] - deck_x)
-        body_font = _fit_font_for_box(draw, body_text, FONT_BODY, 31, 20, deck_width, 190, spacing=9)
+        deck_text_x = deck_x + 24
+        deck_width = min(856 if deck_x < 120 else 756, layout["content"][2] - deck_text_x)
+        body_font = _fit_font_for_box(draw, body_text, FONT_BODY, 39, 27, deck_width, 168, spacing=10)
         body_wrapped = _wrap_text_to_pixels(draw, body_text, body_font, deck_width)
         deck_y = layout["deck"][1]
-        draw.rectangle((deck_x - 18, deck_y - 12, deck_x - 4, min(layout["deck"][3], deck_y + 182)), fill=accent)
-        draw.multiline_text((deck_x, deck_y), body_wrapped, font=body_font, fill=(255, 255, 255, 238), spacing=9)
+        draw.rectangle((deck_x - 34, deck_y - 12, deck_x - 20, min(layout["deck"][3], deck_y + 172)), fill=accent)
+        draw.multiline_text((deck_text_x, deck_y), body_wrapped, font=body_font, fill=(255, 255, 255, 238), spacing=10)
 
     draw.text((74, 1260), "CRONISPHERE", font=_load_font(FONT_BODY, 19), fill=(255, 255, 255, 205))
     source = _clean_source_label(source_label)
@@ -1046,6 +1047,21 @@ def _render_clean_editorial_cover(
             anchor="ra",
         )
     return _add_print_noise(canvas.convert("RGB"), 4)
+
+
+def _clean_cover_deck_text(text: str, max_words: int = 22) -> str:
+    cleaned = re.sub(r"\s+", " ", str(text or "")).strip(" .,:;")
+    if not cleaned:
+        return ""
+    first_sentence = re.split(r"(?<=[.!?])\s+", cleaned, maxsplit=1)[0].strip(" .,:;")
+    if first_sentence:
+        cleaned = first_sentence
+    words = cleaned.split()
+    if len(words) > max_words:
+        cleaned = " ".join(words[:max_words]).strip(" ,;:-.")
+    if cleaned and not re.search(r"[.!?]$", cleaned):
+        cleaned += "."
+    return cleaned
 
 
 def _clean_editorial_variant() -> dict:

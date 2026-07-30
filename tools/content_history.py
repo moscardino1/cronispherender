@@ -33,6 +33,8 @@ def _build_entry(output_dir: Path, *, status: str, result: dict[str, Any]) -> di
     source_decision = trace.get("source_decision") if isinstance(trace.get("source_decision"), dict) else {}
     selected = source_decision.get("selected") if isinstance(source_decision.get("selected"), dict) else {}
     quality = trace.get("quality") if isinstance(trace.get("quality"), dict) else {}
+    images_trace = trace.get("images") if isinstance(trace.get("images"), dict) else {}
+    images = images_trace.get("background_sources") if isinstance(images_trace.get("background_sources"), list) else []
 
     topic = content.get("topic") or manifest.get("topic") or result.get("topic")
     if not topic:
@@ -56,6 +58,7 @@ def _build_entry(output_dir: Path, *, status: str, result: dict[str, Any]) -> di
         "slides": content.get("slides") or [],
         "caption": content.get("caption") or "",
         "hashtags": content.get("hashtags") or [],
+        "images": images,
         "quality": {
             "status": quality.get("status"),
             "reason": quality.get("reason"),

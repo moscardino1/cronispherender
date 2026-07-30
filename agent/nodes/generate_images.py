@@ -88,6 +88,7 @@ def generate_images(state: AgentState) -> dict:
         image_error = str(e)
         console.print(f"   [yellow]⚠ Errore fetch immagini: {e}. Procedo senza backgrounds.[/yellow]")
 
+    background_sources = _background_source_records(output_dir / "api")
     trace = {
         "run": {
             "topic": state.get("topic"),
@@ -115,6 +116,7 @@ def generate_images(state: AgentState) -> dict:
             "provider": image_provider,
             "providers": os.getenv("IMAGE_PROVIDERS", ""),
             "backgrounds": [str(path) for path in background_paths],
+            "background_sources": background_sources,
             "background_count": len(background_paths),
             "error": image_error,
         },
@@ -242,6 +244,7 @@ def generate_images(state: AgentState) -> dict:
         story_fingerprint=os.getenv("CRONISPHERE_STORY_FINGERPRINT", ""),
         slide_count=len(image_paths),
         background_count=len(background_paths),
+        background_sources=background_sources,
         image_error=image_error,
         source_label=source_label,
         market_tape=market_tape.__dict__ if market_tape else None,
@@ -335,6 +338,16 @@ def _selection_trace_from_env() -> dict:
     except json.JSONDecodeError:
         return {"error": "CRONISPHERE_SELECTION_TRACE_JSON was not valid JSON"}
     return data if isinstance(data, dict) else {}
+
+
+def _background_source_records(output_dir: Path) -> list[dict]:
+    path = output_dir / "image_sources.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    images = data.get("images")
+    return images if isinstance(images, list) else []
 
 
 def _publisher_from_article(article: dict) -> str:

@@ -97,6 +97,37 @@ class GeneratedPostCopy(BaseModel):
         return "" if value is None else str(value)
 
 
+class CleanCoverDeck(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    title: str = ""
+    subtitle: str = ""
+
+    @field_validator("title", "subtitle", mode="before")
+    @classmethod
+    def _coerce_text(cls, value: object) -> str:
+        return re.sub(r"\s+", " ", "" if value is None else str(value)).strip()
+
+    @field_validator("subtitle")
+    @classmethod
+    def _cap_subtitle(cls, value: str) -> str:
+        text = re.sub(r"\s+", " ", value).strip(" .,:;")
+        if not text:
+            return ""
+        first_sentence = re.split(r"(?<=[.!?])\s+", text, maxsplit=1)[0].strip(" .,:;")
+        if first_sentence:
+            text = first_sentence
+        words = text.split()
+        if len(words) > 22:
+            text = " ".join(words[:22]).strip(" ,;:-.")
+        if text and not re.search(r"[.!?]$", text):
+            text += "."
+        return text
+
+    def as_slide(self) -> str:
+        return f"{self.title}: {self.subtitle}" if self.subtitle else self.title
+
+
 def generate_copy(state: AgentState) -> dict:
     """
     LangGraph node — generate_copy.
@@ -154,6 +185,12 @@ def generate_copy(state: AgentState) -> dict:
         "Non usare titoli generici come 'Il fatto', 'Il meccanismo' o 'Cosa guardare' se puoi "
         "scrivere un titolo piu specifico. Il corpo deve rimanere dopo i due punti."
     )
+    if visual_style == "clean_editorial":
+        article_context += (
+            "\nREGOLE COVER CLEAN: la slide 1 e una cover fotografica. "
+            "Il corpo dopo i due punti deve essere un sottotitolo netto da 12-22 parole, "
+            "non un paragrafo. Meglio una frase grande e leggibile che tre concetti compressi."
+        )
     editorial_memory = os.getenv("CRONISPHERE_EDITORIAL_MEMORY_JSON", "").strip()
     if editorial_memory:
         article_context += (
@@ -287,7 +324,8 @@ def _structure_hipster_carousel(
     if not headline or headline.lower() in {"analisi in corso", "approfondimento tecnico"}:
         headline = _clean_editorial_line(source_title, title_rules["max_words"])
 
-    opener = _clean_body_line(body_1 or body_2 or _default_opener(category), 90)
+    cover_body_words = 22 if os.getenv("CRONISPHERE_VISUAL_STYLE", "") == "clean_editorial" else 90
+    opener = _clean_body_line(body_1 or body_2 or _default_opener(category), cover_body_words)
     if os.getenv("CRONISPHERE_EDITORIAL_FORMAT", "") == "daily_editorial":
         headline = _clean_editorial_line(title_1 or "La tesi del giorno", title_rules["max_words"])
         mechanism_title = _clean_editorial_line(title_2 or "Il meccanismo", title_rules["max_words"])
@@ -328,6 +366,10 @@ def _structure_hipster_carousel(
             fallback="La domanda aperta",
             generic_fallback="Cosa resta aperto",
         )
+    if os.getenv("CRONISPHERE_VISUAL_STYLE", "") == "clean_editorial":
+        cover = CleanCoverDeck.model_validate({"title": headline, "subtitle": opener})
+        headline = cover.title
+        opener = cover.subtitle
     structured = [
         f"{headline}: {opener}",
         f"{mechanism_title}: {mechanism_body}",

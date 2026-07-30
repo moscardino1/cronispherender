@@ -1,7 +1,7 @@
 from tools.compositor import _clean_slide_text
 from tools.compositor import _load_font, _wrap_text_to_pixels
 from tools.copy_polish import polish_social_text
-from agent.nodes.generate_copy import GeneratedPostCopy
+from agent.nodes.generate_copy import CleanCoverDeck, GeneratedPostCopy
 from PIL import Image, ImageDraw
 
 
@@ -52,6 +52,20 @@ def test_generated_post_copy_schema_normalizes_model_shapes() -> None:
     assert parsed.image_prompts == ["server racks no people"]
 
 
+def test_clean_cover_deck_schema_keeps_subtitle_short() -> None:
+    parsed = CleanCoverDeck.model_validate(
+        {
+            "title": "OpenAI al Senato",
+            "subtitle": (
+                "La questione non e solo il rogue agent: e il modo in cui sicurezza, capitale, "
+                "governo e infrastruttura finiscono nello stesso punto critico del mercato."
+            ),
+        }
+    )
+    assert len(parsed.subtitle.split()) <= 22
+    assert parsed.subtitle.endswith(".")
+
+
 if __name__ == "__main__":
     test_question_mark_does_not_gain_a_period()
     test_terminal_full_stop_is_removed_from_social_copy()
@@ -59,4 +73,5 @@ if __name__ == "__main__":
     test_question_boundary_remains_clean()
     test_wrapping_splits_unbreakable_tokens()
     test_generated_post_copy_schema_normalizes_model_shapes()
+    test_clean_cover_deck_schema_keeps_subtitle_short()
     print("copy polish tests passed")

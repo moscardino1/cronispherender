@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import re
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -10,6 +13,7 @@ from PIL import Image
 from rich.console import Console
 
 console = Console()
+IMAGE_HISTORY_PATH = Path(os.getenv("CRONISPHERE_IMAGE_HISTORY_PATH", "data/image_history.json"))
 
 
 def fetch_background_images(query: str, count: int = 3, output_dir: str | Path = "output/images") -> list[str]:
@@ -18,27 +22,51 @@ def fetch_background_images(query: str, count: int = 3, output_dir: str | Path =
     output_path.mkdir(parents=True, exist_ok=True)
 
     providers = [p.strip().lower() for p in os.getenv("IMAGE_PROVIDERS", "pexels,pixabay").split(",") if p.strip()]
-    candidates: list[str] = []
+    candidates: list[dict[str, str]] = []
     search_queries = _image_search_queries(query)
+    recent_records = _recent_image_records()
+    recent_url_keys = {
+        str(record.get("url_key") or _normalize_image_url(str(record.get("url") or "")))
+        for record in recent_records
+        if record.get("url") or record.get("url_key")
+    }
+    recent_hashes = {
+        str(record.get("sha256"))
+        for record in recent_records
+        if record.get("sha256")
+    }
 
     for search_query in search_queries:
         for provider in providers:
             if provider == "pexels":
-                candidates.extend(_search_pexels(search_query, count * 3))
+                urls = _search_pexels(search_query, count * 4)
             elif provider == "pixabay":
-                candidates.extend(_search_pixabay(search_query, count * 3))
+                urls = _search_pixabay(search_query, count * 4)
+            else:
+                urls = []
+            candidates.extend(
+                {"url": url, "provider": provider, "query": search_query}
+                for url in urls
+                if url
+            )
 
-            if len(candidates) >= count * 3:
+            if len(candidates) >= count * 5:
                 break
-        if len(candidates) >= count * 3:
+        if len(candidates) >= count * 5:
             break
 
     paths: list[str] = []
     seen: set[str] = set()
-    for url in candidates:
-        if url in seen:
+    selected_records: list[dict[str, str]] = []
+    for candidate in candidates:
+        url = candidate["url"]
+        url_key = _normalize_image_url(url)
+        if url_key in recent_url_keys:
+            console.print("   [dim]Image candidate skipped: seen in recent days.[/dim]")
             continue
-        seen.add(url)
+        if url_key in seen:
+            continue
+        seen.add(url_key)
 
         try:
             path = _download_image(url, output_path / f"api_img_{len(paths) + 1}{_extension_for_url(url)}")
@@ -46,9 +74,36 @@ def fetch_background_images(query: str, count: int = 3, output_dir: str | Path =
             console.print(f"   [dim]Image download skipped: {exc}[/dim]")
             continue
 
+        content_hash = _file_sha256(path)
+        if content_hash in recent_hashes:
+            console.print("   [dim]Image candidate skipped: duplicate file hash from recent days.[/dim]")
+            try:
+                path.unlink()
+            except OSError:
+                pass
+            continue
+
         paths.append(str(path.resolve()))
+        record = {
+            "recorded_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+            "slot": os.getenv("CRONISPHERE_SCHEDULED_SLOT", "").strip(),
+            "topic": str(query or ""),
+            "provider": candidate.get("provider", ""),
+            "query": candidate.get("query", ""),
+            "url": url,
+            "url_key": url_key,
+            "sha256": content_hash,
+            "path": str(path.resolve()),
+        }
+        selected_records.append(record)
+        recent_url_keys.add(url_key)
+        recent_hashes.add(content_hash)
         if len(paths) >= count:
             break
+
+    if selected_records:
+        _write_image_sidecar(output_path, selected_records)
+        _record_image_history(selected_records)
 
     if not paths:
         console.print("   [yellow]No API background images found; using generated editorial backgrounds.[/yellow]")
@@ -176,6 +231,93 @@ def _download_image(url: str, destination: Path) -> Path:
         img.verify()
 
     return destination
+
+
+def _write_image_sidecar(output_path: Path, records: list[dict[str, str]]) -> None:
+    try:
+        (output_path / "image_sources.json").write_text(
+            json.dumps({"images": records}, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+    except OSError:
+        pass
+
+
+def _record_image_history(records: list[dict[str, str]]) -> None:
+    try:
+        IMAGE_HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
+        history = _read_json(IMAGE_HISTORY_PATH)
+        images = history.get("images") if isinstance(history.get("images"), list) else []
+        images.extend(records)
+        cutoff = datetime.now(timezone.utc) - timedelta(days=14)
+        images = [
+            image
+            for image in images
+            if isinstance(image, dict) and (_record_time(image) or datetime.now(timezone.utc)) >= cutoff
+        ][-500:]
+        temp_path = IMAGE_HISTORY_PATH.with_suffix(".json.tmp")
+        temp_path.write_text(json.dumps({"images": images}, ensure_ascii=False, indent=2), encoding="utf-8")
+        temp_path.replace(IMAGE_HISTORY_PATH)
+    except OSError:
+        pass
+
+
+def _recent_image_records(lookback_days: int | None = None) -> list[dict[str, str]]:
+    days = lookback_days or int(os.getenv("CRONISPHERE_IMAGE_REUSE_LOOKBACK_DAYS", "3"))
+    cutoff = datetime.now(timezone.utc) - timedelta(days=max(days, 1))
+    records: list[dict[str, str]] = []
+    for image in _read_json(IMAGE_HISTORY_PATH).get("images", []):
+        if isinstance(image, dict) and (_record_time(image) or datetime.min.replace(tzinfo=timezone.utc)) >= cutoff:
+            records.append(image)
+
+    post_history = _read_json(Path("data/post_history.json"))
+    for post in post_history.get("posts", []):
+        if not isinstance(post, dict):
+            continue
+        post_time = _record_time(post)
+        if post_time and post_time < cutoff:
+            continue
+        images = post.get("images") if isinstance(post.get("images"), list) else []
+        for image in images:
+            if isinstance(image, dict):
+                records.append(image)
+    return records
+
+
+def _record_time(record: dict) -> datetime | None:
+    value = str(record.get("recorded_at") or record.get("published_at") or "")
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def _read_json(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _normalize_image_url(url: str) -> str:
+    parsed = urlparse(url)
+    host = parsed.netloc.lower()
+    path = re.sub(r"/+", "/", parsed.path).rstrip("/")
+    return f"{host}{path}".lower()
+
+
+def _file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def _extension_for_url(url: str) -> str:

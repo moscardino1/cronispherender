@@ -1,6 +1,6 @@
 import os
 
-from tools.image_sources import _clean_image_query, _image_search_queries
+from tools.image_sources import _clean_image_query, _image_search_queries, _normalize_image_url
 
 
 def test_clean_image_query_removes_scheduler_prefix_and_source_suffix() -> None:
@@ -50,8 +50,15 @@ def test_night_dossier_image_queries_avoid_generic_people_stock() -> None:
     assert not any("rogue agent" in query.lower() for query in queries[:4])
 
 
+def test_normalize_image_url_ignores_size_query_params() -> None:
+    assert _normalize_image_url("https://images.pexels.com/photos/123/photo.jpeg?auto=compress&w=1200") == (
+        "images.pexels.com/photos/123/photo.jpeg"
+    )
+
+
 if __name__ == "__main__":
     test_clean_image_query_removes_scheduler_prefix_and_source_suffix()
     test_ai_slot_image_queries_include_visual_fallbacks()
     test_night_dossier_image_queries_avoid_generic_people_stock()
+    test_normalize_image_url_ignores_size_query_params()
     print("image source tests passed")
