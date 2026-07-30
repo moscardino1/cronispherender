@@ -91,7 +91,7 @@
       "kind": "ai",
       "label": "Schedule Announcement",
       "schedule_label": "SCHEDULE / UPDATED",
-      "visual_style": "news_cut",
+      "visual_style": "schedule_one_pager",
       "editorial_format": "schedule_announcement",
       "query": "",
       "market_tape": "false"
