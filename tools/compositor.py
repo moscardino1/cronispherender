@@ -834,6 +834,29 @@ def _format_source_for_footer(draw: ImageDraw.ImageDraw, source_label: str, max_
     return _shorten_for_width(draw, source, _load_font(FONT_BODY, 19), max_width)
 
 
+def _clean_editorial_internal_layout() -> dict[str, tuple[int, int, int, int]]:
+    return {
+        "top_bar": (0, 0, 1080, 162),
+        "top_rule": (66, 162, 1080, 186),
+        "page_tag": (910, 50, 1006, 104),
+        "content": (108, 226, 1006, 1190),
+        "title": (108, 244, 1006, 410),
+        "source": (108, 1184, 724, 1230),
+        "footer": (66, 1252, 1080, 1350),
+    }
+
+
+def _clean_editorial_cover_layout() -> dict[str, tuple[int, int, int, int]]:
+    return {
+        "top_bar": (0, 0, 1080, 204),
+        "page_tag": (936, 48, 1022, 118),
+        "content": (74, 220, 1022, 914),
+        "bottom_panel": (0, 936, 1080, 1350),
+        "deck": (74, 1018, 1022, 1216),
+        "footer": (74, 1248, 1022, 1300),
+    }
+
+
 def _render_clean_editorial(
     title: str,
     body: str,
@@ -850,6 +873,7 @@ def _render_clean_editorial(
     bar = variant["bar"]
     soft = variant["muted"]
     label = _schedule_header_label("CRONISPHERE").upper()
+    clean_title_font = FONT_BODY
 
     if slide_number == 1:
         return _render_clean_editorial_cover(
@@ -864,69 +888,75 @@ def _render_clean_editorial(
 
     canvas = Image.new("RGBA", CANVAS_SIZE, paper)
     draw = ImageDraw.Draw(canvas, "RGBA")
-    margin = 108
+    layout = _clean_editorial_internal_layout()
+    margin = layout["content"][0]
+    content_right = layout["content"][2]
+    content_width = content_right - margin
 
-    draw.rectangle((0, 0, 1080, 162), fill=bar)
+    draw.rectangle(layout["top_bar"], fill=bar)
     draw.rectangle((0, 0, 52, 1350), fill=accent)
     draw.rectangle((52, 0, 66, 1350), fill=(25, 28, 31, 235))
-    draw.rectangle((66, 162, 1080, 186), fill=(25, 28, 31, 235))
-    draw.text((1016, 180), f"{slide_number:02d}", font=_load_font(FONT_HEADLINE, 176), fill=(25, 28, 31, 34), anchor="ra")
-    draw.text((1016, 1070), label.split("/")[0].strip(), font=_load_font(FONT_HEADLINE, 84), fill=(25, 28, 31, 22), anchor="ra")
+    draw.rectangle(layout["top_rule"], fill=(25, 28, 31, 235))
 
     label_font = _load_font(FONT_BODY, 24)
-    tag_w = min(760, int(draw.textlength(label, font=label_font)) + 58)
+    page_box = layout["page_tag"]
+    max_tag_w = page_box[0] - margin - 24
+    tag_w = min(max_tag_w, int(draw.textlength(label, font=label_font)) + 58)
     draw.rectangle((margin, 50, margin + tag_w, 104), fill=ink)
     draw.rectangle((margin + 18, 66, margin + 30, 88), fill=bar)
     draw.text((margin + 44, 63), label, font=label_font, fill=paper)
-    draw.text((1006, 62), f"{slide_number}/{total_slides}", font=_load_font(FONT_BODY, 22), fill=ink, anchor="ra")
-    draw.line((margin, 126, 1006, 126), fill=(25, 28, 31, 185), width=4)
+    draw.rectangle(page_box, fill=ink)
+    draw.text(((page_box[0] + page_box[2]) // 2, 65), f"{slide_number}/{total_slides}", font=_load_font(FONT_BODY, 20), fill=paper, anchor="ma")
+    draw.line((margin, 126, content_right, 126), fill=(25, 28, 31, 185), width=4)
 
-    y = 244
+    y = layout["title"][1]
     if title:
         title_text = title.upper()
+        title_wrap_width = content_width - 44
         title_font = _fit_highlight_font_for_box(
             draw,
             title_text,
-            FONT_HEADLINE,
-            58,
-            30,
-            880,
-            180,
+            clean_title_font,
+            48,
+            28,
+            title_wrap_width,
+            150,
             spacing=7,
             pad_y=8,
         )
-        title_wrapped = _wrap_text_to_pixels(draw, title_text, title_font, 880)
-        draw.rectangle((margin - 14, y - 20, min(1018, margin + 820), y - 6), fill=accent)
+        title_wrapped = _wrap_text_to_pixels(draw, title_text, title_font, title_wrap_width)
+        draw.rectangle((margin - 14, y - 18, min(content_right, margin + 680), y - 6), fill=accent)
         y = _draw_highlighted_lines(
             draw,
             title_wrapped,
             title_font,
             x=margin,
             y=y,
-            max_width=930,
+            max_width=content_width,
             text_fill=paper,
             highlight_fill=ink,
             spacing=7,
             pad_x=18,
             pad_y=8,
-        ) + 54
+        ) + 44
 
     body_text = body.strip() or title.strip()
-    reserve_bottom = 1170 if source_label and slide_number == total_slides else 1220
+    reserve_bottom = layout["source"][1] - 22 if source_label and slide_number == total_slides else layout["footer"][1] - 40
     body_height = max(200, reserve_bottom - y)
-    body_font = _fit_font_for_box(draw, body_text, FONT_BODY, 43, 24, 880, body_height, spacing=11)
-    body_wrapped = _wrap_text_to_pixels(draw, body_text, body_font, 880)
+    body_font = _fit_font_for_box(draw, body_text, FONT_BODY, 40, 22, content_width, body_height, spacing=11)
+    body_wrapped = _wrap_text_to_pixels(draw, body_text, body_font, content_width)
     draw.multiline_text((margin, y), body_wrapped, font=body_font, fill=ink, spacing=11)
 
     if source_label and slide_number == total_slides:
         source = _format_source_for_footer(draw, source_label, 850)
-        draw.rectangle((margin, 1180, margin + 560, 1226), fill=(25, 28, 31, 235))
-        draw.text((margin + 18, 1194), source, font=_load_font(FONT_BODY, 18), fill=paper)
+        source_box = layout["source"]
+        draw.rectangle(source_box, fill=(25, 28, 31, 235))
+        draw.text((source_box[0] + 18, source_box[1] + 13), source, font=_load_font(FONT_BODY, 18), fill=paper)
 
-    draw.rectangle((66, 1252, 1080, 1350), fill=(25, 28, 31, 244))
-    draw.rectangle((66, 1252, 244, 1350), fill=accent)
-    draw.text((108, 1280), "CRONISPHERE", font=_load_font(FONT_BODY, 19), fill=ink)
-    draw.text((1006, 1280), "READ THE MECHANISM", font=_load_font(FONT_BODY, 18), fill=(255, 255, 255, 210), anchor="ra")
+    draw.rectangle(layout["footer"], fill=(25, 28, 31, 244))
+    draw.rectangle((66, layout["footer"][1], 258, layout["footer"][3]), fill=accent)
+    draw.text((108, 1282), "CRONISPHERE", font=_load_font(FONT_BODY, 19), fill=ink)
+    draw.text((content_right, 1282), "READ THE MECHANISM", font=_load_font(FONT_BODY, 18), fill=(255, 255, 255, 210), anchor="ra")
     return _add_print_noise(canvas.convert("RGB"), 3)
 
 
@@ -945,38 +975,42 @@ def _render_clean_editorial_cover(
     bar = variant["bar"]
     title_x = variant["title_x"]
     title_y = variant["title_y"]
-    title_width = max(560, 1022 - title_x)
+    layout = _clean_editorial_cover_layout()
+    title_width = max(560, layout["content"][2] - title_x)
 
     canvas = _clean_cover_photo(base_image_path)
     draw = ImageDraw.Draw(canvas, "RGBA")
-    draw.rectangle((0, 0, 1080, 204), fill=bar)
+    draw.rectangle(layout["top_bar"], fill=bar)
     draw.rectangle((0, 0, 44, 1350), fill=accent)
     draw.rectangle((44, 0, 58, 1350), fill=(25, 28, 31, 238))
-    draw.rectangle((0, 936, 1080, 1350), fill=(25, 28, 31, 238))
-    draw.rectangle((0, 936, 1080, 954), fill=accent)
+    draw.rectangle(layout["bottom_panel"], fill=(25, 28, 31, 238))
+    draw.rectangle((0, layout["bottom_panel"][1], 1080, layout["bottom_panel"][1] + 18), fill=accent)
 
     label_font = _load_font(FONT_BODY, 24)
-    tag_w = min(760, int(draw.textlength(label, font=label_font)) + 140)
+    tag_w = min(760, int(draw.textlength(label, font=label_font)) + 132)
     draw.rectangle((74, 48, 74 + tag_w, 118), fill=ink)
     _paste_logo(canvas, (94, 62), max_size=(40, 40), invert=True)
     draw.text((152, 66), label, font=label_font, fill=cream)
-    draw.text((1024, 22), "01", font=_load_font(FONT_HEADLINE, 140), fill=(25, 28, 31, 42), anchor="ra")
+    page_box = layout["page_tag"]
+    draw.rectangle(page_box, fill=ink)
+    draw.text(((page_box[0] + page_box[2]) // 2, page_box[1] + 19), "01", font=_load_font(FONT_BODY, 28), fill=cream, anchor="ma")
     draw.rectangle((74, 150, 1022, 158), fill=(25, 28, 31, 190))
     draw.rectangle((74, 168, 350, 180), fill=ink)
 
     title_text = title.upper()
+    title_wrap_width = max(420, title_width - 48)
     title_font = _fit_highlight_font_for_box(
         draw,
         title_text,
-        FONT_HEADLINE,
-        74,
-        38,
-        title_width,
-        350,
+        FONT_BODY,
+        58,
+        32,
+        title_wrap_width,
+        280,
         spacing=9,
         pad_y=8,
     )
-    title_wrapped = _wrap_text_to_pixels(draw, title_text, title_font, title_width)
+    title_wrapped = _wrap_text_to_pixels(draw, title_text, title_font, title_wrap_width)
     draw.rectangle((title_x - 12, title_y - 26, min(1022, title_x + 720), title_y - 10), fill=accent)
     _title_bottom = _draw_highlighted_lines(
         draw,
@@ -995,11 +1029,12 @@ def _render_clean_editorial_cover(
     body_text = body.strip()
     if body_text:
         deck_x = variant["deck_x"]
-        deck_width = 900 if deck_x < 120 else 820
-        body_font = _fit_font_for_box(draw, body_text, FONT_BODY, 34, 21, deck_width, 176, spacing=9)
+        deck_width = min(880 if deck_x < 120 else 780, layout["content"][2] - deck_x)
+        body_font = _fit_font_for_box(draw, body_text, FONT_BODY, 31, 20, deck_width, 190, spacing=9)
         body_wrapped = _wrap_text_to_pixels(draw, body_text, body_font, deck_width)
-        draw.rectangle((deck_x - 18, 1002, deck_x - 4, 1176), fill=accent)
-        draw.multiline_text((deck_x, 1016), body_wrapped, font=body_font, fill=(255, 255, 255, 238), spacing=9)
+        deck_y = layout["deck"][1]
+        draw.rectangle((deck_x - 18, deck_y - 12, deck_x - 4, min(layout["deck"][3], deck_y + 182)), fill=accent)
+        draw.multiline_text((deck_x, deck_y), body_wrapped, font=body_font, fill=(255, 255, 255, 238), spacing=9)
 
     draw.text((74, 1260), "CRONISPHERE", font=_load_font(FONT_BODY, 19), fill=(255, 255, 255, 205))
     source = _clean_source_label(source_label)

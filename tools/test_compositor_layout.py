@@ -2,6 +2,8 @@ from PIL import Image, ImageDraw
 
 from tools.compositor import (
     FONT_HEADLINE,
+    _clean_editorial_cover_layout,
+    _clean_editorial_internal_layout,
     _fit_font_for_box,
     _full_image_cover_text_positions,
     _full_image_cover_title_center_y,
@@ -9,6 +11,10 @@ from tools.compositor import (
     _news_cut_title_body_gap,
     _wrap_text_to_pixels,
 )
+
+
+def _boxes_overlap(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> bool:
+    return not (a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1])
 
 
 def test_signal_full_image_cover_title_sits_higher_than_legacy_center() -> None:
@@ -39,8 +45,21 @@ def test_market_open_news_cut_title_body_gap_has_breathing_room() -> None:
     assert _news_cut_title_body_gap(2) >= 36
 
 
+def test_clean_editorial_layout_keeps_chrome_out_of_text_regions() -> None:
+    internal = _clean_editorial_internal_layout()
+    assert internal["top_rule"][3] + 40 <= internal["content"][1]
+    assert internal["source"][3] < internal["footer"][1]
+    assert not _boxes_overlap(internal["page_tag"], internal["content"])
+
+    cover = _clean_editorial_cover_layout()
+    assert cover["content"][3] < cover["bottom_panel"][1]
+    assert cover["deck"][3] < cover["footer"][1]
+    assert not _boxes_overlap(cover["page_tag"], cover["content"])
+
+
 if __name__ == "__main__":
     test_signal_full_image_cover_title_sits_higher_than_legacy_center()
     test_signal_full_image_body_clears_three_line_title()
     test_market_open_news_cut_title_body_gap_has_breathing_room()
+    test_clean_editorial_layout_keeps_chrome_out_of_text_regions()
     print("compositor layout tests passed")
