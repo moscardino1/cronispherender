@@ -319,6 +319,8 @@ def _structure_hipster_carousel(
     title_1, body_1 = _split_title_body(slides[0] if slides else source_title)
     title_2, body_2 = _split_title_body(slides[1] if len(slides) > 1 else "")
     title_3, body_3 = _split_title_body(slides[2] if len(slides) > 2 else "")
+    is_clean = os.getenv("CRONISPHERE_VISUAL_STYLE", "") == "clean_editorial"
+    section_rules = {**title_rules, "min_words": 2, "min_chars": 10} if is_clean else title_rules
 
     headline = _clean_editorial_line(title_1 or source_title, title_rules["max_words"])
     if not headline or headline.lower() in {"analisi in corso", "approfondimento tecnico"}:
@@ -328,8 +330,16 @@ def _structure_hipster_carousel(
     opener = _clean_body_line(body_1 or body_2 or _default_opener(category), cover_body_words)
     if os.getenv("CRONISPHERE_EDITORIAL_FORMAT", "") == "daily_editorial":
         headline = _clean_editorial_line(title_1 or "La tesi del giorno", title_rules["max_words"])
-        mechanism_title = _clean_editorial_line(title_2 or "Il meccanismo", title_rules["max_words"])
-        closing_title = _clean_editorial_line(title_3 or "Cosa resta", title_rules["max_words"])
+        mechanism_title = _section_title_or_default(
+            title_2,
+            fallback="Il meccanismo comune",
+            rules=section_rules,
+        )
+        closing_title = _section_title_or_default(
+            title_3,
+            fallback="La domanda aperta",
+            rules=section_rules,
+        )
         mechanism_body = _clean_body_line(
             _remove_leading_title(body_2 or body_1, mechanism_title) or _default_mechanism(category),
             105,
@@ -339,14 +349,24 @@ def _structure_hipster_carousel(
             92,
         )
     else:
-        mechanism_title = _default_mechanism_title(category)
-        closing_title = "Cosa guardare"
+        mechanism_title = _section_title_or_default(
+            title_2,
+            fallback=_default_mechanism_title(category),
+            rules=section_rules,
+            prefer_fallback=is_clean,
+        )
+        closing_title = _section_title_or_default(
+            title_3,
+            fallback="Cosa guardare",
+            rules=section_rules,
+            prefer_fallback=is_clean,
+        )
         mechanism_body = _clean_body_line(_body_from_title_and_body(title_2, body_2, body_1 or _default_mechanism(category)), 105)
         closing_body = _clean_body_line(_body_from_title_and_body(title_3, body_3, _default_watch(category)), 92)
 
     headline = _fit_title_to_rules(headline, title_rules, fallback=source_title)
-    mechanism_title = _fit_title_to_rules(mechanism_title, title_rules, fallback="Il meccanismo sotto")
-    closing_title = _fit_title_to_rules(closing_title, title_rules, fallback="Cosa guardare ora")
+    mechanism_title = _fit_title_to_rules(mechanism_title, section_rules, fallback="Il meccanismo comune")
+    closing_title = _fit_title_to_rules(closing_title, section_rules, fallback="Cosa guardare ora")
     if os.getenv("CRONISPHERE_EDITORIAL_FORMAT", "") == "daily_editorial":
         headline = safe_title(
             headline,
@@ -423,6 +443,36 @@ def _clean_editorial_line(text: str, max_words: int) -> str:
         if len(left.split()) >= 5:
             return left
     return candidate
+
+
+def _section_title_or_default(
+    candidate: str,
+    *,
+    fallback: str,
+    rules: dict[str, int],
+    prefer_fallback: bool = False,
+) -> str:
+    cleaned = re.sub(r"\s+", " ", str(candidate or "")).strip(" .,:;")
+    if prefer_fallback or _looks_like_body_fragment(cleaned, rules):
+        return fallback
+    return _clean_editorial_line(cleaned, rules["max_words"]) or fallback
+
+
+def _looks_like_body_fragment(title: str, rules: dict[str, int]) -> bool:
+    if not title:
+        return True
+    words = re.findall(r"\w+", title)
+    if len(words) > int(rules.get("max_words", 8)) or len(title) > int(rules.get("max_chars", 56)):
+        return True
+    if title[:1].islower():
+        return True
+    if re.search(r"[.!?]", title):
+        return True
+    if "," in title and len(words) > 4:
+        return True
+    if re.match(r"^(quando|se|mentre|dopo|prima|perche|perchè|il punto e|la domanda e)\b", title, flags=re.IGNORECASE):
+        return True
+    return bool(title_quality_error(title))
 
 
 def _fit_title_to_rules(text: str, rules: dict[str, int], fallback: str) -> str:

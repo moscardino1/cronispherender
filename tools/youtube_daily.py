@@ -31,38 +31,38 @@ SLOT_ORDER = {
 }
 YOUTUBE_PALETTES = {
     "market_open": {
-        "accent": (50, 220, 180, 255),
-        "accent_soft": (50, 220, 180, 54),
+        "accent": (127, 132, 246, 255),
+        "accent_soft": (127, 132, 246, 54),
         "shadow": (3, 28, 25, 210),
         "wash": (4, 20, 18, 168),
     },
     "ai_lunch": {
-        "accent": (142, 235, 255, 255),
-        "accent_soft": (142, 235, 255, 50),
+        "accent": (88, 216, 246, 255),
+        "accent_soft": (88, 216, 246, 50),
         "shadow": (8, 19, 32, 215),
         "wash": (5, 12, 24, 166),
     },
     "tech_signal": {
-        "accent": (255, 208, 96, 255),
-        "accent_soft": (255, 208, 96, 54),
+        "accent": (178, 140, 255, 255),
+        "accent_soft": (178, 140, 255, 54),
         "shadow": (34, 24, 7, 215),
         "wash": (26, 17, 5, 164),
     },
     "power_close": {
-        "accent": (255, 126, 112, 255),
-        "accent_soft": (255, 126, 112, 52),
+        "accent": (246, 190, 114, 255),
+        "accent_soft": (246, 190, 114, 52),
         "shadow": (32, 10, 13, 215),
         "wash": (22, 7, 10, 166),
     },
     "night_dossier": {
-        "accent": (188, 156, 255, 255),
-        "accent_soft": (188, 156, 255, 52),
+        "accent": (109, 156, 255, 255),
+        "accent_soft": (109, 156, 255, 52),
         "shadow": (18, 13, 34, 220),
         "wash": (11, 8, 24, 172),
     },
     "daily": {
-        "accent": (112, 232, 255, 255),
-        "accent_soft": (112, 232, 255, 48),
+        "accent": (145, 232, 201, 255),
+        "accent_soft": (145, 232, 201, 48),
         "shadow": (4, 13, 18, 212),
         "wash": (4, 13, 18, 174),
     },
@@ -303,6 +303,7 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
     for index, story in enumerate(stories, 1):
         headline = _clean_topic(story.topic)
         summary = _summary_sentence(story.caption or headline)
+        subtitle = _video_subtitle(story.caption or headline)
         spoken_headline = _spoken_text(_clean_topic(story.topic, limit=220))
         spoken_summary = _spoken_text(_summary_sentence(story.caption or spoken_headline, limit=320))
         segments.append(
@@ -313,6 +314,7 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
                 "label": _slot_label(story.slot),
                 "headline": headline,
                 "summary": summary,
+                "subtitle": subtitle,
                 "narration": _story_narration(
                     index,
                     story_count,
@@ -630,8 +632,12 @@ def _render_vertical_frame(
     segment_index: int,
     total_segments: int,
 ) -> None:
-    if os.getenv("YOUTUBE_VISUAL_STYLE", "hipster").strip().lower() == "hipster":
+    visual_style = os.getenv("YOUTUBE_VISUAL_STYLE", "clean").strip().lower()
+    if visual_style == "hipster":
         _render_hipster_vertical_frame(segment, destination, background_path, segment_index, total_segments)
+        return
+    if visual_style in {"clean", "parallel", "parallel_clean"}:
+        _render_clean_vertical_frame(segment, destination, background_path, segment_index, total_segments)
         return
 
     palette = YOUTUBE_PALETTES.get(segment.get("slot", ""), YOUTUBE_PALETTES["daily"])
@@ -676,6 +682,155 @@ def _render_vertical_frame(
     _draw_logo(canvas, draw, accent, segment)
     _draw_youtube_footer(draw, accent, total_segments, segment_index)
     canvas.convert("RGB").save(destination, "JPEG", quality=94, optimize=True)
+
+
+def _render_clean_vertical_frame(
+    segment: dict[str, str],
+    destination: Path,
+    background_path: Path | None,
+    segment_index: int,
+    total_segments: int,
+) -> None:
+    slot = segment.get("slot") or "daily"
+    palette = YOUTUBE_PALETTES.get(slot, YOUTUBE_PALETTES["daily"])
+    accent = palette["accent"][:3]
+    paper = (255, 255, 255, 255)
+    ink = (25, 28, 31, 255)
+    muted = (92, 98, 105, 255)
+    top_bar = (*_pastel_rgb(accent, 0.58), 255)
+
+    canvas = Image.new("RGBA", CANVAS, paper)
+    draw = ImageDraw.Draw(canvas, "RGBA")
+
+    draw.rectangle((0, 0, 44, 1920), fill=(*accent, 255))
+    draw.rectangle((44, 0, 58, 1920), fill=ink)
+    draw.rectangle((0, 0, 1080, 254), fill=top_bar)
+    draw.rectangle((58, 254, 1080, 266), fill=ink)
+    _draw_clean_video_header(draw, canvas, segment, segment_index, total_segments, ink, paper)
+
+    cover_box = (140, 300, 940, 1300) if segment["kind"] == "story" else (140, 320, 940, 930)
+    cover = _load_video_cover(background_path, cover_box) if segment["kind"] == "story" else None
+    if cover is not None:
+        canvas.alpha_composite(cover, (cover_box[0], cover_box[1]))
+    else:
+        draw.rectangle(cover_box, fill=(43, 47, 52, 255))
+        for x in range(cover_box[0] + 42, cover_box[2], 126):
+            draw.rectangle((x, cover_box[1] + 88, x + 54, cover_box[3] - 88), fill=(75, 80, 87, 210))
+    draw.rectangle(cover_box, outline=ink, width=6)
+    draw.rectangle((cover_box[0], cover_box[3] - 18, cover_box[2], cover_box[3]), fill=(*accent, 255))
+
+    has_story_cover = segment["kind"] == "story" and cover is not None
+    if segment["kind"] == "intro":
+        headline = segment.get("headline") or "Cronisphere Daily"
+        subtitle = f"{max(0, total_segments - 2)} post, una linea editoriale."
+    elif segment["kind"] == "outro":
+        headline = segment.get("headline") or "Il quadro della giornata"
+        subtitle = "Rileggi i post, confronta le fonti, torna domani."
+    else:
+        headline = segment.get("headline") or "Segnale del giorno"
+        subtitle = segment.get("subtitle") or _video_subtitle(segment.get("summary", ""))
+
+    headline = _shorten(headline, 86).upper()
+    subtitle = _video_subtitle(subtitle)
+    title_bottom = 1300
+    if not has_story_cover:
+        title_font = _fit_font(draw, headline, "Roboto-Bold.ttf", 72, 42, 900, 270)
+        title_wrapped = _wrap(draw, headline, title_font, 900)
+        title_bottom = _draw_youtube_highlighted_lines(
+            draw,
+            title_wrapped,
+            title_font,
+            74,
+            1010,
+            930,
+            paper,
+            ink,
+            spacing=10,
+            pad_x=22,
+            pad_y=8,
+        )
+
+    if subtitle:
+        subtitle_font = _fit_font(draw, subtitle, "Roboto-Bold.ttf", 48, 31, 820, 176)
+        subtitle_wrapped = _wrap(draw, subtitle, subtitle_font, 830)
+        subtitle_y = 1362 if has_story_cover else min(title_bottom + 58, 1482)
+        draw.rectangle((118, subtitle_y - 18, 136, subtitle_y + 172), fill=(*accent, 255))
+        draw.multiline_text((168, subtitle_y), subtitle_wrapped, font=subtitle_font, fill=ink, spacing=13)
+
+    progress_width = int(824 * ((segment_index + 1) / max(1, total_segments)))
+    progress_y = 1652
+    draw.rectangle((128, progress_y, 952, progress_y + 9), fill=(25, 28, 31, 44))
+    draw.rectangle((128, progress_y, 128 + progress_width, progress_y + 9), fill=(*accent, 255))
+    draw.text((74, 1740), "CRONISPHERE", font=_font("Roboto-Bold.ttf", 32), fill=ink)
+    draw.text((1006, 1740), "DAILY RECAP", font=_font("Roboto-Bold.ttf", 28), fill=muted, anchor="ra")
+    draw.rectangle((0, 1818, 1080, 1920), fill=ink)
+    draw.rectangle((66, 1818, 258, 1920), fill=(*accent, 255))
+    draw.text((104, 1853), "CRONISPHERE", font=_font("Roboto-Bold.ttf", 22), fill=ink)
+    draw.text((1006, 1853), "FINANZA / AI / POTERE", font=_font("Roboto-Bold.ttf", 23), fill=(255, 255, 255, 220), anchor="ra")
+
+    canvas.convert("RGB").save(destination, "JPEG", quality=94, optimize=True)
+
+
+def _draw_clean_video_header(
+    draw: ImageDraw.ImageDraw,
+    canvas: Image.Image,
+    segment: dict[str, str],
+    segment_index: int,
+    total_segments: int,
+    ink: tuple[int, int, int, int],
+    paper: tuple[int, int, int, int],
+) -> None:
+    label = segment.get("label") or "CRONISPHERE DAILY"
+    label_font = _font("Roboto-Bold.ttf", 26)
+    box_w = min(760, int(draw.textlength(label, font=label_font)) + 132)
+    draw.rectangle((74, 58, 74 + box_w, 138), fill=ink)
+    _paste_clean_video_logo(canvas, (96, 77), (42, 42), invert=True)
+    draw.text((154, 78), label, font=label_font, fill=paper)
+    draw.rectangle((936, 58, 1022, 138), fill=ink)
+    draw.text((979, 81), f"{segment_index + 1:02d}", font=_font("Roboto-Bold.ttf", 29), fill=paper, anchor="ma")
+    draw.rectangle((74, 174, 1022, 180), fill=ink)
+    draw.rectangle((74, 196, 288, 204), fill=ink)
+
+
+def _paste_clean_video_logo(
+    canvas: Image.Image,
+    xy: tuple[int, int],
+    size: tuple[int, int],
+    invert: bool,
+) -> None:
+    logo_path = ASSETS_DIR / "logo.png"
+    if not logo_path.exists():
+        return
+    try:
+        with Image.open(logo_path) as logo_source:
+            logo = logo_source.convert("RGBA")
+            logo.thumbnail(size, Image.Resampling.LANCZOS)
+            if invert:
+                r, g, b, alpha = logo.split()
+                rgb = Image.merge("RGB", (r, g, b)).point(lambda value: 255 - value)
+                logo = Image.merge("RGBA", (*rgb.split(), alpha))
+            canvas.paste(logo, xy, logo)
+    except Exception:
+        return
+
+
+def _load_video_cover(background_path: Path | None, box: tuple[int, int, int, int]) -> Image.Image | None:
+    if not background_path or not background_path.exists():
+        return None
+    try:
+        with Image.open(background_path) as source:
+            width = box[2] - box[0]
+            height = box[3] - box[1]
+            cover = _cover_resize(source.convert("RGB"), (width, height)).convert("RGBA")
+            cover = cover.filter(ImageFilter.UnsharpMask(radius=1.4, percent=125, threshold=3))
+            cover.alpha_composite(Image.new("RGBA", cover.size, (25, 28, 31, 54)))
+            return cover
+    except Exception:
+        return None
+
+
+def _pastel_rgb(color: tuple[int, int, int], strength: float) -> tuple[int, int, int]:
+    return tuple(int(255 * (1 - strength) + channel * strength) for channel in color)
 
 
 def _render_hipster_vertical_frame(
@@ -1377,6 +1532,18 @@ def _summary_sentence(text: str, limit: int = 190) -> str:
     text = re.sub(r"\s+", " ", text).strip()
     text = re.sub(r"\s+#\w+", "", text)
     return _shorten(text, limit).rstrip(".")
+
+
+def _video_subtitle(text: str, limit: int = 92) -> str:
+    text = re.sub(r"\s+#\w+", "", str(text or ""))
+    text = re.sub(r"\s+", " ", text).strip(" .")
+    if not text:
+        return ""
+    first_sentence = re.split(r"(?<=[.!?])\s+", text, maxsplit=1)[0].strip(" .")
+    subtitle = _shorten(first_sentence or text, limit).rstrip(" .,:;")
+    if subtitle and not re.search(r"[…!?]$", subtitle):
+        subtitle += "."
+    return subtitle
 
 
 def _shorten(text: str, limit: int) -> str:

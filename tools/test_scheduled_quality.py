@@ -1,4 +1,5 @@
 import json
+import os
 
 from tools.scheduled_posts import (
     _hipster_slide_quality_error,
@@ -13,7 +14,7 @@ from tools.scheduled_posts import (
 from tools.editorial_trace import write_decision_trace
 from tools.run_manifest import update_run_manifest
 from tools.title_quality import safe_title, title_quality_error
-from agent.nodes.generate_copy import _fit_title_to_rules
+from agent.nodes.generate_copy import _fit_title_to_rules, _structure_hipster_carousel
 
 
 def test_historical_years_are_allowed() -> None:
@@ -95,6 +96,43 @@ def test_clean_editorial_title_rules_allow_short_section_labels(tmp_path) -> Non
         "Cosa guardare: La conferma arriva da policy, contratti enterprise, costi di compute e tempi di adozione.",
     ]
     assert _slide_title_rules_error(slides, str(tmp_path)) == ""
+
+
+def test_clean_editorial_does_not_turn_body_fragments_into_titles() -> None:
+    previous_style = os.environ.get("CRONISPHERE_VISUAL_STYLE")
+    previous_format = os.environ.get("CRONISPHERE_EDITORIAL_FORMAT")
+    os.environ["CRONISPHERE_VISUAL_STYLE"] = "clean_editorial"
+    os.environ["CRONISPHERE_EDITORIAL_FORMAT"] = "daily_editorial"
+    try:
+        slides, _prompts = _structure_hipster_carousel(
+            [
+                "AI e capitale convergono: La giornata dice che infrastruttura e modelli contano insieme.",
+                (
+                    "quando il capitale entra in server, cavi e energia, la tecnologia smette di sembrare "
+                    "immateriale e diventa geopolitica del margine"
+                ),
+                (
+                    "leggere le news come singoli annunci oggi non basta, il punto e capire quali vincoli "
+                    "stanno diventando mercato"
+                ),
+            ],
+            ["data center"],
+            "Intelligenza artificiale, notizia del giorno: OpenAI rogue agent - Reuters",
+            "AI",
+            {"min_words": 3, "max_words": 6, "min_chars": 12, "max_chars": 40},
+        )
+    finally:
+        if previous_style is None:
+            os.environ.pop("CRONISPHERE_VISUAL_STYLE", None)
+        else:
+            os.environ["CRONISPHERE_VISUAL_STYLE"] = previous_style
+        if previous_format is None:
+            os.environ.pop("CRONISPHERE_EDITORIAL_FORMAT", None)
+        else:
+            os.environ["CRONISPHERE_EDITORIAL_FORMAT"] = previous_format
+
+    assert slides[1].startswith("Il meccanismo comune:")
+    assert slides[2].startswith("La domanda aperta:")
 
 
 def test_title_quality_rejects_malformed_daily_editorial_title(tmp_path) -> None:

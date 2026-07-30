@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 
 from tools.instagram_graph import _public_media_url
-from tools.youtube_daily import DailyStory, _instagram_cover_url, _parse_datetime, build_daily_script
+from tools.youtube_daily import DailyStory, _instagram_cover_url, _parse_datetime, _video_subtitle, build_daily_script
 
 
 def test_daily_script_has_intro_stories_and_outro() -> None:
@@ -32,8 +32,18 @@ def test_daily_script_has_intro_stories_and_outro() -> None:
     assert "Notizia 1" not in script["segments"][1]["narration"]
     assert "…" not in script["segments"][1]["narration"]
     assert script["segments"][1]["label"] == "MARKET OPEN"
+    assert len(script["segments"][1]["subtitle"]) <= 93
     narrations = " ".join(segment["narration"] for segment in script["segments"])
     assert narrations.count("Cronisfére") == 1
+
+
+def test_video_subtitle_is_short_single_sentence() -> None:
+    subtitle = _video_subtitle(
+        "La domanda di calcolo modifica margini e potere nella filiera. "
+        "Questa seconda frase non deve finire nel frame. #AI #Mercati"
+    )
+    assert subtitle == "La domanda di calcolo modifica margini e potere nella filiera."
+    assert "#" not in subtitle
 
 
 def test_instagram_carousel_uses_first_image_child() -> None:
@@ -81,6 +91,7 @@ def test_youtube_video_public_media_url_keeps_youtube_prefix() -> None:
 
 if __name__ == "__main__":
     test_daily_script_has_intro_stories_and_outro()
+    test_video_subtitle_is_short_single_sentence()
     test_instagram_carousel_uses_first_image_child()
     test_instagram_video_uses_thumbnail_not_media_url()
     test_instagram_video_without_thumbnail_is_skipped()
