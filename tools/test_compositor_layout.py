@@ -1,5 +1,8 @@
+import os
+import tempfile
 from PIL import Image, ImageDraw
 
+import tools.compositor as compositor
 from tools.compositor import (
     FONT_HEADLINE,
     _clean_cover_deck_text,
@@ -11,6 +14,7 @@ from tools.compositor import (
     _load_font,
     _news_cut_title_body_gap,
     _wrap_text_to_pixels,
+    composite_slide,
 )
 
 
@@ -67,10 +71,41 @@ def test_clean_cover_deck_text_stays_readable() -> None:
     assert text.endswith(".")
 
 
+def test_clean_editorial_keeps_short_titles_separate() -> None:
+    captured = {}
+    original_renderer = compositor._render_clean_editorial
+    previous_style = os.environ.get("CRONISPHERE_VISUAL_STYLE")
+
+    def fake_renderer(**kwargs):
+        captured.update(kwargs)
+        return Image.new("RGBA", (1080, 1350), "white")
+
+    compositor._render_clean_editorial = fake_renderer
+    os.environ["CRONISPHERE_VISUAL_STYLE"] = "clean_editorial"
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            composite_slide(
+                "Test volontari: Piu dialogo con Washington. Il meccanismo resta nei contratti.",
+                2,
+                f"{tmp}/slide.png",
+                total_slides=3,
+            )
+    finally:
+        compositor._render_clean_editorial = original_renderer
+        if previous_style is None:
+            os.environ.pop("CRONISPHERE_VISUAL_STYLE", None)
+        else:
+            os.environ["CRONISPHERE_VISUAL_STYLE"] = previous_style
+
+    assert captured["title"] == "Test volontari"
+    assert captured["body"].startswith("Piu dialogo")
+
+
 if __name__ == "__main__":
     test_signal_full_image_cover_title_sits_higher_than_legacy_center()
     test_signal_full_image_body_clears_three_line_title()
     test_market_open_news_cut_title_body_gap_has_breathing_room()
     test_clean_editorial_layout_keeps_chrome_out_of_text_regions()
     test_clean_cover_deck_text_stays_readable()
+    test_clean_editorial_keeps_short_titles_separate()
     print("compositor layout tests passed")

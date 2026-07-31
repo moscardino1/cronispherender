@@ -128,6 +128,22 @@ class CleanCoverDeck(BaseModel):
         return f"{self.title}: {self.subtitle}" if self.subtitle else self.title
 
 
+class CleanEditorialBody(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    body: str = ""
+
+    @field_validator("body", mode="before")
+    @classmethod
+    def _coerce_text(cls, value: object) -> str:
+        return re.sub(r"\s+", " ", "" if value is None else str(value)).strip()
+
+    @field_validator("body")
+    @classmethod
+    def _normalize_body(cls, value: str) -> str:
+        return _clean_body_line(value, 98)
+
+
 def generate_copy(state: AgentState) -> dict:
     """
     LangGraph node — generate_copy.
@@ -183,7 +199,8 @@ def generate_copy(state: AgentState) -> dict:
         f"Titolo: minimo {title_rules['min_words']} parole e {title_rules['min_chars']} caratteri; "
         f"massimo {title_rules['max_words']} parole e {title_rules['max_chars']} caratteri. "
         "Non usare titoli generici come 'Il fatto', 'Il meccanismo' o 'Cosa guardare' se puoi "
-        "scrivere un titolo piu specifico. Il corpo deve rimanere dopo i due punti."
+        "scrivere un titolo piu specifico. Il corpo deve rimanere dopo i due punti. "
+        "Slide 2 e 3 devono avere almeno 35 parole ciascuna: niente slide vuote, niente due righe sole."
     )
     if visual_style == "clean_editorial":
         article_context += (
@@ -390,6 +407,26 @@ def _structure_hipster_carousel(
         cover = CleanCoverDeck.model_validate({"title": headline, "subtitle": opener})
         headline = cover.title
         opener = cover.subtitle
+        mechanism_body = CleanEditorialBody.model_validate(
+            {
+                "body": _expand_short_body_line(
+                    mechanism_body,
+                    fallback=_default_mechanism(category),
+                    min_words=35,
+                    max_words=98,
+                )
+            }
+        ).body
+        closing_body = CleanEditorialBody.model_validate(
+            {
+                "body": _expand_short_body_line(
+                    closing_body,
+                    fallback=_default_watch(category),
+                    min_words=35,
+                    max_words=88,
+                )
+            }
+        ).body
     structured = [
         f"{headline}: {opener}",
         f"{mechanism_title}: {mechanism_body}",
@@ -554,6 +591,23 @@ def _clean_body_line(text: str, max_words: int) -> str:
         picked.append(sentence.strip(" ."))
         count += len(sentence_words)
     return _ensure_sentence_end(" ".join(picked).strip(" ,;:-.") or text)
+
+
+def _expand_short_body_line(text: str, *, fallback: str, min_words: int, max_words: int) -> str:
+    cleaned = _clean_body_line(text, max_words)
+    if _body_word_count(cleaned) >= min_words:
+        return cleaned
+
+    fallback_clean = _clean_body_line(fallback, max_words)
+    if cleaned:
+        combined = _clean_body_line(f"{cleaned} {fallback_clean}", max_words)
+        if _body_word_count(combined) >= min_words:
+            return combined
+    return fallback_clean
+
+
+def _body_word_count(text: str) -> int:
+    return len(re.findall(r"\w+", text))
 
 
 def _collapse_repeated_phrases(text: str) -> str:

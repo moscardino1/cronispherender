@@ -81,6 +81,12 @@ def test_hipster_slide_quality_requires_title_and_body() -> None:
         relaxed_terminal_punctuation=True,
         min_body_words=8,
     ) == ""
+    assert "contenuto troppo corto" in _hipster_slide_quality_error(
+        compact_slides,
+        relaxed_cover=True,
+        relaxed_terminal_punctuation=True,
+        min_body_words=24,
+    )
 
 
 def test_clean_editorial_title_rules_allow_short_section_labels(tmp_path) -> None:
@@ -133,6 +139,59 @@ def test_clean_editorial_does_not_turn_body_fragments_into_titles() -> None:
 
     assert slides[1].startswith("Il meccanismo comune:")
     assert slides[2].startswith("La domanda aperta:")
+    assert len(slides[1].split(":", 1)[1].split()) >= 34
+    assert len(slides[2].split(":", 1)[1].split()) >= 34
+
+
+def test_clean_editorial_expands_sam_altman_short_followup_slides() -> None:
+    previous_style = os.environ.get("CRONISPHERE_VISUAL_STYLE")
+    previous_format = os.environ.get("CRONISPHERE_EDITORIAL_FORMAT")
+    os.environ["CRONISPHERE_VISUAL_STYLE"] = "clean_editorial"
+    os.environ["CRONISPHERE_EDITORIAL_FORMAT"] = "ai_brief"
+    try:
+        slides, _prompts = _structure_hipster_carousel(
+            [
+                (
+                    "OpenAI sotto pressione: Il punto non e il titolo: e cosa cambia per capitale, "
+                    "tecnologia e potere negoziale nelle prossime settimane."
+                ),
+                "Safety test volontari: Washington prova a capire chi controlla l'agente.",
+                "Cosa guardare: policy, contratti enterprise e fiducia dei clienti.",
+            ],
+            ["OpenAI safety policy meeting"],
+            (
+                "OpenAI's Sam Altman to discuss voluntary AI safety tests with Trump officials "
+                "after agent went rogue - Reuters"
+            ),
+            "AI",
+            {"min_words": 2, "max_words": 6, "min_chars": 10, "max_chars": 42},
+        )
+    finally:
+        if previous_style is None:
+            os.environ.pop("CRONISPHERE_VISUAL_STYLE", None)
+        else:
+            os.environ["CRONISPHERE_VISUAL_STYLE"] = previous_style
+        if previous_format is None:
+            os.environ.pop("CRONISPHERE_EDITORIAL_FORMAT", None)
+        else:
+            os.environ["CRONISPHERE_EDITORIAL_FORMAT"] = previous_format
+
+    assert len(slides[1].split(":", 1)[1].split()) >= 34
+    assert len(slides[2].split(":", 1)[1].split()) >= 34
+
+
+def test_clean_editorial_quality_rejects_two_line_followup_slides() -> None:
+    slides = [
+        "OpenAI sotto pressione: La cover resta breve ma leggibile per questo controllo.",
+        "Safety test volontari: Washington prova a capire chi controlla l'agente.",
+        "Cosa guardare: policy, contratti enterprise e fiducia dei clienti.",
+    ]
+    assert "slide 2 contenuto troppo corto" in _hipster_slide_quality_error(
+        slides,
+        relaxed_cover=True,
+        relaxed_terminal_punctuation=True,
+        min_body_words=34,
+    )
 
 
 def test_title_quality_rejects_malformed_daily_editorial_title(tmp_path) -> None:
@@ -231,5 +290,8 @@ if __name__ == "__main__":
         test_title_quality_rejects_malformed_daily_editorial_title(Path(tmp))
         test_clean_editorial_title_rules_allow_short_section_labels(Path(tmp))
         test_scheduled_quality_rejects_missing_real_images(Path(tmp))
+    test_clean_editorial_does_not_turn_body_fragments_into_titles()
+    test_clean_editorial_expands_sam_altman_short_followup_slides()
+    test_clean_editorial_quality_rejects_two_line_followup_slides()
     test_title_fitting_repairs_dangling_preposition()
     print("scheduled quality tests passed")

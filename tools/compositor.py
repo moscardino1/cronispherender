@@ -704,7 +704,7 @@ def _composite_hipster_slide(
     variant: str,
 ) -> str:
     title, body = _split_slide_title_body(slide_text)
-    display_title = _hipster_display_title(title, body)
+    display_title = title if variant == "clean_editorial" else _hipster_display_title(title, body)
     has_real_cover_image = bool(base_image_path and os.path.exists(base_image_path))
     if (
         slide_number == 1

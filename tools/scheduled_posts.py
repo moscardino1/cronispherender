@@ -35,6 +35,7 @@ from tools.title_quality import title_quality_error
 load_dotenv()
 
 ScheduledKind = Literal["finance", "ai"]
+CLEAN_EDITORIAL_MIN_BODY_WORDS = 34
 ScheduledSlot = Literal[
     "market_open",
     "ai_lunch",
@@ -1764,7 +1765,7 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
             content.get("slides", []),
             relaxed_cover=visual_style == "clean_editorial",
             relaxed_terminal_punctuation=visual_style == "clean_editorial",
-            min_body_words=8 if visual_style == "clean_editorial" else 45,
+            min_body_words=CLEAN_EDITORIAL_MIN_BODY_WORDS if visual_style == "clean_editorial" else 45,
         )
         if slide_error:
             return slide_error
@@ -1859,7 +1860,11 @@ def _daily_editorial_quality_error(output_dir: str) -> str:
         content.get("slides", []),
         relaxed_cover=str(content.get("visual_style") or "") == "clean_editorial",
         relaxed_terminal_punctuation=str(content.get("visual_style") or "") == "clean_editorial",
-        min_body_words=8 if str(content.get("visual_style") or "") == "clean_editorial" else 45,
+        min_body_words=(
+            CLEAN_EDITORIAL_MIN_BODY_WORDS
+            if str(content.get("visual_style") or "") == "clean_editorial"
+            else 45
+        ),
     )
     if slide_error:
         return slide_error
