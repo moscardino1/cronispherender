@@ -2,8 +2,8 @@ name: Daily YouTube summary
 
 on:
   schedule:
-    # GitHub scheduled workflows often start late; run early to land near the Italian evening target.
-    - cron: "0 18 * * *"
+    # Run after the daily Instagram carousel windows, matching the Parallel reel cadence.
+    - cron: "30 20 * * *"
   workflow_dispatch:
     inputs:
       date:
@@ -15,6 +15,9 @@ jobs:
   trigger-render:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    concurrency:
+      group: cronisphere-render-pipeline
+      cancel-in-progress: false
     steps:
       - name: Trigger YouTube daily render
         env:
@@ -24,14 +27,59 @@ jobs:
         run: |
           set -euo pipefail
           base_url="${CRONISPHERE_PUBLIC_URL%/}"
+          if [ -z "$base_url" ]; then
+            echo "::error::Missing repository secret: set CRONISPHERE_PUBLIC_URL."
+            exit 1
+          fi
+          if [ -z "$SCHEDULED_POST_SECRET" ]; then
+            echo "::error::Missing repository secret: SCHEDULED_POST_SECRET."
+            exit 1
+          fi
+
           endpoint="$base_url/api/youtube-daily"
           if [ -n "${EDITORIAL_DATE:-}" ]; then
             endpoint="$endpoint?date=$EDITORIAL_DATE"
           fi
-          response="$(curl --fail --show-error --silent \
-            --request POST \
-            --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
-            "$endpoint")"
+
+          response=""
+          triggered="false"
+          for attempt in $(seq 1 5); do
+            echo "Trigger attempt $attempt"
+            http_body="$(mktemp)"
+            http_code="$(curl --show-error --silent \
+              --connect-timeout 10 \
+              --max-time 45 \
+              --retry 2 \
+              --retry-all-errors \
+              --retry-delay 10 \
+              --request POST \
+              --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
+              --output "$http_body" \
+              --write-out "%{http_code}" \
+              "$endpoint" || true)"
+            response="$(cat "$http_body")"
+            rm -f "$http_body"
+            if [ "$http_code" = "202" ] || [ "$http_code" = "200" ]; then
+              triggered="true"
+              break
+            fi
+            if [ "$http_code" = "404" ]; then
+              echo "::error::YouTube daily endpoint is not deployed on Render."
+              echo "Response body:"
+              echo "$response"
+              exit 1
+            fi
+            echo "Trigger returned HTTP $http_code"
+            sleep 30
+          done
+
+          if [ "$triggered" != "true" ]; then
+            echo "Could not trigger Render YouTube daily after retries."
+            echo "Last response:"
+            echo "$response"
+            exit 1
+          fi
+          echo "Trigger response:"
           echo "$response" | python3 -m json.tool
 
       - name: Wait for render and upload
@@ -47,47 +95,32 @@ jobs:
           if [ -n "${EDITORIAL_DATE:-}" ]; then
             endpoint="$endpoint?date=$EDITORIAL_DATE"
           fi
-          idle_resets=0
-          for attempt in $(seq 1 25); do
-            status=""
-            for request_attempt in $(seq 1 5); do
-              if status="$(curl --fail --show-error --silent \
-                --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
-                "$base_url/api/youtube-status")"; then
-                break
-              fi
-              echo "Status request $request_attempt failed; retrying..."
-              sleep 15
-            done
-            if [ -z "$status" ]; then
-              echo "Render status endpoint remained unavailable."
-              exit 1
-            fi
+          for attempt in $(seq 1 30); do
+            status="$(curl --fail --show-error --silent \
+              --connect-timeout 10 \
+              --max-time 45 \
+              --retry 2 \
+              --retry-all-errors \
+              --retry-delay 10 \
+              --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
+              "$base_url/api/youtube-status")"
             state="$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("state",""))' <<< "$status")"
+            completed="$(python3 -c 'import json,sys; d=json.load(sys.stdin); r=d.get("result") or {}; print("true" if r.get("ok") is True or r.get("skipped") is True else "false")' <<< "$status")"
+            result_error="$(python3 -c 'import json,sys; d=json.load(sys.stdin); r=d.get("result") or {}; print(d.get("error") or r.get("error") or r.get("skip_reason") or r.get("upload_error") or "")' <<< "$status")"
             echo "Attempt $attempt: $state"
             echo "$status" | python3 -m json.tool
-            if [ "$state" = "completed" ]; then
+            if [ "$state" = "completed" ] || [ "$completed" = "true" ]; then
               skipped="$(python3 -c 'import json,sys; d=json.load(sys.stdin); r=d.get("result") or {}; print("true" if r.get("skipped") else "false")' <<< "$status")"
               echo "youtube_skipped=$skipped" >> "$GITHUB_OUTPUT"
               exit 0
             fi
             if [ "$state" = "failed" ]; then
+              echo "YouTube daily failed: $result_error"
               exit 1
             fi
-            if [ "$state" = "idle" ]; then
-              if [ "$idle_resets" -ge 3 ]; then
-                echo "YouTube job returned idle too many times after being triggered."
-                exit 1
-              fi
-              idle_resets=$((idle_resets + 1))
-              echo "YouTube job returned idle after being triggered; retrying render trigger ($idle_resets/3)."
-              retry_response="$(curl --fail --show-error --silent \
-                --request POST \
-                --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
-                "$endpoint")"
-              echo "$retry_response" | python3 -m json.tool
-              sleep 30
-              continue
+            if [ "$attempt" != "1" ] && [ "$state" = "idle" ]; then
+              echo "YouTube daily status went idle before producing a result: $result_error"
+              exit 1
             fi
             sleep 60
           done

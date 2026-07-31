@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 50
     concurrency:
-      group: daily-instagram-posts
+      group: cronisphere-render-pipeline
       cancel-in-progress: false
     steps:
       - name: Choose editorial slot
