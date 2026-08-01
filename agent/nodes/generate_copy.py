@@ -14,11 +14,11 @@ import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from agent.state import AgentState
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from tools.copy_polish import normalize_brand_name, polish_social_text
 from tools.editorial_config import editorial_prompt, title_rules_for
 from tools.ollama_client import generate_copy_json
-from tools.title_quality import safe_title, title_quality_error
+from tools.title_quality import safe_title, terminal_fragment_error, title_quality_error
 from rich.console import Console
 from rich.panel import Panel
 
@@ -102,6 +102,8 @@ class CleanCoverDeck(BaseModel):
 
     title: str = ""
     subtitle: str = ""
+    title_fallback: str = "Segnali da guardare"
+    subtitle_fallback: str = ""
 
     @field_validator("title", "subtitle", mode="before")
     @classmethod
@@ -123,6 +125,25 @@ class CleanCoverDeck(BaseModel):
         if text and not re.search(r"[.!?]$", text):
             text += "."
         return text
+
+    @model_validator(mode="after")
+    def _repair_language_and_fragments(self) -> "CleanCoverDeck":
+        title = re.sub(r"\s+", " ", self.title).strip(" .,:;")
+        fallback_title = re.sub(r"\s+", " ", self.title_fallback).strip(" .,:;") or "Segnali da guardare"
+        if title_quality_error(title):
+            title = fallback_title
+        if title_quality_error(title):
+            title = "Segnali da guardare"
+
+        subtitle_source = self.subtitle_fallback if terminal_fragment_error(self.subtitle, field="testo") else self.subtitle
+        subtitle = _repair_terminal_fragment(
+            subtitle_source,
+            fallback=self.subtitle_fallback or _default_opener("AI"),
+            max_words=22,
+        )
+        self.title = title
+        self.subtitle = subtitle
+        return self
 
     def as_slide(self) -> str:
         return f"{self.title}: {self.subtitle}" if self.subtitle else self.title
@@ -173,7 +194,9 @@ def generate_copy(state: AgentState) -> dict:
         "che si tratta del passato (per esempio: 'nel 2008, durante la crisi').\n\n"
         "REGOLE LINGUA: le fonti sotto possono essere in inglese, ma slide e caption finali devono "
         "essere scritte in italiano naturale da redazione italiana. Non copiare frasi, titoli o "
-        "costruzioni inglesi nel corpo del post. Traduci e rielabora tutto, mantenendo solo brand, "
+        "costruzioni inglesi nel corpo del post. I titoli delle slide e il sottotitolo della cover "
+        "devono essere in italiano: non usare mai headline Reuters/Bloomberg/FT in inglese come "
+        "titolo. Traduci e rielabora tutto, mantenendo solo brand, "
         "ticker e termini tecnici internazionali come AI, LLM, chip, cloud, IPO, guidance, spread.\n\n"
         f"{article_context}"
     )
@@ -206,7 +229,9 @@ def generate_copy(state: AgentState) -> dict:
         article_context += (
             "\nREGOLE COVER CLEAN: la slide 1 e una cover fotografica. "
             "Il corpo dopo i due punti deve essere un sottotitolo netto da 12-22 parole, "
-            "non un paragrafo. Meglio una frase grande e leggibile che tre concetti compressi."
+            "non un paragrafo. Meglio una frase grande e leggibile che tre concetti compressi. "
+            "Non troncare mai il sottotitolo: non deve finire con 'di', 'del', 'con', 'per', "
+            "'mentre' o altri articoli/preposizioni. Se serve accorciare, riscrivi la frase."
         )
     editorial_memory = os.getenv("CRONISPHERE_EDITORIAL_MEMORY_JSON", "").strip()
     if editorial_memory:
@@ -333,6 +358,7 @@ def _structure_hipster_carousel(
     title_rules = title_rules or {"min_words": 2, "max_words": 8, "min_chars": 10, "max_chars": 56}
     source_title = _source_title_from_topic(topic)
     source_title = _strip_source_suffix(source_title)
+    source_title_it = _italian_cover_title_fallback(category, source_title)
     title_1, body_1 = _split_title_body(slides[0] if slides else source_title)
     title_2, body_2 = _split_title_body(slides[1] if len(slides) > 1 else "")
     title_3, body_3 = _split_title_body(slides[2] if len(slides) > 2 else "")
@@ -344,7 +370,10 @@ def _structure_hipster_carousel(
         headline = _clean_editorial_line(source_title, title_rules["max_words"])
 
     cover_body_words = 22 if os.getenv("CRONISPHERE_VISUAL_STYLE", "") == "clean_editorial" else 90
-    opener = _clean_body_line(body_1 or body_2 or _default_opener(category), cover_body_words)
+    raw_opener_text = body_1 or body_2 or _default_opener(category)
+    opener = _clean_body_line(raw_opener_text, cover_body_words)
+    if is_clean and terminal_fragment_error(raw_opener_text, field="testo"):
+        opener = _cover_subtitle_fallback(category)
     if os.getenv("CRONISPHERE_EDITORIAL_FORMAT", "") == "daily_editorial":
         headline = _clean_editorial_line(title_1 or "La tesi del giorno", title_rules["max_words"])
         mechanism_title = _section_title_or_default(
@@ -381,7 +410,7 @@ def _structure_hipster_carousel(
         mechanism_body = _clean_body_line(_body_from_title_and_body(title_2, body_2, body_1 or _default_mechanism(category)), 105)
         closing_body = _clean_body_line(_body_from_title_and_body(title_3, body_3, _default_watch(category)), 92)
 
-    headline = _fit_title_to_rules(headline, title_rules, fallback=source_title)
+    headline = _fit_title_to_rules(headline, title_rules, fallback=source_title_it)
     mechanism_title = _fit_title_to_rules(mechanism_title, section_rules, fallback="Il meccanismo comune")
     closing_title = _fit_title_to_rules(closing_title, section_rules, fallback="Cosa guardare ora")
     if os.getenv("CRONISPHERE_EDITORIAL_FORMAT", "") == "daily_editorial":
@@ -404,7 +433,14 @@ def _structure_hipster_carousel(
             generic_fallback="Cosa resta aperto",
         )
     if os.getenv("CRONISPHERE_VISUAL_STYLE", "") == "clean_editorial":
-        cover = CleanCoverDeck.model_validate({"title": headline, "subtitle": opener})
+        cover = CleanCoverDeck.model_validate(
+            {
+                "title": headline,
+                "subtitle": opener,
+                "title_fallback": source_title_it,
+                "subtitle_fallback": _cover_subtitle_fallback(category),
+            }
+        )
         headline = cover.title
         opener = cover.subtitle
         mechanism_body = CleanEditorialBody.model_validate(
@@ -573,11 +609,17 @@ def _repair_title_quality(title: str, rules: dict[str, int], fallback: str) -> s
 
 def _clean_body_line(text: str, max_words: int) -> str:
     text = re.sub(r"\s+", " ", text).strip(" .")
-    text = re.sub(r"^(il fatto|il meccanismo|cosa guardare|perche conta|la conseguenza|la chiusura)\s*:\s*", "", text, flags=re.IGNORECASE)
+    text = re.sub(
+        r"^(il fatto|il meccanismo|cosa guardare|perche conta|la conseguenza|la chiusura|"
+        r"why it matters|what to watch|the mechanism|the signal)\s*[:.;,-]?\s*",
+        "",
+        text,
+        flags=re.IGNORECASE,
+    )
     text = _collapse_repeated_phrases(text)
     words = text.split()
     if len(words) <= max_words:
-        return _ensure_sentence_end(text)
+        return _repair_terminal_fragment(text, fallback="", max_words=max_words)
 
     sentences = [sentence.strip(" .") for sentence in re.split(r"(?<=[.!?])\s+", text) if sentence.strip(" .")]
     picked: list[str] = []
@@ -587,10 +629,41 @@ def _clean_body_line(text: str, max_words: int) -> str:
         if picked and count + len(sentence_words) > max_words:
             break
         if len(sentence_words) > max_words and not picked:
-            return _ensure_sentence_end(sentence)
+            return _repair_terminal_fragment(
+                " ".join(sentence_words[:max_words]).strip(" ,;:-."),
+                fallback="",
+                max_words=max_words,
+            )
         picked.append(sentence.strip(" ."))
         count += len(sentence_words)
-    return _ensure_sentence_end(" ".join(picked).strip(" ,;:-.") or text)
+    return _repair_terminal_fragment(" ".join(picked).strip(" ,;:-.") or text, fallback="", max_words=max_words)
+
+
+def _repair_terminal_fragment(text: str, *, fallback: str, max_words: int) -> str:
+    candidate = re.sub(r"\s+", " ", str(text or "")).strip(" .,:;")
+    if not candidate:
+        return _ensure_sentence_end(_truncate_words(fallback, max_words).strip(" .,:;"))
+    candidate = _truncate_words(candidate, max_words).strip(" .,:;")
+    while terminal_fragment_error(candidate, field="testo"):
+        words = candidate.split()
+        if len(words) <= 7:
+            fallback_candidate = _truncate_words(fallback, max_words).strip(" .,:;")
+            if fallback_candidate and fallback_candidate.lower() != candidate.lower():
+                return _repair_terminal_fragment(fallback_candidate, fallback="", max_words=max_words)
+            break
+        candidate = " ".join(words[:-1]).strip(" .,:;")
+    if terminal_fragment_error(candidate, field="testo") and fallback:
+        fallback_candidate = _truncate_words(fallback, max_words).strip(" .,:;")
+        if fallback_candidate and fallback_candidate.lower() != candidate.lower():
+            return _repair_terminal_fragment(fallback_candidate, fallback="", max_words=max_words)
+    return _ensure_sentence_end(candidate)
+
+
+def _truncate_words(text: str, max_words: int) -> str:
+    words = re.sub(r"\s+", " ", str(text or "")).strip().split()
+    if len(words) <= max_words:
+        return " ".join(words)
+    return " ".join(words[:max_words])
 
 
 def _expand_short_body_line(text: str, *, fallback: str, min_words: int, max_words: int) -> str:
@@ -666,10 +739,16 @@ def _body_from_title_and_body(title: str, body: str, fallback: str) -> str:
         "il meccanismo",
         "perche conta",
         "perche conta?",
+        "why it matters",
+        "why it matters?",
         "cosa guardare",
         "cosa guardare?",
+        "what to watch",
+        "what to watch?",
         "la conseguenza",
         "la chiusura",
+        "the mechanism",
+        "the signal",
     }
     if cleaned_title.lower() in structural:
         return cleaned_body or fallback
@@ -693,6 +772,29 @@ def _default_opener(category: str) -> str:
         "Nel mercato AI il valore non nasce solo dal modello, ma da accesso ai clienti, integrazione nei workflow, "
         "costo di compute e capacita di trasformare uso sperimentale in ricavi ricorrenti."
     )
+
+
+def _italian_cover_title_fallback(category: str, source_title: str) -> str:
+    text = f"{category} {source_title}".lower()
+    if any(marker in text for marker in ["hack", "rogue", "safety", "security", "test"]):
+        return "Sicurezza AI sotto pressione"
+    if any(marker in text for marker in ["kkr", "private equity", "earnings", "sales", "vendite", "utili"]):
+        return "Capitale privato sotto esame"
+    if any(marker in text for marker in ["openai", "anthropic", "claude", "chatgpt", "llm", "model"]):
+        return "AI al test del mercato"
+    if any(marker in text for marker in ["nvidia", "chip", "gpu", "data center", "compute"]):
+        return "Compute al centro"
+    if any(marker in text for marker in ["fed", "bce", "rates", "tassi", "wall street", "stocks"]):
+        return "Mercati alla prova"
+    if "fin" in category.lower():
+        return "Capitale in movimento"
+    return "Tecnologia sotto pressione"
+
+
+def _cover_subtitle_fallback(category: str) -> str:
+    if "fin" in category.lower():
+        return "Il segnale conta per prezzi, liquidita e potere negoziale nelle prossime sedute."
+    return "Il segnale conta per distribuzione, sicurezza e potere competitivo nelle prossime settimane."
 
 
 def _default_mechanism_title(category: str) -> str:

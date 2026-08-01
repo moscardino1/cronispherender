@@ -30,7 +30,7 @@ from tools.content_history import record_content_history
 from tools.run_manifest import read_run_manifest
 from tools.editorial_memory import build_daily_editorial_source_articles, record_editorial_result
 from tools.schedule_announcement import build_schedule_post
-from tools.title_quality import title_quality_error
+from tools.title_quality import terminal_fragment_error, title_quality_error
 
 load_dotenv()
 
@@ -1910,6 +1910,12 @@ def _hipster_slide_quality_error(
         body_words = re.findall(r"\w+", body)
         if len(title_words) < 2:
             return f"slide {index} titolo troppo povero."
+        title_error = title_quality_error(title)
+        if title_error:
+            return f"slide {index} {title_error}"
+        fragment_error = terminal_fragment_error(body, field=f"slide {index} contenuto")
+        if fragment_error:
+            return fragment_error
         if relaxed_cover and index == 1:
             if len(body_words) < 8:
                 return f"slide {index} deck cover troppo corto."

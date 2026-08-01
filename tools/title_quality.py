@@ -5,7 +5,22 @@ import re
 _DANGLING_WORDS = {
     "a", "ad", "al", "alla", "allo", "ai", "agli", "con", "da", "dal",
     "dalla", "dello", "dei", "del", "della", "di", "e", "il", "in",
-    "la", "le", "lo", "nel", "nella", "per", "su", "sul", "tra", "un", "una",
+    "la", "le", "lo", "ma", "mentre", "nel", "nella", "o", "oppure", "per",
+    "prima", "quando", "se", "senza", "su", "sul", "tra", "un", "una", "verso",
+}
+
+_ITALIAN_MARKERS = {
+    "che", "con", "come", "cosa", "cambia", "conta", "della", "dello",
+    "delle", "degli", "del", "dei", "di", "il", "la", "le", "lo", "nel",
+    "nella", "per", "perche", "perché", "potere", "mercato", "capitale",
+    "rischio", "tecnologia", "modello", "modelli", "sicurezza", "domanda",
+}
+
+_ENGLISH_MARKERS = {
+    "after", "amid", "against", "as", "at", "backed", "companies", "deal",
+    "during", "from", "growth", "hacked", "into", "market", "officials",
+    "over", "reported", "reports", "safety", "said", "says", "sales",
+    "tests", "the", "to", "under", "with", "while",
 }
 
 
@@ -18,19 +33,51 @@ def title_quality_error(title: str) -> str:
     if not words:
         return "titolo senza parole."
 
-    last_word = words[-1]
-    last = last_word.lower()
-    if last in _DANGLING_WORDS and not _is_preserved_acronym(last_word):
-        return f"titolo tronco: finisce con '{words[-1]}'."
-    if len(words) >= 2 and words[-2].lower() in _DANGLING_WORDS and re.fullmatch(r"\d+", words[-1]):
-        return f"titolo tronco: finisce con '{words[-2]} {words[-1]}'."
-    if re.search(r":\s*(?:il|la|lo|un|una|del|della|di|nel|al|alla)\s+\d+\s*$", title, re.IGNORECASE):
-        return "titolo tronco dopo i due punti."
+    english_error = _likely_english_error(title, words)
+    if english_error:
+        return english_error
+
+    fragment_error = terminal_fragment_error(title, field="titolo")
+    if fragment_error:
+        return fragment_error
 
     for word in words:
         if _has_broken_mixed_case(word):
             return f"titolo con maiuscole/minuscole corrotte: '{word}'."
 
+    return ""
+
+
+def terminal_fragment_error(text: str, *, field: str = "testo") -> str:
+    cleaned = re.sub(r"\s+", " ", str(text)).strip()
+    if not cleaned:
+        return ""
+    if re.search(r"[,;:/-]\s*$", cleaned):
+        return f"{field} tronco: finisce con punteggiatura aperta."
+    words = re.findall(r"[A-Za-zÀ-ÖØ-öø-ÿ0-9]+", cleaned)
+    if not words:
+        return ""
+    last_word = words[-1]
+    last = last_word.lower()
+    if last in _DANGLING_WORDS and not _is_preserved_acronym(last_word):
+        return f"{field} tronco: finisce con '{words[-1]}'."
+    if len(words) >= 2 and words[-2].lower() in _DANGLING_WORDS and re.fullmatch(r"\d+", words[-1]):
+        return f"{field} tronco: finisce con '{words[-2]} {words[-1]}'."
+    if re.search(r":\s*(?:il|la|lo|un|una|del|della|di|nel|al|alla)\s+\d+\s*$", cleaned, re.IGNORECASE):
+        return f"{field} tronco dopo i due punti."
+    return ""
+
+
+def _likely_english_error(title: str, words: list[str]) -> str:
+    if re.search(r"\b[A-Za-z0-9&.-]+'s\b", title):
+        return "titolo in inglese/non tradotto."
+    normalized = [word.lower() for word in words]
+    english_hits = {word for word in normalized if word in _ENGLISH_MARKERS}
+    italian_hits = {word for word in normalized if word in _ITALIAN_MARKERS}
+    if len(english_hits) >= 2 and len(italian_hits) <= 1:
+        return "titolo in inglese/non tradotto."
+    if len(english_hits) >= 3:
+        return "titolo in inglese/non tradotto."
     return ""
 
 

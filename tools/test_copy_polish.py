@@ -1,7 +1,7 @@
 from tools.compositor import _clean_slide_text
 from tools.compositor import _load_font, _wrap_text_to_pixels
 from tools.copy_polish import polish_social_text
-from agent.nodes.generate_copy import CleanCoverDeck, GeneratedPostCopy
+from agent.nodes.generate_copy import CleanCoverDeck, GeneratedPostCopy, _clean_body_line
 from PIL import Image, ImageDraw
 
 
@@ -66,6 +66,29 @@ def test_clean_cover_deck_schema_keeps_subtitle_short() -> None:
     assert parsed.subtitle.endswith(".")
 
 
+def test_clean_cover_deck_repairs_english_title_and_cut_subtitle() -> None:
+    parsed = CleanCoverDeck.model_validate(
+        {
+            "title": "Anthropic's AI hacked three companies during tests",
+            "subtitle": "Il mercato rilegge i multipli mentre KKR ha riportato vendite di",
+            "title_fallback": "Sicurezza AI sotto pressione",
+            "subtitle_fallback": "Il segnale conta per distribuzione, sicurezza e potere competitivo nelle prossime settimane.",
+        }
+    )
+    assert parsed.title == "Sicurezza AI sotto pressione"
+    assert parsed.subtitle == "Il segnale conta per distribuzione, sicurezza e potere competitivo nelle prossime settimane."
+    assert len(parsed.subtitle.split()) <= 22
+
+
+def test_clean_body_line_does_not_end_on_preposition() -> None:
+    cleaned = _clean_body_line(
+        "Il mercato rilegge i multipli e la qualita degli utili, mentre KKR ha riportato vendite di",
+        18,
+    )
+    assert cleaned.endswith(".")
+    assert not cleaned.lower().endswith(" di.")
+
+
 if __name__ == "__main__":
     test_question_mark_does_not_gain_a_period()
     test_terminal_full_stop_is_removed_from_social_copy()
@@ -74,4 +97,6 @@ if __name__ == "__main__":
     test_wrapping_splits_unbreakable_tokens()
     test_generated_post_copy_schema_normalizes_model_shapes()
     test_clean_cover_deck_schema_keeps_subtitle_short()
+    test_clean_cover_deck_repairs_english_title_and_cut_subtitle()
+    test_clean_body_line_does_not_end_on_preposition()
     print("copy polish tests passed")

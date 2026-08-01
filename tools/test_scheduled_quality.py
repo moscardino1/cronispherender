@@ -208,6 +208,7 @@ def test_title_quality_rejects_malformed_daily_editorial_title(tmp_path) -> None
     assert title_quality_error("EasyJet cambia rotta") == ""
     assert title_quality_error("Finanza verso AI") == ""
     assert title_quality_error("OpenAI ripensa Wall Street") == ""
+    assert "inglese" in title_quality_error("Anthropic's AI hacked three companies during tests")
 
     slides = [
         f"{bad_title}: Il mercato legge insieme capitale, modelli e infrastruttura con un lessico meno separato. La giornata dice che credito, chip, cloud e piattaforme non sono capitoli diversi, ma una stessa catena di potere economico. Quando il denaro cerca produttivita, l'AI diventa bilancio, non ornamento narrativo.",
@@ -234,6 +235,37 @@ def test_title_fitting_repairs_dangling_preposition() -> None:
     )
     assert title == "AI aperta cambia la gara"
     assert title_quality_error(title) == ""
+
+
+def test_scheduled_quality_rejects_english_title_and_cut_body() -> None:
+    good_body = (
+        "Il mercato legge il segnale come una prova su distribuzione, sicurezza e potere negoziale. "
+        "La notizia non conta solo per il prodotto, ma per il modo in cui clienti, regolatori e "
+        "piattaforme ridisegnano fiducia, costi di compute e margini attesi nelle prossime settimane."
+    )
+    english_title_slides = [
+        f"Anthropic's AI hacked three companies during tests: {good_body}",
+        f"Il meccanismo: {good_body}",
+        f"Cosa guardare: {good_body}",
+    ]
+    assert "inglese" in _hipster_slide_quality_error(
+        english_title_slides,
+        relaxed_cover=True,
+        relaxed_terminal_punctuation=True,
+        min_body_words=34,
+    )
+
+    cut_body_slides = [
+        "Sicurezza AI sotto pressione: Il mercato rilegge i multipli mentre KKR ha riportato vendite di.",
+        f"Il meccanismo: {good_body}",
+        f"Cosa guardare: {good_body}",
+    ]
+    assert "finisce con 'di'" in _hipster_slide_quality_error(
+        cut_body_slides,
+        relaxed_cover=True,
+        relaxed_terminal_punctuation=True,
+        min_body_words=34,
+    )
 
 
 def test_scheduled_quality_rejects_missing_real_images(tmp_path) -> None:
@@ -294,4 +326,5 @@ if __name__ == "__main__":
     test_clean_editorial_expands_sam_altman_short_followup_slides()
     test_clean_editorial_quality_rejects_two_line_followup_slides()
     test_title_fitting_repairs_dangling_preposition()
+    test_scheduled_quality_rejects_english_title_and_cut_body()
     print("scheduled quality tests passed")
