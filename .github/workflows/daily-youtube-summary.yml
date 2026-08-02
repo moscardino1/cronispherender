@@ -175,7 +175,7 @@ jobs:
           echo "$response" | python3 -m json.tool
 
       - name: Wait for Instagram Reel
-        if: steps.youtube_daily.outputs.youtube_skipped != 'true'
+        if: steps.youtube_daily.outputs.youtube_skipped != 'true' && (github.event_name != 'workflow_dispatch' || inputs.publish_instagram != 'false')
         env:
           CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
