@@ -165,6 +165,7 @@ def youtube_daily():
     payload = request.get_json(silent=True, cache=False) or {}
     date_value = request.args.get("date") or payload.get("date")
     force = request.args.get("force") in {"1", "true", "yes"} or bool(payload.get("force"))
+    upload = _request_bool("upload", payload, default=True)
     _update_job_status(
         youtube_daily_status,
         "youtube_daily",
@@ -172,14 +173,15 @@ def youtube_daily():
             "state": "queued",
             "date": date_value,
             "force": force,
+            "upload": upload,
             "result": None,
             "error": None,
             "updated_at": time.time(),
         },
     )
-    thread = threading.Thread(target=_run_youtube_daily, args=(date_value, force), daemon=True)
+    thread = threading.Thread(target=_run_youtube_daily, args=(date_value, force, upload), daemon=True)
     thread.start()
-    return jsonify({"ok": True, "state": "started", "date": date_value, "force": force}), 202
+    return jsonify({"ok": True, "state": "started", "date": date_value, "force": force, "upload": upload}), 202
 
 @app.route('/api/youtube-status')
 def youtube_status():
@@ -230,6 +232,18 @@ def _scheduled_token() -> str | None:
 def _scheduled_authorized(token: str | None) -> bool:
     expected = os.environ.get("SCHEDULED_POST_SECRET") or os.environ.get("DASHBOARD_SECRET", "")
     return bool(expected and token == expected)
+
+
+def _request_bool(name: str, payload: dict, *, default: bool) -> bool:
+    if name in request.args:
+        return request.args.get(name, "").strip().lower() in {"1", "true", "yes"}
+    if name in payload:
+        value = payload.get(name)
+        if isinstance(value, bool):
+            return value
+        return str(value).strip().lower() in {"1", "true", "yes"}
+    return default
+
 
 def _recent_scheduled_logs() -> list[str]:
     log_path = "cronisphere.log"
@@ -335,7 +349,7 @@ def _run_scheduled_post(kind: str | None, slot: str | None, publish: bool = True
     finally:
         scheduled_post_lock.release()
 
-def _run_youtube_daily(date_value: str | None, force: bool = False) -> None:
+def _run_youtube_daily(date_value: str | None, force: bool = False, upload: bool = True) -> None:
     try:
         _update_job_status(
             youtube_daily_status,
@@ -344,6 +358,7 @@ def _run_youtube_daily(date_value: str | None, force: bool = False) -> None:
                 "state": "running",
                 "date": date_value,
                 "force": force,
+                "upload": upload,
                 "result": None,
                 "error": None,
                 "updated_at": time.time(),
@@ -352,7 +367,7 @@ def _run_youtube_daily(date_value: str | None, force: bool = False) -> None:
         try:
             from tools.youtube_daily import run_daily_youtube
 
-            result = run_daily_youtube(date_value=date_value, upload=True, force=force)
+            result = run_daily_youtube(date_value=date_value, upload=upload, force=force)
             completed = bool(result.get("ok") or result.get("skipped"))
             _update_job_status(
                 youtube_daily_status,
@@ -361,6 +376,7 @@ def _run_youtube_daily(date_value: str | None, force: bool = False) -> None:
                     "state": "completed" if completed else "failed",
                     "date": result.get("date") or date_value,
                     "force": force,
+                    "upload": upload,
                     "result": result,
                     "error": result.get("error"),
                     "updated_at": time.time(),
@@ -374,6 +390,7 @@ def _run_youtube_daily(date_value: str | None, force: bool = False) -> None:
                     "state": "failed",
                     "date": date_value,
                     "force": force,
+                    "upload": upload,
                     "result": None,
                     "error": str(exc),
                     "updated_at": time.time(),

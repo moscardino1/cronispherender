@@ -10,6 +10,22 @@ on:
         description: "Optional editorial date in YYYY-MM-DD format"
         required: false
         type: string
+      upload:
+        description: "Upload to YouTube after rendering"
+        required: true
+        default: "true"
+        type: choice
+        options:
+          - "true"
+          - "false"
+      publish_instagram:
+        description: "Publish rendered video to Instagram Reel/Story"
+        required: true
+        default: "true"
+        type: choice
+        options:
+          - "true"
+          - "false"
 
 jobs:
   trigger-render:
@@ -24,6 +40,7 @@ jobs:
           CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
           EDITORIAL_DATE: ${{ inputs.date }}
+          UPLOAD: ${{ inputs.upload || 'true' }}
         run: |
           set -euo pipefail
           base_url="${CRONISPHERE_PUBLIC_URL%/}"
@@ -40,6 +57,11 @@ jobs:
           if [ -n "${EDITORIAL_DATE:-}" ]; then
             endpoint="$endpoint?date=$EDITORIAL_DATE"
           fi
+          separator="?"
+          case "$endpoint" in
+            *\?*) separator="&" ;;
+          esac
+          endpoint="$endpoint${separator}upload=$UPLOAD"
 
           response=""
           triggered="false"
@@ -88,6 +110,7 @@ jobs:
           CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
           EDITORIAL_DATE: ${{ inputs.date }}
+          UPLOAD: ${{ inputs.upload || 'true' }}
         run: |
           set -euo pipefail
           base_url="${CRONISPHERE_PUBLIC_URL%/}"
@@ -95,6 +118,11 @@ jobs:
           if [ -n "${EDITORIAL_DATE:-}" ]; then
             endpoint="$endpoint?date=$EDITORIAL_DATE"
           fi
+          separator="?"
+          case "$endpoint" in
+            *\?*) separator="&" ;;
+          esac
+          endpoint="$endpoint${separator}upload=$UPLOAD"
           for attempt in $(seq 1 30); do
             status="$(curl --fail --show-error --silent \
               --connect-timeout 10 \
@@ -128,7 +156,7 @@ jobs:
           exit 1
 
       - name: Trigger Instagram Reel and Story
-        if: steps.youtube_daily.outputs.youtube_skipped != 'true'
+        if: steps.youtube_daily.outputs.youtube_skipped != 'true' && (github.event_name != 'workflow_dispatch' || inputs.publish_instagram != 'false')
         env:
           CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}

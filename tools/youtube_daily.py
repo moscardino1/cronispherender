@@ -2,13 +2,15 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 import os
 import platform
 import re
+import shlex
 import shutil
 import subprocess
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -309,6 +311,7 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
         segments.append(
             {
                 "kind": "story",
+                "format": "stock_daily",
                 "slot": story.slot,
                 "layout": STORY_LAYOUTS[(index - 1) % len(STORY_LAYOUTS)],
                 "label": _slot_label(story.slot),
@@ -323,6 +326,7 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
                     spoken_summary,
                     voice_style,
                 ),
+                "video_queries": _stock_video_queries(story, headline, summary),
             }
         )
 
@@ -346,6 +350,7 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
         ),
         "tags": ["Cronisphere", "finanza", "AI", "mercati", "tecnologia", "news"],
         "segments": segments,
+        "video_mode": os.getenv("YOUTUBE_DAILY_VIDEO_MODE", "stock").strip().lower(),
     }
 
 
@@ -358,6 +363,9 @@ def render_daily_short(
     ffprobe = shutil.which("ffprobe")
     if not ffmpeg or not ffprobe:
         raise RuntimeError("ffmpeg and ffprobe are required for YouTube rendering")
+    video_mode = str(script.get("video_mode") or os.getenv("YOUTUBE_DAILY_VIDEO_MODE", "stock")).strip().lower()
+    if video_mode in {"stock", "pexels", "reel"}:
+        return _render_stock_daily_short(stories, script, output_dir, ffmpeg, ffprobe)
 
     segment_dir = output_dir / "segments"
     segment_dir.mkdir(parents=True, exist_ok=True)
@@ -410,6 +418,796 @@ def render_daily_short(
         text=True,
     )
     return final_path
+
+
+def _render_stock_daily_short(
+    stories: list[DailyStory],
+    script: dict[str, Any],
+    output_dir: Path,
+    ffmpeg: str,
+    ffprobe: str,
+) -> Path:
+    segment_dir = output_dir / "segments"
+    segment_dir.mkdir(parents=True, exist_ok=True)
+    stock_dir = output_dir / "stock_video"
+    stock_dir.mkdir(parents=True, exist_ok=True)
+
+    rendered_segments: list[Path] = []
+    stock_sources: list[dict[str, str]] = []
+    story_index = 0
+    date_label = _daily_video_date_label(script)
+    audio_base_speed = _daily_video_audio_speed()
+
+    for index, segment in enumerate(script.get("segments", [])):
+        background_path = None
+        story: DailyStory | None = None
+        if segment.get("kind") == "story":
+            if story_index < len(stories):
+                story = stories[story_index]
+                if story.slides:
+                    background_path = story.slides[0]
+            story_index += 1
+        elif segment.get("kind") == "intro" and stories and stories[0].slides:
+            background_path = stories[0].slides[0]
+        elif segment.get("kind") == "outro" and stories and stories[-1].slides:
+            background_path = stories[-1].slides[0]
+
+        frame_path = segment_dir / f"frame_{index:02d}.jpg"
+        audio_path = segment_dir / f"audio_{index:02d}.mp3"
+        fast_audio_path = segment_dir / f"audio_{index:02d}_fast.mp3"
+        subtitles_path = segment_dir / f"subs_{index:02d}.ass"
+        video_path = segment_dir / f"video_{index:02d}.mp4"
+
+        fallback_image = _stock_segment_fallback_image(segment, background_path, frame_path)
+        max_seconds = _daily_video_segment_max_seconds(segment)
+        narration = _fit_daily_video_narration(str(segment.get("narration") or ""), max_seconds, audio_base_speed)
+        _create_narration(narration, audio_path)
+        raw_duration = max(0.5, _media_duration(audio_path, ffprobe))
+        speed_needed = raw_duration / max(1.0, max_seconds - 0.35)
+        audio_speed = max(audio_base_speed, min(2.0, speed_needed))
+        _speed_up_audio(ffmpeg, audio_path, fast_audio_path, audio_speed, ffprobe)
+        duration = max(3.6, min(max_seconds, _media_duration(fast_audio_path, ffprobe) + 0.35))
+        _write_daily_video_subtitles(subtitles_path, narration, duration)
+
+        label = _video_slot_label(str(segment.get("slot") or (story.slot if story else "daily")))
+        headline = str(segment.get("headline") or (story.topic if story else "Cronisphere Daily"))
+        clip_info: dict[str, str] = {"stock_provider": "post_image", "stock_url": str(fallback_image)}
+        try:
+            if segment.get("kind") == "story" and story is not None:
+                clip_path, clip_info = _download_daily_stock_clip(story, segment, stock_dir, story_index, duration)
+                _render_daily_stock_segment(
+                    ffmpeg=ffmpeg,
+                    clip=clip_path,
+                    audio=fast_audio_path,
+                    subtitles=subtitles_path,
+                    destination=video_path,
+                    duration=duration,
+                    label=label,
+                    headline=headline,
+                    date_label=date_label,
+                )
+            else:
+                raise RuntimeError("stock video is only used for story segments")
+        except Exception as exc:
+            _log_youtube(
+                "YOUTUBE_DAILY_STOCK_FALLBACK "
+                f"index={index} slot={segment.get('slot')} error={_safe_request_error(exc)[:240]}"
+            )
+            _render_daily_image_segment(
+                ffmpeg=ffmpeg,
+                image=fallback_image,
+                audio=fast_audio_path,
+                subtitles=subtitles_path,
+                destination=video_path,
+                duration=duration,
+                label=label,
+                headline=headline,
+                date_label=date_label,
+            )
+
+        rendered_segments.append(video_path)
+        stock_sources.append(
+            {
+                "slot": str(segment.get("slot") or ""),
+                "headline": headline,
+                "duration": f"{duration:.2f}",
+                "audio_speed": f"{audio_speed:.2f}",
+                **clip_info,
+            }
+        )
+
+    concat_path = segment_dir / "concat.txt"
+    concat_path.write_text(
+        "".join(f"file '{path.resolve()}'\n" for path in rendered_segments),
+        encoding="utf-8",
+    )
+    final_path = output_dir / "cronisphere-daily.mp4"
+    subprocess.run(
+        [
+            ffmpeg,
+            "-y",
+            "-f",
+            "concat",
+            "-safe",
+            "0",
+            "-i",
+            str(concat_path),
+            "-c",
+            "copy",
+            "-movflags",
+            "+faststart",
+            str(final_path),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    (output_dir / "video_sources.json").write_text(
+        json.dumps(stock_sources, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return final_path
+
+
+def _stock_segment_fallback_image(
+    segment: dict[str, Any],
+    background_path: Path | None,
+    destination: Path,
+) -> Path:
+    if background_path and background_path.exists():
+        return background_path
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    palette = YOUTUBE_PALETTES.get(str(segment.get("slot") or ""), YOUTUBE_PALETTES["daily"])
+    accent = palette["accent"][:3]
+    canvas = Image.new("RGB", CANVAS, (18, 20, 23))
+    draw = ImageDraw.Draw(canvas)
+    for y in range(0, CANVAS[1], 96):
+        shade = 26 + ((y // 96) % 2) * 10
+        draw.rectangle((0, y, CANVAS[0], y + 48), fill=(shade, shade + 2, shade + 5))
+    draw.rectangle((0, 0, 42, CANVAS[1]), fill=accent)
+    draw.rectangle((72, 320, 1008, 1220), outline=(255, 255, 255), width=3)
+    draw.text((540, 760), "CRONISPHERE", font=_font("Roboto-Bold.ttf", 82), fill=(255, 255, 255), anchor="mm")
+    canvas.save(destination, "JPEG", quality=92, optimize=True)
+    return destination
+
+
+def _daily_video_audio_speed() -> float:
+    try:
+        speed = float(os.getenv("YOUTUBE_DAILY_AUDIO_SPEED", "1.22"))
+    except ValueError:
+        return 1.22
+    return max(0.85, min(2.0, speed))
+
+
+def _daily_video_segment_max_seconds(segment: dict[str, Any]) -> float:
+    key = "YOUTUBE_DAILY_MAX_SECONDS_PER_STORY" if segment.get("kind") == "story" else "YOUTUBE_DAILY_MAX_SECONDS_INTRO_OUTRO"
+    default = "16" if segment.get("kind") == "story" else "7"
+    try:
+        seconds = float(os.getenv(key, default))
+    except ValueError:
+        seconds = float(default)
+    return max(4.0, min(30.0, seconds))
+
+
+def _fit_daily_video_narration(text: str, max_seconds: float, audio_speed: float) -> str:
+    text = re.sub(r"\s+", " ", text).strip()
+    if not text:
+        return "Cronisphere. Il segnale della giornata in sintesi."
+    max_words = max(16, int(max_seconds * 2.45 * max(0.9, audio_speed)))
+    return f"{_limit_words(text, max_words).rstrip('.')}."
+
+
+def _speed_up_audio(ffmpeg: str, source: Path, destination: Path, speed: float, ffprobe: str) -> None:
+    if (
+        destination.exists()
+        and destination.stat().st_mtime >= source.stat().st_mtime
+        and _audio_is_valid(destination, ffprobe)
+    ):
+        return
+    subprocess.run(
+        [
+            ffmpeg,
+            "-y",
+            "-i",
+            str(source),
+            "-filter:a",
+            f"atempo={speed:.3f}",
+            "-vn",
+            "-codec:a",
+            "libmp3lame",
+            "-q:a",
+            "3",
+            str(destination),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+
+def _render_daily_stock_segment(
+    *,
+    ffmpeg: str,
+    clip: Path,
+    audio: Path,
+    subtitles: Path,
+    destination: Path,
+    duration: float,
+    label: str,
+    headline: str,
+    date_label: str,
+) -> None:
+    safe_duration = max(duration, 3.6)
+    fade_start = max(0.0, safe_duration - 0.38)
+    filter_complex = (
+        "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,"
+        "crop=1080:1920,setsar=1,"
+        "eq=brightness=-0.04:contrast=1.07:saturation=0.92,"
+        f"fade=t=in:st=0:d=0.16,fade=t=out:st={fade_start:.2f}:d=0.38[bg];"
+        "[bg]"
+        "drawbox=x=0:y=0:w=1080:h=318:color=black@0.72:t=fill,"
+        "drawbox=x=0:y=1348:w=1080:h=572:color=black@0.78:t=fill,"
+        "drawbox=x=0:y=318:w=1080:h=2:color=white@0.18:t=fill,"
+        "drawbox=x=0:y=1348:w=1080:h=2:color=white@0.18:t=fill,"
+        f"{_video_drawtext('CRONISPHERE', 74, 74, 30)},"
+        f"{_video_drawtext(label, 1006, 74, 28, anchor_right=True)},"
+        f"{_video_drawtext(date_label, 1006, 112, 23, anchor_right=True)},"
+        f"{_video_drawtext(_shorten(headline.upper(), 56), 74, 204, 44)},"
+        f"{_subtitles_filter(subtitles)},fps=25,format=yuv420p[vout]"
+    )
+    subprocess.run(
+        [
+            ffmpeg,
+            "-y",
+            "-stream_loop",
+            "-1",
+            "-i",
+            str(clip),
+            "-i",
+            str(audio),
+            "-filter_complex",
+            filter_complex,
+            "-map",
+            "[vout]",
+            "-map",
+            "1:a:0",
+            "-t",
+            f"{safe_duration:.3f}",
+            "-c:v",
+            "libx264",
+            "-preset",
+            os.getenv("YOUTUBE_FFMPEG_PRESET", "ultrafast"),
+            "-crf",
+            os.getenv("YOUTUBE_FFMPEG_CRF", "23"),
+            "-threads",
+            os.getenv("YOUTUBE_FFMPEG_THREADS", "1"),
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "160k",
+            "-ar",
+            "44100",
+            "-shortest",
+            str(destination),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+
+def _render_daily_image_segment(
+    *,
+    ffmpeg: str,
+    image: Path,
+    audio: Path,
+    subtitles: Path,
+    destination: Path,
+    duration: float,
+    label: str,
+    headline: str,
+    date_label: str,
+) -> None:
+    safe_duration = max(duration, 3.6)
+    filter_complex = (
+        "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,"
+        "crop=1080:1920,setsar=1,"
+        "eq=brightness=-0.035:contrast=1.05:saturation=0.96[bg];"
+        "[bg]"
+        "drawbox=x=0:y=0:w=1080:h=318:color=black@0.72:t=fill,"
+        "drawbox=x=0:y=1348:w=1080:h=572:color=black@0.78:t=fill,"
+        "drawbox=x=0:y=318:w=1080:h=2:color=white@0.18:t=fill,"
+        "drawbox=x=0:y=1348:w=1080:h=2:color=white@0.18:t=fill,"
+        f"{_video_drawtext('CRONISPHERE', 74, 74, 30)},"
+        f"{_video_drawtext(label, 1006, 74, 28, anchor_right=True)},"
+        f"{_video_drawtext(date_label, 1006, 112, 23, anchor_right=True)},"
+        f"{_video_drawtext(_shorten(headline.upper(), 56), 74, 204, 44)},"
+        f"{_subtitles_filter(subtitles)},fps=25,format=yuv420p[vout]"
+    )
+    subprocess.run(
+        [
+            ffmpeg,
+            "-y",
+            "-loop",
+            "1",
+            "-i",
+            str(image),
+            "-i",
+            str(audio),
+            "-filter_complex",
+            filter_complex,
+            "-map",
+            "[vout]",
+            "-map",
+            "1:a:0",
+            "-t",
+            f"{safe_duration:.3f}",
+            "-c:v",
+            "libx264",
+            "-preset",
+            os.getenv("YOUTUBE_FFMPEG_PRESET", "ultrafast"),
+            "-crf",
+            os.getenv("YOUTUBE_FFMPEG_CRF", "23"),
+            "-threads",
+            os.getenv("YOUTUBE_FFMPEG_THREADS", "1"),
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "160k",
+            "-ar",
+            "44100",
+            "-shortest",
+            str(destination),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+
+def _download_daily_stock_clip(
+    story: DailyStory,
+    segment: dict[str, Any],
+    output_dir: Path,
+    index: int,
+    needed_duration: float,
+) -> tuple[Path, dict[str, str]]:
+    destination = output_dir / f"clip_{index:02d}.mp4"
+    meta_path = destination.with_suffix(".json")
+    if destination.exists() and destination.stat().st_size > 100_000 and meta_path.exists():
+        return destination, _stock_meta_for_output(_read_json(meta_path))
+
+    target_date = _stock_target_date(output_dir)
+    recent_keys = _recent_stock_video_keys(target_date)
+    last_error = ""
+    for query in _stock_video_queries(story, str(segment.get("headline") or ""), str(segment.get("summary") or ""), segment.get("video_queries")):
+        for candidate in _search_stock_video_candidates(query, limit=8):
+            key = _stock_video_memory_key(candidate)
+            if key and key in recent_keys:
+                continue
+            url = str(candidate.get("video_url") or "")
+            if not url:
+                continue
+            try:
+                destination.unlink(missing_ok=True)
+                _download_stock_video(url, destination)
+                if destination.exists() and destination.stat().st_size > 100_000:
+                    meta = {
+                        "stock_provider": str(candidate.get("provider") or ""),
+                        "stock_remote_id": str(candidate.get("remote_id") or ""),
+                        "stock_url": str(candidate.get("source_url") or url),
+                        "stock_title": str(candidate.get("title") or ""),
+                        "stock_author": str(candidate.get("author") or ""),
+                        "stock_author_url": str(candidate.get("author_url") or ""),
+                        "stock_query": query,
+                    }
+                    meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                    _record_stock_video_use(target_date, meta)
+                    return destination, _stock_meta_for_output(meta)
+            except Exception as exc:
+                last_error = _safe_request_error(exc)[-500:]
+    raise RuntimeError(f"Could not download stock clip for {story.topic}: {last_error}")
+
+
+def _stock_meta_for_output(meta: dict[str, Any]) -> dict[str, str]:
+    return {
+        key: str(meta.get(key) or "")
+        for key in (
+            "stock_provider",
+            "stock_remote_id",
+            "stock_url",
+            "stock_title",
+            "stock_author",
+            "stock_author_url",
+            "stock_query",
+        )
+    }
+
+
+def _search_stock_video_candidates(query: str, limit: int) -> list[dict[str, str]]:
+    providers = [
+        provider.strip().lower()
+        for provider in os.getenv("VIDEO_PROVIDERS", os.getenv("IMAGE_PROVIDERS", "pexels,pixabay")).split(",")
+        if provider.strip()
+    ]
+    candidates: list[dict[str, str]] = []
+    for provider in providers:
+        try:
+            if provider == "pexels":
+                candidates.extend(_search_pexels_videos(query, limit))
+            elif provider == "pixabay":
+                candidates.extend(_search_pixabay_videos(query, limit))
+        except Exception as exc:
+            _log_youtube(f"YOUTUBE_STOCK_SEARCH_FAILED provider={provider} query={query[:100]} error={_safe_request_error(exc)}")
+        if candidates:
+            break
+    return candidates
+
+
+def _search_pexels_videos(query: str, limit: int) -> list[dict[str, str]]:
+    api_key = os.getenv("PEXELS_API_KEY", "").strip()
+    if not api_key:
+        return []
+    response = requests.get(
+        "https://api.pexels.com/v1/videos/search",
+        headers={"Authorization": api_key},
+        params={
+            "query": query,
+            "per_page": min(max(limit, 1), 30),
+            "orientation": "landscape",
+            "size": "medium",
+            "locale": "en-US",
+        },
+        timeout=(5, 20),
+    )
+    response.raise_for_status()
+    candidates: list[dict[str, str]] = []
+    for video in response.json().get("videos", []):
+        video_url = _pexels_video_file_url(video)
+        if not video_url:
+            continue
+        candidates.append(
+            {
+                "provider": "pexels",
+                "remote_id": str(video.get("id") or ""),
+                "source_url": str(video.get("url") or ""),
+                "video_url": video_url,
+                "title": query,
+                "author": str((video.get("user") or {}).get("name") or ""),
+                "author_url": str((video.get("user") or {}).get("url") or ""),
+            }
+        )
+    return candidates
+
+
+def _pexels_video_file_url(video: dict[str, Any]) -> str:
+    max_bytes = _stock_video_max_bytes()
+    files = video.get("video_files") if isinstance(video.get("video_files"), list) else []
+    candidates = []
+    for item in files:
+        if not isinstance(item, dict):
+            continue
+        link = str(item.get("link") or "")
+        width = int(item.get("width") or 0)
+        height = int(item.get("height") or 0)
+        file_size = int(item.get("file_size") or 0)
+        if not link or not link.lower().split("?", 1)[0].endswith(".mp4"):
+            continue
+        if width < height or width < 960 or height < 360:
+            continue
+        if file_size and file_size > max_bytes:
+            continue
+        candidates.append((abs(width - 1280), abs(height - 720), file_size or max_bytes, link))
+    candidates.sort()
+    return candidates[0][3] if candidates else ""
+
+
+def _search_pixabay_videos(query: str, limit: int) -> list[dict[str, str]]:
+    api_key = os.getenv("PIXABAY_API_KEY", "").strip()
+    if not api_key:
+        return []
+    response = requests.get(
+        "https://pixabay.com/api/videos/",
+        params={
+            "key": api_key,
+            "q": query,
+            "video_type": "film",
+            "safesearch": "true",
+            "min_width": 960,
+            "min_height": 360,
+            "per_page": min(max(limit, 3), 20),
+            "order": "popular",
+        },
+        timeout=(5, 20),
+    )
+    response.raise_for_status()
+    candidates: list[dict[str, str]] = []
+    for hit in response.json().get("hits", []):
+        video_url = _pixabay_video_file_url(hit)
+        if not video_url:
+            continue
+        user = str(hit.get("user") or "")
+        user_id = str(hit.get("user_id") or "")
+        candidates.append(
+            {
+                "provider": "pixabay",
+                "remote_id": str(hit.get("id") or ""),
+                "source_url": str(hit.get("pageURL") or ""),
+                "video_url": video_url,
+                "title": str(hit.get("tags") or query),
+                "author": user,
+                "author_url": f"https://pixabay.com/users/{user}-{user_id}/" if user and user_id else "",
+            }
+        )
+    return candidates
+
+
+def _pixabay_video_file_url(hit: dict[str, Any]) -> str:
+    max_bytes = _stock_video_max_bytes()
+    videos = hit.get("videos") if isinstance(hit.get("videos"), dict) else {}
+    candidates = []
+    for rank, key in enumerate(("medium", "small", "large", "tiny")):
+        item = videos.get(key)
+        if not isinstance(item, dict):
+            continue
+        link = str(item.get("url") or "")
+        width = int(item.get("width") or 0)
+        height = int(item.get("height") or 0)
+        file_size = int(item.get("size") or 0)
+        if not link or width < height or width < 960 or height < 360:
+            continue
+        if file_size and file_size > max_bytes:
+            continue
+        candidates.append((rank, abs(width - 1280), file_size or max_bytes, link))
+    candidates.sort()
+    return candidates[0][3] if candidates else ""
+
+
+def _download_stock_video(url: str, destination: Path) -> None:
+    if not url:
+        raise ValueError("empty stock video URL")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    max_bytes = _stock_video_max_bytes()
+    with requests.get(url, headers={"User-Agent": "CronisphereNews/1.0"}, stream=True, timeout=(5, 45)) as response:
+        response.raise_for_status()
+        content_length = int(response.headers.get("Content-Length") or 0)
+        if content_length and content_length > max_bytes:
+            raise RuntimeError(f"stock video too large: {content_length} bytes")
+        total = 0
+        with destination.open("wb") as handle:
+            for chunk in response.iter_content(chunk_size=1024 * 1024):
+                if not chunk:
+                    continue
+                total += len(chunk)
+                if total > max_bytes:
+                    raise RuntimeError(f"stock video exceeded max bytes: {total}")
+                handle.write(chunk)
+
+
+def _stock_video_max_bytes() -> int:
+    try:
+        return int(os.getenv("YOUTUBE_DAILY_STOCK_MAX_BYTES", "60000000"))
+    except ValueError:
+        return 60_000_000
+
+
+def _stock_video_queries(
+    story: DailyStory,
+    headline: str,
+    summary: str,
+    provided: object = None,
+) -> list[str]:
+    queries = _clean_stock_queries(provided)
+    text = " ".join([story.slot, story.topic, story.caption, headline, summary]).lower()
+    if any(term in text for term in ("fed", "bce", "rates", "tassi", "wall street", "mercati", "borsa")):
+        queries.extend(["financial markets trading floor", "stock market screens trading desk", "central bank finance"])
+    if any(term in text for term in ("openai", "anthropic", "chatgpt", "llm", "agent", "ai")):
+        queries.extend(["artificial intelligence data center", "software engineers monitors", "server room artificial intelligence"])
+    if any(term in text for term in ("nvidia", "chip", "gpu", "compute", "data center")):
+        queries.extend(["data center servers", "semiconductor chip manufacturing", "gpu server racks"])
+    if any(term in text for term in ("private equity", "kkr", "ipo", "m&a", "merger", "earnings")):
+        queries.extend(["corporate finance meeting", "investment banking office", "business district finance"])
+    if any(term in text for term in ("cyber", "hack", "security", "rogue")):
+        queries.extend(["cybersecurity operations center", "code security monitoring", "network security screen"])
+    queries.append(_clean_stock_query(headline or story.topic))
+    queries.append("technology finance newsroom")
+    seen: set[str] = set()
+    cleaned: list[str] = []
+    for query in queries:
+        query = _clean_stock_query(query)
+        key = query.lower()
+        if query and key not in seen:
+            seen.add(key)
+            cleaned.append(query)
+    return cleaned[:8]
+
+
+def _clean_stock_queries(value: object) -> list[str]:
+    if isinstance(value, list):
+        return [_clean_stock_query(str(item)) for item in value if str(item).strip()]
+    if isinstance(value, str) and value.strip():
+        return [_clean_stock_query(value)]
+    return []
+
+
+def _clean_stock_query(text: str) -> str:
+    text = re.sub(r"\s+-\s+[^-]{2,50}$", "", str(text))
+    text = re.sub(r"[^A-Za-z0-9& ]+", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    words = [word for word in text.split() if word.lower() not in {"cronisphere", "notizia", "giorno"}]
+    return " ".join(words[:8])
+
+
+def _stock_target_date(output_dir: Path) -> date:
+    for part in reversed(output_dir.parts):
+        try:
+            return date.fromisoformat(part)
+        except ValueError:
+            continue
+    timezone = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))
+    return datetime.now(timezone).date()
+
+
+def _stock_video_usage_path() -> Path:
+    return OUTPUT_ROOT / "youtube" / "video_usage.json"
+
+
+def _recent_stock_video_keys(target_date: date) -> set[str]:
+    raw = _read_json(_stock_video_usage_path())
+    items = raw.get("items") if isinstance(raw.get("items"), list) else []
+    try:
+        repeat_days = int(os.getenv("YOUTUBE_DAILY_VIDEO_REPEAT_DAYS", "8"))
+    except ValueError:
+        repeat_days = 8
+    keys: set[str] = set()
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        used_raw = str(item.get("date") or "")
+        try:
+            used_date = date.fromisoformat(used_raw)
+        except ValueError:
+            continue
+        if target_date - used_date <= timedelta(days=max(0, repeat_days)):
+            key = _stock_video_memory_key(item)
+            if key:
+                keys.add(key)
+    return keys
+
+
+def _record_stock_video_use(target_date: date, meta: dict[str, Any]) -> None:
+    path = _stock_video_usage_path()
+    raw = _read_json(path)
+    items = raw.get("items") if isinstance(raw.get("items"), list) else []
+    entry = {"date": target_date.isoformat(), **meta}
+    items.append(entry)
+    raw["items"] = items[-180:]
+    _write_json(path, raw)
+
+
+def _stock_video_memory_key(item: dict[str, Any]) -> str:
+    provider = str(item.get("provider") or item.get("stock_provider") or "").strip().lower()
+    remote_id = str(item.get("remote_id") or item.get("stock_remote_id") or "").strip()
+    source_url = str(item.get("source_url") or item.get("stock_url") or "").strip()
+    if provider and remote_id:
+        return f"{provider}:{remote_id}"
+    if provider and source_url:
+        return f"{provider}:{source_url}"
+    return source_url
+
+
+def _daily_video_date_label(script: dict[str, Any]) -> str:
+    raw = str(script.get("date") or "").strip()
+    if not raw:
+        return ""
+    try:
+        return datetime.strptime(raw, "%Y-%m-%d").strftime("%d/%m/%Y")
+    except ValueError:
+        return raw
+
+
+def _write_daily_video_subtitles(path: Path, text: str, duration: float) -> None:
+    chunks = _caption_chunks(text)
+    chunk_duration = max(1.0, duration / max(1, len(chunks)))
+    events = []
+    cursor = 0.12
+    for chunk in chunks:
+        start = cursor
+        end = min(duration - 0.12, cursor + chunk_duration)
+        cursor = end
+        events.append(
+            "Dialogue: 0,"
+            f"{_ass_time(start)},{_ass_time(end)},Caption,,0,0,0,,"
+            f"{_ass_escape(chunk.upper())}"
+        )
+        if cursor >= duration - 0.24:
+            break
+    path.write_text(
+        "\n".join(
+            [
+                "[Script Info]",
+                "ScriptType: v4.00+",
+                "PlayResX: 1080",
+                "PlayResY: 1920",
+                "",
+                "[V4+ Styles]",
+                "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+                "Style: Caption,Roboto,66,&H00FFFFFF,&H00FFFFFF,&H00000000,&HD9000000,1,0,0,0,100,100,0,0,3,6,0,2,82,82,238,1",
+                "",
+                "[Events]",
+                "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+                *events,
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+
+def _caption_chunks(text: str) -> list[str]:
+    words = re.sub(r"\s+", " ", text).strip().split()
+    chunks: list[str] = []
+    index = 0
+    while index < len(words):
+        take = 5 if len(words[index]) < 8 else 4
+        chunks.append(_shorten(" ".join(words[index : index + take]), 42))
+        index += take
+    return chunks or ["CRONISPHERE"]
+
+
+def _ass_time(seconds: float) -> str:
+    seconds = max(0.0, seconds)
+    hours = int(seconds // 3600)
+    minutes = int((seconds % 3600) // 60)
+    whole = int(seconds % 60)
+    centiseconds = int(math.floor((seconds - int(seconds)) * 100))
+    return f"{hours}:{minutes:02d}:{whole:02d}.{centiseconds:02d}"
+
+
+def _ass_escape(text: str) -> str:
+    return text.replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}").replace("\n", "\\N")
+
+
+def _video_drawtext(text: str, x: int, y: int, size: int, *, anchor_right: bool = False) -> str:
+    escaped = str(text).replace("\\", "\\\\").replace("'", " ").replace(":", "\\:")
+    x_expr = f"{x}-text_w" if anchor_right else str(x)
+    return (
+        f"drawtext=fontfile={shlex.quote(str(ASSETS_DIR / 'Roboto-Bold.ttf'))}:"
+        f"text='{escaped}':x={x_expr}:y={y}:fontsize={size}:"
+        "fontcolor=white:shadowcolor=black@0.72:shadowx=2:shadowy=2"
+    )
+
+
+def _subtitles_filter(path: Path) -> str:
+    return (
+        "subtitles="
+        f"filename={shlex.quote(str(path.resolve()))}:"
+        f"fontsdir={shlex.quote(str(ASSETS_DIR.resolve()))}"
+    )
+
+
+def _video_slot_label(slot: str) -> str:
+    return _slot_label(slot).replace("CAPITAL & POWER", "POWER CLOSE")
+
+
+def _limit_words(text: str, limit: int) -> str:
+    words = re.sub(r"\s+", " ", text).strip().split()
+    if len(words) <= limit:
+        return " ".join(words).rstrip(" ,;:")
+    words = words[:limit]
+    weak_endings = {
+        "a", "ad", "al", "allo", "alla", "ai", "agli", "alle", "da", "dal",
+        "dalla", "dei", "del", "della", "delle", "degli", "di", "e", "gli",
+        "il", "in", "la", "le", "lo", "nel", "nella", "nelle", "o", "per",
+        "su", "tra", "un", "una", "uno",
+    }
+    while words and words[-1].strip(" ,;:.").lower() in weak_endings:
+        words.pop()
+    return " ".join(words).rstrip(" ,;:.")
 
 
 def youtube_credentials_configured() -> bool:
@@ -1519,7 +2317,7 @@ def _spoken_text(text: str) -> str:
 
 def _clean_topic(topic: str, limit: int = 110) -> str:
     topic = re.sub(
-        r"^(?:finanza|ai),?\s*notizia del giorno:\s*",
+        r"^(?:finanza|ai|tech|intelligenza artificiale),?\s*notizia del giorno:\s*",
         "",
         topic,
         flags=re.IGNORECASE,

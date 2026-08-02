@@ -2,7 +2,17 @@ import os
 from pathlib import Path
 
 from tools.instagram_graph import _public_media_url
-from tools.youtube_daily import DailyStory, _instagram_cover_url, _parse_datetime, _video_subtitle, build_daily_script
+from tools.youtube_daily import (
+    DailyStory,
+    _fit_daily_video_narration,
+    _instagram_cover_url,
+    _parse_datetime,
+    _pexels_video_file_url,
+    _stock_video_queries,
+    _video_subtitle,
+    _write_daily_video_subtitles,
+    build_daily_script,
+)
 
 
 def test_daily_script_has_intro_stories_and_outro() -> None:
@@ -16,7 +26,7 @@ def test_daily_script_has_intro_stories_and_outro() -> None:
         ),
         DailyStory(
             slot="ai_lunch",
-            topic="OpenAI prepara una nuova fase - The Verge",
+            topic="Intelligenza artificiale, notizia del giorno: OpenAI prepara una nuova fase - The Verge",
             caption="Il valore si sposta dal modello alla distribuzione.",
             slides=[],
             published_at="2026-06-23T11:00:00+00:00",
@@ -27,12 +37,16 @@ def test_daily_script_has_intro_stories_and_outro() -> None:
     assert len(script["segments"]) == 4
     assert script["segments"][0]["kind"] == "intro"
     assert script["segments"][1]["headline"] == "Nvidia cambia il mercato"
+    assert script["segments"][2]["headline"] == "OpenAI prepara una nuova fase"
     assert script["segments"][-1]["kind"] == "outro"
     assert "#Shorts" in script["description"]
     assert "Notizia 1" not in script["segments"][1]["narration"]
     assert "…" not in script["segments"][1]["narration"]
     assert script["segments"][1]["label"] == "MARKET OPEN"
     assert len(script["segments"][1]["subtitle"]) <= 93
+    assert script["video_mode"] == "stock"
+    assert script["segments"][1]["format"] == "stock_daily"
+    assert script["segments"][1]["video_queries"]
     narrations = " ".join(segment["narration"] for segment in script["segments"])
     assert narrations.count("Cronisfére") == 1
 
@@ -89,6 +103,56 @@ def test_youtube_video_public_media_url_keeps_youtube_prefix() -> None:
     assert "/media/youtube/2026-06-24/cronisphere-daily.mp4" in url
 
 
+def test_stock_video_queries_follow_story_topic() -> None:
+    story = DailyStory(
+        slot="night_dossier",
+        topic="Intelligenza artificiale, notizia del giorno: EU in talks with OpenAI after rogue AI agent hacks - Reuters",
+        caption="La sicurezza degli agenti diventa potere negoziale per OpenAI e Anthropic.",
+        slides=[],
+        published_at="2026-06-24T19:00:00+00:00",
+    )
+
+    queries = _stock_video_queries(story, "Sicurezza AI sotto pressione", "Agent security becomes market trust")
+
+    assert "artificial intelligence data center" in queries
+    assert "cybersecurity operations center" in queries
+    assert len(queries) <= 8
+
+
+def test_daily_video_subtitles_are_ass_chunks(tmp_path) -> None:
+    path = tmp_path / "subs.ass"
+    _write_daily_video_subtitles(
+        path,
+        "OpenAI cambia il rapporto tra sicurezza, capitale e fiducia dei clienti enterprise.",
+        6.0,
+    )
+    text = path.read_text(encoding="utf-8")
+
+    assert "[V4+ Styles]" in text
+    assert "Dialogue: 0,0:00:00.12" in text
+    assert "OPENAI CAMBIA IL RAPPORTO" in text
+
+
+def test_daily_video_narration_is_capped_per_segment() -> None:
+    text = " ".join(f"parola{i}" for i in range(90))
+    fitted = _fit_daily_video_narration(text, 8.0, 1.25)
+
+    assert len(fitted.split()) <= 24
+    assert fitted.endswith(".")
+
+
+def test_pexels_video_file_prefers_reasonable_landscape_clip() -> None:
+    video = {
+        "video_files": [
+            {"link": "https://example.com/vertical.mp4", "width": 720, "height": 1280, "file_size": 1000},
+            {"link": "https://example.com/huge.mp4", "width": 1920, "height": 1080, "file_size": 100_000_000},
+            {"link": "https://example.com/medium.mp4", "width": 1280, "height": 720, "file_size": 2_000_000},
+        ]
+    }
+
+    assert _pexels_video_file_url(video) == "https://example.com/medium.mp4"
+
+
 if __name__ == "__main__":
     test_daily_script_has_intro_stories_and_outro()
     test_video_subtitle_is_short_single_sentence()
@@ -97,4 +161,10 @@ if __name__ == "__main__":
     test_instagram_video_without_thumbnail_is_skipped()
     test_meta_timestamp_without_colon_is_supported()
     test_youtube_video_public_media_url_keeps_youtube_prefix()
+    test_stock_video_queries_follow_story_topic()
+    from tempfile import TemporaryDirectory
+    with TemporaryDirectory() as tmp:
+        test_daily_video_subtitles_are_ass_chunks(Path(tmp))
+    test_daily_video_narration_is_capped_per_segment()
+    test_pexels_video_file_prefers_reasonable_landscape_clip()
     print("youtube daily tests passed")
