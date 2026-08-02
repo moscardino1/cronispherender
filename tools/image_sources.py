@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import base64
 import json
 import os
 import re
@@ -30,6 +31,12 @@ def fetch_background_images(query: str, count: int = 3, output_dir: str | Path =
         for record in recent_records
         if record.get("url") or record.get("url_key")
     }
+    recent_identity_keys = {
+        str(record.get("identity_key") or _image_identity_key(str(record.get("url") or ""), str(record.get("provider") or "")))
+        for record in recent_records
+        if record.get("identity_key") or record.get("url")
+    }
+    recent_identity_keys.discard("")
     recent_hashes = {
         str(record.get("sha256"))
         for record in recent_records
@@ -61,12 +68,17 @@ def fetch_background_images(query: str, count: int = 3, output_dir: str | Path =
     for candidate in candidates:
         url = candidate["url"]
         url_key = _normalize_image_url(url)
+        identity_key = _image_identity_key(url, candidate.get("provider", ""))
+        if identity_key and identity_key in recent_identity_keys:
+            console.print("   [dim]Image candidate skipped: same provider asset used recently.[/dim]")
+            continue
         if url_key in recent_url_keys:
             console.print("   [dim]Image candidate skipped: seen in recent days.[/dim]")
             continue
-        if url_key in seen:
+        seen_key = identity_key or url_key
+        if seen_key in seen:
             continue
-        seen.add(url_key)
+        seen.add(seen_key)
 
         try:
             path = _download_image(url, output_path / f"api_img_{len(paths) + 1}{_extension_for_url(url)}")
@@ -92,10 +104,13 @@ def fetch_background_images(query: str, count: int = 3, output_dir: str | Path =
             "query": candidate.get("query", ""),
             "url": url,
             "url_key": url_key,
+            "identity_key": identity_key,
             "sha256": content_hash,
             "path": str(path.resolve()),
         }
         selected_records.append(record)
+        if identity_key:
+            recent_identity_keys.add(identity_key)
         recent_url_keys.add(url_key)
         recent_hashes.add(content_hash)
         if len(paths) >= count:
@@ -281,7 +296,75 @@ def _recent_image_records(lookback_days: int | None = None) -> list[dict[str, st
         for image in images:
             if isinstance(image, dict):
                 records.append(image)
+    records.extend(_local_output_image_records(cutoff))
+    records.extend(_github_post_history_image_records(cutoff))
     return records
+
+
+def _local_output_image_records(cutoff: datetime) -> list[dict[str, str]]:
+    records: list[dict[str, str]] = []
+    output_root = Path(os.getenv("CRONISPHERE_OUTPUT_ROOT", "output"))
+    for path in output_root.glob("*/api/image_sources.json"):
+        data = _read_json(path)
+        images = data.get("images") if isinstance(data.get("images"), list) else []
+        for image in images:
+            if not isinstance(image, dict):
+                continue
+            record_time = _record_time(image)
+            if record_time and record_time < cutoff:
+                continue
+            records.append(image)
+    return records
+
+
+def _github_post_history_image_records(cutoff: datetime) -> list[dict[str, str]]:
+    token = os.getenv("GITHUB_CONTENT_LOG_TOKEN", "").strip()
+    repo = os.getenv("GITHUB_CONTENT_LOG_REPO") or os.getenv("GITHUB_REPOSITORY", "")
+    branch = os.getenv("GITHUB_CONTENT_LOG_BRANCH", "main").strip()
+    path = os.getenv("GITHUB_CONTENT_LOG_PATH", "data/post_history.json").strip()
+    if not token or not repo or not branch or not path:
+        return []
+
+    api_url = f"https://api.github.com/repos/{repo}/contents/{path}"
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github.raw",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    try:
+        response = requests.get(api_url, headers=headers, params={"ref": branch}, timeout=(5, 10))
+        response.raise_for_status()
+        history = _github_history_from_response(response)
+    except (requests.RequestException, json.JSONDecodeError, ValueError):
+        return []
+
+    records: list[dict[str, str]] = []
+    posts = history.get("posts") if isinstance(history.get("posts"), list) else []
+    for post in posts:
+        if not isinstance(post, dict):
+            continue
+        post_time = _record_time(post)
+        if post_time and post_time < cutoff:
+            continue
+        images = post.get("images") if isinstance(post.get("images"), list) else []
+        for image in images:
+            if isinstance(image, dict):
+                records.append(image)
+    return records
+
+
+def _github_history_from_response(response: requests.Response) -> dict:
+    try:
+        data = response.json()
+    except ValueError:
+        data = json.loads(response.text)
+    if isinstance(data, dict) and isinstance(data.get("posts"), list):
+        return data
+    if isinstance(data, dict) and isinstance(data.get("content"), str):
+        raw_content = base64.b64decode(str(data.get("content")).encode("ascii"), validate=False)
+        decoded = json.loads(raw_content.decode("utf-8"))
+        return decoded if isinstance(decoded, dict) else {}
+    return {}
 
 
 def _record_time(record: dict) -> datetime | None:
@@ -310,6 +393,25 @@ def _normalize_image_url(url: str) -> str:
     host = parsed.netloc.lower()
     path = re.sub(r"/+", "/", parsed.path).rstrip("/")
     return f"{host}{path}".lower()
+
+
+def _image_identity_key(url: str, provider: str = "") -> str:
+    parsed = urlparse(url)
+    host = parsed.netloc.lower()
+    path = re.sub(r"/+", "/", parsed.path).rstrip("/").lower()
+    provider = provider.strip().lower()
+
+    pexels_match = re.search(r"/photos/(\d+)/", path)
+    if provider == "pexels" or "pexels.com" in host:
+        if pexels_match:
+            return f"pexels:{pexels_match.group(1)}"
+
+    pixabay_match = re.search(r"_(\d{5,})(?:_[0-9]+)?\.(?:jpg|jpeg|png|webp)$", path)
+    if provider == "pixabay" or "pixabay.com" in host:
+        if pixabay_match:
+            return f"pixabay:{pixabay_match.group(1)}"
+
+    return _normalize_image_url(url)
 
 
 def _file_sha256(path: Path) -> str:
