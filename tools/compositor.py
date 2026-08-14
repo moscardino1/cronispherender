@@ -13,6 +13,7 @@ import unicodedata
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageEnhance, ImageFont
 from tools.editorial_config import slot_label, style_metadata, style_palette
+from tools.title_quality import terminal_fragment_error
 
 # ── Design Tokens ─────────────────────────────────────────────────────────────
 CANVAS_SIZE = (1080, 1350) # 4:5 Portrait format
@@ -1049,18 +1050,49 @@ def _render_clean_editorial_cover(
     return _add_print_noise(canvas.convert("RGB"), 4)
 
 
-def _clean_cover_deck_text(text: str, max_words: int = 22) -> str:
+def _clean_cover_deck_text(text: str, max_words: int = 16) -> str:
     cleaned = re.sub(r"\s+", " ", str(text or "")).strip(" .,:;")
     if not cleaned:
         return ""
+    cleaned = re.sub(
+        r"\s*[-–—]\s*(?:Reuters|Bloomberg(?:\.com)?|Financial Times|FT|WSJ|The Wall Street Journal|"
+        r"The New York Times|NYT|The Washington Post|TechCrunch|The Verge|Wired|MIT Technology Review|"
+        r"The Economist)\b[^.!?]*",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    ).strip(" .,:;")
     first_sentence = re.split(r"(?<=[.!?])\s+", cleaned, maxsplit=1)[0].strip(" .,:;")
     if first_sentence:
         cleaned = first_sentence
+    fragments = [
+        part.strip(" .,:;")
+        for part in re.split(r"\s+[–—-]\s+|;\s+|:\s+|\bmentre\b|\bma\b", cleaned)
+        if part.strip(" .,:;")
+    ]
+    for fragment in fragments:
+        words = fragment.split()
+        candidate = _trim_cover_deck_candidate(fragment, max_words)
+        if 6 <= len(words) <= max_words and not terminal_fragment_error(candidate, field="testo"):
+            cleaned = candidate
+            break
+    else:
+        cleaned = _trim_cover_deck_candidate(cleaned, max_words)
+        while terminal_fragment_error(cleaned, field="testo"):
+            words = cleaned.split()
+            if len(words) <= 6:
+                return ""
+            cleaned = " ".join(words[:-1]).strip(" .,:;")
+    if cleaned and not re.search(r"[.!?]$", cleaned):
+        cleaned += "."
+    return cleaned
+
+
+def _trim_cover_deck_candidate(text: str, max_words: int) -> str:
+    cleaned = re.sub(r"\s+", " ", str(text or "")).strip(" .,:;")
     words = cleaned.split()
     if len(words) > max_words:
         cleaned = " ".join(words[:max_words]).strip(" ,;:-.")
-    if cleaned and not re.search(r"[.!?]$", cleaned):
-        cleaned += "."
     return cleaned
 
 

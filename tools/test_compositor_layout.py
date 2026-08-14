@@ -67,8 +67,19 @@ def test_clean_cover_deck_text_stays_readable() -> None:
         "La questione non e soltanto un aggiornamento tecnico: e un cambio di equilibrio tra capitale, "
         "infrastruttura, regole pubbliche e potere negoziale delle piattaforme."
     )
-    assert len(text.split()) <= 22
+    assert len(text.split()) <= 16
     assert text.endswith(".")
+
+
+def test_clean_cover_deck_text_removes_sourcey_tail() -> None:
+    text = _clean_cover_deck_text(
+        "OpenAI e Anthropic si scontrano - Bloomberg e FT segnalano un prezzo guerra "
+        "tra le due startup statunitensi mentre i concorrenti cinesi avanzano."
+    )
+    assert len(text.split()) <= 16
+    assert "Bloomberg" not in text
+    assert "FT" not in text
+    assert not text.lower().endswith((" di.", " mentre.", " per.", " con."))
 
 
 def test_clean_editorial_keeps_short_titles_separate() -> None:
@@ -107,5 +118,6 @@ if __name__ == "__main__":
     test_market_open_news_cut_title_body_gap_has_breathing_room()
     test_clean_editorial_layout_keeps_chrome_out_of_text_regions()
     test_clean_cover_deck_text_stays_readable()
+    test_clean_cover_deck_text_removes_sourcey_tail()
     test_clean_editorial_keeps_short_titles_separate()
     print("compositor layout tests passed")

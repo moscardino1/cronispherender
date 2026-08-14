@@ -62,7 +62,7 @@ def test_clean_cover_deck_schema_keeps_subtitle_short() -> None:
             ),
         }
     )
-    assert len(parsed.subtitle.split()) <= 22
+    assert len(parsed.subtitle.split()) <= 16
     assert parsed.subtitle.endswith(".")
 
 
@@ -77,7 +77,24 @@ def test_clean_cover_deck_repairs_english_title_and_cut_subtitle() -> None:
     )
     assert parsed.title == "Sicurezza AI sotto pressione"
     assert parsed.subtitle == "Il segnale conta per distribuzione, sicurezza e potere competitivo nelle prossime settimane."
-    assert len(parsed.subtitle.split()) <= 22
+    assert len(parsed.subtitle.split()) <= 16
+
+
+def test_clean_cover_deck_rewrites_long_sourcey_subtitle() -> None:
+    parsed = CleanCoverDeck.model_validate(
+        {
+            "title": "Prezzo AI in guerra",
+            "subtitle": (
+                "OpenAI e Anthropic si scontrano - Bloomberg e FT segnalano un prezzo guerra "
+                "tra le due startup statunitensi mentre i concorrenti cinesi avanzano."
+            ),
+            "source_title": "OpenAI and Anthropic in price war as Chinese rivals advance - Financial Times",
+        }
+    )
+    assert len(parsed.subtitle.split()) <= 16
+    assert "Bloomberg" not in parsed.subtitle
+    assert "FT" not in parsed.subtitle
+    assert not parsed.subtitle.lower().endswith((" di.", " mentre.", " per.", " con."))
 
 
 def test_clean_body_line_does_not_end_on_preposition() -> None:
@@ -98,5 +115,6 @@ if __name__ == "__main__":
     test_generated_post_copy_schema_normalizes_model_shapes()
     test_clean_cover_deck_schema_keeps_subtitle_short()
     test_clean_cover_deck_repairs_english_title_and_cut_subtitle()
+    test_clean_cover_deck_rewrites_long_sourcey_subtitle()
     test_clean_body_line_does_not_end_on_preposition()
     print("copy polish tests passed")

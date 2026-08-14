@@ -104,6 +104,7 @@ class CleanCoverDeck(BaseModel):
     subtitle: str = ""
     title_fallback: str = "Segnali da guardare"
     subtitle_fallback: str = ""
+    source_title: str = ""
 
     @field_validator("title", "subtitle", mode="before")
     @classmethod
@@ -119,9 +120,6 @@ class CleanCoverDeck(BaseModel):
         first_sentence = re.split(r"(?<=[.!?])\s+", text, maxsplit=1)[0].strip(" .,:;")
         if first_sentence:
             text = first_sentence
-        words = text.split()
-        if len(words) > 22:
-            text = " ".join(words[:22]).strip(" ,;:-.")
         if text and not re.search(r"[.!?]$", text):
             text += "."
         return text
@@ -135,11 +133,11 @@ class CleanCoverDeck(BaseModel):
         if title_quality_error(title):
             title = "Segnali da guardare"
 
-        subtitle_source = self.subtitle_fallback if terminal_fragment_error(self.subtitle, field="testo") else self.subtitle
-        subtitle = _repair_terminal_fragment(
-            subtitle_source,
-            fallback=self.subtitle_fallback or _default_opener("AI"),
-            max_words=22,
+        subtitle = _cover_subtitle_sentence(
+            self.subtitle,
+            fallback=self.subtitle_fallback or _cover_subtitle_fallback("AI", self.source_title),
+            source_title=self.source_title,
+            max_words=16,
         )
         self.title = title
         self.subtitle = subtitle
@@ -228,10 +226,11 @@ def generate_copy(state: AgentState) -> dict:
     if visual_style == "clean_editorial":
         article_context += (
             "\nREGOLE COVER CLEAN: la slide 1 e una cover fotografica. "
-            "Il corpo dopo i due punti deve essere un sottotitolo netto da 12-22 parole, "
+            "Il corpo dopo i due punti deve essere un sottotitolo netto da 8-16 parole, "
             "non un paragrafo. Meglio una frase grande e leggibile che tre concetti compressi. "
             "Non troncare mai il sottotitolo: non deve finire con 'di', 'del', 'con', 'per', "
-            "'mentre' o altri articoli/preposizioni. Se serve accorciare, riscrivi la frase."
+            "'mentre' o altri articoli/preposizioni. Se serve accorciare, riscrivi la frase. "
+            "Non citare Reuters, Bloomberg, FT o altre fonti nel sottotitolo della cover: la fonte va nel footer."
         )
     editorial_memory = os.getenv("CRONISPHERE_EDITORIAL_MEMORY_JSON", "").strip()
     if editorial_memory:
@@ -369,7 +368,7 @@ def _structure_hipster_carousel(
     if not headline or headline.lower() in {"analisi in corso", "approfondimento tecnico"}:
         headline = _clean_editorial_line(source_title, title_rules["max_words"])
 
-    cover_body_words = 22 if os.getenv("CRONISPHERE_VISUAL_STYLE", "") == "clean_editorial" else 90
+    cover_body_words = 16 if os.getenv("CRONISPHERE_VISUAL_STYLE", "") == "clean_editorial" else 90
     raw_opener_text = body_1 or body_2 or _default_opener(category)
     opener = _clean_body_line(raw_opener_text, cover_body_words)
     if is_clean and terminal_fragment_error(raw_opener_text, field="testo"):
@@ -438,7 +437,8 @@ def _structure_hipster_carousel(
                 "title": headline,
                 "subtitle": opener,
                 "title_fallback": source_title_it,
-                "subtitle_fallback": _cover_subtitle_fallback(category),
+                "subtitle_fallback": _cover_subtitle_fallback(category, source_title),
+                "source_title": source_title,
             }
         )
         headline = cover.title
@@ -659,6 +659,68 @@ def _repair_terminal_fragment(text: str, *, fallback: str, max_words: int) -> st
     return _ensure_sentence_end(candidate)
 
 
+def _cover_subtitle_sentence(text: str, *, fallback: str, source_title: str = "", max_words: int = 16) -> str:
+    cleaned = _sanitize_cover_subtitle_text(text)
+    fallback_clean = _sanitize_cover_subtitle_text(fallback) or _cover_subtitle_from_source(source_title, "AI")
+    source_fallback = _cover_subtitle_from_source(source_title, "AI")
+    candidates: list[str] = []
+    if cleaned and not terminal_fragment_error(cleaned, field="testo"):
+        candidates.append(cleaned)
+        candidates.extend(_cover_subtitle_fragments(cleaned))
+    candidates.extend([fallback_clean, source_fallback])
+
+    for candidate in candidates:
+        normalized = _repair_terminal_fragment(candidate, fallback="", max_words=max_words)
+        if _is_valid_cover_subtitle(normalized, max_words=max_words):
+            return normalized
+    return _ensure_sentence_end(_truncate_words(fallback_clean or source_fallback, max_words))
+
+
+def _sanitize_cover_subtitle_text(text: str) -> str:
+    cleaned = re.sub(r"\s+", " ", str(text or "")).strip(" .,:;")
+    if not cleaned:
+        return ""
+    cleaned = _strip_source_suffix(cleaned)
+    cleaned = re.sub(
+        r"\s*[-–—]\s*(?:Reuters|Bloomberg(?:\.com)?|Financial Times|FT|WSJ|The Wall Street Journal|"
+        r"The New York Times|NYT|The Washington Post|TechCrunch|The Verge|Wired|MIT Technology Review|"
+        r"The Economist)\b[^.!?]*",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    ).strip(" .,:;")
+    cleaned = re.sub(
+        r"\b(?:Reuters|Bloomberg(?:\.com)?|Financial Times|FT|WSJ|The Wall Street Journal|"
+        r"The New York Times|NYT|The Washington Post|TechCrunch|The Verge|Wired|MIT Technology Review|"
+        r"The Economist)\s+(?:segnala|segnalano|riporta|riportano|dice|scrive|racconta|raccontano)\s+",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    ).strip(" .,:;")
+    return cleaned
+
+
+def _cover_subtitle_fragments(text: str) -> list[str]:
+    fragments = [
+        part.strip(" .,:;")
+        for part in re.split(r"\s+[–—-]\s+|;\s+|:\s+|\bmentre\b|\bma\b", text)
+        if part.strip(" .,:;")
+    ]
+    return fragments[1:] + fragments[:1]
+
+
+def _is_valid_cover_subtitle(text: str, *, max_words: int) -> bool:
+    cleaned = re.sub(r"\s+", " ", str(text or "")).strip()
+    words = re.findall(r"\w+", cleaned)
+    if not (6 <= len(words) <= max_words):
+        return False
+    if terminal_fragment_error(cleaned, field="testo"):
+        return False
+    if re.search(r"\b(?:Reuters|Bloomberg|Financial Times|FT|WSJ|TechCrunch|The Verge)\b", cleaned, re.IGNORECASE):
+        return False
+    return bool(re.search(r"[.!?]$", cleaned))
+
+
 def _truncate_words(text: str, max_words: int) -> str:
     words = re.sub(r"\s+", " ", str(text or "")).strip().split()
     if len(words) <= max_words:
@@ -791,10 +853,28 @@ def _italian_cover_title_fallback(category: str, source_title: str) -> str:
     return "Tecnologia sotto pressione"
 
 
-def _cover_subtitle_fallback(category: str) -> str:
+def _cover_subtitle_fallback(category: str, source_title: str = "") -> str:
+    specific = _cover_subtitle_from_source(source_title, category)
+    if specific:
+        return specific
     if "fin" in category.lower():
-        return "Il segnale conta per prezzi, liquidita e potere negoziale nelle prossime sedute."
-    return "Il segnale conta per distribuzione, sicurezza e potere competitivo nelle prossime settimane."
+        return "La notizia pesa su prezzi, liquidita e rischio nelle prossime sedute."
+    return "La notizia pesa su distribuzione, sicurezza e potere competitivo nelle prossime settimane."
+
+
+def _cover_subtitle_from_source(source_title: str, category: str) -> str:
+    text = f"{category} {source_title}".lower()
+    if any(marker in text for marker in ("prezzo guerra", "price war", "openai", "anthropic")):
+        return "La pressione sui prezzi cambia margini, clienti enterprise e corsa ai modelli."
+    if any(marker in text for marker in ("safety", "rogue", "hack", "security", "sicurezza")):
+        return "La fiducia nei sistemi AI diventa un problema operativo e politico."
+    if any(marker in text for marker in ("nvidia", "chip", "gpu", "compute", "data center")):
+        return "La partita del compute decide costi, margini e potere di mercato."
+    if any(marker in text for marker in ("kkr", "private equity", "earnings", "sales", "vendite", "utili")):
+        return "I numeri ridisegnano aspettative, multipli e disciplina del capitale."
+    if any(marker in text for marker in ("fed", "bce", "rates", "tassi", "yield", "rendimenti")):
+        return "Il mercato rilegge tassi, liquidita e rischio per le prossime sedute."
+    return ""
 
 
 def _default_mechanism_title(category: str) -> str:
