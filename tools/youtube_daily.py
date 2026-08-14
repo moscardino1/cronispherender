@@ -335,8 +335,8 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
         {
             "kind": "outro",
             "slot": "daily",
-            "label": "THE SIGNAL",
-            "headline": "Il vantaggio non è sapere tutto. È capire prima cosa conta.",
+            "label": "RECAP FINALE",
+            "headline": "Tutto il resto lo riprendiamo domani.",
             "narration": _outro_narration(voice_style),
         }
     )
@@ -684,7 +684,7 @@ def _daily_video_segment_max_seconds(segment: dict[str, Any]) -> float:
 def _fit_daily_video_narration(text: str, max_seconds: float, audio_speed: float) -> str:
     text = re.sub(r"\s+", " ", text).strip()
     if not text:
-        return "Cronisphere. Il segnale della giornata in sintesi."
+        return "Cronisphere. Il briefing della giornata in sintesi."
     max_words = max(16, int(max_seconds * 2.45 * max(0.9, audio_speed)))
     return f"{_limit_words(text, max_words).rstrip('.')}."
 
@@ -2326,29 +2326,69 @@ def _youtube_voice_style() -> str:
 
 def _intro_narration(date_label: str, story_count: int, voice_style: str) -> str:
     if voice_style == "italian_market_radio":
-        return (
-            f"{_spoken_brand()}, briefing del {date_label}. "
-            f"Oggi non facciamo il giro delle notizie. Seguiamo {story_count} segnali. "
-            "Dove si muove il capitale. Dove accelera l'intelligenza artificiale. "
-            "E dove il potere cambia mano."
+        return _variant(
+            [
+                (
+                    f"{_spoken_brand()}, briefing del {date_label}. "
+                    f"Mettiamo in fila {story_count} post pubblicati oggi. "
+                    "Uno per volta: cosa è successo, perché conta, e cosa vale la pena tenere d'occhio."
+                ),
+                (
+                    f"{_spoken_brand()}, recap del {date_label}. "
+                    f"Oggi abbiamo {story_count} storie da rimettere in ordine. "
+                    "Partiamo dai fatti, poi guardiamo cosa possono cambiare."
+                ),
+                (
+                    f"{_spoken_brand()}, riepilogo del {date_label}. "
+                    f"In questo video passiamo sui {story_count} post della giornata. "
+                    "Pochi minuti, solo il punto operativo."
+                ),
+            ],
+            date_label,
         )
-    return (
-        f"{_spoken_brand()} Daily del {date_label}. "
-        f"Oggi il filo passa attraverso {story_count} segnali: mercati, tecnologia e potere. "
-        "La domanda non è che cosa è successo, ma cosa cambia da domani."
+    return _variant(
+        [
+            (
+                f"{_spoken_brand()} Daily del {date_label}. "
+                f"Recap rapido di {story_count} post della giornata. "
+                "La domanda è semplice: cosa è successo, e cosa cambia adesso."
+            ),
+            (
+                f"{_spoken_brand()} Daily, {date_label}. "
+                f"Riprendiamo {story_count} storie già uscite nel feed e le mettiamo in fila."
+            ),
+        ],
+        date_label,
     )
 
 
 def _outro_narration(voice_style: str) -> str:
     if voice_style == "italian_market_radio":
-        return (
-            "La linea di oggi è questa. "
-            "Le notizie contano solo quando spostano capitale, attenzione o potere. "
-            "Il resto è rumore. Domani ripartiamo da qui."
+        return _variant(
+            [
+                (
+                    "Questo era il recap di oggi. "
+                    "Nel feed trovi i caroselli completi, con fonti e contesto. "
+                    "Domani ripartiamo dalle nuove storie."
+                ),
+                (
+                    "Per oggi ci fermiamo qui. "
+                    "I post completi sono nel feed, insieme alle fonti. "
+                    "Domani rimettiamo mano alla giornata."
+                ),
+                (
+                    "Fine del giro di oggi. "
+                    "Salva il video se vuoi rivedere il quadro, e passa dal feed per i dettagli."
+                ),
+            ],
+            datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))).date().isoformat(),
         )
-    return (
-        "Il quadro finale è semplice: le notizie contano quando spostano capitale, "
-        "attenzione o potere. Domani ripartiamo da lì."
+    return _variant(
+        [
+            "Questo era il recap di oggi. Nel feed trovi i caroselli completi. Domani ripartiamo dalle nuove storie.",
+            "Ci fermiamo qui: nel feed trovi il contesto completo e le fonti dei post.",
+        ],
+        datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))).date().isoformat(),
     )
 
 
@@ -2363,45 +2403,84 @@ def _story_narration(
     if voice_style == "italian_market_radio":
         return _market_radio_story_narration(index, total, slot, headline, summary)
 
-    if index == 1:
-        prefix = "Il punto di partenza"
-    elif index == total:
-        prefix = "Il pezzo finale del quadro"
-    else:
-        prefix = {
-            "ai_lunch": "Da qui il discorso si sposta sull'intelligenza artificiale",
-            "tech_signal": "Il passaggio tecnologico da tenere d'occhio",
-            "power_close": "Sul lato capitale e potere",
-            "night_dossier": "Nel dossier serale resta centrale",
-            "market_open": "Dai mercati arriva un secondo indizio",
-        }.get(slot, "Il passaggio successivo")
+    prefix = _natural_story_prefix(index, total, slot, headline)
 
     summary = summary.strip()
     if summary:
-        return f"{prefix}: {headline}. La lettura è questa: {summary}."
+        bridge = _variant(
+            ["In breve", "Il punto pratico", "La cosa da capire", "Qui conta questo"],
+            f"{slot}:{index}:{headline}",
+        )
+        return f"{prefix}: {headline}. {bridge}: {summary}."
     return f"{prefix}: {headline}."
 
 
 def _market_radio_story_narration(index: int, total: int, slot: str, headline: str, summary: str) -> str:
     headline = _spoken_text(headline)
     summary = _spoken_text(summary)
-    opening = {
-        "market_open": "Partiamo dai mercati.",
-        "ai_lunch": "A metà giornata, il segnale arriva dall'intelligenza artificiale.",
-        "tech_signal": "Sul fronte tecnologia, il punto è questo.",
-        "power_close": "Nel finale di seduta, guardiamo chi guadagna potere.",
-        "night_dossier": "Nel dossier serale resta una domanda.",
-    }.get(slot, "Il segnale successivo è questo.")
+    opening = _natural_story_prefix(index, total, slot, headline) + "."
 
-    bridge = "Non è solo cronaca."
+    bridge = _variant(
+        [
+            "Il punto non è solo il titolo.",
+            "La parte interessante viene subito dopo.",
+            "La domanda è cosa cambia adesso.",
+            "Vale guardarlo per le conseguenze, non per l'annuncio in sé.",
+        ],
+        f"bridge:{slot}:{index}:{headline}",
+    )
     if index == 1:
-        bridge = "È il primo indizio della giornata."
+        bridge = _variant(
+            ["È il modo più diretto per aprire il recap.", "Partiamo da qui perché condiziona anche il resto."],
+            headline,
+        )
     elif index == total:
-        bridge = "Ed è il pezzo che chiude il quadro."
+        bridge = _variant(
+            ["Lo teniamo per ultimo perché chiude bene il quadro.", "Chiudiamo qui perché porta il tema sul terreno pratico."],
+            headline,
+        )
 
     if summary:
-        return f"{opening} {headline}. {bridge} {summary}. Cosa guardare adesso: chi paga il prezzo, e chi incassa il vantaggio."
-    return f"{opening} {headline}. {bridge} Cosa guardare adesso: chi paga il prezzo, e chi incassa il vantaggio."
+        closing = _variant(
+            [
+                "Da tenere d'occhio: tempi, reazioni e prossime mosse.",
+                "La cosa da seguire ora è chi si muove per primo.",
+                "Vediamo se resta una notizia isolata o diventa una direzione.",
+            ],
+            f"close:{slot}:{index}:{headline}",
+        )
+        return f"{opening} {headline}. {bridge} {summary}. {closing}"
+    return f"{opening} {headline}. {bridge}"
+
+
+def _natural_story_prefix(index: int, total: int, slot: str, seed: str) -> str:
+    if index == 1:
+        options = {
+            "market_open": ["Partiamo dai mercati", "Apriamo dai mercati"],
+            "ai_lunch": ["Apriamo dall'intelligenza artificiale", "Partiamo dall'AI"],
+            "tech_signal": ["Apriamo dalla tecnologia", "Partiamo dal fronte tech"],
+        }.get(slot, ["Partiamo da qui", "Apriamo con questo"])
+    elif index == total:
+        options = {
+            "night_dossier": ["Chiudiamo con il dossier serale", "Ultimo passaggio: il dossier serale"],
+            "power_close": ["Chiudiamo su capitale e potere", "Ultimo passaggio dal lato capitale"],
+        }.get(slot, ["Chiudiamo con questo", "Ultimo passaggio del recap"])
+    else:
+        options = {
+            "ai_lunch": ["A questo punto entra l'AI", "Qui il discorso passa all'AI"],
+            "tech_signal": ["Poi c'è il fronte tech", "Sul lato tecnologia"],
+            "power_close": ["Poi guardiamo capitale e potere", "Da qui passiamo al capitale"],
+            "night_dossier": ["Nel dossier serale", "Più tardi, nel dossier"],
+            "market_open": ["Torniamo ai mercati", "Sul lato mercati"],
+        }.get(slot, ["Prossimo post", "Altro passaggio"])
+    return _variant(options, f"{slot}:{index}:{total}:{seed}")
+
+
+def _variant(options: list[str], seed: str) -> str:
+    if not options:
+        return ""
+    index = sum(ord(char) for char in str(seed)) % len(options)
+    return options[index]
 
 
 def _spoken_brand() -> str:

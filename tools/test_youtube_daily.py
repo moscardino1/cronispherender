@@ -52,6 +52,9 @@ def test_daily_script_has_intro_stories_and_outro() -> None:
     assert script["segments"][1]["video_queries"]
     narrations = " ".join(segment["narration"] for segment in script["segments"])
     assert narrations.count("Cronisfére") == 1
+    assert "segnal" not in narrations.lower()
+    assert "indizio" not in narrations.lower()
+    assert "rumore" not in narrations.lower()
 
 
 def test_video_subtitle_is_short_single_sentence() -> None:
