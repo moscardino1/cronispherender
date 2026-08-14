@@ -44,6 +44,7 @@ STYLE_PALETTES = {
     "news_cut": ((246, 246, 241), (18, 22, 24), (204, 25, 34, 150)),
     "dossier": ((222, 217, 204), (16, 20, 22), (171, 40, 36, 150)),
     "signal": ((8, 14, 18), (120, 242, 220), (245, 245, 238, 150)),
+    "studio_magazine": ((0, 0, 0), (255, 255, 255), (25, 28, 31, 170)),
     "data_pulse": ((5, 11, 13), (32, 230, 139), (245, 186, 56, 150)),
     "power_cover": ((4, 4, 5), (255, 255, 255), (255, 73, 73, 180)),
     "prediction_board": ((7, 12, 10), (32, 230, 139), (245, 245, 238, 160)),
@@ -62,6 +63,7 @@ STYLE_METADATA = {
     "news_cut": ("NEWS CUT", "FRONT PAGE"),
     "dossier": ("DOSSIER", "ANALYSIS FILE"),
     "signal": ("SIGNAL", "WHAT CHANGED"),
+    "studio_magazine": ("TECH SIGNAL", "STUDIO CUT"),
     "data_pulse": ("DATA PULSE", "TODAY'S NUMBER"),
     "power_cover": ("POWER COVER", "FACE / CAPITAL"),
     "prediction_board": ("PREDICTION BOARD", "MARKET ODDS"),
@@ -264,6 +266,7 @@ def composite_slide(
         "news_cut",
         "dossier",
         "signal",
+        "studio_magazine",
         "data_pulse",
         "power_cover",
         "prediction_board",
@@ -705,7 +708,7 @@ def _composite_hipster_slide(
     variant: str,
 ) -> str:
     title, body = _split_slide_title_body(slide_text)
-    display_title = title if variant == "clean_editorial" else _hipster_display_title(title, body)
+    display_title = title if variant in {"clean_editorial", "studio_magazine"} else _hipster_display_title(title, body)
     has_real_cover_image = bool(base_image_path and os.path.exists(base_image_path))
     if (
         slide_number == 1
@@ -748,6 +751,16 @@ def _composite_hipster_slide(
         )
     elif variant == "signal":
         image = _render_signal(
+            title=display_title,
+            body=body,
+            slide_number=slide_number,
+            output_path=output_path,
+            base_image_path=base_image_path,
+            total_slides=total_slides,
+            source_label=source_label,
+        )
+    elif variant == "studio_magazine":
+        image = _render_studio_magazine(
             title=display_title,
             body=body,
             slide_number=slide_number,
@@ -1153,6 +1166,222 @@ def _clean_cover_photo(base_image_path: str | None) -> Image.Image:
     tint = Image.new("RGBA", CANVAS_SIZE, (34, 37, 38, 210))
     canvas.alpha_composite(tint)
     return canvas
+
+
+def _render_studio_magazine(
+    title: str,
+    body: str,
+    slide_number: int,
+    output_path: str,
+    base_image_path: str | None,
+    total_slides: int,
+    source_label: str,
+) -> Image.Image:
+    if slide_number == 1:
+        return _render_studio_magazine_cover(
+            title=title,
+            body=body,
+            output_path=output_path,
+            base_image_path=base_image_path,
+            total_slides=total_slides,
+            source_label=source_label,
+        )
+    return _render_studio_magazine_internal(
+        title=title,
+        body=body,
+        slide_number=slide_number,
+        output_path=output_path,
+        base_image_path=base_image_path,
+        total_slides=total_slides,
+        source_label=source_label,
+    )
+
+
+def _render_studio_magazine_cover(
+    title: str,
+    body: str,
+    output_path: str,
+    base_image_path: str | None,
+    total_slides: int,
+    source_label: str,
+) -> Image.Image:
+    black = (0, 0, 0, 255)
+    paper = (255, 255, 255, 255)
+    ink = (0, 0, 0, 255)
+    muted = (255, 255, 255, 185)
+    canvas = Image.new("RGBA", CANVAS_SIZE, black)
+    draw = ImageDraw.Draw(canvas, "RGBA")
+
+    photo_h = 930
+    photo = _studio_photo(base_image_path, (1080, photo_h), darken=18)
+    canvas.alpha_composite(photo, (0, 0))
+    draw.rectangle((0, photo_h - 38, 1080, 1350), fill=black)
+
+    label = _schedule_header_label("TECH SIGNAL / 15:15").upper()
+    label_font = _load_font(FONT_BODY, 24)
+    label_w = min(700, int(draw.textlength(label, font=label_font)) + 42)
+    draw.rectangle((34, 34, 34 + label_w, 88), fill=paper)
+    draw.text((55, 50), label, font=label_font, fill=ink)
+    draw.text((1016, 50), f"01/{total_slides}", font=_load_font(FONT_BODY, 24), fill=paper, anchor="ra")
+
+    title_text = re.sub(r"\s+", " ", title).strip(" .,:;")
+    if title_text:
+        title_font = _fit_highlight_font_for_box(
+            draw,
+            title_text,
+            FONT_BODY,
+            82,
+            44,
+            970,
+            296,
+            spacing=-2,
+            pad_y=5,
+        )
+        title_wrapped = _wrap_text_to_pixels(draw, title_text, title_font, 970)
+        title_bottom = _draw_highlighted_lines(
+            draw,
+            title_wrapped,
+            title_font,
+            x=18,
+            y=718,
+            max_width=1040,
+            text_fill=ink,
+            highlight_fill=paper,
+            spacing=-2,
+            pad_x=16,
+            pad_y=5,
+        )
+    else:
+        title_bottom = 790
+
+    deck = _clean_cover_deck_text(body, max_words=15)
+    if deck:
+        deck_right = 1030
+        deck_x = 260 if int(hashlib.md5(output_path.encode()).hexdigest()[:2], 16) % 2 else 92
+        deck_w = deck_right - deck_x
+        deck_font = _fit_font_for_box(draw, deck, FONT_BODY, 38, 26, deck_w - 44, 190, spacing=8)
+        deck_wrapped = _wrap_text_to_pixels(draw, deck, deck_font, deck_w - 44)
+        deck_bbox = draw.multiline_textbbox((0, 0), deck_wrapped, font=deck_font, spacing=8)
+        deck_h = deck_bbox[3] - deck_bbox[1]
+        deck_y = max(994, min(1118, title_bottom + 26))
+        deck_bottom = min(1242, deck_y + deck_h + 42)
+        draw.rectangle((deck_x, deck_y, deck_right, deck_bottom), fill=paper)
+        draw.multiline_text(
+            (deck_x + 22, deck_y + 18 - deck_bbox[1]),
+            deck_wrapped,
+            font=deck_font,
+            fill=ink,
+            spacing=8,
+        )
+
+    draw.text((54, 1272), "CRONISPHERE", font=_load_font(FONT_BODY, 20), fill=muted)
+    source = _clean_source_label(source_label)
+    if source:
+        source_font = _load_font(FONT_BODY, 17)
+        draw.text(
+            (1026, 1274),
+            _shorten_for_width(draw, source, source_font, 560),
+            font=source_font,
+            fill=(255, 255, 255, 150),
+            anchor="ra",
+        )
+    return _add_print_noise(canvas, 4)
+
+
+def _render_studio_magazine_internal(
+    title: str,
+    body: str,
+    slide_number: int,
+    output_path: str,
+    base_image_path: str | None,
+    total_slides: int,
+    source_label: str,
+) -> Image.Image:
+    black = (0, 0, 0, 255)
+    paper = (255, 255, 255, 255)
+    ink = (0, 0, 0, 255)
+    canvas = Image.new("RGBA", CANVAS_SIZE, black)
+    draw = ImageDraw.Draw(canvas, "RGBA")
+
+    label = _schedule_header_label("TECH SIGNAL / 15:15").upper()
+    draw.text((42, 38), label, font=_load_font(FONT_BODY, 22), fill=(255, 255, 255, 205))
+    draw.text((1038, 38), f"{slide_number:02d}/{total_slides}", font=_load_font(FONT_BODY, 22), fill=(255, 255, 255, 205), anchor="ra")
+
+    if slide_number % 2 == 0:
+        photo = _studio_photo(base_image_path, (660, 410), darken=8)
+        canvas.alpha_composite(photo, (378, 858))
+        draw.rectangle((28, 96, 1018, 836), fill=paper)
+        text_box = (58, 126, 984, 806)
+    else:
+        photo = _studio_photo(base_image_path, (984, 408), darken=4)
+        canvas.alpha_composite(photo, (48, 96))
+        draw.rectangle((48, 430, 1032, 1194), fill=paper)
+        text_box = (82, 462, 998, 1162)
+
+    _draw_studio_copy_block(
+        draw=draw,
+        title=title,
+        body=body,
+        box=text_box,
+        title_start=50 if slide_number == 2 else 46,
+        body_start=40 if slide_number == 2 else 38,
+    )
+
+    if source_label and slide_number == total_slides:
+        source = _format_source_for_footer(draw, source_label, 700)
+        draw.text((42, 1254), source, font=_load_font(FONT_BODY, 18), fill=(255, 255, 255, 170))
+    else:
+        draw.text((42, 1254), "CRONISPHERE / READ THE MECHANISM", font=_load_font(FONT_BODY, 18), fill=(255, 255, 255, 165))
+    draw.text((1038, 1254), hashlib.md5(output_path.encode()).hexdigest()[:8].upper(), font=_load_font(FONT_BODY, 18), fill=(255, 255, 255, 135), anchor="ra")
+    return _add_print_noise(canvas, 3)
+
+
+def _draw_studio_copy_block(
+    draw: ImageDraw.ImageDraw,
+    title: str,
+    body: str,
+    box: tuple[int, int, int, int],
+    title_start: int,
+    body_start: int,
+) -> None:
+    x1, y1, x2, y2 = box
+    width = x2 - x1
+    title_text = re.sub(r"\s+", " ", str(title or "")).strip(" .,:;")
+    body_text = re.sub(r"\s+", " ", str(body or "")).strip()
+
+    cursor = y1
+    if title_text:
+        title_font = _fit_font_for_box(draw, title_text, FONT_BODY, title_start, 30, width, 146, spacing=4)
+        title_wrapped = _wrap_text_to_pixels(draw, title_text, title_font, width)
+        title_bbox = draw.multiline_textbbox((0, 0), title_wrapped, font=title_font, spacing=4)
+        draw.multiline_text((x1, cursor - title_bbox[1]), title_wrapped, font=title_font, fill=(0, 0, 0, 255), spacing=4)
+        cursor += (title_bbox[3] - title_bbox[1]) + 26
+
+    if body_text:
+        remaining_h = max(180, y2 - cursor)
+        body_font = _fit_font_for_box(draw, body_text, FONT_BODY, body_start, 22, width, remaining_h, spacing=9)
+        body_wrapped = _wrap_text_to_pixels(draw, body_text, body_font, width)
+        body_bbox = draw.multiline_textbbox((0, 0), body_wrapped, font=body_font, spacing=9)
+        body_y = min(cursor, y2 - (body_bbox[3] - body_bbox[1]))
+        draw.multiline_text((x1, body_y - body_bbox[1]), body_wrapped, font=body_font, fill=(0, 0, 0, 255), spacing=9)
+
+
+def _studio_photo(base_image_path: str | None, size: tuple[int, int], darken: int = 0) -> Image.Image:
+    if base_image_path and os.path.exists(base_image_path):
+        try:
+            with Image.open(base_image_path) as source:
+                photo = _cover_resize_rgba(source, size)
+            photo = ImageEnhance.Contrast(photo).enhance(1.08)
+            photo = ImageEnhance.Color(photo).enhance(0.9)
+        except Exception:
+            photo = Image.new("RGBA", size, (38, 44, 48, 255))
+            _draw_geometric_photo_fallback(ImageDraw.Draw(photo, "RGBA"), size)
+    else:
+        photo = Image.new("RGBA", size, (38, 44, 48, 255))
+        _draw_geometric_photo_fallback(ImageDraw.Draw(photo, "RGBA"), size)
+    if darken:
+        photo.alpha_composite(Image.new("RGBA", size, (0, 0, 0, darken)))
+    return photo
 
 
 def _render_news_cut(

@@ -142,6 +142,21 @@ def test_clean_editorial_title_rules_allow_short_section_labels(tmp_path) -> Non
     assert _slide_title_rules_error(slides, str(tmp_path)) == ""
 
 
+def test_studio_magazine_title_rules_allow_short_section_labels(tmp_path) -> None:
+    update_run_manifest(
+        tmp_path,
+        scheduled_slot="tech_signal",
+        editorial_format="tech_signal",
+        visual_style="studio_magazine",
+    )
+    slides = [
+        "Prezzo AI in guerra: OpenAI e Anthropic abbassano i listini senza chiudere il tema dei margini.",
+        "Il meccanismo: Il punto operativo passa da annuncio a controllo di filiera, margini e responsabilita.",
+        "Cosa guardare: La conferma arriva da contratti enterprise, costi di compute e tempi di adozione.",
+    ]
+    assert _slide_title_rules_error(slides, str(tmp_path)) == ""
+
+
 def test_clean_editorial_does_not_turn_body_fragments_into_titles() -> None:
     previous_style = os.environ.get("CRONISPHERE_VISUAL_STYLE")
     previous_format = os.environ.get("CRONISPHERE_EDITORIAL_FORMAT")
@@ -361,6 +376,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         test_title_quality_rejects_malformed_daily_editorial_title(Path(tmp))
         test_clean_editorial_title_rules_allow_short_section_labels(Path(tmp))
+        test_studio_magazine_title_rules_allow_short_section_labels(Path(tmp))
         test_scheduled_quality_rejects_missing_real_images(Path(tmp))
     test_clean_editorial_does_not_turn_body_fragments_into_titles()
     test_clean_editorial_expands_sam_altman_short_followup_slides()

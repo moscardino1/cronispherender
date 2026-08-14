@@ -33,7 +33,7 @@
       "kind": "ai",
       "label": "Tech Signal",
       "schedule_label": "Tech Signal / 15:15",
-      "visual_style": "clean_editorial",
+      "visual_style": "studio_magazine",
       "cover_treatment": "full_image",
       "editorial_format": "tech_signal",
       "query": "AI product OR AI model OR AI chips OR robotics OR cybersecurity OR data center when:2d",

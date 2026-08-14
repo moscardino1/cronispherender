@@ -27,6 +27,15 @@
         "secondary": [245, 245, 238, 150]
       }
     },
+    "studio_magazine": {
+      "label": "TECH SIGNAL",
+      "signal": "STUDIO CUT",
+      "palette": {
+        "background": [0, 0, 0],
+        "accent": [255, 255, 255],
+        "secondary": [25, 28, 31, 170]
+      }
+    },
     "data_pulse": {
       "label": "DATA PULSE",
       "signal": "TODAY'S NUMBER",

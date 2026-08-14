@@ -112,6 +112,58 @@ def test_clean_editorial_keeps_short_titles_separate() -> None:
     assert captured["body"].startswith("Piu dialogo")
 
 
+def test_studio_magazine_renders_tech_signal_cover_and_internal() -> None:
+    previous_style = os.environ.get("CRONISPHERE_VISUAL_STYLE")
+    previous_slot = os.environ.get("CRONISPHERE_SCHEDULED_SLOT")
+    os.environ["CRONISPHERE_VISUAL_STYLE"] = "studio_magazine"
+    os.environ["CRONISPHERE_SCHEDULED_SLOT"] = "tech_signal"
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            base_path = f"{tmp}/base.png"
+            base = Image.new("RGB", (1400, 1100), (45, 84, 92))
+            draw = ImageDraw.Draw(base)
+            draw.rectangle((0, 0, 700, 1100), fill=(35, 48, 58))
+            draw.rectangle((700, 0, 1400, 1100), fill=(132, 118, 86))
+            draw.ellipse((440, 180, 1040, 780), fill=(178, 190, 196))
+            base.save(base_path)
+
+            cover_path = f"{tmp}/cover.png"
+            internal_path = f"{tmp}/internal.png"
+            composite_slide(
+                "Prezzo AI in guerra: OpenAI e Anthropic si scontrano mentre i rivali cinesi avanzano.",
+                1,
+                cover_path,
+                base_image_path=base_path,
+                total_slides=3,
+                source_label="Financial Times",
+            )
+            composite_slide(
+                "Il meccanismo: La guerra dei prezzi non e marketing. Sposta margini, accesso al compute e potere negoziale dei clienti enterprise, obbligando i laboratori a scegliere tra crescita rapida e disciplina finanziaria.",
+                2,
+                internal_path,
+                base_image_path=base_path,
+                total_slides=3,
+            )
+
+            cover = Image.open(cover_path).convert("RGB")
+            internal = Image.open(internal_path).convert("RGB")
+            assert cover.size == (1080, 1350)
+            assert internal.size == (1080, 1350)
+            assert cover.getpixel((80, 60))[0] > 235
+            assert cover.getpixel((60, 760))[0] > 235
+            assert cover.getpixel((60, 1010))[0] < 20
+            assert internal.getpixel((60, 120))[0] > 235
+    finally:
+        if previous_style is None:
+            os.environ.pop("CRONISPHERE_VISUAL_STYLE", None)
+        else:
+            os.environ["CRONISPHERE_VISUAL_STYLE"] = previous_style
+        if previous_slot is None:
+            os.environ.pop("CRONISPHERE_SCHEDULED_SLOT", None)
+        else:
+            os.environ["CRONISPHERE_SCHEDULED_SLOT"] = previous_slot
+
+
 if __name__ == "__main__":
     test_signal_full_image_cover_title_sits_higher_than_legacy_center()
     test_signal_full_image_body_clears_three_line_title()
@@ -120,4 +172,5 @@ if __name__ == "__main__":
     test_clean_cover_deck_text_stays_readable()
     test_clean_cover_deck_text_removes_sourcey_tail()
     test_clean_editorial_keeps_short_titles_separate()
+    test_studio_magazine_renders_tech_signal_cover_and_internal()
     print("compositor layout tests passed")

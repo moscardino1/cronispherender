@@ -64,7 +64,15 @@ EDITORIAL_FORMATS = {
     ),
 }
 
-EDITORIAL_LAYOUT_STYLES = {"hipster_tabloid", "hipster_field_report", "news_cut", "dossier", "signal", "clean_editorial"}
+EDITORIAL_LAYOUT_STYLES = {
+    "hipster_tabloid",
+    "hipster_field_report",
+    "news_cut",
+    "dossier",
+    "signal",
+    "clean_editorial",
+    "studio_magazine",
+}
 
 
 class GeneratedPostCopy(BaseModel):
@@ -223,14 +231,20 @@ def generate_copy(state: AgentState) -> dict:
         "scrivere un titolo piu specifico. Il corpo deve rimanere dopo i due punti. "
         "Slide 2 e 3 devono avere almeno 35 parole ciascuna: niente slide vuote, niente due righe sole."
     )
-    if visual_style == "clean_editorial":
+    if visual_style in {"clean_editorial", "studio_magazine"}:
         article_context += (
-            "\nREGOLE COVER CLEAN: la slide 1 e una cover fotografica. "
+            "\nREGOLE COVER FOTOGRAFICA: la slide 1 e una cover fotografica. "
             "Il corpo dopo i due punti deve essere un sottotitolo netto da 8-16 parole, "
             "non un paragrafo. Meglio una frase grande e leggibile che tre concetti compressi. "
             "Non troncare mai il sottotitolo: non deve finire con 'di', 'del', 'con', 'per', "
             "'mentre' o altri articoli/preposizioni. Se serve accorciare, riscrivi la frase. "
             "Non citare Reuters, Bloomberg, FT o altre fonti nel sottotitolo della cover: la fonte va nel footer."
+        )
+    if visual_style == "studio_magazine":
+        article_context += (
+            "\nREGOLE STUDIO MAGAZINE: pensa a una cover da rivista, con headline breve e "
+            "sottotitolo corto. Slide 2 e 3 devono essere blocchi editoriali autonomi: titolo breve, "
+            "poi corpo completo, senza ripetere la prima frase del corpo dentro il titolo."
         )
     editorial_memory = os.getenv("CRONISPHERE_EDITORIAL_MEMORY_JSON", "").strip()
     if editorial_memory:
@@ -361,17 +375,19 @@ def _structure_hipster_carousel(
     title_1, body_1 = _split_title_body(slides[0] if slides else source_title)
     title_2, body_2 = _split_title_body(slides[1] if len(slides) > 1 else "")
     title_3, body_3 = _split_title_body(slides[2] if len(slides) > 2 else "")
-    is_clean = os.getenv("CRONISPHERE_VISUAL_STYLE", "") == "clean_editorial"
-    section_rules = {**title_rules, "min_words": 2, "min_chars": 10} if is_clean else title_rules
+    visual_style = os.getenv("CRONISPHERE_VISUAL_STYLE", "")
+    is_clean = visual_style == "clean_editorial"
+    is_compact_cover = visual_style in {"clean_editorial", "studio_magazine"}
+    section_rules = {**title_rules, "min_words": 2, "min_chars": 10} if is_compact_cover else title_rules
 
     headline = _clean_editorial_line(title_1 or source_title, title_rules["max_words"])
     if not headline or headline.lower() in {"analisi in corso", "approfondimento tecnico"}:
         headline = _clean_editorial_line(source_title, title_rules["max_words"])
 
-    cover_body_words = 16 if os.getenv("CRONISPHERE_VISUAL_STYLE", "") == "clean_editorial" else 90
+    cover_body_words = 16 if is_compact_cover else 90
     raw_opener_text = body_1 or body_2 or _default_opener(category)
     opener = _clean_body_line(raw_opener_text, cover_body_words)
-    if is_clean and terminal_fragment_error(raw_opener_text, field="testo"):
+    if is_compact_cover and terminal_fragment_error(raw_opener_text, field="testo"):
         opener = _cover_subtitle_fallback(category)
     if os.getenv("CRONISPHERE_EDITORIAL_FORMAT", "") == "daily_editorial":
         headline = _clean_editorial_line(title_1 or "La tesi del giorno", title_rules["max_words"])
@@ -398,13 +414,13 @@ def _structure_hipster_carousel(
             title_2,
             fallback=_default_mechanism_title(category),
             rules=section_rules,
-            prefer_fallback=is_clean,
+            prefer_fallback=is_compact_cover,
         )
         closing_title = _section_title_or_default(
             title_3,
             fallback="Cosa guardare",
             rules=section_rules,
-            prefer_fallback=is_clean,
+            prefer_fallback=is_compact_cover,
         )
         mechanism_body = _clean_body_line(_body_from_title_and_body(title_2, body_2, body_1 or _default_mechanism(category)), 105)
         closing_body = _clean_body_line(_body_from_title_and_body(title_3, body_3, _default_watch(category)), 92)
@@ -431,7 +447,7 @@ def _structure_hipster_carousel(
             fallback="La domanda aperta",
             generic_fallback="Cosa resta aperto",
         )
-    if os.getenv("CRONISPHERE_VISUAL_STYLE", "") == "clean_editorial":
+    if is_compact_cover:
         cover = CleanCoverDeck.model_validate(
             {
                 "title": headline,

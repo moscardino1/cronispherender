@@ -155,6 +155,7 @@ def generate_images(state: AgentState) -> dict:
                 "news_cut": 0.86,
                 "dossier": 0.9,
                 "signal": 0.76,
+                "studio_magazine": 0.9,
                 "power_shift": 0.62,
                 "night_dossier": 0.48,
             }.get(visual_style, 0.4)
@@ -169,7 +170,7 @@ def generate_images(state: AgentState) -> dict:
             )
         except Exception as e:
             console.print(f"   [red]Errore compositing {i}: {e}[/red]")
-            if os.getenv("CRONISPHERE_VISUAL_STYLE", "") in {"hipster_tabloid", "hipster_field_report", "news_cut", "dossier", "signal"}:
+            if os.getenv("CRONISPHERE_VISUAL_STYLE", "") in {"hipster_tabloid", "hipster_field_report", "news_cut", "dossier", "signal", "studio_magazine"}:
                 raise
             # Minimal fallback: black slide if everything fails
             from PIL import Image

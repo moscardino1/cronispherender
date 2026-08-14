@@ -66,7 +66,7 @@ SLOT_CONFIG: dict[ScheduledSlot, dict[str, str]] = {
     "tech_signal": {
         "kind": "ai",
         "label": "Tech Signal",
-        "visual_style": "hipster_tabloid",
+        "visual_style": "studio_magazine",
         "cover_treatment": "full_image",
         "editorial_format": "tech_signal",
         "query": "AI product OR AI model OR AI chips OR robotics OR cybersecurity OR data center when:2d",
@@ -1900,19 +1900,19 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
 
     visual_style = str(content.get("visual_style") or "")
     trace = read_decision_trace(output_dir)
-    if visual_style in {"hipster_tabloid", "hipster_field_report", "news_cut", "dossier", "signal", "clean_editorial"}:
+    if visual_style in {"hipster_tabloid", "hipster_field_report", "news_cut", "dossier", "signal", "clean_editorial", "studio_magazine"}:
         images_trace = trace.get("images") if isinstance(trace.get("images"), dict) else {}
         background_count = int(images_trace.get("background_count") or 0)
         image_mode = str(images_trace.get("mode") or "").lower()
         if image_mode == "search" and background_count < 1:
             return "nessuna immagine reale trovata: evito di pubblicare placeholder grafici."
 
-    if visual_style in {"hipster_tabloid", "hipster_field_report", "news_cut", "dossier", "signal", "clean_editorial"}:
+    if visual_style in {"hipster_tabloid", "hipster_field_report", "news_cut", "dossier", "signal", "clean_editorial", "studio_magazine"}:
         slide_error = _hipster_slide_quality_error(
             content.get("slides", []),
-            relaxed_cover=visual_style == "clean_editorial",
-            relaxed_terminal_punctuation=visual_style == "clean_editorial",
-            min_body_words=CLEAN_EDITORIAL_MIN_BODY_WORDS if visual_style == "clean_editorial" else 45,
+            relaxed_cover=visual_style in {"clean_editorial", "studio_magazine"},
+            relaxed_terminal_punctuation=visual_style in {"clean_editorial", "studio_magazine"},
+            min_body_words=CLEAN_EDITORIAL_MIN_BODY_WORDS if visual_style in {"clean_editorial", "studio_magazine"} else 45,
         )
         if slide_error:
             return slide_error
@@ -2095,7 +2095,7 @@ def _slide_title_rules_error(slides: object, output_dir: str) -> str:
         quality_error = title_quality_error(title)
         if quality_error:
             return f"slide {index} {quality_error}"
-        if visual_style == "clean_editorial" and len(title_words) >= 2:
+        if visual_style in {"clean_editorial", "studio_magazine"} and len(title_words) >= 2:
             min_words = 2
             min_chars = 10
         else:
