@@ -296,6 +296,7 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
     segments: list[dict[str, str]] = [
         {
             "kind": "intro",
+            "slot": "daily",
             "label": "CRONISPHERE DAILY",
             "headline": f"Le notizie che contano, {date_label}",
             "narration": _intro_narration(date_label, story_count, voice_style),
@@ -473,7 +474,28 @@ def _render_stock_daily_short(
         headline = str(segment.get("headline") or (story.topic if story else "Cronisphere Daily"))
         clip_info: dict[str, str] = {"stock_provider": "post_image", "stock_url": str(fallback_image)}
         try:
-            if segment.get("kind") == "story" and story is not None:
+            if segment.get("kind") in {"intro", "outro"}:
+                branded_frame = _render_daily_brand_frame(
+                    segment=segment,
+                    stories=stories,
+                    destination=frame_path,
+                    background_path=background_path,
+                    date_label=date_label,
+                )
+                _render_daily_image_segment(
+                    ffmpeg=ffmpeg,
+                    image=branded_frame,
+                    audio=fast_audio_path,
+                    subtitles=subtitles_path,
+                    destination=video_path,
+                    duration=duration,
+                    label=label,
+                    headline=headline,
+                    date_label=date_label,
+                    clean_frame=True,
+                )
+                clip_info = {"stock_provider": "brand_frame", "stock_url": str(branded_frame)}
+            elif segment.get("kind") == "story" and story is not None:
                 clip_path, clip_info = _download_daily_stock_clip(story, segment, stock_dir, story_index, duration)
                 _render_daily_stock_segment(
                     ffmpeg=ffmpeg,
@@ -571,6 +593,76 @@ def _stock_segment_fallback_image(
     return destination
 
 
+def _render_daily_brand_frame(
+    *,
+    segment: dict[str, Any],
+    stories: list[DailyStory],
+    destination: Path,
+    background_path: Path | None,
+    date_label: str,
+) -> Path:
+    palette = YOUTUBE_PALETTES.get(str(segment.get("slot") or "daily"), YOUTUBE_PALETTES["daily"])
+    accent = palette["accent"][:3]
+    ink = (25, 28, 31, 255)
+    paper = (255, 255, 255, 255)
+    muted = (206, 214, 220, 235)
+
+    if background_path and background_path.exists():
+        try:
+            with Image.open(background_path) as source:
+                bg = _cover_resize(source.convert("RGB"), CANVAS).convert("RGBA")
+                bg = bg.filter(ImageFilter.GaussianBlur(18))
+                bg.alpha_composite(Image.new("RGBA", CANVAS, (0, 0, 0, 112)))
+        except Exception:
+            bg = Image.new("RGBA", CANVAS, (8, 10, 13, 255))
+    else:
+        bg = Image.new("RGBA", CANVAS, (8, 10, 13, 255))
+
+    canvas = bg
+    draw = ImageDraw.Draw(canvas, "RGBA")
+    draw.rectangle((0, 0, 1080, 1920), fill=(5, 7, 9, 106))
+    draw.rectangle((0, 0, 1080, 188), fill=(*accent, 238))
+    draw.rectangle((0, 188, 1080, 204), fill=ink)
+    draw.rectangle((74, 1460, 1006, 1700), fill=(0, 0, 0, 206))
+    draw.rectangle((74, 1452, 290, 1466), fill=(*accent, 255))
+
+    _paste_clean_video_logo(canvas, (82, 48), (86, 86), invert=False)
+    draw.text((190, 72), "CRONISPHERE", font=_font("Roboto-Bold.ttf", 42), fill=ink)
+    draw.text((1006, 78), date_label, font=_font("Roboto-Bold.ttf", 32), fill=ink, anchor="ra")
+
+    is_intro = segment.get("kind") == "intro"
+    eyebrow = "DAILY VIDEO RECAP" if is_intro else "END OF BRIEFING"
+    headline = str(segment.get("headline") or "Cronisphere Daily")
+    if is_intro:
+        subline = f"{len(stories)} post della giornata in meno di un minuto."
+    else:
+        subline = "Rileggi i caroselli nel feed e salva il briefing."
+
+    draw.text((86, 342), eyebrow, font=_font("Roboto-Bold.ttf", 34), fill=(*accent, 255))
+    headline_font = _fit_font(draw, headline.upper(), "Roboto-Bold.ttf", 92, 48, 900, 380)
+    headline_wrapped = _wrap(draw, headline.upper(), headline_font, 900)
+    draw.multiline_text((82, 438), headline_wrapped, font=headline_font, fill=paper, spacing=18)
+
+    sub_font = _fit_font(draw, subline, "Roboto-Bold.ttf", 48, 32, 850, 150)
+    draw.multiline_text((112, 1498), _wrap(draw, subline, sub_font, 840), font=sub_font, fill=paper, spacing=12)
+    draw.text((112, 1638), "@cronispherenews", font=_font("Roboto-Bold.ttf", 31), fill=muted)
+
+    if is_intro:
+        y = 930
+        for index, story in enumerate(stories[:4], 1):
+            label = _video_slot_label(story.slot)
+            line = _shorten(_clean_topic(story.topic), 64)
+            draw.rectangle((82, y + 5, 132, y + 55), fill=(*accent, 255))
+            draw.text((107, y + 15), str(index), font=_font("Roboto-Bold.ttf", 27), fill=ink, anchor="ma")
+            draw.text((158, y - 2), label, font=_font("Roboto-Bold.ttf", 24), fill=(*accent, 255))
+            draw.text((158, y + 32), line, font=_font("Roboto-Bold.ttf", 30), fill=paper)
+            y += 128
+
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    canvas.convert("RGB").save(destination, "JPEG", quality=94, optimize=True)
+    return destination
+
+
 def _daily_video_audio_speed() -> float:
     try:
         speed = float(os.getenv("YOUTUBE_DAILY_AUDIO_SPEED", "1.22"))
@@ -581,7 +673,7 @@ def _daily_video_audio_speed() -> float:
 
 def _daily_video_segment_max_seconds(segment: dict[str, Any]) -> float:
     key = "YOUTUBE_DAILY_MAX_SECONDS_PER_STORY" if segment.get("kind") == "story" else "YOUTUBE_DAILY_MAX_SECONDS_INTRO_OUTRO"
-    default = "16" if segment.get("kind") == "story" else "7"
+    default = "15" if segment.get("kind") == "story" else "6"
     try:
         seconds = float(os.getenv(key, default))
     except ValueError:
@@ -709,23 +801,31 @@ def _render_daily_image_segment(
     label: str,
     headline: str,
     date_label: str,
+    clean_frame: bool = False,
 ) -> None:
     safe_duration = max(duration, 3.6)
-    filter_complex = (
-        "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,"
-        "crop=1080:1920,setsar=1,"
-        "eq=brightness=-0.035:contrast=1.05:saturation=0.96[bg];"
-        "[bg]"
-        "drawbox=x=0:y=0:w=1080:h=318:color=black@0.72:t=fill,"
-        "drawbox=x=0:y=1348:w=1080:h=572:color=black@0.78:t=fill,"
-        "drawbox=x=0:y=318:w=1080:h=2:color=white@0.18:t=fill,"
-        "drawbox=x=0:y=1348:w=1080:h=2:color=white@0.18:t=fill,"
-        f"{_video_drawtext('CRONISPHERE', 74, 74, 30)},"
-        f"{_video_drawtext(label, 1006, 74, 28, anchor_right=True)},"
-        f"{_video_drawtext(date_label, 1006, 112, 23, anchor_right=True)},"
-        f"{_video_drawtext(_shorten(headline.upper(), 56), 74, 204, 44)},"
-        f"{_subtitles_filter(subtitles)},fps=25,format=yuv420p[vout]"
-    )
+    if clean_frame:
+        filter_complex = (
+            "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,"
+            "crop=1080:1920,setsar=1,"
+            "fps=25,format=yuv420p[vout]"
+        )
+    else:
+        filter_complex = (
+            "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,"
+            "crop=1080:1920,setsar=1,"
+            "eq=brightness=-0.035:contrast=1.05:saturation=0.96[bg];"
+            "[bg]"
+            "drawbox=x=0:y=0:w=1080:h=318:color=black@0.72:t=fill,"
+            "drawbox=x=0:y=1348:w=1080:h=572:color=black@0.78:t=fill,"
+            "drawbox=x=0:y=318:w=1080:h=2:color=white@0.18:t=fill,"
+            "drawbox=x=0:y=1348:w=1080:h=2:color=white@0.18:t=fill,"
+            f"{_video_drawtext('CRONISPHERE', 74, 74, 30)},"
+            f"{_video_drawtext(label, 1006, 74, 28, anchor_right=True)},"
+            f"{_video_drawtext(date_label, 1006, 112, 23, anchor_right=True)},"
+            f"{_video_drawtext(_shorten(headline.upper(), 56), 74, 204, 44)},"
+            f"{_subtitles_filter(subtitles)},fps=25,format=yuv420p[vout]"
+        )
     subprocess.run(
         [
             ffmpeg,

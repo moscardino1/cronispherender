@@ -4,10 +4,12 @@ from pathlib import Path
 from tools.instagram_graph import _public_media_url
 from tools.youtube_daily import (
     DailyStory,
+    _daily_video_segment_max_seconds,
     _fit_daily_video_narration,
     _instagram_cover_url,
     _parse_datetime,
     _pexels_video_file_url,
+    _render_daily_brand_frame,
     _stock_video_queries,
     _video_subtitle,
     _write_daily_video_subtitles,
@@ -36,6 +38,7 @@ def test_daily_script_has_intro_stories_and_outro() -> None:
 
     assert len(script["segments"]) == 4
     assert script["segments"][0]["kind"] == "intro"
+    assert script["segments"][0]["slot"] == "daily"
     assert script["segments"][1]["headline"] == "Nvidia cambia il mercato"
     assert script["segments"][2]["headline"] == "OpenAI prepara una nuova fase"
     assert script["segments"][-1]["kind"] == "outro"
@@ -141,6 +144,48 @@ def test_daily_video_narration_is_capped_per_segment() -> None:
     assert fitted.endswith(".")
 
 
+def test_story_segments_default_to_fifteen_seconds() -> None:
+    previous_story = os.environ.get("YOUTUBE_DAILY_MAX_SECONDS_PER_STORY")
+    previous_intro = os.environ.get("YOUTUBE_DAILY_MAX_SECONDS_INTRO_OUTRO")
+    os.environ.pop("YOUTUBE_DAILY_MAX_SECONDS_PER_STORY", None)
+    os.environ.pop("YOUTUBE_DAILY_MAX_SECONDS_INTRO_OUTRO", None)
+    try:
+        assert _daily_video_segment_max_seconds({"kind": "story"}) == 15.0
+        assert _daily_video_segment_max_seconds({"kind": "intro"}) == 6.0
+    finally:
+        if previous_story is not None:
+            os.environ["YOUTUBE_DAILY_MAX_SECONDS_PER_STORY"] = previous_story
+        if previous_intro is not None:
+            os.environ["YOUTUBE_DAILY_MAX_SECONDS_INTRO_OUTRO"] = previous_intro
+
+
+def test_daily_brand_frame_uses_cronisphere_logo_layout(tmp_path) -> None:
+    destination = tmp_path / "brand.jpg"
+    story = DailyStory(
+        slot="tech_signal",
+        topic="Intelligenza artificiale, notizia del giorno: OpenAI cambia il compute - Reuters",
+        caption="Il compute diventa il collo di bottiglia del mercato AI.",
+        slides=[],
+        published_at="2026-06-23T13:00:00+00:00",
+    )
+
+    path = _render_daily_brand_frame(
+        segment={
+            "kind": "intro",
+            "slot": "daily",
+            "label": "CRONISPHERE DAILY",
+            "headline": "Le notizie che contano",
+        },
+        stories=[story],
+        destination=destination,
+        background_path=None,
+        date_label="23/06/2026",
+    )
+
+    assert path == destination
+    assert destination.exists()
+
+
 def test_pexels_video_file_prefers_reasonable_landscape_clip() -> None:
     video = {
         "video_files": [
@@ -166,5 +211,8 @@ if __name__ == "__main__":
     with TemporaryDirectory() as tmp:
         test_daily_video_subtitles_are_ass_chunks(Path(tmp))
     test_daily_video_narration_is_capped_per_segment()
+    test_story_segments_default_to_fifteen_seconds()
+    with TemporaryDirectory() as tmp:
+        test_daily_brand_frame_uses_cronisphere_logo_layout(Path(tmp))
     test_pexels_video_file_prefers_reasonable_landscape_clip()
     print("youtube daily tests passed")
