@@ -2331,11 +2331,11 @@ def _intro_narration(date_label: str, story_count: int, voice_style: str) -> str
                 (
                     f"{_spoken_brand()}, briefing del {date_label}. "
                     f"Mettiamo in fila {story_count} post pubblicati oggi. "
-                    "Uno per volta: cosa è successo, perché conta, e cosa vale la pena tenere d'occhio."
+                    "Uno per volta: cosa è successo, perché pesa, e cosa può cambiare nelle prossime ore."
                 ),
                 (
                     f"{_spoken_brand()}, recap del {date_label}. "
-                    f"Oggi abbiamo {story_count} storie da rimettere in ordine. "
+                    f"Oggi riprendiamo {story_count} post già usciti nel feed. "
                     "Partiamo dai fatti, poi guardiamo cosa possono cambiare."
                 ),
                 (
@@ -2369,7 +2369,7 @@ def _outro_narration(voice_style: str) -> str:
                 (
                     "Questo era il recap di oggi. "
                     "Nel feed trovi i caroselli completi, con fonti e contesto. "
-                    "Domani ripartiamo dalle nuove storie."
+                    "Domani ripartiamo dai fatti nuovi."
                 ),
                 (
                     "Per oggi ci fermiamo qui. "
@@ -2385,7 +2385,7 @@ def _outro_narration(voice_style: str) -> str:
         )
     return _variant(
         [
-            "Questo era il recap di oggi. Nel feed trovi i caroselli completi. Domani ripartiamo dalle nuove storie.",
+            "Questo era il recap di oggi. Nel feed trovi i caroselli completi. Domani ripartiamo dai fatti nuovi.",
             "Ci fermiamo qui: nel feed trovi il contesto completo e le fonti dei post.",
         ],
         datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))).date().isoformat(),
@@ -2422,10 +2422,10 @@ def _market_radio_story_narration(index: int, total: int, slot: str, headline: s
 
     bridge = _variant(
         [
-            "Il punto non è solo il titolo.",
-            "La parte interessante viene subito dopo.",
+            "Qui conta il passaggio concreto.",
+            "La parte utile è capire cosa succede dopo.",
             "La domanda è cosa cambia adesso.",
-            "Vale guardarlo per le conseguenze, non per l'annuncio in sé.",
+            "Vale guardarlo per le conseguenze pratiche.",
         ],
         f"bridge:{slot}:{index}:{headline}",
     )
@@ -2436,7 +2436,7 @@ def _market_radio_story_narration(index: int, total: int, slot: str, headline: s
         )
     elif index == total:
         bridge = _variant(
-            ["Lo teniamo per ultimo perché chiude bene il quadro.", "Chiudiamo qui perché porta il tema sul terreno pratico."],
+            ["Lo teniamo per ultimo perché completa il quadro.", "Chiudiamo qui perché porta il tema sul terreno pratico."],
             headline,
         )
 
@@ -2464,7 +2464,7 @@ def _natural_story_prefix(index: int, total: int, slot: str, seed: str) -> str:
         options = {
             "night_dossier": ["Chiudiamo con il dossier serale", "Ultimo passaggio: il dossier serale"],
             "power_close": ["Chiudiamo su capitale e potere", "Ultimo passaggio dal lato capitale"],
-        }.get(slot, ["Chiudiamo con questo", "Ultimo passaggio del recap"])
+        }.get(slot, ["Chiudiamo con questo", "Ultimo punto del recap"])
     else:
         options = {
             "ai_lunch": ["A questo punto entra l'AI", "Qui il discorso passa all'AI"],
@@ -2472,7 +2472,7 @@ def _natural_story_prefix(index: int, total: int, slot: str, seed: str) -> str:
             "power_close": ["Poi guardiamo capitale e potere", "Da qui passiamo al capitale"],
             "night_dossier": ["Nel dossier serale", "Più tardi, nel dossier"],
             "market_open": ["Torniamo ai mercati", "Sul lato mercati"],
-        }.get(slot, ["Prossimo post", "Altro passaggio"])
+        }.get(slot, ["Prossimo post", "Altro punto"])
     return _variant(options, f"{slot}:{index}:{total}:{seed}")
 
 
@@ -2537,7 +2537,8 @@ def _slot_label(slot: str) -> str:
         "tech_signal": "TECH SIGNAL",
         "power_close": "CAPITAL & POWER",
         "night_dossier": "NIGHT DOSSIER",
-    }.get(slot, "DAILY SIGNAL")
+        "daily": "DAILY RECAP",
+    }.get(slot, "DAILY RECAP")
 
 
 def _fit_font(

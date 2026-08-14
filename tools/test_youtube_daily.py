@@ -55,6 +55,9 @@ def test_daily_script_has_intro_stories_and_outro() -> None:
     assert "segnal" not in narrations.lower()
     assert "indizio" not in narrations.lower()
     assert "rumore" not in narrations.lower()
+    assert "storie" not in narrations.lower()
+    assert "il punto non è solo il titolo" not in narrations.lower()
+    assert script["segments"][-1]["label"] == "RECAP FINALE"
 
 
 def test_video_subtitle_is_short_single_sentence() -> None:
