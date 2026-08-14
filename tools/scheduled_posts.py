@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import os
 import re
 import subprocess
@@ -10,7 +11,7 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
-from urllib.parse import quote_plus
+from urllib.parse import quote_plus, urlparse
 from zoneinfo import ZoneInfo
 
 import feedparser
@@ -408,7 +409,7 @@ def choose_daily_topic(
             )
             continue
 
-        duplicate = _matching_published_story(candidate.get("title", ""), published_stories)
+        duplicate = _matching_published_story(candidate.get("title", ""), published_stories, candidate.get("url", ""))
         if not duplicate:
             duplicate = _matching_instagram_caption(candidate.get("title", ""), instagram_stories)
         if duplicate:
@@ -696,33 +697,167 @@ def _related_articles(selected: dict, articles: list[dict]) -> list[dict]:
 
 def _recent_published_stories(days: int) -> list[dict]:
     output_base = Path("output")
-    if not output_base.exists():
-        return []
-
     cutoff = datetime.now(timezone.utc) - timedelta(days=days)
     stories: list[dict] = []
-    for output_dir in output_base.iterdir():
-        if not output_dir.is_dir():
+    if output_base.exists():
+        for output_dir in output_base.iterdir():
+            if not output_dir.is_dir():
+                continue
+            manifest = read_run_manifest(output_dir)
+            if not manifest.get("posted") and manifest.get("publish_status") != "published":
+                continue
+            timestamp = _parse_published(str(manifest.get("published_at") or manifest.get("updated_at") or ""))
+            if not timestamp or timestamp < cutoff:
+                continue
+            topic = str(manifest.get("topic", ""))
+            if not topic:
+                continue
+            trace = read_decision_trace(output_dir)
+            selected = {}
+            if isinstance(trace.get("source_decision"), dict):
+                selected = trace["source_decision"].get("selected") if isinstance(trace["source_decision"].get("selected"), dict) else {}
+            stories.append(
+                _story_history_record(
+                    topic=topic,
+                    timestamp=timestamp,
+                    fingerprint=str(manifest.get("story_fingerprint") or ""),
+                    source_url=str(selected.get("url") or ""),
+                    source_title=str(selected.get("title") or ""),
+                    source=str(selected.get("source") or ""),
+                )
+            )
+    stories.extend(_content_history_stories(cutoff))
+    stories.extend(_github_content_history_stories(cutoff))
+    return _dedupe_story_history(stories)
+
+
+def _content_history_stories(cutoff: datetime) -> list[dict]:
+    history = _read_content_history_file(Path("data/post_history.json"))
+    return _stories_from_content_history(history, cutoff)
+
+
+def _github_content_history_stories(cutoff: datetime) -> list[dict]:
+    token = os.getenv("GITHUB_CONTENT_LOG_TOKEN", "").strip()
+    repo = os.getenv("GITHUB_CONTENT_LOG_REPO") or os.getenv("GITHUB_REPOSITORY", "")
+    branch = os.getenv("GITHUB_CONTENT_LOG_BRANCH", "main").strip()
+    path = os.getenv("GITHUB_CONTENT_LOG_PATH", "data/post_history.json").strip()
+    if not token or not repo or not branch or not path:
+        return []
+
+    api_url = f"https://api.github.com/repos/{repo}/contents/{path}"
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github.raw",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    try:
+        response = requests.get(api_url, headers=headers, params={"ref": branch}, timeout=(5, 10))
+        response.raise_for_status()
+        history = _github_history_from_response(response)
+    except Exception as exc:
+        _log_to_file(f"SCHEDULED_CONTENT_HISTORY_FETCH_SKIP error={_safe_log_error(exc)}")
+        return []
+    return _stories_from_content_history(history, cutoff)
+
+
+def _stories_from_content_history(history: dict, cutoff: datetime) -> list[dict]:
+    stories: list[dict] = []
+    posts = history.get("posts") if isinstance(history.get("posts"), list) else []
+    for post in posts:
+        if not isinstance(post, dict) or str(post.get("status") or "") != "published":
             continue
-        manifest = read_run_manifest(output_dir)
-        if not manifest.get("posted") and manifest.get("publish_status") != "published":
-            continue
-        timestamp = _parse_published(str(manifest.get("published_at") or manifest.get("updated_at") or ""))
+        timestamp = _parse_published(str(post.get("recorded_at") or ""))
         if not timestamp or timestamp < cutoff:
             continue
-        topic = str(manifest.get("topic", ""))
+        topic = str(post.get("topic") or "")
         if not topic:
             continue
+        selected_source = post.get("selected_source") if isinstance(post.get("selected_source"), dict) else {}
         stories.append(
-            {
-                "topic": topic,
-                "fingerprint": manifest.get("story_fingerprint") or _story_fingerprint(topic),
-                "terms": _story_terms(topic),
-                "entities": _story_entities(topic),
-                "timestamp": timestamp.isoformat(),
-            }
+            _story_history_record(
+                topic=topic,
+                timestamp=timestamp,
+                fingerprint=str(post.get("fingerprint") or ""),
+                source_url=str(selected_source.get("url") or ""),
+                source_title=str(selected_source.get("title") or ""),
+                source=str(selected_source.get("source") or ""),
+            )
         )
     return stories
+
+
+def _story_history_record(
+    *,
+    topic: str,
+    timestamp: datetime,
+    fingerprint: str = "",
+    source_url: str = "",
+    source_title: str = "",
+    source: str = "",
+) -> dict:
+    source_text = " ".join(part for part in (source_title, source) if part)
+    story_text = " ".join(part for part in (topic, source_text) if part)
+    return {
+        "topic": topic,
+        "source_url": source_url,
+        "source_url_key": _canonical_article_url(source_url),
+        "source_title": source_title,
+        "source": source,
+        "fingerprint": fingerprint or _story_fingerprint(story_text),
+        "terms": _story_terms(story_text),
+        "entities": _story_entities(story_text),
+        "timestamp": timestamp.isoformat(),
+    }
+
+
+def _dedupe_story_history(stories: list[dict]) -> list[dict]:
+    deduped: list[dict] = []
+    seen: set[str] = set()
+    for story in stories:
+        url_key = str(story.get("source_url_key") or "")
+        fingerprint = str(story.get("fingerprint") or "")
+        topic_key = _normalize_text(str(story.get("topic") or ""))[:160]
+        key = url_key or fingerprint or topic_key
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        deduped.append(story)
+    return deduped
+
+
+def _read_content_history_file(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _github_history_from_response(response: requests.Response) -> dict:
+    try:
+        data = response.json()
+    except ValueError:
+        data = json.loads(response.text)
+    if isinstance(data, dict) and isinstance(data.get("posts"), list):
+        return data
+    if isinstance(data, dict) and isinstance(data.get("content"), str):
+        raw_content = base64.b64decode(str(data.get("content")).encode("ascii"), validate=False)
+        decoded = json.loads(raw_content.decode("utf-8"))
+        return decoded if isinstance(decoded, dict) else {}
+    return {}
+
+
+def _canonical_article_url(url: str) -> str:
+    if not url:
+        return ""
+    parsed = urlparse(url.strip())
+    host = parsed.netloc.lower()
+    if host.startswith("www."):
+        host = host[4:]
+    path = re.sub(r"/+", "/", parsed.path).rstrip("/")
+    if not host or not path:
+        return ""
+    return f"{host}{path}".lower()
 
 
 def _recent_instagram_captions(days: int) -> list[dict]:
@@ -802,7 +937,13 @@ def _safe_log_error(exc: object) -> str:
     return text
 
 
-def _matching_published_story(title: str, published_stories: list[dict]) -> dict | None:
+def _matching_published_story(title: str, published_stories: list[dict], article_url: str | None = None) -> dict | None:
+    article_url_key = _canonical_article_url(str(article_url or ""))
+    if article_url_key:
+        for story in published_stories:
+            if article_url_key == story.get("source_url_key"):
+                return story
+
     candidate_terms = _story_terms(title)
     if not candidate_terms:
         return None
@@ -862,6 +1003,12 @@ def _matching_same_day_theme(candidate: dict, same_day_stories: list[dict]) -> d
     if not same_day_stories:
         return None
 
+    candidate_url_key = _canonical_article_url(str(candidate.get("url") or ""))
+    if candidate_url_key:
+        for story in same_day_stories:
+            if candidate_url_key == story.get("source_url_key"):
+                return {**story, "match_reason": "same_source_url"}
+
     candidate_text = " ".join(
         str(candidate.get(key) or "")
         for key in ("title", "snippet", "description")
@@ -876,7 +1023,7 @@ def _matching_same_day_theme(candidate: dict, same_day_stories: list[dict]) -> d
     for story in same_day_stories:
         existing_text = " ".join(
             str(story.get(key) or "")
-            for key in ("topic", "caption")
+            for key in ("topic", "caption", "source_title")
         )
         existing_terms = set(story.get("terms") or _story_terms(existing_text))
         existing_entities = set(story.get("entities") or _story_entities(existing_text))

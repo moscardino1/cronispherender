@@ -2,9 +2,11 @@ import json
 import os
 
 from tools.scheduled_posts import (
+    _canonical_article_url,
     _hipster_slide_quality_error,
     _matching_instagram_caption,
     _matching_published_story,
+    _matching_same_day_theme,
     _misrepresented_stale_years,
     _scheduled_quality_error,
     _slide_title_rules_error,
@@ -53,6 +55,42 @@ def test_instagram_caption_entity_dedupe_blocks_same_cluster() -> None:
     }
 
     assert _matching_instagram_caption(title, [previous]) == previous
+
+
+def test_article_url_dedupe_blocks_same_source_with_tracking_params() -> None:
+    previous = {
+        "topic": "Intelligenza artificiale, notizia del giorno: OpenAI firma nuovi accordi compute",
+        "fingerprint": "different",
+        "terms": _story_terms("OpenAI firma nuovi accordi compute"),
+        "entities": _story_entities("OpenAI firma nuovi accordi compute"),
+        "source_url_key": _canonical_article_url("https://www.reuters.com/technology/openai-compute-deal-2026-08-14/"),
+    }
+
+    assert _matching_published_story(
+        "Altman says AI compute deal changes enterprise rollout - Reuters",
+        [previous],
+        "https://reuters.com/technology/openai-compute-deal-2026-08-14/?utm_source=feed",
+    ) == previous
+
+
+def test_same_day_theme_blocks_same_source_url_even_with_different_title() -> None:
+    previous = {
+        "topic": "AI Lunch: OpenAI sposta il mercato del compute",
+        "fingerprint": "different",
+        "terms": _story_terms("AI Lunch OpenAI sposta il mercato del compute"),
+        "entities": _story_entities("AI Lunch OpenAI sposta il mercato del compute"),
+        "source_url_key": _canonical_article_url("https://www.ft.com/content/abc123"),
+    }
+    duplicate = _matching_same_day_theme(
+        {
+            "title": "Tech Signal: cloud vendors brace for a new AI contract cycle",
+            "url": "https://ft.com/content/abc123?shareType=nongift",
+        },
+        [previous],
+    )
+
+    assert duplicate
+    assert duplicate["match_reason"] == "same_source_url"
 
 
 def test_hipster_slide_quality_requires_title_and_body() -> None:
@@ -315,6 +353,8 @@ if __name__ == "__main__":
     test_old_year_presented_as_current_is_rejected()
     test_entity_dedupe_blocks_same_story_with_rewritten_headline()
     test_instagram_caption_entity_dedupe_blocks_same_cluster()
+    test_article_url_dedupe_blocks_same_source_with_tracking_params()
+    test_same_day_theme_blocks_same_source_url_even_with_different_title()
     test_hipster_slide_quality_requires_title_and_body()
     import tempfile
     from pathlib import Path
