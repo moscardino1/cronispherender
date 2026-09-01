@@ -1,8 +1,6 @@
 name: Hourly Format Lab
 
 on:
-  schedule:
-    - cron: "7 * * * *"
   workflow_dispatch:
 
 jobs:

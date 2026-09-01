@@ -32,6 +32,14 @@ on:
         options:
           - "true"
           - "false"
+      wait_for_completion:
+        description: "Keep the GitHub runner open until Render finishes"
+        required: true
+        default: "true"
+        type: choice
+        options:
+          - "true"
+          - "false"
 
 jobs:
   trigger-render:
@@ -124,6 +132,7 @@ jobs:
           echo "$response" | python3 -m json.tool
 
       - name: Wait for completion
+        if: github.event_name == 'workflow_dispatch' && inputs.wait_for_completion == 'true'
         env:
           CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}

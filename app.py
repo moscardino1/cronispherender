@@ -166,6 +166,7 @@ def youtube_daily():
     date_value = request.args.get("date") or payload.get("date")
     force = request.args.get("force") in {"1", "true", "yes"} or bool(payload.get("force"))
     upload = _request_bool("upload", payload, default=True)
+    publish_instagram = _request_bool("publish_instagram", payload, default=False)
     _update_job_status(
         youtube_daily_status,
         "youtube_daily",
@@ -174,14 +175,28 @@ def youtube_daily():
             "date": date_value,
             "force": force,
             "upload": upload,
+            "publish_instagram": publish_instagram,
             "result": None,
             "error": None,
             "updated_at": time.time(),
         },
     )
-    thread = threading.Thread(target=_run_youtube_daily, args=(date_value, force, upload), daemon=True)
+    thread = threading.Thread(
+        target=_run_youtube_daily,
+        args=(date_value, force, upload, publish_instagram),
+        daemon=True,
+    )
     thread.start()
-    return jsonify({"ok": True, "state": "started", "date": date_value, "force": force, "upload": upload}), 202
+    return jsonify(
+        {
+            "ok": True,
+            "state": "started",
+            "date": date_value,
+            "force": force,
+            "upload": upload,
+            "publish_instagram": publish_instagram,
+        }
+    ), 202
 
 @app.route('/api/youtube-status')
 def youtube_status():
@@ -349,7 +364,12 @@ def _run_scheduled_post(kind: str | None, slot: str | None, publish: bool = True
     finally:
         scheduled_post_lock.release()
 
-def _run_youtube_daily(date_value: str | None, force: bool = False, upload: bool = True) -> None:
+def _run_youtube_daily(
+    date_value: str | None,
+    force: bool = False,
+    upload: bool = True,
+    publish_instagram: bool = False,
+) -> None:
     try:
         _update_job_status(
             youtube_daily_status,
@@ -359,6 +379,7 @@ def _run_youtube_daily(date_value: str | None, force: bool = False, upload: bool
                 "date": date_value,
                 "force": force,
                 "upload": upload,
+                "publish_instagram": publish_instagram,
                 "result": None,
                 "error": None,
                 "updated_at": time.time(),
@@ -369,6 +390,12 @@ def _run_youtube_daily(date_value: str | None, force: bool = False, upload: bool
 
             result = run_daily_youtube(date_value=date_value, upload=upload, force=force)
             completed = bool(result.get("ok") or result.get("skipped"))
+            instagram_result = None
+            if completed and publish_instagram and not result.get("skipped"):
+                instagram_result = _run_chained_youtube_instagram(result.get("date") or date_value)
+                result["instagram_result"] = instagram_result
+                if not (instagram_result.get("ok") or instagram_result.get("skipped")):
+                    completed = False
             _update_job_status(
                 youtube_daily_status,
                 "youtube_daily",
@@ -377,8 +404,10 @@ def _run_youtube_daily(date_value: str | None, force: bool = False, upload: bool
                     "date": result.get("date") or date_value,
                     "force": force,
                     "upload": upload,
+                    "publish_instagram": publish_instagram,
                     "result": result,
-                    "error": result.get("error"),
+                    "error": result.get("error")
+                    or ((instagram_result or {}).get("error") if instagram_result else None),
                     "updated_at": time.time(),
                 },
             )
@@ -391,6 +420,7 @@ def _run_youtube_daily(date_value: str | None, force: bool = False, upload: bool
                     "date": date_value,
                     "force": force,
                     "upload": upload,
+                    "publish_instagram": publish_instagram,
                     "result": None,
                     "error": str(exc),
                     "updated_at": time.time(),
@@ -399,49 +429,63 @@ def _run_youtube_daily(date_value: str | None, force: bool = False, upload: bool
     finally:
         youtube_daily_lock.release()
 
+def _run_chained_youtube_instagram(date_value: str | None) -> dict:
+    if not youtube_instagram_lock.acquire(blocking=False):
+        return {"ok": False, "state": "busy", "error": "youtube_instagram_job_busy"}
+    try:
+        return _publish_youtube_instagram_job(date_value)
+    finally:
+        youtube_instagram_lock.release()
+
 def _run_youtube_instagram(date_value: str | None) -> None:
     try:
+        _publish_youtube_instagram_job(date_value)
+    finally:
+        youtube_instagram_lock.release()
+
+def _publish_youtube_instagram_job(date_value: str | None) -> dict:
+    _update_job_status(
+        youtube_instagram_status,
+        "youtube_instagram",
+        {
+            "state": "running",
+            "date": date_value,
+            "result": None,
+            "error": None,
+            "updated_at": time.time(),
+        },
+    )
+    try:
+        from tools.youtube_daily import publish_daily_video_to_instagram
+
+        result = publish_daily_video_to_instagram(date_value=date_value)
+        completed = bool(result.get("ok") or result.get("skipped"))
         _update_job_status(
             youtube_instagram_status,
             "youtube_instagram",
             {
-                "state": "running",
-                "date": date_value,
-                "result": None,
-                "error": None,
+                "state": "completed" if completed else "failed",
+                "date": result.get("date") or date_value,
+                "result": result,
+                "error": result.get("error"),
                 "updated_at": time.time(),
             },
         )
-        try:
-            from tools.youtube_daily import publish_daily_video_to_instagram
-
-            result = publish_daily_video_to_instagram(date_value=date_value)
-            completed = bool(result.get("ok") or result.get("skipped"))
-            _update_job_status(
-                youtube_instagram_status,
-                "youtube_instagram",
-                {
-                    "state": "completed" if completed else "failed",
-                    "date": result.get("date") or date_value,
-                    "result": result,
-                    "error": result.get("error"),
-                    "updated_at": time.time(),
-                },
-            )
-        except Exception as exc:
-            _update_job_status(
-                youtube_instagram_status,
-                "youtube_instagram",
-                {
-                    "state": "failed",
-                    "date": date_value,
-                    "result": None,
-                    "error": str(exc),
-                    "updated_at": time.time(),
-                },
-            )
-    finally:
-        youtube_instagram_lock.release()
+        return result
+    except Exception as exc:
+        result = {"ok": False, "error": str(exc), "date": date_value}
+        _update_job_status(
+            youtube_instagram_status,
+            "youtube_instagram",
+            {
+                "state": "failed",
+                "date": date_value,
+                "result": result,
+                "error": str(exc),
+                "updated_at": time.time(),
+            },
+        )
+        return result
 
 @app.route('/telegram/<path:secret>', methods=['POST'])
 def telegram_webhook(secret):

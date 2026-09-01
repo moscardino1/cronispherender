@@ -26,6 +26,14 @@ on:
         options:
           - "true"
           - "false"
+      wait_for_completion:
+        description: "Keep the GitHub runner open until Render finishes"
+        required: true
+        default: "true"
+        type: choice
+        options:
+          - "true"
+          - "false"
 
 jobs:
   trigger-render:
@@ -41,6 +49,7 @@ jobs:
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
           EDITORIAL_DATE: ${{ inputs.date }}
           UPLOAD: ${{ inputs.upload || 'true' }}
+          PUBLISH_INSTAGRAM: ${{ inputs.publish_instagram || 'true' }}
         run: |
           set -euo pipefail
           base_url="${CRONISPHERE_PUBLIC_URL%/}"
@@ -62,6 +71,7 @@ jobs:
             *\?*) separator="&" ;;
           esac
           endpoint="$endpoint${separator}upload=$UPLOAD"
+          endpoint="$endpoint&publish_instagram=$PUBLISH_INSTAGRAM"
 
           response=""
           triggered="false"
@@ -105,12 +115,14 @@ jobs:
           echo "$response" | python3 -m json.tool
 
       - name: Wait for render and upload
+        if: github.event_name == 'workflow_dispatch' && inputs.wait_for_completion == 'true'
         id: youtube_daily
         env:
           CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
           EDITORIAL_DATE: ${{ inputs.date }}
           UPLOAD: ${{ inputs.upload || 'true' }}
+          PUBLISH_INSTAGRAM: ${{ inputs.publish_instagram || 'true' }}
         run: |
           set -euo pipefail
           base_url="${CRONISPHERE_PUBLIC_URL%/}"
@@ -123,6 +135,7 @@ jobs:
             *\?*) separator="&" ;;
           esac
           endpoint="$endpoint${separator}upload=$UPLOAD"
+          endpoint="$endpoint&publish_instagram=$PUBLISH_INSTAGRAM"
           for attempt in $(seq 1 30); do
             status="$(curl --fail --show-error --silent \
               --connect-timeout 10 \
@@ -153,49 +166,4 @@ jobs:
             sleep 60
           done
           echo "Timed out waiting for YouTube daily job"
-          exit 1
-
-      - name: Trigger Instagram Reel and Story
-        if: steps.youtube_daily.outputs.youtube_skipped != 'true' && (github.event_name != 'workflow_dispatch' || inputs.publish_instagram != 'false')
-        env:
-          CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
-          SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
-          EDITORIAL_DATE: ${{ inputs.date }}
-        run: |
-          set -euo pipefail
-          base_url="${CRONISPHERE_PUBLIC_URL%/}"
-          endpoint="$base_url/api/youtube-instagram"
-          if [ -n "${EDITORIAL_DATE:-}" ]; then
-            endpoint="$endpoint?date=$EDITORIAL_DATE"
-          fi
-          response="$(curl --fail --show-error --silent \
-            --request POST \
-            --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
-            "$endpoint")"
-          echo "$response" | python3 -m json.tool
-
-      - name: Wait for Instagram Reel
-        if: steps.youtube_daily.outputs.youtube_skipped != 'true' && (github.event_name != 'workflow_dispatch' || inputs.publish_instagram != 'false')
-        env:
-          CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
-          SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
-        run: |
-          set -euo pipefail
-          base_url="${CRONISPHERE_PUBLIC_URL%/}"
-          for attempt in $(seq 1 20); do
-            status="$(curl --fail --show-error --silent \
-              --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
-              "$base_url/api/youtube-instagram-status")"
-            state="$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("state",""))' <<< "$status")"
-            echo "Instagram attempt $attempt: $state"
-            echo "$status" | python3 -m json.tool
-            if [ "$state" = "completed" ]; then
-              exit 0
-            fi
-            if [ "$state" = "failed" ]; then
-              exit 1
-            fi
-            sleep 45
-          done
-          echo "Timed out waiting for Instagram video publish"
           exit 1
