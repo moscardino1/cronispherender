@@ -736,6 +736,25 @@ def _content_history_stories(cutoff: datetime) -> list[dict]:
     return _stories_from_content_history(history, cutoff)
 
 
+def _recent_deck_titles(days: int = 1) -> list[str]:
+    """Return recent published slide titles for prompt-level novelty control."""
+    local_tz = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))
+    now = datetime.now(local_tz)
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    history = _read_content_history_file(Path("data/post_history.json"))
+    posts = history.get("posts") if isinstance(history.get("posts"), list) else []
+    titles: list[str] = []
+    for post in posts:
+        if not isinstance(post, dict) or str(post.get("status") or "") != "published":
+            continue
+        timestamp = _parse_published(str(post.get("recorded_at") or ""))
+        if not timestamp or timestamp < cutoff or timestamp.astimezone(local_tz).date() != now.date():
+            continue
+        slides = post.get("slides") if isinstance(post.get("slides"), list) else []
+        titles.extend(_slide_title(str(slide)) for slide in slides[:3])
+    return list(dict.fromkeys(title for title in titles if title))[-20:]
+
+
 def _github_content_history_stories(cutoff: datetime) -> list[dict]:
     token = os.getenv("GITHUB_CONTENT_LOG_TOKEN", "").strip()
     repo = os.getenv("GITHUB_CONTENT_LOG_REPO") or os.getenv("GITHUB_REPOSITORY", "")
@@ -773,14 +792,28 @@ def _stories_from_content_history(history: dict, cutoff: datetime) -> list[dict]
         if not topic:
             continue
         selected_source = post.get("selected_source") if isinstance(post.get("selected_source"), dict) else {}
+        slides = post.get("slides") if isinstance(post.get("slides"), list) else []
+        slide_titles = " ".join(_slide_title(str(slide)) for slide in slides[:3])
+        caption = str(post.get("caption") or "")
+        history_text = " ".join(
+            part
+            for part in (
+                topic,
+                str(selected_source.get("title") or ""),
+                slide_titles,
+                caption,
+            )
+            if part
+        )
         stories.append(
             _story_history_record(
-                topic=topic,
+                topic=history_text or topic,
                 timestamp=timestamp,
                 fingerprint=str(post.get("fingerprint") or ""),
                 source_url=str(selected_source.get("url") or ""),
                 source_title=str(selected_source.get("title") or ""),
                 source=str(selected_source.get("source") or ""),
+                titles=[_slide_title(str(slide)) for slide in slides[:3]],
             )
         )
     return stories
@@ -794,6 +827,7 @@ def _story_history_record(
     source_url: str = "",
     source_title: str = "",
     source: str = "",
+    titles: list[str] | None = None,
 ) -> dict:
     source_text = " ".join(part for part in (source_title, source) if part)
     story_text = " ".join(part for part in (topic, source_text) if part)
@@ -803,6 +837,7 @@ def _story_history_record(
         "source_url_key": _canonical_article_url(source_url),
         "source_title": source_title,
         "source": source,
+        "titles": [str(title).strip() for title in (titles or []) if str(title).strip()],
         "fingerprint": fingerprint or _story_fingerprint(story_text),
         "terms": _story_terms(story_text),
         "entities": _story_entities(story_text),
@@ -1564,6 +1599,9 @@ def run_scheduled_post(
     env["CRONISPHERE_SELECTION_TRACE_JSON"] = json.dumps(selection_trace, ensure_ascii=False)
     env["CRONISPHERE_STORY_FINGERPRINT"] = story_fingerprint
     env["CRONISPHERE_SCHEDULED_SLOT"] = slot or "adhoc"
+    recent_titles = _recent_deck_titles(days=1)
+    if recent_titles:
+        env["CRONISPHERE_RECENT_TITLES_JSON"] = json.dumps(recent_titles, ensure_ascii=False)
     if editorial_memory_context:
         env["CRONISPHERE_EDITORIAL_MEMORY_JSON"] = editorial_memory_context
     if slot_config:
@@ -1919,6 +1957,9 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
         title_error = _slide_title_rules_error(content.get("slides", []), output_dir)
         if title_error:
             return title_error
+        same_day_title_error = _same_day_deck_title_error(content.get("slides", []))
+        if same_day_title_error:
+            return same_day_title_error
 
     current_year = datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))).year
     historical_years = sorted(
@@ -2112,6 +2153,66 @@ def _slide_title_rules_error(slides: object, output_dir: str) -> str:
                 f"({char_count}; atteso {min_chars}-{rules['max_chars']})."
             )
     return ""
+
+
+def _same_day_deck_title_error(slides: object) -> str:
+    if not isinstance(slides, list) or not slides:
+        return ""
+    titles = [
+        _slide_title(str(slide))
+        for slide in slides[:3]
+        if _slide_title(str(slide))
+    ]
+    if not titles:
+        return ""
+
+    histories = _same_day_story_history(
+        [
+            *_recent_published_stories(days=1),
+            *_recent_instagram_captions(days=1),
+        ]
+    )
+    for title in titles:
+        title_key = _deck_title_key(title)
+        title_terms = _story_terms(title)
+        if not title_key and not title_terms:
+            continue
+        for story in histories:
+            previous_titles = list(story.get("titles") or [])
+            previous_titles.extend(
+                value for value in (
+                    _caption_topic(str(story.get("caption") or ""), story.get("id")),
+                    str(story.get("source_title") or ""),
+                ) if value
+            )
+            for previous in previous_titles:
+                previous_key = _deck_title_key(previous)
+                if title_key and previous_key and title_key == previous_key:
+                    return f"titolo gia usato oggi: '{title}'."
+                previous_terms = _story_terms(previous)
+                overlap = title_terms & previous_terms
+                coverage = len(overlap) / max(1, min(len(title_terms), len(previous_terms)))
+                if len(overlap) >= 3 and coverage >= 0.75:
+                    return f"titolo troppo simile a un post di oggi: '{title}'."
+    return ""
+
+
+def _slide_title(slide: str) -> str:
+    text = re.sub(r"\s+", " ", str(slide or "")).strip(" .,:;")
+    if ":" in text and text.find(":") < 80:
+        return text.split(":", 1)[0].strip(" .,:;")
+    parts = re.split(r"(?<=[.!?])\s+", text, maxsplit=1)
+    return (parts[0] if parts else text).strip(" .,:;")
+
+
+def _deck_title_key(title: str) -> str:
+    normalized = _normalize_text(title)
+    words = [
+        word
+        for word in re.findall(r"[a-z0-9]+", normalized)
+        if word not in STOPWORDS and len(word) > 2
+    ]
+    return " ".join(words[:8])
 
 
 def _misrepresented_stale_years(text: str, current_year: int) -> list[int]:

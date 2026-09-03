@@ -222,6 +222,19 @@ def generate_copy(state: AgentState) -> dict:
             "Non aggiungere nomi, numeri, causalita o conseguenze non presenti nelle fonti o nel dossier."
         )
         console.print("   [dim]Editorial OS: dossier/scoring attivi[/dim]")
+    try:
+        recent_titles = json.loads(os.getenv("CRONISPHERE_RECENT_TITLES_JSON", "[]"))
+    except json.JSONDecodeError:
+        recent_titles = []
+    if isinstance(recent_titles, list):
+        recent_titles = [str(title).strip() for title in recent_titles if str(title).strip()]
+    if recent_titles:
+        article_context += (
+            "\n\nTITOLI GIA USATI DI RECENTE — NON RIPETERE:\n"
+            + "\n".join(f"- {title}" for title in recent_titles[:20])
+            + "\nI tre titoli nuovi devono avere formulazione, verbo e angolo distinti da questo elenco."
+        )
+        console.print("   [dim]Anti-ripetizione titoli: attiva[/dim]")
     article_context += (
         "\n\nREGOLE TITOLI OBBLIGATORIE:\n"
         "Ogni slide deve usare la forma 'Titolo: corpo'. "

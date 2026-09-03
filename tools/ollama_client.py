@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from pathlib import Path
 from dotenv import load_dotenv
 from langchain_ollama import ChatOllama
 from langchain_core.messages import SystemMessage, HumanMessage
@@ -152,6 +153,20 @@ REGOLE DI COPY:
 }}
 /no_think
 """
+
+
+# Prompt text lives in editorial/prompts so normal editorial changes do not
+# require opening or editing this provider client. The embedded strings above
+# remain as a compatibility fallback for older checkouts.
+_PROMPT_DIR = Path(__file__).parent.parent / "editorial" / "prompts"
+try:
+    _external_system_prompt = (_PROMPT_DIR / "copy_system.md").read_text(encoding="utf-8").strip()
+    _external_user_prompt = (_PROMPT_DIR / "copy_user.md").read_text(encoding="utf-8").strip()
+    if _external_system_prompt and _external_user_prompt:
+        SYSTEM_PROMPT = _external_system_prompt
+        USER_PROMPT_TEMPLATE = _external_user_prompt
+except OSError:
+    pass
 
 
 def _strip_slide_prefix(text: str) -> str:

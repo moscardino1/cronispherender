@@ -1307,16 +1307,32 @@ def _render_studio_magazine_internal(
     draw.text((42, 38), label, font=_load_font(FONT_BODY, 22), fill=(255, 255, 255, 205))
     draw.text((1038, 38), f"{slide_number:02d}/{total_slides}", font=_load_font(FONT_BODY, 22), fill=(255, 255, 255, 205), anchor="ra")
 
-    if slide_number % 2 == 0:
+    layout_mode = _studio_layout_mode(output_path, slide_number)
+    if layout_mode == "bottom":
         photo = _studio_photo(base_image_path, (660, 410), darken=8)
         canvas.alpha_composite(photo, (378, 858))
         draw.rectangle((28, 96, 1018, 836), fill=paper)
         text_box = (58, 126, 984, 806)
-    else:
+    elif layout_mode == "top":
         photo = _studio_photo(base_image_path, (984, 408), darken=4)
         canvas.alpha_composite(photo, (48, 96))
         draw.rectangle((48, 430, 1032, 1194), fill=paper)
         text_box = (82, 462, 998, 1162)
+    elif layout_mode == "left":
+        photo = _studio_photo(base_image_path, (390, 610), darken=8)
+        canvas.alpha_composite(photo, (48, 430))
+        draw.rectangle((478, 96, 1032, 1194), fill=paper)
+        text_box = (518, 142, 992, 1148)
+    elif layout_mode == "right":
+        photo = _studio_photo(base_image_path, (390, 610), darken=8)
+        canvas.alpha_composite(photo, (642, 430))
+        draw.rectangle((48, 96, 596, 1194), fill=paper)
+        text_box = (82, 142, 562, 1148)
+    else:  # center
+        photo = _studio_photo(base_image_path, (650, 360), darken=6)
+        canvas.alpha_composite(photo, (215, 104))
+        draw.rectangle((76, 510, 1004, 1194), fill=paper)
+        text_box = (112, 552, 968, 1154)
 
     _draw_studio_copy_block(
         draw=draw,
@@ -1334,6 +1350,13 @@ def _render_studio_magazine_internal(
         draw.text((42, 1254), "CRONISPHERE / READ THE MECHANISM", font=_load_font(FONT_BODY, 18), fill=(255, 255, 255, 165))
     draw.text((1038, 1254), hashlib.md5(output_path.encode()).hexdigest()[:8].upper(), font=_load_font(FONT_BODY, 18), fill=(255, 255, 255, 135), anchor="ra")
     return _add_print_noise(canvas, 3)
+
+
+def _studio_layout_mode(output_path: str, slide_number: int) -> str:
+    """Rotate studio compositions while staying stable for a given run."""
+    modes = ("top", "right", "bottom", "left", "center")
+    seed = int(hashlib.md5(output_path.rsplit("/", 1)[0].encode()).hexdigest()[:8], 16)
+    return modes[(seed + max(0, slide_number - 2)) % len(modes)]
 
 
 def _draw_studio_copy_block(

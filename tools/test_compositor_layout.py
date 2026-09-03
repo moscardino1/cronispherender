@@ -13,6 +13,7 @@ from tools.compositor import (
     _full_image_cover_title_center_y,
     _load_font,
     _news_cut_title_body_gap,
+    _studio_layout_mode,
     _wrap_text_to_pixels,
     composite_slide,
 )
@@ -152,7 +153,15 @@ def test_studio_magazine_renders_tech_signal_cover_and_internal() -> None:
             assert cover.getpixel((80, 60))[0] > 235
             assert cover.getpixel((60, 760))[0] > 235
             assert cover.getpixel((60, 1010))[0] < 20
-            assert internal.getpixel((60, 120))[0] > 235
+            mode = _studio_layout_mode(internal_path, 2)
+            probe = {
+                "top": (60, 500),
+                "right": (60, 120),
+                "bottom": (60, 120),
+                "left": (800, 120),
+                "center": (100, 600),
+            }[mode]
+            assert internal.getpixel(probe)[0] > 235
     finally:
         if previous_style is None:
             os.environ.pop("CRONISPHERE_VISUAL_STYLE", None)
