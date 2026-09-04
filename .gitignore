@@ -11,6 +11,7 @@ venv/
 cronisphere.log
 output/
 data/openrouter_rate_limits.json
+data/scheduled_story_claims.json
 session/*.json
 
 .DS_Store

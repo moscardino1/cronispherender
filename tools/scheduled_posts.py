@@ -380,10 +380,14 @@ def choose_daily_topic(
 
     published_stories = _recent_published_stories(days=7)
     instagram_stories = _recent_instagram_captions(days=7)
-    same_day_stories = _same_day_story_history([*published_stories, *instagram_stories])
+    claimed_stories = _active_story_claims()
+    same_day_stories = _same_day_story_history(
+        [*published_stories, *instagram_stories, *claimed_stories]
+    )
     _log_to_file(
         "SCHEDULED_DEDUPE_HISTORY "
-        f"local={len(published_stories)} instagram={len(instagram_stories)} same_day={len(same_day_stories)}"
+        f"local={len(published_stories)} instagram={len(instagram_stories)} "
+        f"claims={len(claimed_stories)} same_day={len(same_day_stories)}"
     )
     selected_score = 0.0
     selected: dict = {}
@@ -438,6 +442,8 @@ def choose_daily_topic(
             "Nessuna notizia abbastanza rilevante/autorevole per pubblicare "
             f"(best_score={selected_score:.1f}, title={selected.get('title')})."
         )
+
+    _claim_story(selected, slot=os.getenv("CRONISPHERE_SCHEDULED_SLOT", ""))
 
     related = _related_articles(selected, [article for _, article, _ in scored])
     selected_dossier = build_event_dossier(
@@ -734,6 +740,57 @@ def _recent_published_stories(days: int) -> list[dict]:
 def _content_history_stories(cutoff: datetime) -> list[dict]:
     history = _read_content_history_file(Path("data/post_history.json"))
     return _stories_from_content_history(history, cutoff)
+
+
+def _story_claims_path() -> Path:
+    return Path(os.getenv("CRONISPHERE_STORY_CLAIMS_PATH", "data/scheduled_story_claims.json"))
+
+
+def _active_story_claims(max_age_hours: int = 6) -> list[dict]:
+    """Load short-lived pre-publication claims to prevent cross-slot races."""
+    data = _read_content_history_file(_story_claims_path())
+    claims = data.get("claims") if isinstance(data.get("claims"), list) else []
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=max_age_hours)
+    active: list[dict] = []
+    for claim in claims:
+        if not isinstance(claim, dict):
+            continue
+        timestamp = _parse_published(str(claim.get("timestamp") or claim.get("claimed_at") or ""))
+        if not timestamp or timestamp < cutoff:
+            continue
+        active.append(claim)
+    return active
+
+
+def _claim_story(article: dict, *, slot: str = "") -> None:
+    """Reserve a selected story before generation/publishing begins."""
+    if not slot or slot == "adhoc":
+        return
+    path = _story_claims_path()
+    existing = _active_story_claims()
+    timestamp = datetime.now(timezone.utc).replace(microsecond=0)
+    claim = _story_history_record(
+        topic=str(article.get("title") or ""),
+        timestamp=timestamp,
+        source_url=str(article.get("url") or ""),
+        source_title=str(article.get("title") or ""),
+        source=_publisher_name(article),
+    )
+    claim["terms"] = sorted(claim.get("terms") or [])
+    claim["entities"] = sorted(claim.get("entities") or [])
+    claim["slot"] = slot
+    claim["claimed_at"] = timestamp.isoformat()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp_path = path.with_suffix(path.suffix + ".tmp")
+    temp_path.write_text(
+        json.dumps({"claims": [*existing, claim]}, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    temp_path.replace(path)
+    _log_to_file(
+        f"SCHEDULED_STORY_CLAIM slot={slot} source={_publisher_name(article)} "
+        f"url={_canonical_article_url(str(article.get('url') or ''))}"
+    )
 
 
 def _recent_deck_titles(days: int = 1) -> list[str]:
