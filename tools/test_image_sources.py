@@ -1,7 +1,7 @@
 import os
 import json
 import tempfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from PIL import Image
@@ -129,6 +129,44 @@ def test_fetch_background_images_skips_recent_provider_asset_before_download() -
     assert downloaded_urls == ["https://images.pexels.com/photos/456/pexels-photo-456.jpeg?auto=compress&w=1880"]
 
 
+def test_default_image_reuse_window_is_fourteen_days() -> None:
+    previous_history_path = image_sources.IMAGE_HISTORY_PATH
+    previous_output_root = os.environ.get("CRONISPHERE_OUTPUT_ROOT")
+    previous_lookback = os.environ.pop("CRONISPHERE_IMAGE_REUSE_LOOKBACK_DAYS", None)
+    previous_token = os.environ.pop("GITHUB_CONTENT_LOG_TOKEN", None)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        now = datetime.now(timezone.utc)
+        image_sources.IMAGE_HISTORY_PATH = tmp_path / "image_history.json"
+        image_sources.IMAGE_HISTORY_PATH.write_text(
+            json.dumps(
+                {
+                    "images": [
+                        {"recorded_at": (now - timedelta(days=10)).isoformat(), "identity_key": "pexels:10"},
+                        {"recorded_at": (now - timedelta(days=15)).isoformat(), "identity_key": "pexels:15"},
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        os.environ["CRONISPHERE_OUTPUT_ROOT"] = str(tmp_path / "output")
+        try:
+            records = image_sources._recent_image_records()
+        finally:
+            image_sources.IMAGE_HISTORY_PATH = previous_history_path
+            if previous_output_root is None:
+                os.environ.pop("CRONISPHERE_OUTPUT_ROOT", None)
+            else:
+                os.environ["CRONISPHERE_OUTPUT_ROOT"] = previous_output_root
+            if previous_lookback is not None:
+                os.environ["CRONISPHERE_IMAGE_REUSE_LOOKBACK_DAYS"] = previous_lookback
+            if previous_token is not None:
+                os.environ["GITHUB_CONTENT_LOG_TOKEN"] = previous_token
+
+    assert {record.get("identity_key") for record in records} == {"pexels:10"}
+
+
 if __name__ == "__main__":
     test_clean_image_query_removes_scheduler_prefix_and_source_suffix()
     test_ai_slot_image_queries_include_visual_fallbacks()
@@ -136,4 +174,5 @@ if __name__ == "__main__":
     test_normalize_image_url_ignores_size_query_params()
     test_image_identity_key_collapses_pexels_url_variants()
     test_fetch_background_images_skips_recent_provider_asset_before_download()
+    test_default_image_reuse_window_is_fourteen_days()
     print("image source tests passed")

@@ -140,6 +140,13 @@ TOPIC_PREFIX: dict[ScheduledKind, str] = {
     "ai": "Intelligenza artificiale, notizia del giorno",
 }
 
+
+def _story_reuse_lookback_days() -> int:
+    try:
+        return max(1, int(os.getenv("CRONISPHERE_STORY_REUSE_LOOKBACK_DAYS", "2")))
+    except ValueError:
+        return 2
+
 STOPWORDS = {
     "alla",
     "alle",
@@ -378,16 +385,20 @@ def choose_daily_topic(
             f"reasons={reasons} title={article.get('title')}"
         )
 
-    published_stories = _recent_published_stories(days=7)
-    instagram_stories = _recent_instagram_captions(days=7)
+    story_lookback_days = _story_reuse_lookback_days()
+    published_stories = _recent_published_stories(days=story_lookback_days)
+    instagram_stories = _recent_instagram_captions(days=story_lookback_days)
     claimed_stories = _active_story_claims()
-    same_day_stories = _same_day_story_history(
+    recent_stories = _dedupe_story_history(
         [*published_stories, *instagram_stories, *claimed_stories]
     )
+    same_day_stories = _same_day_story_history(recent_stories)
     _log_to_file(
         "SCHEDULED_DEDUPE_HISTORY "
+        f"lookback_days={story_lookback_days} "
         f"local={len(published_stories)} instagram={len(instagram_stories)} "
-        f"claims={len(claimed_stories)} same_day={len(same_day_stories)}"
+        f"claims={len(claimed_stories)} recent={len(recent_stories)} "
+        f"same_day={len(same_day_stories)}"
     )
     selected_score = 0.0
     selected: dict = {}
@@ -431,11 +442,34 @@ def choose_daily_topic(
                 f"title={candidate.get('title')} matched={duplicate.get('topic')}"
             )
             continue
+
+        duplicate = _matching_same_day_theme(candidate, recent_stories)
+        if duplicate:
+            rejected.append(
+                {
+                    "title": candidate.get("title"),
+                    "source": _publisher_name(candidate),
+                    "score": round(candidate_score, 1),
+                    "reason": "recent_theme",
+                    "matched": duplicate.get("topic"),
+                    "match_reason": duplicate.get("match_reason", "semantic"),
+                }
+            )
+            _log_to_file(
+                "SCHEDULED_RECENT_THEME_SKIP "
+                f"lookback_days={story_lookback_days} title={candidate.get('title')} "
+                f"matched={duplicate.get('topic')} "
+                f"reason={duplicate.get('match_reason', 'semantic')}"
+            )
+            continue
         selected_score, selected, selected_reasons = candidate_score, candidate, candidate_reasons
         break
 
     if not selected:
-        raise RuntimeError("Tutte le storie rilevanti risultano già pubblicate negli ultimi 7 giorni.")
+        raise RuntimeError(
+            "Tutte le storie rilevanti risultano già pubblicate o troppo simili "
+            f"a quelle degli ultimi {story_lookback_days} giorni."
+        )
 
     if selected_score < 38:
         raise RuntimeError(
@@ -504,8 +538,10 @@ def choose_daily_topic(
             for article in related[:5]
         ],
         "dedupe_history": {
+            "lookback_days": story_lookback_days,
             "local_published": len(published_stories),
             "instagram": len(instagram_stories),
+            "recent": len(recent_stories),
             "same_day": len(same_day_stories),
         },
     }

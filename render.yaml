@@ -17,6 +17,10 @@ services:
         value: api
       - key: IMAGE_PROVIDERS
         value: pexels
+      - key: CRONISPHERE_IMAGE_REUSE_LOOKBACK_DAYS
+        value: "14"
+      - key: CRONISPHERE_STORY_REUSE_LOOKBACK_DAYS
+        value: "2"
       - key: IG_PUBLISH_MODE
         value: graph
       - key: IG_GRAPH_API_VERSION

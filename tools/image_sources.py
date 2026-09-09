@@ -278,7 +278,13 @@ def _record_image_history(records: list[dict[str, str]]) -> None:
 
 
 def _recent_image_records(lookback_days: int | None = None) -> list[dict[str, str]]:
-    days = lookback_days or int(os.getenv("CRONISPHERE_IMAGE_REUSE_LOOKBACK_DAYS", "3"))
+    if lookback_days is None:
+        try:
+            days = int(os.getenv("CRONISPHERE_IMAGE_REUSE_LOOKBACK_DAYS", "14"))
+        except ValueError:
+            days = 14
+    else:
+        days = lookback_days
     cutoff = datetime.now(timezone.utc) - timedelta(days=max(days, 1))
     records: list[dict[str, str]] = []
     for image in _read_json(IMAGE_HISTORY_PATH).get("images", []):

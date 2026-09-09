@@ -146,10 +146,14 @@ The dossier is passed into copy generation and recorded in `decision_trace.json`
 for each run. Scheduled publishing remains automatic after the quality gate; the
 old human approval-dashboard idea is not part of this MVP.
 
-Content-only run history is written to `data/post_history.json`. On Render, set
+Run history, including the selected image source IDs and hashes, is written to
+`data/post_history.json`. On Render, set
 `GITHUB_CONTENT_LOG_TOKEN` to a fine-scoped GitHub token with contents write
 access if you want the service to update that JSON file on GitHub after each
-approved dry run or published post. No images are stored in this history.
+approved dry run or published post. The image files themselves are not stored.
+Image reuse is blocked for 14 days; similar stories are blocked for 2 days by
+default. Configure the windows with `CRONISPHERE_IMAGE_REUSE_LOOKBACK_DAYS` and
+`CRONISPHERE_STORY_REUSE_LOOKBACK_DAYS`.
 
 Scheduled generation retries recoverable OpenRouter/generation failures and
 quality-gate failures such as short slide bodies or weak slide titles. Configure

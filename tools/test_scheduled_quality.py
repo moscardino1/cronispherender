@@ -11,6 +11,7 @@ from tools.scheduled_posts import (
     _scheduled_quality_error,
     _slide_title_rules_error,
     _story_entities,
+    _story_reuse_lookback_days,
     _story_terms,
 )
 from tools.editorial_trace import write_decision_trace
@@ -91,6 +92,34 @@ def test_same_day_theme_blocks_same_source_url_even_with_different_title() -> No
 
     assert duplicate
     assert duplicate["match_reason"] == "same_source_url"
+
+
+def test_recent_theme_blocks_related_crusoe_story() -> None:
+    previous = {
+        "topic": "Crusoe expands its AI cloud campus after a major infrastructure contract",
+        "fingerprint": "different",
+        "terms": _story_terms("Crusoe expands its AI cloud campus after a major infrastructure contract"),
+        "entities": _story_entities("Crusoe expands its AI cloud campus after a major infrastructure contract"),
+    }
+    duplicate = _matching_same_day_theme(
+        {
+            "title": "Crusoe signs another AI data center lease with Oracle",
+            "snippet": "The infrastructure agreement expands the company's cloud campus.",
+        },
+        [previous],
+    )
+
+    assert duplicate
+    assert "crusoe" in duplicate["match_reason"]
+
+
+def test_story_reuse_window_defaults_to_two_days() -> None:
+    previous = os.environ.pop("CRONISPHERE_STORY_REUSE_LOOKBACK_DAYS", None)
+    try:
+        assert _story_reuse_lookback_days() == 2
+    finally:
+        if previous is not None:
+            os.environ["CRONISPHERE_STORY_REUSE_LOOKBACK_DAYS"] = previous
 
 
 def test_hipster_slide_quality_requires_title_and_body() -> None:
@@ -370,6 +399,8 @@ if __name__ == "__main__":
     test_instagram_caption_entity_dedupe_blocks_same_cluster()
     test_article_url_dedupe_blocks_same_source_with_tracking_params()
     test_same_day_theme_blocks_same_source_url_even_with_different_title()
+    test_recent_theme_blocks_related_crusoe_story()
+    test_story_reuse_window_defaults_to_two_days()
     test_hipster_slide_quality_requires_title_and_body()
     import tempfile
     from pathlib import Path
