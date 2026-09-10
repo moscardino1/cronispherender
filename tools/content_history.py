@@ -102,14 +102,25 @@ def _push_github_history(history: dict[str, Any]) -> None:
         "X-GitHub-Api-Version": "2022-11-28",
     }
     sha = None
+    remote_history: dict[str, Any] = {}
     try:
         get_response = requests.get(api_url, headers=headers, params={"ref": branch}, timeout=(5, 20))
         if get_response.status_code == 200:
-            sha = get_response.json().get("sha")
-    except requests.RequestException:
+            response_data = get_response.json()
+            sha = response_data.get("sha")
+            encoded_content = str(response_data.get("content") or "")
+            if encoded_content:
+                decoded_content = base64.b64decode(encoded_content.encode("ascii"), validate=False)
+                parsed_history = json.loads(decoded_content.decode("utf-8"))
+                if isinstance(parsed_history, dict):
+                    remote_history = parsed_history
+        elif get_response.status_code != 404:
+            get_response.raise_for_status()
+    except (requests.RequestException, ValueError, json.JSONDecodeError):
         return
 
-    content = json.dumps(history, ensure_ascii=False, indent=2) + "\n"
+    merged_history = _merge_histories(remote_history, history)
+    content = json.dumps(merged_history, ensure_ascii=False, indent=2) + "\n"
     payload = {
         "message": "Update Cronisphere content history",
         "content": base64.b64encode(content.encode("utf-8")).decode("ascii"),
@@ -118,9 +129,28 @@ def _push_github_history(history: dict[str, Any]) -> None:
     if sha:
         payload["sha"] = sha
     try:
-        requests.put(api_url, headers=headers, json=payload, timeout=(5, 25))
+        put_response = requests.put(api_url, headers=headers, json=payload, timeout=(5, 25))
+        put_response.raise_for_status()
     except requests.RequestException:
         return
+
+
+def _merge_histories(remote: dict[str, Any], local: dict[str, Any]) -> dict[str, Any]:
+    posts_by_id: dict[str, dict[str, Any]] = {}
+    anonymous_posts: list[dict[str, Any]] = []
+    for history in (remote, local):
+        posts = history.get("posts") if isinstance(history.get("posts"), list) else []
+        for post in posts:
+            if not isinstance(post, dict):
+                continue
+            post_id = str(post.get("id") or "").strip()
+            if post_id:
+                posts_by_id[post_id] = post
+            else:
+                anonymous_posts.append(post)
+    posts = [*posts_by_id.values(), *anonymous_posts]
+    posts.sort(key=lambda post: str(post.get("recorded_at", "")))
+    return {"posts": posts[-500:]}
 
 
 def _read_json(path: Path) -> dict[str, Any]:

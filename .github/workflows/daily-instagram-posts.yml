@@ -1,5 +1,8 @@
 name: Daily Instagram posts
 
+permissions:
+  contents: write
+
 on:
   schedule:
     # GitHub scheduled workflows often start 60-150 minutes late.
@@ -83,6 +86,7 @@ jobs:
         env:
           CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
+          GITHUB_CONTENT_LOG_TOKEN: ${{ github.token }}
           SLOT: ${{ steps.choose.outputs.slot }}
           PUBLISH: ${{ steps.choose.outputs.publish }}
         run: |
@@ -102,6 +106,7 @@ jobs:
               --retry-delay 10 \
               --request POST \
               --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
+              --header "X-Content-History-Token: $GITHUB_CONTENT_LOG_TOKEN" \
               "$base_url/api/scheduled-post?slot=$SLOT&publish=$PUBLISH")"; then
               break
             fi
@@ -136,6 +141,7 @@ jobs:
         env:
           CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
+          GITHUB_CONTENT_LOG_TOKEN: ${{ github.token }}
           SLOT: ${{ steps.choose.outputs.slot }}
           PUBLISH: ${{ steps.choose.outputs.publish }}
         run: |
@@ -204,6 +210,7 @@ jobs:
                 --retry-delay 10 \
                 --request POST \
                 --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
+                --header "X-Content-History-Token: $GITHUB_CONTENT_LOG_TOKEN" \
                 "$trigger_endpoint")"
               echo "$retry_response" | python3 -m json.tool
               sleep 30

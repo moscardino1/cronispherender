@@ -99,6 +99,7 @@ def scheduled_post():
     slot = request.args.get("slot") or payload.get("slot", "")
     publish_raw = str(request.args.get("publish") or payload.get("publish") or "true").lower()
     publish = publish_raw not in {"0", "false", "no", "preview"}
+    content_history_token = request.headers.get("X-Content-History-Token", "").strip()
     valid_slots = {
         "market_open",
         "ai_lunch",
@@ -117,7 +118,11 @@ def scheduled_post():
     if not scheduled_post_lock.acquire(blocking=False):
         return jsonify({"ok": False, "state": "busy", "status": scheduled_post_status}), 409
 
-    thread = threading.Thread(target=_run_scheduled_post, args=(kind or None, slot or None, publish), daemon=True)
+    thread = threading.Thread(
+        target=_run_scheduled_post,
+        args=(kind or None, slot or None, publish, content_history_token),
+        daemon=True,
+    )
     thread.start()
     return jsonify({"ok": True, "state": "started", "kind": kind or None, "slot": slot or None, "publish": publish}), 202
 
@@ -314,7 +319,15 @@ def _update_job_status(target: dict, name: str, updates: dict) -> None:
     except OSError as exc:
         print(f"⚠️ Could not persist {name} status: {exc}", flush=True)
 
-def _run_scheduled_post(kind: str | None, slot: str | None, publish: bool = True) -> None:
+def _run_scheduled_post(
+    kind: str | None,
+    slot: str | None,
+    publish: bool = True,
+    content_history_token: str = "",
+) -> None:
+    previous_content_history_token = os.environ.get("GITHUB_CONTENT_LOG_TOKEN")
+    if content_history_token:
+        os.environ["GITHUB_CONTENT_LOG_TOKEN"] = content_history_token
     try:
         _update_job_status(
             scheduled_post_status,
@@ -362,6 +375,11 @@ def _run_scheduled_post(kind: str | None, slot: str | None, publish: bool = True
                 },
             )
     finally:
+        if content_history_token:
+            if previous_content_history_token is None:
+                os.environ.pop("GITHUB_CONTENT_LOG_TOKEN", None)
+            else:
+                os.environ["GITHUB_CONTENT_LOG_TOKEN"] = previous_content_history_token
         scheduled_post_lock.release()
 
 def _run_youtube_daily(
