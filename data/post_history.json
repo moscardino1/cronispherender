@@ -1,3 +1,97 @@
 {
-  "posts": []
+  "posts": [
+    {
+      "id": "2026-09-10_20-09",
+      "recorded_at": "2026-09-10T20:10:56+00:00",
+      "status": "published",
+      "slot": "night_dossier",
+      "editorial_format": "night_dossier",
+      "visual_style": "studio_magazine",
+      "topic": "Intelligenza artificiale, notizia del giorno: AI chip startup Positron's valuation skyrockets in latest funding round - Reuters",
+      "selected_source": {
+        "title": "AI chip startup Positron's valuation skyrockets in latest funding round - Reuters",
+        "source": "Reuters",
+        "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxOUW9fTXlOZnlJUnNjOXJqOFI5NkxjQWhvSEE5X0dQY0NUN0UxZC1KMWFiNksyUUVZZlUwVTdVeXloWXZCTUh4YUQ5d3A3RG83b3JqbExjNmRIbHRZYjJvY3J2VmNLQ21neWRpT3pqcm5lM2tHQXVMd29HSVlXb0RhZkxiZkRtSGh3M2lNQ0JoMzN3amVIX1ZVY2cxYVY3Mk9ZQzdPb2t2ektEdGY3ZzZEOHp3?oc=5",
+        "published": "2026-09-10T15:47:56+00:00",
+        "score": 223.3
+      },
+      "slides": [
+        "Sicurezza AI sotto pressione: boom dei chip AI: Il 10 settembre 2026 che la startup di chip AI.",
+        "Perche conta: Meccanismo del capitale. Gli investitori sembrano scommettere sulla scarsità di chip ottimizzati per i carichi di lavoro AI, spinti dalla crescita della domanda di modelli linguistici e dalle difficoltà di espansione della capacità produttiva dei grandi fornitori come Nvidia. Contemporaneamente, l'indagine del Dipartimento di Giustizia statunitense sull'accordo di licenza tra Nvidia e una startup di chip suggerisce che le autorità stiano monitorando la concentrazione di potere nel settore dei semiconduttori, un fattore che potrebbe influenzare le condizioni di finanziamento per nuove entrate come Positron.",
+        "Cosa guardare: Segnali da seguire. Nei prossimi mesi si dovrà osservare se Positron riuscirà a trasformare la alta valutazione in contratti con fornitori di cloud o infrastrutture di elaborazione, un passaggio che determinerà la sostenibilità del suo modello di business. Parallelamente, l'esito dell'indagine del Dipartimento di Giustizia statunitense su Nvidia e su una startup di chip e l'eventuale avanzamento della startup coreana sostenuta da un produttore di semiconduttori verso un'offerta pubblica potranno segnalare se il settore dei chip AI sta entrando in una fase di consolidamento o di nuova frammentazione."
+      ],
+      "caption": "Il salto della valutazione di Positron mostra come il capitale si concentri sui chip AI, mentre Harvey e Upstage evidenziano una corsa parallela nei modelli legali e nei semiconduttori coreani. — Cronisphere",
+      "hashtags": [
+        "#Cronisphere",
+        "#AI",
+        "#Chip",
+        "#Positron",
+        "#Harvey",
+        "#Upstage",
+        "#Nvidia",
+        "#DOJ",
+        "#Finanza",
+        "#Tecnologia",
+        "#Startup",
+        "#Investimenti",
+        "#Mercato",
+        "#Innovazione",
+        "#Europe",
+        "#Italia",
+        "#Capital",
+        "#Venture",
+        "#AIChip",
+        "#LegalAI"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:3862149",
+          "path": "/app/output/2026-09-10_20-09/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "cybersecurity operations center screens no people",
+          "recorded_at": "2026-09-10T20:09:49+00:00",
+          "sha256": "4e568511acaf7965037f083f5d5912d5ea9505bd5fddf7fee7653e9f815539d7",
+          "slot": "night_dossier",
+          "topic": "Intelligenza artificiale, notizia del giorno: AI chip startup Positron's valuation skyrockets in latest funding round - Reuters",
+          "url": "https://images.pexels.com/photos/3862149/pexels-photo-3862149.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/3862149/pexels-photo-3862149.jpeg"
+        },
+        {
+          "identity_key": "pexels:39071423",
+          "path": "/app/output/2026-09-10_20-09/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "cybersecurity operations center screens no people",
+          "recorded_at": "2026-09-10T20:09:49+00:00",
+          "sha256": "d41dbf9db62ba7c3d40d8d75d62db832b852ae788a11113316d96327069539fb",
+          "slot": "night_dossier",
+          "topic": "Intelligenza artificiale, notizia del giorno: AI chip startup Positron's valuation skyrockets in latest funding round - Reuters",
+          "url": "https://images.pexels.com/photos/39071423/pexels-photo-39071423.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/39071423/pexels-photo-39071423.jpeg"
+        },
+        {
+          "identity_key": "pexels:34328485",
+          "path": "/app/output/2026-09-10_20-09/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "cybersecurity operations center screens no people",
+          "recorded_at": "2026-09-10T20:09:49+00:00",
+          "sha256": "606b0a3cc3cce5025277fc1e13985a4413f87dee4ca7920c4220306542e3e6cd",
+          "slot": "night_dossier",
+          "topic": "Intelligenza artificiale, notizia del giorno: AI chip startup Positron's valuation skyrockets in latest funding round - Reuters",
+          "url": "https://images.pexels.com/photos/34328485/pexels-photo-34328485.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/34328485/pexels-photo-34328485.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18596296873064345",
+        "published_at": "2026-09-10T20:10:55+00:00"
+      }
+    }
+  ]
 }
