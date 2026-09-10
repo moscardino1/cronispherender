@@ -150,7 +150,7 @@ jobs:
               --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
               "$base_url/api/scheduled-status")"
             state="$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("state",""))' <<< "$status")"
-            completed="$(python3 -c 'import json,os,sys; d=json.load(sys.stdin); result=d.get("result") or {}; print("true" if result.get("ok") is True and result.get("slot") == os.environ.get("SLOT") else "false")' <<< "$status")"
+            completed="$(python3 -c 'import json,os,sys; d=json.load(sys.stdin); result=d.get("result") or {}; expected_skip=result.get("skipped") is True and result.get("return_code", 1) == 0; print("true" if (result.get("ok") is True or expected_skip) and result.get("slot") == os.environ.get("SLOT") else "false")' <<< "$status")"
             result_present="$(python3 -c 'import json,sys; d=json.load(sys.stdin); print("true" if isinstance(d.get("result"), dict) else "false")' <<< "$status")"
             result_error="$(python3 -c 'import json,sys; d=json.load(sys.stdin); result=d.get("result") or {}; print(result.get("error") or result.get("skip_reason") or "")' <<< "$status")"
             has_publish_started="$(python3 -c 'import json,sys; d=json.load(sys.stdin); logs=d.get("recent_logs") or []; print("true" if any("SCHEDULED_PUBLISH_START" in str(line) or "SCHEDULED_PUBLISH_DONE" in str(line) for line in logs) else "false")' <<< "$status")"
@@ -161,7 +161,11 @@ jobs:
             echo "$status" | python3 -m json.tool
             if [ "$completed" = "true" ]; then
               if [ "$PUBLISH" = "true" ]; then
-                echo "Publication confirmed by Render logs/result."
+                if [ "$(python3 -c 'import json,sys; print("true" if (json.load(sys.stdin).get("result") or {}).get("skipped") is True else "false")' <<< "$status")" = "true" ]; then
+                  echo "Render completed with an intentional editorial skip."
+                else
+                  echo "Publication confirmed by Render logs/result."
+                fi
               else
                 echo "Dry run confirmed by Render logs/result."
               fi

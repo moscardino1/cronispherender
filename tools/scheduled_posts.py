@@ -1664,7 +1664,7 @@ def run_scheduled_post(
             }
         except RuntimeError as exc:
             result = {
-                "ok": False,
+                "ok": True,
                 "kind": kind,
                 "slot": slot,
                 "skipped": True,
