@@ -107,7 +107,7 @@ class CleanCoverDeck(BaseModel):
 
     title: str = ""
     subtitle: str = ""
-    title_fallback: str = "Segnali da guardare"
+    title_fallback: str = "Signals To Watch"
     subtitle_fallback: str = ""
     source_title: str = ""
 
@@ -132,11 +132,11 @@ class CleanCoverDeck(BaseModel):
     @model_validator(mode="after")
     def _repair_language_and_fragments(self) -> "CleanCoverDeck":
         title = re.sub(r"\s+", " ", self.title).strip(" .,:;")
-        fallback_title = re.sub(r"\s+", " ", self.title_fallback).strip(" .,:;") or "Segnali da guardare"
+        fallback_title = re.sub(r"\s+", " ", self.title_fallback).strip(" .,:;") or "Signals To Watch"
         if title_quality_error(title):
             title = fallback_title
         if title_quality_error(title):
-            title = "Segnali da guardare"
+            title = "Signals To Watch"
 
         subtitle = _cover_subtitle_sentence(
             self.subtitle,
@@ -205,16 +205,16 @@ def generate_copy(state: AgentState) -> dict:
     title_rules = title_rules_for(scheduled_slot, editorial_format, visual_style)
     editorial_direction = editorial_prompt(editorial_format) or EDITORIAL_FORMATS.get(editorial_format, "")
     if editorial_direction:
-        article_context += f"\n\nDIREZIONE EDITORIALE OBBLIGATORIA:\n{editorial_direction}"
-        console.print(f"   [dim]Formato editoriale: {editorial_format}[/dim]")
+        article_context += f"\n\nREQUIRED EDITORIAL DIRECTION:\n{editorial_direction}"
+        console.print(f"   [dim]Editorial format: {editorial_format}[/dim]")
     if editorial_context:
         article_context += (
-            "\n\nSISTEMA OPERATIVO EDITORIALE OBBLIGATORIO:\n"
+            "\n\nREQUIRED EDITORIAL OPERATING SYSTEM:\n"
             f"{editorial_context}\n"
             "Final constraint: the copy must use the dossier as its only factual base. "
             "Do not add names, numbers, causality, or consequences not present in the sources or dossier."
         )
-        console.print("   [dim]Editorial OS: dossier/scoring attivi[/dim]")
+        console.print("   [dim]Editorial OS: dossier/scoring active[/dim]")
     try:
         recent_titles = json.loads(os.getenv("CRONISPHERE_RECENT_TITLES_JSON", "[]"))
     except json.JSONDecodeError:
@@ -227,9 +227,9 @@ def generate_copy(state: AgentState) -> dict:
             + "\n".join(f"- {title}" for title in recent_titles[:20])
             + "\nThe three new titles must use distinct wording, verbs, and angles from this list."
         )
-        console.print("   [dim]Anti-ripetizione titoli: attiva[/dim]")
+        console.print("   [dim]Title anti-repetition: active[/dim]")
     article_context += (
-        "\n\nREGOLE TITOLI OBBLIGATORIE:\n"
+        "\n\nREQUIRED TITLE RULES:\n"
         "Every slide must use the form 'Title: body'. "
         f"Title: minimum {title_rules['min_words']} words and {title_rules['min_chars']} characters; "
         f"maximum {title_rules['max_words']} words and {title_rules['max_chars']} characters. "
@@ -254,15 +254,15 @@ def generate_copy(state: AgentState) -> dict:
     editorial_memory = os.getenv("CRONISPHERE_EDITORIAL_MEMORY_JSON", "").strip()
     if editorial_memory:
         article_context += (
-            "\n\nMEMORIA EDITORIALE OBBLIGATORIA:\n"
+            "\n\nREQUIRED EDITORIAL MEMORY:\n"
             "Use these notes as the editorial's primary source. Do not invent posts that are not present.\n"
             f"{editorial_memory}"
         )
-        console.print("   [dim]Memoria editoriale: attiva[/dim]")
+        console.print("   [dim]Editorial memory: active[/dim]")
     retry_reason = os.getenv("CRONISPHERE_RETRY_REASON", "").strip()
     if retry_reason:
         article_context += (
-            "\n\nCORREZIONE OBBLIGATORIA PER RETRY:\n"
+            "\n\nREQUIRED RETRY CORRECTION:\n"
             f"The previous attempt was blocked by the quality gate for: {retry_reason}. "
             "Regenerate the copy and correct exactly that defect. Keep 3 slides with the structure "
             "'Title: body', titles of at least 2 words, complete informative bodies of 55-95 words, "
@@ -302,7 +302,7 @@ def generate_copy(state: AgentState) -> dict:
 
     # Final validation fallback
     if not result:
-        result = {"slides": ["Analisi in corso", "Approfondimento tecnico", "Cronisphere."], "caption": "", "hashtags": [], "image_prompts": []}
+        result = {"slides": ["Analysis In Progress", "Technical Deep Dive", "Cronisphere."], "caption": "", "hashtags": [], "image_prompts": []}
     parsed_result = GeneratedPostCopy.model_validate(result)
     raw_result_for_trace = _copy_result_for_trace(result)
 
@@ -322,8 +322,8 @@ def generate_copy(state: AgentState) -> dict:
         source_title = _source_title_from_topic(topic)
         normalized_slides = _fallback_slides_from_source(source_title, category)
         caption = (
-            f"{source_title}. Il punto non e il titolo: e cosa cambia per capitale, "
-            "tecnologia e potere negoziale nelle prossime settimane"
+            f"{source_title}. The point is not the headline: it is what changes for capital, "
+            "technology, and bargaining power in the next weeks"
         )
         if not normalized_prompts:
             normalized_prompts = [f"editorial news photo about {source_title}"]
@@ -332,7 +332,7 @@ def generate_copy(state: AgentState) -> dict:
     # editorial structure: title, explanation, closing/source context.
     base_slides = [
         polish_social_text(text, strip_final_period=True)
-        for text in (normalized_slides + ["Punto di vista editoriale in arrivo...", "Analisi in corso...", "Continua a seguirci."])[:3]
+        for text in (normalized_slides + ["Editorial view coming...", "Analysis in progress...", "Keep following Cronisphere."])[:3]
     ]
     caption = polish_social_text(str(caption), strip_final_period=True)
     hashtags = [

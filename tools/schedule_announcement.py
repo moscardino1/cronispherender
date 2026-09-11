@@ -34,8 +34,8 @@ def build_schedule_post() -> Path:
     _render_one_page_schedule(slide_path)
 
     caption = (
-        "Cronisphere is moving to an English-language Eastern Time schedule: six daily posts across markets, "
-        "AI, infrastructure, capital, and the final editorial thread built from the day's published work"
+        "Cronisphere publishes six daily English-language briefings on Eastern Time: markets, AI, "
+        "infrastructure, capital, and a final editorial thread built from the day's published work"
     )
     hashtags = [
         "#Cronisphere",
@@ -132,7 +132,7 @@ def _schedule_layout() -> dict[str, int | tuple[int, int, int, int]]:
 
 
 def _draw_header(draw: ImageDraw.ImageDraw, image: Image.Image, layout: dict, ink: tuple, paper: tuple) -> None:
-    label = "CRONISPHERE / PALINSESTO"
+    label = "CRONISPHERE / SCHEDULE"
     label_font = _font(FONT_BODY, 24)
     header_x = int(layout["header_x"])
     header_y = int(layout["header_y"])
@@ -141,7 +141,7 @@ def _draw_header(draw: ImageDraw.ImageDraw, image: Image.Image, layout: dict, in
     _paste_logo(image, (header_x + 20, header_y + 14), (42, 42), invert=True)
     draw.text((header_x + 78, header_y + 18), label, font=label_font, fill=paper)
     draw.rectangle(layout["page_box"], fill=ink)
-    draw.text((979, 67), "IT", font=_font(FONT_BODY, 26), fill=paper, anchor="ma")
+    draw.text((979, 67), "ET", font=_font(FONT_BODY, 26), fill=paper, anchor="ma")
     draw.rectangle((74, 144, 1022, 150), fill=(25, 28, 31))
     draw.rectangle((74, 164, 288, 172), fill=(25, 28, 31))
 
@@ -160,7 +160,7 @@ def _draw_title_block(
     subtitle = "Six daily posts, all on Eastern Time."
     draw.text((x, y + 118), subtitle, font=_font(FONT_BODY, 32), fill=ink)
     draw.rectangle((744, y + 8, 1022, y + 94), fill=ink)
-    draw.text((772, y + 30), "6 FORMAT", font=_font(FONT_BODY, 33), fill=(255, 255, 255))
+    draw.text((772, y + 30), "6 FORMATS", font=_font(FONT_BODY, 33), fill=(255, 255, 255))
 
 
 def _draw_slot_rows(
@@ -211,7 +211,7 @@ def _draw_footer(draw: ImageDraw.ImageDraw, layout: dict, ink: tuple, paper: tup
     draw.rectangle(footer, fill=ink)
     draw.rectangle((66, footer[1], 258, footer[3]), fill=SCHEDULE_LINES[-1][3])
     draw.text((104, 1282), "CRONISPHERE", font=_font(FONT_BODY, 20), fill=ink)
-    draw.text((int(layout["content_right"]), 1282), "SALVA LA MAPPA", font=_font(FONT_BODY, 20), fill=paper, anchor="ra")
+    draw.text((int(layout["content_right"]), 1282), "SAVE THE MAP", font=_font(FONT_BODY, 20), fill=paper, anchor="ra")
 
 
 def _highlight_text(

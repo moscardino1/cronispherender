@@ -351,7 +351,7 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
             "News and analysis on finance, artificial intelligence, markets, and power.\n\n"
             "#Cronisphere #Finance #ArtificialIntelligence #Shorts"
         ),
-        "tags": ["Cronisphere", "finanza", "AI", "mercati", "tecnologia", "news"],
+        "tags": ["Cronisphere", "finance", "AI", "markets", "technology", "news"],
         "segments": segments,
         "video_mode": os.getenv("YOUTUBE_DAILY_VIDEO_MODE", "stock").strip().lower(),
     }
@@ -636,9 +636,9 @@ def _render_daily_brand_frame(
     eyebrow = "DAILY VIDEO RECAP" if is_intro else "END OF BRIEFING"
     headline = str(segment.get("headline") or "Cronisphere Daily")
     if is_intro:
-        subline = f"{len(stories)} post della giornata in meno di un minuto."
+        subline = f"{len(stories)} posts from the day in under one minute."
     else:
-        subline = "Rileggi i caroselli nel feed e salva il briefing."
+        subline = "Read the carousels in the feed and save the briefing."
 
     draw.text((86, 342), eyebrow, font=_font("Roboto-Bold.ttf", 34), fill=(*accent, 255))
     headline_font = _fit_font(draw, headline.upper(), "Roboto-Bold.ttf", 92, 48, 900, 380)
@@ -686,7 +686,7 @@ def _daily_video_segment_max_seconds(segment: dict[str, Any]) -> float:
 def _fit_daily_video_narration(text: str, max_seconds: float, audio_speed: float) -> str:
     text = re.sub(r"\s+", " ", text).strip()
     if not text:
-        return "Cronisphere. Il briefing della giornata in sintesi."
+        return "Cronisphere. The day's briefing in brief."
     max_words = max(16, int(max_seconds * 2.45 * max(0.9, audio_speed)))
     return f"{_limit_words(text, max_words).rstrip('.')}."
 
@@ -1622,12 +1622,12 @@ def _render_clean_vertical_frame(
     has_story_cover = segment["kind"] == "story" and cover is not None
     if segment["kind"] == "intro":
         headline = segment.get("headline") or "Cronisphere Daily"
-        subtitle = f"{max(0, total_segments - 2)} post, una linea editoriale."
+        subtitle = f"{max(0, total_segments - 2)} posts, one editorial line."
     elif segment["kind"] == "outro":
-        headline = segment.get("headline") or "Il quadro della giornata"
-        subtitle = "Rileggi i post, confronta le fonti, torna domani."
+        headline = segment.get("headline") or "The day's frame"
+        subtitle = "Read the posts, compare the sources, come back tomorrow."
     else:
-        headline = segment.get("headline") or "Segnale del giorno"
+        headline = segment.get("headline") or "Signal of the day"
         subtitle = segment.get("subtitle") or _video_subtitle(segment.get("summary", ""))
 
     headline = _shorten(headline, 86).upper()
@@ -1666,7 +1666,7 @@ def _render_clean_vertical_frame(
     draw.rectangle((0, 1818, 1080, 1920), fill=ink)
     draw.rectangle((66, 1818, 258, 1920), fill=(*accent, 255))
     draw.text((104, 1853), "CRONISPHERE", font=_font("Roboto-Bold.ttf", 22), fill=ink)
-    draw.text((1006, 1853), "FINANZA / AI / POTERE", font=_font("Roboto-Bold.ttf", 23), fill=(255, 255, 255, 220), anchor="ra")
+    draw.text((1006, 1853), "FINANCE / AI / POWER", font=_font("Roboto-Bold.ttf", 23), fill=(255, 255, 255, 220), anchor="ra")
 
     canvas.convert("RGB").save(destination, "JPEG", quality=94, optimize=True)
 
@@ -1774,13 +1774,13 @@ def _render_hipster_vertical_frame(
             draw.ellipse((540 - radius, 710 - radius, 540 + radius, 710 + radius), outline=(245, 240, 222, 110), width=5)
 
     if segment["kind"] == "intro":
-        headline = segment.get("headline") or "Il briefing di oggi"
-        summary = f"{max(0, total_segments - 2)} storie, una linea editoriale"
+        headline = segment.get("headline") or "Today's briefing"
+        summary = f"{max(0, total_segments - 2)} stories, one editorial line"
     elif segment["kind"] == "outro":
-        headline = segment.get("headline") or "Salva il briefing"
-        summary = "Rileggi i post, confronta le fonti, torna domani"
+        headline = segment.get("headline") or "Save the briefing"
+        summary = "Read the posts, compare the sources, come back tomorrow"
     else:
-        headline = segment.get("headline") or segment.get("topic") or "Segnale del giorno"
+        headline = segment.get("headline") or segment.get("topic") or "Signal of the day"
         summary = segment.get("summary") or ""
 
     headline_font = _fit_font(draw, headline.upper(), "PlayfairDisplay.ttf", 86, 42, 860, 360)
@@ -1822,7 +1822,7 @@ def _render_hipster_vertical_frame(
     draw.rectangle((128, 1640, 128 + progress_width, 1648), fill=red if segment_index % 2 else acid)
     draw.text((128, 1700), "@cronispherenews", font=_font("Roboto-Bold.ttf", 32), fill=black)
     draw.text((952, 1700), "READ, DOUBT, SAVE", font=_font("Roboto-Bold.ttf", 28), fill=black, anchor="ra")
-    draw.text((128, 1794), "FINANZA / AI / POTERE", font=_font("Roboto-Bold.ttf", 34), fill=(8, 8, 8, 230))
+    draw.text((128, 1794), "FINANCE / AI / POWER", font=_font("Roboto-Bold.ttf", 34), fill=(8, 8, 8, 230))
     canvas.convert("RGB").save(destination, "JPEG", quality=94, optimize=True)
 
 
@@ -2111,7 +2111,7 @@ def _draw_youtube_footer(
     )
     draw.text(
         (952, 1690),
-        "FINANZA / AI / POTERE",
+        "FINANCE / AI / POWER",
         font=_font("Roboto-Bold.ttf", 25),
         fill=(238, 240, 236, 210),
         anchor="ra",

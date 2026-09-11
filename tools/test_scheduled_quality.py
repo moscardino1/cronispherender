@@ -388,7 +388,7 @@ def test_scheduled_quality_rejects_missing_real_images(tmp_path) -> None:
         "OpenAI Anthropic",
         [{"title": "OpenAI and Anthropic face wider AI availability - Reuters"}],
     )
-    assert "nessuna immagine reale" in error
+    assert "no real image found" in error
 
 
 if __name__ == "__main__":

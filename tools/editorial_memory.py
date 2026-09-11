@@ -57,8 +57,8 @@ def build_daily_editorial_source_articles(
     min_posts = int(os.getenv("CRONISPHERE_EDITORIAL_MIN_POSTS", "2"))
     if len(today_posts) < min_posts:
         raise RuntimeError(
-            f"Memoria editoriale insufficiente: trovati {len(today_posts)} post news di oggi, "
-            f"minimo richiesto {min_posts}. Palinsesti e post di servizio sono esclusi."
+            f"Insufficient editorial memory: found {len(today_posts)} news posts today, "
+            f"minimum required {min_posts}. Schedule and service posts are excluded."
         )
 
     memory = _load_memory()
@@ -70,7 +70,7 @@ def build_daily_editorial_source_articles(
     _write_memory(memory)
 
     memory_context = _format_memory_context(memory_entry, memory)
-    title = f"Editoriale Cronisphere del {target_date.isoformat()}: finanza e AI dopo il rumore"
+    title = f"Cronisphere Editorial for {target_date.isoformat()}: finance and AI after the noise"
     snippet = _shorten(memory_context, 1700)
     source_articles = [
         {
@@ -82,8 +82,8 @@ def build_daily_editorial_source_articles(
         }
     ]
     topic = (
-        "Editoriale serale Cronisphere: cosa hanno rivelato oggi finanza e AI, "
-        "letto attraverso la memoria dei post pubblicati"
+        "Cronisphere evening editorial: what today's finance and AI posts revealed, "
+        "read through the memory of the published work"
     )
     fingerprint = "daily-editorial-" + hashlib.sha1(target_date.isoformat().encode("utf-8")).hexdigest()[:12]
     return topic, source_articles, fingerprint, memory_context
@@ -270,9 +270,9 @@ def _format_memory_context(entry: dict, memory: dict) -> str:
         if key != entry.get("date")
     ][:5]
     lines = [
-        f"DATA MEMORIA: {entry.get('date')}",
-        f"POST PUBBLICATI OGGI: {entry.get('post_count', 0)}",
-        "POST DI OGGI:",
+        f"MEMORY DATE: {entry.get('date')}",
+        f"POSTS PUBLISHED TODAY: {entry.get('post_count', 0)}",
+        "TODAY'S POSTS:",
     ]
     for post in entry.get("posts", []):
         lines.append(
@@ -281,16 +281,16 @@ def _format_memory_context(entry: dict, memory: dict) -> str:
     lines.extend(
         [
             "",
-            "PAROLE RICORRENTI DI OGGI: " + ", ".join(entry.get("today_terms", [])),
-            "MEMORIA RECENTE: " + ", ".join(entry.get("memory_terms", [])),
-            "DOMANDE APERTE:",
+            "TODAY'S RECURRING TERMS: " + ", ".join(entry.get("today_terms", [])),
+            "RECENT MEMORY: " + ", ".join(entry.get("memory_terms", [])),
+            "OPEN QUESTIONS:",
         ]
     )
     for question in entry.get("open_questions", []):
         lines.append(f"- {question}")
     if recent_days:
         lines.append("")
-        lines.append("GIORNI PRECEDENTI DA NON RIPETERE ALLA LETTERA:")
+        lines.append("PREVIOUS DAYS NOT TO REPEAT VERBATIM:")
         for day in recent_days:
             day_terms = ", ".join(day.get("today_terms", [])[:8])
             lines.append(f"- {day.get('date')}: {day_terms}")
@@ -310,11 +310,11 @@ def _open_questions(today_posts: list[dict], previous_posts: list[dict]) -> list
     previous_terms = set(_keywords(" ".join(post.get("topic", "") for post in previous_posts[-20:]), limit=20))
     repeated = sorted(today_terms & previous_terms)[:5]
     questions = [
-        "Quale fatto di oggi e un segnale duraturo, e quale e solo rumore da feed?",
-        "Dove capitale, calcolo e potere negoziale stanno cambiando mano?",
+        "Which fact from today is a durable signal, and which is just feed noise?",
+        "Where are capital, compute, and bargaining power changing hands?",
     ]
     if repeated:
-        questions.append("Cosa stiamo imparando dalla ricorrenza di: " + ", ".join(repeated) + "?")
+        questions.append("What are we learning from the recurrence of: " + ", ".join(repeated) + "?")
     return questions[:3]
 
 

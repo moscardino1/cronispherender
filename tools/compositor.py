@@ -76,7 +76,7 @@ STYLE_METADATA = {
 SCHEDULE_LABELS = {
     "market_open": "Market Open / 08:45",
     "ai_lunch": "AI Lunch / 12:45",
-    "tech_signal": "Tech Signal / 15:15",
+    "tech_signal": "Tech Signal / 14:15 ET",
     "power_close": "Power Close / 17:45",
     "night_dossier": "Night Dossier / 21:45",
     "daily_editorial": "Daily Editorial / 22:30",
@@ -1623,8 +1623,8 @@ def _render_data_pulse(
 
     badge_w = 280
     draw.rounded_rectangle((58, 50, 58 + badge_w, 108), radius=10, fill=accent)
-    draw.text((84, 66), "IL DATO DI OGGI", font=_load_font(FONT_BODY, 25), fill=(4, 7, 9, 255))
-    draw.text((58, 142), "AGGIORNATO  ·  FORMAT LAB", font=_load_font(FONT_BODY, 21), fill=muted)
+    draw.text((84, 66), "TODAY'S NUMBER", font=_load_font(FONT_BODY, 25), fill=(4, 7, 9, 255))
+    draw.text((58, 142), "UPDATED  ·  FORMAT LAB", font=_load_font(FONT_BODY, 21), fill=muted)
     draw.text((1018, 54), f"{slide_number}/{total_slides}", font=_load_font(FONT_BODY, 23), fill=white, anchor="ra")
 
     title_font = _fit_font_for_box(draw, title, FONT_BODY, 44, 24, 940, 132, spacing=4)
@@ -1648,7 +1648,7 @@ def _render_data_pulse(
     box_top = 930
     draw.rounded_rectangle((58, box_top, 1022, 1230), radius=16, fill=panel, outline=(255, 255, 255, 18), width=2)
     draw.rectangle((58, box_top, 66, 1230), fill=accent)
-    draw.text((102, box_top + 34), "COSA SIGNIFICA", font=_load_font(FONT_BODY, 21), fill=muted)
+    draw.text((102, box_top + 34), "WHAT IT MEANS", font=_load_font(FONT_BODY, 21), fill=muted)
     body_font = _fit_font_for_box(draw, body, FONT_BODY, 31, 17, 840, 190, spacing=7)
     body_wrapped = _wrap_text_to_pixels(draw, body, body_font, 840)
     draw.multiline_text((102, box_top + 78), body_wrapped, font=body_font, fill=white, spacing=7)
@@ -1731,7 +1731,7 @@ def _render_prediction_board(
         draw.rounded_rectangle((x, y, x + 46, y0), radius=8, fill=(32, 230, 139, 80 + i * 12))
     draw.line((96, 850, 990, 850), fill=(255, 255, 255, 40), width=2)
 
-    draw.text((88, 930), "PERCHE IL MERCATO CI CREDE", font=_load_font(FONT_BODY, 22), fill=muted)
+    draw.text((88, 930), "WHY THE MARKET BELIEVES IT", font=_load_font(FONT_BODY, 22), fill=muted)
     body_font = _fit_font_for_box(draw, body, FONT_BODY, 31, 17, 860, 210, spacing=7)
     draw.multiline_text((88, 978), _wrap_text_to_pixels(draw, body, body_font, 860), font=body_font, fill=white, spacing=7)
     if source_label:
@@ -1893,7 +1893,7 @@ def _render_hipster_tabloid(
             pad_y=8,
         )
     else:
-        draw.text((80, title_top), "CONTINUA", font=_load_font(FONT_BODY, 30), fill=black)
+        draw.text((80, title_top), "CONTINUED", font=_load_font(FONT_BODY, 30), fill=black)
         draw.line((74, title_top + 52, 1006, title_top + 52), fill=black, width=5)
         title_bottom = title_top + 76
 
@@ -2108,7 +2108,7 @@ def _render_hipster_field_report(
             pad_y=5,
         )
     else:
-        draw.text((92, title_top), "CONTINUA", font=_load_font(FONT_BODY, 24), fill=(22, 22, 22, 220))
+        draw.text((92, title_top), "CONTINUED", font=_load_font(FONT_BODY, 24), fill=(22, 22, 22, 220))
         draw.line((92, title_top + 44, 988, title_top + 44), fill=black, width=4)
         title_bottom = title_top + 70
 
