@@ -27,35 +27,35 @@ DEFAULT_WEIGHTS = {
 
 QUESTION_GRID = {
     "facts": [
-        "Che cosa e realmente accaduto?",
-        "Qual e la fonte primaria, se esiste?",
-        "Quali elementi sono ancora incerti?",
-        "Quali titoli stanno esagerando la notizia?",
+        "What actually happened?",
+        "What is the primary source, if one exists?",
+        "Which elements are still uncertain?",
+        "Which headlines are overstating the story?",
     ],
     "power": [
-        "Chi decide?",
-        "Quale incentivo materiale possiede?",
-        "Chi dipende da chi?",
-        "Chi puo imporre un costo agli altri?",
+        "Who decides?",
+        "Which material incentive do they have?",
+        "Who depends on whom?",
+        "Who can impose a cost on others?",
     ],
     "consequences": [
-        "Chi guadagna?",
-        "Chi perde?",
-        "Chi paga?",
-        "Qual e l'effetto di secondo ordine?",
-        "Cosa cambia per Europa, Italia, imprese o cittadini?",
+        "Who gains?",
+        "Who loses?",
+        "Who pays?",
+        "What is the second-order effect?",
+        "What changes for companies, workers, investors, or citizens?",
     ],
     "originality": [
-        "Che cosa stanno dicendo tutti?",
-        "Quale parte della storia viene ignorata?",
-        "Abbiamo una lettura diversa o soltanto parole diverse?",
-        "Esiste una visualizzazione capace di dimostrarla?",
+        "What is everyone saying?",
+        "Which part of the story is being ignored?",
+        "Do we have a different reading, or just different wording?",
+        "Is there a visualization that can prove it?",
     ],
     "challenge": [
-        "Qual e la migliore obiezione alla nostra tesi?",
-        "Quali fatti potrebbero smentirla?",
-        "Stiamo scambiando un'ipotesi per una certezza?",
-        "La tesi rimarrebbe valida eliminando gli aggettivi?",
+        "What is the best objection to our thesis?",
+        "Which facts could disprove it?",
+        "Are we mistaking a hypothesis for certainty?",
+        "Would the thesis still hold if we removed the adjectives?",
     ],
 }
 
@@ -531,43 +531,43 @@ def _possible_angles(*, kind: str, text: str, event_title: str) -> list[dict[str
     if _marker_hits(text, ECONOMIC_MARKERS):
         angles.append(
             {
-                "pillar": "Chi paga?",
-                "angle": "Seguire il costo: capitale, margini, credito o prezzi invece del semplice annuncio.",
+                "pillar": "Who Pays?",
+                "angle": "Follow the cost: capital, margins, credit, or prices instead of the simple announcement.",
             }
         )
     if _marker_hits(text, TECH_MARKERS):
         angles.append(
             {
-                "pillar": "AI come bilancio",
-                "angle": "Trasformare la novita tecnica in domanda su margini, infrastruttura, dati e distribuzione.",
+                "pillar": "AI As Balance Sheet",
+                "angle": "Turn the technical novelty into a question about margins, infrastructure, data, and distribution.",
             }
         )
     if _marker_hits(text, ITALY_EUROPE_MARKERS):
         angles.append(
             {
-                "pillar": "Europa e Italia",
-                "angle": "Chiedere se l'Europa paga, regola, compra o decide.",
+                "pillar": "Europe",
+                "angle": "Ask whether Europe pays, regulates, buys, or decides.",
             }
         )
     if kind == "finance":
         angles.append(
             {
-                "pillar": "Capitale e infrastruttura",
-                "angle": "Leggere la notizia come spostamento di liquidita, rischio o potere negoziale.",
+                "pillar": "Capital And Infrastructure",
+                "angle": "Read the story as a shift in liquidity, risk, or bargaining power.",
             }
         )
     if kind == "ai":
         angles.append(
             {
-                "pillar": "Mappa del potere",
-                "angle": "Individuare chi controlla compute, talenti, distribuzione o standard.",
+                "pillar": "Power Map",
+                "angle": "Identify who controls compute, talent, distribution, or standards.",
             }
         )
     if not angles:
         angles.append(
             {
-                "pillar": "La tesi Cronisphere",
-                "angle": f"Partire dal fatto: {event_title}; poi chiedere quale conseguenza materiale produce.",
+                "pillar": "The Cronisphere Thesis",
+                "angle": f"Start from the fact: {event_title}; then ask which material consequence it produces.",
             }
         )
     return angles[:4]
@@ -576,13 +576,13 @@ def _possible_angles(*, kind: str, text: str, event_title: str) -> list[dict[str
 def _missing_information(*, source_count: int, normalized: str, primary_sources: list[dict]) -> list[str]:
     missing = []
     if source_count < 2:
-        missing.append("Manca una seconda fonte indipendente.")
+        missing.append("A second independent source is missing.")
     if not primary_sources:
-        missing.append("Manca una fonte primaria o documento ufficiale.")
+        missing.append("A primary source or official document is missing.")
     if any(marker in normalized for marker in RISK_MARKERS):
-        missing.append("La notizia contiene elementi condizionali o indiscrezioni da trattare con cautela.")
+        missing.append("The story contains conditional claims or rumors that need caution.")
     if not _marker_hits(normalized, ITALY_EUROPE_MARKERS):
-        missing.append("Collegamento con Italia/Europa non esplicito: se serve, va presentato come inferenza.")
+        missing.append("Europe connection is not explicit: if used, present it as an inference.")
     return missing[:5]
 
 

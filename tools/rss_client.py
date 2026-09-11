@@ -1,6 +1,6 @@
 """
 tools/rss_client.py
-Fetches Italian news from ANSA and Corriere della Sera RSS feeds.
+Fetches English-language finance, technology, and business news from RSS feeds.
 Filters results by topic keyword relevance.
 """
 
@@ -12,14 +12,14 @@ from typing import Optional
 
 # ── RSS Feed URLs ──────────────────────────────────────────────────────────────
 RSS_FEEDS = [
-    # General Italian News
-    {"url": "https://www.ansa.it/sito/ansait_rss.xml",             "source": "ANSA"},
-    {"url": "https://www.ansa.it/sito/notizie/economia/economia_rss.xml", "source": "ANSA Economia"},
-    {"url": "https://www.ansa.it/sito/notizie/tecnologia/tecnologia_rss.xml", "source": "ANSA Tech"},
-    {"url": "https://xml2.corrieredellasera.it/rss/homepage.xml",   "source": "Corriere"},
-    {"url": "https://www.repubblica.it/rss/homepage/rss2.0.xml",    "source": "Repubblica"},
+    # English-language finance, technology, and business news
+    {"url": "https://feeds.bbci.co.uk/news/business/rss.xml", "source": "BBC Business"},
+    {"url": "https://feeds.bbci.co.uk/news/technology/rss.xml", "source": "BBC Technology"},
+    {"url": "https://www.cnbc.com/id/100003114/device/rss/rss.html", "source": "CNBC Technology"},
+    {"url": "https://www.cnbc.com/id/10001147/device/rss/rss.html", "source": "CNBC Markets"},
+    {"url": "https://www.theverge.com/rss/index.xml", "source": "The Verge"},
     # Targeted Search (Dynamic)
-    {"url": "https://news.google.com/rss/search?q={query}&hl=it&gl=IT&ceid=IT:it", "source": "Google News IT"},
+    {"url": "https://news.google.com/rss/search?q={query}&hl=en-US&gl=US&ceid=US:en", "source": "Google News US"},
     {"url": "https://news.google.com/rss/search?q={query}+finance&hl=en-US&gl=US&ceid=US:en", "source": "Google Finance"},
 ]
 
@@ -111,7 +111,7 @@ def fetch_rss_articles(topic: str, max_results: int = 10) -> list[dict]:
 # ── CLI test ───────────────────────────────────────────────────────────────────
 if __name__ == "__main__":
     import sys
-    topic = " ".join(sys.argv[1:]) if len(sys.argv) > 1 else "inflazione economia"
+    topic = " ".join(sys.argv[1:]) if len(sys.argv) > 1 else "inflation economy"
     print(f"\nFetching RSS for: '{topic}'\n")
     arts = fetch_rss_articles(topic)
     for i, a in enumerate(arts, 1):

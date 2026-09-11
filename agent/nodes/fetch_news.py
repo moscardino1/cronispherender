@@ -1,6 +1,6 @@
 """
 Node 2 — fetch_news
-Queries ANSA + Corriere RSS and optionally NewsAPI, returns top-5 articles.
+Queries English-language RSS feeds and optionally NewsAPI, returns top-5 articles.
 """
 
 from __future__ import annotations
@@ -23,14 +23,14 @@ def fetch_news(state: AgentState) -> dict:
     Pulls articles from RSS feeds + NewsAPI, deduplicates, returns top 5.
     """
     topic = state["topic"]
-    console.print(f"\n[bold cyan]📰 FETCH_NEWS[/bold cyan] — ricerca: '{topic}'")
+    console.print(f"\n[bold cyan]📰 FETCH_NEWS[/bold cyan] — search: '{topic}'")
 
     source_articles_json = os.getenv("CRONISPHERE_SOURCE_ARTICLES_JSON", "").strip()
     if source_articles_json:
         try:
             source_articles = json.loads(source_articles_json)
             if isinstance(source_articles, list) and source_articles:
-                console.print(f"   Fonte schedulata → {len(source_articles[:5])} articoli pre-selezionati")
+                console.print(f"   Scheduled source → {len(source_articles[:5])} preselected articles")
                 package = _editorial_package(topic, source_articles[:5])
                 return {
                     "articles": source_articles[:5],
@@ -39,7 +39,7 @@ def fetch_news(state: AgentState) -> dict:
                     "editorial_context": package.get("context", ""),
                 }
         except json.JSONDecodeError as exc:
-            console.print(f"   [yellow]⚠ Fonte schedulata non valida: {exc}[/yellow]")
+            console.print(f"   [yellow]⚠ Invalid scheduled source: {exc}[/yellow]")
 
     articles: list[dict] = []
 
@@ -47,7 +47,7 @@ def fetch_news(state: AgentState) -> dict:
     try:
         rss_articles = fetch_rss_articles(topic, max_results=10)
         articles.extend(rss_articles)
-        console.print(f"   RSS        → {len(rss_articles)} articoli trovati")
+        console.print(f"   RSS        → {len(rss_articles)} articles found")
     except Exception as e:
         console.print(f"   [red]RSS error: {e}[/red]")
 
@@ -55,7 +55,7 @@ def fetch_news(state: AgentState) -> dict:
     try:
         newsapi_articles = fetch_newsapi_articles(topic, max_results=5)
         articles.extend(newsapi_articles)
-        console.print(f"   NewsAPI    → {len(newsapi_articles)} articoli trovati")
+        console.print(f"   NewsAPI    → {len(newsapi_articles)} articles found")
     except Exception as e:
         console.print(f"   [dim]NewsAPI skip: {e}[/dim]")
 
@@ -72,22 +72,22 @@ def fetch_news(state: AgentState) -> dict:
     relevant = [a for a in unique if a.get("_score", 1) > 0]
     
     if not relevant and unique:
-        console.print("[yellow]⚠ Nessuna notizia con parole chiave trovata. Fallback generico...[/yellow]")
+        console.print("[yellow]⚠ No keyword-matching story found. Using generic fallback...[/yellow]")
         top5 = unique[:5]
     else:
         top5 = relevant[:5]
 
     # ── Display ───────────────────────────────────────────────────────────────
-    table = Table(title="Top articoli", show_lines=True)
+    table = Table(title="Top Articles", show_lines=True)
     table.add_column("#", style="dim", width=3)
-    table.add_column("Fonte", style="cyan", width=12)
-    table.add_column("Titolo", style="white")
+    table.add_column("Source", style="cyan", width=12)
+    table.add_column("Title", style="white")
     for i, art in enumerate(top5, 1):
         table.add_row(str(i), art.get("source", "?"), art["title"][:70])
     console.print(table)
 
     if not top5:
-        console.print("[yellow]⚠ Nessun articolo trovato. Continuo con topic generico.[/yellow]")
+        console.print("[yellow]⚠ No articles found. Continuing with generic topic.[/yellow]")
 
     package = _editorial_package(topic, top5)
     return {

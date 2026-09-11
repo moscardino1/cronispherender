@@ -105,7 +105,7 @@ SLOT_CONFIG: dict[ScheduledSlot, dict[str, str]] = {
 SLOT_CONFIG.update(editorial_slots())
 
 TOPIC_QUERIES: dict[ScheduledKind, str] = {
-    "finance": "mercati OR borsa OR Wall Street OR BCE OR Fed OR bitcoin OR banche when:1d",
+    "finance": "markets OR stocks OR Wall Street OR ECB OR Fed OR bitcoin OR banks when:1d",
     "ai": "OpenAI OR Anthropic OR Claude OR ChatGPT OR Nvidia OR \"Sam Altman\" OR LLM when:2d",
 }
 
@@ -363,7 +363,7 @@ def choose_daily_topic(
     articles = _collect_candidate_articles(kind, query)
     _log_to_file(f"SCHEDULED_TOPIC_SEARCH_RESULTS count={len(articles)}")
     if not articles:
-        raise RuntimeError(f"Nessuna notizia RSS trovata per {kind}; salto pubblicazione.")
+        raise RuntimeError(f"No RSS news found for {kind}; skipping publication.")
 
     scored = _rank_candidate_articles(kind, articles)
     trace_candidates: list[dict] = []
@@ -467,13 +467,13 @@ def choose_daily_topic(
 
     if not selected:
         raise RuntimeError(
-            "Tutte le storie rilevanti risultano già pubblicate o troppo simili "
-            f"a quelle degli ultimi {story_lookback_days} giorni."
+            "All relevant stories are already published or too similar "
+            f"to the last {story_lookback_days} days."
         )
 
     if selected_score < 38:
         raise RuntimeError(
-            "Nessuna notizia abbastanza rilevante/autorevole per pubblicare "
+            "No story is relevant/authoritative enough to publish "
             f"(best_score={selected_score:.1f}, title={selected.get('title')})."
         )
 
@@ -674,7 +674,7 @@ def _fetch_google_news_articles(
 def _newsapi_query(kind: ScheduledKind) -> str:
     if kind == "ai":
         return 'OpenAI OR Anthropic OR Claude OR ChatGPT OR Nvidia OR "artificial intelligence" OR LLM'
-    return "mercati OR borsa OR Wall Street OR BCE OR Fed OR bitcoin OR banche"
+    return "markets OR stocks OR Wall Street OR ECB OR Fed OR bitcoin OR banks"
 
 
 def _rank_candidate_articles(kind: ScheduledKind, articles: list[dict]) -> list[tuple[float, dict, str]]:
@@ -1561,7 +1561,7 @@ def run_scheduled_post(
     started_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
     existing_run = _published_slot_today(slot) if publish and slot and slot != "schedule_announcement" else ""
     if existing_run:
-        message = f"Slot {slot} già pubblicato oggi; run duplicata saltata."
+        message = f"Slot {slot} was already published today; duplicate run skipped."
         _log_to_file(f"SCHEDULED_SLOT_DUPLICATE_SKIP slot={slot} output_dir={existing_run}")
         _notify(message)
         return {
@@ -2024,13 +2024,13 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
     ]
     for phrase in forbidden:
         if phrase in normalized:
-            return f"output generico/fallback rilevato: '{phrase}'."
+            return f"generic/fallback output detected: '{phrase}'."
     language_error = _english_language_quality_error(generated_text)
     if language_error:
         return language_error
 
     if "cronosphere" in normalized:
-        return "brand scritto come Cronosphere invece di Cronisphere."
+        return "brand written as Cronosphere instead of Cronisphere."
 
     visual_style = str(content.get("visual_style") or "")
     trace = read_decision_trace(output_dir)
@@ -2039,7 +2039,7 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
         background_count = int(images_trace.get("background_count") or 0)
         image_mode = str(images_trace.get("mode") or "").lower()
         if image_mode == "search" and background_count < 1:
-            return "nessuna immagine reale trovata: evito di pubblicare placeholder grafici."
+            return "no real image found: avoiding publication of graphic placeholders."
 
     if visual_style in {"hipster_tabloid", "hipster_field_report", "news_cut", "dossier", "signal", "clean_editorial", "studio_magazine"}:
         slide_error = _hipster_slide_quality_error(
@@ -2068,8 +2068,8 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
     misrepresented_years = _misrepresented_stale_years(generated_text, current_year)
     if misrepresented_years:
         return (
-            f"anni passati presentati come attuali nel copy {misrepresented_years}; "
-            f"oggi siamo nel {current_year}."
+            f"past years presented as current in copy {misrepresented_years}; "
+            f"current year is {current_year}."
         )
     if historical_years:
         _log_to_file(
@@ -2081,7 +2081,7 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
     anchor_matches = _quality_anchor_matches(selected_title, generated_text)
     _log_to_file(f"SCHEDULED_QUALITY_ANCHORS matches={anchor_matches}")
     if not anchor_matches:
-        return f"caption/slide non ancorate alla news selezionata: {selected_title}"
+        return f"caption/slides are not anchored to the selected news story: {selected_title}"
 
     editorial_warnings = _editorial_os_quality_warnings(output_dir, generated_text)
     if editorial_warnings:
@@ -2089,7 +2089,7 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
         _record_quality_trace(output_dir, {"editorial_os_warnings": editorial_warnings})
 
     if len(caption_text.strip()) < 120:
-        return "caption troppo corta per un post schedulato."
+        return "caption too short for a scheduled post."
 
     return ""
 
@@ -2111,12 +2111,12 @@ def _daily_editorial_quality_error(output_dir: str) -> str:
     caption_path = output_path / "caption.txt"
     content_path = output_path / "content.json"
     if not output_dir or not output_path.exists() or not caption_path.exists() or not content_path.exists():
-        return "editoriale generato senza output verificabile."
+        return "editorial generated without verifiable output."
 
     try:
         content = json.loads(content_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
-        return "content.json editoriale non leggibile."
+        return "editorial content.json is not readable."
 
     generated_text = "\n".join(
         [
@@ -2136,12 +2136,12 @@ def _daily_editorial_quality_error(output_dir: str) -> str:
     ]
     for phrase in forbidden:
         if phrase in normalized:
-            return f"editoriale generico/fallback rilevato: '{phrase}'."
+            return f"generic/fallback editorial detected: '{phrase}'."
     language_error = _english_language_quality_error(generated_text)
     if language_error:
         return language_error
     if "cronosphere" in normalized:
-        return "brand scritto come Cronosphere invece di Cronisphere."
+        return "brand written as Cronosphere instead of Cronisphere."
 
     slide_error = _hipster_slide_quality_error(
         content.get("slides", []),
@@ -2161,14 +2161,14 @@ def _daily_editorial_quality_error(output_dir: str) -> str:
 
     caption_text = caption_path.read_text(encoding="utf-8")
     if len(caption_text.strip()) < 180:
-        return "caption editoriale troppo corta."
+        return "editorial caption too short."
 
     current_year = datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "America/Toronto"))).year
     misrepresented_years = _misrepresented_stale_years(generated_text, current_year)
     if misrepresented_years:
         return (
-            f"anni passati presentati come attuali nel copy {misrepresented_years}; "
-            f"oggi siamo nel {current_year}."
+            f"past years presented as current in copy {misrepresented_years}; "
+            f"current year is {current_year}."
         )
 
     return ""
@@ -2329,12 +2329,12 @@ def _same_day_deck_title_error(slides: object) -> str:
             for previous in previous_titles:
                 previous_key = _deck_title_key(previous)
                 if title_key and previous_key and title_key == previous_key:
-                    return f"titolo gia usato oggi: '{title}'."
+                    return f"title already used today: '{title}'."
                 previous_terms = _story_terms(previous)
                 overlap = title_terms & previous_terms
                 coverage = len(overlap) / max(1, min(len(title_terms), len(previous_terms)))
                 if len(overlap) >= 3 and coverage >= 0.75:
-                    return f"titolo troppo simile a un post di oggi: '{title}'."
+                    return f"title too similar to a post from today: '{title}'."
     return ""
 
 

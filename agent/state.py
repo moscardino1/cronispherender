@@ -22,7 +22,7 @@ class AgentState(TypedDict):
     # ── generate_copy output ───────────────────────────────────────────────────
     slides: list[str]        # 3 slide texts (English)
     caption: str             # Instagram caption (English, ≤ 150 words)
-    hashtags: list[str]      # 20 hashtags (mixed IT/EN)
+    hashtags: list[str]      # 20 English-language hashtags
     image_prompts: list[str] # 3 SDXL prompts (English, editorial style)
     copy_model_used: str     # Provider/model used for the generated copy
     copy_attempted_models: list[str] # Candidate copy models attempted, when available

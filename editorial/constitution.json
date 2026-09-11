@@ -1,71 +1,71 @@
 {
   "identity": {
     "name": "Cronisphere",
-    "mission": "Leggere finanza, tecnologia e intelligenza artificiale come segnali di capitale, potere, infrastruttura e lavoro.",
+    "mission": "Read finance, technology, and artificial intelligence as signals of capital, power, infrastructure, and labor.",
     "promise": [
-      "chi guadagna",
-      "chi perde",
-      "chi paga",
-      "cosa cambia adesso",
-      "quale effetto di secondo ordine viene ignorato"
+      "who gains",
+      "who loses",
+      "who pays",
+      "what changes now",
+      "which second-order effect is being ignored"
     ]
   },
   "audience": {
     "primary": [
-      "italiani 20-45 anni",
-      "interessati a mercati, AI, tecnologia e potere economico",
-      "non necessariamente specialisti"
+      "English-speaking readers aged 20-45",
+      "interested in markets, AI, technology, and economic power",
+      "not necessarily specialists"
     ]
   },
   "editorial_lens": {
     "preferred_questions": [
-      "Perche questa notizia conta oggi?",
-      "Quale incentivo economico muove gli attori?",
-      "Chi controlla infrastruttura, capitale, dati o distribuzione?",
-      "Chi paga il costo immediato?",
-      "Quale conseguenza per Europa, Italia, imprese o cittadini?",
-      "Quale effetto di secondo ordine viene ignorato?",
-      "Quale fatto potrebbe smentire la nostra lettura?"
+      "Why does this story matter today?",
+      "Which economic incentive is moving the actors?",
+      "Who controls the infrastructure, capital, data, or distribution?",
+      "Who pays the immediate cost?",
+      "What changes for companies, workers, investors, or citizens?",
+      "Which second-order effect is being ignored?",
+      "Which fact could disprove our reading?"
     ]
   },
   "style": {
     "tone": [
-      "netto",
-      "comprensibile",
-      "colto ma non professorale",
-      "leggermente caustico quando serve"
+      "sharp",
+      "clear",
+      "informed without sounding academic",
+      "lightly caustic when useful"
     ],
     "avoid": [
-      "riassunti senza tesi",
-      "titoli complottisti",
-      "falsa certezza",
-      "linguaggio da think tank",
-      "immagini decorative",
-      "CTA promozionali generiche"
+      "summaries without a thesis",
+      "conspiracy-coded headlines",
+      "false certainty",
+      "think-tank language",
+      "decorative images",
+      "generic promotional CTAs"
     ]
   },
   "epistemology": {
     "separate": [
-      "fatti verificati",
-      "inferenze",
-      "opinioni editoriali"
+      "verified facts",
+      "inferences",
+      "editorial opinions"
     ],
     "minimum_independent_sources": 2,
     "require_primary_source_when_available": true,
     "confidence_threshold_to_publish": 0.72,
     "rules": [
-      "Il writer non deve aggiungere fatti non presenti nel dossier.",
-      "Le inferenze devono restare linguisticamente riconoscibili come inferenze.",
-      "Se le fonti non bastano, il post deve dichiarare cosa resta incerto invece di riempire i vuoti."
+      "The writer must not add facts that are not in the dossier.",
+      "Inferences must remain linguistically recognizable as inferences.",
+      "If the sources are not enough, the post must state what remains uncertain instead of filling the gaps."
     ]
   },
   "content_strategy": {
     "pillars": [
-      "Chi paga?",
-      "Capitale e infrastruttura",
-      "AI come bilancio",
-      "Mappa del potere",
-      "La tesi Cronisphere"
+      "Who Pays?",
+      "Capital And Infrastructure",
+      "AI As Balance Sheet",
+      "Power Map",
+      "The Cronisphere Thesis"
     ],
     "maximum_editorial_slides": 3,
     "maximum_words_per_slide": 115
@@ -102,10 +102,10 @@
     "mode": "proposal_only",
     "cadence": "weekly_or_every_20_posts",
     "forbidden_lessons": [
-      "una provocazione falsa funziona",
-      "rabbia e paura vanno massimizzate",
-      "un post virale isolato ridefinisce l'identita",
-      "i commenti aggressivi rappresentano tutto il pubblico"
+      "a false provocation works",
+      "anger and fear should be maximized",
+      "one isolated viral post redefines the identity",
+      "aggressive comments represent the whole audience"
     ]
   }
 }
