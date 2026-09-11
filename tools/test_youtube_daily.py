@@ -21,15 +21,15 @@ def test_daily_script_has_intro_stories_and_outro() -> None:
     stories = [
         DailyStory(
             slot="market_open",
-            topic="Finanza, notizia del giorno: Nvidia cambia il mercato - Reuters",
-            caption="La domanda di calcolo modifica margini e potere nella filiera.",
+            topic="Finance, story of the day: Nvidia changes the market - Reuters",
+            caption="Compute demand changes margins and power across the supply chain.",
             slides=[],
             published_at="2026-06-23T08:00:00+00:00",
         ),
         DailyStory(
             slot="ai_lunch",
-            topic="Intelligenza artificiale, notizia del giorno: OpenAI prepara una nuova fase - The Verge",
-            caption="Il valore si sposta dal modello alla distribuzione.",
+            topic="Artificial intelligence, story of the day: OpenAI prepares a new phase - The Verge",
+            caption="Value moves from the model to distribution.",
             slides=[],
             published_at="2026-06-23T11:00:00+00:00",
         ),
@@ -39,8 +39,8 @@ def test_daily_script_has_intro_stories_and_outro() -> None:
     assert len(script["segments"]) == 4
     assert script["segments"][0]["kind"] == "intro"
     assert script["segments"][0]["slot"] == "daily"
-    assert script["segments"][1]["headline"] == "Nvidia cambia il mercato"
-    assert script["segments"][2]["headline"] == "OpenAI prepara una nuova fase"
+    assert script["segments"][1]["headline"] == "Nvidia changes the market"
+    assert script["segments"][2]["headline"] == "OpenAI prepares a new phase"
     assert script["segments"][-1]["kind"] == "outro"
     assert "#Shorts" in script["description"]
     assert "Notizia 1" not in script["segments"][1]["narration"]
@@ -51,21 +51,21 @@ def test_daily_script_has_intro_stories_and_outro() -> None:
     assert script["segments"][1]["format"] == "stock_daily"
     assert script["segments"][1]["video_queries"]
     narrations = " ".join(segment["narration"] for segment in script["segments"])
-    assert narrations.count("Cronisfére") == 1
+    assert narrations.count("Cronisphere") == 1
     assert "segnal" not in narrations.lower()
     assert "indizio" not in narrations.lower()
     assert "rumore" not in narrations.lower()
     assert "storie" not in narrations.lower()
     assert "il punto non è solo il titolo" not in narrations.lower()
-    assert script["segments"][-1]["label"] == "RECAP FINALE"
+    assert script["segments"][-1]["label"] == "FINAL RECAP"
 
 
 def test_video_subtitle_is_short_single_sentence() -> None:
     subtitle = _video_subtitle(
-        "La domanda di calcolo modifica margini e potere nella filiera. "
-        "Questa seconda frase non deve finire nel frame. #AI #Mercati"
+        "Compute demand changes margins and power across the supply chain. "
+        "This second sentence should not reach the frame. #AI #Markets"
     )
-    assert subtitle == "La domanda di calcolo modifica margini e potere nella filiera."
+    assert subtitle == "Compute demand changes margins and power across the supply chain."
     assert "#" not in subtitle
 
 
@@ -115,8 +115,8 @@ def test_youtube_video_public_media_url_keeps_youtube_prefix() -> None:
 def test_stock_video_queries_follow_story_topic() -> None:
     story = DailyStory(
         slot="night_dossier",
-        topic="Intelligenza artificiale, notizia del giorno: EU in talks with OpenAI after rogue AI agent hacks - Reuters",
-        caption="La sicurezza degli agenti diventa potere negoziale per OpenAI e Anthropic.",
+        topic="Artificial intelligence, story of the day: EU in talks with OpenAI after rogue AI agent hacks - Reuters",
+        caption="Agent security becomes bargaining power for OpenAI and Anthropic.",
         slides=[],
         published_at="2026-06-24T19:00:00+00:00",
     )
@@ -132,18 +132,18 @@ def test_daily_video_subtitles_are_ass_chunks(tmp_path) -> None:
     path = tmp_path / "subs.ass"
     _write_daily_video_subtitles(
         path,
-        "OpenAI cambia il rapporto tra sicurezza, capitale e fiducia dei clienti enterprise.",
+        "OpenAI changes the relationship between security, capital, and enterprise trust.",
         6.0,
     )
     text = path.read_text(encoding="utf-8")
 
     assert "[V4+ Styles]" in text
     assert "Dialogue: 0,0:00:00.12" in text
-    assert "OPENAI CAMBIA IL RAPPORTO" in text
+    assert "OPENAI CHANGES THE RELATIONSHIP" in text
 
 
 def test_daily_video_narration_is_capped_per_segment() -> None:
-    text = " ".join(f"parola{i}" for i in range(90))
+    text = " ".join(f"word{i}" for i in range(90))
     fitted = _fit_daily_video_narration(text, 8.0, 1.25)
 
     assert len(fitted.split()) <= 24
@@ -169,8 +169,8 @@ def test_daily_brand_frame_uses_cronisphere_logo_layout(tmp_path) -> None:
     destination = tmp_path / "brand.jpg"
     story = DailyStory(
         slot="tech_signal",
-        topic="Intelligenza artificiale, notizia del giorno: OpenAI cambia il compute - Reuters",
-        caption="Il compute diventa il collo di bottiglia del mercato AI.",
+        topic="Artificial intelligence, story of the day: OpenAI changes compute - Reuters",
+        caption="Compute becomes the bottleneck of the AI market.",
         slides=[],
         published_at="2026-06-23T13:00:00+00:00",
     )
@@ -180,7 +180,7 @@ def test_daily_brand_frame_uses_cronisphere_logo_layout(tmp_path) -> None:
             "kind": "intro",
             "slot": "daily",
             "label": "CRONISPHERE DAILY",
-            "headline": "Le notizie che contano",
+            "headline": "The stories that matter",
         },
         stories=[story],
         destination=destination,

@@ -42,7 +42,7 @@ def build_daily_editorial_source_articles(
     lookback_days: int = 10,
 ) -> tuple[str, list[dict], str, str]:
     """Build the synthetic source package for the end-of-day editorial."""
-    local_tz = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))
+    local_tz = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "America/Toronto"))
     target_date = target_date or datetime.now(local_tz).date()
     posts = _collect_recent_posts(local_tz, lookback_days=lookback_days)
     today_posts = [post for post in posts if post["date"] == target_date.isoformat()]
@@ -96,7 +96,7 @@ def record_editorial_result(output_dir: str, *, published: bool) -> None:
     output_path = Path(output_dir)
     manifest = read_run_manifest(output_path)
     content = _read_json(output_path / "content.json")
-    local_tz = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))
+    local_tz = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "America/Toronto"))
     timestamp = str(manifest.get("published_at") or manifest.get("updated_at") or "")
     parsed = _parse_datetime(timestamp)
     day = (parsed.astimezone(local_tz).date() if parsed else datetime.now(local_tz).date()).isoformat()

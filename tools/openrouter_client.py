@@ -138,8 +138,8 @@ def generate_copy_openrouter(
         topic=topic,
         category=category,
         article_context=article_context or (
-            "Nessun articolo disponibile. Analizza il meccanismo finanziario/tecnico "
-            "sottostante al topic senza inventare dati specifici."
+            "No article available. Analyze the financial or technical mechanism "
+            "under the topic without inventing specific data."
         ),
     )
 

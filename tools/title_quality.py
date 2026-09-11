@@ -3,24 +3,11 @@ from __future__ import annotations
 import re
 
 _DANGLING_WORDS = {
-    "a", "ad", "al", "alla", "allo", "ai", "agli", "con", "da", "dal",
-    "dalla", "dello", "dei", "del", "della", "di", "e", "il", "in",
-    "la", "le", "lo", "ma", "mentre", "nel", "nella", "o", "oppure", "per",
-    "prima", "quando", "se", "senza", "su", "sul", "tra", "un", "una", "verso",
-}
-
-_ITALIAN_MARKERS = {
-    "che", "con", "come", "cosa", "cambia", "conta", "della", "dello",
-    "delle", "degli", "del", "dei", "di", "il", "la", "le", "lo", "nel",
-    "nella", "per", "perche", "perché", "potere", "mercato", "capitale",
-    "rischio", "tecnologia", "modello", "modelli", "sicurezza", "domanda",
-}
-
-_ENGLISH_MARKERS = {
-    "after", "amid", "against", "as", "at", "backed", "companies", "deal",
-    "during", "from", "growth", "hacked", "into", "market", "officials",
-    "over", "reported", "reports", "safety", "said", "says", "sales",
-    "tests", "the", "to", "under", "with", "while",
+    "a", "an", "and", "as", "at", "because", "before", "between", "but",
+    "by", "for", "from", "if", "in", "into", "of", "on", "or", "over",
+    "than", "that", "the", "through", "to", "toward", "towards", "under", "when", "while", "with",
+    "a", "ad", "al", "alla", "con", "da", "dal", "del", "della", "di", "e",
+    "il", "in", "la", "ma", "mentre", "nel", "per", "quando", "se", "senza",
 }
 
 
@@ -32,10 +19,6 @@ def title_quality_error(title: str) -> str:
     words = re.findall(r"[A-Za-zÀ-ÖØ-öø-ÿ0-9]+", title)
     if not words:
         return "titolo senza parole."
-
-    english_error = _likely_english_error(title, words)
-    if english_error:
-        return english_error
 
     fragment_error = terminal_fragment_error(title, field="titolo")
     if fragment_error:
@@ -63,21 +46,8 @@ def terminal_fragment_error(text: str, *, field: str = "testo") -> str:
         return f"{field} tronco: finisce con '{words[-1]}'."
     if len(words) >= 2 and words[-2].lower() in _DANGLING_WORDS and re.fullmatch(r"\d+", words[-1]):
         return f"{field} tronco: finisce con '{words[-2]} {words[-1]}'."
-    if re.search(r":\s*(?:il|la|lo|un|una|del|della|di|nel|al|alla)\s+\d+\s*$", cleaned, re.IGNORECASE):
-        return f"{field} tronco dopo i due punti."
-    return ""
-
-
-def _likely_english_error(title: str, words: list[str]) -> str:
-    if re.search(r"\b[A-Za-z0-9&.-]+'s\b", title):
-        return "titolo in inglese/non tradotto."
-    normalized = [word.lower() for word in words]
-    english_hits = {word for word in normalized if word in _ENGLISH_MARKERS}
-    italian_hits = {word for word in normalized if word in _ITALIAN_MARKERS}
-    if len(english_hits) >= 2 and len(italian_hits) <= 1:
-        return "titolo in inglese/non tradotto."
-    if len(english_hits) >= 3:
-        return "titolo in inglese/non tradotto."
+    if re.search(r":\s*(?:a|an|the|of|to|for|with|in|on)\s+\d+\s*$", cleaned, re.IGNORECASE):
+        return f"{field} truncated after colon."
     return ""
 
 
@@ -86,13 +56,13 @@ def _is_preserved_acronym(word: str) -> bool:
 
 
 def safe_title(title: str, *, rules: dict[str, int], fallback: str, generic_fallback: str) -> str:
-    for candidate in (title, fallback, generic_fallback, "Segnali in convergenza"):
+    for candidate in (title, fallback, generic_fallback, "Signals Converge"):
         if title_quality_error(candidate):
             continue
         cleaned = _trim_to_rules(_normalize_title_case(candidate), rules)
         if not _title_violates_rules(cleaned, rules) and not title_quality_error(cleaned):
             return cleaned
-    return "Segnali in convergenza"
+    return "Signals Converge"
 
 
 def _has_broken_mixed_case(word: str) -> bool:
@@ -123,7 +93,7 @@ def _normalize_title_case(title: str) -> str:
 
 def _normalize_word(word: str, first: bool) -> str:
     stripped = word.strip(" .,:;")
-    preserved = {"AI", "IA", "UE", "USA", "Fed", "BCE", "CEO", "IPO", "GPU", "LLM", "OpenAI", "ChatGPT"}
+    preserved = {"AI", "US", "USA", "Fed", "ECB", "CEO", "IPO", "GPU", "LLM", "OpenAI", "ChatGPT"}
     if stripped in preserved:
         return stripped
     lowered = stripped.lower()

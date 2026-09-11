@@ -9,7 +9,7 @@ from typing import TypedDict, Optional
 class AgentState(TypedDict):
     # ── Input ──────────────────────────────────────────────────────────────────
     topic: str               # Raw topic entered by the user
-    lang: str                # Always "it" (Italian)
+    lang: str                # Always "en" (English)
     category: str            # e.g. "finanza", "politica", "tech", "sport"
     tone: str                # e.g. "analitico", "urgente", "ironico"
 
@@ -20,8 +20,8 @@ class AgentState(TypedDict):
     editorial_context: str   # Model-facing Editorial OS context
 
     # ── generate_copy output ───────────────────────────────────────────────────
-    slides: list[str]        # 3 slide texts (Italian)
-    caption: str             # Instagram caption (Italian, ≤ 150 words)
+    slides: list[str]        # 3 slide texts (English)
+    caption: str             # Instagram caption (English, ≤ 150 words)
     hashtags: list[str]      # 20 hashtags (mixed IT/EN)
     image_prompts: list[str] # 3 SDXL prompts (English, editorial style)
     copy_model_used: str     # Provider/model used for the generated copy

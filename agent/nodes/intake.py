@@ -13,21 +13,23 @@ console = Console()
 # Category → tone mapping (used by generate_copy for voice calibration)
 # Order matters: more specific categories must come before broader ones.
 CATEGORY_MAP: dict[str, tuple[str, str]] = {
-    "finanza":   (["borsa", "mercato", "azioni", "crypto", "btp", "spread",
+    "finance":   (["market", "stocks", "crypto", "bitcoin", "fed", "ecb", "rates",
+                   "inflation", "bank", "nasdaq", "wall street", "trading", "earnings",
+                   "bonds", "yield", "liquidity", "credit", "borsa", "mercato", "azioni", "btp", "spread",
                    "inflazione", "banca", "fed", "bce", "hedge", "squeeze",
                    "gamestop", "short", "nasdaq", "investimento", "recessione",
                    "wall street", "trading", "dividendo", "obbligazione"],
-                  "analitico, incisivo"),
+                  "analytical, sharp"),
     "sport":     (["calcio", "serie a", "champions league", "formula 1",
                    "tennis", "nba", "moto gp", "olimpiadi", "milan", "juventus",
                    "inter", "napoli", "roma fc", "atleta", "allenatore",
                    "trasferimento calcio", "gol", "pallacanestro"],
                   "appassionato, tribale"),
-    "tech":      (["intelligenza artificiale", "openai", "deepmind", "startup",
+    "tech":      (["ai", "artificial intelligence", "openai", "anthropic", "deepmind", "startup",
                    "silicon valley", "algoritmo", "blockchain", "cybersecurity",
                    "robotica", "chip", "semiconduttore", "data center", "llm",
                    "machine learning", "apple inc", "google", "microsoft"],
-                  "entusiasta, tecnico"),
+                  "clear, technical"),
     "esteri":    (["ucraina", "russia", "cina", "trump", "biden",
                    "medioriente", "israele", "iran", "diplomazia", "sanzioni",
                    "geopolitica", "conflitto armato", "accordo bilaterale",
@@ -47,8 +49,8 @@ CATEGORY_MAP: dict[str, tuple[str, str]] = {
                   "raffinato, curioso"),
 }
 
-DEFAULT_CATEGORY = "attualità"
-DEFAULT_TONE = "informato, diretto"
+DEFAULT_CATEGORY = "current affairs"
+DEFAULT_TONE = "informed, direct"
 
 
 def detect_category_and_tone(topic: str) -> tuple[str, str]:
@@ -68,7 +70,7 @@ def detect_category_and_tone(topic: str) -> tuple[str, str]:
 def intake(state: AgentState) -> dict:
     """
     LangGraph node — intake.
-    Normalizes the topic, detects category and sets Italian editorial tone.
+    Normalizes the topic, detects category and sets English editorial tone.
     """
     topic = state["topic"].strip()
     category, tone = detect_category_and_tone(topic)
@@ -80,7 +82,7 @@ def intake(state: AgentState) -> dict:
 
     return {
         "topic": topic,
-        "lang": "it",
+        "lang": "en",
         "category": category,
         "tone": tone,
         "articles": [],

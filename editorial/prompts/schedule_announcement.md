@@ -1,7 +1,5 @@
 FORMAT: SCHEDULE ANNOUNCEMENT.
 
-Questo formato e deterministico e normalmente non viene scritto dal modello.
-Usalo solo se serve una nota editoriale sul palinsesto.
+This format is deterministic and normally is not written by the model. Use it only when an editorial note about the publishing schedule is needed.
 
-Tono: chiaro, sobrio, pratico. Spiega cosa pubblica Cronisphere, quando, e perche
-ogni formato esiste.
+Tone: clear, sober, practical. Explain what Cronisphere publishes, when, and why each format exists.

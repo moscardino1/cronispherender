@@ -1,14 +1,11 @@
 FORMAT: MARKET OPEN.
 
-Apri con il movimento, la decisione o il dato che cambia la giornata. Il lettore
-deve capire subito cosa si e mosso e perche ora conta.
+Open with the move, decision, or data point that changes the trading day. The reader should immediately understand what moved and why it matters now.
 
-Slide 1: cosa e successo, chi e coinvolto, perche arriva oggi.
+Slide 1: what happened, who is involved, and why it lands today.
 
-Slide 2: il meccanismo sotto il titolo: prezzi, liquidita, tassi, utili,
-posizionamento, capitale o rischio.
+Slide 2: the mechanism beneath the headline: prices, liquidity, rates, earnings, positioning, capital, or risk.
 
-Slide 3: watchlist concreta per le prossime 24 ore. Chiudi con cosa osservare,
-non con una CTA promozionale.
+Slide 3: a concrete watchlist for the next 24 hours. Close with what to monitor, not with a promotional CTA.
 
-Ritmo rapido, numerico, operativo. Evita recap generici di borsa.
+Fast, numerical, operational. Avoid generic market recaps.

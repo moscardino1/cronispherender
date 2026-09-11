@@ -22,7 +22,7 @@ def test_source_label_uses_publisher_suffix_from_title() -> None:
         else:
             os.environ["CRONISPHERE_SOURCE_ARTICLES_JSON"] = previous
 
-    assert label == 'Fonte: WSJ - "Chip Makers Are Profiting Off AI at the Expense of Everyone Else"'
+    assert label == 'Source: WSJ - "Chip Makers Are Profiting Off AI at the Expense of Everyone Else"'
 
 
 if __name__ == "__main__":

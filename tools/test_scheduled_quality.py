@@ -194,18 +194,18 @@ def test_clean_editorial_does_not_turn_body_fragments_into_titles() -> None:
     try:
         slides, _prompts = _structure_hipster_carousel(
             [
-                "AI e capitale convergono: La giornata dice che infrastruttura e modelli contano insieme.",
+                "AI and capital converge: The day shows that infrastructure and models now matter together.",
                 (
-                    "quando il capitale entra in server, cavi e energia, la tecnologia smette di sembrare "
-                    "immateriale e diventa geopolitica del margine"
+                    "when capital enters servers, cables, and energy, technology stops looking immaterial "
+                    "and becomes a geopolitics of margin"
                 ),
                 (
-                    "leggere le news come singoli annunci oggi non basta, il punto e capire quali vincoli "
-                    "stanno diventando mercato"
+                    "reading the news as isolated announcements is no longer enough, because the point is "
+                    "which constraints are becoming markets"
                 ),
             ],
             ["data center"],
-            "Intelligenza artificiale, notizia del giorno: OpenAI rogue agent - Reuters",
+            "Artificial intelligence, story of the day: OpenAI rogue agent - Reuters",
             "AI",
             {"min_words": 3, "max_words": 6, "min_chars": 12, "max_chars": 40},
         )
@@ -219,8 +219,8 @@ def test_clean_editorial_does_not_turn_body_fragments_into_titles() -> None:
         else:
             os.environ["CRONISPHERE_EDITORIAL_FORMAT"] = previous_format
 
-    assert slides[1].startswith("Il meccanismo comune:")
-    assert slides[2].startswith("La domanda aperta:")
+    assert slides[1].startswith("The common mechanism:")
+    assert slides[2].startswith("The open question:")
     assert len(slides[1].split(":", 1)[1].split()) >= 34
     assert len(slides[2].split(":", 1)[1].split()) >= 34
 
@@ -286,11 +286,11 @@ def test_title_quality_rejects_malformed_daily_editorial_title(tmp_path) -> None
     bad_title = "FINANZA E AI SEgnALI DI CONVERGENZA"
     assert "maiuscole/minuscole" in title_quality_error(bad_title)
     assert "tronco" in title_quality_error("Finanza e AI segnali di convergenza: il 10")
-    assert "tronco" in title_quality_error("Finanza verso ai")
-    assert title_quality_error("EasyJet cambia rotta") == ""
-    assert title_quality_error("Finanza verso AI") == ""
-    assert title_quality_error("OpenAI ripensa Wall Street") == ""
-    assert "inglese" in title_quality_error("Anthropic's AI hacked three companies during tests")
+    assert "tronco" in title_quality_error("Finance moves toward")
+    assert title_quality_error("EasyJet changes course") == ""
+    assert title_quality_error("Finance Meets AI") == ""
+    assert title_quality_error("OpenAI Rethinks Wall Street") == ""
+    assert title_quality_error("Anthropic's AI hacked three companies during tests") == ""
 
     slides = [
         f"{bad_title}: Il mercato legge insieme capitale, modelli e infrastruttura con un lessico meno separato. La giornata dice che credito, chip, cloud e piattaforme non sono capitoli diversi, ma una stessa catena di potere economico. Quando il denaro cerca produttivita, l'AI diventa bilancio, non ornamento narrativo.",
@@ -303,9 +303,9 @@ def test_title_quality_rejects_malformed_daily_editorial_title(tmp_path) -> None
     assert safe_title(
         "FINANZA E AI SEgnALI DI CONVERGENZA: IL 10",
         rules=rules,
-        fallback="Finanza e AI convergono",
-        generic_fallback="Segnali in convergenza",
-    ) == "Finanza e AI convergono"
+        fallback="Finance and AI Converge",
+        generic_fallback="Signals Converge",
+    ) == "Finance and AI converge"
 
 
 def test_title_fitting_repairs_dangling_preposition() -> None:
@@ -319,7 +319,7 @@ def test_title_fitting_repairs_dangling_preposition() -> None:
     assert title_quality_error(title) == ""
 
 
-def test_scheduled_quality_rejects_english_title_and_cut_body() -> None:
+def test_scheduled_quality_allows_english_title_and_rejects_cut_body() -> None:
     good_body = (
         "Il mercato legge il segnale come una prova su distribuzione, sicurezza e potere negoziale. "
         "La notizia non conta solo per il prodotto, ma per il modo in cui clienti, regolatori e "
@@ -330,12 +330,12 @@ def test_scheduled_quality_rejects_english_title_and_cut_body() -> None:
         f"Il meccanismo: {good_body}",
         f"Cosa guardare: {good_body}",
     ]
-    assert "inglese" in _hipster_slide_quality_error(
+    assert _hipster_slide_quality_error(
         english_title_slides,
         relaxed_cover=True,
         relaxed_terminal_punctuation=True,
         min_body_words=34,
-    )
+    ) == ""
 
     cut_body_slides = [
         "Sicurezza AI sotto pressione: Il mercato rilegge i multipli mentre KKR ha riportato vendite di.",
@@ -352,14 +352,13 @@ def test_scheduled_quality_rejects_english_title_and_cut_body() -> None:
 
 def test_scheduled_quality_rejects_missing_real_images(tmp_path) -> None:
     slides = [
-        "OpenAI cambia accesso: OpenAI e Anthropic affrontano una pressione nuova sulla distribuzione dei modelli, perché la disponibilita piu ampia sposta il vantaggio competitivo verso prezzo, integrazione e controllo della domanda. Il punto non e solo chi ha il modello migliore, ma chi riesce a trasformarlo in margini difendibili.",
-        "Il meccanismo sotto: Quando l'AI diventa piu accessibile, il valore si muove dalla novita tecnica alla filiera commerciale. Cloud, canali enterprise, costi di inferenza e accordi con piattaforme decidono chi cattura il margine. Per questo una notizia sui modelli diventa una notizia sul potere di distribuzione.",
-        "Cosa guardare ora: La conferma arriva se OpenAI e Anthropic cambiano prezzi, pacchetti enterprise o accordi infrastrutturali nei prossimi mesi. Se l'accesso largo riduce la scarsita percepita, la competizione si sposta su fiducia, integrazione e capacita di sostenere costi computazionali senza bruciare margini.",
+        "OpenAI changes access: OpenAI and Anthropic face new pressure on model distribution because wider availability moves competitive advantage toward price, integration, and demand control. The point is not only who has the strongest model, but who can turn access into defensible margins.",
+        "The mechanism underneath: When AI becomes more accessible, value moves from technical novelty to the commercial supply chain. Cloud channels, enterprise distribution, inference costs, and platform deals decide who captures margin. That is why a model story becomes a distribution-power story.",
+        "What to watch now: Confirmation arrives if OpenAI and Anthropic change prices, enterprise bundles, or infrastructure deals in the next months. If broader access reduces perceived scarcity, competition shifts toward trust, integration, and the ability to sustain compute costs without burning margins.",
     ]
     caption = (
-        "OpenAI e Anthropic non competono solo sul modello: competono su distribuzione, "
-        "prezzo, fiducia e costo del compute. Questo dry run deve fallire se manca una "
-        "immagine reale, per evitare placeholder grafici nei post schedulati."
+        "OpenAI and Anthropic are not competing only on the model: they are competing on distribution, "
+        "price, trust, and compute cost. This dry run must fail if real imagery is missing."
     )
     (tmp_path / "caption.txt").write_text(caption, encoding="utf-8")
     (tmp_path / "content.json").write_text(
@@ -413,5 +412,5 @@ if __name__ == "__main__":
     test_clean_editorial_expands_sam_altman_short_followup_slides()
     test_clean_editorial_quality_rejects_two_line_followup_slides()
     test_title_fitting_repairs_dangling_preposition()
-    test_scheduled_quality_rejects_english_title_and_cut_body()
+    test_scheduled_quality_allows_english_title_and_rejects_cut_body()
     print("scheduled quality tests passed")

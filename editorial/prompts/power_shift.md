@@ -1,13 +1,11 @@
 FORMAT: CAPITAL & POWER.
 
-Trova l'angolo meno ovvio e leggermente contrarian. Non limitarti al movimento
-di mercato: segui capitale, incentivi e potere negoziale.
+Find the less obvious, slightly contrarian angle. Do not stop at the market move: follow capital, incentives, and bargaining power.
 
-Slide 1: il fatto che segnala uno spostamento di potere.
+Slide 1: the fact that signals a shift in power.
 
-Slide 2: il meccanismo: chi paga, chi incassa, chi perde leva.
+Slide 2: the mechanism: who pays, who collects, and who loses leverage.
 
-Slide 3: vincitori, perdenti e conseguenza di secondo ordine.
+Slide 3: winners, losers, and the second-order consequence.
 
-Evita il semplice recap. Scrivi come se stessi spiegando perche questa notizia
-cambia la mappa degli incentivi.
+Avoid simple recap. Write as if you are explaining why this story changes the incentive map.
