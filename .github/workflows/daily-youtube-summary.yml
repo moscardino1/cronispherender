@@ -2,8 +2,8 @@ name: Daily YouTube summary
 
 on:
   schedule:
-    # Run after the daily Instagram carousel windows, matching the Parallel reel cadence.
-    - cron: "30 20 * * *"
+    # Run after the Eastern Time Instagram carousel windows.
+    - cron: "30 2 * * *"  # 22:30 ET during daylight time
   workflow_dispatch:
     inputs:
       date:

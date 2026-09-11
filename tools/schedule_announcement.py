@@ -16,12 +16,12 @@ FONT_HEADLINE = ASSETS_DIR / "PlayfairDisplay.ttf"
 FONT_BODY = ASSETS_DIR / "Roboto-Bold.ttf"
 
 SCHEDULE_LINES = [
-    ("08:45", "Market Open", "mercati, rischio, apertura", (127, 132, 246)),
-    ("12:45", "AI Lunch", "una storia AI da capire", (88, 216, 246)),
-    ("15:15", "Tech Signal", "prodotti, chip, infrastruttura", (178, 140, 255)),
-    ("17:45", "Power Close", "capitale, incentivi, potere", (246, 190, 114)),
-    ("21:45", "Night Dossier", "il punto profondo della sera", (109, 156, 255)),
-    ("22:30", "Daily Editorial", "cosa abbiamo imparato oggi", (145, 232, 201)),
+    ("07:45 ET", "Market Open", "markets, risk, opening tape", (127, 132, 246)),
+    ("11:45 ET", "AI Lunch", "one AI story worth understanding", (88, 216, 246)),
+    ("14:15 ET", "Tech Signal", "products, chips, infrastructure", (178, 140, 255)),
+    ("16:45 ET", "Power Close", "capital, incentives, power", (246, 190, 114)),
+    ("20:45 ET", "Night Dossier", "the deeper evening read", (109, 156, 255)),
+    ("21:30 ET", "Daily Editorial", "what the day taught us", (145, 232, 201)),
 ]
 
 
@@ -34,27 +34,25 @@ def build_schedule_post() -> Path:
     _render_one_page_schedule(slide_path)
 
     caption = (
-        "Il palinsesto Cronisphere, in ora italiana. Sei appuntamenti al giorno: mercati al mattino, "
-        "AI a pranzo, tech nel pomeriggio, capitale verso sera, dossier notturno ed editoriale finale "
-        "costruito sulla memoria dei post pubblicati"
+        "Cronisphere is moving to an English-language Eastern Time schedule: six daily posts across markets, "
+        "AI, infrastructure, capital, and the final editorial thread built from the day's published work"
     )
     hashtags = [
         "#Cronisphere",
-        "#FinanzaItalia",
-        "#AIItalia",
-        "#Mercati",
+        "#CronisphereNews",
+        "#Markets",
         "#TechNews",
         "#Investing",
         "#AINews",
         "#FinTech",
-        "#Economia",
-        "#AnalisiFinanziaria",
+        "#CryptoNews",
+        "#MarketAnalysis",
         "#BusinessNews",
-        "#NewsItalia",
+        "#ArtificialIntelligence",
     ]
     slides = [
-        "Palinsesto Cronisphere: 08:45 Market Open. 12:45 AI Lunch. 15:15 Tech Signal. "
-        "17:45 Power Close. 21:45 Night Dossier. 22:30 Daily Editorial."
+        "Cronisphere schedule: 07:45 ET Market Open. 11:45 ET AI Lunch. 14:15 ET Tech Signal. "
+        "16:45 ET Power Close. 20:45 ET Night Dossier. 21:30 ET Daily Editorial."
     ]
     (output_dir / "caption.txt").write_text(caption + "\n\n" + " ".join(hashtags), encoding="utf-8")
     (output_dir / "content.json").write_text(
@@ -157,9 +155,9 @@ def _draw_title_block(
 ) -> None:
     x = int(layout["content_left"])
     y = int(layout["title_y"])
-    draw.text((x, y - 52), "OGGI SU", font=_font(FONT_BODY, 30), fill=muted)
+    draw.text((x, y - 52), "TODAY ON", font=_font(FONT_BODY, 30), fill=muted)
     _highlight_text(draw, "CRONISPHERE", x, y, _font(FONT_BODY, 72), ink, paper, pad_x=22, pad_y=10)
-    subtitle = "Sei appuntamenti al giorno, tutti in ora italiana."
+    subtitle = "Six daily posts, all on Eastern Time."
     draw.text((x, y + 118), subtitle, font=_font(FONT_BODY, 32), fill=ink)
     draw.rectangle((744, y + 8, 1022, y + 94), fill=ink)
     draw.text((772, y + 30), "6 FORMAT", font=_font(FONT_BODY, 33), fill=(255, 255, 255))

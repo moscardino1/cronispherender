@@ -1,73 +1,65 @@
 TOPIC: {topic}
-CATEGORIA: {category}
+CATEGORY: {category}
 
-CONTEXT — usa SOLO questi fatti e numeri, non inventare altri:
+CONTEXT - use ONLY these facts and numbers; do not invent anything:
 {article_context}
 
-LINGUA OBBLIGATORIA:
-- Le fonti possono essere in inglese, ma il carosello finale deve essere in italiano naturale.
-- Non copiare titoli inglesi nel corpo delle slide.
-- Non scrivere frasi come "The company said", "according to", "investors are watching".
-- Traduci e rielabora: "The company said revenue rose" diventa "La società indica ricavi in crescita".
-- Un lettore italiano deve percepire il post come scritto da una redazione italiana, non come traduzione grezza.
-- L'unica eccezione sono termini tecnici/brand/ticker: AI, LLM, cloud, chip, IPO, guidance, buyback, spread, Nvidia, OpenAI.
+MANDATORY LANGUAGE:
+- The final Instagram carousel must be written in natural English.
+- Do not leave Italian in slide titles, slide bodies, captions, or hashtags.
+- Do not paste raw wire-service headlines as slide copy.
+- Rewrite the source material into Cronisphere's voice: mechanism, capital, incentives, risk, and second-order effects.
+- Technical terms, brands, tickers, and acronyms are welcome when relevant: AI, LLM, cloud, chip, IPO, guidance, buyback, spread, Nvidia, OpenAI, Fed, ECB, BTC.
 
-CHECK FINALE PRIMA DEL JSON:
-1. slides[0], slides[1], slides[2] sono tutte in italiano.
-2. caption è in italiano.
-3. Nessun corpo slide contiene una frase inglese presa dalla fonte.
-4. I prompt immagini restano invece in inglese, perché servono al generatore immagini.
-5. Se una di queste condizioni non è vera, correggi internamente e solo dopo restituisci il JSON.
+FINAL CHECK BEFORE JSON:
+1. slides[0], slides[1], and slides[2] are all in English.
+2. caption is in English.
+3. No slide body contains an untranslated Italian sentence.
+4. Image prompts remain in English because they are used by the image generator.
+5. If any condition fails, fix it internally before returning JSON.
 
-Genera un carosello Instagram da 3 slide. Rispondi SOLO con il JSON, zero testo fuori.
+Generate a 3-slide Instagram carousel. Return ONLY JSON, with no text outside the JSON.
 
-━━━ STRUTTURA SLIDE ━━━
+--- SLIDE STRUCTURE ---
 
-Ogni slide deve avere questa forma obbligatoria:
-"Titolo breve: corpo informativo in 2 frasi complete."
+Every slide must use this exact form:
+"Short title: informative body in 2 complete sentences."
 
-slides[0] — IL FATTO (60-80 parole):
-  Titolo breve, massimo 9 parole. Nel corpo spiega cosa è successo, chi sono gli
-  attori principali, e perché la notizia è rilevante oggi. Usa date, numeri o
-  entità dal context quando presenti. Non fare solo hook: deve informare e
-  dare al lettore il contesto minimo per capire la vicenda senza aprire l'articolo.
+slides[0] - THE FACT (60-80 words):
+  Short title, max 9 words. Explain what happened, who the main actors are, and why the story matters now. Use dates, numbers, or concrete entities from the context when present. This is not just a hook: the reader must understand the basic story without opening the article.
 
-slides[1] — IL MECCANISMO (70-95 parole):
-  Titolo breve, massimo 5 parole. Nel corpo spiega come funziona il meccanismo:
-  incentivi, pricing, distribuzione, liquidità, compute, regolazione, margini o
-  potere negoziale. Deve dare conoscenza vera, non slogan. Questa è la slide più importante.
+slides[1] - THE MECHANISM (70-95 words):
+  Short title, max 6 words. Explain how the mechanism works: incentives, pricing, distribution, liquidity, compute, regulation, margins, or bargaining power. This is the most important slide. It should feel like a compact paragraph from a serious financial column.
 
-slides[2] — COSA GUARDARE (60-85 parole):
-  Titolo breve, massimo 5 parole. Nel corpo chiudi con conseguenze operative:
-  segnali da monitorare, vincitori/perdenti, impatto a 3-12 mesi. La fonte verrà
-  aggiunta graficamente: non scrivere "Fonte:" nel testo slide.
+slides[2] - WHAT TO WATCH (60-85 words):
+  Short title, max 6 words. Close with operational consequences: signals to monitor, winners/losers, portfolio or business impact, and the 3-12 month second-order effect. The source will be added graphically; do not write "Source:" in the slide text.
 
-REGOLE DI COPY:
-- Scrivi frasi complete. Non finire mai una slide con una frase sospesa.
-- Non usare puntini di sospensione o frasi generiche.
-- Scrivi 2-3 frasi per slide; ogni frase deve aggiungere un'informazione nuova.
-- Non terminare le slide con "— Cronisphere": il brand è già nel layout.
+COPY RULES:
+- Write complete sentences. Never end a slide with a dangling phrase.
+- Do not use ellipses or generic filler.
+- Write 2-3 sentences per slide; every sentence must add new information.
+- Do not end slides with "- Cronisphere"; the brand is already in the layout.
 
-━━━ ALTRI CAMPI ━━━
+--- OTHER FIELDS ---
 
-"caption" → 180-220 caratteri esatti. Solo testo narrativo, ZERO hashtag.
-Deve essere una frase di apertura che invita alla lettura. Termina con "— Cronisphere."
+"caption" -> exactly 180-220 characters. Narrative text only, zero hashtags.
+It should invite reading without sounding promotional. End with "- Cronisphere."
 
-"hashtags" → esattamente 20 tag con #, misti tra topic-specifici, nicchia italiana, brand e reach.
+"hashtags" -> exactly 20 tags with #.
+Mix topic-specific tags, niche English-language finance/AI tags, Cronisphere brand tags, and reach tags.
 
-"image_prompts" → 3 prompt in INGLESE per Stable Diffusion XL.
-Stile visivo Cronisphere: dark editorial, financial data visualization,
-cinematic lighting, Bloomberg terminal aesthetic, abstract tech architecture.
+"image_prompts" -> 3 English prompts for Stable Diffusion XL.
+Cronisphere visual style: dark editorial, financial data visualization, cinematic lighting, Bloomberg terminal aesthetic, abstract tech architecture.
 
-━━━ JSON DA RESTITUIRE ━━━
+--- JSON TO RETURN ---
 {{
   "slides": [
-    "Titolo slide 1: corpo informativo",
-    "Titolo slide 2: corpo informativo",
-    "Titolo slide 3: corpo informativo"
+    "Slide title 1: informative body",
+    "Slide title 2: informative body",
+    "Slide title 3: informative body"
   ],
-  "caption": "testo narrativo 180-220 caratteri zero hashtag — Cronisphere.",
+  "caption": "narrative text of 180-220 characters with zero hashtags - Cronisphere.",
   "hashtags": ["#Tag1", "#Tag2", "#Tag3", "#Tag4", "#Tag5", "#Tag6", "#Tag7", "#Tag8", "#Tag9", "#Tag10", "#Tag11", "#Tag12", "#Tag13", "#Tag14", "#Tag15", "#Tag16", "#Tag17", "#Tag18", "#Tag19", "#Tag20"],
-  "image_prompts": ["prompt inglese 1", "prompt inglese 2", "prompt inglese 3"]
+  "image_prompts": ["English prompt 1", "English prompt 2", "English prompt 3"]
 }}
 /no_think

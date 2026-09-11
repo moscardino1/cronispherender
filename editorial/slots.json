@@ -3,7 +3,7 @@
     "market_open": {
       "kind": "finance",
       "label": "Market Open",
-      "schedule_label": "Market Open / 08:45",
+      "schedule_label": "Market Open / 07:45 ET",
       "visual_style": "studio_magazine",
       "cover_treatment": "full_image",
       "editorial_format": "market_open",
@@ -18,7 +18,7 @@
     "ai_lunch": {
       "kind": "ai",
       "label": "AI Lunch Brief",
-      "schedule_label": "AI Lunch / 12:45",
+      "schedule_label": "AI Lunch / 11:45 ET",
       "visual_style": "studio_magazine",
       "cover_treatment": "full_image",
       "editorial_format": "ai_brief",
@@ -33,7 +33,7 @@
     "tech_signal": {
       "kind": "ai",
       "label": "Tech Signal",
-      "schedule_label": "Tech Signal / 15:15",
+      "schedule_label": "Tech Signal / 14:15 ET",
       "visual_style": "studio_magazine",
       "cover_treatment": "full_image",
       "editorial_format": "tech_signal",
@@ -48,7 +48,7 @@
     "power_close": {
       "kind": "finance",
       "label": "Capital & Power",
-      "schedule_label": "Power Close / 17:45",
+      "schedule_label": "Power Close / 16:45 ET",
       "visual_style": "studio_magazine",
       "cover_treatment": "full_image",
       "editorial_format": "power_shift",
@@ -63,7 +63,7 @@
     "night_dossier": {
       "kind": "ai",
       "label": "Night Dossier",
-      "schedule_label": "Night Dossier / 21:45",
+      "schedule_label": "Night Dossier / 20:45 ET",
       "visual_style": "studio_magazine",
       "cover_treatment": "full_image",
       "editorial_format": "night_dossier",
@@ -78,7 +78,7 @@
     "daily_editorial": {
       "kind": "ai",
       "label": "Daily Editorial",
-      "schedule_label": "Daily Editorial / 22:30",
+      "schedule_label": "Daily Editorial / 21:30 ET",
       "visual_style": "studio_magazine",
       "cover_treatment": "full_image",
       "editorial_format": "daily_editorial",

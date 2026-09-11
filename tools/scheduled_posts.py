@@ -136,8 +136,8 @@ EXTRA_GOOGLE_QUERIES: dict[ScheduledKind, list[tuple[str, str, str, str]]] = {
 }
 
 TOPIC_PREFIX: dict[ScheduledKind, str] = {
-    "finance": "Finanza, notizia del giorno",
-    "ai": "Intelligenza artificiale, notizia del giorno",
+    "finance": "Finance, story of the day",
+    "ai": "Artificial intelligence, story of the day",
 }
 
 
@@ -831,7 +831,7 @@ def _claim_story(article: dict, *, slot: str = "") -> None:
 
 def _recent_deck_titles(days: int = 1) -> list[str]:
     """Return recent published slide titles for prompt-level novelty control."""
-    local_tz = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))
+    local_tz = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "America/Toronto"))
     now = datetime.now(local_tz)
     cutoff = datetime.now(timezone.utc) - timedelta(days=days)
     history = _read_content_history_file(Path("data/post_history.json"))
@@ -1116,7 +1116,7 @@ def _matching_instagram_caption(title: str, instagram_stories: list[dict]) -> di
 
 
 def _same_day_story_history(stories: list[dict]) -> list[dict]:
-    local_tz = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))
+    local_tz = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "America/Toronto"))
     today = datetime.now(local_tz).date()
     same_day: list[dict] = []
     for story in stories:
@@ -1846,7 +1846,7 @@ def _published_slot_today(slot: ScheduledSlot | None) -> str:
     if not output_base.exists():
         return ""
 
-    local_tz = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))
+    local_tz = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "America/Toronto"))
     today = datetime.now(local_tz).date()
     for output_dir in sorted(output_base.iterdir(), reverse=True):
         if not output_dir.is_dir():
@@ -2025,6 +2025,9 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
     for phrase in forbidden:
         if phrase in normalized:
             return f"output generico/fallback rilevato: '{phrase}'."
+    language_error = _english_language_quality_error(generated_text)
+    if language_error:
+        return language_error
 
     if "cronosphere" in normalized:
         return "brand scritto come Cronosphere invece di Cronisphere."
@@ -2054,7 +2057,7 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
         if same_day_title_error:
             return same_day_title_error
 
-    current_year = datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))).year
+    current_year = datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "America/Toronto"))).year
     historical_years = sorted(
         {
             int(year)
@@ -2134,6 +2137,9 @@ def _daily_editorial_quality_error(output_dir: str) -> str:
     for phrase in forbidden:
         if phrase in normalized:
             return f"editoriale generico/fallback rilevato: '{phrase}'."
+    language_error = _english_language_quality_error(generated_text)
+    if language_error:
+        return language_error
     if "cronosphere" in normalized:
         return "brand scritto come Cronosphere invece di Cronisphere."
 
@@ -2157,7 +2163,7 @@ def _daily_editorial_quality_error(output_dir: str) -> str:
     if len(caption_text.strip()) < 180:
         return "caption editoriale troppo corta."
 
-    current_year = datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))).year
+    current_year = datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "America/Toronto"))).year
     misrepresented_years = _misrepresented_stale_years(generated_text, current_year)
     if misrepresented_years:
         return (
@@ -2165,6 +2171,48 @@ def _daily_editorial_quality_error(output_dir: str) -> str:
             f"oggi siamo nel {current_year}."
         )
 
+    return ""
+
+
+def _english_language_quality_error(text: str) -> str:
+    normalized = _normalize_text(text)
+    old_hashtags = {
+        "finanzaitalia",
+        "aiitalia",
+        "cryptoitalia",
+        "mercati",
+        "economia",
+        "analisifinanziaria",
+        "investireoggi",
+        "intelligenzaartificiale",
+    }
+    tokens = set(normalized.split())
+    hashtag_hits = old_hashtags & tokens
+    if hashtag_hits:
+        return f"Italian-market hashtag leak: {sorted(hashtag_hits)}."
+
+    italian_markers = {
+        "anche",
+        "cambia",
+        "capitale",
+        "cosa",
+        "della",
+        "delle",
+        "degli",
+        "dopo",
+        "giornata",
+        "mercato",
+        "notizia",
+        "perche",
+        "potere",
+        "quando",
+        "rischio",
+        "senza",
+        "tecnologia",
+    }
+    hits = italian_markers & tokens
+    if len(hits) >= 4:
+        return f"Italian language leak in generated copy: {sorted(hits)}."
     return ""
 
 

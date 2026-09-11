@@ -322,11 +322,11 @@ def _source_label_from_env() -> str:
     title = _strip_source_suffix(title, publisher)
     title = _shorten_source_title(title)
     if publisher and title:
-        return f"Fonte: {publisher} - \"{title}\""
+        return f"Source: {publisher} - \"{title}\""
     if publisher:
-        return f"Fonte: {publisher}"
+        return f"Source: {publisher}"
     if title:
-        return f"Fonte: \"{title}\""
+        return f"Source: \"{title}\""
     return ""
 
 

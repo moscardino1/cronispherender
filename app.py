@@ -3,6 +3,7 @@ import subprocess
 import threading
 import time
 import json
+import traceback
 from pathlib import Path
 from flask import Flask
 from flask import jsonify
@@ -13,6 +14,8 @@ from dotenv import load_dotenv
 from tools.runtime_secrets import materialize_session_secrets
 
 load_dotenv()
+if os.environ.get("SCHEDULED_POST_TIMEZONE", "Europe/Rome") == "Europe/Rome":
+    os.environ["SCHEDULED_POST_TIMEZONE"] = "America/Toronto"
 
 app = Flask(__name__)
 
@@ -361,6 +364,8 @@ def _run_scheduled_post(
                 },
             )
         except Exception as exc:
+            error_detail = traceback.format_exc()
+            _append_log(f"SCHEDULED_JOB_EXCEPTION error={exc}")
             _update_job_status(
                 scheduled_post_status,
                 "scheduled_post",
@@ -369,7 +374,7 @@ def _run_scheduled_post(
                     "kind": kind,
                     "slot": slot,
                     "publish": publish,
-                    "result": None,
+                    "result": {"ok": False, "error": str(exc), "traceback": error_detail},
                     "error": str(exc),
                     "updated_at": time.time(),
                 },

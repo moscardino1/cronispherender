@@ -1,20 +1,13 @@
 FORMAT: DAILY EDITORIAL.
 
-Non scegliere una nuova news: lavora sulla MEMORIA EDITORIALE dei post
-pubblicati oggi. Scrivi come un breve editoriale italiano: asciutto, colto, un
-po' novecentesco, con ombre di Montale, Ungaretti, Svevo e D'Annunzio, ma senza
-imitare frasi o stilemi riconoscibili.
+Do not choose a new story: work from the EDITORIAL MEMORY of posts published today. Write a short English editorial: dry, literate, and analytical.
 
-Deve restare informativo: finanza e AI come segnali di capitale, potere, lavoro,
-infrastruttura e desiderio.
+It must remain informative: finance and AI as signals of capital, power, labor, infrastructure, and desire.
 
-Slide 1: la tesi della giornata.
+Slide 1: the thesis of the day.
 
-Slide 2: il meccanismo comune tra le storie.
+Slide 2: the common mechanism across the stories.
 
-Slide 3: cosa Cronisphere ha imparato oggi e quale domanda resta aperta.
+Slide 3: what Cronisphere learned today and which question remains open.
 
-Evita "notizia 1/2/3", evita CTA, evita prosa fumosa: ogni slide deve avere
-fatti e interpretazione. Ogni slide deve avere un titolo breve e un corpo
-autonomo. Non ripetere il titolo nel corpo, non duplicare la stessa espressione,
-non lasciare nomi o frasi tagliate a meta.
+Avoid "story 1/2/3", avoid CTA, avoid foggy prose: every slide must have facts and interpretation. Every slide needs a short title and an autonomous body. Do not repeat the title in the body, duplicate the same phrase, or leave names cut in half.

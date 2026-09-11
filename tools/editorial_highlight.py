@@ -16,50 +16,50 @@ SLIDES = [
     {
         "number": "01",
         "eyebrow": "START HERE",
-        "title": "IL RUMORE DIVENTA SEGNALE.",
+        "title": "NOISE BECOMES SIGNAL.",
         "body": (
-            "Cronisphere seleziona le notizie che muovono finanza, tecnologia "
-            "e intelligenza artificiale. Poi spiega cosa cambia davvero."
+            "Cronisphere selects the stories that move finance, technology, "
+            "and artificial intelligence. Then it explains what actually changes."
         ),
         "accent": (112, 232, 255),
     },
     {
         "number": "02",
-        "eyebrow": "OGNI GIORNO",
-        "title": "CINQUE ANGOLI. UNA SOLA STORIA.",
+        "eyebrow": "EVERY DAY",
+        "title": "SIX ANGLES. ONE BIG STORY.",
         "body": (
-            "Mercati al mattino. AI a pranzo. Prodotti e chip nel pomeriggio. "
-            "Capitale, potere e conseguenze prima di chiudere la giornata."
+            "Markets in the morning. AI before lunch. Products and chips in the afternoon. "
+            "Capital, power, and consequences before the day closes."
         ),
         "accent": (104, 242, 198),
     },
     {
         "number": "03",
-        "eyebrow": "IL METODO",
-        "title": "FATTI. CONTESTO. CONSEGUENZE.",
+        "eyebrow": "THE METHOD",
+        "title": "FACTS. CONTEXT. CONSEQUENCES.",
         "body": (
-            "Partiamo da fonti autorevoli internazionali. Separiamo il fatto "
-            "dall'hype e cerchiamo vincitori, perdenti e implicazioni di secondo ordine."
+            "We start from authoritative international sources. We separate fact "
+            "from hype and look for winners, losers, and second-order implications."
         ),
         "accent": (255, 210, 74),
     },
     {
         "number": "04",
-        "eyebrow": "COME USARLO",
-        "title": "LEGGI. SALVA. METTI IN DISCUSSIONE.",
+        "eyebrow": "HOW TO USE IT",
+        "title": "READ. SAVE. ARGUE.",
         "body": (
-            "Scorri tutto il carosello. Salva ciò che vuoi approfondire. "
-            "Condividi ciò che apre una conversazione. Nei commenti, porta una tesi."
+            "Swipe through the full carousel. Save what deserves a deeper read. "
+            "Share what opens a conversation. Bring a thesis to the comments."
         ),
         "accent": (238, 93, 84),
     },
     {
         "number": "05",
-        "eyebrow": "LA PROMESSA",
-        "title": "NESSUN SEGNALE DI TRADING. NESSUN RIEMPITIVO.",
+        "eyebrow": "THE PROMISE",
+        "title": "NO TRADING SIGNALS. NO FILLER.",
         "body": (
-            "Cronisphere offre analisi editoriale, non consulenza finanziaria. "
-            "Se una notizia non è rilevante, preferiamo non pubblicarla."
+            "Cronisphere publishes editorial analysis, not financial advice. "
+            "If a story does not matter, we would rather skip it."
         ),
         "accent": (223, 198, 143),
     },

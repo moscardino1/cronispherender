@@ -1,6 +1,6 @@
 """
 Node 3 — generate_copy
-Sends context to Ollama llama3.1:8b and receives structured Italian copy:
+Sends context to Ollama llama3.1:8b and receives structured English copy:
   - 3 slide texts
   - Instagram caption
   - 20 hashtags
@@ -26,41 +26,38 @@ console = Console()
 
 EDITORIAL_FORMATS = {
     "market_open": (
-        "FORMAT: MARKET OPEN. Apri con il movimento o la decisione che cambia la giornata. "
-        "Slide 2: cosa è successo e quale meccanismo muove prezzi/liquidità. "
-        "Slide 3: watchlist concreta per le prossime 24 ore. Ritmo rapido, numerico, operativo."
+        "FORMAT: MARKET OPEN. Lead with the move or decision that changes the trading day. "
+        "Slide 2: explain what happened and which mechanism moves pricing/liquidity. "
+        "Slide 3: concrete watchlist for the next 24 hours. Fast, numerical, operational."
     ),
     "ai_brief": (
-        "FORMAT: AI LUNCH BRIEF. Spiega una sola svolta di prodotto, business o talento. "
-        "Hook chiarissimo; poi modello economico e vantaggio competitivo; chiudi con chi guadagna "
-        "e chi perde. Niente panoramiche generiche sul settore AI."
+        "FORMAT: AI LUNCH BRIEF. Explain one concrete product, business, talent, or infrastructure shift. "
+        "Clear hook, then economic model and competitive advantage; close with winners and losers. "
+        "No generic AI-sector overviews."
     ),
     "tech_signal": (
-        "FORMAT: TECH SIGNAL. Seleziona una novità concreta di prodotto, modello, chip, robotica "
-        "o infrastruttura. Slide 1: cosa è cambiato. Slide 2: come funziona e perché è diverso. "
-        "Slide 3: quale mercato o comportamento modifica nei prossimi 6-12 mesi. Tono netto e accessibile."
+        "FORMAT: TECH SIGNAL. Pick a concrete change in product, model, chip, robotics, or infrastructure. "
+        "Slide 1: what changed. Slide 2: how it works and why it is different. "
+        "Slide 3: which market or behavior it can change over the next 6-12 months. Clear and accessible."
     ),
     "power_shift": (
-        "FORMAT: CAPITAL & POWER. Trova l'angolo meno ovvio e leggermente contrarian. "
-        "Slide 2: segui capitale, incentivi e potere negoziale. Slide 3: vincitori, perdenti "
-        "e conseguenza di secondo ordine. Evita il semplice recap di mercato."
+        "FORMAT: CAPITAL & POWER. Find the less obvious, slightly contrarian angle. "
+        "Slide 2: follow capital, incentives, and bargaining power. Slide 3: winners, losers, "
+        "and second-order consequences. Avoid a simple market recap."
     ),
     "night_dossier": (
-        "FORMAT: NIGHT DOSSIER. Tono calmo, autorevole e più profondo. "
-        "Parti da un fatto preciso, poi collega tecnologia, capitale e strategia. "
-        "Chiudi con una tesi memorabile, non con una CTA promozionale."
+        "FORMAT: NIGHT DOSSIER. Calm, authoritative, deeper tone. "
+        "Start from one precise fact, then connect technology, capital, and strategy. "
+        "Close with a memorable thesis, not a promotional CTA."
     ),
     "daily_editorial": (
-        "FORMAT: DAILY EDITORIAL. Non scegliere una nuova news: lavora sulla MEMORIA EDITORIALE "
-        "dei post pubblicati oggi. Scrivi come un breve editoriale italiano: asciutto, colto, "
-        "un po' novecentesco, con ombre di Montale, Ungaretti, Svevo e D'Annunzio, ma senza "
-        "imitare frasi o stilemi riconoscibili. Deve restare informativo: finanza e AI come "
-        "segnali di capitale, potere, lavoro, infrastruttura e desiderio. Slide 1: la tesi "
-        "della giornata. Slide 2: il meccanismo comune tra le storie. Slide 3: cosa Cronisphere "
-        "ha imparato oggi e quale domanda resta aperta. Evita 'notizia 1/2/3', evita CTA, "
-        "evita prosa fumosa: ogni slide deve avere fatti e interpretazione. Ogni slide deve avere "
-        "un titolo breve e un corpo autonomo: non ripetere il titolo nel corpo, non duplicare la "
-        "stessa espressione due volte, non lasciare nomi o frasi tagliate a metà."
+        "FORMAT: DAILY EDITORIAL. Do not choose a new story: work from the EDITORIAL MEMORY "
+        "of posts published today. Write a short English editorial: dry, literate, and analytical, "
+        "with finance and AI treated as signals of capital, power, labor, infrastructure, and desire. "
+        "Slide 1: the day's thesis. Slide 2: the common mechanism between the stories. "
+        "Slide 3: what Cronisphere learned today and which question remains open. Avoid 'story 1/2/3', "
+        "avoid CTA, avoid foggy prose: every slide needs facts and interpretation. Each slide needs "
+        "a short title and an autonomous body; do not repeat the title in the body or leave names cut off."
     ),
 }
 
@@ -186,24 +183,20 @@ def generate_copy(state: AgentState) -> dict:
     editorial_context = str(state.get("editorial_context") or "").strip()
 
     # Build article summaries for context
-    today = datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome")))
+    today = datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "America/Toronto")))
     article_context = "\n".join(
-        f"- [{art.get('source','?')}] pubblicato {art.get('published') or 'data non disponibile'} "
+        f"- [{art.get('source','?')}] published {art.get('published') or 'date unavailable'} "
         f"| {art['title']}: {art.get('snippet','')}"
         for art in articles[:5]
     )
     article_context = (
-        f"DATA CORRENTE: {today.strftime('%d %B %Y')} ({today.year}).\n"
-        "REGOLE TEMPORALI: tratta come attuali solo eventi supportati dalle fonti recenti qui sotto. "
-        f"Non presentare il 2024 o anni precedenti come presente: oggi siamo nel {today.year}. "
-        "Puoi citare anni precedenti quando servono come contesto storico, indicando chiaramente "
-        "che si tratta del passato (per esempio: 'nel 2008, durante la crisi').\n\n"
-        "REGOLE LINGUA: le fonti sotto possono essere in inglese, ma slide e caption finali devono "
-        "essere scritte in italiano naturale da redazione italiana. Non copiare frasi, titoli o "
-        "costruzioni inglesi nel corpo del post. I titoli delle slide e il sottotitolo della cover "
-        "devono essere in italiano: non usare mai headline Reuters/Bloomberg/FT in inglese come "
-        "titolo. Traduci e rielabora tutto, mantenendo solo brand, "
-        "ticker e termini tecnici internazionali come AI, LLM, chip, cloud, IPO, guidance, spread.\n\n"
+        f"CURRENT DATE: {today.strftime('%B %d, %Y')} ({today.year}).\n"
+        "TEMPORAL RULES: treat as current only events supported by the recent sources below. "
+        f"Do not present 2024 or earlier years as present: the current year is {today.year}. "
+        "You may cite prior years only as historical context and must label them as past.\n\n"
+        "LANGUAGE RULES: all final slide and caption text must be natural English. "
+        "Do not copy raw wire headlines as slide titles. Rewrite and synthesize everything in "
+        "Cronisphere's English editorial voice, keeping brands, tickers, and technical terms.\n\n"
         f"{article_context}"
     )
     editorial_format = os.getenv("CRONISPHERE_EDITORIAL_FORMAT", "")
@@ -218,8 +211,8 @@ def generate_copy(state: AgentState) -> dict:
         article_context += (
             "\n\nSISTEMA OPERATIVO EDITORIALE OBBLIGATORIO:\n"
             f"{editorial_context}\n"
-            "Vincolo finale: il copy deve usare il dossier come base fattuale unica. "
-            "Non aggiungere nomi, numeri, causalita o conseguenze non presenti nelle fonti o nel dossier."
+            "Final constraint: the copy must use the dossier as its only factual base. "
+            "Do not add names, numbers, causality, or consequences not present in the sources or dossier."
         )
         console.print("   [dim]Editorial OS: dossier/scoring attivi[/dim]")
     try:
@@ -230,40 +223,39 @@ def generate_copy(state: AgentState) -> dict:
         recent_titles = [str(title).strip() for title in recent_titles if str(title).strip()]
     if recent_titles:
         article_context += (
-            "\n\nTITOLI GIA USATI DI RECENTE — NON RIPETERE:\n"
+            "\n\nRECENTLY USED TITLES - DO NOT REPEAT:\n"
             + "\n".join(f"- {title}" for title in recent_titles[:20])
-            + "\nI tre titoli nuovi devono avere formulazione, verbo e angolo distinti da questo elenco."
+            + "\nThe three new titles must use distinct wording, verbs, and angles from this list."
         )
         console.print("   [dim]Anti-ripetizione titoli: attiva[/dim]")
     article_context += (
         "\n\nREGOLE TITOLI OBBLIGATORIE:\n"
-        "Ogni slide deve usare la forma 'Titolo: corpo'. "
-        f"Titolo: minimo {title_rules['min_words']} parole e {title_rules['min_chars']} caratteri; "
-        f"massimo {title_rules['max_words']} parole e {title_rules['max_chars']} caratteri. "
-        "Non usare titoli generici come 'Il fatto', 'Il meccanismo' o 'Cosa guardare' se puoi "
-        "scrivere un titolo piu specifico. Il corpo deve rimanere dopo i due punti. "
-        "Slide 2 e 3 devono avere almeno 35 parole ciascuna: niente slide vuote, niente due righe sole."
+        "Every slide must use the form 'Title: body'. "
+        f"Title: minimum {title_rules['min_words']} words and {title_rules['min_chars']} characters; "
+        f"maximum {title_rules['max_words']} words and {title_rules['max_chars']} characters. "
+        "Do not use generic titles like 'The fact', 'The mechanism', or 'What to watch' when a "
+        "more specific title is possible. The body must remain after the colon. "
+        "Slides 2 and 3 need at least 35 words each: no empty slides, no two-line placeholders."
     )
     if visual_style in {"clean_editorial", "studio_magazine"}:
         article_context += (
-            "\nREGOLE COVER FOTOGRAFICA: la slide 1 e una cover fotografica. "
-            "Il corpo dopo i due punti deve essere un sottotitolo netto da 8-16 parole, "
-            "non un paragrafo. Meglio una frase grande e leggibile che tre concetti compressi. "
-            "Non troncare mai il sottotitolo: non deve finire con 'di', 'del', 'con', 'per', "
-            "'mentre' o altri articoli/preposizioni. Se serve accorciare, riscrivi la frase. "
-            "Non citare Reuters, Bloomberg, FT o altre fonti nel sottotitolo della cover: la fonte va nel footer."
+            "\nPHOTO COVER RULES: slide 1 is a photographic cover. "
+            "The body after the colon must be a sharp 8-16 word subtitle, not a paragraph. "
+            "Prefer one large readable sentence over three compressed ideas. "
+            "Never leave the subtitle dangling. Do not cite Reuters, Bloomberg, FT, or other sources "
+            "inside the cover subtitle: the source belongs in the footer."
         )
     if visual_style == "studio_magazine":
         article_context += (
-            "\nREGOLE STUDIO MAGAZINE: pensa a una cover da rivista, con headline breve e "
-            "sottotitolo corto. Slide 2 e 3 devono essere blocchi editoriali autonomi: titolo breve, "
-            "poi corpo completo, senza ripetere la prima frase del corpo dentro il titolo."
+            "\nSTUDIO MAGAZINE RULES: think magazine cover, with a short headline and subtitle. "
+            "Slides 2 and 3 must be autonomous editorial blocks: short title, then complete body, "
+            "without repeating the body's first sentence inside the title."
         )
     editorial_memory = os.getenv("CRONISPHERE_EDITORIAL_MEMORY_JSON", "").strip()
     if editorial_memory:
         article_context += (
             "\n\nMEMORIA EDITORIALE OBBLIGATORIA:\n"
-            "Usa questi appunti come fonte primaria dell'editoriale. Non inventare post non presenti.\n"
+            "Use these notes as the editorial's primary source. Do not invent posts that are not present.\n"
             f"{editorial_memory}"
         )
         console.print("   [dim]Memoria editoriale: attiva[/dim]")
@@ -271,10 +263,10 @@ def generate_copy(state: AgentState) -> dict:
     if retry_reason:
         article_context += (
             "\n\nCORREZIONE OBBLIGATORIA PER RETRY:\n"
-            f"Il tentativo precedente e stato bloccato dal quality gate per: {retry_reason}. "
-            "Rigenera il copy correggendo esattamente questo difetto. Mantieni 3 slide con struttura "
-            "'Titolo: corpo', titoli da almeno 2 parole, corpi informativi completi da 55-95 parole, "
-            "frasi concluse, nessun testo generico e lingua italiana naturale in slide e caption."
+            f"The previous attempt was blocked by the quality gate for: {retry_reason}. "
+            "Regenerate the copy and correct exactly that defect. Keep 3 slides with the structure "
+            "'Title: body', titles of at least 2 words, complete informative bodies of 55-95 words, "
+            "finished sentences, no generic text, and natural English in slides and caption."
         )
         console.print(f"   [dim]Retry quality gate: {retry_reason}[/dim]")
 
@@ -403,15 +395,15 @@ def _structure_hipster_carousel(
     if is_compact_cover and terminal_fragment_error(raw_opener_text, field="testo"):
         opener = _cover_subtitle_fallback(category)
     if os.getenv("CRONISPHERE_EDITORIAL_FORMAT", "") == "daily_editorial":
-        headline = _clean_editorial_line(title_1 or "La tesi del giorno", title_rules["max_words"])
+        headline = _clean_editorial_line(title_1 or "The Day's Thesis", title_rules["max_words"])
         mechanism_title = _section_title_or_default(
             title_2,
-            fallback="Il meccanismo comune",
+            fallback="The Common Mechanism",
             rules=section_rules,
         )
         closing_title = _section_title_or_default(
             title_3,
-            fallback="La domanda aperta",
+            fallback="The Open Question",
             rules=section_rules,
         )
         mechanism_body = _clean_body_line(
@@ -431,7 +423,7 @@ def _structure_hipster_carousel(
         )
         closing_title = _section_title_or_default(
             title_3,
-            fallback="Cosa guardare",
+            fallback="What To Watch",
             rules=section_rules,
             prefer_fallback=is_compact_cover,
         )
@@ -439,26 +431,26 @@ def _structure_hipster_carousel(
         closing_body = _clean_body_line(_body_from_title_and_body(title_3, body_3, _default_watch(category)), 92)
 
     headline = _fit_title_to_rules(headline, title_rules, fallback=source_title_it)
-    mechanism_title = _fit_title_to_rules(mechanism_title, section_rules, fallback="Il meccanismo comune")
-    closing_title = _fit_title_to_rules(closing_title, section_rules, fallback="Cosa guardare ora")
+    mechanism_title = _fit_title_to_rules(mechanism_title, section_rules, fallback="The Common Mechanism")
+    closing_title = _fit_title_to_rules(closing_title, section_rules, fallback="What To Watch Now")
     if os.getenv("CRONISPHERE_EDITORIAL_FORMAT", "") == "daily_editorial":
         headline = safe_title(
             headline,
             rules=title_rules,
-            fallback="Finanza e AI convergono",
-            generic_fallback="Segnali in convergenza",
+            fallback="Finance and AI Converge",
+            generic_fallback="Signals Converge",
         )
         mechanism_title = safe_title(
             mechanism_title,
             rules=title_rules,
-            fallback="Il meccanismo comune",
-            generic_fallback="Capitale e infrastruttura",
+            fallback="The Common Mechanism",
+            generic_fallback="Capital and Infrastructure",
         )
         closing_title = safe_title(
             closing_title,
             rules=title_rules,
-            fallback="La domanda aperta",
-            generic_fallback="Cosa resta aperto",
+            fallback="The Open Question",
+            generic_fallback="What Remains Open",
         )
     if is_compact_cover:
         cover = CleanCoverDeck.model_validate(
@@ -531,7 +523,13 @@ def _split_title_body(slide: str) -> tuple[str, str]:
 
 def _clean_editorial_line(text: str, max_words: int) -> str:
     text = re.sub(r"\s+", " ", text).strip(" .")
-    text = re.sub(r"^(il fatto|il meccanismo|cosa guardare|perche conta|la conseguenza)\s*:\s*", "", text, flags=re.IGNORECASE)
+    text = re.sub(
+        r"^(il fatto|il meccanismo|cosa guardare|perche conta|la conseguenza|"
+        r"the fact|the mechanism|what to watch|why it matters|the consequence)\s*:\s*",
+        "",
+        text,
+        flags=re.IGNORECASE,
+    )
     first_sentence = re.split(r"(?<=[.!?])\s+", text, maxsplit=1)[0].strip(" .")
     if first_sentence and len(first_sentence.split()) <= max_words:
         return first_sentence
@@ -572,7 +570,12 @@ def _looks_like_body_fragment(title: str, rules: dict[str, int]) -> bool:
         return True
     if "," in title and len(words) > 4:
         return True
-    if re.match(r"^(quando|se|mentre|dopo|prima|perche|perchè|il punto e|la domanda e)\b", title, flags=re.IGNORECASE):
+    if re.match(
+        r"^(when|if|while|after|before|because|the point is|the question is|"
+        r"quando|se|mentre|dopo|prima|perche|perchè|il punto e|la domanda e)\b",
+        title,
+        flags=re.IGNORECASE,
+    ):
         return True
     return bool(title_quality_error(title))
 
@@ -609,7 +612,7 @@ def _repair_title_quality(title: str, rules: dict[str, int], fallback: str) -> s
     candidates = [
         title,
         _clean_editorial_line(fallback, rules["max_words"]),
-        "Segnali da guardare",
+        "Signals To Watch",
     ]
     for candidate in candidates:
         cleaned = re.sub(r"\s+", " ", candidate).strip(" .,:;")
@@ -632,7 +635,7 @@ def _repair_title_quality(title: str, rules: dict[str, int], fallback: str) -> s
         title,
         rules=rules,
         fallback=fallback,
-        generic_fallback="Segnali da guardare",
+        generic_fallback="Signals To Watch",
     )
 
 
@@ -854,32 +857,32 @@ def _strip_source_suffix(text: str) -> str:
 def _default_opener(category: str) -> str:
     if "fin" in category.lower():
         return (
-            "La notizia conta perche cambia le aspettative su liquidita, costo del capitale e propensione al rischio. "
-            "Il punto non e il titolo in se, ma il modo in cui investitori e operatori riprezzano duration, credito "
-            "e settori piu sensibili nelle prossime sedute."
+            "This story matters because it changes expectations around liquidity, capital costs, and risk appetite. "
+            "The point is not the headline itself, but how investors and operators reprice duration, credit, "
+            "and the most sensitive sectors over the next sessions."
         )
     return (
-        "La notizia conta perche sposta il confine tra demo tecnologica e prodotto distribuito davvero. "
-        "Nel mercato AI il valore non nasce solo dal modello, ma da accesso ai clienti, integrazione nei workflow, "
-        "costo di compute e capacita di trasformare uso sperimentale in ricavi ricorrenti."
+        "This story matters because it moves the boundary between technical demo and distributed product. "
+        "In AI, value does not come only from the model; it comes from customer access, workflow integration, "
+        "compute costs, and the ability to turn experimental use into recurring revenue."
     )
 
 
 def _italian_cover_title_fallback(category: str, source_title: str) -> str:
     text = f"{category} {source_title}".lower()
     if any(marker in text for marker in ["hack", "rogue", "safety", "security", "test"]):
-        return "Sicurezza AI sotto pressione"
+        return "AI Safety Under Pressure"
     if any(marker in text for marker in ["kkr", "private equity", "earnings", "sales", "vendite", "utili"]):
-        return "Capitale privato sotto esame"
+        return "Private Capital Under Review"
     if any(marker in text for marker in ["openai", "anthropic", "claude", "chatgpt", "llm", "model"]):
-        return "AI al test del mercato"
+        return "AI Meets the Market"
     if any(marker in text for marker in ["nvidia", "chip", "gpu", "data center", "compute"]):
-        return "Compute al centro"
+        return "Compute Takes the Center"
     if any(marker in text for marker in ["fed", "bce", "rates", "tassi", "wall street", "stocks"]):
-        return "Mercati alla prova"
+        return "Markets Face the Test"
     if "fin" in category.lower():
-        return "Capitale in movimento"
-    return "Tecnologia sotto pressione"
+        return "Capital Starts Moving"
+    return "Technology Under Pressure"
 
 
 def _cover_subtitle_fallback(category: str, source_title: str = "") -> str:
@@ -887,56 +890,56 @@ def _cover_subtitle_fallback(category: str, source_title: str = "") -> str:
     if specific:
         return specific
     if "fin" in category.lower():
-        return "La notizia pesa su prezzi, liquidita e rischio nelle prossime sedute."
-    return "La notizia pesa su distribuzione, sicurezza e potere competitivo nelle prossime settimane."
+        return "The story matters for pricing, liquidity, and risk in the next sessions."
+    return "The story matters for distribution, security, and competitive power."
 
 
 def _cover_subtitle_from_source(source_title: str, category: str) -> str:
     text = f"{category} {source_title}".lower()
     if any(marker in text for marker in ("prezzo guerra", "price war", "openai", "anthropic")):
-        return "La pressione sui prezzi cambia margini, clienti enterprise e corsa ai modelli."
+        return "Pricing pressure changes margins, enterprise demand, and the model race."
     if any(marker in text for marker in ("safety", "rogue", "hack", "security", "sicurezza")):
-        return "La fiducia nei sistemi AI diventa un problema operativo e politico."
+        return "Trust in AI systems becomes an operational and political problem."
     if any(marker in text for marker in ("nvidia", "chip", "gpu", "compute", "data center")):
-        return "La partita del compute decide costi, margini e potere di mercato."
+        return "The compute race decides costs, margins, and market power."
     if any(marker in text for marker in ("kkr", "private equity", "earnings", "sales", "vendite", "utili")):
-        return "I numeri ridisegnano aspettative, multipli e disciplina del capitale."
+        return "The numbers redraw expectations, multiples, and capital discipline."
     if any(marker in text for marker in ("fed", "bce", "rates", "tassi", "yield", "rendimenti")):
-        return "Il mercato rilegge tassi, liquidita e rischio per le prossime sedute."
+        return "The market reprices rates, liquidity, and risk for the next sessions."
     return ""
 
 
 def _default_mechanism_title(category: str) -> str:
     if "fin" in category.lower():
-        return "Il meccanismo"
-    return "Perche conta"
+        return "The Mechanism"
+    return "Why It Matters"
 
 
 def _default_mechanism(category: str) -> str:
     if "fin" in category.lower():
         return (
-            "Il meccanismo passa dal prezzo degli asset al costo del rischio. Quando cambiano aspettative su tassi, "
-            "utili o liquidita, il mercato non reagisce solo alla notizia: ricalibra multipli, spread, coperture e "
-            "posizionamento. Chi e esposto a duration o leva sente prima il movimento."
+            "The mechanism runs from asset prices to the cost of risk. When expectations shift on rates, earnings, "
+            "or liquidity, the market does more than react to a headline: it recalibrates multiples, spreads, hedges, "
+            "and positioning. Balance sheets exposed to duration or leverage feel the move first."
         )
     return (
-        "Il meccanismo e distribuzione piu economia unitaria. I modelli diventano difendibili quando entrano nei dati, "
-        "nei permessi e nei processi delle aziende, perche a quel punto il cliente valuta produttivita, compliance e "
-        "costo operativo, non solo benchmark tecnici o annunci di prodotto."
+        "The mechanism is distribution plus unit economics. Models become defensible when they enter company data, "
+        "permissions, and workflows, because customers then judge productivity, compliance, and operating cost, "
+        "not just benchmarks or product announcements."
     )
 
 
 def _default_watch(category: str) -> str:
     if "fin" in category.lower():
         return (
-            "Guarda se il movimento resta confinato al titolo della news o si allarga a rendimenti, volumi, credito e "
-            "settori collegati. La conferma arriva quando la reazione dura piu di una seduta e cambia la narrativa su "
-            "utili, finanziamento o allocazione del capitale."
+            "Watch whether the move stays confined to the headline or spreads into yields, volumes, credit, and "
+            "adjacent sectors. Confirmation arrives when the reaction lasts beyond one session and changes the narrative "
+            "around earnings, financing, or capital allocation."
         )
     return (
-        "Guarda rinnovi pagati, costi di compute, integrazioni enterprise e risposta dei concorrenti. Se i clienti "
-        "adottano senza sconti pesanti, la storia passa da hype a infrastruttura; se l'uso resta pilota, il vantaggio "
-        "rimane fragile e facilmente copiabile."
+        "Watch paid renewals, compute costs, enterprise integrations, and competitors' responses. If customers adopt "
+        "without heavy discounts, the story moves from hype to infrastructure; if usage stays in pilot mode, the "
+        "advantage remains fragile and easy to copy."
     )
 
 
@@ -948,26 +951,37 @@ def _is_generic_copy(slides: list[str], caption: str) -> bool:
         "analisi in corso",
         "approfondimento tecnico",
         "continua a seguirci",
+        "cronisphere analyzes finance, crypto, and ai",
+        "editorial point of view coming",
+        "analysis in progress",
+        "technical deep dive",
+        "keep following us",
     )
     return any(phrase in text for phrase in generic_phrases)
 
 
 def _source_title_from_topic(topic: str) -> str:
-    cleaned = re.sub(r"^(finanza|intelligenza artificiale|ai|tech),?\s*notizia del giorno:\s*", "", topic, flags=re.IGNORECASE)
+    cleaned = re.sub(
+        r"^(finance|artificial intelligence|finanza|intelligenza artificiale|ai|tech),?\s*"
+        r"(story of the day|daily story|notizia del giorno):\s*",
+        "",
+        topic,
+        flags=re.IGNORECASE,
+    )
     cleaned = cleaned.strip(" .")
-    return cleaned or topic.strip() or "La notizia del giorno"
+    return cleaned or topic.strip() or "The Story Of The Day"
 
 
 def _fallback_slides_from_source(source_title: str, category: str) -> list[str]:
     lower_category = category.lower()
     if "fin" in lower_category:
         return [
-            f"Il segnale: {source_title}",
-            "La domanda vera: chi cambia prezzo, credito o potere negoziale dopo questa mossa?",
-            "Cosa guardare: reazione dei mercati, guidance degli operatori e secondo effetto sul capitale",
+            f"The Signal: {source_title}",
+            "The Real Question: who changes price, credit, or bargaining power after this move?",
+            "What To Watch: market reaction, operator guidance, and the second-order effect on capital",
         ]
     return [
-        f"Il segnale AI: {source_title}",
-        "La domanda vera: non solo modello o prodotto, ma distribuzione, accesso e potere dei clienti",
-        "Cosa guardare: chi integra per primo, chi paga meno compute e chi perde vantaggio",
+        f"The AI Signal: {source_title}",
+        "The Real Question: not only model or product, but distribution, access, and customer power",
+        "What To Watch: who integrates first, who pays less for compute, and who loses advantage",
     ]

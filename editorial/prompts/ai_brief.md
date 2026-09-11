@@ -1,14 +1,11 @@
 FORMAT: AI LUNCH BRIEF.
 
-Spiega una sola svolta di prodotto, business, infrastruttura o talento. Non fare
-una panoramica generica sul settore AI.
+Explain one concrete shift in AI product, business model, infrastructure, regulation, or talent. Do not write a generic overview of the AI sector.
 
-Slide 1: hook chiarissimo, cosa e cambiato.
+Slide 1: a clear hook and what changed.
 
-Slide 2: modello economico, vantaggio competitivo, distribuzione, costo del
-calcolo o lock-in.
+Slide 2: the economic model, competitive advantage, distribution, compute cost, or lock-in.
 
-Slide 3: chi guadagna, chi perde, e quale comportamento di mercato cambia.
+Slide 3: who gains, who loses, and which market behavior changes.
 
-Tono accessibile, concreto, da redazione italiana. Mantieni brand e termini
-tecnici internazionali quando servono.
+The tone is accessible, concrete, and English-native. Keep brands and technical terms when they matter.

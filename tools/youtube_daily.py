@@ -82,12 +82,7 @@ class DailyStory:
 
 
 def run_daily_youtube(date_value: str | None = None, upload: bool = True, force: bool = False) -> dict[str, Any]:
-    timezone = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))
-    target_date = (
-        datetime.strptime(date_value, "%Y-%m-%d").date()
-        if date_value
-        else datetime.now(timezone).date()
-    )
+    target_date = _daily_youtube_target_date(date_value)
     output_dir = OUTPUT_ROOT / "youtube" / target_date.isoformat()
     output_dir.mkdir(parents=True, exist_ok=True)
     manifest_path = output_dir / "run.json"
@@ -161,9 +156,16 @@ def run_daily_youtube(date_value: str | None = None, upload: bool = True, force:
     return result
 
 
+def _daily_youtube_target_date(date_value: str | None = None) -> date:
+    if date_value:
+        return datetime.strptime(date_value, "%Y-%m-%d").date()
+    timezone = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "America/Toronto"))
+    return datetime.now(timezone).date()
+
+
 def collect_daily_stories(date_value: str) -> list[DailyStory]:
     target_date = datetime.strptime(date_value, "%Y-%m-%d").date()
-    timezone = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))
+    timezone = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "America/Toronto"))
     stories: list[DailyStory] = []
 
     if not OUTPUT_ROOT.exists():
@@ -298,7 +300,7 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
             "kind": "intro",
             "slot": "daily",
             "label": "CRONISPHERE DAILY",
-            "headline": f"Le notizie che contano, {date_label}",
+            "headline": f"The stories that matter, {date_label}",
             "narration": _intro_narration(date_label, story_count, voice_style),
         }
     ]
@@ -335,7 +337,7 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
         {
             "kind": "outro",
             "slot": "daily",
-            "label": "RECAP FINALE",
+            "label": "FINAL RECAP",
             "headline": "Tutto il resto lo riprendiamo domani.",
             "narration": _outro_narration(voice_style),
         }
@@ -343,11 +345,11 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
 
     return {
         "date": date_value,
-        "title": f"AI, mercati e potere: il briefing del {date_label}",
+        "title": f"AI, Markets, and Power: the {date_label} briefing",
         "description": (
-            f"Il briefing quotidiano Cronisphere del {date_label}. "
-            "Notizie e analisi su finanza, intelligenza artificiale e potere.\n\n"
-            "#Cronisphere #Finanza #IntelligenzaArtificiale #Shorts"
+            f"The Cronisphere daily briefing for {date_label}. "
+            "News and analysis on finance, artificial intelligence, markets, and power.\n\n"
+            "#Cronisphere #Finance #ArtificialIntelligence #Shorts"
         ),
         "tags": ["Cronisphere", "finanza", "AI", "mercati", "tecnologia", "news"],
         "segments": segments,
@@ -1148,7 +1150,7 @@ def _stock_target_date(output_dir: Path) -> date:
             return date.fromisoformat(part)
         except ValueError:
             continue
-    timezone = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))
+    timezone = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "America/Toronto"))
     return datetime.now(timezone).date()
 
 
@@ -1369,7 +1371,7 @@ def upload_youtube_video(video_path: Path, script: dict[str, Any]) -> dict[str, 
 
 
 def publish_daily_video_to_instagram(date_value: str | None = None) -> dict[str, Any]:
-    timezone = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))
+    timezone = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "America/Toronto"))
     target_date = (
         datetime.strptime(date_value, "%Y-%m-%d").date()
         if date_value
@@ -1440,12 +1442,12 @@ def publish_daily_video_to_instagram(date_value: str | None = None) -> dict[str,
 
 
 def _instagram_reel_caption(script: dict[str, Any], date_value: str) -> str:
-    date_label = datetime.strptime(date_value, "%Y-%m-%d").strftime("%d/%m/%Y")
-    title = str(script.get("title") or f"Briefing mercati e AI del {date_label}")
+    date_label = datetime.strptime(date_value, "%Y-%m-%d").strftime("%B %d, %Y")
+    title = str(script.get("title") or f"Markets and AI briefing for {date_label}")
     return (
         f"{title}\n\n"
-        "Il filo della giornata in meno di un minuto: cosa muove capitale, tecnologia e potere.\n\n"
-        "#Cronisphere #ReelsItalia #Finanza #IntelligenzaArtificiale #Mercati #TechNews"
+        "The thread of the day in under a minute: what moved capital, technology, markets, and power.\n\n"
+        "#Cronisphere #Finance #ArtificialIntelligence #Markets #TechNews #Investing"
     )
 
 
@@ -1897,7 +1899,7 @@ def _render_intro_frame(
     draw.text((128, 390), "TODAY'S SIGNAL", font=_font("Roboto-Bold.ttf", 36), fill=accent)
     draw.multiline_text(
         (128, 475),
-        f"{story_count} notizie\nin meno di\nun minuto",
+        f"{story_count} stories\nin under\none minute",
         font=_font("PlayfairDisplay.ttf", 104),
         fill=text_color,
         spacing=20,
@@ -2124,10 +2126,11 @@ def _draw_youtube_footer(
 
 def _create_narration(text: str, destination: Path) -> None:
     voice_style = _youtube_voice_style()
-    default_voice = "it-IT-IsabellaNeural" if voice_style == "italian_market_radio" else "it-IT-DiegoNeural"
-    default_rate = "-2%" if voice_style == "italian_market_radio" else "+6%"
-    default_pitch = "-1Hz" if voice_style == "italian_market_radio" else "-2Hz"
-    voice = os.getenv("YOUTUBE_TTS_VOICE", default_voice)
+    default_voice = "en-US-AriaNeural"
+    default_rate = "-2%" if voice_style in {"market_briefing", "italian_market_radio"} else "+4%"
+    default_pitch = "-1Hz" if voice_style in {"market_briefing", "italian_market_radio"} else "-2Hz"
+    configured_voice = os.getenv("YOUTUBE_TTS_VOICE", "").strip()
+    voice = default_voice if not configured_voice or configured_voice.startswith("it-IT-") else configured_voice
     tts_rate = os.getenv("YOUTUBE_TTS_RATE", default_rate)
     tts_pitch = os.getenv("YOUTUBE_TTS_PITCH", default_pitch)
     ffmpeg = shutil.which("ffmpeg")
@@ -2143,7 +2146,7 @@ def _create_narration(text: str, destination: Path) -> None:
                 [
                     "say",
                     "-v",
-                    os.getenv("YOUTUBE_MACOS_VOICE", "Alice"),
+                    os.getenv("YOUTUBE_MACOS_VOICE", "Samantha"),
                     "-r",
                     os.getenv("YOUTUBE_MACOS_RATE", "185"),
                     "-o",
@@ -2321,27 +2324,27 @@ def _media_duration(path: Path, ffprobe: str) -> float:
 
 
 def _youtube_voice_style() -> str:
-    return os.getenv("YOUTUBE_VOICE_STYLE", "italian_market_radio").strip().lower()
+    return os.getenv("YOUTUBE_VOICE_STYLE", "market_briefing").strip().lower()
 
 
 def _intro_narration(date_label: str, story_count: int, voice_style: str) -> str:
-    if voice_style == "italian_market_radio":
+    if voice_style in {"market_briefing", "italian_market_radio"}:
         return _variant(
             [
                 (
-                    f"{_spoken_brand()}, briefing del {date_label}. "
-                    f"Mettiamo in fila {story_count} post pubblicati oggi. "
-                    "Uno per volta: cosa è successo, perché pesa, e cosa può cambiare nelle prossime ore."
+                    f"{_spoken_brand()}, briefing for {date_label}. "
+                    f"We line up {story_count} posts published today. "
+                    "One by one: what happened, why it matters, and what could change next."
                 ),
                 (
-                    f"{_spoken_brand()}, recap del {date_label}. "
-                    f"Oggi riprendiamo {story_count} post già usciti nel feed. "
-                    "Partiamo dai fatti, poi guardiamo cosa possono cambiare."
+                    f"{_spoken_brand()}, recap for {date_label}. "
+                    f"Today we revisit {story_count} posts already out in the feed. "
+                    "Start with the facts, then follow what they can change."
                 ),
                 (
-                    f"{_spoken_brand()}, riepilogo del {date_label}. "
-                    f"In questo video passiamo sui {story_count} post della giornata. "
-                    "Pochi minuti, solo il punto operativo."
+                    f"{_spoken_brand()}, daily brief for {date_label}. "
+                    f"This video runs through {story_count} posts from the day. "
+                    "A few minutes, only the operational point."
                 ),
             ],
             date_label,
@@ -2349,13 +2352,13 @@ def _intro_narration(date_label: str, story_count: int, voice_style: str) -> str
     return _variant(
         [
             (
-                f"{_spoken_brand()} Daily del {date_label}. "
-                f"Recap rapido di {story_count} post della giornata. "
-                "La domanda è semplice: cosa è successo, e cosa cambia adesso."
+                f"{_spoken_brand()} Daily for {date_label}. "
+                f"A quick recap of {story_count} posts from the day. "
+                "The question is simple: what happened, and what changes now?"
             ),
             (
                 f"{_spoken_brand()} Daily, {date_label}. "
-                f"Riprendiamo {story_count} storie già uscite nel feed e le mettiamo in fila."
+                f"We take {story_count} stories already published in the feed and put them in order."
             ),
         ],
         date_label,
@@ -2363,32 +2366,32 @@ def _intro_narration(date_label: str, story_count: int, voice_style: str) -> str
 
 
 def _outro_narration(voice_style: str) -> str:
-    if voice_style == "italian_market_radio":
+    if voice_style in {"market_briefing", "italian_market_radio"}:
         return _variant(
             [
                 (
-                    "Questo era il recap di oggi. "
-                    "Nel feed trovi i caroselli completi, con fonti e contesto. "
-                    "Domani ripartiamo dai fatti nuovi."
+                    "That was today's recap. "
+                    "The full carousels are in the feed, with sources and context. "
+                    "Tomorrow we start again from the new facts."
                 ),
                 (
-                    "Per oggi ci fermiamo qui. "
-                    "I post completi sono nel feed, insieme alle fonti. "
-                    "Domani rimettiamo mano alla giornata."
+                    "We stop here for today. "
+                    "The full posts are in the feed, together with the sources. "
+                    "Tomorrow we pick the day back up."
                 ),
                 (
-                    "Fine del giro di oggi. "
-                    "Salva il video se vuoi rivedere il quadro, e passa dal feed per i dettagli."
+                    "That closes today's loop. "
+                    "Save the video if you want the frame again, and check the feed for the details."
                 ),
             ],
-            datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))).date().isoformat(),
+            datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "America/Toronto"))).date().isoformat(),
         )
     return _variant(
         [
-            "Questo era il recap di oggi. Nel feed trovi i caroselli completi. Domani ripartiamo dai fatti nuovi.",
-            "Ci fermiamo qui: nel feed trovi il contesto completo e le fonti dei post.",
+            "That was today's recap. The full carousels are in the feed. Tomorrow starts from new facts.",
+            "We stop here: the feed has the full context and sources for each post.",
         ],
-        datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "Europe/Rome"))).date().isoformat(),
+        datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "America/Toronto"))).date().isoformat(),
     )
 
 
@@ -2400,7 +2403,7 @@ def _story_narration(
     summary: str,
     voice_style: str = "",
 ) -> str:
-    if voice_style == "italian_market_radio":
+    if voice_style in {"market_briefing", "italian_market_radio"}:
         return _market_radio_story_narration(index, total, slot, headline, summary)
 
     prefix = _natural_story_prefix(index, total, slot, headline)
@@ -2408,7 +2411,7 @@ def _story_narration(
     summary = summary.strip()
     if summary:
         bridge = _variant(
-            ["In breve", "Il punto pratico", "La cosa da capire", "Qui conta questo"],
+            ["In brief", "The practical point", "The thing to understand", "Here is what matters"],
             f"{slot}:{index}:{headline}",
         )
         return f"{prefix}: {headline}. {bridge}: {summary}."
@@ -2422,30 +2425,30 @@ def _market_radio_story_narration(index: int, total: int, slot: str, headline: s
 
     bridge = _variant(
         [
-            "Qui conta il passaggio concreto.",
-            "La parte utile è capire cosa succede dopo.",
-            "La domanda è cosa cambia adesso.",
-            "Vale guardarlo per le conseguenze pratiche.",
+            "The concrete shift is what matters.",
+            "The useful part is what happens next.",
+            "The question is what changes now.",
+            "The practical consequences are the point.",
         ],
         f"bridge:{slot}:{index}:{headline}",
     )
     if index == 1:
         bridge = _variant(
-            ["È il modo più diretto per aprire il recap.", "Partiamo da qui perché condiziona anche il resto."],
+            ["It is the cleanest way to open the recap.", "We start here because it shapes the rest."],
             headline,
         )
     elif index == total:
         bridge = _variant(
-            ["Lo teniamo per ultimo perché completa il quadro.", "Chiudiamo qui perché porta il tema sul terreno pratico."],
+            ["We keep it for last because it completes the frame.", "We close here because it makes the theme practical."],
             headline,
         )
 
     if summary:
         closing = _variant(
             [
-                "Da tenere d'occhio: tempi, reazioni e prossime mosse.",
-                "La cosa da seguire ora è chi si muove per primo.",
-                "Vediamo se resta una notizia isolata o diventa una direzione.",
+                "Watch timing, reactions, and the next moves.",
+                "The thing to follow now is who moves first.",
+                "Watch whether this stays isolated or becomes a direction.",
             ],
             f"close:{slot}:{index}:{headline}",
         )
@@ -2456,23 +2459,23 @@ def _market_radio_story_narration(index: int, total: int, slot: str, headline: s
 def _natural_story_prefix(index: int, total: int, slot: str, seed: str) -> str:
     if index == 1:
         options = {
-            "market_open": ["Partiamo dai mercati", "Apriamo dai mercati"],
-            "ai_lunch": ["Apriamo dall'intelligenza artificiale", "Partiamo dall'AI"],
-            "tech_signal": ["Apriamo dalla tecnologia", "Partiamo dal fronte tech"],
-        }.get(slot, ["Partiamo da qui", "Apriamo con questo"])
+            "market_open": ["We start with markets", "We open with markets"],
+            "ai_lunch": ["We open with artificial intelligence", "We start with AI"],
+            "tech_signal": ["We open with technology", "We start on the tech front"],
+        }.get(slot, ["We start here", "We open with this"])
     elif index == total:
         options = {
-            "night_dossier": ["Chiudiamo con il dossier serale", "Ultimo passaggio: il dossier serale"],
-            "power_close": ["Chiudiamo su capitale e potere", "Ultimo passaggio dal lato capitale"],
-        }.get(slot, ["Chiudiamo con questo", "Ultimo punto del recap"])
+            "night_dossier": ["We close with the night dossier", "Final pass: the night dossier"],
+            "power_close": ["We close on capital and power", "Final pass from the capital side"],
+        }.get(slot, ["We close with this", "Last point in the recap"])
     else:
         options = {
-            "ai_lunch": ["A questo punto entra l'AI", "Qui il discorso passa all'AI"],
-            "tech_signal": ["Poi c'è il fronte tech", "Sul lato tecnologia"],
-            "power_close": ["Poi guardiamo capitale e potere", "Da qui passiamo al capitale"],
-            "night_dossier": ["Nel dossier serale", "Più tardi, nel dossier"],
-            "market_open": ["Torniamo ai mercati", "Sul lato mercati"],
-        }.get(slot, ["Prossimo post", "Altro punto"])
+            "ai_lunch": ["Now AI enters the frame", "Here the story turns to AI"],
+            "tech_signal": ["Then comes the tech front", "On the technology side"],
+            "power_close": ["Then we look at capital and power", "From here we move to capital"],
+            "night_dossier": ["In the night dossier", "Later, in the dossier"],
+            "market_open": ["Back to markets", "On the market side"],
+        }.get(slot, ["Next post", "Another point"])
     return _variant(options, f"{slot}:{index}:{total}:{seed}")
 
 
@@ -2484,7 +2487,7 @@ def _variant(options: list[str], seed: str) -> str:
 
 
 def _spoken_brand() -> str:
-    return os.getenv("YOUTUBE_SPOKEN_BRAND", "Cronisfére").strip() or "Cronisfére"
+    return os.getenv("YOUTUBE_SPOKEN_BRAND", "Cronisphere").strip() or "Cronisphere"
 
 
 def _spoken_text(text: str) -> str:
@@ -2497,6 +2500,12 @@ def _spoken_text(text: str) -> str:
 def _clean_topic(topic: str, limit: int = 110) -> str:
     topic = re.sub(
         r"^(?:finanza|ai|tech|intelligenza artificiale),?\s*notizia del giorno:\s*",
+        "",
+        topic,
+        flags=re.IGNORECASE,
+    )
+    topic = re.sub(
+        r"^(?:finance|ai|tech|artificial intelligence),?\s*(?:story of the day|daily story):\s*",
         "",
         topic,
         flags=re.IGNORECASE,

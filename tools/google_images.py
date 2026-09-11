@@ -32,9 +32,9 @@ async def fetch_google_images(query: str, count: int = 3, output_dir: str | Path
         context = await browser.new_context(
             viewport={"width": 1920, "height": 1080},
             user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-            locale="it-IT",
+            locale="en-US",
             extra_http_headers={
-                "Accept-Language": "it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7",
+                "Accept-Language": "en-US,en;q=0.9",
                 "Referer": "https://www.google.com/"
             }
         )

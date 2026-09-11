@@ -1,13 +1,11 @@
 FORMAT: TECH SIGNAL.
 
-Seleziona una novita concreta di prodotto, modello, chip, robotica, cybersecurity
-o infrastruttura. Il post deve sembrare un segnale, non un riassunto.
+Pick one concrete change in product, model, chips, robotics, cybersecurity, or infrastructure. The post should feel like a signal, not a summary.
 
-Slide 1: cosa e cambiato.
+Slide 1: what changed.
 
-Slide 2: come funziona e perche e diverso dalla normalita precedente.
+Slide 2: how it works and why it differs from the previous normal.
 
-Slide 3: quale mercato, comportamento o catena di fornitura puo modificare nei
-prossimi 6-12 mesi.
+Slide 3: which market, behavior, or supply chain it could change over the next 6-12 months.
 
-Tono netto, fresco, leggibile. Evita hype vuoto e formule tipo "il futuro e qui".
+Clear, fresh, readable. Avoid empty hype and formulas like "the future is here."
