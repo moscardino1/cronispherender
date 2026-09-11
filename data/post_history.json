@@ -92,6 +92,99 @@
         "instagram_media_id": "18596296873064345",
         "published_at": "2026-09-10T20:10:55+00:00"
       }
+    },
+    {
+      "id": "2026-09-11_09-24",
+      "recorded_at": "2026-09-11T09:25:25+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finanza, notizia del giorno: Washington nonprofit Better Markets sues Federal Reserve over capital rule overhaul - Reuters",
+      "selected_source": {
+        "title": "Washington nonprofit Better Markets sues Federal Reserve over capital rule overhaul - Reuters",
+        "source": "Reuters",
+        "url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxQb3hQU3Y4VWFmRkpaUll6bmx3MzFKYlFzS0x6VjNsc1ZjdjZCUDhaYVdxdXRFSUd5bGFScjdZWHJLaGx6ZDdROUd1SnpzbE5NaWxpa3d6OGJqX000QThqOGVxUXZrdnE2djFJSHp6Z1YzTVlIUzNHcjliMmVfU0Ixb21jNmRudUwxeWItZTlSUDhpaTRNbmRMbndpZWVEOW1TSWdvR2ZxYXZVQXc0SFllLWI3UlM0Z2k0XzcxRWpFR0E3UUo1bjczRXNR?oc=5",
+        "published": "2026-09-10T19:20:55+00:00",
+        "score": 134.6
+      },
+      "slides": [
+        "Better Markets cita la Fed: Non profit contesta la revisione dei requisiti patrimoniali.",
+        "Perche conta: del contenzioso. Le regole sul capitale determinano quanto patrimonio le banche devono accantonare contro perdite impreviste: requisiti più severi riducono la leva finanziaria ma comprimono il rendimento sul capitale e la capacità di erogare credito. Better Markets argomenta che l'attuale revisione abbassa i cuscinetti rispetto agli standard internazionali concordati. La Fed replica che la calibrazione tiene conto della struttura del sistema statunitense.",
+        "Cosa guardare: Cosa monitorare ora. Il tribunale federale di Washington dovrà decidere se concedere una sospensione cautelare dell'entrata in vigore delle nuove regole. Le grandi banche osservano l'esito per calibrare buyback e dividendi. Un eventuale rinvio rafforzerebbe i coefficienti CET1 nel breve termine, mentre una conferma accelererebbe la redistribuzione di capitale agli azionisti."
+      ],
+      "caption": "Better Markets sfida la Fed in tribunale sulle regole di capitale bancario: il risultato ridisegnerà leva, credito e ritorni per le major USA. — Cronisphere",
+      "hashtags": [
+        "#BetterMarkets",
+        "#FederalReserve",
+        "#RegolamentazioneBancaria",
+        "#BaselIII",
+        "#RequisitiDiCapitale",
+        "#BancheUSA",
+        "#WallStreet",
+        "#RiskManagement",
+        "#FinancialRegulation",
+        "#Cronisphere",
+        "#Finanza",
+        "#MercatiFinanziari",
+        "#CapitaleBancario",
+        "#LevaFinanziaria",
+        "#StressTest",
+        "#Buyback",
+        "#Dividendi",
+        "#GiustiziaFinanziaria",
+        "#RiformaBancaria",
+        "#MarketOpen"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:6590637",
+          "path": "/app/output/2026-09-11_09-24/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Washington nonprofit Better Markets sues Federal Reserve over capital rule",
+          "recorded_at": "2026-09-11T09:24:10+00:00",
+          "sha256": "78fedc93a3e14c90dd883d2abbf91146fca2d585a1627379228719f76f2e8d98",
+          "slot": "market_open",
+          "topic": "Finanza, notizia del giorno: Washington nonprofit Better Markets sues Federal Reserve over capital rule overhaul - Reuters",
+          "url": "https://images.pexels.com/photos/6590637/pexels-photo-6590637.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/6590637/pexels-photo-6590637.jpeg"
+        },
+        {
+          "identity_key": "pexels:7252350",
+          "path": "/app/output/2026-09-11_09-24/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Washington nonprofit Better Markets sues Federal Reserve over capital rule",
+          "recorded_at": "2026-09-11T09:24:10+00:00",
+          "sha256": "41be3d6b3fda80a3518890d2e641e63210c7270b469237bb7441d25d413743b8",
+          "slot": "market_open",
+          "topic": "Finanza, notizia del giorno: Washington nonprofit Better Markets sues Federal Reserve over capital rule overhaul - Reuters",
+          "url": "https://images.pexels.com/photos/7252350/pexels-photo-7252350.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/7252350/pexels-photo-7252350.jpeg"
+        },
+        {
+          "identity_key": "pexels:10046785",
+          "path": "/app/output/2026-09-11_09-24/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Washington nonprofit Better Markets sues Federal Reserve over capital rule",
+          "recorded_at": "2026-09-11T09:24:11+00:00",
+          "sha256": "2bf9122f2c2113ebb2c99df18d9848f97e9ccaa9c65c6e8e087c3e65f86ea0c7",
+          "slot": "market_open",
+          "topic": "Finanza, notizia del giorno: Washington nonprofit Better Markets sues Federal Reserve over capital rule overhaul - Reuters",
+          "url": "https://images.pexels.com/photos/10046785/pexels-photo-10046785.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/10046785/pexels-photo-10046785.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18121926967857867",
+        "published_at": "2026-09-11T09:25:23+00:00"
+      }
     }
   ]
 }
