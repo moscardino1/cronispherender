@@ -185,6 +185,99 @@
         "instagram_media_id": "18121926967857867",
         "published_at": "2026-09-11T09:25:23+00:00"
       }
+    },
+    {
+      "id": "2026-09-12_02-03",
+      "recorded_at": "2026-09-12T02:04:26+00:00",
+      "status": "published",
+      "slot": "power_close",
+      "editorial_format": "power_shift",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: HOF Capital’s Hisham Elhaddad Steers Deeper Into Private Equity With Porsche Deal - WSJ",
+      "selected_source": {
+        "title": "HOF Capital’s Hisham Elhaddad Steers Deeper Into Private Equity With Porsche Deal - WSJ",
+        "source": "WSJ",
+        "url": "https://news.google.com/rss/articles/CBMixwFBVV95cUxPaWhCMm5HekU4UWpPanB1aV9zNUx1U0ZjV2ltT2EwemhpTkl2M3d1YXhJSXljQnpYWHQ2b2JpVzdwc0xTQ0R1b2ZjRkRXQlpwazNKeUI1QW0yOENqamt2ajdlYzh3UVdDbXBwMzhlUk5QaUp0Si1xQU1qTlZYNlA5eXRELW82SGszZzYtQ3g0LXgxRjVaZ21rdE1iM1B6RnFZamxIRGkwYVliY2tnc0NUTGNFT3FuWkQ3ZU9JeUxhOFZrTnFZbnBn?oc=5",
+        "published": "2026-09-11T21:47:00+00:00",
+        "score": 179.8
+      },
+      "slides": [
+        "HOF Capital deepens PE via Porsche: HOF Capital’s Elhaddad deepens private equity exposure via Porsche deal, reflecting PE shifts.",
+        "Why It Matters: Capital flows and leverage shift. In a private‑equity market described as ‘Waiting for Godot’, general partners struggle to deploy capital at historic pace, pushing them toward niche vehicles such as private‑credit secondaries and sponsor‑linked deals. HOF Capital’s Elhaddad uses the Porsche partnership to source proprietary deal flow, earning fees and carried interest while limited partners supply the $2.4 bn that HarbourVest has raised for credit‑secondaries and presumably similar commitments to HOF’s fund. This shifts leverage from traditional buyout GPs to specialized sponsors and credit managers, who now control deal access and fee structures.",
+        "What To Watch: Winners, losers, and watchpoints. Winners include HOF Capital, which gains proprietary Porsche‑sourced deal flow and fee income, and HarbourVest, whose $2.4 bn credit‑secondary fund shows LP appetite for alternative PE strategies. Losers are traditional buyout GPs that lack such sponsorships, facing reduced deal flow and bargaining power as LPs favor specialized sponsors. Over the next 6‑12 months, the influx of credit‑secondary capital is likely to tighten spreads and raise competition for mid‑market loans, pressuring returns across the private‑credit landscape."
+      ],
+      "caption": "HOF Capital’s Porsche‑linked PE move and HarbourVest’s $2.4 bn credit‑secondary fund show sponsors reshaping leverage in a stalled market. Track the capital to spot winners and losers. - Cronisphere",
+      "hashtags": [
+        "#PrivateEquity",
+        "#PE",
+        "#HOFCapital",
+        "#PorscheDeal",
+        "#HarbourVest",
+        "#CreditSecondary",
+        "#CapitalFlows",
+        "#LeverageShift",
+        "#WaitingForGodot",
+        "#FinanceMarkets",
+        "#InvestmentStrategy",
+        "#DealFlow",
+        "#SponsorPower",
+        "#LPAllocation",
+        "#MarketStagnation",
+        "#SecondOrderEffect",
+        "#Cronisphere",
+        "#FinanceNews",
+        "#Analysis",
+        "#Macro"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:16702626",
+          "path": "/app/output/2026-09-12_02-03/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "HOF Capital s Hisham Elhaddad Steers Deeper Into Private Equity",
+          "recorded_at": "2026-09-12T02:03:15+00:00",
+          "sha256": "f3614d8554908771075caad2cd6237208b0bdfea05c6c9b222f3f7f7bc2b7d3a",
+          "slot": "power_close",
+          "topic": "Finance, story of the day: HOF Capital’s Hisham Elhaddad Steers Deeper Into Private Equity With Porsche Deal - WSJ",
+          "url": "https://images.pexels.com/photos/16702626/pexels-photo-16702626.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/16702626/pexels-photo-16702626.jpeg"
+        },
+        {
+          "identity_key": "pexels:7414307",
+          "path": "/app/output/2026-09-12_02-03/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "HOF Capital s Hisham Elhaddad Steers Deeper Into Private Equity",
+          "recorded_at": "2026-09-12T02:03:15+00:00",
+          "sha256": "0ff31ccc76fe5eb119da43897ca838fbf3b664a82ce85371d5791e754c6cc0ae",
+          "slot": "power_close",
+          "topic": "Finance, story of the day: HOF Capital’s Hisham Elhaddad Steers Deeper Into Private Equity With Porsche Deal - WSJ",
+          "url": "https://images.pexels.com/photos/7414307/pexels-photo-7414307.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/7414307/pexels-photo-7414307.jpeg"
+        },
+        {
+          "identity_key": "pexels:16975284",
+          "path": "/app/output/2026-09-12_02-03/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "HOF Capital s Hisham Elhaddad Steers Deeper Into Private Equity",
+          "recorded_at": "2026-09-12T02:03:16+00:00",
+          "sha256": "e54f1ab04f54ef13200fee3900cefeb6594f818f2dd5e12be353f50acef528ef",
+          "slot": "power_close",
+          "topic": "Finance, story of the day: HOF Capital’s Hisham Elhaddad Steers Deeper Into Private Equity With Porsche Deal - WSJ",
+          "url": "https://images.pexels.com/photos/16975284/pexels-photo-16975284.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/16975284/pexels-photo-16975284.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18219457087324647",
+        "published_at": "2026-09-12T02:04:25+00:00"
+      }
     }
   ]
 }
