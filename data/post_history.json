@@ -278,6 +278,99 @@
         "instagram_media_id": "18219457087324647",
         "published_at": "2026-09-12T02:04:25+00:00"
       }
+    },
+    {
+      "id": "2026-09-12_05-01",
+      "recorded_at": "2026-09-12T05:02:17+00:00",
+      "status": "published",
+      "slot": "night_dossier",
+      "editorial_format": "night_dossier",
+      "visual_style": "studio_magazine",
+      "topic": "Artificial intelligence, story of the day: EXCLUSIVE: Nvidia in talks to invest in Anthropic’s mega IPO, sources say - Reuters",
+      "selected_source": {
+        "title": "EXCLUSIVE: Nvidia in talks to invest in Anthropic’s mega IPO, sources say - Reuters",
+        "source": "Reuters",
+        "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxPbmduYjZNYlh4TmVDd3dMTzZmU21ud1Q5WVVaYXBOM2hUQ201U2tjeDhoWHd6ZjhlQzdtUWxiNmFibkRpc2VlcmxjbWMzTWljZ0ZZSkF6VHFPWnJVUFQwc2g4RDNtb1FCWjN1R3BBcFRzUHkyTXJiRXZpa0NxV29IWFc1LV9lUXh0bXc3TWNrSHZhT0lPTVU2dEswYWhSVUw2SzFkRkVmSHU0S3c?oc=5",
+        "published": "2026-09-11T23:01:00+00:00",
+        "score": 202.1
+      },
+      "slides": [
+        "Nvidia may back Anthropic IPO: Pricing pressure changes margins, enterprise demand, and the model race.",
+        "Why It Matters: Capital lock‑in via AI compute. Nvidia’s motive is to lock in future demand for its GPUs by anchoring a major AI customer through equity, reducing reliance on volatile cloud contracts and ensuring a steady stream of orders for its next‑generation chips. For Anthropic, the infusion would fund the expansion of its data‑center footprint—critical as nations like the UAE reassess AI infrastructure plans after regional attacks—while giving Nvidia a voice in governance that could shape safety standards and model deployment.",
+        "What To Watch: Watch for IPO timing. Investors should track the IPO filing date and any disclosed Nvidia participation, as the size of the stake will signal how deeply the chipmaker intends to integrate with frontier AI labs. A large Nvidia holding could intensify regulatory focus on AI safety—especially after reports of Claude’s use in weapons and spying—while also setting a precedent for chip makers to take equity stakes in model developers, altering the competitive landscape for cloud providers."
+      ],
+      "caption": "Nvidia’s potential $10 billion stake in Anthropic’s IPO reveals how chip makers are betting on AI labs to secure future demand, even as safety concerns and geopolitical risks reshape the infrastructure race. - Cronisphere",
+      "hashtags": [
+        "#AI",
+        "#Anthropic",
+        "#Nvidia",
+        "#IPO",
+        "#ChipDemand",
+        "#AISafety",
+        "#DataCenter",
+        "#Geopolitics",
+        "#TechInvestment",
+        "#CapitalAllocation",
+        "#FinTech",
+        "#MachineLearning",
+        "#GPU",
+        "#SiliconValley",
+        "#MarketSignal",
+        "#RegulatoryWatch",
+        "#Cronisphere",
+        "#Analysis",
+        "#Finance",
+        "#Crypto"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:5483240",
+          "path": "/app/output/2026-09-12_05-01/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "cybersecurity operations center screens no people",
+          "recorded_at": "2026-09-12T05:01:02+00:00",
+          "sha256": "63c18c421648db632a8b73e0b0afe03128e57c891789768d97068a42ee25e21d",
+          "slot": "night_dossier",
+          "topic": "Artificial intelligence, story of the day: EXCLUSIVE: Nvidia in talks to invest in Anthropic’s mega IPO, sources say - Reuters",
+          "url": "https://images.pexels.com/photos/5483240/pexels-photo-5483240.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/5483240/pexels-photo-5483240.jpeg"
+        },
+        {
+          "identity_key": "pexels:5240543",
+          "path": "/app/output/2026-09-12_05-01/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "cybersecurity operations center screens no people",
+          "recorded_at": "2026-09-12T05:01:02+00:00",
+          "sha256": "99dd1fbc8e929e9c7047b5907b0c976330cc17347bde258c8cd0c9a6d09db7cb",
+          "slot": "night_dossier",
+          "topic": "Artificial intelligence, story of the day: EXCLUSIVE: Nvidia in talks to invest in Anthropic’s mega IPO, sources say - Reuters",
+          "url": "https://images.pexels.com/photos/5240543/pexels-photo-5240543.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/5240543/pexels-photo-5240543.jpeg"
+        },
+        {
+          "identity_key": "pexels:5380663",
+          "path": "/app/output/2026-09-12_05-01/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "cybersecurity operations center screens no people",
+          "recorded_at": "2026-09-12T05:01:02+00:00",
+          "sha256": "7409b42010927e84b94c34a06d661452a2c7f0301157b7979a184493a9a298b4",
+          "slot": "night_dossier",
+          "topic": "Artificial intelligence, story of the day: EXCLUSIVE: Nvidia in talks to invest in Anthropic’s mega IPO, sources say - Reuters",
+          "url": "https://images.pexels.com/photos/5380663/pexels-photo-5380663.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/5380663/pexels-photo-5380663.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18115041307966441",
+        "published_at": "2026-09-12T05:02:16+00:00"
+      }
     }
   ]
 }
