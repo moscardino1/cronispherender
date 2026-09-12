@@ -9,6 +9,7 @@ from tools.scheduled_posts import (
     _matching_same_day_theme,
     _misrepresented_stale_years,
     _scheduled_quality_error,
+    _same_day_deck_title_error,
     _slide_title_rules_error,
     _story_entities,
     _story_reuse_lookback_days,
@@ -92,6 +93,30 @@ def test_same_day_theme_blocks_same_source_url_even_with_different_title() -> No
 
     assert duplicate
     assert duplicate["match_reason"] == "same_source_url"
+
+
+def test_same_day_title_check_ignores_history_without_caption(monkeypatch) -> None:
+    def recent_published_stories(days: int) -> list[dict]:
+        return [
+            {
+                "timestamp": "2026-09-11T18:00:00+00:00",
+                "titles": [],
+                "caption": "",
+                "source_title": "",
+            }
+        ]
+
+    monkeypatch.setenv("SCHEDULED_POST_TIMEZONE", "UTC")
+    monkeypatch.setattr(
+        "tools.scheduled_posts._recent_published_stories",
+        recent_published_stories,
+    )
+    monkeypatch.setattr("tools.scheduled_posts._recent_instagram_captions", lambda days: [])
+
+    slides = [
+        "OpenAI cambia passo: Il mercato legge il segnale come una svolta su costi, compute e distribuzione.",
+    ]
+    assert _same_day_deck_title_error(slides) == ""
 
 
 def test_recent_theme_blocks_related_crusoe_story() -> None:

@@ -1031,10 +1031,12 @@ def _recent_instagram_captions(days: int) -> list[dict]:
 
 
 def _caption_topic(caption: str, media_id: object) -> str:
-    first_line = caption.splitlines()[0].strip()
+    first_line = next((line.strip() for line in caption.splitlines() if line.strip()), "")
     if first_line:
         return first_line[:140].rstrip()
-    return f"Instagram media {media_id}"
+    if media_id:
+        return f"Instagram media {media_id}"
+    return ""
 
 
 def _instagram_publish_preflight(publish: bool) -> str:
@@ -2320,11 +2322,15 @@ def _same_day_deck_title_error(slides: object) -> str:
             continue
         for story in histories:
             previous_titles = list(story.get("titles") or [])
+            caption = str(story.get("caption") or "")
+            caption_topic = _caption_topic(caption, story.get("id")) if caption else ""
             previous_titles.extend(
-                value for value in (
-                    _caption_topic(str(story.get("caption") or ""), story.get("id")),
+                value
+                for value in (
+                    caption_topic,
                     str(story.get("source_title") or ""),
-                ) if value
+                )
+                if value
             )
             for previous in previous_titles:
                 previous_key = _deck_title_key(previous)
