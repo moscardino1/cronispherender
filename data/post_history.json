@@ -464,6 +464,99 @@
         "instagram_media_id": "17868886689643278",
         "published_at": "2026-09-12T17:54:58+00:00"
       }
+    },
+    {
+      "id": "2026-09-12_22-33",
+      "recorded_at": "2026-09-12T22:34:29+00:00",
+      "status": "published",
+      "slot": "power_close",
+      "editorial_format": "power_shift",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Breakingviews - COMMENTARY: The Week in Breakingviews: Wall Street’s new gods - reuters.com",
+      "selected_source": {
+        "title": "Breakingviews - COMMENTARY: The Week in Breakingviews: Wall Street’s new gods - reuters.com",
+        "source": "reuters.com",
+        "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxQVEctSUo5ZFMzNC1aeGh6ZHdJOG9IY2pZVWE5WENaeUVOUzJuZFN5Ym5SVVdfN0pyMTVxc213NjNjaDhlMFJibGFJanZSdUExTFJpR1ZJUXFTS2JDcko5VmVlaVJYUzFUT3d5RE91M2JNcS1SaHNJRlREOEUxd2VrQ0Y4bWRTRnB3RHJkaVpWbGF6bWs?oc=5",
+        "published": "2026-09-12T10:00:47+00:00",
+        "score": 98.0
+      },
+      "slides": [
+        "Breakingviews highlights power shift: The story matters for pricing, liquidity, and risk in the next sessions.",
+        "Capital Reprices Risk: Who pays, who collects. The commentary argues that technology-driven platforms are inserting themselves between capital providers and users, taking a slice of transaction fees that once went to banks. This shifts bargaining power: platforms gain pricing leverage through data and network effects, while incumbent intermediaries see their margins compressed and their ability to set terms weakened. Investors and issuers now face a trade‑off between lower execution costs and reduced influence over the terms of capital raising.",
+        "Rates Set the Next Test: Watch for fee shifts. Monitor quarterly fee disclosures from major exchanges and fintech platforms to see if their share of transaction revenue continues to rise. Winners are likely to be data‑heavy intermediaries that can monetize flow, while losers include legacy brokers dependent on fee‑based income. Over the next three to twelve months, rising platform dominance could prompt regulators to examine whether new gatekeepers need tighter oversight, altering the competitive landscape."
+      ],
+      "caption": "Breakingviews’ latest commentary highlights a quiet shift in Wall Street’s power structure, where technology platforms are capturing fee streams once dominated by banks. Understanding who pays, who collects, and who - Cronisphere",
+      "hashtags": [
+        "#Finance",
+        "#WallStreet",
+        "#PowerShift",
+        "#Breakingviews",
+        "#Capital",
+        "#Incentives",
+        "#Cronisphere",
+        "#FinTech",
+        "#Banks",
+        "#Platforms",
+        "#FeeShift",
+        "#MarketStructure",
+        "#AI",
+        "#Data",
+        "#Liquidity",
+        "#BargainingPower",
+        "#Investors",
+        "#Regulation",
+        "#SecondOrder",
+        "#WatchList"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:19105944",
+          "path": "/app/output/2026-09-12_22-33/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Breakingviews - COMMENTARY The Week in Breakingviews Wall Street s",
+          "recorded_at": "2026-09-12T22:33:15+00:00",
+          "sha256": "b8dbfe8b6b84c96a658dd4209c247495535f885b788bdc0e8c6a4424d99debee",
+          "slot": "power_close",
+          "topic": "Finance, story of the day: Breakingviews - COMMENTARY: The Week in Breakingviews: Wall Street’s new gods - reuters.com",
+          "url": "https://images.pexels.com/photos/19105944/pexels-photo-19105944.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/19105944/pexels-photo-19105944.jpeg"
+        },
+        {
+          "identity_key": "pexels:39066542",
+          "path": "/app/output/2026-09-12_22-33/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Breakingviews - COMMENTARY The Week in Breakingviews Wall Street s",
+          "recorded_at": "2026-09-12T22:33:15+00:00",
+          "sha256": "3c5a98e1188750a4a0ebf2253d866ae27a9347dbe0297d78a136d3a2eef81c70",
+          "slot": "power_close",
+          "topic": "Finance, story of the day: Breakingviews - COMMENTARY: The Week in Breakingviews: Wall Street’s new gods - reuters.com",
+          "url": "https://images.pexels.com/photos/39066542/pexels-photo-39066542.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/39066542/pexels-photo-39066542.jpeg"
+        },
+        {
+          "identity_key": "pexels:6590633",
+          "path": "/app/output/2026-09-12_22-33/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Breakingviews - COMMENTARY The Week in Breakingviews Wall Street s",
+          "recorded_at": "2026-09-12T22:33:15+00:00",
+          "sha256": "49647f223a9398ace26c45b2b8758b064946dd0fb5829d08012959d24adee97d",
+          "slot": "power_close",
+          "topic": "Finance, story of the day: Breakingviews - COMMENTARY: The Week in Breakingviews: Wall Street’s new gods - reuters.com",
+          "url": "https://images.pexels.com/photos/6590633/pexels-photo-6590633.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/6590633/pexels-photo-6590633.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18194915371389375",
+        "published_at": "2026-09-12T22:34:27+00:00"
+      }
     }
   ]
 }
