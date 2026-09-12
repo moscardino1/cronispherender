@@ -244,10 +244,40 @@ def test_clean_editorial_does_not_turn_body_fragments_into_titles() -> None:
         else:
             os.environ["CRONISPHERE_EDITORIAL_FORMAT"] = previous_format
 
-    assert slides[1].startswith("The common mechanism:")
-    assert slides[2].startswith("The open question:")
+    assert slides[1].startswith("Distribution sets the value:")
+    assert slides[2].startswith("Adoption tests the thesis:")
     assert len(slides[1].split(":", 1)[1].split()) >= 34
     assert len(slides[2].split(":", 1)[1].split()) >= 34
+
+
+def test_generic_watch_title_is_replaced_with_source_aware_title() -> None:
+    previous_style = os.environ.get("CRONISPHERE_VISUAL_STYLE")
+    previous_format = os.environ.get("CRONISPHERE_EDITORIAL_FORMAT")
+    os.environ["CRONISPHERE_VISUAL_STYLE"] = "hipster_tabloid"
+    os.environ["CRONISPHERE_EDITORIAL_FORMAT"] = "ai_brief"
+    try:
+        slides, _prompts = _structure_hipster_carousel(
+            [
+                "Wall Street faces rates: The market is repricing liquidity, duration, and risk appetite.",
+                "The mechanism: Rates change the cost of capital and the price of future growth.",
+                "What To Watch: Follow yields, credit, and positioning across the next sessions.",
+            ],
+            ["rates market"],
+            "Wall St Week Ahead Investors brace for possible rate hike at uncertain Fed meeting - Reuters",
+            "Finance",
+        )
+    finally:
+        if previous_style is None:
+            os.environ.pop("CRONISPHERE_VISUAL_STYLE", None)
+        else:
+            os.environ["CRONISPHERE_VISUAL_STYLE"] = previous_style
+        if previous_format is None:
+            os.environ.pop("CRONISPHERE_EDITORIAL_FORMAT", None)
+        else:
+            os.environ["CRONISPHERE_EDITORIAL_FORMAT"] = previous_format
+
+    assert not slides[2].lower().startswith("what to watch:")
+    assert slides[2].startswith("Rates set the next test:")
 
 
 def test_clean_editorial_expands_sam_altman_short_followup_slides() -> None:

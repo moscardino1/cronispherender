@@ -398,12 +398,12 @@ def _structure_hipster_carousel(
         headline = _clean_editorial_line(title_1 or "The Day's Thesis", title_rules["max_words"])
         mechanism_title = _section_title_or_default(
             title_2,
-            fallback="The Common Mechanism",
+            fallback=_default_mechanism_title(category, source_title),
             rules=section_rules,
         )
         closing_title = _section_title_or_default(
             title_3,
-            fallback="The Open Question",
+            fallback=_default_watch_title(category, source_title),
             rules=section_rules,
         )
         mechanism_body = _clean_body_line(
@@ -423,7 +423,7 @@ def _structure_hipster_carousel(
         )
         closing_title = _section_title_or_default(
             title_3,
-            fallback="What To Watch",
+            fallback=_default_watch_title(category, source_title),
             rules=section_rules,
             prefer_fallback=is_compact_cover,
         )
@@ -431,8 +431,16 @@ def _structure_hipster_carousel(
         closing_body = _clean_body_line(_body_from_title_and_body(title_3, body_3, _default_watch(category)), 92)
 
     headline = _fit_title_to_rules(headline, title_rules, fallback=source_title_it)
-    mechanism_title = _fit_title_to_rules(mechanism_title, section_rules, fallback="The Common Mechanism")
-    closing_title = _fit_title_to_rules(closing_title, section_rules, fallback="What To Watch Now")
+    mechanism_title = _fit_title_to_rules(
+        mechanism_title,
+        section_rules,
+        fallback=_default_mechanism_title(category, source_title),
+    )
+    closing_title = _fit_title_to_rules(
+        closing_title,
+        section_rules,
+        fallback=_default_watch_title(category, source_title),
+    )
     if os.getenv("CRONISPHERE_EDITORIAL_FORMAT", "") == "daily_editorial":
         headline = safe_title(
             headline,
@@ -443,14 +451,14 @@ def _structure_hipster_carousel(
         mechanism_title = safe_title(
             mechanism_title,
             rules=title_rules,
-            fallback="The Common Mechanism",
+            fallback=_default_mechanism_title(category, source_title),
             generic_fallback="Capital and Infrastructure",
         )
         closing_title = safe_title(
             closing_title,
             rules=title_rules,
-            fallback="The Open Question",
-            generic_fallback="What Remains Open",
+            fallback=_default_watch_title(category, source_title),
+            generic_fallback="Markets Test the Thesis",
         )
     if is_compact_cover:
         cover = CleanCoverDeck.model_validate(
@@ -484,6 +492,17 @@ def _structure_hipster_carousel(
                 )
             }
         ).body
+    else:
+        # The scheduler requires full editorial bodies for non-cover layouts.
+        opener = _expand_short_body_line(
+            opener, fallback=_default_opener(category), min_words=45, max_words=90
+        )
+        mechanism_body = _expand_short_body_line(
+            mechanism_body, fallback=_default_mechanism(category), min_words=45, max_words=105
+        )
+        closing_body = _expand_short_body_line(
+            closing_body, fallback=_default_watch(category), min_words=45, max_words=92
+        )
     structured = [
         f"{headline}: {opener}",
         f"{mechanism_title}: {mechanism_body}",
@@ -553,9 +572,27 @@ def _section_title_or_default(
     prefer_fallback: bool = False,
 ) -> str:
     cleaned = re.sub(r"\s+", " ", str(candidate or "")).strip(" .,:;")
-    if prefer_fallback or _looks_like_body_fragment(cleaned, rules):
+    if prefer_fallback or _looks_like_body_fragment(cleaned, rules) or _is_generic_section_title(cleaned):
         return fallback
     return _clean_editorial_line(cleaned, rules["max_words"]) or fallback
+
+
+def _is_generic_section_title(title: str) -> bool:
+    normalized = re.sub(r"[^a-z0-9 ]+", " ", title.lower())
+    normalized = re.sub(r"\s+", " ", normalized).strip()
+    return normalized in {
+        "the fact",
+        "the mechanism",
+        "why it matters",
+        "what matters",
+        "what to watch",
+        "what to watch now",
+        "the signal",
+        "signals to watch",
+        "the consequence",
+        "the open question",
+        "what remains open",
+    }
 
 
 def _looks_like_body_fragment(title: str, rules: dict[str, int]) -> bool:
@@ -909,10 +946,26 @@ def _cover_subtitle_from_source(source_title: str, category: str) -> str:
     return ""
 
 
-def _default_mechanism_title(category: str) -> str:
+def _default_mechanism_title(category: str, source_title: str = "") -> str:
+    text = f"{category} {source_title}".lower()
+    if any(marker in text for marker in ("fed", "rate", "tassi", "yield", "wall street")):
+        return "Rates Reprice Risk"
+    if any(marker in text for marker in ("chip", "gpu", "compute", "data center")):
+        return "Compute Sets the Margin"
     if "fin" in category.lower():
-        return "The Mechanism"
-    return "Why It Matters"
+        return "Capital Reprices Risk"
+    return "Distribution Sets the Value"
+
+
+def _default_watch_title(category: str, source_title: str = "") -> str:
+    text = f"{category} {source_title}".lower()
+    if any(marker in text for marker in ("fed", "rate", "tassi", "yield", "wall street")):
+        return "Rates Set the Next Test"
+    if any(marker in text for marker in ("chip", "gpu", "compute", "data center")):
+        return "Compute Tests the Thesis"
+    if "fin" in category.lower():
+        return "Markets Test the Thesis"
+    return "Adoption Tests the Thesis"
 
 
 def _default_mechanism(category: str) -> str:
