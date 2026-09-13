@@ -338,8 +338,8 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
             "kind": "outro",
             "slot": "daily",
             "label": "FINAL RECAP",
-            "headline": "Tutto il resto lo riprendiamo domani.",
-            "narration": _outro_narration(voice_style),
+            "headline": "Today's Full Recap",
+            "narration": _outro_narration(voice_style, story_count),
         }
     )
 
@@ -2365,31 +2365,31 @@ def _intro_narration(date_label: str, story_count: int, voice_style: str) -> str
     )
 
 
-def _outro_narration(voice_style: str) -> str:
+def _outro_narration(voice_style: str, story_count: int = 0) -> str:
+    count = max(0, int(story_count))
+    recap = f"all {count} posts from today" if count else "all of today's posts"
     if voice_style in {"market_briefing", "italian_market_radio"}:
         return _variant(
             [
                 (
-                    "That was today's recap. "
-                    "The full carousels are in the feed, with sources and context. "
-                    "Tomorrow we start again from the new facts."
+                    f"That was the full recap: {recap}. "
+                    "The feed has the sources and the deeper context."
                 ),
                 (
-                    "We stop here for today. "
-                    "The full posts are in the feed, together with the sources. "
-                    "Tomorrow we pick the day back up."
+                    f"We covered {recap}, from the facts to what changes next. "
+                    "The full posts and sources are in the feed."
                 ),
                 (
-                    "That closes today's loop. "
-                    "Save the video if you want the frame again, and check the feed for the details."
+                    f"Today's loop is complete: {recap}. "
+                    "Save the video, then check the feed for the detail behind each story."
                 ),
             ],
             datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "America/Toronto"))).date().isoformat(),
         )
     return _variant(
         [
-            "That was today's recap. The full carousels are in the feed. Tomorrow starts from new facts.",
-            "We stop here: the feed has the full context and sources for each post.",
+            f"That was the full recap of {recap}. The feed has the context and sources for every post.",
+            f"We covered {recap}. The full context and sources are in the feed.",
         ],
         datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "America/Toronto"))).date().isoformat(),
     )

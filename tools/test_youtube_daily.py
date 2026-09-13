@@ -42,6 +42,7 @@ def test_daily_script_has_intro_stories_and_outro() -> None:
     assert script["segments"][1]["headline"] == "Nvidia changes the market"
     assert script["segments"][2]["headline"] == "OpenAI prepares a new phase"
     assert script["segments"][-1]["kind"] == "outro"
+    assert script["segments"][-1]["headline"] == "Today's Full Recap"
     assert "#Shorts" in script["description"]
     assert "Notizia 1" not in script["segments"][1]["narration"]
     assert "…" not in script["segments"][1]["narration"]
@@ -57,6 +58,7 @@ def test_daily_script_has_intro_stories_and_outro() -> None:
     assert "rumore" not in narrations.lower()
     assert "storie" not in narrations.lower()
     assert "il punto non è solo il titolo" not in narrations.lower()
+    assert "all 2 posts from today" in script["segments"][-1]["narration"]
     assert script["segments"][-1]["label"] == "FINAL RECAP"
 
 
