@@ -650,6 +650,99 @@
         "instagram_media_id": "17995651235825989",
         "published_at": "2026-09-13T05:23:44+00:00"
       }
+    },
+    {
+      "id": "2026-09-13_15-06",
+      "recorded_at": "2026-09-13T15:07:38+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Wall Street Says Stay With Stocks Despite Late ‘90s Dot-Com Vibe - Bloomberg.com",
+      "selected_source": {
+        "title": "Wall Street Says Stay With Stocks Despite Late ‘90s Dot-Com Vibe - Bloomberg.com",
+        "source": "Bloomberg.com",
+        "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxPWHhaWGt3VWhmWUtiWDBHQkV3N1pkaklaOVN4SmhNZzBhbXBEQ000R0VNVWlfZWtocFZrVFZmSWxKcjh0X295REZDc3Zna0FIeHVoOE16dHlmdlZ5aHMwMjk0OUVFWk5wMU9maHVhd3l2RTV4ZmkxaHpBZm9TSW1tcXlxN3FsbnRZOElhdjJCaDl1Nl9kRmZCVnIxQmZNSFlmdjNyYzctNlFUNkp1dUVOVngtOEY?oc=5",
+        "published": "2026-09-13T13:00:00+00:00",
+        "score": 115.1
+      },
+      "slides": [
+        "Wall Street urges stock exposure: The story matters for pricing, liquidity, and risk in the next sessions.",
+        "Capital Reprices Risk: Mechanism behind the call. Wall Street’s endorsement functions as a signal to investors that equities remain an attractive asset class, which can sustain buying pressure, support share prices, and reduce the likelihood of abrupt sell‑offs in the near term. If market participants act on the advice, resulting demand could tighten liquidity conditions for stocks, while the comparison to the late 1990s dot‑com bubble serves to frame current valuations as grounded in fundamentals rather than speculative excess.",
+        "Rates Set the Next Test: Signals for the next session. Investors should track daily fund flows into equity ETFs and mutual funds, changes in brokerage recommendations and price targets, and shifts in market volatility indices for early signs of sustained buying interest. Additionally, watching for commentary that compares current tech‑sector valuations to the dot‑com era, monitoring earnings guidance from large‑cap firms, and observing central bank liquidity cues will help gauge whether optimism remains rooted in fundamentals or drifts toward speculative excess."
+      ],
+      "caption": "Wall Street’s advice to stay in stocks despite dot‑com‑era worries highlights how analyst views can shape investor behavior and market dynamics. This carousel breaks down the recommendation, its mechanics, and what to - Cronisphere",
+      "hashtags": [
+        "#Finance",
+        "#Stocks",
+        "#WallStreet",
+        "#DotCom",
+        "#MarketOpen",
+        "#Investing",
+        "#Equity",
+        "#Liquidity",
+        "#Cronisphere",
+        "#FinTech",
+        "#AI",
+        "#MarketAnalysis",
+        "#Trading",
+        "#Portfolio",
+        "#Economics",
+        "#News",
+        "#Breaking",
+        "#Analysis",
+        "#Insights",
+        "#StayInformed"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:18533506",
+          "path": "/app/output/2026-09-13_15-06/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Wall Street Says Stay With Stocks Despite Late 90s Dot-Com",
+          "recorded_at": "2026-09-13T15:06:24+00:00",
+          "sha256": "fb07a2d8dfcd01ce8fba6c33ce10e82880d6618f5a02d938ca29827807b2c64b",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall Street Says Stay With Stocks Despite Late ‘90s Dot-Com Vibe - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/18533506/pexels-photo-18533506.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/18533506/pexels-photo-18533506.jpeg"
+        },
+        {
+          "identity_key": "pexels:34862859",
+          "path": "/app/output/2026-09-13_15-06/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Wall Street Says Stay With Stocks Despite Late 90s Dot-Com",
+          "recorded_at": "2026-09-13T15:06:24+00:00",
+          "sha256": "a4d88793d4dd0c9ad9f3e1568b33cef7c12567bebe304ce8de4db17f1cc02851",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall Street Says Stay With Stocks Despite Late ‘90s Dot-Com Vibe - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/34862859/pexels-photo-34862859.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/34862859/pexels-photo-34862859.jpeg"
+        },
+        {
+          "identity_key": "pexels:30268012",
+          "path": "/app/output/2026-09-13_15-06/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Wall Street Says Stay With Stocks Despite Late 90s Dot-Com",
+          "recorded_at": "2026-09-13T15:06:24+00:00",
+          "sha256": "5379d4bfcac84a0919991c0e0fdf743b159ea9731d434ff80da926cfac04524c",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall Street Says Stay With Stocks Despite Late ‘90s Dot-Com Vibe - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/30268012/pexels-photo-30268012.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/30268012/pexels-photo-30268012.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18245135764309373",
+        "published_at": "2026-09-13T15:07:36+00:00"
+      }
     }
   ]
 }
