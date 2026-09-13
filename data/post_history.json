@@ -557,6 +557,99 @@
         "instagram_media_id": "18194915371389375",
         "published_at": "2026-09-12T22:34:27+00:00"
       }
+    },
+    {
+      "id": "2026-09-13_05-22",
+      "recorded_at": "2026-09-13T05:23:45+00:00",
+      "status": "published",
+      "slot": "night_dossier",
+      "editorial_format": "night_dossier",
+      "visual_style": "studio_magazine",
+      "topic": "Artificial intelligence, story of the day: OpenAI's Altman won't do IPO this year, calls AI extinction risk 'unacceptable' - reuters.com",
+      "selected_source": {
+        "title": "OpenAI's Altman won't do IPO this year, calls AI extinction risk 'unacceptable' - reuters.com",
+        "source": "reuters.com",
+        "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxNSkNHUFFrUlZCVWVKZ2dpVVkxSzBmcy16aFFHVTJDV25PZ0YzMjBLVlFQZ0pJcU5EVWJlUW13azNiV1BwOENLcTFVOFpZYVVlT0haaXI2ZkFaOUZxTGp2eE1kaGZCb2pXV1dBQy1XcjQ2NmNXMFA3Nnk5ZnA3MU5wWGZCV0ktTWZad2o0LVBmeW1BclBndWRfWEJScFduQklEZUFEX0NteFBhNDYxRG5keUdiUml3dVYz?oc=5",
+        "published": "2026-09-12T20:38:00+00:00",
+        "score": 205.2
+      },
+      "slides": [
+        "Altman Blocks OpenAI IPO: Pricing pressure changes margins, enterprise demand, and the model race.",
+        "Distribution Sets the Value: Capital Shifts Toward Safety‑Focused AI. Altman's refusal to list OpenAI in 2026 reflects a strategy to avoid public-market pressure that could hasten risky AI deployment, framing extinction risk as unacceptable and a 2026 IPO as ill-advised. Nvidia's mulling of a $10 billion backing for Anthropic's IPO, paired with Anthropic's CEO calling for an AI slowdown, shows chip suppliers shifting capital toward safety-aligned AI firms, while OpenAI's Fidji Simo joining Nscale's board signals a move to lock in cloud distribution without public equity scrutiny.",
+        "Adoption Tests the Thesis: Watch for AI Funding Divergence. Investors should watch whether Nvidia finalizes the $10 billion Anthropic backing and if Anthropic proceeds with its IPO amid its CEO's slowdown call, while OpenAI's partnership with Nscale may shape its cloud distribution path without a public listing. In the next 3-12 months, safety-aligned AI firms could gain chip and cloud support, pressuring faster-moving rivals to reassess deployment speed, and regulators may use the extinction-risk narrative to shape AI governance frameworks."
+      ],
+      "caption": "Altman blocks OpenAI's 2026 IPO over AI extinction risk, as Nvidia weighs a $10 billion Anthropic backing and OpenAI ties up with cloud partner Nscale to avoid public-market pressure. - Cronisphere",
+      "hashtags": [
+        "#OpenAI",
+        "#Altman",
+        "#IPO2026",
+        "#AIExtinctionRisk",
+        "#Nvidia",
+        "#Anthropic",
+        "#AIScale",
+        "#CloudPartners",
+        "#FidjiSimo",
+        "#Nscale",
+        "#AIInvestment",
+        "#TechCapital",
+        "#SafetyAI",
+        "#MarketMechanics",
+        "#FinanceTech",
+        "#AIRegulation",
+        "#CapitalAllocation",
+        "#AIInnovation",
+        "#Cronisphere",
+        "#FinTech"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:5240544",
+          "path": "/app/output/2026-09-13_05-22/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "cybersecurity operations center screens no people",
+          "recorded_at": "2026-09-13T05:22:34+00:00",
+          "sha256": "f6e74ad6ff3cd6a29414b4d59cbdfdce3578edbddcdc9116614e0961a673bbeb",
+          "slot": "night_dossier",
+          "topic": "Artificial intelligence, story of the day: OpenAI's Altman won't do IPO this year, calls AI extinction risk 'unacceptable' - reuters.com",
+          "url": "https://images.pexels.com/photos/5240544/pexels-photo-5240544.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/5240544/pexels-photo-5240544.jpeg"
+        },
+        {
+          "identity_key": "pexels:5240541",
+          "path": "/app/output/2026-09-13_05-22/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "cybersecurity operations center screens no people",
+          "recorded_at": "2026-09-13T05:22:35+00:00",
+          "sha256": "223944f348224d3387bb258f24a01969c3e83b92e0a58835e3992aa252524414",
+          "slot": "night_dossier",
+          "topic": "Artificial intelligence, story of the day: OpenAI's Altman won't do IPO this year, calls AI extinction risk 'unacceptable' - reuters.com",
+          "url": "https://images.pexels.com/photos/5240541/pexels-photo-5240541.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/5240541/pexels-photo-5240541.jpeg"
+        },
+        {
+          "identity_key": "pexels:6963937",
+          "path": "/app/output/2026-09-13_05-22/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "cybersecurity operations center screens no people",
+          "recorded_at": "2026-09-13T05:22:35+00:00",
+          "sha256": "ccf97351b30824aa5088eaeae4dc4c0b4369f06e1ebf22982f46ae545f191de5",
+          "slot": "night_dossier",
+          "topic": "Artificial intelligence, story of the day: OpenAI's Altman won't do IPO this year, calls AI extinction risk 'unacceptable' - reuters.com",
+          "url": "https://images.pexels.com/photos/6963937/pexels-photo-6963937.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/6963937/pexels-photo-6963937.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "17995651235825989",
+        "published_at": "2026-09-13T05:23:44+00:00"
+      }
     }
   ]
 }
