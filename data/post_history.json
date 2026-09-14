@@ -1022,6 +1022,99 @@
         "instagram_media_id": "17931298578145354",
         "published_at": "2026-09-14T17:11:56+00:00"
       }
+    },
+    {
+      "id": "2026-09-14_23-23",
+      "recorded_at": "2026-09-14T23:24:52+00:00",
+      "status": "published",
+      "slot": "tech_signal",
+      "editorial_format": "tech_signal",
+      "visual_style": "studio_magazine",
+      "topic": "Artificial intelligence, story of the day: Wall Street ends down, calls for AI slowdown pummel chipmakers - Reuters",
+      "selected_source": {
+        "title": "Wall Street ends down, calls for AI slowdown pummel chipmakers - Reuters",
+        "source": "Reuters",
+        "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxQYVB5TUc4VTc5MGdNMjVWcVYxUUszYjdXU3hrVnZXbVRCRm40Z3JBX3BhTElKaXVFQmU4SW82WWRwLVdxcGFTVVhPclllM25kSzR0MWdqUmU5YjQydl9MZDhLZ1MzQmF0b01UY3MxaWx0VkxOMjJUQzhmbHJPQjQzdXJMWkJ2OGs5R0ZQc2FjeVpEdjZkM2VqMC1aeGhXSm8?oc=5",
+        "published": "2026-09-14T22:19:24+00:00",
+        "score": 180.4
+      },
+      "slides": [
+        "Nvidia vows to keep AI chip pace: On September 14, 2026, Wall Street closed lower as chipmakers fell after AI leaders urged.",
+        "Chip supply and capex incentive: Chip supply and capex incentive. Nvidia’s promise to block an AI slowdown means the company will likely keep its current pace of GPU shipments and data‑center sales, preserving the expected flow of compute to cloud and enterprise customers. This counters the market’s pricing of a regulatory‑driven slowdown that would cut chip demand, lower utilization, and pressure margins across the semiconductor supply chain. Inference: By removing the slowdown expectation, Nvidia reduces perceived policy risk for its investors while giving other chipmakers a reprieve from the downside scenario they had priced.",
+        "Policy and capex signals: Policy and capex signals. Investors should watch Nvidia’s next quarterly capex update for signs that GPU shipments stay flat or rise despite political commentary. A second signal is any change in Trump’s public stance on AI guardrails, which could shift expectations for future regulation and affect chipmaker valuations. Inference: If the political environment stays permissive, the AI chip supply chain may avoid a demand‑side shock, keeping semiconductor utilization high through mid‑2027."
+      ],
+      "caption": "Nvidia’s pledge to keep AI chip output steady amid political pushback shows how corporate commitments can counter market fears of a regulatory slowdown, stabilizing chip supply and investor sentiment. - Cronisphere",
+      "hashtags": [
+        "#AI",
+        "#Nvidia",
+        "#Chipmakers",
+        "#WallStreet",
+        "#Trump",
+        "#Anthropic",
+        "#Regulation",
+        "#TechStocks",
+        "#Semiconductors",
+        "#Capex",
+        "#PolicyRisk",
+        "#MarketSignal",
+        "#Finance",
+        "#Cronisphere",
+        "#TechSignal",
+        "#Investing",
+        "#SupplyChain",
+        "#AIChips",
+        "#Politics",
+        "#MarketOutlook"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:38373015",
+          "path": "/app/output/2026-09-14_23-23/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Wall Street ends down calls for AI slowdown pummel chipmakers",
+          "recorded_at": "2026-09-14T23:23:41+00:00",
+          "sha256": "3fccace23cd079cc34e53af814ee21f6808429e4f39020c2a8e9ebf008840073",
+          "slot": "tech_signal",
+          "topic": "Artificial intelligence, story of the day: Wall Street ends down, calls for AI slowdown pummel chipmakers - Reuters",
+          "url": "https://images.pexels.com/photos/38373015/pexels-photo-38373015.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/38373015/pexels-photo-38373015.jpeg"
+        },
+        {
+          "identity_key": "pexels:39434843",
+          "path": "/app/output/2026-09-14_23-23/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Wall Street ends down calls for AI slowdown pummel chipmakers",
+          "recorded_at": "2026-09-14T23:23:41+00:00",
+          "sha256": "79512c3c8e0c347fa67bce2efb34711f08fc502aafde4ba2859cb40c38526c7c",
+          "slot": "tech_signal",
+          "topic": "Artificial intelligence, story of the day: Wall Street ends down, calls for AI slowdown pummel chipmakers - Reuters",
+          "url": "https://images.pexels.com/photos/39434843/pexels-photo-39434843.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/39434843/pexels-photo-39434843.jpeg"
+        },
+        {
+          "identity_key": "pexels:8566623",
+          "path": "/app/output/2026-09-14_23-23/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Wall Street ends down calls for AI slowdown pummel chipmakers",
+          "recorded_at": "2026-09-14T23:23:41+00:00",
+          "sha256": "6e7d6ab4af8c41a71eb6f4ea92779aba516cb866c8ef53e83e16b3dbbce2e708",
+          "slot": "tech_signal",
+          "topic": "Artificial intelligence, story of the day: Wall Street ends down, calls for AI slowdown pummel chipmakers - Reuters",
+          "url": "https://images.pexels.com/photos/8566623/pexels-photo-8566623.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/8566623/pexels-photo-8566623.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "17957694219217870",
+        "published_at": "2026-09-14T23:24:51+00:00"
+      }
     }
   ]
 }
