@@ -743,6 +743,99 @@
         "instagram_media_id": "18245135764309373",
         "published_at": "2026-09-13T15:07:36+00:00"
       }
+    },
+    {
+      "id": "2026-09-14_05-26",
+      "recorded_at": "2026-09-14T05:27:30+00:00",
+      "status": "published",
+      "slot": "night_dossier",
+      "editorial_format": "night_dossier",
+      "visual_style": "studio_magazine",
+      "topic": "Artificial intelligence, story of the day: Anthropic tells investors it will be profitable for second straight quarter, FT reports - Reuters",
+      "selected_source": {
+        "title": "Anthropic tells investors it will be profitable for second straight quarter, FT reports - Reuters",
+        "source": "Reuters",
+        "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxNWDlyZmc0bTdPci16TFF0TjNaY2lKWWlaamhvMWhjNDU3UmJ3S0cxbmdnSUZFTEQyeHNsSnJOZ1owbVpQZWlDYk04VUlhampOSWNibUFyRTExbGJMSFlndzRtRGJTMlh0b3JaVi1JRXZ6elJyUWl6MlY4cG52LTVIWW5uNWtLMDl3MEl5OTdNWS0tRC1HT2w2d0pBcEgxNlR5S0RDdHpiUGhZY04tcGRZMkpWd3NsbjdfWHV0SW1QeVdCUjZkZTlkc3lJMlphbUxN?oc=5",
+        "published": "2026-09-13T22:54:53+00:00",
+        "score": 184.0
+      },
+      "slides": [
+        "Anthropic signals profit and IPO plans: On September 13, 2026, Anthropic told investors it expects to be profitable for a second straight.",
+        "Distribution Sets the Value: Capital incentives behind the IPO. Anthropic’s profit guidance aims to de‑risk its valuation ahead of a Nasdaq listing, turning margin expectations into a pricing signal for investors who demand clear paths to cash generation in expensive AI models. The looming $2 trillion IPO size, combined with Nasdaq’s tech‑heavy investor base, creates bargaining power over capital allocation, while Chinese state criticism highlights geopolitical risk that could affect distribution channels and regulatory approvals for its AI services abroad.",
+        "Adoption Tests the Thesis: Signals for the next quarter. Investors should track Anthropic’s actual quarterly earnings to see if the profit guidance holds, as a miss would likely delay the Nasdaq IPO and pressure its valuation. Simultaneously, monitor Chinese regulatory statements and global AI policy debates; escalation could limit Anthropic’s international distribution of models, while a successful IPO would redirect billions of capital toward AI infrastructure, benefiting chip suppliers and cloud providers."
+      ],
+      "caption": "Anthropic’s profit guidance and Nasdaq IPO plans reveal how AI firms balance margin credibility with mega‑fundraising, while geopolitical pushback hints at the limits of unrestricted AI expansion. - Cronisphere",
+      "hashtags": [
+        "#Anthropic",
+        "#AI",
+        "#IPO",
+        "#Nasdaq",
+        "#Profitability",
+        "#China",
+        "#Tech",
+        "#Markets",
+        "#Investing",
+        "#AIregulation",
+        "#Capital",
+        "#Venture",
+        "#Semiconductors",
+        "#Cloud",
+        "#Finance",
+        "#Cronisphere",
+        "#Analysis",
+        "#NightDossier",
+        "#AIethics",
+        "#Global"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:5240548",
+          "path": "/app/output/2026-09-14_05-26/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "cybersecurity operations center screens no people",
+          "recorded_at": "2026-09-14T05:26:21+00:00",
+          "sha256": "d7373e716e74f898b708b0d95b2a0b0d3fda85e39a7407c8878157a964611ed0",
+          "slot": "night_dossier",
+          "topic": "Artificial intelligence, story of the day: Anthropic tells investors it will be profitable for second straight quarter, FT reports - Reuters",
+          "url": "https://images.pexels.com/photos/5240548/pexels-photo-5240548.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/5240548/pexels-photo-5240548.jpeg"
+        },
+        {
+          "identity_key": "pexels:5380590",
+          "path": "/app/output/2026-09-14_05-26/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "cybersecurity operations center screens no people",
+          "recorded_at": "2026-09-14T05:26:21+00:00",
+          "sha256": "c077a73a2b0a409d8e0570ba8b1f5f59d89c58afb866d77df71d3cca36145ef3",
+          "slot": "night_dossier",
+          "topic": "Artificial intelligence, story of the day: Anthropic tells investors it will be profitable for second straight quarter, FT reports - Reuters",
+          "url": "https://images.pexels.com/photos/5380590/pexels-photo-5380590.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/5380590/pexels-photo-5380590.jpeg"
+        },
+        {
+          "identity_key": "pexels:5473401",
+          "path": "/app/output/2026-09-14_05-26/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "cybersecurity operations center screens no people",
+          "recorded_at": "2026-09-14T05:26:21+00:00",
+          "sha256": "1187863d11a03fe68ee61d44c41f91d3f04e0a4602385f23a12794eb8bd9d70b",
+          "slot": "night_dossier",
+          "topic": "Artificial intelligence, story of the day: Anthropic tells investors it will be profitable for second straight quarter, FT reports - Reuters",
+          "url": "https://images.pexels.com/photos/5473401/pexels-photo-5473401.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/5473401/pexels-photo-5473401.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "17896477242603002",
+        "published_at": "2026-09-14T05:27:29+00:00"
+      }
     }
   ]
 }
