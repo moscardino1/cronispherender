@@ -1,5 +1,6 @@
 import json
 import os
+from datetime import datetime, timezone
 
 from tools.scheduled_posts import (
     _canonical_article_url,
@@ -8,6 +9,9 @@ from tools.scheduled_posts import (
     _matching_published_story,
     _matching_same_day_theme,
     _misrepresented_stale_years,
+    _next_due_slot,
+    _published_slot_today,
+    _retryable_quality_error,
     _scheduled_quality_error,
     _same_day_deck_title_error,
     _slide_title_rules_error,
@@ -145,6 +149,41 @@ def test_story_reuse_window_defaults_to_two_days() -> None:
     finally:
         if previous is not None:
             os.environ["CRONISPHERE_STORY_REUSE_LOOKBACK_DAYS"] = previous
+
+
+def test_published_slot_today_uses_durable_history(monkeypatch) -> None:
+    recorded_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    monkeypatch.setattr("tools.scheduled_posts._read_content_history_file", lambda path: {})
+    monkeypatch.setattr(
+        "tools.scheduled_posts._github_content_history",
+        lambda: {
+            "posts": [
+                {
+                    "id": "remote-market-open",
+                    "recorded_at": recorded_at,
+                    "status": "published",
+                    "slot": "market_open",
+                }
+            ]
+        },
+    )
+
+    assert _published_slot_today("market_open") == "history:remote-market-open"
+
+
+def test_next_due_slot_selects_earliest_unpublished(monkeypatch) -> None:
+    monkeypatch.setenv("SCHEDULED_POST_TIMEZONE", "America/Toronto")
+    monkeypatch.setattr(
+        "tools.scheduled_posts._published_slot_today",
+        lambda slot: "published" if slot == "market_open" else "",
+    )
+    now = datetime(2026, 9, 14, 16, 0, tzinfo=timezone.utc)  # 12:00 ET
+
+    assert _next_due_slot(now) == "ai_lunch"
+
+
+def test_duplicate_title_quality_error_is_retryable() -> None:
+    assert _retryable_quality_error("title already used today: 'Distribution Sets the Value'.")
 
 
 def test_hipster_slide_quality_requires_title_and_body() -> None:

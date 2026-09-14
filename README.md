@@ -82,20 +82,19 @@ without posting.
 
 ## Daily Scheduled Posts
 
-GitHub Actions wakes the Render service six times a day. These are the target
-Italian posting times:
+GitHub Actions checks Render every 15 minutes and publishes the earliest due,
+unpublished slot. These are the target Eastern times:
 
-- `market_open`: `08:45` Italy summer time, fast finance/market signal.
-- `ai_lunch`: `12:45` Italy summer time, concise AI business brief.
-- `tech_signal`: `15:15` Italy summer time, product, models, chips, robotics and infrastructure.
-- `power_close`: `17:45` Italy summer time, capital, incentives, winners and losers.
-- `night_dossier`: `21:45` Italy summer time, deeper AI/technology analysis.
-- `daily_editorial`: `22:30` Italy summer time, end-of-day editorial built from the memory of posts already published.
+- `market_open`: `07:45 ET`, fast finance/market signal.
+- `ai_lunch`: `11:45 ET`, concise AI business brief.
+- `tech_signal`: `14:15 ET`, product, models, chips, robotics and infrastructure.
+- `power_close`: `16:45 ET`, capital, incentives, winners and losers.
+- `night_dossier`: `20:45 ET`, deeper AI/technology analysis.
+- `daily_editorial`: `21:30 ET`, end-of-day editorial built from the memory of posts already published.
 
-GitHub cron is configured in UTC under the hood and often starts late on the
-free runner queue. The workflow is therefore scheduled about two hours earlier
-than the target Italian times, so late GitHub starts still land close to the
-human editorial day.
+GitHub cron is configured in UTC and can start late or drop an individual event.
+The heartbeat is intentionally redundant: each run checks GitHub-backed publish
+history and safely catches up a missed slot without reposting a completed slot.
 
 Each slot has its own editorial prompt and visual identity. Published story fingerprints are compared across the previous seven days; duplicate stories are skipped in favor of the next ranked candidate.
 

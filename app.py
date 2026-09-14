@@ -104,6 +104,7 @@ def scheduled_post():
     publish = publish_raw not in {"0", "false", "no", "preview"}
     content_history_token = request.headers.get("X-Content-History-Token", "").strip()
     valid_slots = {
+        "catch_up",
         "market_open",
         "ai_lunch",
         "tech_signal",

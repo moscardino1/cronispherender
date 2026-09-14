@@ -38,6 +38,7 @@ load_dotenv()
 ScheduledKind = Literal["finance", "ai"]
 CLEAN_EDITORIAL_MIN_BODY_WORDS = 34
 ScheduledSlot = Literal[
+    "catch_up",
     "market_open",
     "ai_lunch",
     "tech_signal",
@@ -46,6 +47,15 @@ ScheduledSlot = Literal[
     "daily_editorial",
     "schedule_announcement",
 ]
+
+SCHEDULED_SLOT_TIMES: tuple[tuple[ScheduledSlot, tuple[int, int]], ...] = (
+    ("market_open", (7, 45)),
+    ("ai_lunch", (11, 45)),
+    ("tech_signal", (14, 15)),
+    ("power_close", (16, 45)),
+    ("night_dossier", (20, 45)),
+    ("daily_editorial", (21, 30)),
+)
 
 SLOT_CONFIG: dict[ScheduledSlot, dict[str, str]] = {
     "market_open": {
@@ -849,12 +859,16 @@ def _recent_deck_titles(days: int = 1) -> list[str]:
 
 
 def _github_content_history_stories(cutoff: datetime) -> list[dict]:
+    return _stories_from_content_history(_github_content_history(), cutoff)
+
+
+def _github_content_history() -> dict:
     token = os.getenv("GITHUB_CONTENT_LOG_TOKEN", "").strip()
     repo = os.getenv("GITHUB_CONTENT_LOG_REPO") or os.getenv("GITHUB_REPOSITORY", "")
     branch = os.getenv("GITHUB_CONTENT_LOG_BRANCH", "main").strip()
     path = os.getenv("GITHUB_CONTENT_LOG_PATH", "data/post_history.json").strip()
     if not token or not repo or not branch or not path:
-        return []
+        return {}
 
     api_url = f"https://api.github.com/repos/{repo}/contents/{path}"
     headers = {
@@ -868,8 +882,8 @@ def _github_content_history_stories(cutoff: datetime) -> list[dict]:
         history = _github_history_from_response(response)
     except Exception as exc:
         _log_to_file(f"SCHEDULED_CONTENT_HISTORY_FETCH_SKIP error={_safe_log_error(exc)}")
-        return []
-    return _stories_from_content_history(history, cutoff)
+        return {}
+    return history
 
 
 def _stories_from_content_history(history: dict, cutoff: datetime) -> list[dict]:
@@ -1554,13 +1568,29 @@ def run_scheduled_post(
     publish: bool = True,
 ) -> dict:
     """Generate and publish one scheduled Instagram carousel."""
+    started_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    if slot == "catch_up":
+        slot = _next_due_slot()
+        if not slot:
+            _log_to_file("SCHEDULED_CATCH_UP_IDLE reason=no_due_unpublished_slot")
+            return {
+                "ok": True,
+                "kind": kind,
+                "slot": "catch_up",
+                "skipped": True,
+                "skip_reason": "no_due_unpublished_slot",
+                "started_at": started_at,
+                "finished_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+                "return_code": 0,
+            }
+        _log_to_file(f"SCHEDULED_CATCH_UP_SELECTED slot={slot}")
+
     slot_config = SLOT_CONFIG.get(slot) if slot else None
     if slot_config:
         kind = slot_config["kind"]  # type: ignore[assignment]
     if kind not in TOPIC_QUERIES:
         raise ValueError(f"Unsupported scheduled post kind: {kind}")
 
-    started_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
     existing_run = _published_slot_today(slot) if publish and slot and slot != "schedule_announcement" else ""
     if existing_run:
         message = f"Slot {slot} was already published today; duplicate run skipped."
@@ -1842,28 +1872,50 @@ def run_scheduled_post(
 
 
 def _published_slot_today(slot: ScheduledSlot | None) -> str:
-    if not slot:
+    if not slot or slot == "catch_up":
         return ""
     output_base = Path("output")
-    if not output_base.exists():
-        return ""
-
     local_tz = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "America/Toronto"))
     today = datetime.now(local_tz).date()
-    for output_dir in sorted(output_base.iterdir(), reverse=True):
-        if not output_dir.is_dir():
-            continue
-        manifest = read_run_manifest(output_dir)
-        if not manifest.get("posted") and manifest.get("publish_status") != "published":
-            continue
-        if manifest.get("scheduled_slot") != slot:
-            continue
+    if output_base.exists():
+        for output_dir in sorted(output_base.iterdir(), reverse=True):
+            if not output_dir.is_dir():
+                continue
+            manifest = read_run_manifest(output_dir)
+            if not manifest.get("posted") and manifest.get("publish_status") != "published":
+                continue
+            if manifest.get("scheduled_slot") != slot:
+                continue
 
-        timestamp = manifest.get("published_at") or manifest.get("updated_at")
-        published_at = _parse_published(str(timestamp or ""))
-        if published_at and published_at.astimezone(local_tz).date() == today:
-            return str(output_dir.resolve())
+            timestamp = manifest.get("published_at") or manifest.get("updated_at")
+            published_at = _parse_published(str(timestamp or ""))
+            if published_at and published_at.astimezone(local_tz).date() == today:
+                return str(output_dir.resolve())
+
+    for history in (
+        _read_content_history_file(Path("data/post_history.json")),
+        _github_content_history(),
+    ):
+        posts = history.get("posts") if isinstance(history.get("posts"), list) else []
+        for post in reversed(posts):
+            if not isinstance(post, dict):
+                continue
+            if post.get("status") != "published" or post.get("slot") != slot:
+                continue
+            timestamp = _parse_published(str(post.get("recorded_at") or ""))
+            if timestamp and timestamp.astimezone(local_tz).date() == today:
+                return f"history:{post.get('id') or slot}"
     return ""
+
+
+def _next_due_slot(now: datetime | None = None) -> ScheduledSlot | None:
+    local_tz = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "America/Toronto"))
+    local_now = now.astimezone(local_tz) if now else datetime.now(local_tz)
+    for slot, (hour, minute) in SCHEDULED_SLOT_TIMES:
+        due_at = local_now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+        if local_now >= due_at and not _published_slot_today(slot):
+            return slot
+    return None
 
 
 def _record_quality_trace(output_dir: str, quality: dict) -> None:
@@ -1946,6 +1998,8 @@ def _retryable_quality_error(error: str) -> bool:
         "output generico",
         "fallback rilevato",
         "brand scritto",
+        "title already used today",
+        "title too similar to a post from today",
     )
     non_retryable_markers = (
         "nessuna fonte reale",
