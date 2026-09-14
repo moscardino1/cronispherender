@@ -2,8 +2,8 @@ name: Daily YouTube summary
 
 on:
   schedule:
-    # Run after the Eastern Time Instagram carousel windows.
-    - cron: "30 2 * * *"  # 22:30 ET during daylight time
+    # Runs after the ET editorial day. A late start is pinned to the prior day.
+    - cron: "0 4 * * *"  # 00:00 EDT / 23:00 EST
   workflow_dispatch:
     inputs:
       date:

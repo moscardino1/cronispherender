@@ -10,6 +10,7 @@ from tools.youtube_daily import (
     _parse_datetime,
     _pexels_video_file_url,
     _render_daily_brand_frame,
+    _story_editorial_date,
     _stock_video_queries,
     _video_subtitle,
     _write_daily_video_subtitles,
@@ -39,17 +40,18 @@ def test_daily_script_has_intro_stories_and_outro() -> None:
     assert len(script["segments"]) == 4
     assert script["segments"][0]["kind"] == "intro"
     assert script["segments"][0]["slot"] == "daily"
-    assert script["segments"][1]["headline"] == "Nvidia changes the market"
-    assert script["segments"][2]["headline"] == "OpenAI prepares a new phase"
+    assert script["segments"][1]["headline"] == "Markets Reset the Risk Map"
+    assert script["segments"][2]["headline"] == "AI Moves From Models to Workflows"
     assert script["segments"][-1]["kind"] == "outro"
-    assert script["segments"][-1]["headline"] == "Today's Full Recap"
+    assert script["segments"][-1]["headline"] == "The Day in One Line"
     assert "#Shorts" in script["description"]
     assert "Notizia 1" not in script["segments"][1]["narration"]
     assert "…" not in script["segments"][1]["narration"]
-    assert script["segments"][1]["label"] == "MARKET OPEN"
+    assert script["segments"][1]["label"] == "MARKETS & CAPITAL"
     assert len(script["segments"][1]["subtitle"]) <= 93
     assert script["video_mode"] == "stock"
     assert script["segments"][1]["format"] == "stock_daily"
+    assert script["segments"][1]["max_seconds"] == 22
     assert script["segments"][1]["video_queries"]
     narrations = " ".join(segment["narration"] for segment in script["segments"])
     assert narrations.count("Cronisphere") == 1
@@ -60,6 +62,42 @@ def test_daily_script_has_intro_stories_and_outro() -> None:
     assert "il punto non è solo il titolo" not in narrations.lower()
     assert "all 2 posts from today" in script["segments"][-1]["narration"]
     assert script["segments"][-1]["label"] == "FINAL RECAP"
+
+
+def test_late_night_dossier_belongs_to_prior_editorial_day() -> None:
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    timestamp = datetime.fromisoformat("2026-09-14T05:27:00+00:00")
+    timezone = ZoneInfo("America/Toronto")
+
+    assert _story_editorial_date(timestamp, "night_dossier", timezone).isoformat() == "2026-09-13"
+    assert _story_editorial_date(timestamp, "market_open", timezone).isoformat() == "2026-09-14"
+
+
+def test_daily_briefing_groups_all_six_editorial_slots() -> None:
+    slots = ["market_open", "ai_lunch", "tech_signal", "power_close", "night_dossier", "daily_editorial"]
+    stories = [
+        DailyStory(
+            slot=slot,
+            topic=f"{slot} concrete development",
+            caption=f"{slot} adds a concrete implication for investors and operators.",
+            slides=[],
+            published_at="2026-06-23T20:00:00+00:00",
+        )
+        for slot in slots
+    ]
+
+    script = build_daily_script(stories, "2026-06-23")
+    chapters = script["segments"][1:-1]
+
+    assert [chapter["label"] for chapter in chapters] == [
+        "MARKETS & CAPITAL",
+        "AI & INFRASTRUCTURE",
+        "THE DAY'S THESIS",
+    ]
+    assert [chapter["story_index"] for chapter in chapters] == [0, 1, 5]
+    assert all(chapter["max_seconds"] == 22 for chapter in chapters)
 
 
 def test_video_subtitle_is_short_single_sentence() -> None:
@@ -208,6 +246,8 @@ def test_pexels_video_file_prefers_reasonable_landscape_clip() -> None:
 
 if __name__ == "__main__":
     test_daily_script_has_intro_stories_and_outro()
+    test_late_night_dossier_belongs_to_prior_editorial_day()
+    test_daily_briefing_groups_all_six_editorial_slots()
     test_video_subtitle_is_short_single_sentence()
     test_instagram_carousel_uses_first_image_child()
     test_instagram_video_uses_thumbnail_not_media_url()

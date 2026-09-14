@@ -30,6 +30,7 @@ SLOT_ORDER = {
     "tech_signal": 2,
     "power_close": 3,
     "night_dossier": 4,
+    "daily_editorial": 5,
 }
 YOUTUBE_PALETTES = {
     "market_open": {
@@ -160,7 +161,12 @@ def _daily_youtube_target_date(date_value: str | None = None) -> date:
     if date_value:
         return datetime.strptime(date_value, "%Y-%m-%d").date()
     timezone = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "America/Toronto"))
-    return datetime.now(timezone).date()
+    now = datetime.now(timezone)
+    # A queued GitHub job can start after midnight. It must still recap the
+    # editorial day that ended a few hours earlier, not an empty new day.
+    if now.hour < 7:
+        return (now - timedelta(days=1)).date()
+    return now.date()
 
 
 def collect_daily_stories(date_value: str) -> list[DailyStory]:
@@ -180,7 +186,11 @@ def collect_daily_stories(date_value: str) -> list[DailyStory]:
 
         published_at = str(manifest.get("published_at") or manifest.get("updated_at") or "")
         published_dt = _parse_datetime(published_at)
-        if not published_dt or published_dt.astimezone(timezone).date() != target_date:
+        if not published_dt or _story_editorial_date(
+            published_dt,
+            str(manifest.get("scheduled_slot") or ""),
+            timezone,
+        ) != target_date:
             continue
 
         content = _read_json(output_dir / "content.json")
@@ -204,10 +214,17 @@ def collect_daily_stories(date_value: str) -> list[DailyStory]:
         )
 
     stories.sort(key=lambda item: (SLOT_ORDER.get(item.slot, 99), item.published_at))
-    max_stories = int(os.getenv("YOUTUBE_DAILY_MAX_STORIES", "4"))
     if stories:
-        return stories[:max_stories]
+        return stories
+    max_stories = int(os.getenv("YOUTUBE_DAILY_MAX_STORIES", "6"))
     return _collect_instagram_stories(target_date, timezone, max_stories)
+
+
+def _story_editorial_date(published_at: datetime, slot: str, timezone: ZoneInfo) -> date:
+    local_time = published_at.astimezone(timezone)
+    if slot in {"night_dossier", "daily_editorial"} and local_time.hour < 7:
+        return (local_time - timedelta(days=1)).date()
+    return local_time.date()
 
 
 def _collect_instagram_stories(
@@ -305,31 +322,25 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
         }
     ]
 
-    for index, story in enumerate(stories, 1):
-        headline = _clean_topic(story.topic)
-        summary = _summary_sentence(story.caption or headline)
-        subtitle = _video_subtitle(story.caption or headline)
-        spoken_headline = _spoken_text(_clean_topic(story.topic, limit=220))
-        spoken_summary = _spoken_text(_summary_sentence(story.caption or spoken_headline, limit=320))
+    chapters = _daily_briefing_chapters(stories)
+    for index, chapter in enumerate(chapters, 1):
+        story = stories[chapter["story_index"]]
+        headline = chapter["headline"]
+        summary = chapter["summary"]
         segments.append(
             {
                 "kind": "story",
                 "format": "stock_daily",
                 "slot": story.slot,
+                "story_index": chapter["story_index"],
                 "layout": STORY_LAYOUTS[(index - 1) % len(STORY_LAYOUTS)],
-                "label": _slot_label(story.slot),
+                "label": chapter["label"],
                 "headline": headline,
                 "summary": summary,
-                "subtitle": subtitle,
-                "narration": _story_narration(
-                    index,
-                    story_count,
-                    story.slot,
-                    spoken_headline,
-                    spoken_summary,
-                    voice_style,
-                ),
+                "subtitle": _video_subtitle(summary),
+                "narration": _daily_chapter_narration(chapter, index, len(chapters), voice_style),
                 "video_queries": _stock_video_queries(story, headline, summary),
+                "max_seconds": 22,
             }
         )
 
@@ -338,23 +349,60 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
             "kind": "outro",
             "slot": "daily",
             "label": "FINAL RECAP",
-            "headline": "Today's Full Recap",
+            "headline": "The Day in One Line",
             "narration": _outro_narration(voice_style, story_count),
         }
     )
 
     return {
         "date": date_value,
-        "title": f"AI, Markets, and Power: the {date_label} briefing",
+        "title": f"The {date_label} Daily Briefing | Markets, AI & Power",
         "description": (
-            f"The Cronisphere daily briefing for {date_label}. "
-            "News and analysis on finance, artificial intelligence, markets, and power.\n\n"
+            f"The Cronisphere end-of-day briefing for {date_label}. "
+            "Markets, capital, AI infrastructure, and the one thread that connected the day.\n\n"
             "#Cronisphere #Finance #ArtificialIntelligence #Shorts"
         ),
         "tags": ["Cronisphere", "finance", "AI", "markets", "technology", "news"],
         "segments": segments,
         "video_mode": os.getenv("YOUTUBE_DAILY_VIDEO_MODE", "stock").strip().lower(),
     }
+
+
+def _daily_briefing_chapters(stories: list[DailyStory]) -> list[dict[str, Any]]:
+    chapter_specs = (
+        ("MARKETS & CAPITAL", "Markets Reset the Risk Map", {"market_open", "power_close"}),
+        ("AI & INFRASTRUCTURE", "AI Moves From Models to Workflows", {"ai_lunch", "tech_signal", "night_dossier"}),
+        ("THE DAY'S THESIS", "What Connected the Day", {"daily_editorial"}),
+    )
+    chapters: list[dict[str, Any]] = []
+    assigned: set[int] = set()
+    for label, headline, slots in chapter_specs:
+        indexes = [index for index, story in enumerate(stories) if story.slot in slots]
+        if not indexes:
+            continue
+        assigned.update(indexes)
+        points = [_daily_briefing_point(stories[index]) for index in indexes]
+        chapters.append({"label": label, "headline": headline, "summary": " ".join(point for point in points if point), "story_index": indexes[0], "source_slots": [stories[index].slot for index in indexes]})
+    for index, story in enumerate(stories):
+        if index in assigned:
+            continue
+        chapters.append({"label": _slot_label(story.slot), "headline": _clean_topic(story.topic), "summary": _summary_sentence(story.caption or story.topic, limit=180), "story_index": index, "source_slots": [story.slot]})
+    return chapters
+
+
+def _daily_briefing_point(story: DailyStory) -> str:
+    headline = _clean_topic(story.topic, limit=58)
+    context = _video_subtitle(story.caption or headline, limit=76)
+    return _shorten(f"{headline}. {context}", 126).rstrip(".")
+
+
+def _daily_chapter_narration(chapter: dict[str, Any], index: int, total: int, voice_style: str) -> str:
+    label = _spoken_text(str(chapter.get("label") or "Daily briefing"))
+    summary = _spoken_text(str(chapter.get("summary") or ""))
+    if voice_style in {"market_briefing", "italian_market_radio"}:
+        lead = "We start with" if index == 1 else "Next," if index < total else "To close,"
+        return f"{lead} {label}. {summary}"
+    return f"{label}. {summary}"
 
 
 def render_daily_short(
@@ -373,13 +421,12 @@ def render_daily_short(
     segment_dir = output_dir / "segments"
     segment_dir.mkdir(parents=True, exist_ok=True)
     rendered_segments: list[Path] = []
-    story_index = 0
-
     for index, segment in enumerate(script["segments"]):
         background_path = None
         if segment["kind"] == "story":
-            background_path = stories[story_index].slides[0]
-            story_index += 1
+            source_index = int(segment.get("story_index", 0))
+            if source_index < len(stories) and stories[source_index].slides:
+                background_path = stories[source_index].slides[0]
         elif segment["kind"] == "intro" and stories and stories[0].slides:
             background_path = stories[0].slides[0]
         elif segment["kind"] == "outro" and stories and stories[-1].slides:
@@ -437,7 +484,6 @@ def _render_stock_daily_short(
 
     rendered_segments: list[Path] = []
     stock_sources: list[dict[str, str]] = []
-    story_index = 0
     date_label = _daily_video_date_label(script)
     audio_base_speed = _daily_video_audio_speed()
 
@@ -445,11 +491,11 @@ def _render_stock_daily_short(
         background_path = None
         story: DailyStory | None = None
         if segment.get("kind") == "story":
-            if story_index < len(stories):
-                story = stories[story_index]
+            source_index = int(segment.get("story_index", 0))
+            if source_index < len(stories):
+                story = stories[source_index]
                 if story.slides:
                     background_path = story.slides[0]
-            story_index += 1
         elif segment.get("kind") == "intro" and stories and stories[0].slides:
             background_path = stories[0].slides[0]
         elif segment.get("kind") == "outro" and stories and stories[-1].slides:
@@ -472,7 +518,10 @@ def _render_stock_daily_short(
         duration = max(3.6, min(max_seconds, _media_duration(fast_audio_path, ffprobe) + 0.35))
         _write_daily_video_subtitles(subtitles_path, narration, duration)
 
-        label = _video_slot_label(str(segment.get("slot") or (story.slot if story else "daily")))
+        label = str(
+            segment.get("label")
+            or _video_slot_label(str(segment.get("slot") or (story.slot if story else "daily")))
+        )
         headline = str(segment.get("headline") or (story.topic if story else "Cronisphere Daily"))
         clip_info: dict[str, str] = {"stock_provider": "post_image", "stock_url": str(fallback_image)}
         try:
@@ -498,7 +547,7 @@ def _render_stock_daily_short(
                 )
                 clip_info = {"stock_provider": "brand_frame", "stock_url": str(branded_frame)}
             elif segment.get("kind") == "story" and story is not None:
-                clip_path, clip_info = _download_daily_stock_clip(story, segment, stock_dir, story_index, duration)
+                clip_path, clip_info = _download_daily_stock_clip(story, segment, stock_dir, index, duration)
                 _render_daily_stock_segment(
                     ffmpeg=ffmpeg,
                     clip=clip_path,
@@ -674,6 +723,11 @@ def _daily_video_audio_speed() -> float:
 
 
 def _daily_video_segment_max_seconds(segment: dict[str, Any]) -> float:
+    if segment.get("max_seconds") is not None:
+        try:
+            return max(4.0, min(30.0, float(segment["max_seconds"])))
+        except (TypeError, ValueError):
+            pass
     key = "YOUTUBE_DAILY_MAX_SECONDS_PER_STORY" if segment.get("kind") == "story" else "YOUTUBE_DAILY_MAX_SECONDS_INTRO_OUTRO"
     default = "15" if segment.get("kind") == "story" else "6"
     try:
