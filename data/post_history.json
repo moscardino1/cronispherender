@@ -929,6 +929,99 @@
         "instagram_media_id": "18437697967134486",
         "published_at": "2026-09-14T16:31:48+00:00"
       }
+    },
+    {
+      "id": "2026-09-14_17-10",
+      "recorded_at": "2026-09-14T17:11:58+00:00",
+      "status": "published",
+      "slot": "ai_lunch",
+      "editorial_format": "ai_brief",
+      "visual_style": "studio_magazine",
+      "topic": "Artificial intelligence, story of the day: Anthropic Pitches New Claude Tool for Financial Advisors - Bloomberg.com",
+      "selected_source": {
+        "title": "Anthropic Pitches New Claude Tool for Financial Advisors - Bloomberg.com",
+        "source": "Bloomberg.com",
+        "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxNRmhuRXViUDlfZnRwMkNKVmtMZGpkeXF5bkppVGV4ejlIdUNnZkpXNHpHeTBXcF9tRkx2d1h2UVkzUU5OanAyVXVZcFhnaTRscTJxa0M3eVBiemZpMTdCZU5UeVVtZ0NQd1dKZ1JVMDhzNkVobVJGNDdWT2tkQlVYRjZ1ckpKRVVTdWZKSHhOTFBqMV9QN1JoZUYzcDloVXZremVEMW13SHFnUms?oc=5",
+        "published": "2026-09-14T16:00:00+00:00",
+        "score": 185.6
+      },
+      "slides": [
+        "Anthropic launches Claude for advisors: Pricing pressure changes margins, enterprise demand, and the model race.",
+        "Subscription API locks in advisors: Subscription API locks in advisors. Anthropic sells the Claude tool via a tiered subscription, charging advisors per active client or per query, which creates predictable recurring revenue and offsets the high compute cost of running large models. By integrating directly into advisory CRM systems and offering custom prompt libraries, the product raises switching costs and builds data‑lock‑in, while the company leverages its own inference clusters to keep marginal costs low.",
+        "Watch for advisor adoption: Watch for advisor adoption. Advisors who adopt the tool may see faster report generation and lower compliance costs, giving them an edge over rivals still using legacy software, while incumbent fintech vendors could lose market share if they fail to match the AI‑driven workflow. Second‑order effects include heightened scrutiny of AI data use by regulators, which could slow broader enterprise adoption, and a potential boost to Anthropic’s IPO prospects if subscription revenue scales as expected."
+      ],
+      "caption": "Anthropic’s Claude tool for advisors shows AI shifting to vertical SaaS, chasing recurring revenue to back a possible $2 trn IPO while advisors gain efficiency and incumbents feel pressure. - Cronisphere",
+      "hashtags": [
+        "#Anthropic",
+        "#Claude",
+        "#AI",
+        "#FinTech",
+        "#WealthManagement",
+        "#Saas",
+        "#IPO",
+        "#Nvidia",
+        "#Palantir",
+        "#BoozAllen",
+        "#FinancialAdvisors",
+        "#AIregulation",
+        "#ComputeCost",
+        "#SubscriptionModel",
+        "#DataPrivacy",
+        "#MarketShift",
+        "#Cronisphere",
+        "#TechNews",
+        "#AIInvestment",
+        "#FintechInnovation"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:6214840",
+          "path": "/app/output/2026-09-14_17-10/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Anthropic Pitches New Claude Tool for Financial Advisors",
+          "recorded_at": "2026-09-14T17:10:40+00:00",
+          "sha256": "4dc9835338df92eca1248b411c5af79354d5453098d27f578b5f6ab6ebeb1fc6",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Anthropic Pitches New Claude Tool for Financial Advisors - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/6214840/pexels-photo-6214840.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/6214840/pexels-photo-6214840.jpeg"
+        },
+        {
+          "identity_key": "pexels:5583964",
+          "path": "/app/output/2026-09-14_17-10/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Anthropic Pitches New Claude Tool for Financial Advisors",
+          "recorded_at": "2026-09-14T17:10:40+00:00",
+          "sha256": "f733e5877c58afa7eafa4fe6c0fd96edd1dca19aaddb6b9becd9eadf90dfb72f",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Anthropic Pitches New Claude Tool for Financial Advisors - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/5583964/pexels-photo-5583964.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/5583964/pexels-photo-5583964.jpeg"
+        },
+        {
+          "identity_key": "pexels:7979431",
+          "path": "/app/output/2026-09-14_17-10/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Anthropic Pitches New Claude Tool for Financial Advisors",
+          "recorded_at": "2026-09-14T17:10:41+00:00",
+          "sha256": "6c4b1d7f4910961bc3d5299f955d3606edecc658c979849b9e61068a0a4c2c58",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Anthropic Pitches New Claude Tool for Financial Advisors - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/7979431/pexels-photo-7979431.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/7979431/pexels-photo-7979431.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "17931298578145354",
+        "published_at": "2026-09-14T17:11:56+00:00"
+      }
     }
   ]
 }
