@@ -1889,7 +1889,7 @@ def _published_slot_today(slot: ScheduledSlot | None) -> str:
 
             timestamp = manifest.get("published_at") or manifest.get("updated_at")
             published_at = _parse_published(str(timestamp or ""))
-            if published_at and published_at.astimezone(local_tz).date() == today:
+            if published_at and _slot_editorial_date(published_at, slot, local_tz) == today:
                 return str(output_dir.resolve())
 
     for history in (
@@ -1903,9 +1903,16 @@ def _published_slot_today(slot: ScheduledSlot | None) -> str:
             if post.get("status") != "published" or post.get("slot") != slot:
                 continue
             timestamp = _parse_published(str(post.get("recorded_at") or ""))
-            if timestamp and timestamp.astimezone(local_tz).date() == today:
+            if timestamp and _slot_editorial_date(timestamp, slot, local_tz) == today:
                 return f"history:{post.get('id') or slot}"
     return ""
+
+
+def _slot_editorial_date(timestamp: datetime, slot: ScheduledSlot, local_tz: ZoneInfo):
+    local_timestamp = timestamp.astimezone(local_tz)
+    if slot in {"night_dossier", "daily_editorial"} and local_timestamp.hour < 7:
+        return local_timestamp.date() - timedelta(days=1)
+    return local_timestamp.date()
 
 
 def _next_due_slot(now: datetime | None = None) -> ScheduledSlot | None:

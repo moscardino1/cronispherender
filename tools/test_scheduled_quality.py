@@ -14,6 +14,7 @@ from tools.scheduled_posts import (
     _retryable_quality_error,
     _scheduled_quality_error,
     _same_day_deck_title_error,
+    _slot_editorial_date,
     _slide_title_rules_error,
     _story_entities,
     _story_reuse_lookback_days,
@@ -184,6 +185,16 @@ def test_next_due_slot_selects_earliest_unpublished(monkeypatch) -> None:
 
 def test_duplicate_title_quality_error_is_retryable() -> None:
     assert _retryable_quality_error("title already used today: 'Distribution Sets the Value'.")
+
+
+def test_late_evening_slot_is_attributed_to_previous_editorial_day() -> None:
+    from zoneinfo import ZoneInfo
+
+    timezone_et = ZoneInfo("America/Toronto")
+    late_publish = datetime(2026, 9, 14, 5, 27, tzinfo=timezone.utc)  # 01:27 ET
+
+    assert _slot_editorial_date(late_publish, "night_dossier", timezone_et).isoformat() == "2026-09-13"
+    assert _slot_editorial_date(late_publish, "market_open", timezone_et).isoformat() == "2026-09-14"
 
 
 def test_compact_ai_layout_preserves_unique_model_section_titles() -> None:
@@ -526,6 +537,7 @@ if __name__ == "__main__":
     test_recent_theme_blocks_related_crusoe_story()
     test_story_reuse_window_defaults_to_two_days()
     test_duplicate_title_quality_error_is_retryable()
+    test_late_evening_slot_is_attributed_to_previous_editorial_day()
     test_compact_ai_layout_preserves_unique_model_section_titles()
     test_hipster_slide_quality_requires_title_and_body()
     import tempfile
