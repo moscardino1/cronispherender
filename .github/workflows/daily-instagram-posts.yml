@@ -5,9 +5,10 @@ permissions:
 
 on:
   schedule:
-    # A frequent heartbeat lets Render catch up after delayed/dropped GitHub cron events.
+    # Frequent heartbeats cover the 07:45-21:30 ET editorial day across DST.
     # The API selects the earliest due, unpublished slot in Eastern Time.
-    - cron: "7,22,37,52 * * * *"
+    - cron: "7,22,37,52 11-23 * * *"
+    - cron: "7,22,37,52 0-3 * * *"
   workflow_dispatch:
     inputs:
       slot:
