@@ -186,6 +186,37 @@ def test_duplicate_title_quality_error_is_retryable() -> None:
     assert _retryable_quality_error("title already used today: 'Distribution Sets the Value'.")
 
 
+def test_compact_ai_layout_preserves_unique_model_section_titles() -> None:
+    previous_style = os.environ.get("CRONISPHERE_VISUAL_STYLE")
+    previous_format = os.environ.get("CRONISPHERE_EDITORIAL_FORMAT")
+    os.environ["CRONISPHERE_VISUAL_STYLE"] = "studio_magazine"
+    os.environ["CRONISPHERE_EDITORIAL_FORMAT"] = "ai_brief"
+    try:
+        slides, _ = _structure_hipster_carousel(
+            [
+                "Claude Targets Financial Advisors: Anthropic is taking Claude into wealth-management workflows with a dedicated tool for financial advisors.",
+                "Advisory Workflows Become Distribution: The product puts Claude inside research, client preparation, and portfolio analysis, turning workflow access into the competitive mechanism for Anthropic. Firms will judge the tool on accuracy, permissions, integration, and whether it saves professionals enough time to justify recurring enterprise spending.",
+                "Advisors Will Test the Economics: Watch adoption by large wealth managers, pricing, compliance controls, and evidence that the tool improves advisor output without introducing unacceptable errors. Those signals will show whether Anthropic has found a defensible vertical market or simply added another interface to a general-purpose model.",
+            ],
+            ["advisor using AI in a modern financial office"],
+            "Artificial intelligence, story of the day: Anthropic Pitches New Claude Tool for Financial Advisors - Bloomberg.com",
+            "ai",
+            {"min_words": 3, "max_words": 7, "min_chars": 14, "max_chars": 50},
+        )
+    finally:
+        if previous_style is None:
+            os.environ.pop("CRONISPHERE_VISUAL_STYLE", None)
+        else:
+            os.environ["CRONISPHERE_VISUAL_STYLE"] = previous_style
+        if previous_format is None:
+            os.environ.pop("CRONISPHERE_EDITORIAL_FORMAT", None)
+        else:
+            os.environ["CRONISPHERE_EDITORIAL_FORMAT"] = previous_format
+
+    assert slides[1].startswith("Advisory Workflows Become Distribution:")
+    assert slides[2].startswith("Advisors Will Test the Economics:")
+
+
 def test_hipster_slide_quality_requires_title_and_body() -> None:
     slides = [
         "Fed cambia tono: Il mercato legge il segnale come una possibile svolta su tassi, credito, dollaro e rischio nelle prossime sedute. Il punto è capire se la liquidità torna a sostenere multipli e credito, oppure se gli investitori stanno solo riducendo esposizione dopo un rally troppo concentrato. La differenza cambia portafogli e hedging.",
@@ -494,6 +525,8 @@ if __name__ == "__main__":
     test_same_day_theme_blocks_same_source_url_even_with_different_title()
     test_recent_theme_blocks_related_crusoe_story()
     test_story_reuse_window_defaults_to_two_days()
+    test_duplicate_title_quality_error_is_retryable()
+    test_compact_ai_layout_preserves_unique_model_section_titles()
     test_hipster_slide_quality_requires_title_and_body()
     import tempfile
     from pathlib import Path

@@ -417,15 +417,13 @@ def _structure_hipster_carousel(
     else:
         mechanism_title = _section_title_or_default(
             title_2,
-            fallback=_default_mechanism_title(category),
+            fallback=_default_mechanism_title(category, source_title),
             rules=section_rules,
-            prefer_fallback=is_compact_cover,
         )
         closing_title = _section_title_or_default(
             title_3,
             fallback=_default_watch_title(category, source_title),
             rules=section_rules,
-            prefer_fallback=is_compact_cover,
         )
         mechanism_body = _clean_body_line(_body_from_title_and_body(title_2, body_2, body_1 or _default_mechanism(category)), 105)
         closing_body = _clean_body_line(_body_from_title_and_body(title_3, body_3, _default_watch(category)), 92)
