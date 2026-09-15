@@ -174,7 +174,15 @@ def _validate_and_fix(result: dict, topic: str) -> dict:
     # Caption: remove hashtags, enforce length
     caption = re.sub(r"\s*#\w+", "", result.get("caption", "")).strip()
     if len(caption) > 225:
-        caption = caption[:220].rsplit(" ", 1)[0] + " - Cronisphere."
+        # Keep complete sentences. Cutting at the last word produced live
+        # captions ending in fragments such as 'what to - Cronisphere'.
+        sentences = re.split(r"(?<=[.!?])\s+", caption)
+        complete = []
+        for sentence in sentences:
+            if len(" ".join([*complete, sentence])) > 225:
+                break
+            complete.append(sentence)
+        caption = " ".join(complete) if complete else caption
     elif len(caption) < 80:
         caption = caption.rstrip(".") + " - Cronisphere analyzes finance, crypto, and AI."
     result["caption"] = caption

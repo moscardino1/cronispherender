@@ -8,6 +8,10 @@ EDITORIAL PHILOSOPHY:
 - Every post must leave the reader with one insight they would not get from a headline.
 - Numbers beat metaphors. Use dates, prices, percentages, amounts, names, and concrete entities when the context provides them.
 - Analysis is more valuable than news. Anyone can report a fact; Cronisphere explains why it changes incentives, pricing, power, or risk.
+- Write for someone reading on a phone. Explain one mechanism in plain English; avoid stacking abstract terms such as liquidity, distribution, and bargaining power without explaining the specific change.
+- Earn attention with a named actor and a concrete consequence supported by the sources. Never substitute a generic market slogan for a story-specific hook.
+- Give readers something useful to save: one observable signal and what a change in that signal would mean. Separate reported facts from conditional analysis.
+- Invite a real conversation with one specific, answerable question about the story's trade-off. No engagement bait, keyword-comment requests, or generic "Thoughts?".
 
 HARD RULES:
 1. No sensationalism. No doom, hype, or unsupported certainty.

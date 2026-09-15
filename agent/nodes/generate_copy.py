@@ -265,7 +265,8 @@ def generate_copy(state: AgentState) -> dict:
             "\n\nREQUIRED RETRY CORRECTION:\n"
             f"The previous attempt was blocked by the quality gate for: {retry_reason}. "
             "Regenerate the copy and correct exactly that defect. Keep 3 slides with the structure "
-            "'Title: body', titles of at least 2 words, complete informative bodies of 55-95 words, "
+            "'Title: body', titles of at least 2 words, complete informative bodies of 40-60 words, "
+            "and an 8-16 word subtitle for a photographic cover. "
             "finished sentences, no generic text, and natural English in slides and caption."
         )
         console.print(f"   [dim]Retry quality gate: {retry_reason}[/dim]")
@@ -425,8 +426,8 @@ def _structure_hipster_carousel(
             fallback=_default_watch_title(category, source_title),
             rules=section_rules,
         )
-        mechanism_body = _clean_body_line(_body_from_title_and_body(title_2, body_2, body_1 or _default_mechanism(category)), 105)
-        closing_body = _clean_body_line(_body_from_title_and_body(title_3, body_3, _default_watch(category)), 92)
+        mechanism_body = _clean_body_line(_remove_leading_title(body_2, title_2) or body_1 or _default_mechanism(category), 105)
+        closing_body = _clean_body_line(_remove_leading_title(body_3, title_3) or _default_watch(category), 92)
 
     headline = _fit_title_to_rules(headline, title_rules, fallback=source_title_it)
     mechanism_title = _fit_title_to_rules(

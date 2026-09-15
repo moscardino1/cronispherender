@@ -2001,6 +2001,9 @@ def _retryable_quality_error(error: str) -> bool:
         "senza frase completa",
         "caption troppo corta",
         "non ancorate alla news",
+        "not anchored to the selected news story",
+        "caption too short",
+        "generic/fallback output detected",
         "titolo fuori range",
         "output generico",
         "fallback rilevato",
@@ -2012,6 +2015,8 @@ def _retryable_quality_error(error: str) -> bool:
         "nessuna fonte reale",
         "anni passati presentati",
         "memoria editoriale insufficiente",
+        "no real source",
+        "past years presented as current",
     )
     return any(marker in normalized for marker in retryable_markers) and not any(
         marker in normalized for marker in non_retryable_markers

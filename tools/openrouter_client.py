@@ -132,7 +132,7 @@ def generate_copy_openrouter(
 
     if not _API_KEY:
         console.print("[red]❌ OPENROUTER_API_KEY non trovata nel file .env[/red]")
-        return _validate_and_fix({}, topic)
+        raise RuntimeError("OpenRouter unavailable: missing API credentials")
 
     user_prompt = USER_PROMPT_TEMPLATE.format(
         topic=topic,
@@ -198,10 +198,21 @@ def generate_copy_openrouter(
             if "choices" not in data:
                 continue
                 
-            raw = data["choices"][0]["message"]["content"]
+            choices = data.get("choices") or []
+            if not choices:
+                continue
+            raw = (choices[0].get("message") or {}).get("content")
+            if not isinstance(raw, str) or not raw.strip():
+                continue
             console.print(f"   [dim]Risposta OpenRouter ricevuta ({len(raw)} caratteri)[/dim]")
             
             result = _extract_json(raw)
+            # A parse-error placeholder is not successful editorial copy. Try
+            # the next provider instead of rendering a fake success.
+            if not isinstance(result, dict) or result.get("slides", [])[:1] == ["What Is Changing Now?"]:
+                continue
+            if not result.get("caption") or len(result.get("slides") or []) != 3:
+                continue
             result = _validate_and_fix(result, topic)
             result["_openrouter_model"] = current_model
             result["_openrouter_attempted_models"] = attempted_models
@@ -213,10 +224,7 @@ def generate_copy_openrouter(
 
     # If all models fail
     console.print("[red]❌ Tutti i modelli OpenRouter disponibili hanno fallito.[/red]")
-    result = _validate_and_fix({}, topic)
-    result["_openrouter_model"] = ""
-    result["_openrouter_attempted_models"] = attempted_models
-    return result
+    raise RuntimeError("OpenRouter service unavailable: no usable editorial copy from attempted models")
 
 
 def _filter_rate_limited_models(models: list[str]) -> list[str]:

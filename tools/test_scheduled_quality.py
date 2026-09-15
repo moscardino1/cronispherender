@@ -185,6 +185,8 @@ def test_next_due_slot_selects_earliest_unpublished(monkeypatch) -> None:
 
 def test_duplicate_title_quality_error_is_retryable() -> None:
     assert _retryable_quality_error("title already used today: 'Distribution Sets the Value'.")
+    assert _retryable_quality_error("caption/slides are not anchored to the selected news story: OpenAI safety talks")
+    assert not _retryable_quality_error("past years presented as current in copy [2020]")
 
 
 def test_late_evening_slot_is_attributed_to_previous_editorial_day() -> None:
@@ -226,6 +228,8 @@ def test_compact_ai_layout_preserves_unique_model_section_titles() -> None:
 
     assert slides[1].startswith("Advisory Workflows Become Distribution:")
     assert slides[2].startswith("Advisors Will Test the Economics:")
+    assert slides[1].count("Advisory Workflows Become Distribution") == 1
+    assert slides[2].count("Advisors Will Test the Economics") == 1
 
 
 def test_hipster_slide_quality_requires_title_and_body() -> None:
