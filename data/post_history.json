@@ -1208,6 +1208,99 @@
         "instagram_media_id": "18148802467547228",
         "published_at": "2026-09-15T15:44:21+00:00"
       }
+    },
+    {
+      "id": "2026-09-15_23-10",
+      "recorded_at": "2026-09-15T23:11:23+00:00",
+      "status": "published",
+      "slot": "ai_lunch",
+      "editorial_format": "ai_brief",
+      "visual_style": "studio_magazine",
+      "topic": "Artificial intelligence, story of the day: OpenAI weighs funding round at $1.2tn valuation before IPO - Financial Times",
+      "selected_source": {
+        "title": "OpenAI weighs funding round at $1.2tn valuation before IPO - Financial Times",
+        "source": "Financial Times",
+        "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxNc2duRmFITkhXUGVBRGdXU2FzSWEyTkttMzgtVldzZGxnUWZQaVQ3LUk3Z0dRWmZzaUJ6dU9oMmZuaF80MWIyMUJ6ejE5VE0zSExBTGNCbnFnRExLVzJucHBuTEZzY2dEdHVfak9XSDF1NG8tU3ZmakVLU3BpQ3J1LVZLNWs?oc=5",
+        "published": "2026-09-15T21:54:39+00:00",
+        "score": 207.7
+      },
+      "slides": [
+        "OpenAI eyes $1.2tn pre‑IPO funding: On September 15, 2026, OpenAI disclosed it is weighing a new funding round that would value.",
+        "Valuation drives safety lobbying: By targeting a $1.2tn valuation, OpenAI aims to fund costly compute and talent while using high safety standards to justify premium pricing for enterprise customers. Its joint safety work with Anthropic and Google and lobbying on AI bills seek to shape favorable regulation, lower future compliance costs, and protect its market stance ahead of the IPO.",
+        "Watch IPO timing and safety rules: Monitor OpenAI’s funding progress and IPO filing date; a delay would signal investor hesitation about the $1.2tn valuation or unresolved safety concerns. Track legislative outcomes on AI bills and any joint safety standards with Anthropic and Google, as favorable rules would lower compliance costs and strengthen OpenAI’s moat, while setbacks could trigger a valuation repricing."
+      ],
+      "caption": "OpenAI’s $1.2tn pre‑IPO funding bid ties its valuation to safety collaboration and lobbying, testing whether premium AI pricing can survive stricter regulation. Will investors accept the valuation if safety rules tighten?",
+      "hashtags": [
+        "#OpenAI",
+        "#AIvaluation",
+        "#IPO2026",
+        "#AISafety",
+        "#Anthropic",
+        "#GoogleAI",
+        "#CongressBill",
+        "#FundingRound",
+        "#ComputeCost",
+        "#EnterpriseAI",
+        "#RegTech",
+        "#ValuationRisk",
+        "#AILobbying",
+        "#TechInvestors",
+        "#MarketSignal",
+        "#SecondOrderEffect",
+        "#Cronisphere",
+        "#FinTech",
+        "#AInews",
+        "#CapitalMarkets"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:16474960",
+          "path": "/app/output/2026-09-15_23-10/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "OpenAI weighs funding round at $1.2tn valuation before IPO",
+          "recorded_at": "2026-09-15T23:10:05+00:00",
+          "sha256": "f7bdae765af3546638c54bda499224ddd16a564392e8d281bdd967c66fb2b112",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: OpenAI weighs funding round at $1.2tn valuation before IPO - Financial Times",
+          "url": "https://images.pexels.com/photos/16474960/pexels-photo-16474960.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/16474960/pexels-photo-16474960.jpeg"
+        },
+        {
+          "identity_key": "pexels:6289055",
+          "path": "/app/output/2026-09-15_23-10/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "OpenAI weighs funding round at $1.2tn valuation before IPO",
+          "recorded_at": "2026-09-15T23:10:05+00:00",
+          "sha256": "1436870fe931188295a08fdef891c4ff3426d592240bf0457d1369b8222c60be",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: OpenAI weighs funding round at $1.2tn valuation before IPO - Financial Times",
+          "url": "https://images.pexels.com/photos/6289055/pexels-photo-6289055.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/6289055/pexels-photo-6289055.jpeg"
+        },
+        {
+          "identity_key": "pexels:17977097",
+          "path": "/app/output/2026-09-15_23-10/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "OpenAI weighs funding round at $1.2tn valuation before IPO",
+          "recorded_at": "2026-09-15T23:10:06+00:00",
+          "sha256": "2bc751d38e07544d7fa7c96b5a1e3878a7b6adb03f63e52fcd248bdad1420360",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: OpenAI weighs funding round at $1.2tn valuation before IPO - Financial Times",
+          "url": "https://images.pexels.com/photos/17977097/pexels-photo-17977097.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/17977097/pexels-photo-17977097.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "17946148377298437",
+        "published_at": "2026-09-15T23:11:22+00:00"
+      }
     }
   ]
 }
