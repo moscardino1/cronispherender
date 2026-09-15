@@ -300,6 +300,7 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
     segments: list[dict[str, str]] = []
 
     chapters = _daily_briefing_chapters(stories)
+    segment_seconds = min(30, 60 / max(1, len(chapters)))
     for index, chapter in enumerate(chapters, 1):
         story = stories[chapter["story_index"]]
         headline = chapter["headline"]
@@ -317,13 +318,13 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
                 "subtitle": _video_subtitle(summary),
                 "narration": _daily_chapter_narration(chapter),
                 "video_queries": _stock_video_queries(story, headline, summary),
-                "max_seconds": 20,
+                "max_seconds": segment_seconds,
             }
         )
 
     return {
         "date": date_value,
-        "title": "Markets, AI & Power | Daily Briefing",
+        "title": _clean_topic(stories[0].topic, limit=85) if stories else "Markets and AI Explained",
         "description": (
             "A concise look at the day's published Cronisphere posts: markets, "
             "AI infrastructure, and the forces connecting them.\n\n"
@@ -349,7 +350,7 @@ def _daily_briefing_chapters(stories: list[DailyStory]) -> list[dict[str, Any]]:
             continue
         assigned.update(indexes)
         points = [_daily_briefing_point(stories[index]) for index in indexes]
-        chapters.append({"label": label, "headline": headline, "summary": " ".join(point for point in points if point), "story_index": indexes[0], "source_slots": [stories[index].slot for index in indexes]})
+        chapters.append({"label": label, "headline": _clean_topic(stories[indexes[0]].topic, limit=58), "summary": " ".join(point for point in points if point), "story_index": indexes[0], "source_slots": [stories[index].slot for index in indexes]})
     for index, story in enumerate(stories):
         if index in assigned:
             continue

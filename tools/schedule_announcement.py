@@ -18,10 +18,7 @@ FONT_BODY = ASSETS_DIR / "Roboto-Bold.ttf"
 SCHEDULE_LINES = [
     ("07:45 ET", "Market Open", "markets, risk, opening tape", (127, 132, 246)),
     ("11:45 ET", "AI Lunch", "one AI story worth understanding", (88, 216, 246)),
-    ("14:15 ET", "Tech Signal", "products, chips, infrastructure", (178, 140, 255)),
-    ("16:45 ET", "Power Close", "capital, incentives, power", (246, 190, 114)),
-    ("20:45 ET", "Night Dossier", "the deeper evening read", (109, 156, 255)),
-    ("21:30 ET", "Daily Editorial", "what the day taught us", (145, 232, 201)),
+    ("19:15 ET", "Daily Video", "today's markets and AI, explained", (145, 232, 201)),
 ]
 
 
@@ -34,8 +31,8 @@ def build_schedule_post() -> Path:
     _render_one_page_schedule(slide_path)
 
     caption = (
-        "Cronisphere publishes six daily English-language briefings on Eastern Time: markets, AI, "
-        "infrastructure, capital, and a final editorial thread built from the day's published work"
+        "Two useful reads and one short video: markets at 07:45 ET, AI at 11:45 ET, "
+        "and the day's published stories explained at 19:15 ET. What should we unpack next?"
     )
     hashtags = [
         "#Cronisphere",
@@ -51,8 +48,7 @@ def build_schedule_post() -> Path:
         "#ArtificialIntelligence",
     ]
     slides = [
-        "Cronisphere schedule: 07:45 ET Market Open. 11:45 ET AI Lunch. 14:15 ET Tech Signal. "
-        "16:45 ET Power Close. 20:45 ET Night Dossier. 21:30 ET Daily Editorial."
+        "Cronisphere schedule: 07:45 ET Market Open. 11:45 ET AI Lunch. 19:15 ET Daily Video."
     ]
     (output_dir / "caption.txt").write_text(caption + "\n\n" + " ".join(hashtags), encoding="utf-8")
     (output_dir / "content.json").write_text(
@@ -157,10 +153,10 @@ def _draw_title_block(
     y = int(layout["title_y"])
     draw.text((x, y - 52), "TODAY ON", font=_font(FONT_BODY, 30), fill=muted)
     _highlight_text(draw, "CRONISPHERE", x, y, _font(FONT_BODY, 72), ink, paper, pad_x=22, pad_y=10)
-    subtitle = "Six daily posts, all on Eastern Time."
+    subtitle = "Two reads. One video. Eastern Time."
     draw.text((x, y + 118), subtitle, font=_font(FONT_BODY, 32), fill=ink)
     draw.rectangle((744, y + 8, 1022, y + 94), fill=ink)
-    draw.text((772, y + 30), "6 FORMATS", font=_font(FONT_BODY, 33), fill=(255, 255, 255))
+    draw.text((772, y + 30), "3 FORMATS", font=_font(FONT_BODY, 33), fill=(255, 255, 255))
 
 
 def _draw_slot_rows(

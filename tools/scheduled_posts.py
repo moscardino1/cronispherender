@@ -51,10 +51,6 @@ ScheduledSlot = Literal[
 SCHEDULED_SLOT_TIMES: tuple[tuple[ScheduledSlot, tuple[int, int]], ...] = (
     ("market_open", (7, 45)),
     ("ai_lunch", (11, 45)),
-    ("tech_signal", (14, 15)),
-    ("power_close", (16, 45)),
-    ("night_dossier", (20, 45)),
-    ("daily_editorial", (21, 30)),
 )
 
 SLOT_CONFIG: dict[ScheduledSlot, dict[str, str]] = {

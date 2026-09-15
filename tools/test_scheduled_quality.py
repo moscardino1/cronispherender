@@ -189,6 +189,16 @@ def test_duplicate_title_quality_error_is_retryable() -> None:
     assert not _retryable_quality_error("past years presented as current in copy [2020]")
 
 
+def test_growth_cadence_does_not_catch_up_paused_slots() -> None:
+    from unittest.mock import patch
+    with patch("tools.scheduled_posts._published_slot_today", return_value="published"):
+        assert _next_due_slot(datetime(2026, 9, 15, 23, 0, tzinfo=timezone.utc)) is None
+    with patch("tools.scheduled_posts._published_slot_today", side_effect=lambda slot: "published" if slot == "market_open" else ""):
+        assert _next_due_slot(datetime(2026, 9, 15, 23, 0, tzinfo=timezone.utc)) == "ai_lunch"
+    from tools.scheduled_posts import SCHEDULED_SLOT_TIMES
+    assert {slot for slot, _ in SCHEDULED_SLOT_TIMES} == {"market_open", "ai_lunch"}
+
+
 def test_late_evening_slot_is_attributed_to_previous_editorial_day() -> None:
     from zoneinfo import ZoneInfo
 
@@ -541,6 +551,7 @@ if __name__ == "__main__":
     test_recent_theme_blocks_related_crusoe_story()
     test_story_reuse_window_defaults_to_two_days()
     test_duplicate_title_quality_error_is_retryable()
+    test_growth_cadence_does_not_catch_up_paused_slots()
     test_late_evening_slot_is_attributed_to_previous_editorial_day()
     test_compact_ai_layout_preserves_unique_model_section_titles()
     test_hipster_slide_quality_requires_title_and_body()

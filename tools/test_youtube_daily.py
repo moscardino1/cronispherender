@@ -38,8 +38,8 @@ def test_daily_script_is_a_short_continuous_explainer() -> None:
 
     assert len(script["segments"]) == 2
     assert all(segment["kind"] == "story" for segment in script["segments"])
-    assert script["segments"][0]["headline"] == "Markets and Capital"
-    assert script["segments"][1]["headline"] == "AI and Infrastructure"
+    assert "Nvidia" in script["segments"][0]["headline"]
+    assert "OpenAI" in script["segments"][1]["headline"]
     assert "#Shorts" in script["description"]
     assert "Notizia 1" not in script["segments"][0]["narration"]
     assert "…" not in script["segments"][0]["narration"]
@@ -47,7 +47,7 @@ def test_daily_script_is_a_short_continuous_explainer() -> None:
     assert len(script["segments"][0]["subtitle"]) <= 93
     assert script["video_mode"] == "stock"
     assert script["segments"][0]["format"] == "stock_daily"
-    assert script["segments"][0]["max_seconds"] == 20
+    assert sum(segment["max_seconds"] for segment in script["segments"]) == 60
     assert script["segments"][0]["video_queries"]
     narrations = " ".join(segment["narration"] for segment in script["segments"])
     assert "Cronisphere" not in narrations

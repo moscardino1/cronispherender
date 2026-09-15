@@ -5,10 +5,10 @@ permissions:
 
 on:
   schedule:
-    # Frequent heartbeats cover the 07:45-21:30 ET editorial day across DST.
+    # Two daily carousels; keep checking for delayed runs until the video window.
     # The API selects the earliest due, unpublished slot in Eastern Time.
-    - cron: "7,22,37,52 11-23 * * *"
-    - cron: "7,22,37,52 0-3 * * *"
+    - cron: "7,22,37,52 7-18 * * *"
+      timezone: "America/New_York"
   workflow_dispatch:
     inputs:
       slot:

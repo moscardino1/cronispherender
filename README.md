@@ -87,12 +87,12 @@ unpublished slot. These are the target Eastern times:
 
 - `market_open`: `07:45 ET`, fast finance/market signal.
 - `ai_lunch`: `11:45 ET`, concise AI business brief.
-- `tech_signal`: `14:15 ET`, product, models, chips, robotics and infrastructure.
-- `power_close`: `16:45 ET`, capital, incentives, winners and losers.
-- `night_dossier`: `20:45 ET`, deeper AI/technology analysis.
-- `daily_editorial`: `21:30 ET`, end-of-day editorial built from the memory of posts already published.
+- Daily video: `19:15 ET`, today's published stories, on Instagram and YouTube.
 
-GitHub cron is configured in UTC and can start late or drop an individual event.
+The other carousel formats remain available for manual use but are not part of
+the automatic cadence. This is the September 2026 growth experiment.
+
+GitHub cron uses `America/New_York` and can start late or drop an individual event.
 The heartbeat is intentionally redundant: each run checks GitHub-backed publish
 history and safely catches up a missed slot without reposting a completed slot.
 
@@ -199,7 +199,7 @@ Published Instagram run manifests
 ```
 
 GitHub Actions triggers Render every day using
-`.github/workflows/daily-youtube-summary.yml` after the Eastern editorial day.
+`.github/workflows/daily-youtube-summary.yml` at 19:15 Eastern, after the two carousel slots.
 The video condenses the completed posts into Markets, AI, and the big picture,
 rather than mechanically replaying each carousel. It has no dated intro or
 outro and uses normal-speed narration. If GitHub starts after midnight, it does

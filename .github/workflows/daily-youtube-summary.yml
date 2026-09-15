@@ -3,7 +3,8 @@ name: Daily YouTube summary
 on:
   schedule:
     # Runs before midnight ET. A delayed job never falls back to yesterday.
-    - cron: "45 3 * * *"  # 23:45 EDT / 22:45 EST
+    - cron: "15 19 * * *"
+      timezone: "America/New_York"
   workflow_dispatch:
     inputs:
       date:
