@@ -2,8 +2,8 @@ name: Daily YouTube summary
 
 on:
   schedule:
-    # Runs after the ET editorial day. A late start is pinned to the prior day.
-    - cron: "0 4 * * *"  # 00:00 EDT / 23:00 EST
+    # Runs before midnight ET. A delayed job never falls back to yesterday.
+    - cron: "45 3 * * *"  # 23:45 EDT / 22:45 EST
   workflow_dispatch:
     inputs:
       date:

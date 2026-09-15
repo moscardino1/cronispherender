@@ -161,12 +161,11 @@ def _daily_youtube_target_date(date_value: str | None = None) -> date:
     if date_value:
         return datetime.strptime(date_value, "%Y-%m-%d").date()
     timezone = ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "America/Toronto"))
-    now = datetime.now(timezone)
-    # A queued GitHub job can start after midnight. It must still recap the
-    # editorial day that ended a few hours earlier, not an empty new day.
-    if now.hour < 7:
-        return (now - timedelta(days=1)).date()
-    return now.date()
+    # A daily video is strictly about posts published on its own calendar day.
+    # If a scheduler starts after midnight, do not silently create yesterday's
+    # recap: the collector will look for the new ET day and safely skip if it
+    # has no completed posts yet.
+    return datetime.now(timezone).date()
 
 
 def collect_daily_stories(date_value: str) -> list[DailyStory]:
@@ -186,11 +185,7 @@ def collect_daily_stories(date_value: str) -> list[DailyStory]:
 
         published_at = str(manifest.get("published_at") or manifest.get("updated_at") or "")
         published_dt = _parse_datetime(published_at)
-        if not published_dt or _story_editorial_date(
-            published_dt,
-            str(manifest.get("scheduled_slot") or ""),
-            timezone,
-        ) != target_date:
+        if not published_dt or published_dt.astimezone(timezone).date() != target_date:
             continue
 
         content = _read_json(output_dir / "content.json")
@@ -216,21 +211,12 @@ def collect_daily_stories(date_value: str) -> list[DailyStory]:
     stories.sort(key=lambda item: (SLOT_ORDER.get(item.slot, 99), item.published_at))
     if stories:
         return stories
-    max_stories = int(os.getenv("YOUTUBE_DAILY_MAX_STORIES", "6"))
-    return _collect_instagram_stories(target_date, timezone, max_stories)
-
-
-def _story_editorial_date(published_at: datetime, slot: str, timezone: ZoneInfo) -> date:
-    local_time = published_at.astimezone(timezone)
-    if slot in {"night_dossier", "daily_editorial"} and local_time.hour < 7:
-        return (local_time - timedelta(days=1)).date()
-    return local_time.date()
+    return _collect_instagram_stories(target_date, timezone)
 
 
 def _collect_instagram_stories(
     target_date,
     timezone: ZoneInfo,
-    max_stories: int,
 ) -> list[DailyStory]:
     """Recover the editorial day from Instagram when Render's disk was recycled."""
     token = os.getenv("IG_GRAPH_ACCESS_TOKEN", "").strip()
@@ -291,7 +277,7 @@ def _collect_instagram_stories(
         )
 
     recovered.sort(key=lambda item: item.published_at)
-    return recovered[:max_stories]
+    return recovered
 
 
 def _instagram_cover_url(item: dict[str, Any]) -> str:
@@ -309,18 +295,9 @@ def _instagram_cover_url(item: dict[str, Any]) -> str:
 
 
 def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, Any]:
-    date_label = datetime.strptime(date_value, "%Y-%m-%d").strftime("%d/%m/%Y")
-    story_count = len(stories)
-    voice_style = _youtube_voice_style()
-    segments: list[dict[str, str]] = [
-        {
-            "kind": "intro",
-            "slot": "daily",
-            "label": "CRONISPHERE DAILY",
-            "headline": f"The stories that matter, {date_label}",
-            "narration": _intro_narration(date_label, story_count, voice_style),
-        }
-    ]
+    # Three concise, continuous topical passages make one useful short rather
+    # than a stitched-together recap of every carousel.
+    segments: list[dict[str, str]] = []
 
     chapters = _daily_briefing_chapters(stories)
     for index, chapter in enumerate(chapters, 1):
@@ -338,28 +315,18 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
                 "headline": headline,
                 "summary": summary,
                 "subtitle": _video_subtitle(summary),
-                "narration": _daily_chapter_narration(chapter, index, len(chapters), voice_style),
+                "narration": _daily_chapter_narration(chapter),
                 "video_queries": _stock_video_queries(story, headline, summary),
-                "max_seconds": 22,
+                "max_seconds": 20,
             }
         )
 
-    segments.append(
-        {
-            "kind": "outro",
-            "slot": "daily",
-            "label": "FINAL RECAP",
-            "headline": "The Day in One Line",
-            "narration": _outro_narration(voice_style, story_count),
-        }
-    )
-
     return {
         "date": date_value,
-        "title": f"The {date_label} Daily Briefing | Markets, AI & Power",
+        "title": "Markets, AI & Power | Daily Briefing",
         "description": (
-            f"The Cronisphere end-of-day briefing for {date_label}. "
-            "Markets, capital, AI infrastructure, and the one thread that connected the day.\n\n"
+            "A concise look at the day's published Cronisphere posts: markets, "
+            "AI infrastructure, and the forces connecting them.\n\n"
             "#Cronisphere #Finance #ArtificialIntelligence #Shorts"
         ),
         "tags": ["Cronisphere", "finance", "AI", "markets", "technology", "news"],
@@ -370,9 +337,9 @@ def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, 
 
 def _daily_briefing_chapters(stories: list[DailyStory]) -> list[dict[str, Any]]:
     chapter_specs = (
-        ("MARKETS & CAPITAL", "Markets Reset the Risk Map", {"market_open", "power_close"}),
-        ("AI & INFRASTRUCTURE", "AI Moves From Models to Workflows", {"ai_lunch", "tech_signal", "night_dossier"}),
-        ("THE DAY'S THESIS", "What Connected the Day", {"daily_editorial"}),
+        ("MARKETS", "Markets and Capital", {"market_open", "power_close"}),
+        ("AI", "AI and Infrastructure", {"ai_lunch", "tech_signal", "night_dossier"}),
+        ("BIG PICTURE", "What Matters Next", {"daily_editorial"}),
     )
     chapters: list[dict[str, Any]] = []
     assigned: set[int] = set()
@@ -396,13 +363,9 @@ def _daily_briefing_point(story: DailyStory) -> str:
     return _shorten(f"{headline}. {context}", 126).rstrip(".")
 
 
-def _daily_chapter_narration(chapter: dict[str, Any], index: int, total: int, voice_style: str) -> str:
-    label = _spoken_text(str(chapter.get("label") or "Daily briefing"))
+def _daily_chapter_narration(chapter: dict[str, Any]) -> str:
     summary = _spoken_text(str(chapter.get("summary") or ""))
-    if voice_style in {"market_briefing", "italian_market_radio"}:
-        lead = "We start with" if index == 1 else "Next," if index < total else "To close,"
-        return f"{lead} {label}. {summary}"
-    return f"{label}. {summary}"
+    return summary
 
 
 def render_daily_short(
@@ -513,7 +476,9 @@ def _render_stock_daily_short(
         _create_narration(narration, audio_path)
         raw_duration = max(0.5, _media_duration(audio_path, ffprobe))
         speed_needed = raw_duration / max(1.0, max_seconds - 0.35)
-        audio_speed = max(audio_base_speed, min(2.0, speed_needed))
+        # Keep the narration conversational. The script is trimmed to fit; it
+        # must not be made unnaturally fast simply to fill a segment.
+        audio_speed = max(audio_base_speed, min(1.15, speed_needed))
         _speed_up_audio(ffmpeg, audio_path, fast_audio_path, audio_speed, ffprobe)
         duration = max(3.6, min(max_seconds, _media_duration(fast_audio_path, ffprobe) + 0.35))
         _write_daily_video_subtitles(subtitles_path, narration, duration)
@@ -716,10 +681,10 @@ def _render_daily_brand_frame(
 
 def _daily_video_audio_speed() -> float:
     try:
-        speed = float(os.getenv("YOUTUBE_DAILY_AUDIO_SPEED", "1.22"))
+        speed = float(os.getenv("YOUTUBE_DAILY_AUDIO_SPEED", "1.0"))
     except ValueError:
-        return 1.22
-    return max(0.85, min(2.0, speed))
+        return 1.0
+    return max(0.85, min(1.15, speed))
 
 
 def _daily_video_segment_max_seconds(segment: dict[str, Any]) -> float:
@@ -1257,13 +1222,8 @@ def _stock_video_memory_key(item: dict[str, Any]) -> str:
 
 
 def _daily_video_date_label(script: dict[str, Any]) -> str:
-    raw = str(script.get("date") or "").strip()
-    if not raw:
-        return ""
-    try:
-        return datetime.strptime(raw, "%Y-%m-%d").strftime("%d/%m/%Y")
-    except ValueError:
-        return raw
+    # Keep the video evergreen: the publication date adds no editorial value.
+    return "DAILY EDITION"
 
 
 def _write_daily_video_subtitles(path: Path, text: str, duration: float) -> None:
@@ -1510,7 +1470,6 @@ def _render_instagram_video_story_fallback(
     output_dir: Path,
     date_value: str,
 ) -> Path:
-    date_label = datetime.strptime(date_value, "%Y-%m-%d").strftime("%d/%m/%Y")
     segments = [segment for segment in script.get("segments", []) if segment.get("kind") != "intro"]
     first_segment = segments[0] if segments else {}
     palette = YOUTUBE_PALETTES.get(str(first_segment.get("slot") or ""), YOUTUBE_PALETTES["daily"])
@@ -1531,7 +1490,7 @@ def _render_instagram_video_story_fallback(
     draw = ImageDraw.Draw(canvas)
     draw.rounded_rectangle((88, 118, 992, 1760), radius=34, outline=accent, width=3, fill=(6, 13, 18, 218))
     draw.text((126, 188), "CRONISPHERE DAILY", font=_font("Roboto-Bold.ttf", 54), fill=accent)
-    draw.text((126, 266), date_label, font=_font("Roboto-Bold.ttf", 36), fill=(226, 238, 242, 220))
+    draw.text((126, 266), "THE DAY IN CONTEXT", font=_font("Roboto-Bold.ttf", 36), fill=(226, 238, 242, 220))
 
     headline_font = _fit_font(draw, headline, "Roboto-Bold.ttf", 88, 48, 828, 440)
     wrapped_headline = _wrap(draw, headline, headline_font, 828)

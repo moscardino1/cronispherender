@@ -73,8 +73,8 @@ services:
         value: data/post_history.json
       - key: GITHUB_CONTENT_LOG_TOKEN
         sync: false
-      - key: YOUTUBE_DAILY_MAX_STORIES
-        value: "4"
+      - key: YOUTUBE_DAILY_AUDIO_SPEED
+        value: "1.0"
       - key: YOUTUBE_TTS_VOICE
         value: it-IT-DiegoNeural
       - key: YOUTUBE_FRAME_RATE

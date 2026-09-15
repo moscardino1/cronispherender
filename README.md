@@ -185,8 +185,8 @@ The scheduled endpoint runs on Render, not inside GitHub Actions, so Instagram G
 
 ## Daily YouTube Short
 
-Cronisphere turns the Instagram posts already published during the Eastern
-editorial day into one vertical YouTube daily briefing:
+Cronisphere turns the Instagram posts already published on the same Eastern
+calendar day into one calm, vertical YouTube briefing of about 60 seconds:
 
 ```text
 Published Instagram run manifests
@@ -200,11 +200,12 @@ Published Instagram run manifests
 
 GitHub Actions triggers Render every day using
 `.github/workflows/daily-youtube-summary.yml` after the Eastern editorial day.
-The briefing groups all completed slots into Markets & Capital, AI &
-Infrastructure, and the Day's Thesis, rather than mechanically replaying each
-post. If GitHub starts after midnight, the run remains pinned to the prior ET
-editorial day. Rerunning the workflow is safe: once a YouTube video ID has been
-stored for a date, another upload is skipped.
+The video condenses the completed posts into Markets, AI, and the big picture,
+rather than mechanically replaying each carousel. It has no dated intro or
+outro and uses normal-speed narration. If GitHub starts after midnight, it does
+not fall back to yesterday's posts; it safely skips until the current ET day has
+published content. Rerunning the workflow is safe: once a YouTube video ID has
+been stored for a date, another upload is skipped.
 
 Render's free filesystem can be recycled during deploys. The collector therefore
 uses local run manifests when available and falls back to Instagram Graph API
