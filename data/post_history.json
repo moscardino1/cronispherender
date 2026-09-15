@@ -1115,6 +1115,99 @@
         "instagram_media_id": "17957694219217870",
         "published_at": "2026-09-14T23:24:51+00:00"
       }
+    },
+    {
+      "id": "2026-09-15_15-43",
+      "recorded_at": "2026-09-15T15:44:22+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Warsh’s Arrival Ended Trump’s War With the Fed. A Rate Hike Would Test the Truce. - WSJ",
+      "selected_source": {
+        "title": "Warsh’s Arrival Ended Trump’s War With the Fed. A Rate Hike Would Test the Truce. - WSJ",
+        "source": "WSJ",
+        "url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxPYlA3RjFJVWdqbXRZSGp1S3dCTkcwbC1ybGRNLU9weFZkbXljejVwWEpaNzgyN25xVVFVWmxhUHlGMEdXNlAwWFBhOWhKNTZ1U3dTUWNRbDcyQ3ZjbnlQaEFTY0c4RGpiWUhnMDBQNHdWSDRSdy1XLV80ZU5JTXBEUTFJLWxPZVRRb1lWOFlMM0t3MENVN0xLU2ZJVUJmMF9UbkdIUmU1ZjM1cFEwSkFLYXBXdkVGZVM1VWI1emhZR2FQc09LNU8zdHZ3?oc=5",
+        "published": "2026-09-15T01:03:05+00:00",
+        "score": 128.5
+      },
+      "slides": [
+        "Warsh Appointment Ends Trump Fed War: The market reprices rates, liquidity, and risk for the next sessions.",
+        "Political Independence Meets Rate Credibility: Political Independence Meets Rate Credibility. The mechanism rests on whether the Fed can tighten without triggering renewed White House attacks. A hike would signal institutional autonomy but risks reigniting political pressure; a hold would preserve peace but undermine inflation-fighting credibility, forcing markets to price higher terminal rates.",
+        "Watch FOMC Signaling and Trump Rhetoric: Watch FOMC Signaling and Trump Rhetoric. Monitor the September dot plot for hike projections, two-year Treasury yields for credibility premiums, and Truth Social for presidential commentary. A hike with unified dissent would strengthen Fed independence; a dissent split or presidential backlash would reopen the political risk premium in long-end bonds."
+      ],
+      "caption": "The Fed's new truce faces its first stress test. A rate hike would prove independence but invite political fire; a hold would save peace but cost credibility. Markets are pricing the dilemma. - Cronisphere",
+      "hashtags": [
+        "#Cronisphere",
+        "#FederalReserve",
+        "#KevinWarsh",
+        "#MonetaryPolicy",
+        "#RateHike",
+        "#Trump",
+        "#FedIndependence",
+        "#Inflation",
+        "#FOMC",
+        "#TreasuryYields",
+        "#CentralBanking",
+        "#MarketRisk",
+        "#PoliticalEconomy",
+        "#FinancialMarkets",
+        "#CronisphereFinance",
+        "#WallStreet",
+        "#MacroTrading",
+        "#BondMarket",
+        "#RateDecisions",
+        "#InstitutionalCredibility"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:30175922",
+          "path": "/app/output/2026-09-15_15-43/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Warsh s Arrival Ended Trump s War With the Fed.",
+          "recorded_at": "2026-09-15T15:43:11+00:00",
+          "sha256": "d47c51bcde44ab63425f647b2024a58eecefd8e0e37325f46d92a283ac3eee40",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Warsh’s Arrival Ended Trump’s War With the Fed. A Rate Hike Would Test the Truce. - WSJ",
+          "url": "https://images.pexels.com/photos/30175922/pexels-photo-30175922.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/30175922/pexels-photo-30175922.jpeg"
+        },
+        {
+          "identity_key": "pexels:39437839",
+          "path": "/app/output/2026-09-15_15-43/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Warsh s Arrival Ended Trump s War With the Fed.",
+          "recorded_at": "2026-09-15T15:43:12+00:00",
+          "sha256": "f82b59704395870a870295a40e5015ae04e9c52404d10ea3e3952a2fc18c0381",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Warsh’s Arrival Ended Trump’s War With the Fed. A Rate Hike Would Test the Truce. - WSJ",
+          "url": "https://images.pexels.com/photos/39437839/pexels-photo-39437839.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/39437839/pexels-photo-39437839.jpeg"
+        },
+        {
+          "identity_key": "pexels:14955941",
+          "path": "/app/output/2026-09-15_15-43/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Warsh s Arrival Ended Trump s War With the Fed.",
+          "recorded_at": "2026-09-15T15:43:13+00:00",
+          "sha256": "76a9efd40ebca9343dda63f882b796d684d9a368abd343f68c6b3f8e9362b4f2",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Warsh’s Arrival Ended Trump’s War With the Fed. A Rate Hike Would Test the Truce. - WSJ",
+          "url": "https://images.pexels.com/photos/14955941/pexels-photo-14955941.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/14955941/pexels-photo-14955941.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18148802467547228",
+        "published_at": "2026-09-15T15:44:21+00:00"
+      }
     }
   ]
 }
