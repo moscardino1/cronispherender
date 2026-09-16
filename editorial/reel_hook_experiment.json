@@ -1,0 +1,10 @@
+{
+  "id": "story_hook_20260916",
+  "enabled": true,
+  "starts_at": "2026-09-16T13:17:21+00:00",
+  "reel_limit": 3,
+  "opening_seconds": 3,
+  "comparison_age_hours": 48,
+  "reported_baseline_views": 5,
+  "baseline_age_hours": null
+}

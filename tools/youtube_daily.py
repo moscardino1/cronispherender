@@ -108,6 +108,8 @@ def run_daily_youtube(date_value: str | None = None, upload: bool = True, force:
         }
 
     script = build_daily_script(stories, target_date.isoformat())
+    from tools.reel_hook import experiment_status, apply_hook, render_cover, apply_opening
+    script = apply_hook(script, stories, experiment_status())
     script_path = output_dir / "script.json"
     script_path.write_text(
         json.dumps(script, ensure_ascii=False, indent=2),
@@ -115,6 +117,10 @@ def run_daily_youtube(date_value: str | None = None, upload: bool = True, force:
     )
 
     video_path = render_daily_short(stories, script, output_dir)
+    hook = script.get("hook_experiment")
+    if hook:
+        cover = render_cover(stories[hook["story_index"]], hook["headline"], output_dir / "reel_cover.jpg")
+        apply_opening(video_path, cover, shutil.which("ffmpeg"), hook["opening_seconds"])
     result: dict[str, Any] = {
         "ok": True,
         "date": target_date.isoformat(),
@@ -124,6 +130,7 @@ def run_daily_youtube(date_value: str | None = None, upload: bool = True, force:
         "rendered_at": utc_now_iso(),
         "upload_requested": upload,
         "forced": force,
+        "hook_experiment": hook,
     }
 
     if upload and youtube_credentials_configured():
@@ -1418,7 +1425,8 @@ def publish_daily_video_to_instagram(date_value: str | None = None) -> dict[str,
         "date": target_date.isoformat(),
         "video_path": str(video_path),
     }
-    result.update(publish_reel(str(video_path), caption, str(output_dir)))
+    cover_path = output_dir / "reel_cover.jpg" if script.get("hook_experiment") else None
+    result.update(publish_reel(str(video_path), caption, str(output_dir), cover_path=str(cover_path) if cover_path else None))
     try:
         result.update(publish_video_story(str(video_path), str(output_dir)))
     except Exception as exc:

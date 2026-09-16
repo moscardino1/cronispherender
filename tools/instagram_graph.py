@@ -170,7 +170,7 @@ def publish_story(image_path: str, output_dir: str, prepare: bool = True) -> dic
     }
 
 
-def publish_reel(video_path: str, caption: str, output_dir: str) -> dict:
+def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: str | None = None) -> dict:
     """Publish a vertical MP4 as an Instagram Reel."""
     token = os.getenv("IG_GRAPH_ACCESS_TOKEN", "").strip()
     ig_user_id = os.getenv("IG_GRAPH_USER_ID", "").strip()
@@ -183,6 +183,7 @@ def publish_reel(video_path: str, caption: str, output_dir: str) -> dict:
     base_url = f"https://graph.facebook.com/{api_version}/{ig_user_id}"
 
     console.print("   Publishing video as Instagram Reel...")
+    cover_fields = {"cover_url": _public_media_url(_ensure_jpeg(cover_path), output_dir)} if cover_path else {}
     container_id = _create_media_container(
         f"{base_url}/media",
         token,
@@ -191,6 +192,7 @@ def publish_reel(video_path: str, caption: str, output_dir: str) -> dict:
             "video_url": video_url,
             "caption": caption[:2200],
             "share_to_feed": "true",
+            **cover_fields,
         },
     )
     resp = requests.post(
