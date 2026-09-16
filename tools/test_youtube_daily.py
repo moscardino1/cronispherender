@@ -1,4 +1,5 @@
 import os
+import pytest
 from pathlib import Path
 
 from tools.instagram_graph import _public_media_url
@@ -169,11 +170,85 @@ def test_daily_video_subtitles_are_ass_chunks(tmp_path) -> None:
 
 
 def test_daily_video_narration_is_capped_per_segment() -> None:
-    text = " ".join(f"word{i}" for i in range(90))
+    text = "Chip demand is rising. " + " ".join(f"word{i}" for i in range(90)) + "."
     fitted = _fit_daily_video_narration(text, 8.0, 1.25)
 
-    assert len(fitted.split()) <= 24
-    assert fitted.endswith(".")
+    assert fitted == "Chip demand is rising."
+
+
+def test_narration_rejects_empty_and_truncated_scripts() -> None:
+    for text in ("", "The next change will…", "The next change will.", "Wil.."):
+        with pytest.raises(ValueError):
+            _fit_daily_video_narration(text, 30, 1)
+
+
+def test_spoken_copy_does_not_use_visual_character_limits() -> None:
+    from tools.youtube_daily import _daily_briefing_point
+    story = DailyStory("ai_lunch", "Chip demand is rising",
+        "Infrastructure investment is changing the economics of computing across the entire global semiconductor supply chain.\nWill margins improve?",
+        [], "2026-09-16T16:00:00+00:00")
+    point = _daily_briefing_point(story)
+    assert point.endswith("global semiconductor supply chain.")
+    assert "Will" not in point
+    assert "…" not in point
+
+
+def test_measured_audio_overflow_removes_whole_sentence(monkeypatch, tmp_path) -> None:
+    from tools import youtube_daily as daily
+    spoken = []
+    monkeypatch.setattr(daily, "_create_narration", lambda text, path: spoken.append(text))
+    monkeypatch.setattr(daily, "_speed_up_audio", lambda *args: None)
+    durations = iter([12.0, 4.0])
+    monkeypatch.setattr(daily, "_media_duration", lambda *args: next(durations))
+    text, duration = daily._prepare_daily_narration(
+        "Demand is rising. Supply remains constrained.", 10, 1,
+        tmp_path / "audio.mp3", tmp_path / "fast.mp3", "ffmpeg", "ffprobe")
+    assert spoken == ["Demand is rising. Supply remains constrained.", "Demand is rising."]
+    assert text == "Demand is rising."
+    assert duration == 4.35
+
+
+def test_single_sentence_audio_overflow_blocks_render(monkeypatch, tmp_path) -> None:
+    from tools import youtube_daily as daily
+    monkeypatch.setattr(daily, "_create_narration", lambda *args: None)
+    monkeypatch.setattr(daily, "_speed_up_audio", lambda *args: None)
+    monkeypatch.setattr(daily, "_media_duration", lambda *args: 12)
+    with pytest.raises(RuntimeError, match="refusing to cut off"):
+        daily._prepare_daily_narration("Demand is rising.", 10, 1,
+            tmp_path / "audio.mp3", tmp_path / "fast.mp3", "ffmpeg", "ffprobe")
+
+
+def test_speech_failure_cannot_reuse_old_audio_or_publish_silence(monkeypatch, tmp_path) -> None:
+    import sys
+    from types import SimpleNamespace
+    from tools import youtube_daily as daily
+    def fail(*args, **kwargs):
+        raise RuntimeError("TTS unavailable")
+    monkeypatch.setenv("YOUTUBE_USE_MACOS_SAY", "0")
+    monkeypatch.setattr(daily.shutil, "which", lambda name: name)
+    monkeypatch.setattr(daily, "_log_youtube", lambda *args: None)
+    monkeypatch.setitem(sys.modules, "edge_tts", SimpleNamespace(Communicate=fail))
+    destination = tmp_path / "audio.mp3"
+    destination.write_bytes(b"stale speech")
+    with pytest.raises(RuntimeError, match="refusing to publish silent"):
+        daily._create_narration("Demand is rising.", destination)
+    assert not destination.exists()
+
+
+def test_recovery_does_not_recycle_reel_captions(monkeypatch, tmp_path) -> None:
+    from datetime import date
+    from zoneinfo import ZoneInfo
+    from tools import youtube_daily as daily
+    monkeypatch.setenv("IG_GRAPH_ACCESS_TOKEN", "test")
+    monkeypatch.setenv("IG_GRAPH_USER_ID", "test")
+    monkeypatch.setattr(daily, "OUTPUT_ROOT", tmp_path)
+    class Response:
+        def raise_for_status(self): pass
+        def json(self):
+            return {"data": [{"media_type": "VIDEO", "timestamp": "2026-09-16T16:00:00+0000",
+                "caption": "The thread of the day in under a minute", "thumbnail_url": "https://example.com/reel.jpg"}]}
+    monkeypatch.setattr(daily.requests, "get", lambda *args, **kwargs: Response())
+    assert daily._collect_instagram_stories(date(2026, 9, 16), ZoneInfo("America/New_York")) == []
 
 
 def test_story_segments_default_to_fifteen_seconds() -> None:

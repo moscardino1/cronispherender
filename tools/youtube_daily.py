@@ -117,6 +117,8 @@ def run_daily_youtube(date_value: str | None = None, upload: bool = True, force:
     )
 
     video_path = render_daily_short(stories, script, output_dir)
+    # Persist the exact complete sentences that survived measured audio fitting.
+    script_path.write_text(json.dumps(script, ensure_ascii=False, indent=2), encoding="utf-8")
     hook = script.get("hook_experiment")
     if hook:
         cover = render_cover(stories[hook["story_index"]], hook["headline"], output_dir / "reel_cover.jpg")
@@ -252,6 +254,9 @@ def _collect_instagram_stories(
     recovered: list[DailyStory] = []
 
     for item in media_items:
+        # A recap must never ingest its own narration/caption as news.
+        if item.get("media_type") not in {"IMAGE", "CAROUSEL_ALBUM"}:
+            continue
         published_at = str(item.get("timestamp") or "")
         published_dt = _parse_datetime(published_at)
         if not published_dt or published_dt.astimezone(timezone).date() != target_date:
@@ -361,18 +366,29 @@ def _daily_briefing_chapters(stories: list[DailyStory]) -> list[dict[str, Any]]:
     for index, story in enumerate(stories):
         if index in assigned:
             continue
-        chapters.append({"label": _slot_label(story.slot), "headline": _clean_topic(story.topic), "summary": _summary_sentence(story.caption or story.topic, limit=180), "story_index": index, "source_slots": [story.slot]})
+        chapters.append({"label": _slot_label(story.slot), "headline": _clean_topic(story.topic), "summary": _daily_briefing_point(story), "story_index": index, "source_slots": [story.slot]})
     return chapters
 
 
 def _daily_briefing_point(story: DailyStory) -> str:
-    headline = _clean_topic(story.topic, limit=58)
-    context = _video_subtitle(story.caption or headline, limit=76)
-    return _shorten(f"{headline}. {context}", 126).rstrip(".")
+    # Visual character limits must never be applied to spoken sentences.
+    headline = _clean_topic(story.topic, limit=len(story.topic) + 1).rstrip(".!?")
+    points = []
+    for paragraph in story.caption.splitlines():
+        paragraph = paragraph.strip()
+        if not paragraph or paragraph.startswith(("#", "Source:", "Sources:", "Fonte:")):
+            continue
+        if paragraph.rstrip(".!?").casefold() == headline.casefold():
+            continue
+        for sentence in _narration_sentences(paragraph):
+            if sentence.endswith("?") or re.search(r"\b(follow|subscribe|comment|save this|thread of the day|daily recap|under a minute)\b", sentence, re.I):
+                continue
+            points.append(sentence)
+    return " ".join([headline + ".", *points[:2]])
 
 
 def _daily_chapter_narration(chapter: dict[str, Any]) -> str:
-    summary = _spoken_text(str(chapter.get("summary") or ""))
+    summary = str(chapter.get("summary") or "").strip()
     return summary
 
 
@@ -480,15 +496,11 @@ def _render_stock_daily_short(
 
         fallback_image = _stock_segment_fallback_image(segment, background_path, frame_path)
         max_seconds = _daily_video_segment_max_seconds(segment)
-        narration = _fit_daily_video_narration(str(segment.get("narration") or ""), max_seconds, audio_base_speed)
-        _create_narration(narration, audio_path)
-        raw_duration = max(0.5, _media_duration(audio_path, ffprobe))
-        speed_needed = raw_duration / max(1.0, max_seconds - 0.35)
-        # Keep the narration conversational. The script is trimmed to fit; it
-        # must not be made unnaturally fast simply to fill a segment.
-        audio_speed = max(audio_base_speed, min(1.15, speed_needed))
-        _speed_up_audio(ffmpeg, audio_path, fast_audio_path, audio_speed, ffprobe)
-        duration = max(3.6, min(max_seconds, _media_duration(fast_audio_path, ffprobe) + 0.35))
+        narration, duration = _prepare_daily_narration(
+            str(segment.get("narration") or ""), max_seconds, audio_base_speed,
+            audio_path, fast_audio_path, ffmpeg, ffprobe,
+        )
+        segment["narration"] = narration
         _write_daily_video_subtitles(subtitles_path, narration, duration)
 
         label = str(
@@ -557,7 +569,7 @@ def _render_stock_daily_short(
                 "slot": str(segment.get("slot") or ""),
                 "headline": headline,
                 "duration": f"{duration:.2f}",
-                "audio_speed": f"{audio_speed:.2f}",
+                "audio_speed": f"{audio_base_speed:.2f}",
                 **clip_info,
             }
         )
@@ -711,11 +723,40 @@ def _daily_video_segment_max_seconds(segment: dict[str, Any]) -> float:
 
 
 def _fit_daily_video_narration(text: str, max_seconds: float, audio_speed: float) -> str:
+    max_words = max(1, int((max_seconds - 0.35) * 2.1 * audio_speed))
+    selected = []
+    for sentence in _narration_sentences(text):
+        if len(" ".join([*selected, sentence]).split()) > max_words:
+            break
+        selected.append(sentence)
+    if not selected:
+        raise ValueError("No complete narration sentence fits the segment; rewrite the script")
+    return " ".join(selected)
+
+
+def _narration_sentences(text: str) -> list[str]:
+    """Keep complete sentences only; never disguise truncated text as speech."""
     text = re.sub(r"\s+", " ", text).strip()
-    if not text:
-        return "Cronisphere. The day's briefing in brief."
-    max_words = max(16, int(max_seconds * 2.45 * max(0.9, audio_speed)))
-    return f"{_limit_words(text, max_words).rstrip('.')}."
+    return [part.strip() for part in re.split(r"(?<=[.!?])\s+", text)
+            if part.strip().endswith((".", "!", "?"))
+            and "…" not in part and "..." not in part
+            and not re.search(r"\b(wil|will|would|could|should|the|and|or|to|with|of)\s*[.!?]+$", part, re.I)]
+
+
+def _prepare_daily_narration(text, max_seconds, speed, audio_path, fast_audio_path, ffmpeg, ffprobe):
+    narration = _fit_daily_video_narration(text, max_seconds, speed)
+    while narration:
+        _create_narration(narration, audio_path)
+        fast_audio_path.unlink(missing_ok=True)
+        _speed_up_audio(ffmpeg, audio_path, fast_audio_path, speed, ffprobe)
+        measured = _media_duration(fast_audio_path, ffprobe)
+        if measured <= 0:
+            raise RuntimeError("Narration has no measurable audio")
+        if measured + 0.35 <= max_seconds:
+            return narration, max(3.6, measured + 0.35)
+        # Shorten content, not words or playback time. Re-synthesize and measure.
+        narration = " ".join(_narration_sentences(narration)[:-1])
+    raise RuntimeError("Narration exceeds its time budget; refusing to cut off speech")
 
 
 def _speed_up_audio(ffmpeg: str, source: Path, destination: Path, speed: float, ffprobe: str) -> None:
@@ -1469,7 +1510,6 @@ def _instagram_reel_caption(script: dict[str, Any], date_value: str) -> str:
     title = str(script.get("title") or f"Markets and AI briefing for {date_label}")
     return (
         f"{title}\n\n"
-        "The thread of the day in under a minute: what moved capital, technology, markets, and power.\n\n"
         "#Cronisphere #Finance #ArtificialIntelligence #Markets #TechNews #Investing"
     )
 
@@ -2160,6 +2200,8 @@ def _create_narration(text: str, destination: Path) -> None:
     if not ffmpeg or not ffprobe:
         raise RuntimeError("ffmpeg and ffprobe are required for narration")
 
+    # Never mistake a previous attempt's audio for this script's speech.
+    destination.unlink(missing_ok=True)
     try:
         use_macos_say = os.getenv("YOUTUBE_USE_MACOS_SAY", "1").strip().lower() not in {"0", "false", "no"}
         if use_macos_say and platform.system() == "Darwin" and shutil.which("say"):
@@ -2202,27 +2244,12 @@ def _create_narration(text: str, destination: Path) -> None:
         if _audio_is_valid(destination, ffprobe):
             return
     except Exception as exc:
-        _log_youtube(f"YOUTUBE_TTS_FAILED fallback=silent error={_safe_request_error(exc)}")
+        _log_youtube(f"YOUTUBE_TTS_FAILED error={_safe_request_error(exc)}")
+        destination.unlink(missing_ok=True)
+        raise RuntimeError("Speech generation failed; refusing to publish silent narration") from exc
 
     destination.unlink(missing_ok=True)
-    duration = max(4.0, len(text.split()) / 2.5)
-    subprocess.run(
-        [
-            ffmpeg,
-            "-y",
-            "-f",
-            "lavfi",
-            "-i",
-            "anullsrc=channel_layout=stereo:sample_rate=44100",
-            "-t",
-            f"{duration:.2f}",
-            "-codec:a",
-            "libmp3lame",
-            str(destination),
-        ],
-        check=True,
-        capture_output=True,
-    )
+    raise RuntimeError("Speech generation returned invalid audio; refusing to publish")
 
 
 def _polish_narration(path: Path, ffmpeg: str, ffprobe: str) -> None:
