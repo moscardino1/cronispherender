@@ -365,3 +365,33 @@ Render started, but one or more required variables are absent. Add them in Rende
 Image backgrounds are plain/dark
 
 Check `PEXELS_API_KEY` and `IMAGE_PROVIDERS=pexels`. Pixabay is optional as a fallback.
+
+## Instagram Insights Scorecard
+
+The daily `.github/workflows/instagram-insights.yml` job calls the protected
+`POST /api/instagram-insights` endpoint on Render. The collector reads published
+Instagram media IDs from `data/post_history.json`, takes one snapshot after 24
+hours and one after 7 days, and writes `data/instagram_insights.json` through the
+existing `GITHUB_CONTENT_LOG_TOKEN` persistence path. Render's ephemeral disk is
+not used as the history of record.
+
+Likes, comments, and the daily follower count work with the current
+`instagram_basic` token. The collector also attempts reach, views, saves, shares,
+total interactions, follows, and profile activity. Unsupported metrics are
+recorded as unavailable rather than failing the publishing pipeline. Add
+`instagram_manage_insights` to the Meta user token to enable those metrics.
+
+Local scorecards are generated at:
+
+```text
+output/analytics/instagram_scorecard.json
+output/analytics/instagram_scorecard.csv
+```
+
+Protected endpoints:
+
+- `POST /api/instagram-insights`: start collection.
+- `GET /api/instagram-insights-status`: inspect the job status.
+
+Run the collector locally with `python3 -m tools.instagram_insights`. Stories are
+excluded because their short insights lifetime needs a tighter schedule.

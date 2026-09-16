@@ -1,0 +1,45 @@
+name: Instagram insights snapshots
+
+on:
+  schedule:
+    - cron: "35 6 * * *"
+      timezone: "America/New_York"
+  workflow_dispatch:
+
+jobs:
+  trigger-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Trigger insights collector
+        env:
+          CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
+          SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
+        run: |
+          set -euo pipefail
+          base_url="${CRONISPHERE_PUBLIC_URL%/}"
+          test -n "$base_url" || { echo "::error::Missing CRONISPHERE_PUBLIC_URL"; exit 1; }
+          test -n "$SCHEDULED_POST_SECRET" || { echo "::error::Missing SCHEDULED_POST_SECRET"; exit 1; }
+          curl --fail --show-error --silent --retry 3 --retry-all-errors \
+            --request POST --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
+            "$base_url/api/instagram-insights" | python3 -m json.tool
+      - name: Wait for completion
+        env:
+          CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
+          SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
+        run: |
+          set -euo pipefail
+          base_url="${CRONISPHERE_PUBLIC_URL%/}"
+          for attempt in $(seq 1 10); do
+            status="$(curl --fail --show-error --silent --retry 2 --retry-all-errors \
+              --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
+              "$base_url/api/instagram-insights-status")"
+            state="$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("state",""))' <<< "$status")"
+            echo "Attempt $attempt: $state"
+            echo "$status" | python3 -m json.tool
+            [ "$state" = completed ] && exit 0
+            [ "$state" = failed ] && exit 1
+            sleep 30
+          done
+          echo "Timed out waiting for Instagram insights"
+          exit 1

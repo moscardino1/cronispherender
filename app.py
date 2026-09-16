@@ -37,6 +37,13 @@ youtube_daily_status = {
     "updated_at": None,
 }
 youtube_instagram_lock = threading.Lock()
+instagram_insights_lock = threading.Lock()
+instagram_insights_status = {
+    "state": "idle",
+    "result": None,
+    "error": None,
+    "updated_at": None,
+}
 youtube_instagram_status = {
     "state": "idle",
     "result": None,
@@ -163,6 +170,24 @@ def format_lab():
     except Exception as exc:
         _append_log(f"FORMAT_LAB_FAIL error={exc}")
         return jsonify({"ok": False, "error": str(exc)}), 500
+
+@app.route('/api/instagram-insights', methods=['POST'])
+def instagram_insights():
+    if not _scheduled_authorized(_scheduled_token()):
+        return jsonify({"ok": False}), 404
+    if not instagram_insights_lock.acquire(blocking=False):
+        return jsonify({"ok": False, "state": "busy", "status": instagram_insights_status}), 409
+    _update_job_status(instagram_insights_status, "instagram_insights", {
+        "state": "queued", "result": None, "error": None, "updated_at": time.time(),
+    })
+    threading.Thread(target=_run_instagram_insights, daemon=True).start()
+    return jsonify({"ok": True, "state": "started"}), 202
+
+@app.route('/api/instagram-insights-status')
+def instagram_insights_status_route():
+    if not _scheduled_authorized(_scheduled_token()):
+        return jsonify({"ok": False}), 404
+    return jsonify({"ok": True, **_read_job_status("instagram_insights", instagram_insights_status)})
 
 @app.route('/api/youtube-daily', methods=['POST'])
 def youtube_daily():
@@ -387,6 +412,26 @@ def _run_scheduled_post(
             else:
                 os.environ["GITHUB_CONTENT_LOG_TOKEN"] = previous_content_history_token
         scheduled_post_lock.release()
+
+def _run_instagram_insights() -> None:
+    try:
+        _update_job_status(instagram_insights_status, "instagram_insights", {
+            "state": "running", "result": None, "error": None, "updated_at": time.time(),
+        })
+        try:
+            from tools.instagram_insights import collect
+            result = collect()
+            _update_job_status(instagram_insights_status, "instagram_insights", {
+                "state": "completed" if result.get("ok") else "failed",
+                "result": result, "error": None if result.get("ok") else result.get("errors"),
+                "updated_at": time.time(),
+            })
+        except Exception as exc:
+            _update_job_status(instagram_insights_status, "instagram_insights", {
+                "state": "failed", "result": None, "error": str(exc), "updated_at": time.time(),
+            })
+    finally:
+        instagram_insights_lock.release()
 
 def _run_youtube_daily(
     date_value: str | None,
