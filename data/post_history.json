@@ -1487,6 +1487,99 @@
         "instagram_media_id": "18115853245923647",
         "published_at": "2026-09-16T19:07:10+00:00"
       }
+    },
+    {
+      "id": "2026-09-17_22-17",
+      "recorded_at": "2026-09-17T22:18:16+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: World stocks gain as Treasury yields retreat after Fed, BoE decisions - Reuters",
+      "selected_source": {
+        "title": "World stocks gain as Treasury yields retreat after Fed, BoE decisions - Reuters",
+        "source": "Reuters",
+        "url": "https://news.google.com/rss/articles/CBMigwFBVV95cUxQUnBManB6Nl9tbnMzaXhPbHh4RmJVX0xWNmdaeENoNW50NGxxanVfMHFMaWVENklmQ09OSzdDVnFtSFhiXzJ0YTE5RVgzSHYtekRVZHU2QXE0LVNWeS1nalgyNldtV3l1X3FUc3NudktmOWZJVVZORXFNbWloZzlOZkdRWQ?oc=5",
+        "published": "2026-09-17T16:13:33+00:00",
+        "score": 161.2
+      },
+      "slides": [
+        "World Stocks Rise After Fed, BoE: On September 17, 2026, global equity markets climbed as U.S.",
+        "Yield Drop Drives Equity: The Federal Reserve’s regained trust lowered term premium on Treasuries, pulling yields down and reducing the equity discount rate. Lower discount rates raise the present value of corporate cash flows, lifting stock prices, especially for growth‑oriented tech shares. Investors rotated cash from bonds into equities, boosting demand for stocks and reinforcing the rally.",
+        "Watch Yields, Oil, Tech: Watch for any reversal in Treasury yields, as a rise would pressure equity valuations and signal changing Fed confidence. Also track oil price movements and tech sector earnings, since both have shown sensitivity to the yield‑driven rally and could indicate whether the move is sustainable."
+      ],
+      "caption": "Global stocks rose as Treasury yields fell after the Fed regained trust and the BoE held rates, lowering equity discount rates. Does this yield‑driven rally risk overheating equities if inflation rebounds?",
+      "hashtags": [
+        "#Finance",
+        "#Markets",
+        "#Fed",
+        "#BoE",
+        "#TreasuryYields",
+        "#Stocks",
+        "#Tech",
+        "#Oil",
+        "#Equities",
+        "#Liquidity",
+        "#Cronisphere",
+        "#FinTech",
+        "#AI",
+        "#MarketOpen",
+        "#Watchlist",
+        "#YieldCurve",
+        "#EquityRally",
+        "#CentralBank",
+        "#GlobalMarkets",
+        "#Investing"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:29336325",
+          "path": "/app/output/2026-09-17_22-17/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "World stocks gain as Treasury yields retreat after Fed BoE",
+          "recorded_at": "2026-09-17T22:17:08+00:00",
+          "sha256": "df8f506563b73469f5a965b2f1a0d56d25798717336ff06853d1c0c9941d1f44",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: World stocks gain as Treasury yields retreat after Fed, BoE decisions - Reuters",
+          "url": "https://images.pexels.com/photos/29336325/pexels-photo-29336325.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/29336325/pexels-photo-29336325.jpeg"
+        },
+        {
+          "identity_key": "pexels:29336326",
+          "path": "/app/output/2026-09-17_22-17/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "World stocks gain as Treasury yields retreat after Fed BoE",
+          "recorded_at": "2026-09-17T22:17:09+00:00",
+          "sha256": "1a0877b52bf594e26120dbcdb425cf4668cd044f47e6db28b05b106468112ea0",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: World stocks gain as Treasury yields retreat after Fed, BoE decisions - Reuters",
+          "url": "https://images.pexels.com/photos/29336326/pexels-photo-29336326.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/29336326/pexels-photo-29336326.jpeg"
+        },
+        {
+          "identity_key": "pexels:29336321",
+          "path": "/app/output/2026-09-17_22-17/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "World stocks gain as Treasury yields retreat after Fed BoE",
+          "recorded_at": "2026-09-17T22:17:09+00:00",
+          "sha256": "b44e3a33049db9f432cdcac953998495c207d958b3dd4169a195e1bb918f448d",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: World stocks gain as Treasury yields retreat after Fed, BoE decisions - Reuters",
+          "url": "https://images.pexels.com/photos/29336321/pexels-photo-29336321.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/29336321/pexels-photo-29336321.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18086397860676526",
+        "published_at": "2026-09-17T22:18:14+00:00"
+      }
     }
   ]
 }
