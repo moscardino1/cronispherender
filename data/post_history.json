@@ -1766,6 +1766,99 @@
         "instagram_media_id": "18114222089068456",
         "published_at": "2026-09-18T14:58:21+00:00"
       }
+    },
+    {
+      "id": "2026-09-18_18-20",
+      "recorded_at": "2026-09-18T18:21:50+00:00",
+      "status": "published",
+      "slot": "ai_lunch",
+      "editorial_format": "ai_brief",
+      "visual_style": "studio_magazine",
+      "topic": "Artificial intelligence, story of the day: Exclusive | AI Startup Angle Health Lands $600 Million for $2.7 Billion Valuation - WSJ",
+      "selected_source": {
+        "title": "Exclusive | AI Startup Angle Health Lands $600 Million for $2.7 Billion Valuation - WSJ",
+        "source": "WSJ",
+        "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxQaVNLZ0huVlJ1RGUzMjJEMFdLOS1CbXAyR0sxMWpacHkwNzhJRVdrV1BsTEI2SmM0VWh6eU5hZGFuQmlwUXJqT1NDT25ReFNfeHNtYkFWMnA1OEdfS2MxUm8tM3dELTM3MEQ5bFBkeGJJcUREX2UzbFhyeDJRc21UZ3VXNWFybnBHZ0dNMU5lNnRFTmNUUXVRY3JDRjVKY2tPMDVZVFVZZ1U4by1CTF9PSEV3dGp0dw?oc=5",
+        "published": "2026-09-18T11:00:00+00:00",
+        "score": 204.5
+      },
+      "slides": [
+        "Technology Under Pressure: The story matters for distribution, security, and competitive power.",
+        "Valuation reflects enterprise moat: Investors pay a premium for Angle Health’s platform because it locks in health systems through proprietary AI models trained on proprietary clinical data, creating high switching costs. The business model relies on long-term, multi-year contracts with predictable recurring revenue, justifying the $2.7B valuation despite modest current revenues.",
+        "Watch health AI contract trends: Monitor the average contract value and renewal rate of Angle Health’s deals with hospitals; rising ACV would confirm the moat thesis, while falling ACV would signal pricing pressure. Winners include enterprise software vendors that embed similar AI models; losers are point‑solution AI startups lacking proprietary data or regulatory clearance."
+      ],
+      "caption": "Angle Health’s $600M round at a $2.7B valuation shows investors backing AI health platforms with locked-in hospital data and long-term contracts. What recurring revenue level justifies such valuations if growth slows?",
+      "hashtags": [
+        "#AI",
+        "#HealthAI",
+        "#VentureCapital",
+        "#Valuation",
+        "#AngleHealth",
+        "#Cronisphere",
+        "#FinTech",
+        "#MachineLearning",
+        "#EnterpriseSaas",
+        "#DataMoat",
+        "#SeriesC",
+        "#IPO",
+        "#Biotech",
+        "#AIInvesting",
+        "#MarketSignal",
+        "#VC",
+        "#Startup",
+        "#TechNews",
+        "#Finance",
+        "#Investing"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:32254663",
+          "path": "/app/output/2026-09-18_18-20/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Exclusive AI Startup Angle Health Lands $600 Million for $2.7",
+          "recorded_at": "2026-09-18T18:20:35+00:00",
+          "sha256": "d1d9eb1e68de2ce93c01a8e12ac29be295057223d47e096b931f69308e091569",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Exclusive | AI Startup Angle Health Lands $600 Million for $2.7 Billion Valuation - WSJ",
+          "url": "https://images.pexels.com/photos/32254663/pexels-photo-32254663.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/32254663/pexels-photo-32254663.jpeg"
+        },
+        {
+          "identity_key": "pexels:8386359",
+          "path": "/app/output/2026-09-18_18-20/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Exclusive AI Startup Angle Health Lands $600 Million for $2.7",
+          "recorded_at": "2026-09-18T18:20:35+00:00",
+          "sha256": "fe258087ccbfe68770baccd8c0db9450a269752342710d95e842b395f2e08c35",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Exclusive | AI Startup Angle Health Lands $600 Million for $2.7 Billion Valuation - WSJ",
+          "url": "https://images.pexels.com/photos/8386359/pexels-photo-8386359.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/8386359/pexels-photo-8386359.jpeg"
+        },
+        {
+          "identity_key": "pexels:8849287",
+          "path": "/app/output/2026-09-18_18-20/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Exclusive AI Startup Angle Health Lands $600 Million for $2.7",
+          "recorded_at": "2026-09-18T18:20:35+00:00",
+          "sha256": "98bd09a4320c2052b229ebc0be1a85ad37e63f98252356d064bac1a0e936c251",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Exclusive | AI Startup Angle Health Lands $600 Million for $2.7 Billion Valuation - WSJ",
+          "url": "https://images.pexels.com/photos/8849287/pexels-photo-8849287.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/8849287/pexels-photo-8849287.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18143877679585504",
+        "published_at": "2026-09-18T18:21:48+00:00"
+      }
     }
   ]
 }
