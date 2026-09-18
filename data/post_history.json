@@ -1673,6 +1673,99 @@
         "instagram_media_id": "18566076145078390",
         "published_at": "2026-09-18T00:30:41+00:00"
       }
+    },
+    {
+      "id": "2026-09-18_14-57",
+      "recorded_at": "2026-09-18T14:58:22+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Private Equity Daily: A Hidden Risk in Private Credit - WSJ",
+      "selected_source": {
+        "title": "Private Equity Daily: A Hidden Risk in Private Credit - WSJ",
+        "source": "WSJ",
+        "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxQZWE3OW5ybUJxT3ZDR2NLRXIwS2NSa01GUG5INlJ5a3JlVkJ2N3dLTFZXR0l2MnVVLWNmNTBjdFNCOXB0WkQ5WHgwR0ZQeUtzLVB0dE92RXYySXluV3J4MEpJdWlqSFI2V1A5ejNtY2dFTWIxZ3Q2aWZOYzU3ZEJkNVNhcWxfZlNidlhOWDVqVUhIQ19CRFBRTVVXRUZsd0pxM0E?oc=5",
+        "published": "2026-09-18T11:22:50+00:00",
+        "score": 140.6
+      },
+      "slides": [
+        "WSJ Flags Hidden Risk in Private Credit: The numbers redraw expectations, multiples, and capital discipline.",
+        "Higher Rates Deepen Zombie Funds: Higher interest rates raise the cost of borrowing for private equity‑backed companies, which reduces their cash flow and makes debt service more difficult. When cash flow weakens, loans in private‑credit portfolios are more likely to become non‑performing, increasing the proportion of distressed assets that can deepen the zombie‑fund problem described in the WSJ Briefing.",
+        "Watch Private Credit Stress: Investors should watch for follow‑up WSJ Private Equity Daily editions and Daily Briefings to see whether the hidden risk in private credit intensifies or the zombie‑fund warning deepens. A shift toward more frequent or stronger language in these WSJ publications would signal growing stress in private credit markets and could precede broader impacts on private‑equity fund performance."
+      ],
+      "caption": "Higher rates deepen private‑equity’s zombie‑fund problem and a hidden risk looms in private credit, raising distressed‑loan chances. Will managers tighten credit or tolerate more defaults?",
+      "hashtags": [
+        "#Finance",
+        "#PrivateEquity",
+        "#PrivateCredit",
+        "#InterestRates",
+        "#ZombieFund",
+        "#WSJ",
+        "#MarketOpen",
+        "#CreditRisk",
+        "#Investing",
+        "#CapitalMarkets",
+        "#Cronisphere",
+        "#FinTech",
+        "#AI",
+        "#Macro",
+        "#Liquidity",
+        "#FundManagement",
+        "#DebtMarkets",
+        "#RateHikes",
+        "#CreditSpreads",
+        "#MarketSignal"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:6238695",
+          "path": "/app/output/2026-09-18_14-57/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Private Equity Daily A Hidden Risk in Private Credit",
+          "recorded_at": "2026-09-18T14:57:10+00:00",
+          "sha256": "6578c478223a7c2529fac6acf238d38f35d895943d9e8bcc088747b6be843742",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Private Equity Daily: A Hidden Risk in Private Credit - WSJ",
+          "url": "https://images.pexels.com/photos/6238695/pexels-photo-6238695.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/6238695/pexels-photo-6238695.jpeg"
+        },
+        {
+          "identity_key": "pexels:16566149",
+          "path": "/app/output/2026-09-18_14-57/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Private Equity Daily A Hidden Risk in Private Credit",
+          "recorded_at": "2026-09-18T14:57:10+00:00",
+          "sha256": "c20402cdc44b1ce838f522dd613f68e43a36dc05f6d9b8ea93f3c02cfa7d8079",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Private Equity Daily: A Hidden Risk in Private Credit - WSJ",
+          "url": "https://images.pexels.com/photos/16566149/pexels-photo-16566149.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/16566149/pexels-photo-16566149.jpeg"
+        },
+        {
+          "identity_key": "pexels:6289070",
+          "path": "/app/output/2026-09-18_14-57/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Private Equity Daily A Hidden Risk in Private Credit",
+          "recorded_at": "2026-09-18T14:57:10+00:00",
+          "sha256": "1179d028f5227bffcfd4f41a77d7cbd961e19ad40299b4666cd4818be419380a",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Private Equity Daily: A Hidden Risk in Private Credit - WSJ",
+          "url": "https://images.pexels.com/photos/6289070/pexels-photo-6289070.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/6289070/pexels-photo-6289070.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18114222089068456",
+        "published_at": "2026-09-18T14:58:21+00:00"
+      }
     }
   ]
 }
