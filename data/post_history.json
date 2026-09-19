@@ -1952,6 +1952,99 @@
         "instagram_media_id": "18137676652622695",
         "published_at": "2026-09-19T14:21:39+00:00"
       }
+    },
+    {
+      "id": "2026-09-19_17-25",
+      "recorded_at": "2026-09-19T17:26:48+00:00",
+      "status": "published",
+      "slot": "ai_lunch",
+      "editorial_format": "ai_brief",
+      "visual_style": "studio_magazine",
+      "topic": "Artificial intelligence, story of the day: Anthropic, Accenture to invest $2 billion in AI model evaluation as safety concerns rise - Reuters",
+      "selected_source": {
+        "title": "Anthropic, Accenture to invest $2 billion in AI model evaluation as safety concerns rise - Reuters",
+        "source": "Reuters",
+        "url": "https://news.google.com/rss/articles/CBMivwFBVV95cUxNX1ltbFppd1NjUUhaSTZ4TUs2bzFNY0lfaTd5bG5mVmw1X3NiV2lsWTNJQ0pyUWJ0SHhOZjBmd0x4b0pMOWlpSDd2VGEweDFTTnU4YW1QTFJhNG00ZXFUSHN1OENaeVFaWXZwbTlsTEI4RGphekZtRTIzclZ1ak5wcXhDU05TX1VHVFBJUnBUQVZmZjhjTHFqNXNqREhGajRFZ3lsaW5tWmxrSWNzNWNhR1ZVbkZ2S2ppRkFlWXlKOA?oc=5",
+        "published": "2026-09-18T22:38:11+00:00",
+        "score": 193.1
+      },
+      "slides": [
+        "Safety Becomes a $2 Billion Line Item: Anthropic and Accenture are putting $2 billion into AI model evaluation, turning safety from a research.",
+        "Evaluation Is the New Moat: Accenture controls enterprise distribution; Anthropic controls the model. Co-investing in evaluation aligns their incentives: Accenture sells safety as a service to corporate clients, while Anthropic gets a defensible story — and a revenue line — ahead of its IPO. The loser is the standalone evaluator, squeezed between model maker and consultant.",
+        "Follow the Evaluation Revenue: to watch is whether the new model ships before the IPO and whether Accenture's clients pay for evaluation as a recurring service. If evaluation shows up as a real revenue line, the safety narrative has commercial teeth. If not, this reads as pre-IPO positioning — and the safety warnings lose credibility."
+      ],
+      "caption": "Anthropic and Accenture are spending $2 billion to turn AI safety evaluation into a paid service ahead of Anthropic's IPO. Will evaluation become a real revenue line, or is this pre-IPO window dressing?",
+      "hashtags": [
+        "#Anthropic",
+        "#Accenture",
+        "#AI",
+        "#ArtificialIntelligence",
+        "#AISafety",
+        "#AIEvaluation",
+        "#IPO",
+        "#TechIPO",
+        "#EnterpriseAI",
+        "#GenerativeAI",
+        "#LLM",
+        "#AIModels",
+        "#VentureCapital",
+        "#TechDeals",
+        "#AIIndustry",
+        "#ModelEvaluation",
+        "#AIRegulation",
+        "#Cronisphere",
+        "#Finance",
+        "#TechNews"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:37911538",
+          "path": "/app/output/2026-09-19_17-25/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Anthropic Accenture to invest $2 billion in AI model evaluation",
+          "recorded_at": "2026-09-19T17:25:32+00:00",
+          "sha256": "e1f96e343cc8f9d494ee5e32b9b49123c6ac5abbaac167c9f4eb83b5eb38c19d",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Anthropic, Accenture to invest $2 billion in AI model evaluation as safety concerns rise - Reuters",
+          "url": "https://images.pexels.com/photos/37911538/pexels-photo-37911538.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/37911538/pexels-photo-37911538.jpeg"
+        },
+        {
+          "identity_key": "pexels:39451453",
+          "path": "/app/output/2026-09-19_17-25/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Anthropic Accenture to invest $2 billion in AI model evaluation",
+          "recorded_at": "2026-09-19T17:25:32+00:00",
+          "sha256": "d997ead383d51b803ca095b9d4b177748f2d92dde59cd53aa8de5099436b00da",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Anthropic, Accenture to invest $2 billion in AI model evaluation as safety concerns rise - Reuters",
+          "url": "https://images.pexels.com/photos/39451453/pexels-photo-39451453.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/39451453/pexels-photo-39451453.jpeg"
+        },
+        {
+          "identity_key": "pexels:8386437",
+          "path": "/app/output/2026-09-19_17-25/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Anthropic Accenture to invest $2 billion in AI model evaluation",
+          "recorded_at": "2026-09-19T17:25:32+00:00",
+          "sha256": "73bcad2854f51532bdbf32afe3f4b22761aa56a07d5876d4373e5d6251bbf435",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Anthropic, Accenture to invest $2 billion in AI model evaluation as safety concerns rise - Reuters",
+          "url": "https://images.pexels.com/photos/8386437/pexels-photo-8386437.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/8386437/pexels-photo-8386437.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "17999148545816307",
+        "published_at": "2026-09-19T17:26:46+00:00"
+      }
     }
   ]
 }
