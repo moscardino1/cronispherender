@@ -1859,6 +1859,99 @@
         "instagram_media_id": "18143877679585504",
         "published_at": "2026-09-18T18:21:48+00:00"
       }
+    },
+    {
+      "id": "2026-09-19_14-20",
+      "recorded_at": "2026-09-19T14:21:40+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Fed Issues First Rate Hike Since 2023 - WSJ",
+      "selected_source": {
+        "title": "Fed Issues First Rate Hike Since 2023 - WSJ",
+        "source": "WSJ",
+        "url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxNZ2FjY0hoY3UwX3V5Q3VvNUZWS1dBWHJmVVNINWU2MVFGeWFqTnpVcXRhQmowVTg3Y2VDSlVNaGRDVk1IRFFyeTJfOHJpajlpYzd3VUFnNllGTFljc2xtS09sZFhoOGtCX0JaMTB2VG9ZOURMUGF6OWNSY1BrVWlOeW85cGlpMng3aFp2Mw?oc=5",
+        "published": "2026-09-19T07:01:20+00:00",
+        "score": 134.9
+      },
+      "slides": [
+        "Fed Raises Rates for First Time Since: On September 19, 2026, the Federal Reserve announced its first interest rate increase since 2023, ending.",
+        "How Rate Hikes Work: Higher policy rates increase the cost of short-term funding, which banks pass through to loans and lines of credit, tightening overall financial conditions. As financing becomes more expensive, equity valuations tend to adjust downward while safer assets like Treasuries may see increased demand, altering risk appetite across portfolios.",
+        "What to Watch Next: Monitor the two-year Treasury yield for immediate market reaction, the dollar index for currency effects, and investment-grade credit spreads for signs of tightening financing conditions. A sustained rise in yields and a stronger dollar would confirm the policy transmission, while a reversal could signal that markets doubt the hike’s staying power."
+      ],
+      "caption": "The Fed’s first rate hike since 2023 raises borrowing costs for households and firms lifting mortgage yields and corporate bond spreads. How much higher must rates go before they slow spending without risking a downturn?",
+      "hashtags": [
+        "#Finance",
+        "#Fed",
+        "#RateHike",
+        "#MonetaryPolicy",
+        "#Markets",
+        "#Investing",
+        "#Economy",
+        "#WSJ",
+        "#Cronisphere",
+        "#Macro",
+        "#Bonds",
+        "#Equities",
+        "#Liquidity",
+        "#Inflation",
+        "#Credit",
+        "#AI",
+        "#FinTech",
+        "#Data",
+        "#Analysis",
+        "#Trading"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:14820427",
+          "path": "/app/output/2026-09-19_14-20/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Fed Issues First Rate Hike Since 2023",
+          "recorded_at": "2026-09-19T14:20:30+00:00",
+          "sha256": "9bd955a4982e83b7bcbe0be14cd3ba8df221c5c07cfde9bc4df14624a04d97ed",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Fed Issues First Rate Hike Since 2023 - WSJ",
+          "url": "https://images.pexels.com/photos/14820427/pexels-photo-14820427.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/14820427/pexels-photo-14820427.jpeg"
+        },
+        {
+          "identity_key": "pexels:14820460",
+          "path": "/app/output/2026-09-19_14-20/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Fed Issues First Rate Hike Since 2023",
+          "recorded_at": "2026-09-19T14:20:30+00:00",
+          "sha256": "9588cca9181eebdc081dd3d840fdc21d5c82a09b95199208c60b2c88e734c054",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Fed Issues First Rate Hike Since 2023 - WSJ",
+          "url": "https://images.pexels.com/photos/14820460/pexels-photo-14820460.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/14820460/pexels-photo-14820460.jpeg"
+        },
+        {
+          "identity_key": "pexels:4386343",
+          "path": "/app/output/2026-09-19_14-20/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Fed Issues First Rate Hike Since 2023",
+          "recorded_at": "2026-09-19T14:20:30+00:00",
+          "sha256": "7999a84e9666e888bd1705442028d8813ad5b1c782994ff82172ef7ba42ccc74",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Fed Issues First Rate Hike Since 2023 - WSJ",
+          "url": "https://images.pexels.com/photos/4386343/pexels-photo-4386343.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/4386343/pexels-photo-4386343.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18137676652622695",
+        "published_at": "2026-09-19T14:21:39+00:00"
+      }
     }
   ]
 }
