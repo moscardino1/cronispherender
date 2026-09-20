@@ -2045,6 +2045,99 @@
         "instagram_media_id": "17999148545816307",
         "published_at": "2026-09-19T17:26:46+00:00"
       }
+    },
+    {
+      "id": "2026-09-20_14-53",
+      "recorded_at": "2026-09-20T14:55:00+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Oil Falls, Asian Stocks Rise Ahead of Fed Rate Decision - WSJ",
+      "selected_source": {
+        "title": "Oil Falls, Asian Stocks Rise Ahead of Fed Rate Decision - WSJ",
+        "source": "WSJ",
+        "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxQQjdxNzdFdWVJN0FFVmR1SE13VGhpOE5OUGJKakpvOGN2cEhlcEdBVHBUTU44d0l2R0VSOFp2Ulc0UnJfTy1hbFdGOVVIRDd1MDNuQXpjdnVmOE5FY0JYNi05WDR0RFF2X19WTXdoTkhfWHl2MzB6RmJ6eG1FSGFUTjkza1ZMNkVTLTN0WjRZRU1YLUMzN0xkZmN1MEZhS1E?oc=5",
+        "published": "2026-09-20T07:24:34+00:00",
+        "score": 144.7
+      },
+      "slides": [
+        "Oil Falls Asian Stocks Rise Before Fed: Crude drops as Asian equities climb ahead of rate decision.",
+        "Hot Economy Forces Hawkish Rate Stance: Strong U.S. economic data signals persistent inflationary pressure, giving the Federal Reserve little room to cut rates. Kevin Warsh's hard-line rhetoric suggests policymakers prioritize price stability over growth concerns. Higher-for-longer rates increase borrowing costs, compress corporate margins, and shift capital toward shorter-duration assets.",
+        "Watch Dollar Yields Oil Demand Signals: Monitor the dollar index and two-year Treasury yields for immediate Fed reaction; a stronger dollar and rising yields would confirm tightening bias. Oil inventories and Asian export data will reveal whether demand destruction is accelerating. The second-order risk: emerging-market debt stress if dollar strength persists into Q4."
+      ],
+      "caption": "Hot U.S. data and Warsh's hawkish tilt make a rate hold the base case, pressuring oil and lifting the dollar. Asian markets rally on relief that worse-than-expected inflation didn't materialize",
+      "hashtags": [
+        "#FederalReserve",
+        "#InterestRates",
+        "#OilPrices",
+        "#AsianMarkets",
+        "#Inflation",
+        "#MonetaryPolicy",
+        "#KevinWarsh",
+        "#USDollar",
+        "#TreasuryYields",
+        "#EmergingMarkets",
+        "#CrudeOil",
+        "#RateDecision",
+        "#MarketOpen",
+        "#Cronisphere",
+        "#FinanceNews",
+        "#MacroEconomics",
+        "#CentralBanks",
+        "#TradingSignals",
+        "#RiskManagement",
+        "#CapitalFlows"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:39141467",
+          "path": "/app/output/2026-09-20_14-53/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Oil Falls Asian Stocks Rise Ahead of Fed Rate Decision",
+          "recorded_at": "2026-09-20T14:53:37+00:00",
+          "sha256": "c4521c15625cacc352cf482aaab31c0cb9564e619354692ec56ed6be70aaf6a8",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Oil Falls, Asian Stocks Rise Ahead of Fed Rate Decision - WSJ",
+          "url": "https://images.pexels.com/photos/39141467/pexels-photo-39141467.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/39141467/pexels-photo-39141467.jpeg"
+        },
+        {
+          "identity_key": "pexels:36778676",
+          "path": "/app/output/2026-09-20_14-53/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Oil Falls Asian Stocks Rise Ahead of Fed Rate Decision",
+          "recorded_at": "2026-09-20T14:53:37+00:00",
+          "sha256": "4d00abba048018f18c2b12e86e15367caea3c8da0cc2103062b336a88acc46c6",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Oil Falls, Asian Stocks Rise Ahead of Fed Rate Decision - WSJ",
+          "url": "https://images.pexels.com/photos/36778676/pexels-photo-36778676.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/36778676/pexels-photo-36778676.jpeg"
+        },
+        {
+          "identity_key": "pexels:13672220",
+          "path": "/app/output/2026-09-20_14-53/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Oil Falls Asian Stocks Rise Ahead of Fed Rate Decision",
+          "recorded_at": "2026-09-20T14:53:37+00:00",
+          "sha256": "d6bf98001f87ce72faa464f0c4bb96cf7b7204efe8503164c9f9048692cd4d59",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Oil Falls, Asian Stocks Rise Ahead of Fed Rate Decision - WSJ",
+          "url": "https://images.pexels.com/photos/13672220/pexels-photo-13672220.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/13672220/pexels-photo-13672220.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18583737946066707",
+        "published_at": "2026-09-20T14:54:59+00:00"
+      }
     }
   ]
 }
