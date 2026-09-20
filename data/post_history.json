@@ -2138,6 +2138,99 @@
         "instagram_media_id": "18583737946066707",
         "published_at": "2026-09-20T14:54:59+00:00"
       }
+    },
+    {
+      "id": "2026-09-20_17-44",
+      "recorded_at": "2026-09-20T17:45:56+00:00",
+      "status": "published",
+      "slot": "ai_lunch",
+      "editorial_format": "ai_brief",
+      "visual_style": "studio_magazine",
+      "topic": "Artificial intelligence, story of the day: Hackers who broke into OpenAI warn the AI industry has a security problem - The Washington Post",
+      "selected_source": {
+        "title": "Hackers who broke into OpenAI warn the AI industry has a security problem - The Washington Post",
+        "source": "The Washington Post",
+        "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxPM19yZG9CWkxLRGFEaVVfeGNTMFRZY3h3eW5uQTQ1VThHbmF5TFZSMTBNSWhIRG1ialpDTlVDWW5zZjgwQzNaRkxIZTVTQ2Y5blFWcGpfd3I5dUN5dElTbGt4dEZiQU04aG1fQm9yUi1qTUlOWXA1enBnUmhCdjFhNmJMYjR5NGhUMHBWZm1IQVRKUjI3NkRkdHQtWHBibmhYY1p5T1hVeXBaQllRNUx4WWdhN295d2M?oc=5",
+        "published": "2026-09-20T16:00:00+00:00",
+        "score": 161.8
+      },
+      "slides": [
+        "Hackers breach OpenAI, issue warning: Pricing pressure changes margins, enterprise demand, and the model race.",
+        "Security cost shift: If AI firms respond to the warning by boosting security budgets, their operating expenses rise, which compresses profit margins unless they can pass costs to customers. Larger players with access to cloud scale and balance‑sheet strength can absorb these expenses more easily, potentially widening the gap with smaller competitors and reinforcing existing compute‑based lock‑in effects.",
+        "Watch security spend: Investors should track quarterly R&D and security‑related line items in AI companies’ financial reports to see if spending rises faster than revenue growth. A sustained increase would signal higher operating costs, likely benefiting entrenched incumbents while pressuring startups that lack diversified funding, and could slow the pace of new model releases as firms prioritize safety over speed."
+      ],
+      "caption": "The OpenAI breach warning suggests AI companies may need to spend more on security, which could squeeze profits and favor larger players. How much extra security spending is justified before it curbs innovation?",
+      "hashtags": [
+        "#AI",
+        "#OpenAI",
+        "#CyberSecurity",
+        "#TechNews",
+        "#FinTech",
+        "#MachineLearning",
+        "#LLM",
+        "#CloudComputing",
+        "#Investing",
+        "#StockMarket",
+        "#SiliconValley",
+        "#VentureCapital",
+        "#DataPrivacy",
+        "#RiskManagement",
+        "#Cronisphere",
+        "#AInews",
+        "#TechAnalysis",
+        "#MarketWatch",
+        "#Innovation",
+        "#FutureOfWork"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:16245252",
+          "path": "/app/output/2026-09-20_17-44/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Hackers who broke into OpenAI warn the AI industry has",
+          "recorded_at": "2026-09-20T17:44:38+00:00",
+          "sha256": "43cb5a87ff2ed1dc0f901725b90e2f8409a742f732aa23bfe69bcea30c7041a7",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Hackers who broke into OpenAI warn the AI industry has a security problem - The Washington Post",
+          "url": "https://images.pexels.com/photos/16245252/pexels-photo-16245252.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/16245252/pexels-photo-16245252.jpeg"
+        },
+        {
+          "identity_key": "pexels:16037280",
+          "path": "/app/output/2026-09-20_17-44/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Hackers who broke into OpenAI warn the AI industry has",
+          "recorded_at": "2026-09-20T17:44:38+00:00",
+          "sha256": "ff88824f6a335e8f63cdc42a0ca1a2a0882137283fccafc2c26c001da2478c6a",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Hackers who broke into OpenAI warn the AI industry has a security problem - The Washington Post",
+          "url": "https://images.pexels.com/photos/16037280/pexels-photo-16037280.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/16037280/pexels-photo-16037280.jpeg"
+        },
+        {
+          "identity_key": "pexels:5473950",
+          "path": "/app/output/2026-09-20_17-44/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Hackers who broke into OpenAI warn the AI industry has",
+          "recorded_at": "2026-09-20T17:44:38+00:00",
+          "sha256": "42f539f788a1e9ace830aabca6efc3ab540679b807ff6d93a7325f1cd36a8680",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Hackers who broke into OpenAI warn the AI industry has a security problem - The Washington Post",
+          "url": "https://images.pexels.com/photos/5473950/pexels-photo-5473950.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/5473950/pexels-photo-5473950.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18095996972677000",
+        "published_at": "2026-09-20T17:45:55+00:00"
+      }
     }
   ]
 }
