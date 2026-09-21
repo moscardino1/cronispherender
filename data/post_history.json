@@ -2231,6 +2231,99 @@
         "instagram_media_id": "18095996972677000",
         "published_at": "2026-09-20T17:45:55+00:00"
       }
+    },
+    {
+      "id": "2026-09-21_17-00",
+      "recorded_at": "2026-09-21T17:01:40+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Fed and BoE step up scrutiny of bank exposure to trading firms after Jane Street loss - Financial Times",
+      "selected_source": {
+        "title": "Fed and BoE step up scrutiny of bank exposure to trading firms after Jane Street loss - Financial Times",
+        "source": "Financial Times",
+        "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxOZ3otVXhYMVhIaTl4dHZJLXlIbVZmV3ZMZ0RQM2RTU0ZKTlpIZ3VfaEtlSF9RTU5NUy1yUEJpLWdXcFdmeWVseWhGQVJ0VnZ5LXVVa1VIN2hjVDk2dmVJVWw5MHMwemhCTTZOeUhoUjBCWEdsWHFQaTZzRWE3TnBpYlItbG8?oc=5",
+        "published": "2026-09-21T08:05:13+00:00",
+        "score": 141.2
+      },
+      "slides": [
+        "Regulators tighten bank oversight: On September 21, 2026, the Federal Reserve and the Bank of England announced they are increasing.",
+        "Capital and liquidity impact: Banks now face higher compliance costs and may be required to set aside additional capital against their trading‑firm exposures. That could reduce their willingness to provide liquidity to those firms, potentially widening spreads and lowering trading volumes in the affected markets.",
+        "Watch for bank disclosures: Investors should watch upcoming bank filings for any revisions to reported exposures to trading firms and associated capital allocations. A widening of bid‑ask spreads in securities heavily traded by those firms, or a drop in their trading volume, would signal that the new scrutiny is constraining market‑making activity."
+      ],
+      "caption": "Banks could see higher capital costs and less liquidity for trading firms as Fed and BoE tighten oversight after Jane Street’s loss. Will the added safety outweigh the potential loss of market‑making efficiency?",
+      "hashtags": [
+        "#Fed",
+        "#BoE",
+        "#JaneStreet",
+        "#BankExposure",
+        "#TradingFirms",
+        "#RegulatoryScrutiny",
+        "#CapitalMarkets",
+        "#LiquidityRisk",
+        "#MarketMaking",
+        "#FinanceNews",
+        "#Cronisphere",
+        "#FinTech",
+        "#MacroWatch",
+        "#RiskManagement",
+        "#BankStocks",
+        "#Volatility",
+        "#SpreadWatch",
+        "#ComplianceCost",
+        "#FinancialStability",
+        "#MarketStructure"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:35076215",
+          "path": "/app/output/2026-09-21_17-00/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Fed and BoE step up scrutiny of bank exposure to",
+          "recorded_at": "2026-09-21T17:00:23+00:00",
+          "sha256": "d85415ee57936e1afa5559d7ea35972150d3dffc371cdc15544af99bc09cd17f",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Fed and BoE step up scrutiny of bank exposure to trading firms after Jane Street loss - Financial Times",
+          "url": "https://images.pexels.com/photos/35076215/pexels-photo-35076215.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/35076215/pexels-photo-35076215.jpeg"
+        },
+        {
+          "identity_key": "pexels:6590618",
+          "path": "/app/output/2026-09-21_17-00/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Fed and BoE step up scrutiny of bank exposure to",
+          "recorded_at": "2026-09-21T17:00:23+00:00",
+          "sha256": "f8109a5a56b405d295ae496bcf1e3ae21048f6dfe5775db935196b1145d33cba",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Fed and BoE step up scrutiny of bank exposure to trading firms after Jane Street loss - Financial Times",
+          "url": "https://images.pexels.com/photos/6590618/pexels-photo-6590618.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/6590618/pexels-photo-6590618.jpeg"
+        },
+        {
+          "identity_key": "pexels:25913209",
+          "path": "/app/output/2026-09-21_17-00/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Fed and BoE step up scrutiny of bank exposure to",
+          "recorded_at": "2026-09-21T17:00:24+00:00",
+          "sha256": "5629953a4b62f04e80dd3d327d7c261d4f8e3d5a5eb35a92505688d2478e1255",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Fed and BoE step up scrutiny of bank exposure to trading firms after Jane Street loss - Financial Times",
+          "url": "https://images.pexels.com/photos/25913209/pexels-photo-25913209.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/25913209/pexels-photo-25913209.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "17903093373350190",
+        "published_at": "2026-09-21T17:01:38+00:00"
+      }
     }
   ]
 }
