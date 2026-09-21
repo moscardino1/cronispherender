@@ -2324,6 +2324,99 @@
         "instagram_media_id": "17903093373350190",
         "published_at": "2026-09-21T17:01:38+00:00"
       }
+    },
+    {
+      "id": "2026-09-21_20-59",
+      "recorded_at": "2026-09-21T21:01:10+00:00",
+      "status": "published",
+      "slot": "ai_lunch",
+      "editorial_format": "ai_brief",
+      "visual_style": "studio_magazine",
+      "topic": "Artificial intelligence, story of the day: OpenAI Pushes US to Lead Effort to Set Global Standards for AI - Bloomberg.com",
+      "selected_source": {
+        "title": "OpenAI Pushes US to Lead Effort to Set Global Standards for AI - Bloomberg.com",
+        "source": "Bloomberg.com",
+        "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOSWhvTFRZQ0JQX29SNi1FNEpGRkJXQmJqQ2ROanpPaDRIMUsza0xqV1hNUmxoNnljN0QzV2VEVm9mdG1FQWFkWnVaTGJYOGN0dTFVN0JoMDFxMUdYa21EbkJkeTFzTXZEM0dOMFhNNGQySnR4b19tcGJZR0pZcEpoVGZwU0RMSW9YMmdKUkZCaUlDVGZTNTJvQ2REZ1JSZ3Fsc2lKWHp2UmdGM3ZudldRQUpjSQ?oc=5",
+        "published": "2026-09-21T17:02:04+00:00",
+        "score": 201.0
+      },
+      "slides": [
+        "OpenAI pushes US to lead global AI: On September 21, 2026, OpenAI urged the US government to take the lead in creating global.",
+        "How standards shift competition: By advocating US-led standards, OpenAI seeks to increase the regulatory burden on rivals who rely on cheaper, open models, thereby protecting its premium API pricing model. Higher compliance costs favor incumbents with deep pockets, while startups face stronger incentives to adopt lower‑cost open models, as the same day’s report on OpenAI and Anthropic expenses showed.",
+        "What to watch next: Watch for countries adopting the US‑led AI standard, shifts in startup funding toward open models, and any disclosed compliance cost increases in OpenAI’s API pricing. Winners would be OpenAI, Anthropic and US tech firms that can absorb regulatory costs; losers include early‑stage startups on open models and non‑US developers facing barriers, risking a fragmented AI market in 6‑12 months."
+      ],
+      "caption": "OpenAI’s drive for US‑led AI standards may raise compliance costs, tilting the field toward incumbents and away from low‑cost open‑model startups. What does this mean for innovation versus safety in the next year?",
+      "hashtags": [
+        "#AI",
+        "#OpenAI",
+        "#Regulation",
+        "#TechPolicy",
+        "#StartupCosts",
+        "#OpenModels",
+        "#Compliance",
+        "#USLeadership",
+        "#AIStandards",
+        "#MarketShift",
+        "#Cronisphere",
+        "#FinTech",
+        "#AIInvestment",
+        "#PolicyImpact",
+        "#Innovation",
+        "#Safety",
+        "#GlobalTech",
+        "#CapitalAllocation",
+        "#TalentFlow",
+        "#Reach"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:35602944",
+          "path": "/app/output/2026-09-21_20-59/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "OpenAI Pushes US to Lead Effort to Set Global Standards",
+          "recorded_at": "2026-09-21T20:59:57+00:00",
+          "sha256": "0fb8b3e1fa2f2d3af990c548635b00d703c9c8919d1e40f9bdd6af6e4ec71d47",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: OpenAI Pushes US to Lead Effort to Set Global Standards for AI - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/35602944/pexels-photo-35602944.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/35602944/pexels-photo-35602944.jpeg"
+        },
+        {
+          "identity_key": "pexels:4720261",
+          "path": "/app/output/2026-09-21_20-59/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "OpenAI Pushes US to Lead Effort to Set Global Standards",
+          "recorded_at": "2026-09-21T20:59:57+00:00",
+          "sha256": "80d8f4bef6e227b5ec75497e980c49672a4ad3af17e37a96f5f8a502d3133fb8",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: OpenAI Pushes US to Lead Effort to Set Global Standards for AI - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/4720261/pexels-photo-4720261.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/4720261/pexels-photo-4720261.jpeg"
+        },
+        {
+          "identity_key": "pexels:37911407",
+          "path": "/app/output/2026-09-21_20-59/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "OpenAI Pushes US to Lead Effort to Set Global Standards",
+          "recorded_at": "2026-09-21T20:59:57+00:00",
+          "sha256": "a27267d9ca1501ce4078a64f1df4dbdedd4be4bb80227d3cc4a4358af0778bef",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: OpenAI Pushes US to Lead Effort to Set Global Standards for AI - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/37911407/pexels-photo-37911407.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/37911407/pexels-photo-37911407.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18104548691337984",
+        "published_at": "2026-09-21T21:01:09+00:00"
+      }
     }
   ]
 }
