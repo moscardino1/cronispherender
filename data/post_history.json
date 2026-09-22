@@ -2510,6 +2510,99 @@
         "instagram_media_id": "18098174258243610",
         "published_at": "2026-09-22T15:32:13+00:00"
       }
+    },
+    {
+      "id": "2026-09-22_19-05",
+      "recorded_at": "2026-09-22T19:07:09+00:00",
+      "status": "published",
+      "slot": "ai_lunch",
+      "editorial_format": "ai_brief",
+      "visual_style": "studio_magazine",
+      "topic": "Artificial intelligence, story of the day: Ex-Anthropic Staffers’ Self-Improving AI Startup in Talks to Raise at $5 Billion Value - Bloomberg.com",
+      "selected_source": {
+        "title": "Ex-Anthropic Staffers’ Self-Improving AI Startup in Talks to Raise at $5 Billion Value - Bloomberg.com",
+        "source": "Bloomberg.com",
+        "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxQNEttTkpIMmxhV3RwcFQ5R2pMTUV0NUpPNmhBbUx6bWpNZFpkMmJhWE9ka29ObnNZLW1MTS1ETHZITmNJVjBzR2tNVWd6bndyYndPTTA0MXB0Y2hCNzhQbFZNQU5HM1FnZkx2MFAzQ3h1LW9CM0xGUW0zVkI2MU9QYm1GRGhtb2xPU1hFVDU4OWlVeXlzeG44VkU0RFM0RWJ6OEF2LVhzeW5CS3hBY0dId3pUXzJFbG92cHNYeA?oc=5",
+        "published": "2026-09-22T16:16:48+00:00",
+        "score": 207.5
+      },
+      "slides": [
+        "AI Meets the Market: Pricing pressure changes margins, enterprise demand, and the model race.",
+        "Self-Improving Model Economics: A self-improving model can refine its own weights after deployment, cutting the recurring compute and engineering spend that foundation-model providers normally incur for each new version. This lowers the amortized cost per unit of performance, gives the startup a pricing edge, and locks in customers who benefit from ongoing upgrades without renegotiating contracts or buying new licenses.",
+        "Watch for Adoption Signals: Monitor whether the startup closes its round near the $5B target and how quickly enterprise pilots report performance gains versus baseline models. A successful raise would signal investor appetite for self-improving tech, pressure incumbents to accelerate their own efficiency efforts, and shift talent flows away from traditional labs."
+      ],
+      "caption": "The ex-Anthropic team’s $5B self-improving AI startup hints at self-upgrading models that cut long-term compute costs and draw talent from incumbents. What does this mean for model providers’ pricing power?",
+      "hashtags": [
+        "#AI",
+        "#SelfImprovingAI",
+        "#Anthropic",
+        "#ExAnthropic",
+        "#StartupValuation",
+        "#AITalent",
+        "#ComputeCosts",
+        "#ModelEconomics",
+        "#Cronisphere",
+        "#FinTech",
+        "#VC",
+        "#IPO",
+        "#TechNews",
+        "#MarketShift",
+        "#TalentFlow",
+        "#AIInvestment",
+        "#Bloomberg",
+        "#Reuters",
+        "#FinancialTimes",
+        "#DataCenter"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:8370424",
+          "path": "/app/output/2026-09-22_19-05/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Ex-Anthropic Staffers Self-Improving AI Startup in Talks to Raise at",
+          "recorded_at": "2026-09-22T19:05:50+00:00",
+          "sha256": "74360581a859e5f8dfb2e1ebd10f987046d73fd9f079e408406eec9922dc21aa",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Ex-Anthropic Staffers’ Self-Improving AI Startup in Talks to Raise at $5 Billion Value - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/8370424/pexels-photo-8370424.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/8370424/pexels-photo-8370424.jpeg"
+        },
+        {
+          "identity_key": "pexels:4623485",
+          "path": "/app/output/2026-09-22_19-05/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Ex-Anthropic Staffers Self-Improving AI Startup in Talks to Raise at",
+          "recorded_at": "2026-09-22T19:05:50+00:00",
+          "sha256": "15711da7a7e3b80316ba7c543d732e4ae320ca55a5464d30aabe59bbbdf6afc4",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Ex-Anthropic Staffers’ Self-Improving AI Startup in Talks to Raise at $5 Billion Value - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/4623485/pexels-photo-4623485.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/4623485/pexels-photo-4623485.jpeg"
+        },
+        {
+          "identity_key": "pexels:6805157",
+          "path": "/app/output/2026-09-22_19-05/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Ex-Anthropic Staffers Self-Improving AI Startup in Talks to Raise at",
+          "recorded_at": "2026-09-22T19:05:51+00:00",
+          "sha256": "e3c3ca676565c2e672b7860581d5ea51953a8e74c4852abd30c8507f1425c9a3",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Ex-Anthropic Staffers’ Self-Improving AI Startup in Talks to Raise at $5 Billion Value - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/6805157/pexels-photo-6805157.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/6805157/pexels-photo-6805157.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18115395331786582",
+        "published_at": "2026-09-22T19:07:07+00:00"
+      }
     }
   ]
 }
