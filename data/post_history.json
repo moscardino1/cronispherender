@@ -2417,6 +2417,99 @@
         "instagram_media_id": "18104548691337984",
         "published_at": "2026-09-21T21:01:09+00:00"
       }
+    },
+    {
+      "id": "2026-09-22_15-30",
+      "recorded_at": "2026-09-22T15:32:14+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Eyes on Fed Decision After Bitcoin Trades Near 4-Week Low on Failed Clarity Vote - WSJ",
+      "selected_source": {
+        "title": "Eyes on Fed Decision After Bitcoin Trades Near 4-Week Low on Failed Clarity Vote - WSJ",
+        "source": "WSJ",
+        "url": "https://news.google.com/rss/articles/CBMixwFBVV95cUxPUmVpUXdQdmtOUnNRRVJ1TXRVQy1acy14c0hvbFVjWkFuOUtHcHpNWXZYeGNNeGcyNXhoY3JtWldpdW5RRGFYUjNoN081R1VfWVlTX1QyZ1hrSE9OTml0anYwelhyTU1NZGdYd2hJT1dqNzZiU18tSW1TM1J1WWpQek9ncF9haXJpUVVqYWRuWnpyRXZQYjAtM0lOelVpWjVSbkRpS3h2YUVuNWpxUUlIZ0F3dFlMd1FTazFPMW5JWVpCZmFaV3cw?oc=5",
+        "published": "2026-09-22T12:35:29+00:00",
+        "score": 158.4
+      },
+      "slides": [
+        "Bitcoin Slows Ahead of Fed Vote: On September 22, 2026, Bitcoin traded near its lowest point in four weeks following a failed.",
+        "Policy Uncertainty Drives Moves: Traders reacted to the failed clarity vote by reassessing regulatory risk, which contributed to Bitcoin's dip to a four-week low, while simultaneously positioning ahead of the Federal Reserve's decision for any shift in interest-rate outlook that could alter risk appetite. The combined effect shapes short-term trading behavior.",
+        "Watch Fed Signals: Monitor the Federal Reserve's statement for hints on future rate moves and any commentary on digital-asset risk. Also track Bitcoin's price action relative to its four-week low; a break above resistance could signal renewed risk appetite, while a further drop may indicate lingering uncertainty from the regulatory vote."
+      ],
+      "caption": "Traders are watching the Fed decision for clues on risk appetite after Bitcoin's dip following a failed clarity vote. Will the Fed's stance outweigh regulatory uncertainty in shaping Bitcoin's next move?",
+      "hashtags": [
+        "#Finance",
+        "#Crypto",
+        "#Bitcoin",
+        "#Fed",
+        "#Markets",
+        "#Trading",
+        "#Regulation",
+        "#Policy",
+        "#RiskAppetite",
+        "#Macro",
+        "#WSJ",
+        "#Cronisphere",
+        "#FinTech",
+        "#AI",
+        "#DigitalAssets",
+        "#Liquidity",
+        "#RateDecision",
+        "#MarketOpen",
+        "#Investing",
+        "#BTC"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:6770521",
+          "path": "/app/output/2026-09-22_15-30/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Eyes on Fed Decision After Bitcoin Trades Near 4-Week Low",
+          "recorded_at": "2026-09-22T15:30:59+00:00",
+          "sha256": "d12a5f627a256304f944507f764a105121285a8d733549ba386d46d59bf01047",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Eyes on Fed Decision After Bitcoin Trades Near 4-Week Low on Failed Clarity Vote - WSJ",
+          "url": "https://images.pexels.com/photos/6770521/pexels-photo-6770521.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/6770521/pexels-photo-6770521.jpeg"
+        },
+        {
+          "identity_key": "pexels:29822158",
+          "path": "/app/output/2026-09-22_15-30/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Eyes on Fed Decision After Bitcoin Trades Near 4-Week Low",
+          "recorded_at": "2026-09-22T15:31:00+00:00",
+          "sha256": "0a59ca954ebec5730f15454acef0170e2b3ce81b02939c0ce8f4556690b577e4",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Eyes on Fed Decision After Bitcoin Trades Near 4-Week Low on Failed Clarity Vote - WSJ",
+          "url": "https://images.pexels.com/photos/29822158/pexels-photo-29822158.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/29822158/pexels-photo-29822158.jpeg"
+        },
+        {
+          "identity_key": "pexels:5980221",
+          "path": "/app/output/2026-09-22_15-30/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Eyes on Fed Decision After Bitcoin Trades Near 4-Week Low",
+          "recorded_at": "2026-09-22T15:31:00+00:00",
+          "sha256": "c9e949b40e1b693049ac7144d4ac633caa7743b2213c8a374152cb0d23b3473f",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Eyes on Fed Decision After Bitcoin Trades Near 4-Week Low on Failed Clarity Vote - WSJ",
+          "url": "https://images.pexels.com/photos/5980221/pexels-photo-5980221.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/5980221/pexels-photo-5980221.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18098174258243610",
+        "published_at": "2026-09-22T15:32:13+00:00"
+      }
     }
   ]
 }
