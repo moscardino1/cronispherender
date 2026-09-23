@@ -2696,6 +2696,99 @@
         "instagram_media_id": "18438718288135871",
         "published_at": "2026-09-23T15:32:07+00:00"
       }
+    },
+    {
+      "id": "2026-09-23_19-12",
+      "recorded_at": "2026-09-23T19:14:06+00:00",
+      "status": "published",
+      "slot": "ai_lunch",
+      "editorial_format": "ai_brief",
+      "visual_style": "studio_magazine",
+      "topic": "Artificial intelligence, story of the day: AI Startup Wrtn Picks Banks for Korea IPO After Valuation Boost - Bloomberg.com",
+      "selected_source": {
+        "title": "AI Startup Wrtn Picks Banks for Korea IPO After Valuation Boost - Bloomberg.com",
+        "source": "Bloomberg.com",
+        "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxPeUx3dXpJVGtoMDh2MU05WHNJNlBPNXd1M055cnlwZjczNEJaR1VmeHAyX1YwWElDSFo3NThEcWVTVVhSNUtheDNhaVlzMzJqN19vY1k0eWQyc2llZU1LQkZTbUVySVR3NzlmUk5jbm1YM0I1aXk5a2xsbXRZclJQMzltM25xNGhJcWZlc2FzQ0h3OGJfVWFsSWhlald1YVlFc291dktOWGE1SGZVMVNjTWdPamQ?oc=5",
+        "published": "2026-09-23T07:17:01+00:00",
+        "score": 195.7
+      },
+      "slides": [
+        "Wrtn Chooses Banks for Korean IPO: On September 23, 2026, AI startup Wrtn announced it has selected banks to underwrite its Korea.",
+        "Valuation Boost Improves Bargaining Power: A higher private valuation gives Wrtn stronger negotiating leverage with banks, allowing it to secure lower underwriting fees and more favorable IPO terms. Investor appetite for AI, evidenced by Heidi’s $900 million valuation double and an ex‑Anthropic team’s $5 billion fundraising talks, expands the potential shareholder base, making a public offering more attractive than additional private rounds.",
+        "Watch IPO Pricing and Fees: Investors should monitor Wrtn’s IPO offer price compared to its recent private valuation and the underwriting fee percentage disclosed in the filing. If the offer price meets or exceeds the private valuation with fees below average, it would reinforce the thesis of strong AI investor appetite; a deep discount or high fees would weaken it, pointing to weaker public demand."
+      ],
+      "caption": "Wrtn’s IPO filing signals AI startups turning to public markets for liquidity and growth capital. What does this mean for the trade‑off between private valuation flexibility and public market scrutiny?",
+      "hashtags": [
+        "#AIStartup",
+        "#KoreaIPO",
+        "#ValuationBoost",
+        "#Wrtn",
+        "#HeidiAI",
+        "#AnthropicSpinoff",
+        "#PublicMarkets",
+        "#FinTech",
+        "#InvestorAppetite",
+        "#IPOWatch",
+        "#CapitalMarkets",
+        "#AIInvesting",
+        "#TechFinance",
+        "#MarketLiquidity",
+        "#PrivateToPublic",
+        "#Cronisphere",
+        "#FinanceBrief",
+        "#AInews",
+        "#StockWatch",
+        "#GlobalMarkets"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:20837342",
+          "path": "/app/output/2026-09-23_19-12/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "AI Startup Wrtn Picks Banks for Korea IPO After Valuation",
+          "recorded_at": "2026-09-23T19:12:57+00:00",
+          "sha256": "eb5d09c66d305623a58a725c13ee454180ea4df33ef57d3d20de97dfd211a90d",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: AI Startup Wrtn Picks Banks for Korea IPO After Valuation Boost - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/20837342/pexels-photo-20837342.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/20837342/pexels-photo-20837342.jpeg"
+        },
+        {
+          "identity_key": "pexels:31234421",
+          "path": "/app/output/2026-09-23_19-12/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "AI Startup Wrtn Picks Banks for Korea IPO After Valuation",
+          "recorded_at": "2026-09-23T19:12:58+00:00",
+          "sha256": "a76e230795b311e0d8b3ed7d8cbfbe82bdda0cc860741d559be99026e4dd7815",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: AI Startup Wrtn Picks Banks for Korea IPO After Valuation Boost - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/31234421/pexels-photo-31234421.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/31234421/pexels-photo-31234421.jpeg"
+        },
+        {
+          "identity_key": "pexels:7172986",
+          "path": "/app/output/2026-09-23_19-12/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "AI Startup Wrtn Picks Banks for Korea IPO After Valuation",
+          "recorded_at": "2026-09-23T19:12:58+00:00",
+          "sha256": "f9fd8699269b72e57b4d6c74afc27a17a0a96bfb2e5ff60fcc41cc3d31aad13a",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: AI Startup Wrtn Picks Banks for Korea IPO After Valuation Boost - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/7172986/pexels-photo-7172986.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/7172986/pexels-photo-7172986.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "17971004532070736",
+        "published_at": "2026-09-23T19:14:04+00:00"
+      }
     }
   ]
 }
