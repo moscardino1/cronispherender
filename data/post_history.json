@@ -2603,6 +2603,99 @@
         "instagram_media_id": "18115395331786582",
         "published_at": "2026-09-22T19:07:07+00:00"
       }
+    },
+    {
+      "id": "2026-09-23_15-30",
+      "recorded_at": "2026-09-23T15:32:08+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Dollar Jumps to 8-Week High on Fed Rate-Hike Bets - WSJ",
+      "selected_source": {
+        "title": "Dollar Jumps to 8-Week High on Fed Rate-Hike Bets - WSJ",
+        "source": "WSJ",
+        "url": "https://news.google.com/rss/articles/CBMixwFBVV95cUxONWd1TXlQMWFteE5laG9vTTFUNkFieFpXVlo2SG5TWS1mNUxZbW5kUkhGUkpBa0tkNW1hc1Q2ZEhXMVQ4TW84Q2ZYdld5OHZzV3dXbi1FYTc4WjZpVko1QVo4NU4zdEdJakpOM1UyeFI2RktZeDA3UklxSUhNaFQyVUs2UjhsSDRuMVNxaExiSmptWDdJcmdfb01MdFowS2tSM2RCWDZJcGszQzR1anJYcDB0MlVrY0tleEFsSnMyTmJaUTktSmJr?oc=5",
+        "published": "2026-09-23T14:11:00+00:00",
+        "score": 151.0
+      },
+      "slides": [
+        "Dollar Surges to 8‑Week High: The market reprices rates, liquidity, and risk for the next sessions.",
+        "Rate Bets Drive Dollar: Higher rate expectations increase the dollar’s relative yield, attracting flows that push the currency upward. At the same time, equities face discount‑rate pressure that explains the broad stock decline, while AI‑linked shares continue to draw buying, lifting the Nasdaq to a record close.",
+        "Watch Rate Signals: In the next 24 hours watch for any new Fed commentary that could shift rate‑hike probabilities, the dollar index’s reaction to those cues, and whether AI‑linked stocks keep their buying momentum. A pause in dollar strength would signal waning rate bets, while continued AI inflows would keep the Nasdaq elevated despite broader equity pressure."
+      ],
+      "caption": "The dollar’s eight‑week high reflects Fed rate‑hike bets that boost the currency but pressure stocks, except AI shares. Will the dollar’s strength last if inflation cools, or will AI buying keep the Nasdaq up?",
+      "hashtags": [
+        "#Finance",
+        "#FX",
+        "#Dollar",
+        "#Fed",
+        "#RateHike",
+        "#Nasdaq",
+        "#AIstocks",
+        "#AI",
+        "#MarketOpen",
+        "#Cronisphere",
+        "#FinTech",
+        "#Macro",
+        "#Equities",
+        "#Volatility",
+        "#Trading",
+        "#Investing",
+        "#Economy",
+        "#Policy",
+        "#WallStreet",
+        "#Tech"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:5920577",
+          "path": "/app/output/2026-09-23_15-30/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Dollar Jumps to 8-Week High on Fed Rate-Hike Bets",
+          "recorded_at": "2026-09-23T15:30:55+00:00",
+          "sha256": "73d89bcf4a02cc18f87e1051bf4ca3f17cba2e4fc396b8c9a4b24752713b8f6b",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Dollar Jumps to 8-Week High on Fed Rate-Hike Bets - WSJ",
+          "url": "https://images.pexels.com/photos/5920577/pexels-photo-5920577.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/5920577/pexels-photo-5920577.jpeg"
+        },
+        {
+          "identity_key": "pexels:4386439",
+          "path": "/app/output/2026-09-23_15-30/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Dollar Jumps to 8-Week High on Fed Rate-Hike Bets",
+          "recorded_at": "2026-09-23T15:30:55+00:00",
+          "sha256": "508b93edbdb6d13777732b93542b45535d1adbe7c331ca0eeb8e566076f75c3c",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Dollar Jumps to 8-Week High on Fed Rate-Hike Bets - WSJ",
+          "url": "https://images.pexels.com/photos/4386439/pexels-photo-4386439.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/4386439/pexels-photo-4386439.jpeg"
+        },
+        {
+          "identity_key": "pexels:14820462",
+          "path": "/app/output/2026-09-23_15-30/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Dollar Jumps to 8-Week High on Fed Rate-Hike Bets",
+          "recorded_at": "2026-09-23T15:30:55+00:00",
+          "sha256": "ec546948a59dd3fbdd134fe8744d3c3812212c7d2869c9bd6cb4b908f01ba630",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Dollar Jumps to 8-Week High on Fed Rate-Hike Bets - WSJ",
+          "url": "https://images.pexels.com/photos/14820462/pexels-photo-14820462.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/14820462/pexels-photo-14820462.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18438718288135871",
+        "published_at": "2026-09-23T15:32:07+00:00"
+      }
     }
   ]
 }
