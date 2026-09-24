@@ -2882,6 +2882,99 @@
         "instagram_media_id": "18249180913309307",
         "published_at": "2026-09-24T15:52:28+00:00"
       }
+    },
+    {
+      "id": "2026-09-24_19-32",
+      "recorded_at": "2026-09-24T19:34:08+00:00",
+      "status": "published",
+      "slot": "ai_lunch",
+      "editorial_format": "ai_brief",
+      "visual_style": "studio_magazine",
+      "topic": "Artificial intelligence, story of the day: White House asks OpenAI, Anthropic to hold models from British testers, Politico reports - Reuters",
+      "selected_source": {
+        "title": "White House asks OpenAI, Anthropic to hold models from British testers, Politico reports - Reuters",
+        "source": "Reuters",
+        "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxOTGtLMFdBNFUtNmZrdmFoakY5SE1CNUFBRWt3TXVhTlZ1c0lLTGRQU3N1SzYzQ090dU9sNXBxVTZ5MUp0X21rY2tjd01xOGpRLWRDbmxSQ08weElDcG5ERU9yQ0ZJZXVWd2MzNGVHMi1xLThIWkhnWkdSc09XNEk5ZG05aG84U1ZuTTVsMnY3N2NLSTlYX3V0cm05UFAxZ2JUazV5c0tobk1kZnExSVRBMnZTdHhVMmd5WDRkTw?oc=5",
+        "published": "2026-09-24T18:10:04+00:00",
+        "score": 184.7
+      },
+      "slides": [
+        "White House limits AI model sharing: On September 24, 2026, the White House asked OpenAI and Anthropic to withhold their latest generative.",
+        "Regulatory pressure on distribution: By asking OpenAI and Anthropic to hold models from British testers, the White House introduces a regulatory lever that could slow external validation while aiming to curb potential misuse. This shift may increase compliance costs for the firms and alter the balance of AI testing partnerships, potentially benefiting domestic UK AI initiatives.",
+        "Watch for compliance and response: Monitor whether OpenAI and Anthropic comply and if the UK seeks alternative testing routes or expands its own AI safety infrastructure. If compliance holds, US firms may face delayed UK market feedback, while UK developers could gain early access to home‑grown models, shifting talent and investment patterns over the next year."
+      ],
+      "caption": "White House pressure on OpenAI and Anthropic to withhold models from British testers may slow AI validation while reducing misuse risk. What balance best serves security and global model progress?",
+      "hashtags": [
+        "#AI",
+        "#OpenAI",
+        "#Anthropic",
+        "#WhiteHouse",
+        "#Regulation",
+        "#ModelRelease",
+        "#TechPolicy",
+        "#FinTech",
+        "#Cronisphere",
+        "#AInews",
+        "#MarketImpact",
+        "#Compute",
+        "#DataSecurity",
+        "#UK",
+        "#USPolicy",
+        "#TechStocks",
+        "#Innovation",
+        "#FutureTech",
+        "#AINews",
+        "#PolicyShift"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:18524070",
+          "path": "/app/output/2026-09-24_19-32/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "White House asks OpenAI Anthropic to hold models from British",
+          "recorded_at": "2026-09-24T19:32:57+00:00",
+          "sha256": "7ab372b0593a972b7afd5a2dbcca4e1d001c198c22d506f2681153d8808e4e50",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: White House asks OpenAI, Anthropic to hold models from British testers, Politico reports - Reuters",
+          "url": "https://images.pexels.com/photos/18524070/pexels-photo-18524070.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/18524070/pexels-photo-18524070.jpeg"
+        },
+        {
+          "identity_key": "pexels:31406076",
+          "path": "/app/output/2026-09-24_19-32/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "White House asks OpenAI Anthropic to hold models from British",
+          "recorded_at": "2026-09-24T19:32:57+00:00",
+          "sha256": "81e742845dd9d77c2e6960bf7709a7426eadf1915b24a419ea2d8332eca86205",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: White House asks OpenAI, Anthropic to hold models from British testers, Politico reports - Reuters",
+          "url": "https://images.pexels.com/photos/31406076/pexels-photo-31406076.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/31406076/pexels-photo-31406076.jpeg"
+        },
+        {
+          "identity_key": "pexels:572779",
+          "path": "/app/output/2026-09-24_19-32/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "White House asks OpenAI Anthropic to hold models from British",
+          "recorded_at": "2026-09-24T19:32:57+00:00",
+          "sha256": "7670ae652f8f62cafcbd613811183d99437977d2524a370e0406ef0bddf3fbc2",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: White House asks OpenAI, Anthropic to hold models from British testers, Politico reports - Reuters",
+          "url": "https://images.pexels.com/photos/572779/pexels-photo-572779.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/572779/pexels-photo-572779.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18565715161078568",
+        "published_at": "2026-09-24T19:34:06+00:00"
+      }
     }
   ]
 }
