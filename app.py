@@ -180,7 +180,8 @@ def instagram_insights():
     _update_job_status(instagram_insights_status, "instagram_insights", {
         "state": "queued", "result": None, "error": None, "updated_at": time.time(),
     })
-    threading.Thread(target=_run_instagram_insights, daemon=True).start()
+    content_history_token = request.headers.get("X-Content-History-Token", "").strip()
+    threading.Thread(target=_run_instagram_insights, args=(content_history_token,), daemon=True).start()
     return jsonify({"ok": True, "state": "started"}), 202
 
 @app.route('/api/instagram-insights-status')
@@ -413,7 +414,10 @@ def _run_scheduled_post(
                 os.environ["GITHUB_CONTENT_LOG_TOKEN"] = previous_content_history_token
         scheduled_post_lock.release()
 
-def _run_instagram_insights() -> None:
+def _run_instagram_insights(content_history_token: str = "") -> None:
+    previous_content_history_token = os.environ.get("GITHUB_CONTENT_LOG_TOKEN")
+    if content_history_token:
+        os.environ["GITHUB_CONTENT_LOG_TOKEN"] = content_history_token
     try:
         _update_job_status(instagram_insights_status, "instagram_insights", {
             "state": "running", "result": None, "error": None, "updated_at": time.time(),
@@ -431,6 +435,11 @@ def _run_instagram_insights() -> None:
                 "state": "failed", "result": None, "error": str(exc), "updated_at": time.time(),
             })
     finally:
+        if content_history_token:
+            if previous_content_history_token is None:
+                os.environ.pop("GITHUB_CONTENT_LOG_TOKEN", None)
+            else:
+                os.environ["GITHUB_CONTENT_LOG_TOKEN"] = previous_content_history_token
         instagram_insights_lock.release()
 
 def _run_youtube_daily(
@@ -637,3 +646,4 @@ if __name__ == "__main__":
     port = int(os.environ.get("PORT", 7860))
     print(f"🌐 Starting Web Server on port {port}...", flush=True)
     app.run(host='0.0.0.0', port=port, threaded=True)
+
