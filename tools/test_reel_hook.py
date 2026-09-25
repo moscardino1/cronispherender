@@ -2,9 +2,9 @@ from copy import deepcopy
 from unittest.mock import Mock, patch
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from PIL import Image
+from PIL import Image, ImageDraw
 
-from tools.reel_hook import experiment_status, apply_hook, render_cover
+from tools.reel_hook import experiment_status, apply_hook, render_cover, _cover_headline
 from tools.youtube_daily import DailyStory, build_daily_script
 from tools.instagram_graph import publish_reel
 
@@ -52,6 +52,51 @@ def test_cover_renders_and_requires_source_image():
             raise AssertionError("Unrelated placeholder image must not replace source photo")
 
 
+def test_long_headline_fits_panel_without_clipping():
+    headline = "THE FED'S FIRST RATE HIKE SINCE 2023 RAISES BORROWING COSTS AND FORCES BANKS TO TIGHTEN CREDIT"
+    draw = ImageDraw.Draw(Image.new("RGB", (1080, 1920)))
+    wrapped, font = _cover_headline(draw, headline)
+    box = draw.multiline_textbbox((110, 1080), wrapped, font=font, spacing=14)
+    assert wrapped.replace("\n", " ") == headline
+    assert box[2] <= 950 and box[3] <= 1505
+
+
+def test_recycled_disk_restores_matching_story_photo():
+    with TemporaryDirectory() as tmp:
+        path = Path(tmp)
+        slide = path / "slide_1.png"
+        Image.new("RGB", (1080, 1350), "#000000").save(slide)
+        photo = Image.new("RGB", (200, 300), "#79acbc")
+        photo.save(path / "original.jpg")
+        story = DailyStory("instagram_feed", "Fed story", "Fed caption", [slide], "2026-09-24T15:52:29+00:00")
+        history = {"posts": [{"topic": "Fed story", "status": "published", "images": [{"path": str(path / "original.jpg")}]}]}
+        with patch("tools.youtube_daily._read_json", return_value=history):
+            output = render_cover(story, "Fed rates rise and borrowing costs follow", path / "cover.jpg")
+        with Image.open(output) as image:
+            assert image.getpixel((500, 300))[1] > 100  # actual photo, not black slide
+
+
+def test_recycled_disk_downloads_matching_photo():
+    from io import BytesIO
+    with TemporaryDirectory() as tmp:
+        path = Path(tmp)
+        slide = path / "slide_1.png"
+        Image.new("RGB", (1080, 1350), "#000000").save(slide)
+        photo = Image.new("RGB", (200, 300), "#79acbc")
+        content = BytesIO()
+        photo.save(content, format="JPEG")
+        story = DailyStory("instagram_feed", "Fed story", "Fed caption", [slide], "2026-09-24T15:52:29+00:00")
+        history = {"posts": [{"topic": "Fed story", "status": "published", "images": [
+            {"path": "/app/output/old/api/api_img_1.jpg", "url": "https://images.pexels.com/fed.jpg"}]}]}
+        response = Mock(content=content.getvalue())
+        with patch("tools.youtube_daily._read_json", return_value=history), \
+             patch("tools.reel_hook.requests.get", return_value=response) as fetch:
+            output = render_cover(story, "Fed rates rise", path / "cover.jpg")
+        fetch.assert_called_once_with("https://images.pexels.com/fed.jpg", timeout=(5, 30))
+        with Image.open(output) as image:
+            assert image.getpixel((500, 300))[1] > 100
+
+
 def test_reel_publisher_receives_explicit_cover():
     with patch.dict("os.environ", {"IG_GRAPH_ACCESS_TOKEN": "test", "IG_GRAPH_USER_ID": "test"}), \
          patch("tools.instagram_graph._public_media_url", side_effect=lambda p, _: "https://example.com/" + Path(p).name), \
@@ -68,5 +113,8 @@ if __name__ == "__main__":
     test_count_uses_published_reels_only()
     test_hook_preserves_narration_and_duration()
     test_cover_renders_and_requires_source_image()
+    test_long_headline_fits_panel_without_clipping()
+    test_recycled_disk_restores_matching_story_photo()
+    test_recycled_disk_downloads_matching_photo()
     test_reel_publisher_receives_explicit_cover()
     print("Reel hook tests passed")
