@@ -2975,6 +2975,99 @@
         "instagram_media_id": "18565715161078568",
         "published_at": "2026-09-24T19:34:06+00:00"
       }
+    },
+    {
+      "id": "2026-09-25_21-29",
+      "recorded_at": "2026-09-25T21:30:56+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Wall Street’s ‘80/20’ Shift Finds Fresh Fuel in Stock Bounceback - Bloomberg.com",
+      "selected_source": {
+        "title": "Wall Street’s ‘80/20’ Shift Finds Fresh Fuel in Stock Bounceback - Bloomberg.com",
+        "source": "Bloomberg.com",
+        "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPVXdvQXdjem1jVGhhdlBMWGNwSUNZOVFsMUtUYVNBaUVVR21GTlYza0ZGdjQ3R0hQLWpiMS0zNTFZVTFXWnBtT0tYWXpFNjB6ZEJBOTVuQy1oWmNHR19tNGJGSEQ3NDNQdXBSTmswNFVBM1ZRT213N2dUMlRBeDM3bFlMR1h6NF9UUno2VUg0VkNnZjk4aEstcVViRjBldm8tVzN6d1pMek9nWEhqUEVzVVVYQQ?oc=5",
+        "published": "2026-09-25T20:48:29+00:00",
+        "score": 140.4
+      },
+      "slides": [
+        "Market Concentration Shift: The story matters for pricing, liquidity, and risk in the next sessions.",
+        "Concentration Mechanics: The 80/20 dynamic reflects capital crowding into mega-cap AI beneficiaries, where Microsoft's rally pulls index weight higher while dollar strength tightens financial conditions, creating a feedback loop that rewards momentum over breadth and compresses risk premiums for non-AI sectors.",
+        "Signals To Monitor: Watch whether S&P 500 advance-decline lines diverge further from cap-weighted gains, and track dollar index moves above 105 as a threshold that could stall the AI-led bounce by tightening global liquidity and pressuring earnings translations."
+      ],
+      "caption": "AI concentration powers the 80/20 rally while dollar strength rewrites the risk calculus. Can mega-cap momentum sustain breadth deterioration?",
+      "hashtags": [
+        "#Cronisphere",
+        "#WallStreet",
+        "#MarketConcentration",
+        "#AIRally",
+        "#Microsoft",
+        "#DollarStrength",
+        "#SP500",
+        "#8020Rule",
+        "#MarketBreadth",
+        "#RiskPremium",
+        "#LiquidityConditions",
+        "#MegaCapTech",
+        "#CrossAsset",
+        "#FinancialConditions",
+        "#EarningsTranslation",
+        "#MomentumTrading",
+        "#CronisphereFinance",
+        "#MarketStructure",
+        "#CapitalFlows",
+        "#TradingSignals"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:28700862",
+          "path": "/app/output/2026-09-25_21-29/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Wall Street s 80 20 Shift Finds Fresh Fuel in",
+          "recorded_at": "2026-09-25T21:29:42+00:00",
+          "sha256": "7fee042f0ec2c0eec7a87a4a0b062dd83d82f91f1940e1dd9d3d5b7d58a2af3d",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall Street’s ‘80/20’ Shift Finds Fresh Fuel in Stock Bounceback - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/28700862/pexels-photo-28700862.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/28700862/pexels-photo-28700862.jpeg"
+        },
+        {
+          "identity_key": "pexels:28688185",
+          "path": "/app/output/2026-09-25_21-29/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Wall Street s 80 20 Shift Finds Fresh Fuel in",
+          "recorded_at": "2026-09-25T21:29:42+00:00",
+          "sha256": "b5c76f4f39fb614d3a1eba3c2703ead761ccb9c08186ca06ac5a59e011c99770",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall Street’s ‘80/20’ Shift Finds Fresh Fuel in Stock Bounceback - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/28688185/pexels-photo-28688185.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/28688185/pexels-photo-28688185.jpeg"
+        },
+        {
+          "identity_key": "pexels:19770815",
+          "path": "/app/output/2026-09-25_21-29/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Wall Street s 80 20 Shift Finds Fresh Fuel in",
+          "recorded_at": "2026-09-25T21:29:42+00:00",
+          "sha256": "7d2fc3e611a62608d614ce7e61648a39cb02c977b0ea034bee88d0829e31b0d2",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall Street’s ‘80/20’ Shift Finds Fresh Fuel in Stock Bounceback - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/19770815/pexels-photo-19770815.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/19770815/pexels-photo-19770815.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "17887687782468978",
+        "published_at": "2026-09-25T21:30:55+00:00"
+      }
     }
   ]
 }
