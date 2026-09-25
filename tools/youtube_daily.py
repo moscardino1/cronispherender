@@ -108,8 +108,9 @@ def run_daily_youtube(date_value: str | None = None, upload: bool = True, force:
         }
 
     script = build_daily_script(stories, target_date.isoformat())
-    from tools.reel_hook import experiment_status, apply_hook, render_cover, apply_opening
+    from tools.reel_hook import experiment_status, apply_hook, render_cover, apply_opening, story_cover_spec
     script = apply_hook(script, stories, experiment_status())
+    script["reel_cover"] = story_cover_spec(script, stories)
     script_path = output_dir / "script.json"
     script_path.write_text(
         json.dumps(script, ensure_ascii=False, indent=2),
@@ -120,9 +121,9 @@ def run_daily_youtube(date_value: str | None = None, upload: bool = True, force:
     # Persist the exact complete sentences that survived measured audio fitting.
     script_path.write_text(json.dumps(script, ensure_ascii=False, indent=2), encoding="utf-8")
     hook = script.get("hook_experiment")
-    if hook:
-        cover = render_cover(stories[hook["story_index"]], hook["headline"], output_dir / "reel_cover.jpg")
-        apply_opening(video_path, cover, shutil.which("ffmpeg"), hook["opening_seconds"])
+    cover_spec = script["reel_cover"]
+    cover = render_cover(stories[cover_spec["story_index"]], cover_spec["headline"], output_dir / "reel_cover.jpg")
+    apply_opening(video_path, cover, shutil.which("ffmpeg"), cover_spec["opening_seconds"])
     result: dict[str, Any] = {
         "ok": True,
         "date": target_date.isoformat(),
@@ -133,6 +134,7 @@ def run_daily_youtube(date_value: str | None = None, upload: bool = True, force:
         "upload_requested": upload,
         "forced": force,
         "hook_experiment": hook,
+        "reel_cover": cover_spec,
     }
 
     if upload and youtube_credentials_configured():
@@ -1466,8 +1468,10 @@ def publish_daily_video_to_instagram(date_value: str | None = None) -> dict[str,
         "date": target_date.isoformat(),
         "video_path": str(video_path),
     }
-    cover_path = output_dir / "reel_cover.jpg" if script.get("hook_experiment") else None
-    result.update(publish_reel(str(video_path), caption, str(output_dir), cover_path=str(cover_path) if cover_path else None))
+    cover_path = output_dir / "reel_cover.jpg"
+    if not cover_path.is_file() or not _is_valid_image(cover_path):
+        return {**result, "ok": False, "error": "Reel cover missing or invalid; regenerate the daily video before publishing"}
+    result.update(publish_reel(str(video_path), caption, str(output_dir), cover_path=str(cover_path)))
     try:
         result.update(publish_video_story(str(video_path), str(output_dir)))
     except Exception as exc:

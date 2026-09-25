@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from PIL import Image, ImageDraw
 
-from tools.reel_hook import experiment_status, apply_hook, render_cover, _cover_headline
+from tools.reel_hook import experiment_status, apply_hook, render_cover, _cover_headline, story_cover_spec
 from tools.youtube_daily import DailyStory, build_daily_script
 from tools.instagram_graph import publish_reel
 
@@ -32,6 +32,42 @@ def test_hook_preserves_narration_and_duration():
     assert sum(s["max_seconds"] for s in result["segments"]) == sum(s["max_seconds"] for s in before["segments"])
     assert "$1.2T" not in result["hook_experiment"]["headline"]
     assert apply_hook(before, stories, {"active": False}) == before
+
+
+def test_cover_survives_expired_experiment_without_reordering():
+    stories = [DailyStory("market_open", "Banks tighten lending", "Credit costs rise.", [], "2026-09-25T12:00:00+00:00")]
+    script = build_daily_script(stories, "2026-09-25")
+    original = deepcopy(script)
+    apply_hook(script, stories, {"active": False, "trial_number": 4})
+    spec = story_cover_spec(script, stories)
+    assert spec == {"story_index": 0, "headline": "Banks tighten lending", "opening_seconds": 3}
+    assert script == original
+
+
+def test_publisher_requires_cover_even_outside_experiment(tmp_path):
+    from tools.youtube_daily import publish_daily_video_to_instagram
+    folder = tmp_path / "youtube" / "2026-09-25"
+    folder.mkdir(parents=True)
+    (folder / "cronisphere-daily.mp4").write_bytes(b"video fixture")
+    with patch("tools.youtube_daily.OUTPUT_ROOT", tmp_path), \
+         patch("tools.instagram_graph.publish_reel") as publish:
+        result = publish_daily_video_to_instagram("2026-09-25")
+    assert result["ok"] is False and "cover missing" in result["error"]
+    publish.assert_not_called()
+
+
+def test_publisher_sends_cover_without_experiment_metadata(tmp_path):
+    from tools.youtube_daily import publish_daily_video_to_instagram
+    folder = tmp_path / "youtube" / "2026-09-25"
+    folder.mkdir(parents=True)
+    (folder / "cronisphere-daily.mp4").write_bytes(b"video fixture")
+    Image.new("RGB", (1080, 1920), "#79acbc").save(folder / "reel_cover.jpg")
+    with patch("tools.youtube_daily.OUTPUT_ROOT", tmp_path), \
+         patch("tools.instagram_graph.publish_reel", return_value={"reel_posted": True}) as publish, \
+         patch("tools.instagram_graph.publish_video_story", return_value={"video_story_posted": True}):
+        result = publish_daily_video_to_instagram("2026-09-25")
+    assert result["reel_posted"] is True
+    assert publish.call_args.kwargs["cover_path"] == str(folder / "reel_cover.jpg")
 
 
 def test_cover_renders_and_requires_source_image():
@@ -95,6 +131,19 @@ def test_recycled_disk_downloads_matching_photo():
         fetch.assert_called_once_with("https://images.pexels.com/fed.jpg", timeout=(5, 30))
         with Image.open(output) as image:
             assert image.getpixel((500, 300))[1] > 100
+
+
+def test_recovered_caption_with_hashtags_matches_source_photo(tmp_path):
+    slide = tmp_path / "slide.png"
+    Image.new("RGB", (1080, 1350), "black").save(slide)
+    photo = tmp_path / "original.jpg"
+    Image.new("RGB", (200, 300), "#79acbc").save(photo)
+    story = DailyStory("instagram_feed", "Published caption.", "Published caption.\n\n#AI #Markets", [slide], "2026-09-24T15:52:29+00:00")
+    history = {"posts": [{"topic": "Different RSS title", "caption": "Published caption.", "status": "published", "images": [{"path": str(photo)}]}]}
+    with patch("tools.youtube_daily._read_json", return_value=history):
+        result = render_cover(story, "The actual story", tmp_path / "cover.jpg")
+    with Image.open(result) as image:
+        assert image.getpixel((500, 300))[1] > 100
 
 
 def test_reel_publisher_receives_explicit_cover():

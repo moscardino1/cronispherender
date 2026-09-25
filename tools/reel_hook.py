@@ -89,6 +89,25 @@ def apply_hook(script: dict, stories: list, status: dict) -> dict:
     return script
 
 
+def story_cover_spec(script: dict, stories: list) -> dict:
+    """A legible cover is a publishing requirement, not a limited experiment.
+
+    Outside the experiment keep the existing story order and opening duration.
+    """
+    lead = next((segment for segment in script.get("segments", [])
+                 if segment.get("kind") == "story"), None)
+    if lead is None:
+        raise ValueError("Cannot create a Reel cover without a story segment")
+    index = int(lead.get("story_index", 0))
+    if not 0 <= index < len(stories):
+        raise ValueError("Reel cover references a missing story")
+    from tools.youtube_daily import _clean_topic
+    hook = script.get("hook_experiment") or {}
+    headline = hook.get("headline") or _clean_topic(stories[index].topic, limit=140)
+    return {"story_index": index, "headline": headline,
+            "opening_seconds": hook.get("opening_seconds", 3)}
+
+
 def _source_photo(story, cover_path: Path) -> Image.Image:
     """Use the original image, including after a Render disk recycle.
 
@@ -108,9 +127,13 @@ def _source_photo(story, cover_path: Path) -> Image.Image:
     # post_history is persisted on GitHub even when Render's output folder is
     # recycled. Match the exact story, never borrow an image from another post.
     history = _read_json(Path("data/post_history.json")).get("posts", [])
+    def caption_key(value):
+        # Published Instagram captions include hashtags absent from history.
+        return re.sub(r"\s+", " ", re.sub(r"#\w+", "", str(value or ""))).strip()
+
     matching = next((post for post in reversed(history)
                      if post.get("status") == "published" and (post.get("topic") == story.topic
-                         or (story.caption and str(post.get("caption") or "").strip() == story.caption.strip()))), None)
+                         or (caption_key(story.caption) and caption_key(post.get("caption")) == caption_key(story.caption)))), None)
     if matching:
         from io import BytesIO
         for image in matching.get("images") or []:

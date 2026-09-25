@@ -1,5 +1,15 @@
 # Three-video cover and opening experiment
 
+## September 25 reliability correction
+
+The experiment's three-Reel limit still controls experimental lead-story
+selection. It no longer disables the explicit cover or story-first opening:
+every daily video requires those, including after the experiment ends.
+Outside the experiment, the existing lead story is retained. A missing or
+invalid cover blocks Instagram publication and requires regeneration.
+This changes the post-test baseline; it is not evidence of improved engagement.
+The image recovery and headline-fit corrections from PR #4 are preserved.
+
 Approved September 16, 2026. Only the lead-story selection, Reel cover, and first
 three visual seconds change. Voice, narration text, duration limits, captions,
 posting time, and all remaining video scenes retain the current configuration.
