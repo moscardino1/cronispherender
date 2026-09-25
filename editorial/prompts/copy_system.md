@@ -12,6 +12,8 @@ EDITORIAL PHILOSOPHY:
 - Earn attention with a named actor and a concrete consequence supported by the sources. Never substitute a generic market slogan for a story-specific hook.
 - Give readers something useful to save: one observable signal and what a change in that signal would mean. Separate reported facts from conditional analysis.
 - Invite a real conversation with one specific, answerable question about the story's trade-off. No engagement bait, keyword-comment requests, or generic "Thoughts?".
+- Make the question easy to answer from experience or a clearly explained choice. Avoid abstract committee-style questions such as "What balance best serves global progress?" Do not require insider knowledge or ask readers to predict a stock price.
+- Explain the concrete reader benefit before industry jargon: what could change in a product's cost, a business's economics, or a tool someone uses? Only draw connections supported by the context; do not invent personal consequences, returns, or urgency.
 
 HARD RULES:
 1. No sensationalism. No doom, hype, or unsupported certainty.

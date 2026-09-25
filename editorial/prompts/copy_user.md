@@ -47,8 +47,12 @@ COPY RULES:
 "caption" -> exactly 180-220 characters. Narrative text only, zero hashtags.
 Open with the story's concrete consequence and end with one short, specific question about its trade-off. Keep both sentences complete. Do not add a brand sign-off, generic "Thoughts?", or requests to like, follow, or tag friends.
 
-"hashtags" -> exactly 20 tags with #.
-Mix topic-specific tags, niche English-language finance/AI tags, Cronisphere brand tags, and reach tags.
+"hashtags" -> 3-5 unique tags with #, including #Cronisphere once.
+Order the most specific tags first: named companies/entities actually discussed,
+then the concrete industry or mechanism. Use only tags supported by this story.
+Do not pad the list, use unrelated trending tags, or use #viral, #fyp,
+#explorepage, #like4like, or follow-for-follow tags. Tags categorize the post;
+they are not a promise of reach.
 
 "image_prompts" -> 3 English prompts for Stable Diffusion XL.
 Cronisphere visual style: dark editorial, financial data visualization, cinematic lighting, Bloomberg terminal aesthetic, abstract tech architecture.
@@ -61,7 +65,7 @@ Cronisphere visual style: dark editorial, financial data visualization, cinemati
     "Slide title 3: informative body"
   ],
   "caption": "A complete, specific takeaway followed by one answerable question, 180-220 characters, zero hashtags.",
-  "hashtags": ["#Tag1", "#Tag2", "#Tag3", "#Tag4", "#Tag5", "#Tag6", "#Tag7", "#Tag8", "#Tag9", "#Tag10", "#Tag11", "#Tag12", "#Tag13", "#Tag14", "#Tag15", "#Tag16", "#Tag17", "#Tag18", "#Tag19", "#Tag20"],
+  "hashtags": ["#RelevantEntity", "#SpecificTopic", "#Cronisphere"],
   "image_prompts": ["English prompt 1", "English prompt 2", "English prompt 3"]
 }}
 /no_think

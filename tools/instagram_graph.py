@@ -8,6 +8,7 @@ from urllib.parse import quote, urlencode
 import requests
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from rich.console import Console
+from tools.instagram_tags import prepare_instagram_caption
 
 console = Console()
 ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
@@ -81,7 +82,7 @@ def publish_carousel(image_paths: list[str], caption: str, output_dir: str) -> d
             token,
             {
                 "image_url": image_urls[0],
-                "caption": caption[:2200],
+                "caption": prepare_instagram_caption(caption)[:2200],
             },
         )
         _wait_until_ready(media_id, token, api_version)
@@ -114,7 +115,7 @@ def publish_carousel(image_paths: list[str], caption: str, output_dir: str) -> d
         {
             "media_type": "CAROUSEL",
             "children": ",".join(child_ids),
-            "caption": caption[:2200],
+            "caption": prepare_instagram_caption(caption)[:2200],
         },
     )
     _wait_until_ready(carousel_id, token, api_version)
@@ -190,7 +191,7 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
         {
             "media_type": "REELS",
             "video_url": video_url,
-            "caption": caption[:2200],
+            "caption": prepare_instagram_caption(caption)[:2200],
             "share_to_feed": "true",
             **cover_fields,
         },

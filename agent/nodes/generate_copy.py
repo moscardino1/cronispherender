@@ -3,7 +3,7 @@ Node 3 — generate_copy
 Sends context to Ollama llama3.1:8b and receives structured English copy:
   - 3 slide texts
   - Instagram caption
-  - 20 hashtags
+  - up to 5 unique, story-specific hashtags
   - 3 SDXL image prompts
 """
 
@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 from agent.state import AgentState
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from tools.copy_polish import normalize_brand_name, polish_social_text
+from tools.instagram_tags import select_hashtags
 from tools.editorial_config import editorial_prompt, title_rules_for
 from tools.ollama_client import generate_copy_json
 from tools.title_quality import safe_title, terminal_fragment_error, title_quality_error
@@ -336,10 +337,10 @@ def generate_copy(state: AgentState) -> dict:
         for text in (normalized_slides + ["Editorial view coming...", "Analysis in progress...", "Keep following Cronisphere."])[:3]
     ]
     caption = polish_social_text(str(caption), strip_final_period=True)
-    hashtags = [
+    hashtags = select_hashtags([
         normalize_brand_name(str(tag))
-        for tag in (hashtags + ["#cronisphere"] * 20)[:20]
-    ]
+        for tag in hashtags
+    ])
     base_prompts = (normalized_prompts + ["editorial photography, cinematic lighting"] * 3)[:3]
     if os.getenv("CRONISPHERE_VISUAL_STYLE", "") in EDITORIAL_LAYOUT_STYLES:
         slides, image_prompts = _structure_hipster_carousel(base_slides, base_prompts, topic, category, title_rules)
