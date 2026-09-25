@@ -89,27 +89,80 @@ def apply_hook(script: dict, stories: list, status: dict) -> dict:
     return script
 
 
+def _source_photo(story, cover_path: Path) -> Image.Image:
+    """Use the original image, including after a Render disk recycle.
+
+    The recovery collector downloads the published slide, not the original
+    background. A dark text panel in that slide is not a suitable Reel photo.
+    """
+    from tools.youtube_daily import _read_json
+
+    trace = _read_json(cover_path.parent / "decision_trace.json")
+    backgrounds = (trace.get("images") or {}).get("backgrounds") or []
+    for raw_path in backgrounds:
+        path = Path(raw_path)
+        if path.is_file():
+            with Image.open(path) as source:
+                return source.convert("RGB")
+
+    # post_history is persisted on GitHub even when Render's output folder is
+    # recycled. Match the exact story, never borrow an image from another post.
+    history = _read_json(Path("data/post_history.json")).get("posts", [])
+    matching = next((post for post in reversed(history)
+                     if post.get("status") == "published" and (post.get("topic") == story.topic
+                         or (story.caption and str(post.get("caption") or "").strip() == story.caption.strip()))), None)
+    if matching:
+        from io import BytesIO
+        for image in matching.get("images") or []:
+            path = Path(str(image.get("path") or ""))
+            if path.is_file():
+                with Image.open(path) as source:
+                    return source.convert("RGB")
+            url = str(image.get("url") or "")
+            if not url.startswith("https://"):
+                continue
+            try:
+                response = requests.get(url, timeout=(5, 30))
+                response.raise_for_status()
+                with Image.open(BytesIO(response.content)) as source:
+                    return source.convert("RGB")
+            except (requests.RequestException, OSError):
+                continue
+
+    # A studio-magazine slide has its photo at the top. On a recycled disk,
+    # this may be the only image left. Never render an all-black fallback.
+    with Image.open(cover_path) as source:
+        photo = source.convert("RGB")
+        photo = photo.crop((0, int(photo.height * .08), photo.width, int(photo.height * .48)))
+    if max(photo.convert("L").getextrema()) < 35:
+        raise RuntimeError("Hook cover has no usable story image")
+    return photo
+
+
+def _cover_headline(draw: ImageDraw.ImageDraw, headline: str):
+    from tools.youtube_daily import _font, _wrap
+
+    for size in range(100, 25, -2):
+        font = _font("Roboto-Bold.ttf", size)
+        wrapped = _wrap(draw, headline, font, 840)
+        box = draw.multiline_textbbox((0, 0), wrapped, font=font, spacing=14)
+        if box[2] - box[0] <= 840 and box[3] - box[1] <= 425:
+            return wrapped, font
+    raise ValueError("Hook headline cannot fit in the cover panel")
+
+
 def render_cover(story, headline: str, destination: Path) -> Path:
-    from tools.youtube_daily import _font, _fit_font, _wrap, _cover_resize, _read_json
+    from tools.youtube_daily import _font, _cover_resize
     if not story.slides or not story.slides[0].exists():
         raise RuntimeError("Hook cover requires a real image from the published post")
     cover_path = story.slides[0]
-    trace = _read_json(cover_path.parent / "decision_trace.json")
-    backgrounds = (trace.get("images") or {}).get("backgrounds") or []
-    photo = next((Path(p) for p in backgrounds if Path(p).is_file()), None)
-    with Image.open(photo or cover_path) as raw:
-        picture = raw.convert("RGB")
-        if photo is None:
-            # Studio magazine covers put the source photo in the top half.
-            # Reuse that image rather than another unrelated stock shot.
-            picture = picture.crop((0, int(picture.height * .08), picture.width, int(picture.height * .48)))
-        picture = _cover_resize(picture, (1080, 1120))
+    picture = _cover_resize(_source_photo(story, cover_path), (1080, 1120))
     canvas = Image.new("RGB", (1080, 1920), "#f4f1e8")
     canvas.paste(picture, (0, 0))
     draw = ImageDraw.Draw(canvas)
     draw.rectangle((72, 1020, 1008, 1575), fill="#f4f1e8")
-    font = _fit_font(draw, headline, "Roboto-Bold.ttf", 100, 52, 840, 425)
-    draw.multiline_text((110, 1080), _wrap(draw, headline, font, 840), font=font, fill="#101d27", spacing=14)
+    wrapped, font = _cover_headline(draw, headline)
+    draw.multiline_text((110, 1080), wrapped, font=font, fill="#101d27", spacing=14)
     draw.rectangle((110, 1590, 210, 1596), fill="#208a7c")
     draw.text((110, 1630), "CRONISPHERE", font=_font("Roboto-Bold.ttf", 30), fill="#31444b")
     destination.parent.mkdir(parents=True, exist_ok=True)
