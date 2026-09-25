@@ -1,5 +1,8 @@
 name: Instagram insights snapshots
 
+permissions:
+  contents: write
+
 on:
   schedule:
     - cron: "35 6 * * *"
@@ -9,20 +12,54 @@ on:
 jobs:
   trigger-render:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Trigger insights collector
         env:
           CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
+          GITHUB_CONTENT_LOG_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           base_url="${CRONISPHERE_PUBLIC_URL%/}"
           test -n "$base_url" || { echo "::error::Missing CRONISPHERE_PUBLIC_URL"; exit 1; }
           test -n "$SCHEDULED_POST_SECRET" || { echo "::error::Missing SCHEDULED_POST_SECRET"; exit 1; }
-          curl --fail --show-error --silent --retry 3 --retry-all-errors \
-            --request POST --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
-            "$base_url/api/instagram-insights" | python3 -m json.tool
+          response=""
+          for attempt in $(seq 1 5); do
+            echo "Trigger attempt $attempt"
+            if response="$(curl --fail --show-error --silent \
+              --connect-timeout 10 \
+              --max-time 45 \
+              --retry 2 \
+              --retry-all-errors \
+              --retry-delay 10 \
+              --request POST \
+              --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
+              --header "X-Content-History-Token: $GITHUB_CONTENT_LOG_TOKEN" \
+              "$base_url/api/instagram-insights")"; then
+              break
+            fi
+            status="$(curl --fail --show-error --silent \
+              --connect-timeout 10 \
+              --max-time 20 \
+              --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
+              "$base_url/api/instagram-insights-status" || true)"
+            if [ -n "$status" ]; then
+              state="$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("state",""))' <<< "$status")"
+              echo "Status after trigger failure: $state"
+              if [ "$state" = "running" ] || [ "$state" = "queued" ]; then
+                response='{"ok": true, "state": "already_running"}'
+                break
+              fi
+            fi
+            sleep 30
+          done
+          if [ -z "$response" ]; then
+            echo "Could not trigger Render insights collector after retries."
+            exit 1
+          fi
+          echo "Trigger response:"
+          echo "$response" | python3 -m json.tool
       - name: Wait for completion
         env:
           CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
@@ -30,10 +67,19 @@ jobs:
         run: |
           set -euo pipefail
           base_url="${CRONISPHERE_PUBLIC_URL%/}"
-          for attempt in $(seq 1 10); do
-            status="$(curl --fail --show-error --silent --retry 2 --retry-all-errors \
+          for attempt in $(seq 1 30); do
+            status="$(curl --fail --show-error --silent \
+              --connect-timeout 10 \
+              --max-time 20 \
+              --retry 2 \
+              --retry-all-errors \
               --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
-              "$base_url/api/instagram-insights-status")"
+              "$base_url/api/instagram-insights-status" || true)"
+            if [ -z "$status" ]; then
+              echo "Attempt $attempt: status endpoint unreachable (cold start?), retrying"
+              sleep 30
+              continue
+            fi
             state="$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("state",""))' <<< "$status")"
             echo "Attempt $attempt: $state"
             echo "$status" | python3 -m json.tool

@@ -85,26 +85,34 @@ def _merge_store(remote: dict[str, Any], local: dict[str, Any]) -> dict[str, Any
     }
 
 
-def _save_store(store: dict[str, Any]) -> None:
+def _save_store(store: dict[str, Any]) -> dict[str, Any]:
     STORE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    persistence: dict[str, Any] = {"attempted": False, "github_persisted": False, "error": None}
     settings = _github_settings(STORE_PATH.as_posix())
     if settings:
+        persistence["attempted"] = True
         token, repo, branch, path = settings
-        remote, sha = _github_read(path)
-        store = _merge_store(remote, store)
-        body = json.dumps(store, ensure_ascii=False, indent=2) + "\n"
-        payload: dict[str, Any] = {"message": "Update Instagram insights snapshots", "content": base64.b64encode(body.encode()).decode(), "branch": branch}
-        if sha:
-            payload["sha"] = sha
-        response = requests.put(
-            f"https://api.github.com/repos/{repo}/contents/{path}",
-            headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"},
-            json=payload, timeout=(5, 25),
-        )
-        response.raise_for_status()
+        try:
+            remote, sha = _github_read(path)
+            store = _merge_store(remote, store)
+            body = json.dumps(store, ensure_ascii=False, indent=2) + "\n"
+            payload: dict[str, Any] = {"message": "Update Instagram insights snapshots", "content": base64.b64encode(body.encode()).decode(), "branch": branch}
+            if sha:
+                payload["sha"] = sha
+            response = requests.put(
+                f"https://api.github.com/repos/{repo}/contents/{path}",
+                headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"},
+                json=payload, timeout=(5, 25),
+            )
+            response.raise_for_status()
+            persistence["github_persisted"] = True
+        except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
+            persistence["error"] = str(exc)
+            print(f"⚠️ GitHub persistence failed; keeping local copy only: {exc}", flush=True)
     temp = STORE_PATH.with_suffix(".json.tmp")
     temp.write_text(json.dumps(store, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     temp.replace(STORE_PATH)
+    return persistence
 
 
 def _parse_time(value: Any) -> datetime | None:
@@ -179,7 +187,7 @@ def _metric_value(row: dict[str, Any]) -> Any:
     return row.get("value")
 
 
-def collect(*, now: datetime | None = None, client: Any | None = None, save: Callable[[dict[str, Any]], None] = _save_store) -> dict[str, Any]:
+def collect(*, now: datetime | None = None, client: Any | None = None, save: Callable[[dict[str, Any]], dict[str, Any] | None] = _save_store) -> dict[str, Any]:
     load_dotenv()
     current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     graph = client or GraphClient()
@@ -221,9 +229,11 @@ def collect(*, now: datetime | None = None, client: Any | None = None, save: Cal
     except Exception as exc:
         errors.append({"media_id": "account", "window": "daily", "error": str(exc)})
     store["updated_at"] = current.isoformat()
-    save(store)
+    persistence = save(store) or {}
+    if persistence.get("attempted") and not persistence.get("github_persisted"):
+        errors.append({"media_id": "persistence", "window": "save", "error": persistence.get("error") or "GitHub persistence failed"})
     scorecards = write_scorecards(store)
-    return {"ok": not errors, "collected": collected, "skipped_future": skipped_future, "errors": errors, "snapshots": len(store["media_snapshots"]), "scorecards": scorecards}
+    return {"ok": not errors, "collected": collected, "skipped_future": skipped_future, "errors": errors, "snapshots": len(store["media_snapshots"]), "persistence": persistence, "scorecards": scorecards}
 
 
 def scorecard_rows(store: dict[str, Any]) -> list[dict[str, Any]]:
@@ -269,3 +279,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
