@@ -3161,6 +3161,99 @@
         "instagram_media_id": "18061478219789791",
         "published_at": "2026-09-25T22:58:48+00:00"
       }
+    },
+    {
+      "id": "2026-09-26_14-58",
+      "recorded_at": "2026-09-26T14:59:18+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Watch Wall Street Week | China’s Trade Reckoning, Syracuse’s Second Chance, Humanoids in Healthcare - Bloomberg.com",
+      "selected_source": {
+        "title": "Watch Wall Street Week | China’s Trade Reckoning, Syracuse’s Second Chance, Humanoids in Healthcare - Bloomberg.com",
+        "source": "Bloomberg.com",
+        "url": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxPYTdLekIwclRfX3lJRzdCczZRN3dNY1Z5YmlkdkJqSWY2VlZ3aWFwN2RVamt5THdRMkxhMmlBWU55NjVVUklXQ1hHdllKRThwaGQ2RmJlbEVxRUc2aXVhMUlyOGl3R0s0OVVyM2NRcTRQSGZLcjRnVEJaQkoyV19sZ0FvMXNQWXR5SkRLM3FaSkhiekVrQlVVaEhhMDE5RFNrZkZ6bmF3UUd4NUUzN19iaUlNX3JmcG5VV3BYRVdNRWdicEJpTW1ud2FPRVpQVEMxeGJKdg?oc=5",
+        "published": "2026-09-25T23:46:19+00:00",
+        "score": 133.9
+      },
+      "slides": [
+        "Markets Face the Test: On September 26, 2026, the United States and China announced they will trim tariffs and launch.",
+        "Tariff Trim and AI Dialogue: Trimming tariffs lowers import costs for U.S. and Chinese firms, improving profit margins and freeing capital for higher‑growth bets such as AI. The new AI dialogue signals coordinated policy support, boosting investor confidence in AI equities and shifting liquidity toward stocks like Microsoft, while AI‑skeptical bears remain reluctant to short the sector.",
+        "Watch Tariff and AI Moves: Monitor the timing and scale of the tariff cuts announced by the U.S. and China, as any delay could blunt the margin boost expected by investors. Track progress of the AI dialogue—joint projects or funding pledges—and watch AI‑focused fund flows and Microsoft short‑interest levels for signs of shifting sentiment."
+      ],
+      "caption": "The U.S.-China tariff trim and AI dialogue lifted Wall Street, boosting AI stocks and Microsoft. Will the tariff relief sustain AI gains, or will renewed trade tensions undercut the rally?",
+      "hashtags": [
+        "#Finance",
+        "#AIstocks",
+        "#USChina",
+        "#TariffTrim",
+        "#Microsoft",
+        "#WallStreet",
+        "#Bloomberg",
+        "#Reuters",
+        "#TheInformation",
+        "#Cronisphere",
+        "#MarketOpen",
+        "#Investing",
+        "#TechStocks",
+        "#AIdialogue",
+        "#TradePolicy",
+        "#EquityFlows",
+        "#ShortInterest",
+        "#MacroWatch",
+        "#PolicyShift",
+        "#CapitalFlows"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:9564823",
+          "path": "/app/output/2026-09-26_14-58/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Watch Wall Street Week China s Trade Reckoning Syracuse s",
+          "recorded_at": "2026-09-26T14:58:01+00:00",
+          "sha256": "be3908a5d1ca18223508e6a7c40af60506e7410f3c451435465fa27a7cda1a1a",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Watch Wall Street Week | China’s Trade Reckoning, Syracuse’s Second Chance, Humanoids in Healthcare - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/9564823/pexels-photo-9564823.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/9564823/pexels-photo-9564823.jpeg"
+        },
+        {
+          "identity_key": "pexels:32875360",
+          "path": "/app/output/2026-09-26_14-58/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Watch Wall Street Week China s Trade Reckoning Syracuse s",
+          "recorded_at": "2026-09-26T14:58:02+00:00",
+          "sha256": "1030c0e15d46253be7c2e5f5c17deb96c9933f8892e6c1564906ae735893a09e",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Watch Wall Street Week | China’s Trade Reckoning, Syracuse’s Second Chance, Humanoids in Healthcare - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/32875360/pexels-photo-32875360.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/32875360/pexels-photo-32875360.jpeg"
+        },
+        {
+          "identity_key": "pexels:14749689",
+          "path": "/app/output/2026-09-26_14-58/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Watch Wall Street Week China s Trade Reckoning Syracuse s",
+          "recorded_at": "2026-09-26T14:58:02+00:00",
+          "sha256": "efda8862e1572d1e16d2c05656f1d7c8c0b76b19d01d7271b4e7e6c50f3e4505",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Watch Wall Street Week | China’s Trade Reckoning, Syracuse’s Second Chance, Humanoids in Healthcare - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/14749689/pexels-photo-14749689.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/14749689/pexels-photo-14749689.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "17950611705296698",
+        "published_at": "2026-09-26T14:59:16+00:00"
+      }
     }
   ]
 }
