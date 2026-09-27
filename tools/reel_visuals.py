@@ -21,6 +21,8 @@ def plain(value: str) -> str:
 
 def subject_queries(story) -> list[tuple[str, tuple[str, ...]]]:
     """Concrete subjects, never a generic technology/newsroom escape hatch."""
+    if getattr(story, "visual_queries", None):
+        return [(query, tuple(anchors)) for query, anchors in story.visual_queries]
     text = " ".join([story.topic, story.caption, *story.body_text]).lower()
     subjects = []
     for term, query in [("openai", "OpenAI"), ("anthropic", "Anthropic"),
@@ -52,6 +54,10 @@ def subject_queries(story) -> list[tuple[str, tuple[str, ...]]]:
 
 def representative(description: str, anchors: tuple[str, ...]) -> bool:
     text = plain(description).lower().replace("-", "_").replace("_", " ")
+    # Commons searches can return adult webcam material or talking-head title
+    # cards that happen to mention the subject. Neither is suitable b-roll.
+    if re.search(r"camgirl|onlyfans|\b(porn\w*|nude|nudity|erotic|sexual|sexwork|interviews?|webcam models?)\b", text):
+        return False
     if re.search(r"\b(ai generated|generative ai|computer generated|sora|animation|illustration|rendering|wallpaper|logo|icon)\b", text):
         return False
     return any(re.search(r"\b" + re.escape(term) + r"\b", text) for term in anchors)
@@ -138,7 +144,8 @@ def _pexels_photos(query: str) -> list[dict]:
             for p in response.json().get("photos", []) if min(p.get("width", 0), p.get("height", 0)) >= 700]
 
 
-def ensure_story_photo(story, output_dir: Path) -> tuple[Path, dict]:
+def ensure_story_photo(story, output_dir: Path, *, exclude_urls: set[str] | None = None) -> tuple[Path, dict]:
+    exclude_urls = exclude_urls or set()
     from tools.image_sources import _recent_image_records, _image_identity_key, _normalize_image_url
     fingerprint = hashlib.sha256(story.topic.encode()).hexdigest()[:16]
     folder = output_dir / "visuals" / fingerprint
@@ -146,7 +153,9 @@ def ensure_story_photo(story, output_dir: Path) -> tuple[Path, dict]:
     photo, sidecar = folder / "photo.jpg", folder / "source.json"
     if photo.exists() and sidecar.exists():
         meta = json.loads(sidecar.read_text())
-        if meta.get("sha256") == hashlib.sha256(photo.read_bytes()).hexdigest() and meta.get("license_url"):
+        matches = any(meta.get("query") == q and representative(meta.get("description", ""), anchors)
+                      for q, anchors in subject_queries(story))
+        if meta.get("sha256") == hashlib.sha256(photo.read_bytes()).hexdigest() and meta.get("license_url") and meta.get("source_url") not in exclude_urls and matches:
             return photo, meta
     recent = _recent_image_records()
     used = {_image_identity_key(str(r.get("url") or ""), str(r.get("provider") or "")) for r in recent}
@@ -158,6 +167,8 @@ def ensure_story_photo(story, output_dir: Path) -> tuple[Path, dict]:
             except (requests.RequestException, ValueError):
                 continue
             for candidate in candidates:
+                if candidate.get("source_url") in exclude_urls:
+                    continue
                 if not candidate.get("author") or not representative(candidate["description"], anchors):
                     continue
                 url = candidate.get("url") or ""

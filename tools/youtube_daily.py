@@ -83,6 +83,7 @@ class DailyStory:
     published_at: str
     body_text: list[str] = field(default_factory=list)
     source_label: str = ""
+    visual_queries: list[tuple[str, tuple[str, ...]]] = field(default_factory=list)
 
 
 def run_daily_youtube(date_value: str | None = None, upload: bool = True, force: bool = False) -> dict[str, Any]:
@@ -990,20 +991,23 @@ def _download_daily_stock_clip(
     needed_duration: float,
     used_keys: set[str] | None = None,
 ) -> tuple[Path, dict[str, str]]:
+    from tools.reel_visuals import subject_queries, representative
     used_keys = used_keys if used_keys is not None else set()
     destination = output_dir / f"clip_{index:02d}.mp4"
     meta_path = destination.with_suffix(".json")
     if destination.exists() and destination.stat().st_size > 100_000 and meta_path.exists():
         cached = _stock_meta_for_output(_read_json(meta_path))
         key = _stock_video_memory_key(cached)
-        if key and key not in used_keys and cached.get("stock_license_url") and _media_duration(destination, shutil.which("ffprobe")) + 0.05 >= needed_duration:
+        matches = any(cached.get("stock_query") == q and representative(
+            cached.get("stock_title", "") + " " + cached.get("stock_description", ""), anchors)
+            for q, anchors in subject_queries(story))
+        if key and key not in used_keys and cached.get("stock_license_url") and matches and _media_duration(destination, shutil.which("ffprobe")) + 0.05 >= needed_duration:
             used_keys.add(key)
             return destination, cached
 
     target_date = _stock_target_date(output_dir)
     recent_keys = _recent_stock_video_keys(target_date)
     last_error = ""
-    from tools.reel_visuals import subject_queries, representative
     for query, anchors in subject_queries(story):
         candidates = _search_stock_video_candidates(query, limit=8)
         if candidates:
@@ -1032,6 +1036,7 @@ def _download_daily_stock_clip(
                         "stock_remote_id": str(candidate.get("remote_id") or ""),
                         "stock_url": str(candidate.get("source_url") or url),
                         "stock_title": str(candidate.get("title") or ""),
+                        "stock_description": str(candidate.get("description") or ""),
                         "stock_author": str(candidate.get("author") or ""),
                         "stock_author_url": str(candidate.get("author_url") or ""),
                         "stock_query": query,
@@ -1058,6 +1063,7 @@ def _stock_meta_for_output(meta: dict[str, Any]) -> dict[str, str]:
             "stock_remote_id",
             "stock_url",
             "stock_title",
+            "stock_description",
             "stock_author",
             "stock_author_url",
             "stock_query",

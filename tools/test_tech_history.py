@@ -1,0 +1,237 @@
+import json
+from copy import deepcopy
+from datetime import date, datetime, timedelta
+from unittest.mock import Mock, patch
+
+import pytest
+
+from tools import tech_history as history
+from tools.tech_history_state import HistoryLedger
+
+
+def test_catalog_has_fourteen_distinct_source_reviewed_stories():
+    catalog = history.load_catalog()
+    assert len(catalog["episodes"]) == 14
+    assert len({e["id"] for e in catalog["episodes"]}) == 14
+    first, remaining = history.select_episode(date(2026, 9, 28), catalog)
+    assert first["id"] == "coffee-webcam" and remaining == 13
+    assert history.select_episode(date(2026, 10, 11), catalog)[1] == 0
+    with pytest.raises(RuntimeError, match="exhausted"):
+        history.select_episode(date(2026, 10, 12), catalog)
+    with pytest.raises(ValueError, match="not launched"):
+        history.select_episode(date(2026, 9, 27), catalog)
+
+
+@pytest.mark.parametrize("mutation", ["duplicate", "filler", "source", "ending", "long_hook"])
+def test_catalog_quality_gates(tmp_path, mutation):
+    catalog = deepcopy(history.load_catalog())
+    episode = catalog["episodes"][0]
+    if mutation == "duplicate":
+        catalog["episodes"].append(episode)
+    elif mutation == "filler":
+        episode["scenes"][3]["narration"] += " Welcome back."
+    elif mutation == "source":
+        episode["source"]["url"] = "no source"
+    elif mutation == "ending":
+        episode["scenes"][3]["narration"] = episode["scenes"][3]["narration"].rstrip("?")
+    else:
+        episode["scenes"][0]["narration"] = "Long " * 15 + episode["scenes"][0]["narration"]
+    path = tmp_path / "catalog.json"
+    path.write_text(json.dumps(catalog))
+    with pytest.raises(ValueError):
+        history.load_catalog(path)
+
+
+def test_captions_preserve_history_source_marker_and_license():
+    episode = history.load_catalog()["episodes"][0]
+    caption = history.build_caption(episode, "2026-09-28", ["Photo: Person / CC BY 4.0 / https://example.com/license"])
+    assert episode["source"]["url"] in caption
+    assert history.marker_for("2026-09-28", episode) in caption
+    assert "CC BY 4.0" in caption and "not footage of the original event" in caption
+    with pytest.raises(ValueError, match="attribution"):
+        history.build_caption(episode, "2026-09-28", ["x" * 2200])
+
+
+@pytest.fixture
+def today(monkeypatch):
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 9, 28, 15, 30, tzinfo=history.TZ)
+    monkeypatch.setattr(history, "datetime", Clock)
+    monkeypatch.setenv("IG_GRAPH_ACCESS_TOKEN", "fake-token")
+    monkeypatch.setenv("IG_GRAPH_USER_ID", "fake-id")
+    return "2026-09-28"
+
+
+def fake_render(tmp_path):
+    return {"video": str(tmp_path / "reel.mp4"), "cover": str(tmp_path / "cover.jpg"),
+            "caption": "Test", "quality": {"sha256": "digest", "passed": True}}
+
+
+def test_preview_never_constructs_remote_ledger_or_publishes(tmp_path):
+    with patch("tools.tech_history_state.HistoryLedger") as ledger, \
+         patch.object(history, "render_episode", return_value=fake_render(tmp_path)), \
+         patch("tools.instagram_graph.publish_reel") as publish:
+        result = history.run_tech_history("2026-09-28", output_dir=tmp_path)
+    assert result["published"] is False
+    ledger.assert_not_called()
+    publish.assert_not_called()
+
+
+def test_old_or_future_date_cannot_publish(today):
+    for day in ["2026-09-27", "2026-09-29"]:
+        with pytest.raises(ValueError, match="today"):
+            history.run_tech_history(day, publish=True)
+
+
+def test_intent_must_be_durable_before_instagram_call(today, tmp_path):
+    events = []
+    ledger = Mock(read=Mock(return_value=(None, None)))
+    ledger.write.side_effect = lambda record, sha=None: events.append(record["state"]) or "sha"
+    def publish(*args, **kwargs):
+        events.append("instagram")
+        return {"instagram_reel_media_id": "42", "reel_posted": True}
+    with patch("tools.tech_history_state.HistoryLedger", return_value=ledger), \
+         patch.object(history, "render_episode", return_value=fake_render(tmp_path)), \
+         patch("tools.instagram_graph.publish_reel", side_effect=publish):
+        assert history.run_tech_history(today, publish=True, output_dir=tmp_path)["published"]
+    assert events == ["publishing", "instagram", "published"]
+
+
+def test_failed_intent_or_failed_render_never_posts(today, tmp_path):
+    ledger = Mock(read=Mock(return_value=(None, None)), write=Mock(side_effect=RuntimeError("state conflict")))
+    with patch("tools.tech_history_state.HistoryLedger", return_value=ledger), \
+         patch.object(history, "render_episode", return_value=fake_render(tmp_path)) as render, \
+         patch("tools.instagram_graph.publish_reel") as publish:
+        with pytest.raises(RuntimeError, match="state conflict"):
+            history.run_tech_history(today, publish=True, output_dir=tmp_path)
+        render.side_effect = RuntimeError("no licensed photos")
+        with pytest.raises(RuntimeError, match="licensed photos"):
+            history.run_tech_history(today, publish=True, output_dir=tmp_path)
+    publish.assert_not_called()
+
+
+def test_published_day_is_skipped_without_rendering(today):
+    ledger = Mock(read=Mock(return_value=({"date": today, "state": "published", "instagram_reel_media_id": "42"}, "sha")))
+    with patch("tools.tech_history_state.HistoryLedger", return_value=ledger), \
+         patch.object(history, "render_episode") as render:
+        assert history.run_tech_history(today, publish=True)["skipped"]
+    render.assert_not_called()
+
+
+def test_uncertain_attempt_does_not_retry_or_render(today):
+    ledger = Mock(read=Mock(return_value=({"date": today, "state": "publishing", "marker": "marker"}, "sha")))
+    with patch("tools.tech_history_state.HistoryLedger", return_value=ledger), \
+         patch("tools.tech_history_state.find_published", return_value=None), \
+         patch.object(history, "render_episode") as render:
+        with pytest.raises(RuntimeError, match="uncertain"):
+            history.run_tech_history(today, publish=True)
+    render.assert_not_called()
+    ledger.write.assert_not_called()
+
+
+def test_uncertain_attempt_reconciles_existing_media(today):
+    ledger = Mock(read=Mock(return_value=({"date": today, "state": "publishing", "marker": "marker"}, "sha")))
+    with patch("tools.tech_history_state.HistoryLedger", return_value=ledger), \
+         patch("tools.tech_history_state.find_published", return_value="42"), \
+         patch("tools.instagram_graph.publish_reel") as publish:
+        result = history.run_tech_history(today, publish=True)
+    assert result["instagram_reel_media_id"] == "42" and result["skipped"]
+    assert ledger.write.call_args.args[0]["state"] == "published"
+    publish.assert_not_called()
+
+
+def test_remote_ledger_never_writes_deployed_branch(monkeypatch):
+    monkeypatch.setenv("GITHUB_CONTENT_LOG_REPO", "test/repo")
+    monkeypatch.setenv("TECH_HISTORY_STATE_BRANCH", "main")
+    with pytest.raises(RuntimeError, match="separate"):
+        HistoryLedger("fake")
+
+
+def test_ledger_atomic_create_has_no_sha_and_never_retries_conflict(monkeypatch):
+    monkeypatch.setenv("GITHUB_CONTENT_LOG_REPO", "test/repo")
+    monkeypatch.setenv("TECH_HISTORY_STATE_BRANCH", "history-state")
+    ledger = HistoryLedger("fake")
+    with patch.object(ledger, "_ensure_branch"), \
+         patch("tools.tech_history_state.requests.request", return_value=Mock(status_code=409)) as call:
+        with pytest.raises(RuntimeError, match="409"):
+            ledger.write({"date": "2026-09-28", "state": "publishing"})
+    assert call.call_count == 1
+    assert "sha" not in call.call_args.kwargs["json"]
+    assert call.call_args.kwargs["json"]["branch"] == "history-state"
+
+
+def test_timed_captions_use_post_style_without_losing_words(tmp_path):
+    from tools.video_briefing import write_captions
+    text = "Unusually complicated engineering descriptions still deserve readable complete captions"
+    words = [{"text": w, "start": i, "end": i + .8} for i, w in enumerate(text.split())]
+    target = tmp_path / "captions.ass"
+    write_captions(words, target, post_style=True)
+    result = target.read_text()
+    assert "Roboto,58,&H00000000" in result
+    lines = [line.split(",", 9)[-1] for line in result.splitlines() if line.startswith("Dialogue:")]
+    assert " ".join(lines) == text
+    assert all(len(line) <= 34 for line in lines)
+
+
+def test_reviewed_visual_plans_override_generic_news_matching():
+    from tools.youtube_daily import DailyStory
+    from tools.reel_visuals import subject_queries
+    story = DailyStory("tech_history", "The markets for Bluetooth", "", [], "", visual_queries=[("headphones", ["headphones"])])
+    assert subject_queries(story) == [("headphones", ("headphones",))]
+
+
+def test_unsuitable_cached_clip_is_rejected_again_not_grandfathered(tmp_path):
+    from tools.youtube_daily import DailyStory, _download_daily_stock_clip
+    story = DailyStory("tech_history", "A webcam", "", [], "2026-09-28",
+                       visual_queries=[("webcam", ("webcam",))])
+    (tmp_path / "clip_00.mp4").write_bytes(b"x" * 100001)
+    (tmp_path / "clip_00.json").write_text(json.dumps({
+        "stock_provider": "Wikimedia Commons", "stock_remote_id": "123",
+        "stock_title": "Interview with a nude webcam model", "stock_query": "webcam",
+        "stock_license_url": "https://creativecommons.org/licenses/by/3.0/"}))
+    with patch("tools.youtube_daily._search_stock_video_candidates", return_value=[]), \
+         patch("tools.youtube_daily._recent_stock_video_keys", return_value=set()):
+        with pytest.raises(RuntimeError, match="Could not download"):
+            _download_daily_stock_clip(story, {}, tmp_path, 0, 12, set())
+
+
+def test_history_routes_require_auth_and_default_to_preview(monkeypatch, tmp_path):
+    import app
+    monkeypatch.setenv("SCHEDULED_POST_SECRET", "test-secret")
+    monkeypatch.setattr(app, "STATUS_DIR", tmp_path)
+    client = app.app.test_client()
+    assert client.post("/api/tech-history").status_code == 404
+    assert client.get("/api/tech-history-status").status_code == 404
+    with patch.object(app.threading, "Thread") as thread:
+        response = client.post("/api/tech-history", json={"date": "2026-09-28"}, headers={"X-Scheduled-Post-Secret": "test-secret"})
+        try:
+            assert response.status_code == 202
+            assert thread.call_args.kwargs["args"][1] is False
+            assert app.youtube_daily_lock.locked()
+            busy = client.post("/api/tech-history", json={"date": "2026-09-28"}, headers={"X-Scheduled-Post-Secret": "test-secret"})
+            assert busy.status_code == 409
+        finally:
+            app.youtube_daily_lock.release()
+
+
+def test_history_worker_releases_render_lock_on_failure(monkeypatch, tmp_path):
+    import app
+    monkeypatch.setattr(app, "STATUS_DIR", tmp_path)
+    app.youtube_daily_lock.acquire()
+    with patch.object(history, "run_tech_history", side_effect=RuntimeError("quality failed")):
+        app._run_tech_history("2026-09-28", False)
+    assert not app.youtube_daily_lock.locked()
+    assert app.tech_history_status["state"] == "failed"
+
+
+def test_schedule_is_additional_eastern_and_dst_aware():
+    from pathlib import Path
+    workflow = Path(".github/workflows/daily-tech-history.yml").read_text()
+    assert 'cron: "30 15 * * *"' in workflow
+    assert 'timezone: "America/New_York"' in workflow
+    assert "group: cronisphere-render-pipeline" in workflow
+    assert Path(".github/workflows/daily-youtube-summary.yml").exists()
+    assert datetime(2026, 9, 28, 15, 30, tzinfo=history.TZ).utcoffset() == timedelta(hours=-4)
+    assert datetime(2026, 11, 5, 15, 30, tzinfo=history.TZ).utcoffset() == timedelta(hours=-5)

@@ -1,0 +1,233 @@
+{
+  "version": 1,
+  "launch_date": "2026-09-28",
+  "timezone": "America/New_York",
+  "publication_time": "15:30",
+  "episodes": [
+    {
+      "id": "coffee-webcam",
+      "title": "A webcam. For a coffee pot.",
+      "year": "1991",
+      "reviewed_at": "2026-09-27",
+      "source": {"name": "Quentin Stafford-Fraser / University of Cambridge", "url": "https://www.cl.cam.ac.uk/coffee/qsf/coffee.html"},
+      "fact_notes": "Network camera in 1991; later connected to the Web. Do not conflate these dates or claim it streamed modern video.",
+      "question": "What tiny annoyance would you build a gadget to solve?",
+      "visual_queries": [["filter coffee pot", ["coffee"]], ["coffee machine", ["coffee"]]],
+      "scenes": [
+        {"headline": "A webcam. For a coffee pot.", "narration": "A famous early webcam existed because scientists kept running out of coffee. At Cambridge in 1991, researchers shared one coffee machine. Some had to walk down several flights of stairs, only to find the pot empty."},
+        {"headline": "Check the pot. Save the trip.", "visual_kind": "photo", "visual_queries": [["Logitech webcam", ["webcam"]]], "narration": "So they pointed a camera at it. Paul Jardetzky wrote the server software, and Quentin Stafford-Fraser built the program that showed the image on their screens. Before leaving their desks, colleagues could check whether coffee was waiting."},
+        {"headline": "Three updates a minute",
+         "narration": "This wasn't smooth video. The little picture was greyscale and refreshed roughly three times a minute. That was enough: coffee doesn't disappear frame by frame. Other colleagues later connected the camera to the World Wide Web."},
+        {"headline": "Small problem. Useful invention.", "visual_queries": [["empty coffee cup", ["cup", "coffee"]]], "narration": "The lovely part is how unglamorous the problem was. Nobody needed a cinematic camera or a grand vision of the future. They needed one useful answer before taking the stairs. What tiny annoyance would you automate?"}
+      ]
+    },
+    {
+      "id": "first-sms",
+      "title": "The first text came from a computer",
+      "year": "1992",
+      "reviewed_at": "2026-09-27",
+      "source": {"name": "Vodafone", "url": "https://www.vodafone.com/news/newsroom/technology/25-anniversary-text-message"},
+      "fact_notes": "3 December 1992; Neil Papworth sent Merry Christmas from computer to Richard Jarvis. Avoid the disputed age of the sender.",
+      "question": "What was your first phone, and could it send texts?",
+      "visual_queries": [["old mobile phone", ["phone", "mobile"]], ["computer keyboard typing", ["keyboard", "typing"]]],
+      "scenes": [
+        {"headline": "Not sent from a phone", "narration": "The first text message wasn't sent from a phone. In December 1992, software engineer Neil Papworth typed two words on a computer: Merry Christmas. The message travelled over Vodafone's network to his colleague Richard Jarvis."},
+        {"headline": "Two words. A new habit.", "narration": "Papworth was helping develop the Short Message Service, the system we call SMS. He was testing whether this simple message could reach its destination. He wasn't sending a photo, recording a voice note, or launching a social network."},
+        {"headline": "160 characters shaped the language", "narration": "Early texting gave people just 160 characters to work with. So they shortened words and used punctuation to express feelings. A technical limit became part of the way people wrote to each other, one tiny screen at a time."},
+        {"headline": "Useful beats spectacular", "narration": "That's what makes this beginning interesting. The demonstration was ordinary, but the habit it made possible wasn't. A few words could be useful without a whole conversation. Think about your first phone: was texting already the main reason you used it?"}
+      ]
+    },
+    {
+      "id": "web-release",
+      "title": "The Web's breakthrough: letting go",
+      "year": "1993",
+      "reviewed_at": "2026-09-27",
+      "source": {"name": "CERN", "url": "https://home.cern/science/computing/the-birth-of-the-web/"},
+      "fact_notes": "Web invented at CERN in 1989, software put in public domain 30 April 1993. The Web is not the Internet.",
+      "question": "Which technology would improve most if more people could build on it?",
+      "visual_queries": [["CERN computer", ["cern", "computer"]], ["computer network cables", ["network", "cables"]]],
+      "scenes": [
+        {"headline": "The breakthrough was letting go", "narration": "One of the Web's biggest breakthroughs was giving its software away. Tim Berners-Lee invented the World Wide Web at CERN in 1989. The original problem was practical: help scientists in different places share information more easily."},
+        {"headline": "A website about websites", "narration": "The first website explained the Web project itself. It ran on Berners-Lee's NeXT computer. There was no endless feed to scroll, no shopping cart, and no influencer launch. The system was showing people what this new way of linking information could do."},
+        {"headline": "30 April 1993", "narration": "Then, in April 1993, CERN placed the Web software in the public domain. It later used an open licence for another release. That made it easier for other people to use the technology and build on it."},
+        {"headline": "An invention others could use", "narration": "The important distinction: this wasn't the invention of the Internet. It was a decision about software for the Web. The lesson is bigger than a browser: an invention can become more powerful when people beyond its creators can make it useful."}
+      ]
+    },
+    {
+      "id": "bluetooth-name",
+      "title": "Your headphones have a Viking name",
+      "year": "1996",
+      "reviewed_at": "2026-09-27",
+      "source": {"name": "Bluetooth SIG", "url": "https://www.bluetooth.com/about-us/bluetooth-origin/"},
+      "fact_notes": "1996 codename proposed by Intel's Jim Kardach; symbol combines Harald's initials. Avoid treating uncertain medieval tooth stories as established history.",
+      "question": "Which tech name sounds ridiculous until everyone starts using it?",
+      "visual_queries": [["wireless headphones", ["headphones", "earbuds"]], ["bluetooth speaker", ["speaker", "bluetooth"]]],
+      "scenes": [
+        {"headline": "Your headphones have a Viking name", "narration": "Bluetooth was supposed to be a temporary name. In 1996, people from Intel, Ericsson and Nokia were working on a shared approach to short-range wireless connections. They needed a way for devices from different companies to talk."},
+        {"headline": "A king became a codename", "narration": "Intel's Jim Kardach suggested Bluetooth, after the medieval king Harald Bluetooth. The idea was a comparison: a king associated with uniting people, and a technology meant to connect the computer and mobile industries. Marketing could find a better name later."},
+        {"headline": "The replacement never stuck", "narration": "But the replacements ran into trouble. One candidate was already widely used online; another couldn't finish a trademark search in time. Bluetooth stayed. Even its symbol carries the story: it combines runes representing the initials H and B."},
+        {"headline": "A shared language for devices", "narration": "That odd name hides a serious challenge: getting different manufacturers to agree. A clever device isn't very useful if nothing else can communicate with it. Your headphones need a shared language, not just a memorable label."}
+      ]
+    },
+    {
+      "id": "qr-factory",
+      "title": "QR codes started on the factory floor",
+      "year": "1994",
+      "reviewed_at": "2026-09-27",
+      "source": {"name": "DENSO WAVE", "url": "https://www.qrcode.com/en/history/"},
+      "fact_notes": "1994 release, QR means Quick Response; high-speed reading and automotive adoption. No false claim that restaurant menus were the original use.",
+      "question": "Where are QR codes genuinely useful, and where are they just annoying?",
+      "visual_queries": [["barcode scanner factory", ["scanner", "barcode", "factory"]], ["qr code smartphone", ["qr", "code", "phone"]]],
+      "scenes": [
+        {"headline": "Not invented for restaurant menus", "narration": "QR codes weren't invented to replace restaurant menus. Their story starts with a much less glamorous problem: handling information quickly in industry. DENSO WAVE released the code in 1994, and automotive companies put it to work tracking production and shipping."},
+        {"headline": "Quick Response", "narration": "The name tells you what mattered. QR stands for Quick Response. The team wasn't simply trying to fit more information into a square. They also wanted machines to recognise and read it quickly, where delays could interrupt real work."},
+        {"headline": "A pattern machines can find", "narration": "Those distinctive squares in the corners help a reader locate the code. A pattern that looks strange to a person gives a machine a useful reference. The design is doing a job before you even get to the information inside."},
+        {"headline": "Factory tool. Everyday shortcut.", "narration": "That's the interesting leap: an industrial identification tool became an everyday interface. The square didn't need to be beautiful. It needed to make a connection reliably. Whether scanning one makes your life easier still depends on what someone puts behind it."}
+      ]
+    },
+    {
+      "id": "ramac-storage",
+      "title": "A ton of hardware. 3.75 megabytes.",
+      "year": "1956",
+      "reviewed_at": "2026-09-27",
+      "source": {"name": "Computer History Museum", "url": "https://www.computerhistory.org/storageengine/first-commercial-hard-disk-drive-shipped/"},
+      "fact_notes": "Model 350: fifty disks, five million SIX-BIT characters = 3.75 MB; over one ton including compressor. Do not call this five modern megabytes.",
+      "question": "What's the smallest storage capacity you remember using?",
+      "visual_queries": [["hard disk drive platter", ["disk", "drive", "platter"]], ["IBM RAMAC", ["ramac", "ibm"]]],
+      "scenes": [
+        {"headline": "A ton of hardware", "narration": "An early hard drive weighed over a ton, including its air compressor. IBM shipped the first commercial hard disk drive in 1956. Called the Model 350, it used a stack of fifty large magnetic disks to hold business information."},
+        {"headline": "Only 3.75 megabytes", "narration": "Its capacity sounds like a typo today: the equivalent of about 3.75 megabytes. You may see five million quoted elsewhere. That's five million six-bit characters, not five million modern eight-bit bytes. The units matter when comparing old technology with new."},
+        {"headline": "The point was access", "narration": "But the breakthrough wasn't just how much it stored. A moving arm could reach information on the disks, instead of treating storage like a long sequence of tape. The museum puts its average access time at less than a second."},
+        {"headline": "Small capacity. Big change.", "narration": "For a business handling accounts or inventory, reaching information differently was the point. The useful question about storage isn't always how big it is. Sometimes it's what the technology lets you stop waiting for."}
+      ]
+    },
+    {
+      "id": "arpanet-lo",
+      "title": "The network got two letters. Then crashed.",
+      "year": "1969",
+      "reviewed_at": "2026-09-27",
+      "source": {"name": "Leonard Kleinrock / UCLA", "url": "https://www.lk.cs.ucla.edu/internet_first_words.html"},
+      "fact_notes": "29 October 1969 UCLA-SRI host-to-host ARPANET test: LOGIN intended, LO received before crash. Do not call it the first communication between any two computers.",
+      "question": "What's the most memorable crash you've survived?",
+      "visual_queries": [["computer network cables", ["network", "cables"]], ["vintage computer keyboard", ["computer", "keyboard"]]],
+      "scenes": [
+        {"headline": "Two letters. Then a crash.", "narration": "A landmark in Internet history began with a crash after two letters. In October 1969, a team at UCLA tried to log in to a computer at the Stanford Research Institute over the experimental network called ARPANET."},
+        {"headline": "The plan was LOGIN", "narration": "The plan was to send the word login. UCLA's Charley Kline typed while the teams checked what had arrived. The L made it. So did the O. Then the system crashed. The first attempt had delivered just those two letters."},
+        {"headline": "A test, not a polished launch", "narration": "Leonard Kleinrock's account preserves that wonderfully awkward beginning. This wasn't the launch of the Web, and it wasn't the first time any two computers had communicated. It was a specific milestone: the first host-to-host message on ARPANET."},
+        {"headline": "Failure can still prove something", "narration": "That distinction makes the story better, not smaller. The network didn't have to look impressive to show that something important was possible. Behind the smooth services we expect now are experiments that failed halfway through, got debugged, and were tried again."}
+      ]
+    },
+    {
+      "id": "apollo-priorities",
+      "title": "The Moon landing computer knew what to drop",
+      "year": "1969",
+      "reviewed_at": "2026-09-27",
+      "source": {"name": "Fred Martin / NASA Apollo Lunar Surface Journal", "url": "https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11.1201-fm.html"},
+      "fact_notes": "1202 signalled overloaded executive queues during Apollo 11 descent; priority scheduling protected essential work. No unsupported RAM comparison or simplistic single-person rescue claim.",
+      "question": "When your system gets overloaded, what should it stop doing first?",
+      "visual_queries": [["Apollo lunar module", ["apollo", "lunar"]], ["moon surface", ["moon", "lunar"]]],
+      "scenes": [
+        {"headline": "An alarm on the way down", "narration": "The Moon landing computer didn't have to do everything to keep working. During Apollo 11's descent in 1969, the crew saw a computer alarm: twelve-oh-two. With the lunar surface approaching, that was not a comforting number to read."},
+        {"headline": "Too much work at once", "narration": "The alarm signalled overloaded job queues. More work was arriving than the computer could handle normally. Engineers on the ground had to decide whether the crew could continue or whether the landing should be abandoned. There wasn't time for leisurely debugging."},
+        {"headline": "Protect the essential tasks", "narration": "But the software had a crucial design feature: priorities. It could preserve the important guidance work while letting lower-priority tasks go. The alarm was serious, but it didn't mean the whole computer had stopped doing its job."},
+        {"headline": "Reliability needs priorities", "narration": "The crew continued and landed. The useful lesson isn't that old computers were magically better. It's that a reliable system needs a plan for overload. When resources run short, what gets protected, and what can safely wait? That's still an engineering question worth asking."}
+      ]
+    },
+    {
+      "id": "barcode-gum",
+      "title": "A pack of gum changed the checkout",
+      "year": "1974",
+      "reviewed_at": "2026-09-27",
+      "source": {"name": "IBM history", "url": "https://www.ibm.com/history/upc"},
+      "fact_notes": "First UPC supermarket scan: Wrigley's Juicy Fruit, Marsh supermarket, Troy Ohio, 26 June 1974. Not the first barcode ever conceived.",
+      "question": "Which everyday machine would you miss most if it disappeared?",
+      "visual_queries": [["supermarket checkout scanner", ["checkout", "scanner", "supermarket"]], ["grocery barcode", ["barcode", "grocery"]]],
+      "scenes": [
+        {"headline": "The first scan was chewing gum", "narration": "A pack of chewing gum helped launch the modern supermarket checkout. In June 1974, a pack of Wrigley's Juicy Fruit was scanned at a Marsh supermarket in Troy, Ohio. It was the first supermarket purchase scanned with a UPC barcode."},
+        {"headline": "A shared code for products", "narration": "The clever bit wasn't just a laser reading stripes. Manufacturers and retailers needed a common way to identify products. Without that agreement, a scanner could read a pattern perfectly and still have nothing useful to tell the store."},
+        {"headline": "More than a faster queue", "narration": "IBM's George Laurer led the team behind the barcode design. As stores adopted the system, scanning reduced manual entry and helped them track what was selling. The same purchase could become useful information for managing the shelves and future orders."},
+        {"headline": "The agreement was part of the invention", "narration": "That's why this little beep matters. It linked a physical object to a shared digital identity. The hardware got the attention, but cooperation made it valuable. Sometimes the hard part of a technology is persuading everyone to use the same language."}
+      ]
+    },
+    {
+      "id": "engelbarts-demo",
+      "title": "A glimpse of your desk. In 1968.",
+      "year": "1968",
+      "reviewed_at": "2026-09-27",
+      "source": {"name": "Doug Engelbart Institute", "url": "https://dougengelbart.org/mousesite/1968Demo.html"},
+      "fact_notes": "9 December 1968: mouse public debut, hypertext and remote shared-screen collaboration. Source demo video explicitly prohibits redistribution without permission; do not download it.",
+      "question": "Which feature do you use every day without thinking about who invented it?",
+      "visual_queries": [["computer mouse keyboard", ["mouse", "keyboard"]], ["video conference laptop", ["conference", "laptop"]]],
+      "scenes": [
+        {"headline": "Your desk, decades early", "narration": "In 1968, a live demo showed ideas that still sit on your desk. Douglas Engelbart and his team presented their experimental computing system to an audience in San Francisco. The computer mouse made its public debut during that demonstration."},
+        {"headline": "The mouse was only part of it", "narration": "But the mouse wasn't the whole story. Engelbart showed ways to follow links between information, edit text, and navigate material on a screen. Instead of treating a computer only as a machine that calculated, the team explored how people could work with it."},
+        {"headline": "Working together at a distance", "narration": "The demo also included people at different locations sharing a screen, with audio and video connecting them. If that sounds like an ordinary workday now, remember the date. These ideas were being demonstrated together long before today's familiar desktop tools."},
+        {"headline": "A system, not one gadget", "narration": "The mouse wasn't an isolated gadget. The pieces supported a bigger idea: helping people think and collaborate. A new input device matters much more when it changes what a person can actually accomplish."}
+      ]
+    },
+    {
+      "id": "mp3-name",
+      "title": "Three letters that travelled everywhere",
+      "year": "1995",
+      "reviewed_at": "2026-09-27",
+      "source": {"name": "Fraunhofer IIS", "url": "https://www.iis.fraunhofer.de/en/magazin/panorama/2025/30-years-of-mp3.html"},
+      "fact_notes": "The .mp3 extension was chosen by internal email poll 14 July 1995; this was not the start of compression research. MP3 means MPEG-1 Audio Layer-3.",
+      "question": "What was the first song you carried around as a digital file?",
+      "visual_queries": [["portable music player headphones", ["music", "player", "headphones"]], ["audio headphones", ["audio", "headphones"]]],
+      "scenes": [
+        {"headline": "A file name chosen by email", "narration": "The name of a music revolution was settled in an email poll. In July 1995, the team at Fraunhofer chose the file extension dot MP3. Three letters became a familiar label on songs stored on computers and portable players."},
+        {"headline": "The research came first", "narration": "That date wasn't the moment someone suddenly invented audio compression. The research came before the name. MP3 stands for MPEG-one Audio Layer-three, a technical description that most listeners never needed to know to recognise the file on their screen."},
+        {"headline": "Smaller files changed the possibilities", "narration": "The point of compression was practical: make digital audio take up less space. That changes how much music you can store and how easily you can move it. A technical format becomes interesting when its limits stop getting in the listener's way."},
+        {"headline": "Remember carrying a music library?", "narration": "Those three letters didn't need a dramatic unveiling. If you remember dragging songs onto a player, you remember the human side of a file format becoming a habit. What was the first song you carried around?"}
+      ]
+    },
+    {
+      "id": "emoji-pixels",
+      "title": "144 pixels. A whole expression.",
+      "year": "1999",
+      "reviewed_at": "2026-09-27",
+      "source": {"name": "Museum of Modern Art", "url": "https://www.moma.org/collection/works/196070"},
+      "fact_notes": "Kurita's influential NTT DOCOMO set: 176 icons, 12 by 12 pixels, released 1999. Do not claim no earlier emoji ever existed.",
+      "question": "Which emoji means something completely different in your group chat?",
+      "visual_queries": [["mobile phone messaging", ["phone", "messaging"]], ["phone text message", ["phone", "text"]]],
+      "scenes": [
+        {"headline": "An expression in a tiny grid", "narration": "An influential emoji collection squeezed each idea into a twelve-by-twelve pixel grid. In 1999, Japan's NTT DOCOMO released 176 little symbols designed by Shigetaka Kurita. They had to communicate on small screens with very little room for detail."},
+        {"headline": "More than smiley faces", "narration": "The set wasn't only about smiling or crying. It included useful symbols for things like weather and everyday activities. A tiny picture could give someone information quickly, without asking them to read a whole sentence on a cramped mobile display."},
+        {"headline": "Limited space shaped the design", "narration": "Think about how little space that is. Every pixel has to earn its place. The rough edges weren't a decorative retro filter; they were part of the constraint. Yet enough meaning survived for these simple images to become expressive tools."},
+        {"headline": "Small symbols. Shared meaning.", "narration": "MoMA now holds the collection, though it wasn't the only early attempt at emoji. Next time one symbol says more than a paragraph in your group chat, remember how small that visual language could begin."}
+      ]
+    },
+    {
+      "id": "digital-camera-tape",
+      "title": "A digital photo. Saved to a cassette.",
+      "year": "1975",
+      "reviewed_at": "2026-09-27",
+      "source": {"name": "Steven Sasson interview / IEEE", "url": "https://spectrum.ieee.org/ten-on-tech-spotlight-on-steven-j-sasson"},
+      "fact_notes": "1975 Kodak prototype; 3.6 kg, black-and-white image on cassette, about 23 seconds processing. No unsupported claim Kodak ignored all digital research.",
+      "question": "Which awkward prototype do you think people will laugh about in 50 years?",
+      "visual_queries": [["cassette tape camera", ["cassette", "camera"]], ["vintage camera", ["camera"]]],
+      "scenes": [
+        {"headline": "A photo saved to a cassette", "narration": "An early digital camera saved its pictures onto a cassette tape. In 1975, Kodak engineer Steven Sasson built a working prototype that weighed about 3.6 kilograms. It made black-and-white images, not the instant, colourful photos we expect from our phones."},
+        {"headline": "Wait for the picture", "narration": "Processing an image took about twenty-three seconds. Imagine holding a bulky experimental camera and waiting while a picture became data on tape. It wasn't a polished consumer product. It was a way to test whether the whole idea could work."},
+        {"headline": "Digital did not mean convenient yet", "narration": "That's an important distinction. Capturing an image electronically and making a camera people want to carry are different engineering problems. Storage, size and the experience of using the device all matter. A working prototype is the beginning of that work, not the end."},
+        {"headline": "A strange beginning for a familiar habit", "narration": "An effortless habit began with awkward hardware and patience. Which rough-looking technology today will seem obvious later? The first version rarely looks like the one that becomes normal."}
+      ]
+    },
+    {
+      "id": "email-at-sign",
+      "title": "One symbol joined a person to a computer",
+      "year": "1971",
+      "reviewed_at": "2026-09-27",
+      "source": {"name": "Raytheon BBN", "url": "https://raytheon.mediaroom.com/index.php?item=2085"},
+      "fact_notes": "1971 Tomlinson network email, combined SNDMSG and CPYNET; @ separates user from destination host. Distinguish from earlier same-computer messaging.",
+      "question": "What tiny interface decision would you change if you could start over?",
+      "visual_queries": [["email keyboard", ["email", "keyboard"]], ["typing computer", ["typing", "computer"]]],
+      "scenes": [
+        {"headline": "A person at a computer", "narration": "Email's most recognisable symbol solved a very practical addressing problem. In 1971, engineer Ray Tomlinson developed a way to send messages between users on different computers over ARPANET. That meant an address needed to identify more than just a person's name."},
+        {"headline": "Messages cross between machines", "narration": "Tomlinson combined an existing message program with a file-transfer program. Earlier systems could let users leave messages on the same computer. Sending across a network added another question: on which machine should the message arrive, and who should receive it there?"},
+        {"headline": "The at sign does a job", "narration": "The at sign separates those two parts. A user at a destination. It's such a familiar pattern that we barely notice it anymore, but a small piece of punctuation helped make a technical address understandable enough for people to use."},
+        {"headline": "Tiny decisions can last", "narration": "Tomlinson didn't invent every kind of electronic messaging. He solved a specific network problem. When you type your address, you're still using the shape of that solution. Small interface choices can have very long lives."}
+      ]
+    }
+  ]
+}

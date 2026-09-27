@@ -150,15 +150,15 @@ def build_script(stories: list, date_value: str, *, max_words: int = 130, correc
     raise RuntimeError("Video script failed review: " + " | ".join(errors))
 
 
-async def synthesize(text: str, path: Path) -> list[dict]:
+async def synthesize(text: str, path: Path, *, voice: str | None = None, rate: str | None = None, pitch: str | None = None) -> list[dict]:
     import edge_tts
-    voice = os.getenv("YOUTUBE_TTS_VOICE", "en-US-AndrewNeural")
+    voice = voice or os.getenv("YOUTUBE_TTS_VOICE", "en-US-AndrewNeural")
     if not voice.startswith("en-"):
         voice = "en-US-AndrewNeural"
     words = []
     # One synthesis call, fixed conversational speed, no platform-dependent voice.
-    communicate = edge_tts.Communicate(text, voice, rate=os.getenv("YOUTUBE_TTS_RATE", "+4%"),
-                                     pitch=os.getenv("YOUTUBE_TTS_PITCH", "+0Hz"), boundary="WordBoundary")
+    communicate = edge_tts.Communicate(text, voice, rate=rate or os.getenv("YOUTUBE_TTS_RATE", "+4%"),
+                                     pitch=pitch or os.getenv("YOUTUBE_TTS_PITCH", "+0Hz"), boundary="WordBoundary")
     with path.open("wb") as audio:
         async for chunk in communicate.stream():
             if chunk["type"] == "audio":
@@ -196,14 +196,19 @@ def align_scenes(script: dict, words: list[dict], duration: float) -> list[dict]
     return scenes
 
 
-def write_captions(words: list[dict], path: Path) -> None:
+def write_captions(words: list[dict], path: Path, *, post_style: bool = False) -> None:
     from tools.youtube_daily import _ass_time, _ass_escape
     lines = ["[Script Info]", "ScriptType: v4.00+", "PlayResX: 1080", "PlayResY: 1920",
              "[V4+ Styles]", "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
              "Style: Speech,Roboto,54,&H00FFFFFF,&H00FFFFFF,&H0015100B,&H0015100B,0,0,0,0,100,100,0,0,3,12,0,2,100,100,325,1",
              "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
+    if post_style:
+        lines[6] = "Style: Speech,Roboto,58,&H00000000,&H00000000,&H00FFFFFF,&H00FFFFFF,1,0,0,0,100,100,0,0,3,9,0,2,82,82,340,1"
     chunks, chunk = [], []
     for word in words:
+        if post_style and chunk and len(" ".join(w["text"] for w in [*chunk, word])) > 34:
+            chunks.append(chunk)
+            chunk = []
         chunk.append(word)
         if len(chunk) >= 5 or re.search(r"[.!?]$", word["text"]):
             chunks.append(chunk)

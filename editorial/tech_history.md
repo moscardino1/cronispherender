@@ -1,0 +1,91 @@
+# Tech Origins: daily tech-history Reel
+
+An **additional Instagram Reel**, scheduled for **15:30 America/New_York**
+(daylight-saving aware). The existing 19:15 news recap is unchanged. The workflow
+starts rendering at 15:30; publication follows rendering/Meta processing. GitHub
+Actions does not guarantee exact-to-the-minute starts.
+
+The first reviewed season runs **28 September–11 October 2026**, one different
+episode per day. Sources, original narration, editorial caveats and visual subjects
+are in `tech_history.json`. This is evergreen history, **not “on this day”** and
+never an input to the current-day news recap.
+
+## Editorial contract
+
+- One story, four connected scenes, direct spoken hook, a complete ending.
+- Continuous English narration: free Edge speech, Andrew, normal rate/pitch.
+  No writing-model calls, paid services, audio acceleration or sentence truncation.
+- Measured 45–60 seconds, audible audio, 1080×1920, speech-boundary captions.
+- Real licensed photos/video; post typography and white headline strips. No
+  generated historical reconstructions or downloaded broadcaster clips.
+- `visual_queries` can be set per scene. Otherwise the episode's reviewed subjects
+  rotate in priority. All video IDs are distinct within an episode; fallback photos
+  cannot reuse its cover or another scene's photo.
+- Source credits in the caption are preserved in full. Text sources do **not**
+  grant visual reuse rights. Modern illustrative media are labelled; they must not
+  be described as footage of the historical event. The Engelbart demo source, for
+  example, explicitly does not grant redistribution rights to its video.
+- Automated subject matching checks metadata, not image truth. Inspect previews;
+  do not claim the system has performed a human visual review.
+
+## Preview and validation
+
+```sh
+python -m tools.tech_history --date 2026-09-28 --output /tmp/history-preview
+python -m tools.tech_history --check-audio --output /tmp/history-audio-review
+python -m pytest tools/test_tech_history.py tools/test_reel_visuals.py tools/test_video_briefing.py
+```
+
+The first two commands use free speech/licensed-media APIs; neither publishes.
+The audio check measures **every** script and checks that speech metadata covers
+all the text. Render checks again on the day, since provider timing can change.
+Inspect the MP4, caption, cover and `video_quality.json`. Source availability can
+change: a missing relevant licensed visual blocks the Reel, never substitutes
+unrelated art. Instagram's 2,200-character caption limit also fails closed if
+required attribution will not fit.
+
+## Scheduling and durable duplicate protection
+
+Workflow: `.github/workflows/daily-tech-history.yml`. It uses the existing
+`CRONISPHERE_PUBLIC_URL` and `SCHEDULED_POST_SECRET` repository secrets. A scoped
+`GITHUB_TOKEN` with Contents write is passed only for the duration of the job;
+Render must have `GITHUB_CONTENT_LOG_REPO` set to this repository. Manual local
+publication can use the existing `GITHUB_CONTENT_LOG_TOKEN` instead.
+
+Endpoints: authenticated POST `/api/tech-history`, GET `/api/tech-history-status`.
+POST defaults to **preview**, and the scheduled workflow explicitly requests
+publication. Future/past dates can be previewed, but only today's Eastern date can
+be published. History shares the news renderer's application lock and the existing
+workflow concurrency group. Status polling matches a unique job ID, not stale
+success from an earlier run.
+
+Before calling Instagram, a publication intent is atomically created in
+`tech-history/YYYY-MM-DD.json` on **`cronisphere-history-state`**, a separate branch
+created on first publication. This avoids publishing-state writes redeploying
+`main`, and survives Render's ephemeral disk. Never configure that branch as the
+deployed branch. Do not merge it back into `main`.
+
+A lost response or interrupted publish leaves an uncertain intent. A retry searches
+Instagram for the exact episode/date marker. If found, it records the media ID;
+if not found, it **blocks**, rather than risk publishing twice. Check the account
+and original run before manually clearing an intent; absence from the first API
+response is not proof that a publish failed. Missing credentials, GitHub permission
+errors and competing intent writes also block publication.
+
+## Keep the queue useful
+
+**Append** new source-reviewed episodes; do not reorder existing IDs or move the
+launch date. Check the historical source yourself, write a complete spoken script,
+choose concrete visual subjects, run the full audio check and inspect a video.
+Do not turn a famous anecdote into an unsupported “first ever” claim. Dates in the
+source are historical dates; the queue date is the publication date.
+
+The job warns when three or fewer future episodes remain. When the 14-story queue
+ends it fails visibly in Actions and publishes nothing. It does not recycle the
+season or ask a free model to invent more history. Add the next reviewed batch
+before **12 October 2026** for uninterrupted daily publication.
+
+This is a content experiment, not a follower-growth guarantee. Compare the history
+series separately from the news recaps: watch time/completion, saves, shares and
+profile visits/follows matter more than one view count. Keep the format stable
+long enough to learn which stories resonate.

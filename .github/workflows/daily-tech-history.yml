@@ -1,0 +1,41 @@
+name: Daily tech-history Reel
+
+on:
+  schedule:
+    - cron: "30 15 * * *"
+      timezone: "America/New_York"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Optional date YYYY-MM-DD (past/future dates are preview-only)"
+        required: false
+        type: string
+      publish:
+        description: "Publish to Instagram after quality checks"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write  # Durable publish intents, on a separate non-deployed state branch.
+
+jobs:
+  history-reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    concurrency:
+      group: cronisphere-render-pipeline
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install 'requests>=2.31,<3'
+      - name: Render and publish the tech-history episode
+        env:
+          CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
+          SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
+          GITHUB_TOKEN: ${{ github.token }}
+          EDITORIAL_DATE: ${{ inputs.date }}
+          PUBLISH_HISTORY: ${{ github.event_name == 'schedule' || inputs.publish }}
+        run: python -m tools.run_tech_history_job

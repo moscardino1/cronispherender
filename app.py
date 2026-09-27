@@ -36,6 +36,7 @@ youtube_daily_status = {
     "error": None,
     "updated_at": None,
 }
+tech_history_status = {"state": "idle", "result": None, "error": None, "updated_at": None}
 youtube_instagram_lock = threading.Lock()
 instagram_insights_lock = threading.Lock()
 instagram_insights_status = {
@@ -239,6 +240,45 @@ def youtube_status():
         return jsonify({"ok": False}), 404
     return jsonify({"ok": True, **_read_job_status("youtube_daily", youtube_daily_status)})
 
+
+@app.route('/api/tech-history', methods=['POST'])
+def tech_history():
+    if not _scheduled_authorized(_scheduled_token()):
+        return jsonify({"ok": False}), 404
+    from datetime import datetime, date
+    from zoneinfo import ZoneInfo
+    from uuid import uuid4
+    payload = request.get_json(silent=True) or {}
+    date_value = request.args.get("date") or payload.get("date") or datetime.now(ZoneInfo("America/New_York")).date().isoformat()
+    publish = _request_bool("publish", payload, default=False)
+    try:
+        day = date.fromisoformat(date_value)
+        from tools.tech_history import load_catalog, select_episode
+        select_episode(day, load_catalog())
+        if publish and day != datetime.now(ZoneInfo("America/New_York")).date():
+            raise ValueError("Only today's Eastern date can be published")
+    except (ValueError, TypeError, RuntimeError) as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    # Reuse the existing render lock: history and the evening news renderer must
+    # not compete for the free Render instance's CPU/memory.
+    if not youtube_daily_lock.acquire(blocking=False):
+        return jsonify({"ok": False, "state": "busy"}), 409
+    job_id = uuid4().hex
+    _update_job_status(tech_history_status, "tech_history", {
+        "state": "queued", "job_id": job_id, "date": date_value, "publish": publish,
+        "result": None, "error": None, "updated_at": time.time(),
+    })
+    token = request.headers.get("X-Content-History-Token", "").strip()
+    threading.Thread(target=_run_tech_history, args=(date_value, publish, token), daemon=True).start()
+    return jsonify({"ok": True, "state": "started", "job_id": job_id, "date": date_value}), 202
+
+
+@app.route('/api/tech-history-status')
+def tech_history_status_route():
+    if not _scheduled_authorized(_scheduled_token()):
+        return jsonify({"ok": False}), 404
+    return jsonify({"ok": True, **_read_job_status("tech_history", tech_history_status)})
+
 @app.route('/api/youtube-instagram', methods=['POST'])
 def youtube_instagram():
     if not _scheduled_authorized(_scheduled_token()):
@@ -441,6 +481,22 @@ def _run_instagram_insights(content_history_token: str = "") -> None:
             else:
                 os.environ["GITHUB_CONTENT_LOG_TOKEN"] = previous_content_history_token
         instagram_insights_lock.release()
+
+def _run_tech_history(date_value: str, publish: bool, state_token: str = "") -> None:
+    try:
+        _update_job_status(tech_history_status, "tech_history", {"state": "running", "updated_at": time.time()})
+        from tools.tech_history import run_tech_history
+        result = run_tech_history(date_value, publish=publish, state_token=state_token)
+        _update_job_status(tech_history_status, "tech_history", {
+            "state": "completed", "result": result, "error": None, "updated_at": time.time(),
+        })
+    except Exception as exc:
+        _update_job_status(tech_history_status, "tech_history", {
+            "state": "failed", "result": None, "error": str(exc), "updated_at": time.time(),
+        })
+    finally:
+        youtube_daily_lock.release()
+
 
 def _run_youtube_daily(
     date_value: str | None,
@@ -646,4 +702,3 @@ if __name__ == "__main__":
     port = int(os.environ.get("PORT", 7860))
     print(f"🌐 Starting Web Server on port {port}...", flush=True)
     app.run(host='0.0.0.0', port=port, threaded=True)
-

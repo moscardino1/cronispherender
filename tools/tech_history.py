@@ -1,0 +1,245 @@
+"""A separate, reviewed, free-only daily tech-history Reel. Never today's news.
+
+Preview: python -m tools.tech_history --date 2026-09-28 --output /tmp/history
+Publishing is opt-in; the scheduler calls run_tech_history(publish=True).
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+from datetime import date, datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+CATALOG = Path(__file__).resolve().parents[1] / "editorial/tech_history.json"
+TZ = ZoneInfo("America/New_York")
+VERSION = "tech_history_v1"
+
+
+def load_catalog(path: Path = CATALOG) -> dict:
+    catalog = json.loads(path.read_text(encoding="utf-8"))
+    date.fromisoformat(catalog["launch_date"])
+    if catalog.get("timezone") != "America/New_York" or catalog.get("publication_time") != "15:30":
+        raise ValueError("History schedule must agree with the 15:30 Eastern workflow")
+    ids = set()
+    for episode in catalog["episodes"]:
+        if not re.fullmatch(r"[a-z0-9-]+", episode["id"]) or episode["id"] in ids:
+            raise ValueError("Episode IDs must be unique and stable")
+        ids.add(episode["id"])
+        date.fromisoformat(episode["reviewed_at"])
+        if not episode.get("fact_notes") or not episode["source"]["url"].startswith("https://"):
+            raise ValueError("An episode needs an explicit historical source and editorial notes")
+        scenes = episode["scenes"]
+        narration = " ".join(scene["narration"] for scene in scenes)
+        hook = re.split(r"[.!?]", scenes[0]["narration"])[0]
+        if len(scenes) != 4 or not 125 <= len(narration.split()) <= 175 or len(hook.split()) > 14:
+            raise ValueError(f"{episode['id']}: needs four scenes, 125–175 words and a hook of at most 14 words")
+        if re.search(r"\b(on this day|daily recap|today's briefing|welcome back)\b", narration, re.I):
+            raise ValueError("History episodes cannot imply an anniversary or use recap filler")
+        for scene in scenes:
+            if not scene["narration"].endswith((".", "?", "!")) or len(scene["headline"].split()) > 10:
+                raise ValueError("Scenes need complete sentences and short display text")
+        if not episode.get("visual_queries") or any(not q or not a for q, a in episode["visual_queries"]):
+            raise ValueError("Reviewed visual subjects are required")
+    return catalog
+
+
+def select_episode(day: date, catalog: dict) -> tuple[dict, int]:
+    index = (day - date.fromisoformat(catalog["launch_date"])).days
+    if index < 0:
+        raise ValueError("Tech history has not launched yet")
+    if index >= len(catalog["episodes"]):
+        raise RuntimeError("Reviewed tech-history queue exhausted: add verified episodes; no automatic repeats")
+    return catalog["episodes"][index], len(catalog["episodes"]) - index - 1
+
+
+def marker_for(day, episode):
+    return f"[Tech Origins: {day} / {episode['id']}]"
+
+
+def check_queue_audio(folder: Path) -> list[dict]:
+    """Free speech-only editorial QA: every reviewed script must fit, uncut."""
+    from tools.video_briefing import synthesize, align_scenes, assert_audible
+    from tools.youtube_daily import _media_duration
+    folder.mkdir(parents=True, exist_ok=True)
+    reports = []
+    for episode in load_catalog()["episodes"]:
+        narration = " ".join(s["narration"] for s in episode["scenes"])
+        audio = folder / (episode["id"] + ".mp3")
+        words = asyncio.run(synthesize(narration, audio, voice="en-US-AndrewNeural", rate="+0%", pitch="+0Hz"))
+        duration = _media_duration(audio, shutil.which("ffprobe"))
+        align_scenes({**episode, "narration": narration}, words, duration)
+        assert_audible(audio, shutil.which("ffmpeg"))
+        report = {"id": episode["id"], "duration": duration, "passed": 45 <= duration <= 60,
+                  "script_sha256": hashlib.sha256(narration.encode()).hexdigest()}
+        reports.append(report)
+        print(json.dumps(report), flush=True)
+    (folder / "audio_quality.json").write_text(json.dumps(reports, indent=2))
+    if not all(r["passed"] for r in reports):
+        raise RuntimeError("Some reviewed scripts need length edits; see audio_quality.json")
+    return reports
+
+
+def build_caption(episode, day, credits):
+    from tools.instagram_tags import prepare_instagram_caption
+    caption = "\n\n".join([episode["title"], episode["question"],
+        "Tech Origins — true stories behind everyday technology.",
+        f"Historical source: {episode['source']['name']}\n{episode['source']['url']}",
+        "Visuals are illustrative unless identified as archival; they are not footage of the original event.",
+        *credits, marker_for(day, episode), "#TechHistory #Technology #Cronisphere"])
+    caption = prepare_instagram_caption(caption)
+    if len(caption) > 2200:
+        raise ValueError("History caption exceeds Instagram's limit; do not remove required attribution")
+    return caption
+
+
+def render_episode(episode, day: str, folder: Path) -> dict:
+    from tools.youtube_daily import (DailyStory, _media_duration, _download_daily_stock_clip,
+        _render_daily_stock_segment, _render_daily_image_segment, _footage_credit)
+    from tools.video_briefing import synthesize, align_scenes, write_captions, verify_media
+    from tools.reel_visuals import ensure_story_photo, render_photo_cover, photo_credit, visual_credits
+    ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
+    if not ffmpeg or not ffprobe:
+        raise RuntimeError("ffmpeg and ffprobe are required")
+    folder.mkdir(parents=True, exist_ok=True)
+    narration = " ".join(scene["narration"] for scene in episode["scenes"])
+    script = {**episode, "version": VERSION, "date": day, "narration": narration}
+    audio = folder / "narration.mp3"
+    words = asyncio.run(synthesize(narration, audio, voice="en-US-AndrewNeural", rate="+0%", pitch="+0Hz"))
+    duration = _media_duration(audio, ffprobe)
+    if not 45 <= duration <= 60:
+        raise RuntimeError(f"History narration lasts {duration:.1f}s; revise the script, never cut off or accelerate speech")
+    scenes = align_scenes(script, words, duration)
+    (folder / "speech_timing.json").write_text(json.dumps(words, indent=2))
+    (folder / "script.json").write_text(json.dumps(script, indent=2, ensure_ascii=False))
+    cover_story = DailyStory("tech_history", episode["title"], narration, [], day,
+                             visual_queries=episode["visual_queries"])
+    cover_photo, cover_meta = ensure_story_photo(cover_story, folder)
+    cover = render_photo_cover(cover_photo, episode["title"], cover_meta, folder / "reel_cover.jpg")
+    used_photos, used_clips, sources, parts = {cover_meta["source_url"]}, set(), [], []
+    stock = folder / "stock"
+    stock.mkdir(exist_ok=True)
+    # Four scene-specific shots; the single original voice track is restored at
+    # final mux, so shot boundaries never splice, repeat or truncate a sentence.
+    for i, scene in enumerate(scenes):
+        seconds = scene["end"] - scene["start"]
+        scene_audio = folder / f"voice_{i}.wav"
+        subprocess.run([ffmpeg, "-y", "-i", str(audio), "-ss", str(scene["start"]), "-t", str(seconds),
+                        "-c:a", "pcm_s16le", str(scene_audio)], check=True, capture_output=True)
+        captions = folder / f"captions_{i}.ass"
+        scene_words = [{**w, "start": w["start"] - scene["start"], "end": w["end"] - scene["start"]}
+                       for w in words if scene["start"] <= w["start"] < scene["end"]]
+        write_captions(scene_words, captions, post_style=True)
+        plans = episode["visual_queries"]
+        offset = i % len(plans)
+        plans = scene.get("visual_queries", plans[offset:] + plans[:offset])
+        story = DailyStory("tech_history", f"{episode['title']} / shot {i}", scene["narration"], [], day,
+                           visual_queries=plans)
+        destination = folder / f"scene_{i}.mp4"
+        kwargs = dict(ffmpeg=ffmpeg, audio=scene_audio, subtitles=captions, destination=destination,
+                      duration=seconds, label=f"TECH ORIGINS / {episode['year']}", headline=scene["headline"], date_label="")
+        clip = None
+        if scene.get("visual_kind") != "photo":
+            try:
+                clip, meta = _download_daily_stock_clip(story, scene, stock, i, seconds, used_clips)
+            except (RuntimeError, ValueError):
+                pass
+        if clip is None:
+            photo, meta = ensure_story_photo(story, folder, exclude_urls=used_photos)
+            used_photos.add(meta["source_url"])
+            _render_daily_image_segment(image=photo, source_credit=photo_credit(meta), **kwargs)
+        else:
+            sources.append(meta)
+            _render_daily_stock_segment(clip=clip, source_credit=_footage_credit([meta]), **kwargs)
+        parts.append(destination)
+    (folder / "video_sources.json").write_text(json.dumps(sources, indent=2))
+    credits = visual_credits(folder)
+    caption = build_caption(episode, day, credits)
+    (folder / "caption.txt").write_text(caption, encoding="utf-8")
+    listing = folder / "scenes.txt"
+    if "'" in str(folder.resolve()):
+        raise ValueError("Video output paths cannot contain an apostrophe")
+    listing.write_text("".join(f"file '{p.resolve()}'\n" for p in parts))
+    video = folder / "tech-history.mp4"
+    subprocess.run([ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(listing), "-i", str(audio),
+                    "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k",
+                    "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-t", str(duration), "-movflags", "+faststart", str(video)],
+                   check=True, capture_output=True)
+    quality = verify_media(video, ffmpeg, ffprobe)
+    quality.update({"version": VERSION, "episode_id": episode["id"], "caption_timing": "speech_word_boundaries",
+                    "source": episode["source"], "script_sha256": hashlib.sha256(narration.encode()).hexdigest(),
+                    "editorial_review": episode["reviewed_at"], "human_video_review": "not_automated"})
+    (folder / "video_quality.json").write_text(json.dumps(quality, indent=2))
+    return {"video": str(video), "cover": str(cover), "caption": caption, "quality": quality}
+
+
+def run_tech_history(date_value=None, *, publish=False, output_dir=None, state_token="") -> dict:
+    from tools.tech_history_state import HistoryLedger, find_published
+    now = datetime.now(TZ)
+    day = date.fromisoformat(date_value) if date_value else now.date()
+    if publish and day != now.date():
+        raise ValueError("Only today's Eastern publication date may be published; other dates are preview-only")
+    catalog = load_catalog()
+    episode, remaining = select_episode(day, catalog)
+    stamp = day.isoformat()
+    ledger = HistoryLedger(state_token) if publish else None
+    previous, sha = ledger.read(stamp) if ledger else (None, None)
+    if previous:
+        if previous["state"] == "publishing":
+            media_id = find_published(previous["marker"])
+            if not media_id:
+                raise RuntimeError("Previous Instagram attempt is uncertain. Review it before clearing the durable intent; automatic retry blocked")
+            previous.update(state="published", instagram_reel_media_id=media_id)
+            ledger.write(previous, sha)
+        return {"ok": True, "skipped": True, "skip_reason": "already_published", **previous}
+    if publish and (not os.getenv("IG_GRAPH_ACCESS_TOKEN") or not os.getenv("IG_GRAPH_USER_ID")):
+        raise RuntimeError("Instagram credentials are missing")
+    folder = Path(output_dir) if output_dir else Path("output/tech_history") / stamp
+    rendered = render_episode(episode, stamp, folder)
+    result = {"ok": True, "date": stamp, "episode_id": episode["id"], "published": False,
+              "video": rendered["video"], "cover": rendered["cover"], "quality": rendered["quality"],
+              "remaining_episodes": remaining}
+    if remaining <= 3:
+        result["warning"] = f"Only {remaining} reviewed episodes remain after this one. Add more before the queue runs out."
+    if publish:
+        # Recheck the date after rendering: a delayed process must not post an old slot.
+        if datetime.now(TZ).date() != day:
+            raise RuntimeError("Eastern date changed during rendering; publication blocked")
+        from tools.instagram_graph import publish_reel
+        intent = {"date": stamp, "episode_id": episode["id"], "state": "publishing", "marker": marker_for(stamp, episode),
+                  "created_at": datetime.now(TZ).isoformat(), "video_sha256": rendered["quality"]["sha256"]}
+        sha = ledger.write(intent)  # Atomic create: a competing attempt cannot overwrite it.
+        posted = publish_reel(rendered["video"], rendered["caption"], str(folder), cover_path=rendered["cover"])
+        if not posted.get("instagram_reel_media_id"):
+            raise RuntimeError("Instagram returned no media ID; durable intent retained for reconciliation")
+        ledger.write({**intent, **posted, "state": "published"}, sha)
+        result.update(posted, published=True)
+    (folder / "run.json").write_text(json.dumps(result, indent=2))
+    return result
+
+
+def main():
+    from dotenv import load_dotenv
+    load_dotenv(Path.cwd() / ".env")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--date")
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--publish", action="store_true")
+    parser.add_argument("--check-audio", action="store_true", help="Measure every queued script without rendering or publishing")
+    args = parser.parse_args()
+    if args.check_audio:
+        if args.publish:
+            parser.error("Audio checks cannot publish")
+        check_queue_audio(args.output or Path("output/tech_history/audio-review"))
+        return
+    print(json.dumps(run_tech_history(args.date, publish=args.publish, output_dir=args.output), indent=2))
+
+
+if __name__ == "__main__":
+    main()

@@ -19,6 +19,8 @@ services:
         value: pexels
       - key: VIDEO_PROVIDERS
         value: commons,pexels,pixabay
+      - key: TECH_HISTORY_STATE_BRANCH
+        value: cronisphere-history-state
       - key: CRONISPHERE_IMAGE_REUSE_LOOKBACK_DAYS
         value: "14"
       - key: CRONISPHERE_STORY_REUSE_LOOKBACK_DAYS

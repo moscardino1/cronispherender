@@ -10,6 +10,9 @@ def test_subject_match_rejects_unrelated_and_synthetic_footage():
     assert representative("A container terminal in Cork", ("container", "cargo"))
     assert not representative("People shaking hands in an office", ("container", "cargo"))
     assert not representative("AI-generated container port animation", ("container",))
+    assert not representative("Interview with a nude webcam model", ("webcam",))
+    assert not representative("OCamgirl.com webcam interviews", ("webcam",))
+    assert representative("Logitech USB webcam", ("webcam",))
 
 
 def test_credit_is_not_treated_as_a_reuse_license():
