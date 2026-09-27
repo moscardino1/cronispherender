@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import os
 import re
 import subprocess
@@ -105,7 +106,7 @@ def story_cover_spec(script: dict, stories: list) -> dict:
     hook = script.get("hook_experiment") or {}
     headline = (script.get("title") if script.get("version") else None) or hook.get("headline") or _clean_topic(stories[index].topic, limit=140)
     return {"story_index": index, "headline": headline,
-            "opening_seconds": hook.get("opening_seconds", 3)}
+            "opening_seconds": hook.get("opening_seconds", 1.5)}
 
 
 def _source_photo(story, cover_path: Path) -> Image.Image:
@@ -188,6 +189,47 @@ def render_cover(story, headline: str, destination: Path) -> Path:
     draw.multiline_text((110, 1080), wrapped, font=font, fill="#101d27", spacing=14)
     draw.rectangle((110, 1590, 210, 1596), fill="#208a7c")
     draw.text((110, 1630), "CRONISPHERE", font=_font("Roboto-Bold.ttf", 30), fill="#31444b")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(destination, "JPEG", quality=95)
+    return destination
+
+
+def render_video_cover(story, headline: str, destination: Path) -> Path:
+    """Give the Reel its own editorial identity, separate from feed imagery."""
+    from tools.youtube_daily import _font
+
+    palettes = [
+        ("#dfff70", "#172327", "#f46b52"),
+        ("#ffb9a4", "#252039", "#694aff"),
+        ("#9ee5f2", "#182a3c", "#f8d26a"),
+        ("#d8c8ff", "#242134", "#ff8469"),
+    ]
+    seed = int(hashlib.sha256((story.slot + story.topic).encode("utf-8")).hexdigest()[:8], 16)
+    paper, ink, accent = palettes[seed % len(palettes)]
+    canvas = Image.new("RGB", (1080, 1920), paper)
+    draw = ImageDraw.Draw(canvas)
+    draw.ellipse((670, 170, 1320, 820), fill=accent)
+    for i in range(6):
+        x = 735 + (i % 3) * 86
+        y = 310 + (i // 3) * 92
+        draw.ellipse((x, y, x + 20, y + 20), fill=ink)
+    draw.rounded_rectangle((62, 92, 382, 169), radius=13, fill=ink)
+    draw.text((85, 111), "CRONISPHERE", font=_font("Roboto-Bold.ttf", 31), fill=paper)
+    draw.rectangle((75, 547, 1005, 1352), fill=ink)
+    draw.rectangle((75, 547, 1005, 559), fill=accent)
+    text = headline.strip()
+    if not text:
+        raise ValueError("Video cover needs a concrete headline")
+    wrapped, font = _cover_headline(draw, text)
+    # Keep the entire headline inside Instagram's centre grid crop.
+    box = draw.multiline_textbbox((0, 0), wrapped, font=font, spacing=14)
+    text_height = box[3] - box[1]
+    draw.multiline_text((113, 547 + (805 - text_height) // 2 - 25), wrapped, font=font, fill=paper, spacing=14)
+    draw.rectangle((113, 1273, 268, 1282), fill=accent)
+    draw.text((77, 1457), "@cronispherenews", font=_font("Roboto-Bold.ttf", 34), fill=ink)
+    for i, height in enumerate((45, 72, 110, 78, 135)):
+        x = 703 + i * 58
+        draw.rounded_rectangle((x, 1750 - height, x + 28, 1750), radius=8, fill=ink)
     destination.parent.mkdir(parents=True, exist_ok=True)
     canvas.save(destination, "JPEG", quality=95)
     return destination

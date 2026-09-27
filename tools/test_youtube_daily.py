@@ -1,17 +1,21 @@
 import os
 import pytest
 from pathlib import Path
+from unittest.mock import patch
 
 from tools.instagram_graph import _public_media_url
 from tools.youtube_daily import (
     DailyStory,
     _daily_video_segment_max_seconds,
+    _download_daily_stock_clip,
     _fit_daily_video_narration,
     _instagram_cover_url,
     _parse_datetime,
     _pexels_video_file_url,
     _render_daily_brand_frame,
     _stock_video_queries,
+    _stock_segment_fallback_image,
+    _search_stock_video_candidates,
     _video_subtitle,
     _write_daily_video_subtitles,
     _build_legacy_daily_script as build_daily_script,
@@ -155,6 +159,24 @@ def test_stock_video_queries_follow_story_topic() -> None:
     assert len(queries) <= 8
 
 
+def test_finance_query_does_not_trigger_ai_footage() -> None:
+    story = DailyStory("market_open", "Financial markets test bank margins", "", [], "2026-09-27T12:00:00+00:00")
+    queries = _stock_video_queries(story, "Banks test margins", "Funding costs rise")
+    assert "financial markets trading floor" in queries
+    assert "artificial intelligence data center" not in queries
+
+
+def test_stock_failure_uses_original_video_graphic_not_post_slide(tmp_path) -> None:
+    from PIL import Image
+    slide = tmp_path / "slide.jpg"
+    Image.new("RGB", (1080, 1920), "black").save(slide)
+    fallback = _stock_segment_fallback_image({"slot": "market_open", "headline": "Banks face a rate test"}, slide, tmp_path / "frame.jpg")
+    assert fallback != slide
+    with Image.open(fallback) as image:
+        assert image.size == (1080, 1920)
+        assert image.getpixel((500, 500)) != (0, 0, 0)
+
+
 def test_daily_video_subtitles_are_ass_chunks(tmp_path) -> None:
     path = tmp_path / "subs.ass"
     _write_daily_video_subtitles(
@@ -293,7 +315,7 @@ def test_daily_brand_frame_uses_cronisphere_logo_layout(tmp_path) -> None:
     assert destination.exists()
 
 
-def test_pexels_video_file_prefers_reasonable_landscape_clip() -> None:
+def test_pexels_video_file_prefers_reasonable_portrait_clip() -> None:
     video = {
         "video_files": [
             {"link": "https://example.com/vertical.mp4", "width": 720, "height": 1280, "file_size": 1000},
@@ -302,7 +324,41 @@ def test_pexels_video_file_prefers_reasonable_landscape_clip() -> None:
         ]
     }
 
-    assert _pexels_video_file_url(video) == "https://example.com/medium.mp4"
+    assert _pexels_video_file_url(video) == "https://example.com/vertical.mp4"
+
+
+def test_stock_clips_rotate_by_day_and_do_not_repeat_within_video(tmp_path) -> None:
+    story = DailyStory("ai_lunch", "AI research changes work", "", [], "2026-09-26T16:00:00+00:00")
+    segment = {"headline": "AI research changes work", "summary": "Research tools"}
+    candidates = [
+        {"provider": "pexels", "remote_id": str(i), "video_url": f"https://example.com/{i}.mp4",
+         "source_url": f"https://example.com/{i}"}
+        for i in range(2)
+    ]
+    def download(url, destination):
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(b"video" * 25_000)
+
+    with patch("tools.youtube_daily._search_stock_video_candidates", return_value=candidates), \
+         patch("tools.youtube_daily._recent_stock_video_keys", return_value=set()), \
+         patch("tools.youtube_daily._record_stock_video_use"), \
+         patch("tools.youtube_daily._download_stock_video", side_effect=download):
+        used = set()
+        _, first = _download_daily_stock_clip(story, segment, tmp_path / "2026-09-26" / "stock", 0, 8, used)
+        _, second = _download_daily_stock_clip(story, segment, tmp_path / "2026-09-26" / "stock", 1, 8, used)
+        _, next_day = _download_daily_stock_clip(story, segment, tmp_path / "2026-09-27" / "stock", 0, 8)
+    assert first["stock_remote_id"] != second["stock_remote_id"]
+    assert first["stock_remote_id"] != next_day["stock_remote_id"]
+
+
+def test_stock_search_includes_both_configured_providers(monkeypatch) -> None:
+    monkeypatch.setenv("VIDEO_PROVIDERS", "pexels,pixabay")
+    with patch("tools.youtube_daily._search_pexels_videos", return_value=[{"remote_id": "1"}]) as pexels, \
+         patch("tools.youtube_daily._search_pixabay_videos", return_value=[{"remote_id": "2"}]) as pixabay:
+        candidates = _search_stock_video_candidates("finance trading", 8)
+    assert [candidate["remote_id"] for candidate in candidates] == ["1", "2"]
+    pexels.assert_called_once()
+    pixabay.assert_called_once()
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from PIL import Image, ImageDraw
 
-from tools.reel_hook import experiment_status, apply_hook, render_cover, _cover_headline, story_cover_spec
+from tools.reel_hook import experiment_status, apply_hook, render_cover, render_video_cover, _cover_headline, story_cover_spec
 from tools.youtube_daily import DailyStory, _build_legacy_daily_script as build_daily_script
 from tools.instagram_graph import publish_reel
 
@@ -40,7 +40,7 @@ def test_cover_survives_expired_experiment_without_reordering():
     original = deepcopy(script)
     apply_hook(script, stories, {"active": False, "trial_number": 4})
     spec = story_cover_spec(script, stories)
-    assert spec == {"story_index": 0, "headline": "Banks tighten lending", "opening_seconds": 3}
+    assert spec == {"story_index": 0, "headline": "Banks tighten lending", "opening_seconds": 1.5}
     assert script == original
 
 
@@ -86,6 +86,14 @@ def test_cover_renders_and_requires_source_image():
             pass
         else:
             raise AssertionError("Unrelated placeholder image must not replace source photo")
+
+
+def test_video_cover_is_its_own_design_without_post_image(tmp_path):
+    story = DailyStory("ai_lunch", "OpenAI changes research access", "", [], "2026-09-27T16:00:00+00:00")
+    cover = render_video_cover(story, "Who checks the AI researcher?", tmp_path / "reel_cover.jpg")
+    with Image.open(cover) as image:
+        assert image.size == (1080, 1920)
+        assert image.getpixel((500, 900)) != image.getpixel((500, 200))
 
 
 def test_long_headline_fits_panel_without_clipping():

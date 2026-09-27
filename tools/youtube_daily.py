@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import math
 import os
@@ -110,7 +111,7 @@ def run_daily_youtube(date_value: str | None = None, upload: bool = True, force:
         }
 
     script = build_daily_script(stories, target_date.isoformat())
-    from tools.reel_hook import experiment_status, apply_hook, render_cover, apply_opening, story_cover_spec
+    from tools.reel_hook import experiment_status, apply_hook, render_video_cover, apply_opening, story_cover_spec
     # A continuous script owns its lead and transitions; never reorder passages
     # after narration has been written and fact-reviewed.
     if not script.get("version"):
@@ -128,7 +129,7 @@ def run_daily_youtube(date_value: str | None = None, upload: bool = True, force:
     hook = script.get("hook_experiment")
     cover_spec = story_cover_spec(script, stories)
     script["reel_cover"] = cover_spec
-    cover = render_cover(stories[cover_spec["story_index"]], cover_spec["headline"], output_dir / "reel_cover.jpg")
+    cover = render_video_cover(stories[cover_spec["story_index"]], cover_spec["headline"], output_dir / "reel_cover.jpg")
     apply_opening(video_path, cover, shutil.which("ffmpeg"), cover_spec["opening_seconds"])
     if script.get("version"):
         from tools.video_briefing import finalize_quality
@@ -501,6 +502,7 @@ def _render_stock_daily_short(
 
     rendered_segments: list[Path] = []
     stock_sources: list[dict[str, str]] = []
+    used_stock_keys: set[str] = set()
     date_label = _daily_video_date_label(script)
     audio_base_speed = _daily_video_audio_speed()
 
@@ -538,7 +540,7 @@ def _render_stock_daily_short(
             or _video_slot_label(str(segment.get("slot") or (story.slot if story else "daily")))
         )
         headline = str(segment.get("headline") or (story.topic if story else "Cronisphere Daily"))
-        clip_info: dict[str, str] = {"stock_provider": "post_image", "stock_url": str(fallback_image)}
+        clip_info: dict[str, str] = {"stock_provider": "editorial_card", "stock_url": str(fallback_image)}
         try:
             if segment.get("kind") in {"intro", "outro"}:
                 branded_frame = _render_daily_brand_frame(
@@ -562,7 +564,7 @@ def _render_stock_daily_short(
                 )
                 clip_info = {"stock_provider": "brand_frame", "stock_url": str(branded_frame)}
             elif segment.get("kind") == "story" and story is not None:
-                clip_path, clip_info = _download_daily_stock_clip(story, segment, stock_dir, index, duration)
+                clip_path, clip_info = _download_daily_stock_clip(story, segment, stock_dir, index, duration, used_stock_keys)
                 _render_daily_stock_segment(
                     ffmpeg=ffmpeg,
                     clip=clip_path,
@@ -642,19 +644,22 @@ def _stock_segment_fallback_image(
     background_path: Path | None,
     destination: Path,
 ) -> Path:
-    if background_path and background_path.exists():
-        return background_path
+    # A missing stock clip should not repeat the matching carousel slide.
     destination.parent.mkdir(parents=True, exist_ok=True)
-    palette = YOUTUBE_PALETTES.get(str(segment.get("slot") or ""), YOUTUBE_PALETTES["daily"])
-    accent = palette["accent"][:3]
-    canvas = Image.new("RGB", CANVAS, (18, 20, 23))
+    topic = str(segment.get("headline") or segment.get("slot") or "Cronisphere")
+    seed = int(hashlib.sha256(topic.encode("utf-8")).hexdigest()[:8], 16)
+    colors = [("#dfff70", "#315e73"), ("#ffb9a4", "#694aff"),
+              ("#9ee5f2", "#ec6747"), ("#d8c8ff", "#217468")]
+    paper, accent = colors[seed % len(colors)]
+    canvas = Image.new("RGB", CANVAS, paper)
     draw = ImageDraw.Draw(canvas)
-    for y in range(0, CANVAS[1], 96):
-        shade = 26 + ((y // 96) % 2) * 10
-        draw.rectangle((0, y, CANVAS[0], y + 48), fill=(shade, shade + 2, shade + 5))
-    draw.rectangle((0, 0, 42, CANVAS[1]), fill=accent)
-    draw.rectangle((72, 320, 1008, 1220), outline=(255, 255, 255), width=3)
-    draw.text((540, 760), "CRONISPHERE", font=_font("Roboto-Bold.ttf", 82), fill=(255, 255, 255), anchor="mm")
+    draw.ellipse((450, 265, 1300, 1115), fill=accent)
+    draw.ellipse((-420, 1040, 450, 1910), outline=accent, width=34)
+    for i in range(7):
+        x = 105 + i * 145
+        height = 130 + ((seed >> (i * 3)) & 7) * 55
+        draw.rounded_rectangle((x, 1240 - height, x + 66, 1240), radius=18, fill=accent)
+    draw.rectangle((75, 1340, 1005, 1353), fill=accent)
     canvas.save(destination, "JPEG", quality=92, optimize=True)
     return destination
 
@@ -975,19 +980,34 @@ def _download_daily_stock_clip(
     output_dir: Path,
     index: int,
     needed_duration: float,
+    used_keys: set[str] | None = None,
 ) -> tuple[Path, dict[str, str]]:
+    used_keys = used_keys if used_keys is not None else set()
     destination = output_dir / f"clip_{index:02d}.mp4"
     meta_path = destination.with_suffix(".json")
     if destination.exists() and destination.stat().st_size > 100_000 and meta_path.exists():
-        return destination, _stock_meta_for_output(_read_json(meta_path))
+        cached = _stock_meta_for_output(_read_json(meta_path))
+        key = _stock_video_memory_key(cached)
+        if key and key not in used_keys:
+            used_keys.add(key)
+            return destination, cached
 
     target_date = _stock_target_date(output_dir)
     recent_keys = _recent_stock_video_keys(target_date)
     last_error = ""
-    for query in _stock_video_queries(story, str(segment.get("headline") or ""), str(segment.get("summary") or ""), segment.get("video_queries")):
-        for candidate in _search_stock_video_candidates(query, limit=8):
+    queries = _stock_video_queries(story, str(segment.get("headline") or ""), str(segment.get("summary") or ""), segment.get("video_queries"))
+    if len(queries) > 2:
+        offset = target_date.toordinal() % (len(queries) - 1)
+        queries = queries[:1] + queries[1 + offset:] + queries[1:1 + offset]
+    for query in queries:
+        candidates = _search_stock_video_candidates(query, limit=8)
+        if candidates:
+            seed = f"{story.topic}:{query}"
+            offset = (target_date.toordinal() + int(hashlib.sha256(seed.encode()).hexdigest()[:8], 16)) % len(candidates)
+            candidates = candidates[offset:] + candidates[:offset]
+        for candidate in candidates:
             key = _stock_video_memory_key(candidate)
-            if key and key in recent_keys:
+            if key and (key in recent_keys or key in used_keys):
                 continue
             url = str(candidate.get("video_url") or "")
             if not url:
@@ -1007,6 +1027,8 @@ def _download_daily_stock_clip(
                     }
                     meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                     _record_stock_video_use(target_date, meta)
+                    if key:
+                        used_keys.add(key)
                     return destination, _stock_meta_for_output(meta)
             except Exception as exc:
                 last_error = _safe_request_error(exc)[-500:]
@@ -1043,8 +1065,6 @@ def _search_stock_video_candidates(query: str, limit: int) -> list[dict[str, str
                 candidates.extend(_search_pixabay_videos(query, limit))
         except Exception as exc:
             _log_youtube(f"YOUTUBE_STOCK_SEARCH_FAILED provider={provider} query={query[:100]} error={_safe_request_error(exc)}")
-        if candidates:
-            break
     return candidates
 
 
@@ -1058,7 +1078,6 @@ def _search_pexels_videos(query: str, limit: int) -> list[dict[str, str]]:
         params={
             "query": query,
             "per_page": min(max(limit, 1), 30),
-            "orientation": "landscape",
             "size": "medium",
             "locale": "en-US",
         },
@@ -1097,13 +1116,15 @@ def _pexels_video_file_url(video: dict[str, Any]) -> str:
         file_size = int(item.get("file_size") or 0)
         if not link or not link.lower().split("?", 1)[0].endswith(".mp4"):
             continue
-        if width < height or width < 960 or height < 360:
+        portrait = height > width and width >= 600 and height >= 960
+        landscape = width >= height and width >= 960 and height >= 360
+        if not (portrait or landscape):
             continue
         if file_size and file_size > max_bytes:
             continue
-        candidates.append((abs(width - 1280), abs(height - 720), file_size or max_bytes, link))
+        candidates.append((0 if portrait else 1, abs(width - 1080), abs(height - 1920), file_size or max_bytes, link))
     candidates.sort()
-    return candidates[0][3] if candidates else ""
+    return candidates[0][4] if candidates else ""
 
 
 def _search_pixabay_videos(query: str, limit: int) -> list[dict[str, str]]:
@@ -1203,9 +1224,10 @@ def _stock_video_queries(
 ) -> list[str]:
     queries = _clean_stock_queries(provided)
     text = " ".join([story.slot, story.topic, story.caption, headline, summary]).lower()
-    if any(term in text for term in ("fed", "bce", "rates", "tassi", "wall street", "mercati", "borsa")):
+    queries.append(_clean_stock_query(headline or story.topic))
+    if any(term in text for term in ("fed", "bce", "rates", "tassi", "wall street", "mercati", "borsa", "market", "financial", "bank")):
         queries.extend(["financial markets trading floor", "stock market screens trading desk", "central bank finance"])
-    if any(term in text for term in ("openai", "anthropic", "chatgpt", "llm", "agent", "ai")):
+    if any(term in text for term in ("openai", "anthropic", "chatgpt", "llm", "agent")) or re.search(r"\bai\b", text):
         queries.extend(["artificial intelligence data center", "software engineers monitors", "server room artificial intelligence"])
     if any(term in text for term in ("nvidia", "chip", "gpu", "compute", "data center")):
         queries.extend(["data center servers", "semiconductor chip manufacturing", "gpu server racks"])
@@ -1213,7 +1235,6 @@ def _stock_video_queries(
         queries.extend(["corporate finance meeting", "investment banking office", "business district finance"])
     if any(term in text for term in ("cyber", "hack", "security", "rogue")):
         queries.extend(["cybersecurity operations center", "code security monitoring", "network security screen"])
-    queries.append(_clean_stock_query(headline or story.topic))
     queries.append("technology finance newsroom")
     seen: set[str] = set()
     cleaned: list[str] = []
@@ -1272,7 +1293,7 @@ def _recent_stock_video_keys(target_date: date) -> set[str]:
             used_date = date.fromisoformat(used_raw)
         except ValueError:
             continue
-        if target_date - used_date <= timedelta(days=max(0, repeat_days)):
+        if timedelta(0) <= target_date - used_date <= timedelta(days=max(0, repeat_days)):
             key = _stock_video_memory_key(item)
             if key:
                 keys.add(key)

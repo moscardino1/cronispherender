@@ -14,7 +14,7 @@ def main():
     load_dotenv(Path.cwd() / ".env")
     from tools.youtube_daily import DailyStory, render_daily_short
     from tools.video_briefing import build_script, validate_script, finalize_quality
-    from tools.reel_hook import render_cover, apply_opening, story_cover_spec
+    from tools.reel_hook import render_video_cover, apply_opening, story_cover_spec
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     parser.add_argument("--output", required=True, type=Path)
@@ -52,7 +52,7 @@ def main():
     video = render_daily_short(stories, script, args.output)
     spec = story_cover_spec(script, stories)
     script["reel_cover"] = spec
-    cover = render_cover(stories[spec["story_index"]], spec["headline"], args.output / "reel_cover.jpg")
+    cover = render_video_cover(stories[spec["story_index"]], spec["headline"], args.output / "reel_cover.jpg")
     apply_opening(video, cover, shutil.which("ffmpeg"), spec["opening_seconds"])
     report = finalize_quality(video, script, shutil.which("ffmpeg"), shutil.which("ffprobe"))
     print(json.dumps({"unpublished_video": str(video), "duration": report["duration"], "audio": report["audio"]}), flush=True)
