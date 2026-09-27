@@ -288,14 +288,14 @@ def _prepare_story_image(image_path: str, output_dir: str) -> str:
         cta_font = _story_font(30)
         draw.text(
             (540, 120),
-            "NUOVO POST",
+            "NEW POST",
             font=label_font,
             fill=(255, 255, 255, 255),
             anchor="ma",
         )
         draw.text(
             (540, 1720),
-            "LEGGI IL CAROSELLO NEL FEED",
+            "READ THE FULL POST",
             font=cta_font,
             fill=(255, 255, 255, 235),
             anchor="ma",
