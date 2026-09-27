@@ -4,10 +4,10 @@ Approved September 15, 2026. Goal: 1,000 followers by October 15, starting
 from the user-reported 42. Required net growth: 958, approximately 32/day.
 These are planning targets, not forecasts or promises.
 
-Baseline status: the September 15 screenshot is the current evidence for 42
-followers. The local Graph credential returned HTTP 401 / code 190, so a fresh
-API measurement is blocked pending credential refresh. This does not establish
-the status of Render's separate publishing credential.
+Baseline status: after the user refreshed the local credential, the Graph API
+confirmed @cronispherenews has 42 followers and 426 posts. The initial successful
+snapshot is saved at data/instagram_growth/2026-09-15.json. Detailed Insights
+access is not yet confirmed; basic follower and post-count collection works.
 
 ## Live publishing configuration
 

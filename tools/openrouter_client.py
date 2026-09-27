@@ -227,6 +227,63 @@ def generate_copy_openrouter(
     raise RuntimeError("OpenRouter service unavailable: no usable editorial copy from attempted models")
 
 
+def generate_json(*, system: str, user: str, max_tokens: int = 6000, model: str | None = None) -> dict:
+    """Generic JSON completion; callers own editorial schemas and validation."""
+    if not _API_KEY:
+        raise RuntimeError("OpenRouter unavailable: missing API credentials")
+    models = _filter_rate_limited_models(get_available_free_models())
+    preferred = model or os.getenv("OPENROUTER_MODEL", "").strip()
+    if preferred:
+        models = [preferred] + [m for m in models if m != preferred]
+    failures = []
+    deadline = time.monotonic() + 150
+    for model in models[:4]:
+        if time.monotonic() >= deadline:
+            failures.append("JSON request deadline exceeded")
+            break
+        console.print(f"   [dim]JSON request: {model}[/dim]")
+        try:
+            response = requests.post(_BASE_URL,
+                headers={"Authorization": f"Bearer {_API_KEY}"},
+                json={"model": model, "messages": [{"role": "system", "content": system},
+                      {"role": "user", "content": user}], "temperature": 0.2,
+                      "reasoning": {"enabled": False},
+                      "response_format": {"type": "json_object"}, "max_tokens": max_tokens},
+                timeout=(10, 45), stream=True)
+            if response.status_code == 429:
+                _remember_rate_limited_model(model)
+            if response.status_code != 200:
+                failures.append(f"{model}: HTTP {response.status_code}")
+                response.close()
+                continue
+            # Some endpoints send keepalive bytes indefinitely. Read complete
+            # HTTP chunks under a wall-clock budget, not just a socket timeout.
+            chunks = []
+            size = 0
+            try:
+                for chunk in response.iter_content(chunk_size=None):
+                    if time.monotonic() >= deadline:
+                        raise requests.Timeout("JSON deadline exceeded")
+                    size += len(chunk)
+                    if size > 2_000_000:
+                        raise ValueError("JSON response exceeds limit")
+                    chunks.append(chunk)
+            finally:
+                response.close()
+            choice = json.loads(b"".join(chunks))["choices"][0]
+            if choice.get("finish_reason") == "length":
+                failures.append(f"{model}: truncated JSON")
+                continue
+            raw = choice["message"]["content"]
+            raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip())
+            result = json.loads(raw)
+            if isinstance(result, dict):
+                return result
+        except (requests.RequestException, ValueError, KeyError, IndexError, TypeError, AttributeError):
+            failures.append(f"{model}: unusable JSON response")
+    raise RuntimeError("JSON generation failed: " + "; ".join(failures))
+
+
 def _filter_rate_limited_models(models: list[str]) -> list[str]:
     cache = _read_rate_limit_cache()
     now = time.time()

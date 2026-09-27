@@ -103,7 +103,7 @@ def story_cover_spec(script: dict, stories: list) -> dict:
         raise ValueError("Reel cover references a missing story")
     from tools.youtube_daily import _clean_topic
     hook = script.get("hook_experiment") or {}
-    headline = hook.get("headline") or _clean_topic(stories[index].topic, limit=140)
+    headline = (script.get("title") if script.get("version") else None) or hook.get("headline") or _clean_topic(stories[index].topic, limit=140)
     return {"story_index": index, "headline": headline,
             "opening_seconds": hook.get("opening_seconds", 3)}
 

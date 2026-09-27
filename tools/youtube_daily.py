@@ -9,7 +9,7 @@ import re
 import shlex
 import shutil
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -80,6 +80,8 @@ class DailyStory:
     caption: str
     slides: list[Path]
     published_at: str
+    body_text: list[str] = field(default_factory=list)
+    source_label: str = ""
 
 
 def run_daily_youtube(date_value: str | None = None, upload: bool = True, force: bool = False) -> dict[str, Any]:
@@ -109,7 +111,10 @@ def run_daily_youtube(date_value: str | None = None, upload: bool = True, force:
 
     script = build_daily_script(stories, target_date.isoformat())
     from tools.reel_hook import experiment_status, apply_hook, render_cover, apply_opening, story_cover_spec
-    script = apply_hook(script, stories, experiment_status())
+    # A continuous script owns its lead and transitions; never reorder passages
+    # after narration has been written and fact-reviewed.
+    if not script.get("version"):
+        script = apply_hook(script, stories, experiment_status())
     script["reel_cover"] = story_cover_spec(script, stories)
     script_path = output_dir / "script.json"
     script_path.write_text(
@@ -121,9 +126,13 @@ def run_daily_youtube(date_value: str | None = None, upload: bool = True, force:
     # Persist the exact complete sentences that survived measured audio fitting.
     script_path.write_text(json.dumps(script, ensure_ascii=False, indent=2), encoding="utf-8")
     hook = script.get("hook_experiment")
-    cover_spec = script["reel_cover"]
+    cover_spec = story_cover_spec(script, stories)
+    script["reel_cover"] = cover_spec
     cover = render_cover(stories[cover_spec["story_index"]], cover_spec["headline"], output_dir / "reel_cover.jpg")
     apply_opening(video_path, cover, shutil.which("ffmpeg"), cover_spec["opening_seconds"])
+    if script.get("version"):
+        from tools.video_briefing import finalize_quality
+        finalize_quality(video_path, script, shutil.which("ffmpeg"), shutil.which("ffprobe"))
     result: dict[str, Any] = {
         "ok": True,
         "date": target_date.isoformat(),
@@ -185,7 +194,7 @@ def collect_daily_stories(date_value: str) -> list[DailyStory]:
     stories: list[DailyStory] = []
 
     if not OUTPUT_ROOT.exists():
-        return stories
+        return _collect_instagram_stories(target_date, timezone)
 
     for output_dir in OUTPUT_ROOT.iterdir():
         if not output_dir.is_dir() or output_dir.name == "youtube":
@@ -203,7 +212,7 @@ def collect_daily_stories(date_value: str) -> list[DailyStory]:
         caption_path = output_dir / "caption.txt"
         caption = str(content.get("caption") or "")
         if not caption and caption_path.exists():
-            caption = caption_path.read_text(encoding="utf-8").split("\n\n", 1)[0]
+            caption = caption_path.read_text(encoding="utf-8")
 
         slides = sorted(output_dir.glob("slide_*.png")) or sorted(output_dir.glob("slide_*.jpg"))
         if not slides:
@@ -216,6 +225,8 @@ def collect_daily_stories(date_value: str) -> list[DailyStory]:
                 caption=caption,
                 slides=slides,
                 published_at=published_at,
+                body_text=[str(s) for s in content.get("slides", [])],
+                source_label=str((content.get("selected_source") or {}).get("source") or "Cronisphere published post"),
             )
         )
 
@@ -279,14 +290,20 @@ def _collect_instagram_stories(
             image_path.unlink(missing_ok=True)
             continue
 
-        headline = caption.splitlines()[0].strip()
+        history = _read_json(Path("data/post_history.json")).get("posts", [])
+        post = next((p for p in reversed(history)
+                     if str((p.get("publish") or {}).get("instagram_media_id")) == media_id
+                     and p.get("status") == "published"), {})
+        headline = str(post.get("topic") or caption.splitlines()[0]).strip()
         recovered.append(
             DailyStory(
-                slot="instagram_feed",
+                slot=str(post.get("slot") or "instagram_feed"),
                 topic=headline or "Cronisphere Daily",
                 caption=caption,
                 slides=[image_path],
                 published_at=published_at,
+                body_text=[str(s) for s in post.get("slides", [])],
+                source_label=str((post.get("selected_source") or {}).get("source") or "Cronisphere published post"),
             )
         )
 
@@ -309,6 +326,14 @@ def _instagram_cover_url(item: dict[str, Any]) -> str:
 
 
 def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, Any]:
+    # Keep the established production path until a real free-model preview passes.
+    if os.getenv("YOUTUBE_CONTINUOUS_SCRIPT_ENABLED", "false").lower() != "true":
+        return _build_legacy_daily_script(stories, date_value)
+    from tools.video_briefing import build_script
+    return build_script(stories, date_value)
+
+
+def _build_legacy_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, Any]:
     # Three concise, continuous topical passages make one useful short rather
     # than a stitched-together recap of every carousel.
     segments: list[dict[str, str]] = []
@@ -403,6 +428,9 @@ def render_daily_short(
     ffprobe = shutil.which("ffprobe")
     if not ffmpeg or not ffprobe:
         raise RuntimeError("ffmpeg and ffprobe are required for YouTube rendering")
+    if script.get("version"):
+        from tools.video_briefing import render
+        return render(stories, script, output_dir, ffmpeg, ffprobe)
     video_mode = str(script.get("video_mode") or os.getenv("YOUTUBE_DAILY_VIDEO_MODE", "stock")).strip().lower()
     if video_mode in {"stock", "pexels", "reel"}:
         return _render_stock_daily_short(stories, script, output_dir, ffmpeg, ffprobe)
@@ -1471,6 +1499,9 @@ def publish_daily_video_to_instagram(date_value: str | None = None) -> dict[str,
     cover_path = output_dir / "reel_cover.jpg"
     if not cover_path.is_file() or not _is_valid_image(cover_path):
         return {**result, "ok": False, "error": "Reel cover missing or invalid; regenerate the daily video before publishing"}
+    if script.get("version"):
+        from tools.video_briefing import require_quality
+        require_quality(video_path)
     result.update(publish_reel(str(video_path), caption, str(output_dir), cover_path=str(cover_path)))
     try:
         result.update(publish_video_story(str(video_path), str(output_dir)))

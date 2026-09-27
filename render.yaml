@@ -76,7 +76,15 @@ services:
       - key: YOUTUBE_DAILY_AUDIO_SPEED
         value: "1.0"
       - key: YOUTUBE_TTS_VOICE
-        value: it-IT-DiegoNeural
+        value: en-US-AndrewNeural
+      - key: YOUTUBE_SCRIPT_MODEL
+        value: openrouter/free
+      - key: YOUTUBE_CONTINUOUS_SCRIPT_ENABLED
+        value: "false"
+      - key: YOUTUBE_TTS_RATE
+        value: "+4%"
+      - key: YOUTUBE_TTS_PITCH
+        value: "+0Hz"
       - key: YOUTUBE_FRAME_RATE
         value: "24"
       - key: YOUTUBE_FFMPEG_PRESET

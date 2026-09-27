@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from PIL import Image, ImageDraw
 
 from tools.reel_hook import experiment_status, apply_hook, render_cover, _cover_headline, story_cover_spec
-from tools.youtube_daily import DailyStory, build_daily_script
+from tools.youtube_daily import DailyStory, _build_legacy_daily_script as build_daily_script
 from tools.instagram_graph import publish_reel
 
 

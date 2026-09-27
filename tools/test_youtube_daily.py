@@ -14,7 +14,7 @@ from tools.youtube_daily import (
     _stock_video_queries,
     _video_subtitle,
     _write_daily_video_subtitles,
-    build_daily_script,
+    _build_legacy_daily_script as build_daily_script,
 )
 
 
