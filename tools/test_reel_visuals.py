@@ -1,0 +1,70 @@
+from unittest.mock import Mock, patch
+
+import pytest
+
+from tools.reel_visuals import representative, reusable_license, commons_videos, ensure_story_photo
+from tools.youtube_daily import DailyStory, _instagram_reel_caption
+
+
+def test_subject_match_rejects_unrelated_and_synthetic_footage():
+    assert representative("A container terminal in Cork", ("container", "cargo"))
+    assert not representative("People shaking hands in an office", ("container", "cargo"))
+    assert not representative("AI-generated container port animation", ("container",))
+
+
+def test_credit_is_not_treated_as_a_reuse_license():
+    assert reusable_license("https://creativecommons.org/licenses/by/4.0/")
+    assert not reusable_license("https://example.com/credit-the-author")
+    assert not reusable_license("https://creativecommons.org/licenses/by-nc/4.0/")
+    assert not reusable_license("https://creativecommons.org/licenses/by-nd/4.0/")
+
+
+def test_archive_video_requires_license_and_preserves_attribution():
+    info = {"descriptionurl": "https://commons.wikimedia.org/wiki/File:Cargo.webm",
+            "extmetadata": {"Artist": {"value": "<b>Camera operator</b>"},
+                            "LicenseUrl": {"value": "https://creativecommons.org/licenses/by/4.0/"},
+                            "LicenseShortName": {"value": "CC BY 4.0"}},
+            "derivatives": [{"src": "https://upload.wikimedia.org/cargo.webm", "width": 1280,
+                             "height": 720, "type": "video/webm"}]}
+    response = Mock(json=Mock(return_value={"query": {"pages": {"1": {"pageid": 1,
+        "title": "File:Cargo.webm", "videoinfo": [info]}}}}))
+    with patch("tools.reel_visuals.requests.get", return_value=response):
+        results = commons_videos("cargo")
+        assert results[0]["author"] == "Camera operator"
+        assert results[0]["source_url"].endswith("File:Cargo.webm")
+        info["extmetadata"]["LicenseUrl"]["value"] = ""
+        assert commons_videos("cargo") == []
+
+
+def test_missing_relevant_photo_blocks_instead_of_using_abstract_art(tmp_path):
+    story = DailyStory("ai_lunch", "OpenAI research", "", [], "2026-09-27T16:00:00+00:00")
+    with patch("tools.image_sources._recent_image_records", return_value=[]), \
+         patch("tools.reel_visuals._commons_photos", return_value=[]), \
+         patch("tools.reel_visuals._pexels_photos", return_value=[]):
+        with pytest.raises(RuntimeError, match="relevant licensed photograph"):
+            ensure_story_photo(story, tmp_path)
+
+
+def test_instagram_caption_keeps_visual_source_and_license():
+    script = {"title": "Cargo and tariffs", "visual_credits": ["Camera operator / Source. https://example.com/clip | CC BY 4.0"]}
+    caption = _instagram_reel_caption(script, "2026-09-27")
+    assert script["visual_credits"][0] in caption
+    script["visual_credits"] = ["x" * 2200]
+    with pytest.raises(ValueError, match="attribution"):
+        _instagram_reel_caption(script, "2026-09-27")
+
+
+def test_long_passage_uses_two_shots_without_looping(tmp_path):
+    from tools.youtube_daily import _prepare_story_footage
+    story = DailyStory("market_open", "Tariffs and trade", "", [], "2026-09-27T12:00:00+00:00")
+    with patch("tools.youtube_daily._download_daily_stock_clip", side_effect=[
+        (tmp_path / "one.mp4", {"stock_remote_id": "1"}),
+        (tmp_path / "two.mp4", {"stock_remote_id": "2"})]) as fetch, \
+         patch("tools.youtube_daily._media_duration", return_value=14), \
+         patch("tools.youtube_daily.subprocess.run") as render:
+        _, sources = _prepare_story_footage(story, {}, tmp_path, 0, 14, set(), "ffmpeg", "ffprobe")
+    assert len(sources) == 2
+    assert all(call.args[4] == 7 for call in fetch.call_args_list)
+    command = render.call_args.args[0]
+    assert "-stream_loop" not in command
+    assert "concat=n=2:v=1:a=0" in command[command.index("-filter_complex") + 1]

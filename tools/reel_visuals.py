@@ -1,0 +1,259 @@
+"""Photographic Reel assets with explicit provenance and the post design system."""
+from __future__ import annotations
+
+import hashlib
+import html
+import json
+import os
+import re
+from pathlib import Path
+from urllib.parse import urlparse
+
+import requests
+from PIL import Image, ImageDraw
+
+PEXELS_LICENSE = "https://www.pexels.com/license/"
+
+
+def plain(value: str) -> str:
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", str(value or "")))).strip()
+
+
+def subject_queries(story) -> list[tuple[str, tuple[str, ...]]]:
+    """Concrete subjects, never a generic technology/newsroom escape hatch."""
+    text = " ".join([story.topic, story.caption, *story.body_text]).lower()
+    subjects = []
+    for term, query in [("openai", "OpenAI"), ("anthropic", "Anthropic"),
+                        ("nvidia", "Nvidia"), ("microsoft", "Microsoft"),
+                        ("tesla", "Tesla factory"), ("apple", "Apple headquarters"),
+                        ("federal reserve", "Federal Reserve building"),
+                        ("european central bank", "European Central Bank")]:
+        if re.search(r"\b" + re.escape(term) + r"\b", text):
+            subjects.append((query, (term,)))
+    if re.search(r"\b(tariffs?|cargo|trade|shipping)\b", text):
+        subjects.extend([("container port cargo", ("container", "cargo", "port")),
+                         ("cargo ship", ("cargo", "container"))])
+    if re.search(r"\b(chips?|semiconductor|gpu)\b", text):
+        subjects.append(("semiconductor chip", ("semiconductor", "chip", "circuit")))
+    if re.search(r"\b(ai|compute|cloud|servers?|data center)\b", text):
+        subjects.append(("data center server racks", ("server", "data center", "datacenter")))
+    if re.search(r"\b(energy|power|electricity)\b", text):
+        subjects.append(("electricity power grid", ("electricity", "power", "grid")))
+    if re.search(r"\b(rates?|banks?|markets?|stocks?|finance|financial)\b", text):
+        subjects.extend([("stock exchange", ("stock exchange", "trading", "stock market")),
+                         ("bank building", ("bank",))])
+    if not subjects:
+        # A narrow topic search can fail; do not silently substitute unrelated imagery.
+        words = re.findall(r"[A-Za-z]{4,}", story.topic)
+        words = [w for w in words if w.lower() not in {"story", "today", "watch", "daily", "finance"}]
+        subjects = [(" ".join(words[:5]), tuple(w.lower() for w in words[:3]))] if words else []
+    return list(dict.fromkeys(subjects))[:5]
+
+
+def representative(description: str, anchors: tuple[str, ...]) -> bool:
+    text = plain(description).lower().replace("-", "_").replace("_", " ")
+    if re.search(r"\b(ai generated|generative ai|computer generated|sora|animation|illustration|rendering|wallpaper|logo|icon)\b", text):
+        return False
+    return any(re.search(r"\b" + re.escape(term) + r"\b", text) for term in anchors)
+
+
+def reusable_license(url: str) -> bool:
+    return bool(re.fullmatch(r"https?://creativecommons\.org/(?:licenses/by/(?:2\.0|2\.5|3\.0|4\.0)|publicdomain/zero/1\.0)/?", url))
+
+
+def commons_videos(query: str, limit: int = 8) -> list[dict]:
+    response = requests.get("https://commons.wikimedia.org/w/api.php", params={
+        "action": "query", "format": "json", "generator": "search", "gsrnamespace": 6,
+        "gsrsearch": query + " filetype:video", "gsrlimit": min(limit, 8),
+        "prop": "videoinfo", "viprop": "url|extmetadata|size|mime|derivatives",
+    }, headers={"User-Agent": "CronisphereNews/1.0 (editorial media sourcing)"}, timeout=(5, 20))
+    response.raise_for_status()
+    candidates = []
+    for page in response.json().get("query", {}).get("pages", {}).values():
+        info = (page.get("videoinfo") or [{}])[0]
+        meta = info.get("extmetadata") or {}
+        get = lambda key: plain((meta.get(key) or {}).get("value", ""))
+        license_url = get("LicenseUrl").replace("http://", "https://")
+        if license_url.startswith("//"):
+            license_url = "https:" + license_url
+        if not reusable_license(license_url) or not get("Artist"):
+            continue
+        versions = [v for v in info.get("derivatives", [])
+                    if int(v.get("width") or 0) >= 640 and int(v.get("height") or 0) >= 480 and "video/" in str(v.get("type"))
+                    and urlparse(v.get("src", "")).hostname == "upload.wikimedia.org"]
+        versions.sort(key=lambda v: abs(int(v.get("width", 0)) - 1280))
+        if not versions:
+            continue
+        candidates.append({"provider": "Wikimedia Commons", "remote_id": str(page.get("pageid", "")),
+            "video_url": versions[0]["src"], "source_url": info.get("descriptionurl", ""),
+            "title": plain(page.get("title", "")).removeprefix("File:"),
+            "description": get("ImageDescription"),
+            "author": get("Artist"), "license": get("LicenseShortName"), "license_url": license_url,
+            "context": "Illustrative archive footage", "capture_date": get("DateTimeOriginal")})
+    return candidates
+
+
+def _commons_photos(query: str) -> list[dict]:
+    response = requests.get("https://commons.wikimedia.org/w/api.php", params={
+        "action": "query", "format": "json", "generator": "search",
+        "gsrsearch": query + " filetype:bitmap", "gsrnamespace": 6, "gsrlimit": 8,
+        "prop": "imageinfo", "iiprop": "url|extmetadata|size|mime", "iiurlwidth": 1600,
+    }, headers={"User-Agent": "CronisphereNews/1.0 (editorial media sourcing)"}, timeout=(5, 20))
+    response.raise_for_status()
+    results = []
+    for page in response.json().get("query", {}).get("pages", {}).values():
+        info = (page.get("imageinfo") or [{}])[0]
+        meta = info.get("extmetadata") or {}
+        get = lambda key: plain((meta.get(key) or {}).get("value", ""))
+        license_url = get("LicenseUrl")
+        if license_url.startswith("//"):
+            license_url = "https:" + license_url
+        # Other licenses need additional conditions; this automatic path is deliberately narrow.
+        if not reusable_license(license_url):
+            continue
+        if info.get("mime") not in {"image/jpeg", "image/png"} or min(info.get("width", 0), info.get("height", 0)) < 700:
+            continue
+        results.append({"provider": "Wikimedia Commons", "remote_id": str(page.get("pageid", "")),
+            "url": info.get("thumburl") or info.get("url"), "source_url": info.get("descriptionurl", ""),
+            "description": plain(page.get("title", "") + " " + get("ImageDescription")),
+            "title": plain(page.get("title", "")).removeprefix("File:"),
+            "author": get("Artist"), "license": get("LicenseShortName"), "license_url": license_url,
+            "context": "Archive photo", "changes": "Cropped; headline overlay"})
+    return results
+
+
+def _pexels_photos(query: str) -> list[dict]:
+    key = os.getenv("PEXELS_API_KEY", "").strip()
+    if not key:
+        return []
+    response = requests.get("https://api.pexels.com/v1/search", headers={"Authorization": key},
+                            params={"query": query, "per_page": 12}, timeout=(5, 20))
+    response.raise_for_status()
+    return [{"provider": "Pexels", "remote_id": str(p.get("id", "")),
+             "url": (p.get("src") or {}).get("large2x"), "source_url": p.get("url", ""),
+             "description": p.get("alt", ""), "author": p.get("photographer", ""),
+             "title": p.get("alt", ""),
+             "license": "Pexels License", "license_url": PEXELS_LICENSE,
+             "context": "Illustrative photo", "changes": "Cropped; headline overlay"}
+            for p in response.json().get("photos", []) if min(p.get("width", 0), p.get("height", 0)) >= 700]
+
+
+def ensure_story_photo(story, output_dir: Path) -> tuple[Path, dict]:
+    from tools.image_sources import _recent_image_records, _image_identity_key, _normalize_image_url
+    fingerprint = hashlib.sha256(story.topic.encode()).hexdigest()[:16]
+    folder = output_dir / "visuals" / fingerprint
+    folder.mkdir(parents=True, exist_ok=True)
+    photo, sidecar = folder / "photo.jpg", folder / "source.json"
+    if photo.exists() and sidecar.exists():
+        meta = json.loads(sidecar.read_text())
+        if meta.get("sha256") == hashlib.sha256(photo.read_bytes()).hexdigest() and meta.get("license_url"):
+            return photo, meta
+    recent = _recent_image_records()
+    used = {_image_identity_key(str(r.get("url") or ""), str(r.get("provider") or "")) for r in recent}
+    hashes = {r.get("sha256") for r in recent if r.get("sha256")}
+    for query, anchors in subject_queries(story):
+        for search in (_commons_photos, _pexels_photos):
+            try:
+                candidates = search(query)
+            except (requests.RequestException, ValueError):
+                continue
+            for candidate in candidates:
+                if not candidate.get("author") or not representative(candidate["description"], anchors):
+                    continue
+                url = candidate.get("url") or ""
+                identity = _image_identity_key(url, candidate["provider"].lower())
+                if identity in used or _normalize_image_url(url) in used:
+                    continue
+                if urlparse(url).hostname not in {"upload.wikimedia.org", "thumb.wikimedia.org", "images.pexels.com"}:
+                    continue
+                try:
+                    with requests.get(url, stream=True, timeout=(5, 25)) as response:
+                        response.raise_for_status()
+                        payload = bytearray()
+                        for chunk in response.iter_content(262144):
+                            payload.extend(chunk)
+                            if len(payload) > 20_000_000:
+                                raise ValueError("Photo exceeds download limit")
+                    digest = hashlib.sha256(payload).hexdigest()
+                    if digest in hashes:
+                        continue
+                    from io import BytesIO
+                    with Image.open(BytesIO(payload)) as source:
+                        if min(source.size) < 600:
+                            continue
+                        source.convert("RGB").save(photo, "JPEG", quality=95)
+                except (requests.RequestException, OSError, ValueError):
+                    continue
+                candidate.update({"query": query, "sha256": hashlib.sha256(photo.read_bytes()).hexdigest()})
+                sidecar.write_text(json.dumps(candidate, ensure_ascii=False, indent=2))
+                return photo, candidate
+    raise RuntimeError("No new, relevant licensed photograph found for this Reel; review its visual source before publishing")
+
+
+def photo_credit(meta: dict) -> str:
+    return f"{meta.get('context', 'Photo')} | {meta.get('author', '')} / {meta.get('provider', '')}"
+
+
+def render_editorial_overlay(headline: str, label: str, credit: str, destination: Path, *, cover: bool = False) -> Path:
+    from tools.compositor import FONT_BODY, _load_font, _fit_highlight_font_for_box, _wrap_text_to_pixels, _draw_highlighted_lines
+    canvas = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(canvas)
+    draw.rectangle((0, 1320, 1080, 1920), fill=(0, 0, 0, 255))
+    label_font = _load_font(FONT_BODY, 25)
+    label_width = min(800, int(draw.textlength(label, font=label_font)) + 36)
+    draw.rectangle((52, 180, 52 + label_width, 232), fill="white")
+    draw.text((70, 191), label, font=label_font, fill="black")
+    font = _fit_highlight_font_for_box(draw, headline, FONT_BODY, 96 if cover else 68, 38,
+                                      918, 340 if cover else 228, spacing=1, pad_y=6)
+    wrapped = _wrap_text_to_pixels(draw, headline, font, 918)
+    _draw_highlighted_lines(draw, wrapped, font, x=52, y=1050 if cover else 1080,
+                            max_width=976, text_fill=(0, 0, 0, 255), highlight_fill=(255, 255, 255, 255),
+                            spacing=1, pad_x=18, pad_y=6)
+    credit_font = _load_font(FONT_BODY, 23)
+    credit = _wrap_text_to_pixels(draw, credit, credit_font, 900)
+    draw.multiline_text((60, 1670), credit, font=credit_font, fill=(220, 220, 220, 255), spacing=6)
+    draw.text((60, 1775), "CRONISPHERE", font=_load_font(FONT_BODY, 25), fill="white")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(destination)
+    return destination
+
+
+def render_photo_cover(photo: Path, headline: str, meta: dict, destination: Path) -> Path:
+    from tools.youtube_daily import _cover_resize
+    with Image.open(photo) as source:
+        canvas = _cover_resize(source.convert("RGB"), (1080, 1320)).convert("RGBA")
+    full = Image.new("RGBA", (1080, 1920), "black")
+    full.alpha_composite(canvas)
+    overlay = render_editorial_overlay(headline, "CRONISPHERE / THE STORY", photo_credit(meta),
+                                        destination.with_suffix(".overlay.png"), cover=True)
+    with Image.open(overlay) as layer:
+        full.alpha_composite(layer.convert("RGBA"))
+    full.convert("RGB").save(destination, "JPEG", quality=95)
+    return destination
+
+
+def visual_credits(output_dir: Path) -> list[str]:
+    credits, licenses, seen = [], {}, set()
+    def add(provider, author, title, url, remote_id, context, license_name, license_url):
+        if url in seen:
+            return
+        seen.add(url)
+        if provider == "Wikimedia Commons" and str(remote_id).isdigit():
+            url = "https://commons.wikimedia.org/?curid=" + str(remote_id)
+        credits.append(f"{context}: {author} / {provider}. {title}. {url} ({license_name})")
+        licenses[license_name] = license_url
+    for path in sorted((output_dir / "visuals").glob("*/source.json")):
+        m = json.loads(path.read_text())
+        add(m["provider"], m["author"], m.get("title", ""), m["source_url"], m.get("remote_id"),
+            m["context"], m["license"], m["license_url"])
+    video_sources = output_dir / "video_sources.json"
+    if video_sources.exists():
+        for m in json.loads(video_sources.read_text()):
+            if m.get("stock_license_url"):
+                add(m.get("stock_provider", ""), m.get("stock_author", ""), m.get("stock_title", ""),
+                    m.get("stock_url", ""), m.get("stock_remote_id"), m.get("stock_context", "Footage"),
+                    m.get("stock_license", ""), m["stock_license_url"])
+    if credits:
+        credits.extend(f"{name}: {url}" for name, url in licenses.items())
+        credits.append("Edits: footage excerpted; original audio replaced; photos cropped; narration and text added.")
+    return credits

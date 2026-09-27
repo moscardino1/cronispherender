@@ -88,12 +88,17 @@ def test_cover_renders_and_requires_source_image():
             raise AssertionError("Unrelated placeholder image must not replace source photo")
 
 
-def test_video_cover_is_its_own_design_without_post_image(tmp_path):
+def test_video_cover_uses_separately_sourced_photo_and_post_style(tmp_path):
     story = DailyStory("ai_lunch", "OpenAI changes research access", "", [], "2026-09-27T16:00:00+00:00")
-    cover = render_video_cover(story, "Who checks the AI researcher?", tmp_path / "reel_cover.jpg")
+    photo = tmp_path / "new_photo.jpg"
+    Image.new("RGB", (1080, 1320), "#789abc").save(photo)
+    meta = {"context": "Archive photo", "author": "Photographer", "provider": "Source"}
+    with patch("tools.reel_visuals.ensure_story_photo", return_value=(photo, meta)):
+        cover = render_video_cover(story, "Who checks the AI researcher?", tmp_path / "reel_cover.jpg")
     with Image.open(cover) as image:
         assert image.size == (1080, 1920)
-        assert image.getpixel((500, 900)) != image.getpixel((500, 200))
+        assert image.getpixel((500, 900))[2] > 150
+        assert max(image.getpixel((500, 1600))) < 5
 
 
 def test_long_headline_fits_panel_without_clipping():

@@ -131,6 +131,11 @@ def run_daily_youtube(date_value: str | None = None, upload: bool = True, force:
     script["reel_cover"] = cover_spec
     cover = render_video_cover(stories[cover_spec["story_index"]], cover_spec["headline"], output_dir / "reel_cover.jpg")
     apply_opening(video_path, cover, shutil.which("ffmpeg"), cover_spec["opening_seconds"])
+    from tools.reel_visuals import visual_credits
+    script["visual_credits"] = visual_credits(output_dir)
+    if script["visual_credits"]:
+        script["description"] += "\n\nVisual sources:\n" + "\n".join(script["visual_credits"])
+    script_path.write_text(json.dumps(script, ensure_ascii=False, indent=2), encoding="utf-8")
     if script.get("version"):
         from tools.video_briefing import finalize_quality
         finalize_quality(video_path, script, shutil.which("ffmpeg"), shutil.which("ffprobe"))
@@ -526,7 +531,6 @@ def _render_stock_daily_short(
         subtitles_path = segment_dir / f"subs_{index:02d}.ass"
         video_path = segment_dir / f"video_{index:02d}.mp4"
 
-        fallback_image = _stock_segment_fallback_image(segment, background_path, frame_path)
         max_seconds = _daily_video_segment_max_seconds(segment)
         narration, duration = _prepare_daily_narration(
             str(segment.get("narration") or ""), max_seconds, audio_base_speed,
@@ -540,7 +544,7 @@ def _render_stock_daily_short(
             or _video_slot_label(str(segment.get("slot") or (story.slot if story else "daily")))
         )
         headline = str(segment.get("headline") or (story.topic if story else "Cronisphere Daily"))
-        clip_info: dict[str, str] = {"stock_provider": "editorial_card", "stock_url": str(fallback_image)}
+        clip_info: dict[str, str] = {}
         try:
             if segment.get("kind") in {"intro", "outro"}:
                 branded_frame = _render_daily_brand_frame(
@@ -564,7 +568,8 @@ def _render_stock_daily_short(
                 )
                 clip_info = {"stock_provider": "brand_frame", "stock_url": str(branded_frame)}
             elif segment.get("kind") == "story" and story is not None:
-                clip_path, clip_info = _download_daily_stock_clip(story, segment, stock_dir, index, duration, used_stock_keys)
+                clip_path, shot_sources = _prepare_story_footage(story, segment, stock_dir, index, duration, used_stock_keys, ffmpeg, ffprobe)
+                clip_info = {"stock_provider": "sequence", "shots": shot_sources}
                 _render_daily_stock_segment(
                     ffmpeg=ffmpeg,
                     clip=clip_path,
@@ -575,6 +580,7 @@ def _render_stock_daily_short(
                     label=label,
                     headline=headline,
                     date_label=date_label,
+                    source_credit=_footage_credit(shot_sources),
                 )
             else:
                 raise RuntimeError("stock video is only used for story segments")
@@ -583,6 +589,11 @@ def _render_stock_daily_short(
                 "YOUTUBE_DAILY_STOCK_FALLBACK "
                 f"index={index} slot={segment.get('slot')} error={_safe_request_error(exc)[:240]}"
             )
+            if story is None:
+                raise
+            from tools.reel_visuals import ensure_story_photo, photo_credit
+            fallback_image, photo_meta = ensure_story_photo(story, output_dir)
+            clip_info = {"stock_provider": "licensed_photo", "stock_url": photo_meta["source_url"]}
             _render_daily_image_segment(
                 ffmpeg=ffmpeg,
                 image=fallback_image,
@@ -593,10 +604,11 @@ def _render_stock_daily_short(
                 label=label,
                 headline=headline,
                 date_label=date_label,
+                source_credit=photo_credit(photo_meta),
             )
 
         rendered_segments.append(video_path)
-        stock_sources.append(
+        stock_sources.extend(clip_info.pop("shots", []) or [
             {
                 "slot": str(segment.get("slot") or ""),
                 "headline": headline,
@@ -604,7 +616,7 @@ def _render_stock_daily_short(
                 "audio_speed": f"{audio_base_speed:.2f}",
                 **clip_info,
             }
-        )
+        ])
 
     concat_path = segment_dir / "concat.txt"
     concat_path.write_text(
@@ -637,31 +649,6 @@ def _render_stock_daily_short(
         encoding="utf-8",
     )
     return final_path
-
-
-def _stock_segment_fallback_image(
-    segment: dict[str, Any],
-    background_path: Path | None,
-    destination: Path,
-) -> Path:
-    # A missing stock clip should not repeat the matching carousel slide.
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    topic = str(segment.get("headline") or segment.get("slot") or "Cronisphere")
-    seed = int(hashlib.sha256(topic.encode("utf-8")).hexdigest()[:8], 16)
-    colors = [("#dfff70", "#315e73"), ("#ffb9a4", "#694aff"),
-              ("#9ee5f2", "#ec6747"), ("#d8c8ff", "#217468")]
-    paper, accent = colors[seed % len(colors)]
-    canvas = Image.new("RGB", CANVAS, paper)
-    draw = ImageDraw.Draw(canvas)
-    draw.ellipse((450, 265, 1300, 1115), fill=accent)
-    draw.ellipse((-420, 1040, 450, 1910), outline=accent, width=34)
-    for i in range(7):
-        x = 105 + i * 145
-        height = 130 + ((seed >> (i * 3)) & 7) * 55
-        draw.rounded_rectangle((x, 1240 - height, x + 66, 1240), radius=18, fill=accent)
-    draw.rectangle((75, 1340, 1005, 1353), fill=accent)
-    canvas.save(destination, "JPEG", quality=92, optimize=True)
-    return destination
 
 
 def _render_daily_brand_frame(
@@ -833,35 +820,28 @@ def _render_daily_stock_segment(
     label: str,
     headline: str,
     date_label: str,
+    source_credit: str = "Illustrative footage",
 ) -> None:
     safe_duration = max(duration, 3.6)
-    fade_start = max(0.0, safe_duration - 0.38)
+    from tools.reel_visuals import render_editorial_overlay
+    overlay = render_editorial_overlay(headline, label, source_credit, destination.with_suffix(".overlay.png"))
     filter_complex = (
-        "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,"
-        "crop=1080:1920,setsar=1,"
-        "eq=brightness=-0.04:contrast=1.07:saturation=0.92,"
-        f"fade=t=in:st=0:d=0.16,fade=t=out:st={fade_start:.2f}:d=0.38[bg];"
-        "[bg]"
-        "drawbox=x=0:y=0:w=1080:h=318:color=black@0.72:t=fill,"
-        "drawbox=x=0:y=1348:w=1080:h=572:color=black@0.78:t=fill,"
-        "drawbox=x=0:y=318:w=1080:h=2:color=white@0.18:t=fill,"
-        "drawbox=x=0:y=1348:w=1080:h=2:color=white@0.18:t=fill,"
-        f"{_video_drawtext('CRONISPHERE', 74, 74, 30)},"
-        f"{_video_drawtext(label, 1006, 74, 28, anchor_right=True)},"
-        f"{_video_drawtext(date_label, 1006, 112, 23, anchor_right=True)},"
-        f"{_video_drawtext(_shorten(headline.upper(), 56), 74, 204, 44)},"
+        "[0:v]split=2[washsrc][mainsrc];"
+        "[washsrc]scale=1080:1320:force_original_aspect_ratio=increase,crop=1080:1320,boxblur=20:2[wash];"
+        "[mainsrc]scale=1080:1320:force_original_aspect_ratio=decrease[main];"
+        "[wash][main]overlay=(W-w)/2:(H-h)/2,pad=1080:1920:0:0:black,setsar=1[bg];"
+        "[bg][2:v]overlay=0:0:shortest=1,"
         f"{_subtitles_filter(subtitles)},fps=25,format=yuv420p[vout]"
     )
     subprocess.run(
         [
             ffmpeg,
             "-y",
-            "-stream_loop",
-            "-1",
             "-i",
             str(clip),
             "-i",
             str(audio),
+            "-loop", "1", "-i", str(overlay),
             "-filter_complex",
             filter_complex,
             "-map",
@@ -907,8 +887,10 @@ def _render_daily_image_segment(
     headline: str,
     date_label: str,
     clean_frame: bool = False,
+    source_credit: str = "Illustrative photo",
 ) -> None:
     safe_duration = max(duration, 3.6)
+    extra_inputs = []
     if clean_frame:
         filter_complex = (
             "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,"
@@ -916,19 +898,13 @@ def _render_daily_image_segment(
             "fps=25,format=yuv420p[vout]"
         )
     else:
+        from tools.reel_visuals import render_editorial_overlay
+        overlay = render_editorial_overlay(headline, label, source_credit, destination.with_suffix(".overlay.png"))
+        extra_inputs = ["-loop", "1", "-i", str(overlay)]
         filter_complex = (
-            "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,"
-            "crop=1080:1920,setsar=1,"
-            "eq=brightness=-0.035:contrast=1.05:saturation=0.96[bg];"
-            "[bg]"
-            "drawbox=x=0:y=0:w=1080:h=318:color=black@0.72:t=fill,"
-            "drawbox=x=0:y=1348:w=1080:h=572:color=black@0.78:t=fill,"
-            "drawbox=x=0:y=318:w=1080:h=2:color=white@0.18:t=fill,"
-            "drawbox=x=0:y=1348:w=1080:h=2:color=white@0.18:t=fill,"
-            f"{_video_drawtext('CRONISPHERE', 74, 74, 30)},"
-            f"{_video_drawtext(label, 1006, 74, 28, anchor_right=True)},"
-            f"{_video_drawtext(date_label, 1006, 112, 23, anchor_right=True)},"
-            f"{_video_drawtext(_shorten(headline.upper(), 56), 74, 204, 44)},"
+            "[0:v]scale=1080:1320:force_original_aspect_ratio=increase,"
+            "crop=1080:1320,pad=1080:1920:0:0:black,setsar=1[bg];"
+            "[bg][2:v]overlay=0:0:shortest=1,"
             f"{_subtitles_filter(subtitles)},fps=25,format=yuv420p[vout]"
         )
     subprocess.run(
@@ -941,6 +917,7 @@ def _render_daily_image_segment(
             str(image),
             "-i",
             str(audio),
+            *extra_inputs,
             "-filter_complex",
             filter_complex,
             "-map",
@@ -974,6 +951,37 @@ def _render_daily_image_segment(
     )
 
 
+def _prepare_story_footage(story, segment, output_dir, index, duration, used_keys, ffmpeg, ffprobe):
+    """Use two different shots for long passages, without looping short source clips."""
+    count = 2 if duration > 9 else 1
+    shot_duration = duration / count
+    clips, sources = [], []
+    for shot in range(count):
+        clip, meta = _download_daily_stock_clip(story, segment, output_dir, index * 10 + shot,
+                                               shot_duration, used_keys)
+        clips.append(clip)
+        sources.append(meta)
+    if len(clips) == 1:
+        return clips[0], sources
+    destination = output_dir / f"sequence_{index:02d}.mp4"
+    command = [ffmpeg, "-y"]
+    filters = []
+    for i, clip in enumerate(clips):
+        command.extend(["-i", str(clip)])
+        filters.append(f"[{i}:v]trim=duration={shot_duration:.3f},setpts=PTS-STARTPTS,split=2[b{i}][f{i}]")
+        filters.append(f"[b{i}]scale=1080:1320:force_original_aspect_ratio=increase,crop=1080:1320,boxblur=20:2[w{i}]")
+        filters.append(f"[f{i}]scale=1080:1320:force_original_aspect_ratio=decrease[m{i}]")
+        filters.append(f"[w{i}][m{i}]overlay=(W-w)/2:(H-h)/2,setsar=1,fps=25[v{i}]")
+    filters.append("".join(f"[v{i}]" for i in range(count)) + f"concat=n={count}:v=1:a=0[out]")
+    command.extend(["-filter_complex", ";".join(filters), "-map", "[out]", "-an", "-t", f"{duration:.3f}",
+                    "-c:v", "libx264", "-preset", os.getenv("YOUTUBE_FFMPEG_PRESET", "ultrafast"),
+                    "-threads", "1", "-pix_fmt", "yuv420p", str(destination)])
+    subprocess.run(command, check=True, capture_output=True, text=True)
+    if _media_duration(destination, ffprobe) + 0.08 < duration:
+        raise RuntimeError("Footage sequence is too short; refusing to cut off narration")
+    return destination, sources
+
+
 def _download_daily_stock_clip(
     story: DailyStory,
     segment: dict[str, Any],
@@ -988,24 +996,24 @@ def _download_daily_stock_clip(
     if destination.exists() and destination.stat().st_size > 100_000 and meta_path.exists():
         cached = _stock_meta_for_output(_read_json(meta_path))
         key = _stock_video_memory_key(cached)
-        if key and key not in used_keys:
+        if key and key not in used_keys and cached.get("stock_license_url") and _media_duration(destination, shutil.which("ffprobe")) + 0.05 >= needed_duration:
             used_keys.add(key)
             return destination, cached
 
     target_date = _stock_target_date(output_dir)
     recent_keys = _recent_stock_video_keys(target_date)
     last_error = ""
-    queries = _stock_video_queries(story, str(segment.get("headline") or ""), str(segment.get("summary") or ""), segment.get("video_queries"))
-    if len(queries) > 2:
-        offset = target_date.toordinal() % (len(queries) - 1)
-        queries = queries[:1] + queries[1 + offset:] + queries[1:1 + offset]
-    for query in queries:
+    from tools.reel_visuals import subject_queries, representative
+    for query, anchors in subject_queries(story):
         candidates = _search_stock_video_candidates(query, limit=8)
         if candidates:
             seed = f"{story.topic}:{query}"
             offset = (target_date.toordinal() + int(hashlib.sha256(seed.encode()).hexdigest()[:8], 16)) % len(candidates)
             candidates = candidates[offset:] + candidates[:offset]
+            candidates.sort(key=lambda item: item.get("provider") != "Wikimedia Commons")
         for candidate in candidates:
+            if not candidate.get("license_url") or not representative(str(candidate.get("title") or "") + " " + str(candidate.get("description") or ""), anchors):
+                continue
             key = _stock_video_memory_key(candidate)
             if key and (key in recent_keys or key in used_keys):
                 continue
@@ -1016,6 +1024,9 @@ def _download_daily_stock_clip(
                 destination.unlink(missing_ok=True)
                 _download_stock_video(url, destination)
                 if destination.exists() and destination.stat().st_size > 100_000:
+                    if _media_duration(destination, shutil.which("ffprobe")) + 0.05 < needed_duration:
+                        last_error = "Source clip is too short; looping is disabled"
+                        continue
                     meta = {
                         "stock_provider": str(candidate.get("provider") or ""),
                         "stock_remote_id": str(candidate.get("remote_id") or ""),
@@ -1024,6 +1035,10 @@ def _download_daily_stock_clip(
                         "stock_author": str(candidate.get("author") or ""),
                         "stock_author_url": str(candidate.get("author_url") or ""),
                         "stock_query": query,
+                        "stock_license": str(candidate.get("license") or ""),
+                        "stock_license_url": str(candidate.get("license_url") or ""),
+                        "stock_context": str(candidate.get("context") or "Illustrative footage"),
+                        "stock_capture_date": str(candidate.get("capture_date") or ""),
                     }
                     meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                     _record_stock_video_use(target_date, meta)
@@ -1046,20 +1061,42 @@ def _stock_meta_for_output(meta: dict[str, Any]) -> dict[str, str]:
             "stock_author",
             "stock_author_url",
             "stock_query",
+            "stock_license",
+            "stock_license_url",
+            "stock_context",
+            "stock_capture_date",
         )
     }
+
+
+def _stock_credit(meta: dict) -> str:
+    when = " / " + meta["stock_capture_date"] if meta.get("stock_capture_date") else ""
+    return f"{meta.get('stock_context', 'Illustrative footage')}{when} | {meta.get('stock_author', '')} / {meta.get('stock_provider', '')}"
+
+
+def _footage_credit(sources: list[dict]) -> str:
+    if len(sources) == 1:
+        return _stock_credit(sources[0])
+    archive_count = sum("archive" in s.get("stock_context", "").lower() for s in sources)
+    label = "Archive footage" if archive_count == len(sources) else "Illustrative footage"
+    if 0 < archive_count < len(sources):
+        label = "Archive and illustrative footage"
+    return label + " | Sources in caption"
 
 
 def _search_stock_video_candidates(query: str, limit: int) -> list[dict[str, str]]:
     providers = [
         provider.strip().lower()
-        for provider in os.getenv("VIDEO_PROVIDERS", os.getenv("IMAGE_PROVIDERS", "pexels,pixabay")).split(",")
+        for provider in os.getenv("VIDEO_PROVIDERS", "commons,pexels,pixabay").split(",")
         if provider.strip()
     ]
     candidates: list[dict[str, str]] = []
     for provider in providers:
         try:
-            if provider == "pexels":
+            if provider == "commons":
+                from tools.reel_visuals import commons_videos
+                candidates.extend(commons_videos(query, limit))
+            elif provider == "pexels":
                 candidates.extend(_search_pexels_videos(query, limit))
             elif provider == "pixabay":
                 candidates.extend(_search_pixabay_videos(query, limit))
@@ -1095,9 +1132,12 @@ def _search_pexels_videos(query: str, limit: int) -> list[dict[str, str]]:
                 "remote_id": str(video.get("id") or ""),
                 "source_url": str(video.get("url") or ""),
                 "video_url": video_url,
-                "title": query,
+                "title": str(video.get("url") or "").rstrip("/").rsplit("/", 1)[-1].replace("-", " "),
                 "author": str((video.get("user") or {}).get("name") or ""),
                 "author_url": str((video.get("user") or {}).get("url") or ""),
+                "license": "Pexels License",
+                "license_url": "https://www.pexels.com/license/",
+                "context": "Illustrative footage",
             }
         )
     return candidates
@@ -1162,6 +1202,9 @@ def _search_pixabay_videos(query: str, limit: int) -> list[dict[str, str]]:
                 "title": str(hit.get("tags") or query),
                 "author": user,
                 "author_url": f"https://pixabay.com/users/{user}-{user_id}/" if user and user_id else "",
+                "license": "Pixabay Content License",
+                "license_url": "https://pixabay.com/service/license-summary/",
+                "context": "Illustrative footage",
             }
         )
     return candidates
@@ -1302,6 +1345,7 @@ def _recent_stock_video_keys(target_date: date) -> set[str]:
 
 def _record_stock_video_use(target_date: date, meta: dict[str, Any]) -> None:
     path = _stock_video_usage_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
     raw = _read_json(path)
     items = raw.get("items") if isinstance(raw.get("items"), list) else []
     entry = {"date": target_date.isoformat(), **meta}
@@ -1338,7 +1382,7 @@ def _write_daily_video_subtitles(path: Path, text: str, duration: float) -> None
         events.append(
             "Dialogue: 0,"
             f"{_ass_time(start)},{_ass_time(end)},Caption,,0,0,0,,"
-            f"{_ass_escape(chunk.upper())}"
+            f"{_ass_escape(chunk)}"
         )
         if cursor >= duration - 0.24:
             break
@@ -1352,7 +1396,7 @@ def _write_daily_video_subtitles(path: Path, text: str, duration: float) -> None
                 "",
                 "[V4+ Styles]",
                 "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-                "Style: Caption,Roboto,66,&H00FFFFFF,&H00FFFFFF,&H00000000,&HD9000000,1,0,0,0,100,100,0,0,3,6,0,2,82,82,238,1",
+                "Style: Caption,Roboto,58,&H00000000,&H00000000,&H00FFFFFF,&H00FFFFFF,1,0,0,0,100,100,0,0,3,9,0,2,82,82,340,1",
                 "",
                 "[Events]",
                 "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
@@ -1564,10 +1608,14 @@ def publish_daily_video_to_instagram(date_value: str | None = None) -> dict[str,
 def _instagram_reel_caption(script: dict[str, Any], date_value: str) -> str:
     date_label = datetime.strptime(date_value, "%Y-%m-%d").strftime("%B %d, %Y")
     title = str(script.get("title") or f"Markets and AI briefing for {date_label}")
-    return (
+    credits = "\n\nVisual sources:\n" + "\n".join(script["visual_credits"]) if script.get("visual_credits") else ""
+    caption = (
         f"{title}\n\n"
         "#Cronisphere #Finance #ArtificialIntelligence #Markets #TechNews #Investing"
-    )
+    ) + credits
+    if len(caption) > 2200:
+        raise ValueError("Visual attribution exceeds the Instagram caption limit; shorten the credits without omitting required attribution")
+    return caption
 
 
 def _render_instagram_video_story_fallback(

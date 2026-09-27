@@ -14,7 +14,6 @@ from tools.youtube_daily import (
     _pexels_video_file_url,
     _render_daily_brand_frame,
     _stock_video_queries,
-    _stock_segment_fallback_image,
     _search_stock_video_candidates,
     _video_subtitle,
     _write_daily_video_subtitles,
@@ -166,17 +165,6 @@ def test_finance_query_does_not_trigger_ai_footage() -> None:
     assert "artificial intelligence data center" not in queries
 
 
-def test_stock_failure_uses_original_video_graphic_not_post_slide(tmp_path) -> None:
-    from PIL import Image
-    slide = tmp_path / "slide.jpg"
-    Image.new("RGB", (1080, 1920), "black").save(slide)
-    fallback = _stock_segment_fallback_image({"slot": "market_open", "headline": "Banks face a rate test"}, slide, tmp_path / "frame.jpg")
-    assert fallback != slide
-    with Image.open(fallback) as image:
-        assert image.size == (1080, 1920)
-        assert image.getpixel((500, 500)) != (0, 0, 0)
-
-
 def test_daily_video_subtitles_are_ass_chunks(tmp_path) -> None:
     path = tmp_path / "subs.ass"
     _write_daily_video_subtitles(
@@ -188,7 +176,7 @@ def test_daily_video_subtitles_are_ass_chunks(tmp_path) -> None:
 
     assert "[V4+ Styles]" in text
     assert "Dialogue: 0,0:00:00.12" in text
-    assert "OPENAI CHANGES THE RELATIONSHIP" in text
+    assert "OpenAI changes the relationship" in text
 
 
 def test_daily_video_narration_is_capped_per_segment() -> None:
@@ -332,7 +320,7 @@ def test_stock_clips_rotate_by_day_and_do_not_repeat_within_video(tmp_path) -> N
     segment = {"headline": "AI research changes work", "summary": "Research tools"}
     candidates = [
         {"provider": "pexels", "remote_id": str(i), "video_url": f"https://example.com/{i}.mp4",
-         "source_url": f"https://example.com/{i}"}
+         "source_url": f"https://example.com/{i}", "title": "Data center servers", "license_url": "https://www.pexels.com/license/"}
         for i in range(2)
     ]
     def download(url, destination):
@@ -340,6 +328,7 @@ def test_stock_clips_rotate_by_day_and_do_not_repeat_within_video(tmp_path) -> N
         destination.write_bytes(b"video" * 25_000)
 
     with patch("tools.youtube_daily._search_stock_video_candidates", return_value=candidates), \
+         patch("tools.youtube_daily._media_duration", return_value=20), \
          patch("tools.youtube_daily._recent_stock_video_keys", return_value=set()), \
          patch("tools.youtube_daily._record_stock_video_use"), \
          patch("tools.youtube_daily._download_stock_video", side_effect=download):

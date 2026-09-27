@@ -18,7 +18,7 @@ services:
       - key: IMAGE_PROVIDERS
         value: pexels
       - key: VIDEO_PROVIDERS
-        value: pexels,pixabay
+        value: commons,pexels,pixabay
       - key: CRONISPHERE_IMAGE_REUSE_LOOKBACK_DAYS
         value: "14"
       - key: CRONISPHERE_STORY_REUSE_LOOKBACK_DAYS
