@@ -12,8 +12,8 @@ from dotenv import load_dotenv
 
 def main():
     load_dotenv(Path.cwd() / ".env")
-    from tools.youtube_daily import DailyStory, build_daily_script, render_daily_short
-    from tools.video_briefing import validate_script, finalize_quality
+    from tools.youtube_daily import DailyStory, render_daily_short
+    from tools.video_briefing import build_script, validate_script, finalize_quality
     from tools.reel_hook import render_cover, apply_opening, story_cover_spec
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
@@ -42,7 +42,7 @@ def main():
         stories.append(story)
     print(f"Review sources: {len(stories)} published posts on {args.date}", flush=True)
     script = (validate_script(json.loads(args.script.read_text()), stories)
-              if args.script else build_daily_script(stories, args.date))
+              if args.script else build_script(stories, args.date))
     if args.script and script.get("fact_review", {}).get("supported") is not True:
         raise ValueError("Reused script has no automated source-consistency review")
     (args.output / "script.json").write_text(json.dumps(script, ensure_ascii=False, indent=2))
