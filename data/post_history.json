@@ -3425,6 +3425,84 @@
         "instagram_media_id": "17958113025214890",
         "published_at": "2026-09-27T15:39:46+00:00"
       }
+    },
+    {
+      "id": "2026-09-27_19-16",
+      "recorded_at": "2026-09-27T19:17:58+00:00",
+      "status": "published",
+      "slot": "ai_lunch",
+      "editorial_format": "ai_brief",
+      "visual_style": "studio_magazine",
+      "topic": "Artificial intelligence, story of the day: Australia Senate Requests OpenAI, Anthropic CEOs Face AI Inquiry - Bloomberg.com",
+      "selected_source": {
+        "title": "Australia Senate Requests OpenAI, Anthropic CEOs Face AI Inquiry - Bloomberg.com",
+        "source": "Bloomberg.com",
+        "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxOZXdVbk9icWx6SFl4QU9wRmd2blc0RTZrZUJ0N1h1czl0OU1xZkQyMXNtbmlFMzRBOFJaTFNTSjRLRjVISEh4dzBCU0tRbHBNbzJrS0FDc18xN2ZVQjNyTkdGa0d3TnljZ2p6c2RHZGJsMDZkVWtxVG5VeGhEb3Ywck1mZ2hLS2JTaU1hOVR1bzRBakcyaFdFaDMweV9mTmJFUU9Id09sQWVTaDdaX0FsM0g3S3M?oc=5",
+        "published": "2026-09-27T11:17:56+00:00",
+        "score": 196.5
+      },
+      "slides": [
+        "Australia Summons AI Chiefs to Inquiry: On September 27, 2026, the Australian Senate summoned the CEOs of OpenAI and Anthropic to appear.",
+        "Regulatory Risk Shifts AI Economics: The inquiry raises the prospect of stricter data‑access rules and safety standards, which would increase compliance expenses for firms that rely on large‑scale web scraping to train models. Higher fixed costs could erode margins, push companies toward more closed‑source offerings, and shift bargaining power toward providers that can absorb regulatory overhead.",
+        "Watch for Compliance Signals: Investors should track AI companies’ quarterly compliance spending and any new data‑licensing deals that reflect stricter access rules. If compliance costs rise faster than revenue, margins may shrink and slower model releases could benefit rivals with lighter regulatory footprints, shifting market share over the next year."
+      ],
+      "caption": "Australia’s Senate summons of OpenAI and Anthropic CEOs signals rising regulatory pressure that could lift compliance costs and shift AI business models. Will stricter rules boost trust to offset innovation slowdown?",
+      "hashtags": [
+        "#OpenAI",
+        "#Anthropic",
+        "#AIregulation",
+        "#Markets",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:8566462",
+          "path": "/app/output/2026-09-27_19-16/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Australia Senate Requests OpenAI Anthropic CEOs Face AI Inquiry",
+          "recorded_at": "2026-09-27T19:16:41+00:00",
+          "sha256": "c8801ce11e5a439cbcd0e10a3e3e02dd6b585f118705b5640c9c6220aa34635c",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Australia Senate Requests OpenAI, Anthropic CEOs Face AI Inquiry - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/8566462/pexels-photo-8566462.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/8566462/pexels-photo-8566462.jpeg"
+        },
+        {
+          "identity_key": "pexels:5473953",
+          "path": "/app/output/2026-09-27_19-16/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Australia Senate Requests OpenAI Anthropic CEOs Face AI Inquiry",
+          "recorded_at": "2026-09-27T19:16:42+00:00",
+          "sha256": "f334cbd952f6623be5eeabb35602e7614125e1c4eb417f12951a243012329405",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Australia Senate Requests OpenAI, Anthropic CEOs Face AI Inquiry - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/5473953/pexels-photo-5473953.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/5473953/pexels-photo-5473953.jpeg"
+        },
+        {
+          "identity_key": "pexels:30530412",
+          "path": "/app/output/2026-09-27_19-16/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Australia Senate Requests OpenAI Anthropic CEOs Face AI Inquiry",
+          "recorded_at": "2026-09-27T19:16:42+00:00",
+          "sha256": "5584f0ab1435209f499019471f278dbc5874412bc806d515716bee9a6483e978",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Australia Senate Requests OpenAI, Anthropic CEOs Face AI Inquiry - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/30530412/pexels-photo-30530412.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/30530412/pexels-photo-30530412.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18058132001555847",
+        "published_at": "2026-09-27T19:17:56+00:00"
+      }
     }
   ]
 }
