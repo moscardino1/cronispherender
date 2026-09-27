@@ -3347,6 +3347,84 @@
         "instagram_media_id": "18007200677976609",
         "published_at": "2026-09-26T18:42:36+00:00"
       }
+    },
+    {
+      "id": "2026-09-27_15-38",
+      "recorded_at": "2026-09-27T15:39:48+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Week Ahead for FX, Bonds: U.S. Jobs Data in Focus as Another Fed Rate Hike Looks Possible - WSJ",
+      "selected_source": {
+        "title": "Week Ahead for FX, Bonds: U.S. Jobs Data in Focus as Another Fed Rate Hike Looks Possible - WSJ",
+        "source": "WSJ",
+        "url": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxQVmJuaDFNY3BwcS1HQmg4VjIzX3hBU0JMS3FCeDM2YnVlTm9CcGR1eE1yYzlKd1BKcVJoX2tyNTZLYmFEblhZMmZia3JoYWxmRFY5WmZfdXlvbW04cVFudlFJa0dHdTN3RFY3ZEU5SnVoMHZ0dDc5ZEd5aVlJSDBCOEFJd2RPYjlTU3p1N2NoVndLWU5pcXpQX25nQzhfdmd2ejBpYXVwS3VkVlJrdXBtZEV6SzFpS2tIVEJaUVZaWjQ?oc=5",
+        "published": "2026-09-27T12:48:04+00:00",
+        "score": 151.8
+      },
+      "slides": [
+        "Fed Signals More Hikes Ahead: On September 27, 2026, Fed official Barr said further rate increases are likely needed to bring.",
+        "Rate Expectations Move Prices: If traders price in another increase, Treasury yields would likely climb, the dollar would gain versus peers, and existing bond prices would slip. Higher rates would raise financing costs for businesses, squeezing margins, while a stronger dollar would weigh on export‑oriented earnings, linking policy expectations to FX flows, bond valuations, and corporate cost of capital.",
+        "Watch Jobs, Yields, Dollar: Watch for the U.S. jobs data release later this week: a stronger‑than‑expected print would reinforce the case for another Fed hike, boosting yields and the dollar, while a weaker result would raise doubts and could trigger a rally in bonds. Also monitor Treasury yields and the dollar index for immediate reaction, and any Fed speaker comments for shifts in tone."
+      ],
+      "caption": "Higher rate expectations are lifting Treasury yields and strengthening the dollar, raising borrowing costs for firms. Will the upcoming U.S. jobs data confirm the need for another Fed hike, or signal a pause?",
+      "hashtags": [
+        "#Fed",
+        "#USJobsData",
+        "#FXMarkets",
+        "#Markets",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:6930902",
+          "path": "/app/output/2026-09-27_15-38/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Week Ahead for FX Bonds U.S. Jobs Data in Focus",
+          "recorded_at": "2026-09-27T15:38:41+00:00",
+          "sha256": "cae7198f9c52c021d5e7378edc300481f5a7c94455fe0e96e4d7fe5331f24bc6",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Week Ahead for FX, Bonds: U.S. Jobs Data in Focus as Another Fed Rate Hike Looks Possible - WSJ",
+          "url": "https://images.pexels.com/photos/6930902/pexels-photo-6930902.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/6930902/pexels-photo-6930902.jpeg"
+        },
+        {
+          "identity_key": "pexels:7059605",
+          "path": "/app/output/2026-09-27_15-38/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Week Ahead for FX Bonds U.S. Jobs Data in Focus",
+          "recorded_at": "2026-09-27T15:38:41+00:00",
+          "sha256": "76aeeb7e8ca0f163861f86e82897b995b27fc55a544f981ff5dde0617274267a",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Week Ahead for FX, Bonds: U.S. Jobs Data in Focus as Another Fed Rate Hike Looks Possible - WSJ",
+          "url": "https://images.pexels.com/photos/7059605/pexels-photo-7059605.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/7059605/pexels-photo-7059605.jpeg"
+        },
+        {
+          "identity_key": "pexels:6120210",
+          "path": "/app/output/2026-09-27_15-38/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Week Ahead for FX Bonds U.S. Jobs Data in Focus",
+          "recorded_at": "2026-09-27T15:38:41+00:00",
+          "sha256": "0ee1b354027ceb02a60c6baea3e0e4dc9536eaabee1d19156f7f319744086c1b",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Week Ahead for FX, Bonds: U.S. Jobs Data in Focus as Another Fed Rate Hike Looks Possible - WSJ",
+          "url": "https://images.pexels.com/photos/6120210/pexels-photo-6120210.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/6120210/pexels-photo-6120210.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "17958113025214890",
+        "published_at": "2026-09-27T15:39:46+00:00"
+      }
     }
   ]
 }
