@@ -344,6 +344,9 @@ def _instagram_cover_url(item: dict[str, Any]) -> str:
 
 
 def build_daily_script(stories: list[DailyStory], date_value: str) -> dict[str, Any]:
+    if os.getenv("YOUTUBE_SPOKEN_SCRIPT_ENABLED", "false").lower() == "true":
+        from tools.reel_script import build_spoken_script
+        return build_spoken_script(stories, date_value)
     # Keep the established production path until a real free-model preview passes.
     if os.getenv("YOUTUBE_CONTINUOUS_SCRIPT_ENABLED", "false").lower() != "true":
         return _build_legacy_daily_script(stories, date_value)
@@ -419,7 +422,7 @@ def _daily_briefing_point(story: DailyStory) -> str:
     # Visual character limits must never be applied to spoken sentences.
     headline = _clean_topic(story.topic, limit=len(story.topic) + 1).rstrip(".!?")
     points = []
-    for paragraph in story.caption.splitlines():
+    for paragraph in (story.caption.splitlines() if story.caption.strip() else story.body_text):
         paragraph = paragraph.strip()
         if not paragraph or paragraph.startswith(("#", "Source:", "Sources:", "Fonte:")):
             continue
@@ -429,7 +432,11 @@ def _daily_briefing_point(story: DailyStory) -> str:
             if sentence.endswith("?") or re.search(r"\b(follow|subscribe|comment|save this|thread of the day|daily recap|under a minute)\b", sentence, re.I):
                 continue
             points.append(sentence)
-    return " ".join([headline + ".", *points[:2]])
+    # The headline belongs on the cover, not in the voice track. This legacy
+    # path is still extractive; the original spoken writer has a separate gate.
+    if not points:
+        raise ValueError("No complete explanatory sentence available; do not read the article title")
+    return " ".join(points[:2])
 
 
 def _daily_chapter_narration(chapter: dict[str, Any]) -> str:
@@ -446,7 +453,7 @@ def render_daily_short(
     ffprobe = shutil.which("ffprobe")
     if not ffmpeg or not ffprobe:
         raise RuntimeError("ffmpeg and ffprobe are required for YouTube rendering")
-    if script.get("version"):
+    if script.get("version") == "continuous_v2":
         from tools.video_briefing import render
         return render(stories, script, output_dir, ffmpeg, ffprobe)
     video_mode = str(script.get("video_mode") or os.getenv("YOUTUBE_DAILY_VIDEO_MODE", "stock")).strip().lower()
@@ -521,7 +528,13 @@ def _render_stock_daily_short(
     stock_sources: list[dict[str, str]] = []
     used_stock_keys: set[str] = set()
     date_label = _daily_video_date_label(script)
-    audio_base_speed = _daily_video_audio_speed()
+    audio_base_speed = 1.0  # Speech timestamps and playback must use the same clock.
+    prepared = []
+    if script.get("version") == "spoken_v3":
+        # Measure the complete reviewed narration before downloading/rendering
+        # footage. Never throw away a sentence to meet a per-topic quota.
+        from tools.reel_script import prepare_spoken_audio
+        prepared = prepare_spoken_audio(stories, script, segment_dir, ffmpeg, ffprobe)
 
     for index, segment in enumerate(script.get("segments", [])):
         background_path = None
@@ -544,12 +557,13 @@ def _render_stock_daily_short(
         video_path = segment_dir / f"video_{index:02d}.mp4"
 
         max_seconds = _daily_video_segment_max_seconds(segment)
-        narration, duration = _prepare_daily_narration(
+        narration, duration, speech_words = prepared[index] if prepared else _prepare_daily_narration(
             str(segment.get("narration") or ""), max_seconds, audio_base_speed,
             audio_path, fast_audio_path, ffmpeg, ffprobe,
+            preserve_script=bool(segment.get("preserve_narration")),
         )
         segment["narration"] = narration
-        _write_daily_video_subtitles(subtitles_path, narration, duration)
+        _write_daily_video_subtitles(subtitles_path, narration, duration, words=speech_words)
 
         label = str(
             segment.get("label")
@@ -744,7 +758,8 @@ def _daily_video_audio_speed() -> float:
 def _daily_video_segment_max_seconds(segment: dict[str, Any]) -> float:
     if segment.get("max_seconds") is not None:
         try:
-            return max(4.0, min(30.0, float(segment["max_seconds"])))
+            ceiling = 60.0 if segment.get("preserve_narration") else 30.0
+            return max(4.0, min(ceiling, float(segment["max_seconds"])))
         except (TypeError, ValueError):
             pass
     key = "YOUTUBE_DAILY_MAX_SECONDS_PER_STORY" if segment.get("kind") == "story" else "YOUTUBE_DAILY_MAX_SECONDS_INTRO_OUTRO"
@@ -769,25 +784,31 @@ def _fit_daily_video_narration(text: str, max_seconds: float, audio_speed: float
 
 
 def _narration_sentences(text: str) -> list[str]:
-    """Keep complete sentences only; never disguise truncated text as speech."""
-    text = re.sub(r"\s+", " ", text).strip()
-    return [part.strip() for part in re.split(r"(?<=[.!?])\s+", text)
-            if part.strip().endswith((".", "!", "?"))
-            and "…" not in part and "..." not in part
-            and not re.search(r"\b(wil|will|would|could|should|the|and|or|to|with|of)\s*[.!?]+$", part, re.I)]
+    from tools.spoken_text import complete_sentences
+    return complete_sentences(text)
 
 
-def _prepare_daily_narration(text, max_seconds, speed, audio_path, fast_audio_path, ffmpeg, ffprobe):
-    narration = _fit_daily_video_narration(text, max_seconds, speed)
+def _prepare_daily_narration(text, max_seconds, speed, audio_path, fast_audio_path, ffmpeg, ffprobe, *, preserve_script=False):
+    from tools.video_briefing import synthesize, align_scenes
+    # No atempo processing: timestamps must describe the actual final voice.
+    narration = text.strip() if preserve_script else _fit_daily_video_narration(text, max_seconds, 1.0)
+    if preserve_script and " ".join(_narration_sentences(narration)) != narration:
+        raise ValueError("Reviewed narration contains an incomplete sentence")
     while narration:
-        _create_narration(narration, audio_path)
+        audio_path.unlink(missing_ok=True)
         fast_audio_path.unlink(missing_ok=True)
-        _speed_up_audio(ffmpeg, audio_path, fast_audio_path, speed, ffprobe)
-        measured = _media_duration(fast_audio_path, ffprobe)
+        words = asyncio.run(synthesize(narration, audio_path,
+            **({"rate": "+0%", "pitch": "+0Hz"} if preserve_script else {})))
+        measured = _media_duration(audio_path, ffprobe)
         if measured <= 0:
             raise RuntimeError("Narration has no measurable audio")
+        align_scenes({"narration": narration, "scenes": [{"narration": narration}]}, words, measured)
         if measured + 0.35 <= max_seconds:
-            return narration, max(3.6, measured + 0.35)
+            shutil.copyfile(audio_path, fast_audio_path)
+            audio_path.with_suffix(".words.json").write_text(json.dumps(words, ensure_ascii=False))
+            return narration, max(3.6, measured + 0.35), words
+        if preserve_script:
+            raise RuntimeError("Reviewed narration exceeds its time budget; rewrite it, never remove its ending")
         # Shorten content, not words or playback time. Re-synthesize and measure.
         narration = " ".join(_narration_sentences(narration)[:-1])
     raise RuntimeError("Narration exceeds its time budget; refusing to cut off speech")
@@ -1387,42 +1408,12 @@ def _daily_video_date_label(script: dict[str, Any]) -> str:
     return "DAILY EDITION"
 
 
-def _write_daily_video_subtitles(path: Path, text: str, duration: float) -> None:
-    chunks = _caption_chunks(text)
-    chunk_duration = max(1.0, duration / max(1, len(chunks)))
-    events = []
-    cursor = 0.12
-    for chunk in chunks:
-        start = cursor
-        end = min(duration - 0.12, cursor + chunk_duration)
-        cursor = end
-        events.append(
-            "Dialogue: 0,"
-            f"{_ass_time(start)},{_ass_time(end)},Caption,,0,0,0,,"
-            f"{_ass_escape(chunk)}"
-        )
-        if cursor >= duration - 0.24:
-            break
-    path.write_text(
-        "\n".join(
-            [
-                "[Script Info]",
-                "ScriptType: v4.00+",
-                "PlayResX: 1080",
-                "PlayResY: 1920",
-                "",
-                "[V4+ Styles]",
-                "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-                "Style: Caption,Roboto,58,&H00000000,&H00000000,&H00FFFFFF,&H00FFFFFF,1,0,0,0,100,100,0,0,3,9,0,2,82,82,340,1",
-                "",
-                "[Events]",
-                "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
-                *events,
-                "",
-            ]
-        ),
-        encoding="utf-8",
-    )
+def _write_daily_video_subtitles(path: Path, text: str, duration: float, *, words=None) -> None:
+    from tools.video_briefing import align_scenes, write_captions
+    if not words:
+        raise ValueError("Speech word timestamps are required; evenly timed subtitles are disabled")
+    align_scenes({"narration": text, "scenes": [{"narration": text}]}, words, duration)
+    write_captions(words, path, post_style=True)
 
 
 def _caption_chunks(text: str) -> list[str]:
@@ -1630,12 +1621,24 @@ def _instagram_reel_caption(script: dict[str, Any], date_value: str) -> str:
         raise ValueError("Source end card is incomplete; regenerate before publishing")
     date_label = datetime.strptime(date_value, "%Y-%m-%d").strftime("%B %d, %Y")
     title = str(script.get("title") or f"Markets and AI briefing for {date_label}")
+    summary = script.get("instagram_summary")
+    if not summary:
+        parts = []
+        for segment in script.get("segments", []):
+            if segment.get("kind") != "story":
+                continue
+            headline = str(segment.get("headline") or "").strip()
+            sentences = _narration_sentences(str(segment.get("narration") or ""))
+            if sentences and sentences[0].rstrip(".!?").casefold() == headline.rstrip(".!?").casefold():
+                sentences = sentences[1:]
+            parts.append("\n".join(p for p in (headline, sentences[0] if sentences else "") if p))
+        summary = "\n\n".join(dict.fromkeys(parts))
     # Old renders retain caption attribution until an end card is actually
     # rendered. The publisher checks its video hash before using a clean caption.
     credits = ("\n\nVisual sources:\n" + "\n".join(script["visual_credits"])
                if script.get("visual_credits") and not script.get("source_end_card") else "")
     caption = (
-        f"{title}\n\n"
+        f"{summary or title}\n\n"
         "#Cronisphere #Finance #ArtificialIntelligence #Markets #TechNews #Investing"
     ) + credits
     if len(caption) > 2200:

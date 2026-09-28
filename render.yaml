@@ -85,6 +85,9 @@ services:
         value: openrouter/free
       - key: YOUTUBE_CONTINUOUS_SCRIPT_ENABLED
         value: "false"
+      # Experimental free writer stays off until real previews pass editorial QA.
+      - key: YOUTUBE_SPOKEN_SCRIPT_ENABLED
+        value: "false"
       - key: YOUTUBE_TTS_RATE
         value: "+4%"
       - key: YOUTUBE_TTS_PITCH

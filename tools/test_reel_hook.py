@@ -44,6 +44,17 @@ def test_cover_survives_expired_experiment_without_reordering():
     assert script == original
 
 
+def test_legacy_multitopic_cover_and_caption_do_not_hide_second_story():
+    from tools.youtube_daily import _instagram_reel_caption
+    stories = [DailyStory("market_open", "Jobs and borrowing costs", "Borrowing costs may rise.", [], "2026-09-27T12:00:00+00:00"),
+               DailyStory("ai_lunch", "Australia questions AI companies", "Rules could increase costs.", [], "2026-09-27T16:00:00+00:00")]
+    script = build_daily_script(stories, "2026-09-27")
+    cover = story_cover_spec(script, stories)
+    caption = _instagram_reel_caption(script, "2026-09-27")
+    assert "Jobs" in cover["headline"] and "Australia" in cover["headline"]
+    assert "Borrowing costs" in caption and "Rules could increase costs" in caption
+
+
 def test_publisher_requires_cover_even_outside_experiment(tmp_path):
     from tools.youtube_daily import publish_daily_video_to_instagram
     folder = tmp_path / "youtube" / "2026-09-25"

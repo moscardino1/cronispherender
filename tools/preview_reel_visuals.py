@@ -1,5 +1,6 @@
 """Render one unpublished photographic video sample without a writing-model call."""
 import argparse
+import asyncio
 import json
 import os
 import shutil
@@ -16,8 +17,9 @@ def main():
     os.environ["YOUTUBE_TTS_VOICE"] = "en-US-AndrewNeural"
     os.environ["YOUTUBE_TTS_RATE"] = "+4%"
     os.environ["YOUTUBE_TTS_PITCH"] = "+0Hz"
-    from tools.youtube_daily import (DailyStory, _prepare_story_footage, _create_narration,
+    from tools.youtube_daily import (DailyStory, _prepare_story_footage,
         _media_duration, _write_daily_video_subtitles, _render_daily_stock_segment, _footage_credit)
+    from tools.video_briefing import synthesize
     from tools.reel_hook import render_video_cover
     from tools.reel_visuals import visual_credits
     parser = argparse.ArgumentParser(description=__doc__)
@@ -29,10 +31,10 @@ def main():
     now = datetime.now(ZoneInfo("America/New_York"))
     story = DailyStory("market_open", args.topic, args.narration, [], now.isoformat())
     audio = args.output / "narration.mp3"
-    _create_narration(args.narration, audio)
+    words = asyncio.run(synthesize(args.narration, audio))
     duration = _media_duration(audio, shutil.which("ffprobe")) + 0.25
     subtitles = args.output / "captions.ass"
-    _write_daily_video_subtitles(subtitles, args.narration, duration)
+    _write_daily_video_subtitles(subtitles, args.narration, duration, words=words)
     clip, sources = _prepare_story_footage(story, {"headline": args.topic}, args.output / "stock", 0, duration,
                                           set(), shutil.which("ffmpeg"), shutil.which("ffprobe"))
     (args.output / "video_sources.json").write_text(json.dumps(sources, ensure_ascii=False, indent=2))

@@ -104,6 +104,11 @@ def story_cover_spec(script: dict, stories: list) -> dict:
     from tools.youtube_daily import _clean_topic
     hook = script.get("hook_experiment") or {}
     headline = (script.get("title") if script.get("version") else None) or hook.get("headline") or _clean_topic(stories[index].topic, limit=140)
+    if not script.get("version"):
+        topics = list(dict.fromkeys(str(s.get("headline") or stories[int(s.get("story_index", 0))].topic)
+                                    for s in script.get("segments", []) if s.get("kind") == "story"))
+        if len(topics) > 1:
+            headline = " / ".join(topics)
     return {"story_index": index, "headline": headline,
             "opening_seconds": hook.get("opening_seconds", 1.5)}
 

@@ -167,15 +167,19 @@ def test_finance_query_does_not_trigger_ai_footage() -> None:
 
 def test_daily_video_subtitles_are_ass_chunks(tmp_path) -> None:
     path = tmp_path / "subs.ass"
+    spoken = "OpenAI changes the relationship between security, capital, and enterprise trust."
+    words = [{"text": word, "start": 0.3 + i * 0.4, "end": 0.6 + i * 0.4}
+             for i, word in enumerate(spoken.split())]
     _write_daily_video_subtitles(
         path,
-        "OpenAI changes the relationship between security, capital, and enterprise trust.",
+        spoken,
         6.0,
+        words=words,
     )
     text = path.read_text(encoding="utf-8")
 
     assert "[V4+ Styles]" in text
-    assert "Dialogue: 0,0:00:00.12" in text
+    assert "Dialogue: 0,0:00:00.30" in text
     assert "OpenAI changes the relationship" in text
 
 
@@ -198,6 +202,7 @@ def test_spoken_copy_does_not_use_visual_character_limits() -> None:
         "Infrastructure investment is changing the economics of computing across the entire global semiconductor supply chain.\nWill margins improve?",
         [], "2026-09-16T16:00:00+00:00")
     point = _daily_briefing_point(story)
+    assert not point.startswith("Chip demand is rising")
     assert point.endswith("global semiconductor supply chain.")
     assert "Will" not in point
     assert "…" not in point
@@ -206,11 +211,14 @@ def test_spoken_copy_does_not_use_visual_character_limits() -> None:
 def test_measured_audio_overflow_removes_whole_sentence(monkeypatch, tmp_path) -> None:
     from tools import youtube_daily as daily
     spoken = []
-    monkeypatch.setattr(daily, "_create_narration", lambda text, path: spoken.append(text))
-    monkeypatch.setattr(daily, "_speed_up_audio", lambda *args: None)
+    async def speech(text, path):
+        spoken.append(text)
+        path.write_bytes(b"audio")
+        return [{"text": word, "start": i * .2, "end": (i + 1) * .2} for i, word in enumerate(text.split())]
+    monkeypatch.setattr("tools.video_briefing.synthesize", speech)
     durations = iter([12.0, 4.0])
     monkeypatch.setattr(daily, "_media_duration", lambda *args: next(durations))
-    text, duration = daily._prepare_daily_narration(
+    text, duration, words = daily._prepare_daily_narration(
         "Demand is rising. Supply remains constrained.", 10, 1,
         tmp_path / "audio.mp3", tmp_path / "fast.mp3", "ffmpeg", "ffprobe")
     assert spoken == ["Demand is rising. Supply remains constrained.", "Demand is rising."]
@@ -220,8 +228,10 @@ def test_measured_audio_overflow_removes_whole_sentence(monkeypatch, tmp_path) -
 
 def test_single_sentence_audio_overflow_blocks_render(monkeypatch, tmp_path) -> None:
     from tools import youtube_daily as daily
-    monkeypatch.setattr(daily, "_create_narration", lambda *args: None)
-    monkeypatch.setattr(daily, "_speed_up_audio", lambda *args: None)
+    async def speech(text, path):
+        path.write_bytes(b"audio")
+        return [{"text": word, "start": i * .2, "end": (i + 1) * .2} for i, word in enumerate(text.split())]
+    monkeypatch.setattr("tools.video_briefing.synthesize", speech)
     monkeypatch.setattr(daily, "_media_duration", lambda *args: 12)
     with pytest.raises(RuntimeError, match="refusing to cut off"):
         daily._prepare_daily_narration("Demand is rising.", 10, 1,
