@@ -84,6 +84,7 @@ class DailyStory:
     body_text: list[str] = field(default_factory=list)
     source_label: str = ""
     visual_queries: list[tuple[str, tuple[str, ...]]] = field(default_factory=list)
+    source_url: str = ""
 
 
 def run_daily_youtube(date_value: str | None = None, upload: bool = True, force: bool = False) -> dict[str, Any]:
@@ -118,6 +119,9 @@ def run_daily_youtube(date_value: str | None = None, upload: bool = True, force:
     if not script.get("version"):
         script = apply_hook(script, stories, experiment_status())
     script["reel_cover"] = story_cover_spec(script, stories)
+    # Set before rendering so a failed export cannot later publish with neither
+    # caption attribution nor a completed end card.
+    script["credits_placement"] = "end_card"
     script_path = output_dir / "script.json"
     script_path.write_text(
         json.dumps(script, ensure_ascii=False, indent=2),
@@ -136,6 +140,11 @@ def run_daily_youtube(date_value: str | None = None, upload: bool = True, force:
     script["visual_credits"] = visual_credits(output_dir)
     if script["visual_credits"]:
         script["description"] += "\n\nVisual sources:\n" + "\n".join(script["visual_credits"])
+    from tools.reel_credits import apply_end_card
+    sources = ["\n".join(part for part in (s.source_label or "Cronisphere published post", s.source_url) if part)
+               for s in stories]
+    script["source_end_card"] = apply_end_card(video_path, output_dir, sources,
+        shutil.which("ffmpeg"), shutil.which("ffprobe"))
     script_path.write_text(json.dumps(script, ensure_ascii=False, indent=2), encoding="utf-8")
     if script.get("version"):
         from tools.video_briefing import finalize_quality
@@ -234,6 +243,7 @@ def collect_daily_stories(date_value: str) -> list[DailyStory]:
                 published_at=published_at,
                 body_text=[str(s) for s in content.get("slides", [])],
                 source_label=str((content.get("selected_source") or {}).get("source") or "Cronisphere published post"),
+                source_url=str((content.get("selected_source") or {}).get("url") or ""),
             )
         )
 
@@ -311,6 +321,7 @@ def _collect_instagram_stories(
                 published_at=published_at,
                 body_text=[str(s) for s in post.get("slides", [])],
                 source_label=str((post.get("selected_source") or {}).get("source") or "Cronisphere published post"),
+                source_url=str((post.get("selected_source") or {}).get("url") or ""),
             )
         )
 
@@ -1087,7 +1098,7 @@ def _footage_credit(sources: list[dict]) -> str:
     label = "Archive footage" if archive_count == len(sources) else "Illustrative footage"
     if 0 < archive_count < len(sources):
         label = "Archive and illustrative footage"
-    return label + " | Sources in caption"
+    return label + " | Credits on final frame"
 
 
 def _search_stock_video_candidates(query: str, limit: int) -> list[dict[str, str]]:
@@ -1570,6 +1581,9 @@ def publish_daily_video_to_instagram(date_value: str | None = None) -> dict[str,
     cover_path = output_dir / "reel_cover.jpg"
     if not cover_path.is_file() or not _is_valid_image(cover_path):
         return {**result, "ok": False, "error": "Reel cover missing or invalid; regenerate the daily video before publishing"}
+    if script.get("source_end_card"):
+        from tools.reel_credits import require_end_card
+        require_end_card(video_path, script["source_end_card"])
     if script.get("version"):
         from tools.video_briefing import require_quality
         require_quality(video_path)
@@ -1612,9 +1626,14 @@ def publish_daily_video_to_instagram(date_value: str | None = None) -> dict[str,
 
 
 def _instagram_reel_caption(script: dict[str, Any], date_value: str) -> str:
+    if script.get("credits_placement") == "end_card" and not script.get("source_end_card"):
+        raise ValueError("Source end card is incomplete; regenerate before publishing")
     date_label = datetime.strptime(date_value, "%Y-%m-%d").strftime("%B %d, %Y")
     title = str(script.get("title") or f"Markets and AI briefing for {date_label}")
-    credits = "\n\nVisual sources:\n" + "\n".join(script["visual_credits"]) if script.get("visual_credits") else ""
+    # Old renders retain caption attribution until an end card is actually
+    # rendered. The publisher checks its video hash before using a clean caption.
+    credits = ("\n\nVisual sources:\n" + "\n".join(script["visual_credits"])
+               if script.get("visual_credits") and not script.get("source_end_card") else "")
     caption = (
         f"{title}\n\n"
         "#Cronisphere #Finance #ArtificialIntelligence #Markets #TechNews #Investing"

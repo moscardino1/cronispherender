@@ -86,16 +86,14 @@ def check_queue_audio(folder: Path) -> list[dict]:
     return reports
 
 
-def build_caption(episode, day, credits):
+def build_caption(episode, day):
     from tools.instagram_tags import prepare_instagram_caption
     caption = "\n\n".join([episode["title"], episode["question"],
         "Tech Origins — true stories behind everyday technology.",
-        f"Historical source: {episode['source']['name']}\n{episode['source']['url']}",
-        "Visuals are illustrative unless identified as archival; they are not footage of the original event.",
-        *credits, marker_for(day, episode), "#TechHistory #Technology #Cronisphere"])
+        marker_for(day, episode), "#TechHistory #Technology #Cronisphere"])
     caption = prepare_instagram_caption(caption)
     if len(caption) > 2200:
-        raise ValueError("History caption exceeds Instagram's limit; do not remove required attribution")
+        raise ValueError("History caption exceeds Instagram's limit")
     return caption
 
 
@@ -103,7 +101,8 @@ def render_episode(episode, day: str, folder: Path) -> dict:
     from tools.youtube_daily import (DailyStory, _media_duration, _download_daily_stock_clip,
         _render_daily_stock_segment, _render_daily_image_segment, _footage_credit)
     from tools.video_briefing import synthesize, align_scenes, write_captions, verify_media
-    from tools.reel_visuals import ensure_story_photo, render_photo_cover, photo_credit, visual_credits
+    from tools.reel_visuals import ensure_story_photo, render_photo_cover, photo_credit
+    from tools.reel_credits import apply_end_card
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
     if not ffmpeg or not ffprobe:
         raise RuntimeError("ffmpeg and ffprobe are required")
@@ -159,8 +158,7 @@ def render_episode(episode, day: str, folder: Path) -> dict:
             _render_daily_stock_segment(clip=clip, source_credit=_footage_credit([meta]), **kwargs)
         parts.append(destination)
     (folder / "video_sources.json").write_text(json.dumps(sources, indent=2))
-    credits = visual_credits(folder)
-    caption = build_caption(episode, day, credits)
+    caption = build_caption(episode, day)
     (folder / "caption.txt").write_text(caption, encoding="utf-8")
     listing = folder / "scenes.txt"
     if "'" in str(folder.resolve()):
@@ -171,11 +169,14 @@ def render_episode(episode, day: str, folder: Path) -> dict:
                     "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k",
                     "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-t", str(duration), "-movflags", "+faststart", str(video)],
                    check=True, capture_output=True)
+    end_card = apply_end_card(video, folder,
+        [f"Historical source: {episode['source']['name']}\n{episode['source']['url']}"], ffmpeg, ffprobe)
     quality = verify_media(video, ffmpeg, ffprobe)
     quality.update({"version": VERSION, "episode_id": episode["id"], "caption_timing": "speech_word_boundaries",
                     "source": episode["source"], "script_sha256": hashlib.sha256(narration.encode()).hexdigest(),
                     "cover_sha256": hashlib.sha256(cover.read_bytes()).hexdigest(),
                     "caption_sha256": hashlib.sha256(caption.encode()).hexdigest(),
+                    "source_end_card": end_card,
                     "editorial_review": episode["reviewed_at"], "human_video_review": "not_automated"})
     (folder / "video_quality.json").write_text(json.dumps(quality, indent=2))
     return {"video": str(video), "cover": str(cover), "caption": caption, "quality": quality}

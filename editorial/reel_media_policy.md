@@ -30,8 +30,16 @@ legal exception is needed. Fair use/fair dealing is not an automatic entitlement
 for every short or narrated clip. Paid agency footage remains outside the free-only
 configuration unless separately approved.
 
-Preserve complete visual credits in the publication caption and video description.
-The publishing caption gate blocks overflow rather than dropping required credits.
+New news recaps and Tech Origins Reels place editorial sources and media credits
+on a pauseable final card, not in the Instagram caption. `tools/reel_credits.py`
+holds this card over the final four visual seconds, preserving the complete audio
+track and total duration. Use the post font at 32px or larger; never truncate
+required attribution or shrink it into unreadable text. Overfull cards fail for
+editorial revision instead. Keep creator, title, source URL, licence URL and edit
+notices for CC assets; group optional Pexels/Pixabay creator credits by provider.
+Keep full asset metadata locally and full visual credits in YouTube descriptions.
+An exact-video-hash end-card report gates clean-caption publication. Legacy
+renders retain caption credits until re-rendered; do not silently strip them.
 This work changes visual sourcing and presentation; it does not independently
 verify the factual claims in the narration.
 

@@ -28,7 +28,11 @@ cannot make GitHub's delayed/dropped schedules an exact-time guarantee.
 - `visual_queries` can be set per scene. Otherwise the episode's reviewed subjects
   rotate in priority. All video IDs are distinct within an episode; fallback photos
   cannot reuse its cover or another scene's photo.
-- Source credits in the caption are preserved in full. Text sources do **not**
+- Source and media credits appear on the final four-second, pauseable end card,
+  not in the Instagram caption. The voice track and total duration are unchanged;
+  the card replaces only the closing visuals. Required creator, work, source,
+  licence and modification credits are retained. Optional stock credits are
+  grouped by provider, with full asset records kept locally. Text sources do **not**
   grant visual reuse rights. Modern illustrative media are labelled; they must not
   be described as footage of the historical event. The Engelbart demo source, for
   example, explicitly does not grant redistribution rights to its video.
@@ -48,8 +52,10 @@ The audio check measures **every** script and checks that speech metadata covers
 all the text. Render checks again on the day, since provider timing can change.
 Inspect the MP4, caption, cover and `video_quality.json`. Source availability can
 change: a missing relevant licensed visual blocks the Reel, never substitutes
-unrelated art. Instagram's 2,200-character caption limit also fails closed if
-required attribution will not fit.
+unrelated art. End-card text must fit at a minimum 32px font, without ellipses or
+discarded credits; an overfull card fails closed for editorial revision. Inspect
+`source_end_card.png` and the final MP4. A video-hash-bound end-card report is
+required before the receiver accepts an artifact with a bibliography-free caption.
 
 ## Scheduling and durable duplicate protection
 

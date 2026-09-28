@@ -42,14 +42,15 @@ def test_catalog_quality_gates(tmp_path, mutation):
         history.load_catalog(path)
 
 
-def test_captions_preserve_history_source_marker_and_license():
+def test_history_caption_is_clean_and_preserves_duplicate_marker():
     episode = history.load_catalog()["episodes"][0]
-    caption = history.build_caption(episode, "2026-09-28", ["Photo: Person / CC BY 4.0 / https://example.com/license"])
-    assert episode["source"]["url"] in caption
+    caption = history.build_caption(episode, "2026-09-28")
+    assert episode["source"]["url"] not in caption
     assert history.marker_for("2026-09-28", episode) in caption
-    assert "CC BY 4.0" in caption and "not footage of the original event" in caption
-    with pytest.raises(ValueError, match="attribution"):
-        history.build_caption(episode, "2026-09-28", ["x" * 2200])
+    assert "Historical source" not in caption and "https://" not in caption
+    assert episode["question"] in caption
+    with pytest.raises(ValueError, match="caption"):
+        history.build_caption({**episode, "title": "x" * 2200}, "2026-09-28")
 
 
 @pytest.fixture

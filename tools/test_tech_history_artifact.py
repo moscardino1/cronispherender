@@ -17,12 +17,15 @@ def artifact(tmp_path):
     (tmp_path / "script.json").write_text(json.dumps({**episode, "date": "2026-09-28", "narration": narration}))
     (tmp_path / "tech-history.mp4").write_bytes(b"fake-video")
     Image.new("RGB", (1080, 1920), "white").save(tmp_path / "reel_cover.jpg")
-    caption = episode["source"]["url"] + "\n" + marker_for("2026-09-28", episode)
+    caption = episode["title"] + "\n" + marker_for("2026-09-28", episode)
     (tmp_path / "caption.txt").write_text(caption)
     quality = {"sha256": hashlib.sha256(b"fake-video").hexdigest(),
         "script_sha256": hashlib.sha256(narration.encode()).hexdigest(),
         "caption_sha256": hashlib.sha256(caption.encode()).hexdigest(),
-        "cover_sha256": hashlib.sha256((tmp_path / "reel_cover.jpg").read_bytes()).hexdigest()}
+        "cover_sha256": hashlib.sha256((tmp_path / "reel_cover.jpg").read_bytes()).hexdigest(),
+        "source_end_card": {"version": "source_end_card_v1", "font_size": 36,
+            "duration_seconds": 4, "video_sha256": hashlib.sha256(b"fake-video").hexdigest(),
+            "sources": [episode["source"]["url"]], "entries": [episode["source"]["url"]]}}
     (tmp_path / "video_quality.json").write_text(json.dumps(quality))
     return tmp_path
 
@@ -45,6 +48,19 @@ def test_modified_artifact_blocked_before_publishing(artifact, filename):
 def test_wrong_episode_blocked(artifact):
     with pytest.raises(ValueError, match="reviewed episode"):
         validate_artifact(artifact, "2026-09-29")
+
+
+@pytest.mark.parametrize("missing", ["source_end_card", "historical_source"])
+def test_clean_caption_requires_a_credited_video(artifact, missing):
+    path = artifact / "video_quality.json"
+    quality = json.loads(path.read_text())
+    if missing == "source_end_card":
+        quality.pop("source_end_card")
+    else:
+        quality["source_end_card"]["sources"] = ["Another source"]
+    path.write_text(json.dumps(quality))
+    with pytest.raises(ValueError, match="[Ee]nd card"):
+        validate_artifact(artifact, "2026-09-28")
 
 
 def test_upload_ignores_client_filenames_and_caps_each_file(tmp_path, monkeypatch):

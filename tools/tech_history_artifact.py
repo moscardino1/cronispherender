@@ -59,8 +59,13 @@ def validate_artifact(folder: Path, day: str) -> dict:
     caption = (folder / "caption.txt").read_text(encoding="utf-8")
     if quality.get("caption_sha256") != hashlib.sha256(caption.encode()).hexdigest():
         raise ValueError("Artifact caption digest mismatch")
-    if not 1 <= len(caption) <= 2200 or marker_for(day, episode) not in caption or episode["source"]["url"] not in caption:
+    if not 1 <= len(caption) <= 2200 or marker_for(day, episode) not in caption:
         raise ValueError("Caption is incomplete or exceeds Instagram's limit")
+    from tools.reel_credits import require_end_card
+    end_card = quality.get("source_end_card")
+    require_end_card(video, end_card)
+    if not any(episode["source"]["url"] in source for source in end_card["sources"]):
+        raise ValueError("End card is missing the reviewed historical source")
     with Image.open(cover) as photo:
         if photo.format != "JPEG" or photo.size != (1080, 1920):
             raise ValueError("Cover must be a 1080x1920 JPEG")

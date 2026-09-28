@@ -48,13 +48,26 @@ def test_missing_relevant_photo_blocks_instead_of_using_abstract_art(tmp_path):
             ensure_story_photo(story, tmp_path)
 
 
-def test_instagram_caption_keeps_visual_source_and_license():
+def test_legacy_caption_keeps_credits_until_video_has_an_end_card():
     script = {"title": "Cargo and tariffs", "visual_credits": ["Camera operator / Source. https://example.com/clip | CC BY 4.0"]}
     caption = _instagram_reel_caption(script, "2026-09-27")
     assert script["visual_credits"][0] in caption
     script["visual_credits"] = ["x" * 2200]
     with pytest.raises(ValueError, match="attribution"):
         _instagram_reel_caption(script, "2026-09-27")
+
+
+def test_new_instagram_caption_has_no_bibliography():
+    script = {"title": "Cargo and tariffs", "visual_credits": ["x" * 4000],
+              "source_end_card": {"version": "source_end_card_v1"}}
+    caption = _instagram_reel_caption(script, "2026-09-27")
+    assert "Cargo and tariffs" in caption and "#Cronisphere" in caption
+    assert "Visual sources" not in caption and "xxxx" not in caption
+
+
+def test_failed_new_render_cannot_publish_without_credits():
+    with pytest.raises(ValueError, match="incomplete"):
+        _instagram_reel_caption({"title": "Story", "credits_placement": "end_card"}, "2026-09-28")
 
 
 def test_long_passage_uses_two_shots_without_looping(tmp_path):
