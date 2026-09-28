@@ -279,6 +279,64 @@ def tech_history_status_route():
         return jsonify({"ok": False}), 404
     return jsonify({"ok": True, **_read_job_status("tech_history", tech_history_status)})
 
+
+@app.route('/api/tech-history-capabilities')
+def tech_history_capabilities():
+    if not _scheduled_authorized(_scheduled_token()):
+        return jsonify({"ok": False}), 404
+    return jsonify({"ok": True, "artifact_upload": 1})
+
+
+@app.route('/api/tech-history-artifact', methods=['POST'])
+def tech_history_artifact():
+    if not _scheduled_authorized(_scheduled_token()):
+        return jsonify({"ok": False}), 404
+    from datetime import date, datetime
+    from zoneinfo import ZoneInfo
+    from uuid import uuid4
+    import shutil
+    from tools.tech_history_artifact import MAX_UPLOAD, save_upload, validate_artifact
+    if request.content_length is None or request.content_length > MAX_UPLOAD:
+        return jsonify({"ok": False, "error": "Missing/excessive upload size"}), 413
+    day = request.args.get("date", "")
+    publish = _request_bool("publish", {}, default=False)
+    try:
+        target = date.fromisoformat(day)
+        if publish and target != datetime.now(ZoneInfo("America/New_York")).date():
+            raise ValueError("Only today's Eastern date can be published")
+    except ValueError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    if not youtube_daily_lock.acquire(blocking=False):
+        return jsonify({"ok": False, "state": "busy"}), 409
+    job_id = uuid4().hex
+    folder = Path("output/tech_history") / day / job_id
+    worker_started = False
+    folder_created = False
+    try:
+        folder.mkdir(parents=True, exist_ok=False)
+        folder_created = True
+        save_upload(request.files, folder)
+        artifact = validate_artifact(folder, day)
+        if not publish:
+            return jsonify({"ok": True, "published": False, "date": day, "quality": artifact["quality"]})
+        _update_job_status(tech_history_status, "tech_history", {
+            "state": "queued", "job_id": job_id, "date": day, "publish": True,
+            "result": None, "error": None, "updated_at": time.time(),
+        })
+        token = request.headers.get("X-Content-History-Token", "").strip()
+        thread = threading.Thread(target=_run_tech_history, args=(day, True, token, str(folder)), daemon=True)
+        thread.start()
+        worker_started = True
+        return jsonify({"ok": True, "state": "started", "job_id": job_id, "date": day}), 202
+    except (ValueError, RuntimeError, OSError) as exc:
+        # Only this request's newly created, explicit directory is removed.
+        if folder_created:
+            shutil.rmtree(folder, ignore_errors=True)
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    finally:
+        if not worker_started:
+            youtube_daily_lock.release()
+
 @app.route('/api/youtube-instagram', methods=['POST'])
 def youtube_instagram():
     if not _scheduled_authorized(_scheduled_token()):
@@ -482,11 +540,11 @@ def _run_instagram_insights(content_history_token: str = "") -> None:
                 os.environ["GITHUB_CONTENT_LOG_TOKEN"] = previous_content_history_token
         instagram_insights_lock.release()
 
-def _run_tech_history(date_value: str, publish: bool, state_token: str = "") -> None:
+def _run_tech_history(date_value: str, publish: bool, state_token: str = "", prepared_dir=None) -> None:
     try:
         _update_job_status(tech_history_status, "tech_history", {"state": "running", "updated_at": time.time()})
         from tools.tech_history import run_tech_history
-        result = run_tech_history(date_value, publish=publish, state_token=state_token)
+        result = run_tech_history(date_value, publish=publish, state_token=state_token, prepared_dir=prepared_dir)
         _update_job_status(tech_history_status, "tech_history", {
             "state": "completed", "result": result, "error": None, "updated_at": time.time(),
         })

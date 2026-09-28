@@ -4,6 +4,10 @@ on:
   schedule:
     - cron: "30 15 * * *"
       timezone: "America/New_York"
+    # Catch up if a schedule event is delayed/dropped. The durable ledger skips
+    # an already-published day before rendering or media searches.
+    - cron: "12 16-18 * * *"
+      timezone: "America/New_York"
   workflow_dispatch:
     inputs:
       date:
@@ -30,7 +34,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: python -m pip install 'requests>=2.31,<3'
+      - run: python -m pip install -r requirements-video.txt
+      - name: Install video tooling
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Render and publish the tech-history episode
         env:
           CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
@@ -38,4 +44,21 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           EDITORIAL_DATE: ${{ inputs.date }}
           PUBLISH_HISTORY: ${{ github.event_name == 'schedule' || inputs.publish }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          VIDEO_PROVIDERS: commons,pexels,pixabay
+          YOUTUBE_FFMPEG_THREADS: "2"
         run: python -m tools.run_tech_history_job
+      - name: Keep the finished video for review/recovery
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tech-history-${{ github.run_id }}
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            output/tech_history/*/tech-history.mp4
+            output/tech_history/*/reel_cover.jpg
+            output/tech_history/*/script.json
+            output/tech_history/*/video_quality.json
+            output/tech_history/*/caption.txt

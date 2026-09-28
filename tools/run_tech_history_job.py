@@ -1,61 +1,111 @@
-"""Small GitHub-runner client; Render owns media generation and publication."""
+"""Render on the GitHub runner, then hand a validated artifact to Render."""
+import json
 import os
 import time
+from contextlib import ExitStack
+from datetime import date, datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import requests
 
 
-def main():
-    base = os.environ["CRONISPHERE_PUBLIC_URL"].rstrip("/")
-    secret = os.environ["SCHEDULED_POST_SECRET"]
-    token = os.environ["GITHUB_TOKEN"]
-    if not base.startswith("https://") or not secret or not token:
-        raise RuntimeError("Missing/invalid Render URL, scheduled secret or state token")
-    headers = {"X-Scheduled-Post-Secret": secret, "X-Content-History-Token": token}
-    payload = {"publish": os.getenv("PUBLISH_HISTORY", "false").lower() == "true"}
-    if os.getenv("EDITORIAL_DATE"):
-        payload["date"] = os.environ["EDITORIAL_DATE"]
-    job_id = None
-    for attempt in range(6):
+def wait_for_deployment(base, headers):
+    for _ in range(20):
         try:
-            response = requests.post(base + "/api/tech-history", headers=headers, json=payload, timeout=(10, 45))
-        except requests.RequestException:
-            # A lost response may mean the job already started. Do not issue
-            # another publish request blindly; the next scheduled run has a ledger.
-            raise RuntimeError("Trigger response lost. Inspect Render history status before retrying") from None
-        if response.status_code == 202:
-            job_id = response.json()["job_id"]
-            break
-        if response.status_code != 409:
-            raise RuntimeError(f"History trigger HTTP {response.status_code}: {response.text[:500]}")
-        print("Render is busy; waiting for the existing job.", flush=True)
-        time.sleep(30)
-    if not job_id:
-        raise RuntimeError("Render stayed busy; no history job started")
-    for _ in range(66):
-        time.sleep(30)
+            response = requests.get(base + "/api/tech-history-capabilities", headers=headers, timeout=(10, 30))
+            if response.status_code == 200 and response.json().get("artifact_upload") == 1:
+                return
+        except (requests.RequestException, ValueError):
+            pass
+        print("Waiting for the artifact-upload endpoint to deploy...", flush=True)
+        time.sleep(20)
+    raise RuntimeError("Render artifact endpoint is not ready; no publication attempted")
+
+
+def wait_for_publication(base, headers, job_id):
+    for _ in range(30):
+        time.sleep(15)
         try:
-            response = requests.get(base + "/api/tech-history-status",
-                                    headers={"X-Scheduled-Post-Secret": secret}, timeout=(10, 45))
+            response = requests.get(base + "/api/tech-history-status", headers=headers, timeout=(10, 30))
         except requests.RequestException:
             continue
         if response.status_code != 200:
             continue
         status = response.json()
         if status.get("job_id") != job_id:
-            raise RuntimeError("Render lost/replaced this job's status. Inspect it before retrying")
-        print("History job: " + status.get("state", "unknown"), flush=True)
+            raise RuntimeError("Publisher restarted; the next catch-up checks the durable intent before trying again")
+        print("History publication: " + status.get("state", "unknown"), flush=True)
         if status.get("state") == "failed":
-            raise RuntimeError(status.get("error") or "History render failed")
+            raise RuntimeError(status.get("error") or "Publication failed")
         if status.get("state") == "completed":
             result = status.get("result") or {}
             if not result.get("ok"):
-                raise RuntimeError("History completed without a successful result")
-            print(f"Episode {result.get('episode_id')}; published={result.get('published') or result.get('state') == 'published'}")
+                raise RuntimeError("Publisher completed without a successful result")
+            print(json.dumps(result), flush=True)
             if result.get("warning"):
                 print("::warning::" + result["warning"])
             return
-    raise RuntimeError("History job timed out; inspect status before retrying")
+    raise RuntimeError("Publisher timed out; durable state prevents a blind repeat")
+
+
+def main():
+    from tools.tech_history import load_catalog, select_episode, render_episode
+    from tools.tech_history_state import HistoryLedger
+    from tools.tech_history_artifact import FILES
+    base = os.environ["CRONISPHERE_PUBLIC_URL"].rstrip("/")
+    secret, token = os.environ["SCHEDULED_POST_SECRET"], os.environ["GITHUB_TOKEN"]
+    if not base.startswith("https://") or not secret or not token:
+        raise RuntimeError("Missing/invalid Render URL, scheduled secret or state token")
+    headers = {"X-Scheduled-Post-Secret": secret}
+    publish = os.getenv("PUBLISH_HISTORY", "false").lower() == "true"
+    today = datetime.now(ZoneInfo("America/New_York")).date()
+    day = date.fromisoformat(os.environ["EDITORIAL_DATE"]) if os.getenv("EDITORIAL_DATE") else today
+    if publish and day != today:
+        raise ValueError("Only today's Eastern episode can be published")
+    episode, _ = select_episode(day, load_catalog())
+    stamp = day.isoformat()
+    ledger = HistoryLedger(token) if publish else None
+    previous, _ = ledger.read(stamp) if ledger else (None, None)
+    if previous and previous["state"] == "published":
+        print("Already published; catch-up skipped before rendering.", flush=True)
+        return
+    wait_for_deployment(base, headers)
+    if previous:
+        # Reconcile using the server's Instagram credentials. This record is
+        # read by run_tech_history BEFORE it would render anything.
+        response = requests.post(base + "/api/tech-history", headers={**headers, "X-Content-History-Token": token},
+                                 json={"date": stamp, "publish": True}, timeout=(10, 45))
+        if response.status_code != 202:
+            raise RuntimeError(f"Reconciliation HTTP {response.status_code}")
+        wait_for_publication(base, headers, response.json()["job_id"])
+        return
+    if not os.getenv("PEXELS_API_KEY", "").strip():
+        raise RuntimeError("Missing Actions secret PEXELS_API_KEY; media-key placement needs owner approval")
+    folder = Path("output/tech_history") / stamp
+    print(f"Rendering {episode['id']} on the GitHub runner; publish={publish}", flush=True)
+    render_episode(episode, stamp, folder)
+    if publish and datetime.now(ZoneInfo("America/New_York")).date() != day:
+        raise RuntimeError("Eastern date changed during rendering; no upload/publication attempted")
+    # A Render restart cannot erase the expensive render. The workflow retains
+    # the finished files as a private, short-lived Actions artifact as well.
+    for _ in range(6):
+        with ExitStack() as stack:
+            files = {field: (filename, stack.enter_context((folder / filename).open("rb")))
+                     for field, (filename, _) in FILES.items()}
+            response = requests.post(base + "/api/tech-history-artifact",
+                headers={**headers, "X-Content-History-Token": token},
+                params={"date": stamp, "publish": str(publish).lower()}, files=files, timeout=(10, 120))
+        if response.status_code != 409:
+            break
+        print("Publisher busy; keeping the rendered file and waiting.", flush=True)
+        time.sleep(30)
+    if response.status_code == 200 and not publish and response.json().get("ok"):
+        print("Render accepted and validated the finished preview. Nothing was published.", flush=True)
+        return
+    if response.status_code != 202:
+        raise RuntimeError(f"Artifact upload HTTP {response.status_code}: {response.text[:600]}")
+    wait_for_publication(base, headers, response.json()["job_id"])
 
 
 if __name__ == "__main__":

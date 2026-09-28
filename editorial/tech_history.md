@@ -10,6 +10,13 @@ episode per day. Sources, original narration, editorial caveats and visual subje
 are in `tech_history.json`. This is evergreen history, **not “on this day”** and
 never an input to the current-day news recap.
 
+Runtime update: the GitHub runner now renders the video, then uploads only the
+finished, hash-checked video/cover/caption to Render. Render validates and publishes
+without running the expensive compositor. This removes long renders from the
+restart-prone free web process. Catch-up checks at 16:12, 17:12 and 18:12 Eastern
+skip an already-published date before rendering. They reduce missed-slot risk but
+cannot make GitHub's delayed/dropped schedules an exact-time guarantee.
+
 ## Editorial contract
 
 - One story, four connected scenes, direct spoken hook, a complete ending.
@@ -51,6 +58,20 @@ Workflow: `.github/workflows/daily-tech-history.yml`. It uses the existing
 `GITHUB_TOKEN` with Contents write is passed only for the duration of the job;
 Render must have `GITHUB_CONTENT_LOG_REPO` set to this repository. Manual local
 publication can use the existing `GITHUB_CONTENT_LOG_TOKEN` instead.
+
+The runner also needs **owner-approved** `PEXELS_API_KEY` and optionally
+`PIXABAY_API_KEY` in encrypted Actions secrets. Do not copy credentials to a new
+store without approval. Instagram credentials stay only on Render. Finished
+files are retained as a private Actions artifact for seven days for review and
+recovery; the legacy preview endpoint remains available for local diagnostics.
+
+Authenticated `/api/tech-history-capabilities` reports upload support. POST
+`/api/tech-history-artifact?date=YYYY-MM-DD&publish=true` accepts five fixed fields:
+`video`, `cover`, `script`, `quality`, `caption`. Each has a size limit; supplied
+filenames are ignored. It verifies the catalog script/date and all media digests,
+then independently checks duration, dimensions and audible sound. Publication
+still requires the durable intent. A lost response is never a reason to blindly
+publish twice.
 
 Endpoints: authenticated POST `/api/tech-history`, GET `/api/tech-history-status`.
 POST defaults to **preview**, and the scheduled workflow explicitly requests

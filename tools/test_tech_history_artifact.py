@@ -1,0 +1,138 @@
+import hashlib
+import io
+import json
+from unittest.mock import Mock, patch
+
+import pytest
+from PIL import Image
+
+from tools.tech_history import load_catalog, marker_for, run_tech_history
+from tools.tech_history_artifact import FILES, save_upload, validate_artifact
+
+
+@pytest.fixture
+def artifact(tmp_path):
+    episode = load_catalog()["episodes"][0]
+    narration = " ".join(s["narration"] for s in episode["scenes"])
+    (tmp_path / "script.json").write_text(json.dumps({**episode, "date": "2026-09-28", "narration": narration}))
+    (tmp_path / "tech-history.mp4").write_bytes(b"fake-video")
+    Image.new("RGB", (1080, 1920), "white").save(tmp_path / "reel_cover.jpg")
+    caption = episode["source"]["url"] + "\n" + marker_for("2026-09-28", episode)
+    (tmp_path / "caption.txt").write_text(caption)
+    quality = {"sha256": hashlib.sha256(b"fake-video").hexdigest(),
+        "script_sha256": hashlib.sha256(narration.encode()).hexdigest(),
+        "caption_sha256": hashlib.sha256(caption.encode()).hexdigest(),
+        "cover_sha256": hashlib.sha256((tmp_path / "reel_cover.jpg").read_bytes()).hexdigest()}
+    (tmp_path / "video_quality.json").write_text(json.dumps(quality))
+    return tmp_path
+
+
+def test_valid_artifact_is_remeasured_on_receiver(artifact):
+    with patch("tools.video_briefing.verify_media", return_value={"passed": True}) as verify:
+        result = validate_artifact(artifact, "2026-09-28")
+    assert result["quality"]["passed"]
+    verify.assert_called_once()
+
+
+@pytest.mark.parametrize("filename", ["tech-history.mp4", "reel_cover.jpg", "caption.txt"])
+def test_modified_artifact_blocked_before_publishing(artifact, filename):
+    with (artifact / filename).open("ab") as f:
+        f.write(b"tampered")
+    with pytest.raises(ValueError, match="digest"):
+        validate_artifact(artifact, "2026-09-28")
+
+
+def test_wrong_episode_blocked(artifact):
+    with pytest.raises(ValueError, match="reviewed episode"):
+        validate_artifact(artifact, "2026-09-29")
+
+
+def test_upload_ignores_client_filenames_and_caps_each_file(tmp_path, monkeypatch):
+    uploads = {field: Mock(filename="../../evil", stream=io.BytesIO(b"data")) for field in FILES}
+    save_upload(uploads, tmp_path)
+    assert set(p.name for p in tmp_path.iterdir()) == {name for name, _ in FILES.values()}
+    monkeypatch.setitem(FILES, "video", ("tech-history.mp4", 2))
+    uploads["video"].stream = io.BytesIO(b"too big")
+    with pytest.raises(ValueError, match="size limit"):
+        save_upload(uploads, tmp_path)
+
+
+def test_incomplete_upload_blocked(tmp_path):
+    with pytest.raises(ValueError, match="requires"):
+        save_upload({}, tmp_path)
+
+
+def test_prepared_video_never_triggers_heavy_server_render(artifact):
+    with patch("tools.video_briefing.verify_media", return_value={"passed": True}), \
+         patch("tools.tech_history.render_episode") as render:
+        result = run_tech_history("2026-09-28", prepared_dir=artifact)
+    assert not result["published"]
+    render.assert_not_called()
+
+
+def test_authenticated_upload_preview_does_not_start_publisher(artifact, monkeypatch, tmp_path):
+    import app
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("SCHEDULED_POST_SECRET", "test-secret")
+    client = app.app.test_client()
+    assert client.get("/api/tech-history-capabilities").status_code == 404
+    assert client.post("/api/tech-history-artifact").status_code == 404
+    uploads = {field: (io.BytesIO((artifact / filename).read_bytes()), "../../ignored")
+               for field, (filename, _) in FILES.items()}
+    with patch("tools.video_briefing.verify_media", return_value={"passed": True}), \
+         patch.object(app.threading, "Thread") as thread:
+        response = client.post("/api/tech-history-artifact?date=2026-09-28", data=uploads,
+                               headers={"X-Scheduled-Post-Secret": "test-secret"})
+    assert response.status_code == 200
+    assert response.json["published"] is False
+    assert not app.youtube_daily_lock.locked()
+    thread.assert_not_called()
+
+
+def test_invalid_upload_releases_lock_and_removes_only_new_request_folder(tmp_path, monkeypatch):
+    import app
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("SCHEDULED_POST_SECRET", "test-secret")
+    client = app.app.test_client()
+    response = client.post("/api/tech-history-artifact?date=2026-09-28", data={"bad": (io.BytesIO(b"x"), "bad")},
+                           headers={"X-Scheduled-Post-Secret": "test-secret"})
+    assert response.status_code == 400
+    assert not app.youtube_daily_lock.locked()
+    assert not list((tmp_path / "output/tech_history/2026-09-28").iterdir())
+
+
+def test_runner_skips_published_episode_before_render_or_upload(monkeypatch):
+    from tools import run_tech_history_job as runner
+    monkeypatch.setenv("CRONISPHERE_PUBLIC_URL", "https://example.com")
+    monkeypatch.setenv("SCHEDULED_POST_SECRET", "fake")
+    monkeypatch.setenv("GITHUB_TOKEN", "fake")
+    monkeypatch.setenv("PUBLISH_HISTORY", "true")
+    monkeypatch.delenv("EDITORIAL_DATE", raising=False)
+    from datetime import datetime
+    clock = Mock(now=Mock(return_value=datetime(2026, 9, 28, 17, 12)))
+    with patch.object(runner, "datetime", clock), \
+         patch("tools.tech_history_state.HistoryLedger", return_value=Mock(read=Mock(return_value=({"state": "published"}, "sha")))), \
+         patch("tools.tech_history.render_episode") as render, \
+         patch.object(runner, "wait_for_deployment") as connect:
+        runner.main()
+    render.assert_not_called()
+    connect.assert_not_called()
+
+
+def test_upload_never_deletes_a_preexisting_folder(tmp_path, monkeypatch):
+    import app
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("SCHEDULED_POST_SECRET", "test-secret")
+    folder = tmp_path / "output/tech_history/2026-09-28/existing"
+    folder.mkdir(parents=True)
+    sentinel = folder / "keep.txt"
+    sentinel.write_text("existing render")
+    with patch("uuid.uuid4", return_value=Mock(hex="existing")):
+        response = app.app.test_client().post(
+            "/api/tech-history-artifact?date=2026-09-28",
+            data={"bad": (io.BytesIO(b"x"), "bad")},
+            headers={"X-Scheduled-Post-Secret": "test-secret"},
+        )
+    assert response.status_code == 400
+    assert sentinel.read_text() == "existing render"
+    assert not app.youtube_daily_lock.locked()

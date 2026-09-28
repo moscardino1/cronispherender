@@ -1,0 +1,70 @@
+"""Validate a finished CI-rendered Reel before Render hosts/publishes it.
+
+Only fixed filenames are accepted, never archive extraction or client paths.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+from datetime import date
+from pathlib import Path
+
+FILES = {"video": ("tech-history.mp4", 80_000_000), "cover": ("reel_cover.jpg", 5_000_000),
+         "script": ("script.json", 100_000), "quality": ("video_quality.json", 100_000),
+         "caption": ("caption.txt", 20_000)}
+MAX_UPLOAD = sum(limit for _, limit in FILES.values()) + 1_000_000
+
+
+def save_upload(files, folder: Path):
+    if set(files) != set(FILES):
+        raise ValueError("Upload requires video, cover, script, quality and caption")
+    for field, (filename, limit) in FILES.items():
+        total = 0
+        with (folder / filename).open("wb") as target:
+            while chunk := files[field].stream.read(262144):
+                total += len(chunk)
+                if total > limit:
+                    raise ValueError(f"{field} exceeds its upload size limit")
+                target.write(chunk)
+        if not total:
+            raise ValueError(f"{field} is empty")
+
+
+def validate_artifact(folder: Path, day: str) -> dict:
+    from PIL import Image
+    from tools.tech_history import load_catalog, select_episode, marker_for
+    from tools.video_briefing import verify_media
+    episode, _ = select_episode(date.fromisoformat(day), load_catalog())
+    for filename, limit in FILES.values():
+        path = folder / filename
+        if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= limit:
+            raise ValueError("Missing or oversized history artifact: " + filename)
+    script = json.loads((folder / "script.json").read_text())
+    if not isinstance(script, dict):
+        raise ValueError("Script must be a JSON object")
+    narration = " ".join(scene["narration"] for scene in episode["scenes"])
+    if script.get("date") != day or script.get("id") != episode["id"] or script.get("narration") != narration:
+        raise ValueError("Artifact does not match the reviewed episode and publication date")
+    video, cover = folder / "tech-history.mp4", folder / "reel_cover.jpg"
+    quality = json.loads((folder / "video_quality.json").read_text())
+    if not isinstance(quality, dict):
+        raise ValueError("Quality report must be a JSON object")
+    if quality.get("script_sha256") != hashlib.sha256(narration.encode()).hexdigest():
+        raise ValueError("Artifact script digest mismatch")
+    if quality.get("sha256") != hashlib.sha256(video.read_bytes()).hexdigest():
+        raise ValueError("Artifact video digest mismatch")
+    if quality.get("cover_sha256") != hashlib.sha256(cover.read_bytes()).hexdigest():
+        raise ValueError("Artifact cover digest mismatch")
+    caption = (folder / "caption.txt").read_text(encoding="utf-8")
+    if quality.get("caption_sha256") != hashlib.sha256(caption.encode()).hexdigest():
+        raise ValueError("Artifact caption digest mismatch")
+    if not 1 <= len(caption) <= 2200 or marker_for(day, episode) not in caption or episode["source"]["url"] not in caption:
+        raise ValueError("Caption is incomplete or exceeds Instagram's limit")
+    with Image.open(cover) as photo:
+        if photo.format != "JPEG" or photo.size != (1080, 1920):
+            raise ValueError("Cover must be a 1080x1920 JPEG")
+        photo.verify()
+    measured = verify_media(video, shutil.which("ffmpeg"), shutil.which("ffprobe"))
+    return {"video": str(video), "cover": str(cover), "caption": caption,
+            "quality": {**quality, **measured, "version": "tech_history_v1"}}

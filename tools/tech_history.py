@@ -174,12 +174,14 @@ def render_episode(episode, day: str, folder: Path) -> dict:
     quality = verify_media(video, ffmpeg, ffprobe)
     quality.update({"version": VERSION, "episode_id": episode["id"], "caption_timing": "speech_word_boundaries",
                     "source": episode["source"], "script_sha256": hashlib.sha256(narration.encode()).hexdigest(),
+                    "cover_sha256": hashlib.sha256(cover.read_bytes()).hexdigest(),
+                    "caption_sha256": hashlib.sha256(caption.encode()).hexdigest(),
                     "editorial_review": episode["reviewed_at"], "human_video_review": "not_automated"})
     (folder / "video_quality.json").write_text(json.dumps(quality, indent=2))
     return {"video": str(video), "cover": str(cover), "caption": caption, "quality": quality}
 
 
-def run_tech_history(date_value=None, *, publish=False, output_dir=None, state_token="") -> dict:
+def run_tech_history(date_value=None, *, publish=False, output_dir=None, state_token="", prepared_dir=None) -> dict:
     from tools.tech_history_state import HistoryLedger, find_published
     now = datetime.now(TZ)
     day = date.fromisoformat(date_value) if date_value else now.date()
@@ -200,8 +202,12 @@ def run_tech_history(date_value=None, *, publish=False, output_dir=None, state_t
         return {"ok": True, "skipped": True, "skip_reason": "already_published", **previous}
     if publish and (not os.getenv("IG_GRAPH_ACCESS_TOKEN") or not os.getenv("IG_GRAPH_USER_ID")):
         raise RuntimeError("Instagram credentials are missing")
-    folder = Path(output_dir) if output_dir else Path("output/tech_history") / stamp
-    rendered = render_episode(episode, stamp, folder)
+    folder = Path(prepared_dir or output_dir) if prepared_dir or output_dir else Path("output/tech_history") / stamp
+    if prepared_dir:
+        from tools.tech_history_artifact import validate_artifact
+        rendered = validate_artifact(folder, stamp)
+    else:
+        rendered = render_episode(episode, stamp, folder)
     result = {"ok": True, "date": stamp, "episode_id": episode["id"], "published": False,
               "video": rendered["video"], "cover": rendered["cover"], "quality": rendered["quality"],
               "remaining_episodes": remaining}
