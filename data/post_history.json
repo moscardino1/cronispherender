@@ -3503,6 +3503,84 @@
         "instagram_media_id": "18058132001555847",
         "published_at": "2026-09-27T19:17:56+00:00"
       }
+    },
+    {
+      "id": "2026-09-28_18-36",
+      "recorded_at": "2026-09-28T18:37:10+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: With Burry as adviser, a new short-focused fund takes aim at private credit risks - Reuters",
+      "selected_source": {
+        "title": "With Burry as adviser, a new short-focused fund takes aim at private credit risks - Reuters",
+        "source": "Reuters",
+        "url": "https://news.google.com/rss/articles/CBMixwFBVV95cUxPbENOMkdNZWxWdmZpN0dESVVhYnVWUzY1UDFVa2w2UTMyMjh4UmlHWjk0WjZoNVlmSC1haXltVjlJQXYtVVZuZmh2TnVWajF6TWowMEN6SmNIWDQweTZnQlhpS25mVmxZSlRHTkUyTFoyS2l1MDNKcV9YYXJ6WlVWOFNHejhXQ0J4c0xrdEFTTWxFWFhDa0NDOTlvR1RyS0NpM041OWxMNjUzZk9SYk9BaVJBX3FNaGhSQ0std01PR3RlQ055eldv?oc=5",
+        "published": "2026-09-28T15:41:25+00:00",
+        "score": 108.6
+      },
+      "slides": [
+        "New short fund targets private credit: The story matters for pricing, liquidity, and risk in the next sessions.",
+        "How short funds work: The fund will likely enter short positions using credit default swaps or total‑return swaps tied to private‑credit loans or funds. If demand for such protection rises, the cost of insuring private credit can increase, signaling tighter liquidity and higher perceived risk in the sector.",
+        "What to monitor: Investors should watch for widening spreads on private‑credit loans and rising premiums on credit default swaps that reference those assets. An increase in these metrics would support the fund’s thesis, while a stabilization or decline would suggest the perceived risks are easing."
+      ],
+      "caption": "A new short‑focused fund with Burry as adviser flags rising private credit risk, potentially lifting financing costs for non‑bank lenders. Will higher protection costs curb risky lending or just push it underground?",
+      "hashtags": [
+        "#PrivateCredit",
+        "#ShortFocusedFund",
+        "#MichaelBurry",
+        "#Markets",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:6669101",
+          "path": "/app/output/2026-09-28_18-36/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "With Burry as adviser a new short-focused fund takes aim",
+          "recorded_at": "2026-09-28T18:36:08+00:00",
+          "sha256": "28b526097f6af7ae761ca6529c6e3fd40a76346eabadfe718506e6f3dd70918b",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: With Burry as adviser, a new short-focused fund takes aim at private credit risks - Reuters",
+          "url": "https://images.pexels.com/photos/6669101/pexels-photo-6669101.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/6669101/pexels-photo-6669101.jpeg"
+        },
+        {
+          "identity_key": "pexels:6655494",
+          "path": "/app/output/2026-09-28_18-36/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "With Burry as adviser a new short-focused fund takes aim",
+          "recorded_at": "2026-09-28T18:36:08+00:00",
+          "sha256": "7e55433916ed76541ff52d5f87846435ffa438bbd4c0dad835a231794d6b719f",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: With Burry as adviser, a new short-focused fund takes aim at private credit risks - Reuters",
+          "url": "https://images.pexels.com/photos/6655494/pexels-photo-6655494.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/6655494/pexels-photo-6655494.jpeg"
+        },
+        {
+          "identity_key": "pexels:6669403",
+          "path": "/app/output/2026-09-28_18-36/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "With Burry as adviser a new short-focused fund takes aim",
+          "recorded_at": "2026-09-28T18:36:08+00:00",
+          "sha256": "f9fa7a20285c9d67c3618c9afe7bf81ecb8c6ebf23a2885a586bc7439ea2d564",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: With Burry as adviser, a new short-focused fund takes aim at private credit risks - Reuters",
+          "url": "https://images.pexels.com/photos/6669403/pexels-photo-6669403.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/6669403/pexels-photo-6669403.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "17894862465416537",
+        "published_at": "2026-09-28T18:37:08+00:00"
+      }
     }
   ]
 }
