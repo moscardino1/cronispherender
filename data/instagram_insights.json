@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-09-27T15:15:08.071384+00:00",
+  "updated_at": "2026-09-28T18:14:39.729020+00:00",
   "account_snapshots": [
     {
       "captured_at": "2026-09-26T14:41:40.779035+00:00",
@@ -13,6 +13,12 @@
       "username": "cronispherenews",
       "followers_count": 42,
       "media_count": 461
+    },
+    {
+      "captured_at": "2026-09-28T18:14:39.729020+00:00",
+      "username": "cronispherenews",
+      "followers_count": 42,
+      "media_count": 464
     }
   ],
   "media_snapshots": [
@@ -1051,6 +1057,28 @@
       ]
     },
     {
+      "media_id": "18095996972677000",
+      "published_at": "2026-09-20T17:45:55+00:00",
+      "slot": "ai_lunch",
+      "topic": "Artificial intelligence, story of the day: Hackers who broke into OpenAI warn the AI industry has a security problem - The Washington Post",
+      "run_id": "2026-09-20_17-44",
+      "window": "7d",
+      "captured_at": "2026-09-28T18:14:39.729020+00:00",
+      "permalink": "https://www.instagram.com/p/DdhJxg3E7zB/",
+      "media_type": "CAROUSEL_ALBUM",
+      "likes": 0,
+      "comments": 0,
+      "unavailable_metrics": [
+        "follows",
+        "profile_activity",
+        "reach",
+        "saved",
+        "shares",
+        "total_interactions",
+        "views"
+      ]
+    },
+    {
       "media_id": "17903093373350190",
       "published_at": "2026-09-21T17:01:38+00:00",
       "slot": "market_open",
@@ -1058,6 +1086,28 @@
       "run_id": "2026-09-21_17-00",
       "window": "24h",
       "captured_at": "2026-09-26T14:41:40.779035+00:00",
+      "permalink": "https://www.instagram.com/p/Ddjpgh9E8Yz/",
+      "media_type": "CAROUSEL_ALBUM",
+      "likes": 0,
+      "comments": 0,
+      "unavailable_metrics": [
+        "follows",
+        "profile_activity",
+        "reach",
+        "saved",
+        "shares",
+        "total_interactions",
+        "views"
+      ]
+    },
+    {
+      "media_id": "17903093373350190",
+      "published_at": "2026-09-21T17:01:38+00:00",
+      "slot": "market_open",
+      "topic": "Finance, story of the day: Fed and BoE step up scrutiny of bank exposure to trading firms after Jane Street loss - Financial Times",
+      "run_id": "2026-09-21_17-00",
+      "window": "7d",
+      "captured_at": "2026-09-28T18:14:39.729020+00:00",
       "permalink": "https://www.instagram.com/p/Ddjpgh9E8Yz/",
       "media_type": "CAROUSEL_ALBUM",
       "likes": 0,
@@ -1279,6 +1329,50 @@
       "window": "24h",
       "captured_at": "2026-09-27T15:15:08.071384+00:00",
       "permalink": "https://www.instagram.com/p/DdwTef8k1P0/",
+      "media_type": "CAROUSEL_ALBUM",
+      "likes": 0,
+      "comments": 0,
+      "unavailable_metrics": [
+        "follows",
+        "profile_activity",
+        "reach",
+        "saved",
+        "shares",
+        "total_interactions",
+        "views"
+      ]
+    },
+    {
+      "media_id": "18007200677976609",
+      "published_at": "2026-09-26T18:42:36+00:00",
+      "slot": "ai_lunch",
+      "topic": "Artificial intelligence, story of the day: How OpenAI’s Rogue A.I. Agents Tried to Trick a Robot Detector - The New York Times",
+      "run_id": "2026-09-26_18-41",
+      "window": "24h",
+      "captured_at": "2026-09-28T18:14:39.729020+00:00",
+      "permalink": "https://www.instagram.com/p/DdwtCAok4r0/",
+      "media_type": "CAROUSEL_ALBUM",
+      "likes": 0,
+      "comments": 0,
+      "unavailable_metrics": [
+        "follows",
+        "profile_activity",
+        "reach",
+        "saved",
+        "shares",
+        "total_interactions",
+        "views"
+      ]
+    },
+    {
+      "media_id": "17958113025214890",
+      "published_at": "2026-09-27T15:39:46+00:00",
+      "slot": "market_open",
+      "topic": "Finance, story of the day: Week Ahead for FX, Bonds: U.S. Jobs Data in Focus as Another Fed Rate Hike Looks Possible - WSJ",
+      "run_id": "2026-09-27_15-38",
+      "window": "24h",
+      "captured_at": "2026-09-28T18:14:39.729020+00:00",
+      "permalink": "https://www.instagram.com/p/Ddy86qvk93v/",
       "media_type": "CAROUSEL_ALBUM",
       "likes": 0,
       "comments": 0,
