@@ -1,8 +1,10 @@
 {
   "date": "2026-09-29",
   "episode_id": "first-sms",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Origins: 2026-09-29 / first-sms]",
   "created_at": "2026-09-29T19:09:28.679973-04:00",
-  "video_sha256": "8e08e1f2a902cf928cec746e6818f59dc35e2eab54114e46447dafcdfa31bc78"
+  "video_sha256": "8e08e1f2a902cf928cec746e6818f59dc35e2eab54114e46447dafcdfa31bc78",
+  "reel_posted": true,
+  "instagram_reel_media_id": "18030418322683754"
 }
