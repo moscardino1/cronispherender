@@ -3659,6 +3659,84 @@
         "instagram_media_id": "18343466701269766",
         "published_at": "2026-09-28T23:34:21+00:00"
       }
+    },
+    {
+      "id": "2026-09-29_16-53",
+      "recorded_at": "2026-09-29T16:54:38+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Bitcoin Jumps Above $86,000 to 8-Month High - wsj.com",
+      "selected_source": {
+        "title": "Bitcoin Jumps Above $86,000 to 8-Month High - wsj.com",
+        "source": "wsj.com",
+        "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPbm1ocHJySVRjNEFTTk9TQnk2bGJReXFfc3VvcEk4Q3ZwaElWZFptS2FvSUFVNWJsU2p6Q2RUU3BoNWdWNUpyMHVYbzNEZ3dVajlKY2YzSnNBdC1sWDlJV3lIOXBOa0ZqeWYtU01Yemw3WFFIeDVVRTE1b0lUUDFwZWtVM2xQSy1iUzNvMktrWkFKaFhm?oc=5",
+        "published": "2026-09-29T09:39:52+00:00",
+        "score": 110.3
+      },
+      "slides": [
+        "Bitcoin Breaks $86,000 Barrier: The story matters for pricing, liquidity, and risk in the next sessions.",
+        "What Drove the Jump: The price increase likely reflects a short‑term shift in investor sentiment toward Bitcoin as a risk‑on asset, indicating heightened buying interest and renewed market confidence. The headline does not specify what triggered the jump, leaving the exact catalyst unclear for traders.",
+        "Key Signals Ahead: In the next 24 hours, traders will watch whether Bitcoin’s price stays above the $86,000 threshold, as a sustained level could indicate continued buying interest. Additional confirmation from other reputable financial news sources would strengthen the case for a genuine market shift, while a quick pullback would suggest the move was speculative."
+      ],
+      "caption": "Bitcoin’s rise above $86,000 hints at renewed investor appetite for the cryptocurrency as a risk‑on asset. Does this move signal a lasting shift in crypto demand or a short‑term speculative bounce?",
+      "hashtags": [
+        "#Bitcoin",
+        "#Cryptocurrency",
+        "#Investing",
+        "#Markets",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:5203849",
+          "path": "/app/output/2026-09-29_16-53/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "technology infrastructure",
+          "recorded_at": "2026-09-29T16:53:21+00:00",
+          "sha256": "22ed3769049d20849eeab49f8e2032a5b81e7b71e7d9c1436d80a1cc633a087f",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Bitcoin Jumps Above $86,000 to 8-Month High - wsj.com",
+          "url": "https://images.pexels.com/photos/5203849/pexels-photo-5203849.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/5203849/pexels-photo-5203849.jpeg"
+        },
+        {
+          "identity_key": "pexels:11915649",
+          "path": "/app/output/2026-09-29_16-53/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "technology infrastructure",
+          "recorded_at": "2026-09-29T16:53:21+00:00",
+          "sha256": "01877952360287bf2b40997728f279a922697818770335dd1acbd625deff0691",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Bitcoin Jumps Above $86,000 to 8-Month High - wsj.com",
+          "url": "https://images.pexels.com/photos/11915649/pexels-photo-11915649.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/11915649/pexels-photo-11915649.jpeg"
+        },
+        {
+          "identity_key": "pexels:29090076",
+          "path": "/app/output/2026-09-29_16-53/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "technology infrastructure",
+          "recorded_at": "2026-09-29T16:53:21+00:00",
+          "sha256": "2749086e6af05842355e9c0ac4824c71ee9fc79220e8ca0f017c23e49e5ce23e",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Bitcoin Jumps Above $86,000 to 8-Month High - wsj.com",
+          "url": "https://images.pexels.com/photos/29090076/pexels-photo-29090076.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/29090076/pexels-photo-29090076.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18442941232133745",
+        "published_at": "2026-09-29T16:54:37+00:00"
+      }
     }
   ]
 }
