@@ -3737,6 +3737,85 @@
         "instagram_media_id": "18442941232133745",
         "published_at": "2026-09-29T16:54:37+00:00"
       }
+    },
+    {
+      "id": "2026-09-29_21-07",
+      "recorded_at": "2026-09-29T21:08:57+00:00",
+      "status": "published",
+      "slot": "ai_lunch",
+      "editorial_format": "ai_brief",
+      "visual_style": "studio_magazine",
+      "topic": "Artificial intelligence, story of the day: OpenAI targets $30 billion funding at $1.4 trillion valuation, Bloomberg News reports - reuters.com",
+      "selected_source": {
+        "title": "OpenAI targets $30 billion funding at $1.4 trillion valuation, Bloomberg News reports - reuters.com",
+        "source": "reuters.com",
+        "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxNTW5MdG1uUmc5OGRYalhONHdTSDZpOXQ4Y09pNF9Bc2tBb3RwYksyZ0d5V0J1SHI2akpadEVlUnJjNUVGRnVDVmtJTktRaGVfNWVVRUdlX2hXdlotYkJZZU56b0NHclcwb3ZCcWhzWGVhcXNPWDRBSC1acUoxUkRTVXhmUmw1dVhQRUlxVkIyOUhNLVA1Rko5dFNVMlVKekVSZnl0UE5OQnRJUEl5eEFYTEpxM3VfSnlSWGJCTXItbjJmUllQZnRKNlYyQVRxaUU?oc=5",
+        "published": "2026-09-29T18:27:05+00:00",
+        "score": 222.4
+      },
+      "slides": [
+        "OpenAI seeks $30B at $1.4T valuation: On September 29, 2026, OpenAI announced it is targeting $30 billion in new funding that would.",
+        "Revenue lock‑in drives funding need: OpenAI’s $70 billion ARR reflects a sticky enterprise customer base that pays premium prices for API access, creating recurring cash flow that investors view as collateral for massive compute expenditures. To keep training cutting‑edge models and preserve its pricing advantage, the firm must continually reinvest in GPUs, data‑center power, and talent, which the $30 billion round is intended to finance.",
+        "Watch ARR and chip spending: Investors should track whether OpenAI’s ARR continues to climb toward $100 billion, as any slowdown would test the justification for its $1.4 trillion valuation. Simultaneously, watch for announcements of new GPU purchases or partnerships—such as AMD’s move to acquire World Labs—as shifts in compute supply could alter OpenAI’s cost structure and competitive moat.",
+        "Market Tape AMD: $607.57 (-0.0%)"
+      ],
+      "caption": "OpenAI’s $30 billion funding at a $1.4 trillion valuation prices in AI monopoly rents from $70 billion ARR, but the bet relies on ever higher GPU spend. What level of compute investment would undermine those returns?",
+      "hashtags": [
+        "#OpenAI",
+        "#AI",
+        "#Funding",
+        "#Markets",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:14820426",
+          "path": "/app/output/2026-09-29_21-07/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "OpenAI targets $30 billion funding at $1.4 trillion valuation Bloomberg",
+          "recorded_at": "2026-09-29T21:07:21+00:00",
+          "sha256": "0308666091e2fa58689bffdc774625fc1a4f613fa117378d29ecd0aa5119674e",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: OpenAI targets $30 billion funding at $1.4 trillion valuation, Bloomberg News reports - reuters.com",
+          "url": "https://images.pexels.com/photos/14820426/pexels-photo-14820426.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/14820426/pexels-photo-14820426.jpeg"
+        },
+        {
+          "identity_key": "pexels:14820423",
+          "path": "/app/output/2026-09-29_21-07/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "OpenAI targets $30 billion funding at $1.4 trillion valuation Bloomberg",
+          "recorded_at": "2026-09-29T21:07:22+00:00",
+          "sha256": "21c9aac33dcc6c0c89bdf0e53e925239c6bdd0bab3842553a7abc87efea97d51",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: OpenAI targets $30 billion funding at $1.4 trillion valuation, Bloomberg News reports - reuters.com",
+          "url": "https://images.pexels.com/photos/14820423/pexels-photo-14820423.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/14820423/pexels-photo-14820423.jpeg"
+        },
+        {
+          "identity_key": "pexels:6266770",
+          "path": "/app/output/2026-09-29_21-07/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "OpenAI targets $30 billion funding at $1.4 trillion valuation Bloomberg",
+          "recorded_at": "2026-09-29T21:07:22+00:00",
+          "sha256": "855fddd2b6da0ec2243e18a0aa9fdb9b92c10dc26b290cc46c778def9d4b236b",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: OpenAI targets $30 billion funding at $1.4 trillion valuation, Bloomberg News reports - reuters.com",
+          "url": "https://images.pexels.com/photos/6266770/pexels-photo-6266770.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/6266770/pexels-photo-6266770.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18048308579810441",
+        "published_at": "2026-09-29T21:08:56+00:00"
+      }
     }
   ]
 }
