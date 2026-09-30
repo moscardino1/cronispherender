@@ -3816,6 +3816,84 @@
         "instagram_media_id": "18048308579810441",
         "published_at": "2026-09-29T21:08:56+00:00"
       }
+    },
+    {
+      "id": "2026-09-30_16-59",
+      "recorded_at": "2026-09-30T17:01:01+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Fed Votes to Overhaul Stress Tests in Major Wall Street Bank Win - Bloomberg.com",
+      "selected_source": {
+        "title": "Fed Votes to Overhaul Stress Tests in Major Wall Street Bank Win - Bloomberg.com",
+        "source": "Bloomberg.com",
+        "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPSndHWm1XRFNXTHhIaFN0Qm9rVW1wZkFYSllFdkZmOHhRZmRoTldna1ZQZEplNW4xZWl0bjlQU1V6anVTMnlIRFlCRFNlMzh2MzlFQTdPcGlqck9iRGV2RW9ldk80OVFxRzhOay1ITzFPWkF0WUdaNlppWmpVS0ZUQ20ybmlCZUdTcENnWG1WTkY3RFRfYlZBbWIydEI5MVlrQjVNWHpyQndWWi13d29TM0NiYXUzQQ?oc=5",
+        "published": "2026-09-30T13:01:05+00:00",
+        "score": 183.0
+      },
+      "slides": [
+        "Fed Overhauls Stress Tests for Wall Street: The market reprices rates, liquidity, and risk for the next sessions.",
+        "Capital Relief Mechanism: Lower stress-capital requirements directly increase distributable capital. Banks can return more cash to shareholders or expand loan books without raising equity. The Fed gains a more transparent, bank-specific modeling process, but critics warn scenario simplification may underestimate tail risks during correlated market shocks.",
+        "Signals to Monitor: Watch Q4 earnings for buyback guidance increases and loan-growth revisions. Monitor the Fed's 2027 stress-test scenarios for severity calibration. A key test: whether regional banks receive comparable relief or face tighter relative standards, reshaping competitive dynamics in commercial lending."
+      ],
+      "caption": "Stress-test overhaul hands big banks immediate capital flexibility, but the trade-off is thinner buffers against correlated shocks. Will simpler models hold when the next crisis doesn't follow the script?",
+      "hashtags": [
+        "#FederalReserve",
+        "#StressTests",
+        "#WallStreet",
+        "#BankCapital",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:27659891",
+          "path": "/app/output/2026-09-30_16-59/api/api_img_1.png",
+          "provider": "pexels",
+          "query": "Fed Votes to Overhaul Stress Tests in Major Wall Street",
+          "recorded_at": "2026-09-30T16:59:35+00:00",
+          "sha256": "cbf54b3169280ab72073dcca08f90f593dbe87724edc915e5dd1892ebb370bd8",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Fed Votes to Overhaul Stress Tests in Major Wall Street Bank Win - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/27659891/pexels-photo-27659891.png?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/27659891/pexels-photo-27659891.png"
+        },
+        {
+          "identity_key": "pexels:33620019",
+          "path": "/app/output/2026-09-30_16-59/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Fed Votes to Overhaul Stress Tests in Major Wall Street",
+          "recorded_at": "2026-09-30T16:59:36+00:00",
+          "sha256": "e06cade804772c19a56668d04f32d6c1bd3f60950c7aa32b20de98eb74a0f1d6",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Fed Votes to Overhaul Stress Tests in Major Wall Street Bank Win - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/33620019/pexels-photo-33620019.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/33620019/pexels-photo-33620019.jpeg"
+        },
+        {
+          "identity_key": "pexels:32975354",
+          "path": "/app/output/2026-09-30_16-59/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Fed Votes to Overhaul Stress Tests in Major Wall Street",
+          "recorded_at": "2026-09-30T16:59:36+00:00",
+          "sha256": "9c34d484308cad1f4dd13ed65bf4b9721db1189e0c3a9ee5ab958afff4325e39",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Fed Votes to Overhaul Stress Tests in Major Wall Street Bank Win - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/32975354/pexels-photo-32975354.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/32975354/pexels-photo-32975354.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18112731844845168",
+        "published_at": "2026-09-30T17:01:00+00:00"
+      }
     }
   ]
 }
