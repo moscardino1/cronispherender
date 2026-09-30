@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-09-29T16:36:49.019501+00:00",
+  "updated_at": "2026-09-30T16:29:18.622478+00:00",
   "account_snapshots": [
     {
       "captured_at": "2026-09-26T14:41:40.779035+00:00",
@@ -25,6 +25,12 @@
       "username": "cronispherenews",
       "followers_count": 42,
       "media_count": 468
+    },
+    {
+      "captured_at": "2026-09-30T16:29:18.622478+00:00",
+      "username": "cronispherenews",
+      "followers_count": 42,
+      "media_count": 472
     }
   ],
   "media_snapshots": [
@@ -1239,6 +1245,28 @@
       ]
     },
     {
+      "media_id": "18115395331786582",
+      "published_at": "2026-09-22T19:07:07+00:00",
+      "slot": "ai_lunch",
+      "topic": "Artificial intelligence, story of the day: Ex-Anthropic Staffers’ Self-Improving AI Startup in Talks to Raise at $5 Billion Value - Bloomberg.com",
+      "run_id": "2026-09-22_19-05",
+      "window": "7d",
+      "captured_at": "2026-09-30T16:29:18.622478+00:00",
+      "permalink": "https://www.instagram.com/p/DdmcqQ5E07J/",
+      "media_type": "CAROUSEL_ALBUM",
+      "likes": 0,
+      "comments": 0,
+      "unavailable_metrics": [
+        "follows",
+        "profile_activity",
+        "reach",
+        "saved",
+        "shares",
+        "total_interactions",
+        "views"
+      ]
+    },
+    {
       "media_id": "18438718288135871",
       "published_at": "2026-09-23T15:32:07+00:00",
       "slot": "market_open",
@@ -1246,6 +1274,28 @@
       "run_id": "2026-09-23_15-30",
       "window": "24h",
       "captured_at": "2026-09-26T14:41:40.779035+00:00",
+      "permalink": "https://www.instagram.com/p/Ddoo2dDk4o4/",
+      "media_type": "CAROUSEL_ALBUM",
+      "likes": 0,
+      "comments": 0,
+      "unavailable_metrics": [
+        "follows",
+        "profile_activity",
+        "reach",
+        "saved",
+        "shares",
+        "total_interactions",
+        "views"
+      ]
+    },
+    {
+      "media_id": "18438718288135871",
+      "published_at": "2026-09-23T15:32:07+00:00",
+      "slot": "market_open",
+      "topic": "Finance, story of the day: Dollar Jumps to 8-Week High on Fed Rate-Hike Bets - WSJ",
+      "run_id": "2026-09-23_15-30",
+      "window": "7d",
+      "captured_at": "2026-09-30T16:29:18.622478+00:00",
       "permalink": "https://www.instagram.com/p/Ddoo2dDk4o4/",
       "media_type": "CAROUSEL_ALBUM",
       "likes": 0,
@@ -1445,6 +1495,50 @@
       "window": "24h",
       "captured_at": "2026-09-29T16:36:49.019501+00:00",
       "permalink": "https://www.instagram.com/p/DdzV361k4wD/",
+      "media_type": "CAROUSEL_ALBUM",
+      "likes": 0,
+      "comments": 0,
+      "unavailable_metrics": [
+        "follows",
+        "profile_activity",
+        "reach",
+        "saved",
+        "shares",
+        "total_interactions",
+        "views"
+      ]
+    },
+    {
+      "media_id": "17894862465416537",
+      "published_at": "2026-09-28T18:37:08+00:00",
+      "slot": "market_open",
+      "topic": "Finance, story of the day: With Burry as adviser, a new short-focused fund takes aim at private credit risks - Reuters",
+      "run_id": "2026-09-28_18-36",
+      "window": "24h",
+      "captured_at": "2026-09-30T16:29:18.622478+00:00",
+      "permalink": "https://www.instagram.com/p/Dd12Ai_E4GF/",
+      "media_type": "CAROUSEL_ALBUM",
+      "likes": 0,
+      "comments": 0,
+      "unavailable_metrics": [
+        "follows",
+        "profile_activity",
+        "reach",
+        "saved",
+        "shares",
+        "total_interactions",
+        "views"
+      ]
+    },
+    {
+      "media_id": "18343466701269766",
+      "published_at": "2026-09-28T23:34:21+00:00",
+      "slot": "ai_lunch",
+      "topic": "Artificial intelligence, story of the day: Anthropic rolls out second Claude 5.5 model as it builds toward IPO - Reuters",
+      "run_id": "2026-09-28_23-32",
+      "window": "24h",
+      "captured_at": "2026-09-30T16:29:18.622478+00:00",
+      "permalink": "https://www.instagram.com/p/Dd2YAWSE7Vu/",
       "media_type": "CAROUSEL_ALBUM",
       "likes": 0,
       "comments": 0,
