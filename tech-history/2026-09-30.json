@@ -1,8 +1,10 @@
 {
   "date": "2026-09-30",
   "episode_id": "web-release",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Origins: 2026-09-30 / web-release]",
   "created_at": "2026-09-30T19:11:08.779697-04:00",
-  "video_sha256": "69628cf6f37ad8e12167157be5f9a65ee4f12ab43ad84e1ac104e69c1ff894c4"
+  "video_sha256": "69628cf6f37ad8e12167157be5f9a65ee4f12ab43ad84e1ac104e69c1ff894c4",
+  "reel_posted": true,
+  "instagram_reel_media_id": "18116134700085009"
 }
