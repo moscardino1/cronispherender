@@ -3894,6 +3894,84 @@
         "instagram_media_id": "18112731844845168",
         "published_at": "2026-09-30T17:01:00+00:00"
       }
+    },
+    {
+      "id": "2026-09-30_21-04",
+      "recorded_at": "2026-09-30T21:05:30+00:00",
+      "status": "published",
+      "slot": "ai_lunch",
+      "editorial_format": "ai_brief",
+      "visual_style": "studio_magazine",
+      "topic": "Artificial intelligence, story of the day: AI startup EliseAI valued at $4 billion in latest funding round - Reuters",
+      "selected_source": {
+        "title": "AI startup EliseAI valued at $4 billion in latest funding round - Reuters",
+        "source": "Reuters",
+        "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNSWFRUkROTGVjTWZvMUlUcWRxdWJ0Q3ZDcTFKMzdpLWRTRVJweTZwSkM0UGIzdHhab212OEhmQXRzSlhucTVsV3J5S2VFcEFhWVQyZ2U4NWZDcGY3NTNsa1c5THRCb3hMa3lIcmJlYXI0dWRaSGNGdkY2WmhKaGVLeC0zM09QTE1ZU2NRN0hKR3YxQVA0Y0lmdkVvMnQ3and1cHc?oc=5",
+        "published": "2026-09-29T12:25:37+00:00",
+        "score": 186.5
+      },
+      "slides": [
+        "AI Safety Under Pressure: The story matters for distribution, security, and competitive power.",
+        "Regulatory cost shift for AI: The FTC's September 30 probe into AI giants such as Anthropic and OpenAI suggests regulators may soon impose stricter compliance requirements on large AI developers. If such rules raise operating costs for incumbents, startups like EliseAI could benefit from a relative cost advantage, helping explain investor willingness to fund them at high valuations.",
+        "Watch for regulatory signals: Monitor whether the FTC issues concrete orders or fines against Anthropic or OpenAI, as such actions would clarify the regulatory cost burden on large AI firms. Also track quarterly venture capital data for AI startups; sustained high valuations would signal that investors continue to weigh regulatory risk against growth prospects."
+      ],
+      "caption": "EliseAI's $4 billion valuation shows investors still back AI startups even as regulators probe giants. Will regulatory costs on incumbents truly create a lasting edge for newer AI firms?",
+      "hashtags": [
+        "#EliseAI",
+        "#FTC",
+        "#Anthropic",
+        "#OpenAI",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:6289055",
+          "path": "/app/output/2026-09-30_21-04/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "AI startup EliseAI valued at $4 billion in latest funding",
+          "recorded_at": "2026-09-30T21:04:20+00:00",
+          "sha256": "1436870fe931188295a08fdef891c4ff3426d592240bf0457d1369b8222c60be",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: AI startup EliseAI valued at $4 billion in latest funding round - Reuters",
+          "url": "https://images.pexels.com/photos/6289055/pexels-photo-6289055.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/6289055/pexels-photo-6289055.jpeg"
+        },
+        {
+          "identity_key": "pexels:6956343",
+          "path": "/app/output/2026-09-30_21-04/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "AI startup EliseAI valued at $4 billion in latest funding",
+          "recorded_at": "2026-09-30T21:04:20+00:00",
+          "sha256": "a421ad1798a1e92c5fc39a7201ab184e557d68e9239670526c44339eadaf27c0",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: AI startup EliseAI valued at $4 billion in latest funding round - Reuters",
+          "url": "https://images.pexels.com/photos/6956343/pexels-photo-6956343.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/6956343/pexels-photo-6956343.jpeg"
+        },
+        {
+          "identity_key": "pexels:6289173",
+          "path": "/app/output/2026-09-30_21-04/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "AI startup EliseAI valued at $4 billion in latest funding",
+          "recorded_at": "2026-09-30T21:04:20+00:00",
+          "sha256": "1b8fb78e1cd8627045db1a6d0563997c27170e7885cd1031d8b745ef67151425",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: AI startup EliseAI valued at $4 billion in latest funding round - Reuters",
+          "url": "https://images.pexels.com/photos/6289173/pexels-photo-6289173.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/6289173/pexels-photo-6289173.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "17924107647202030",
+        "published_at": "2026-09-30T21:05:29+00:00"
+      }
     }
   ]
 }
