@@ -1,0 +1,130 @@
+"""One continuous voice track, fresh licensed shots and a separate photo cover."""
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+from datetime import date
+from pathlib import Path
+
+
+def dump(path, value):
+    path.write_text(json.dumps(value, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def query_plan(query):
+    lower = query.lower()
+    for subject, anchors in [("federal reserve", ("federal reserve",)), ("treasury", ("treasury",)),
+            ("oil", ("oil", "tanker", "refinery")), ("stock", ("stock exchange", "stock market", "trading floor")),
+            ("server", ("server", "data center")), ("semiconductor", ("semiconductor", "chip", "circuit"))]:
+        if subject in lower:
+            return [(query, anchors)]
+    generic = {"building", "room", "photo", "photograph", "portrait", "close", "people", "real"}
+    anchors = tuple(w.lower() for w in re.findall(r"[A-Za-z]{3,}", query) if w.lower() not in generic)
+    if not anchors:
+        raise ValueError("Visual query has no concrete subject")
+    return [(query, anchors)]
+
+
+def render(script, folder, *, pilot=False, recent_assets=()):
+    from tools.evening_script import build_script
+    from tools.youtube_daily import (DailyStory, _media_duration, _download_daily_stock_clip,
+        _render_daily_stock_segment, _render_daily_image_segment)
+    from tools.video_briefing import synthesize, align_scenes, write_captions, verify_media
+    from tools.reel_visuals import ensure_story_photo, render_photo_cover
+    from tools.reel_credits import apply_end_card
+    ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
+    if not ffmpeg or not ffprobe:
+        raise RuntimeError("ffmpeg and ffprobe are required")
+    folder.mkdir(parents=True, exist_ok=True)
+    audio = folder / "narration.mp3"
+    for attempt in range(2):
+        words = asyncio.run(synthesize(script["narration"], audio, rate="+0%", pitch="+0Hz"))
+        duration = _media_duration(audio, ffprobe)
+        if 50 <= duration <= 60:
+            break
+        if attempt:
+            raise RuntimeError(f"Voice lasts {duration:.2f}s; requires 50–60s without cutting/speeding up")
+        script = build_script(script["sources"], script["date"], folder / "duration-revision",
+            correction=f"Previous recording was {duration:.2f}s. Rewrite for 55s at normal speech speed. "
+            f"Aim for {round(len(script['narration'].split())*55/duration)} words. Previous text: " + script["narration"])
+    script["pilot"] = pilot
+    day = script["date"]
+    dated_label = date.fromisoformat(day).strftime("%d %b %Y").upper()
+    label = ("PILOT / " if pilot else "AFTER THE CLOSE / ") + dated_label
+    scenes = align_scenes(script, words, duration)
+    dump(folder / "speech_timing.json", words)
+    dump(folder / "script.json", script)
+    cover_story = DailyStory("evening_briefing", script["title"], script["narration"], [], day,
+                             visual_queries=query_plan(script["cover_query"]))
+    excluded_urls = {m.get("source_url") or m.get("stock_url") for m in recent_assets}
+    cover_photo, cover_meta = ensure_story_photo(cover_story, folder, exclude_urls=excluded_urls)
+    cover = render_photo_cover(cover_photo, script["title"], cover_meta, folder / "reel_cover.jpg", label=label, credit_on_end_card=True)
+    from tools.youtube_daily import _stock_video_memory_key
+    used_photos = excluded_urls | {cover_meta["source_url"]}
+    used_clips = {_stock_video_memory_key(m) for m in recent_assets}
+    sources, parts, photos = [], [], [cover_meta]
+    stock = folder / "stock"
+    stock.mkdir(exist_ok=True)
+    for i, scene in enumerate(scenes):
+        seconds = scene["end"] - scene["start"]
+        segment_audio = folder / f"voice_{i}.wav"
+        subprocess.run([ffmpeg, "-y", "-i", str(audio), "-ss", str(scene["start"]), "-t", str(seconds),
+                        "-c:a", "pcm_s16le", str(segment_audio)], check=True, capture_output=True)
+        captions = folder / f"captions_{i}.ass"
+        scene_words = [{**w, "start": w["start"]-scene["start"], "end": w["end"]-scene["start"]}
+                       for w in words if scene["start"] <= w["start"] < scene["end"]]
+        write_captions(scene_words, captions, post_style=True)
+        story = DailyStory("evening_briefing", f"{script['title']} / {i}", scene["narration"], [], day,
+                           visual_queries=query_plan(scene["visual_query"]))
+        destination = folder / f"scene_{i}.mp4"
+        kwargs = dict(ffmpeg=ffmpeg, audio=segment_audio, subtitles=captions, destination=destination,
+                      duration=seconds, label=label, headline=scene["headline"], date_label="")
+        try:
+            clip, meta = _download_daily_stock_clip(story, scene, stock, i, seconds, used_clips)
+        except (RuntimeError, ValueError):
+            photo, meta = ensure_story_photo(story, folder, exclude_urls=used_photos)
+            used_photos.add(meta["source_url"])
+            photos.append(meta)
+            _render_daily_image_segment(image=photo, source_credit="Illustrative photo / Credits on final frame", **kwargs)
+        else:
+            sources.append(meta)
+            _render_daily_stock_segment(clip=clip, source_credit="Illustrative footage / Credits on final frame", **kwargs)
+        parts.append(destination)
+    dump(folder / "video_sources.json", sources)
+    listing = folder / "scenes.txt"
+    if "'" in str(folder.resolve()):
+        raise ValueError("Output path cannot contain apostrophes")
+    listing.write_text("".join(f"file '{p.resolve()}'\n" for p in parts))
+    video = folder / "evening-briefing.mp4"
+    subprocess.run([ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(listing), "-i", str(audio),
+        "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k",
+        "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-t", str(duration), "-movflags", "+faststart", str(video)],
+        check=True, capture_output=True)
+    end_card = apply_end_card(video, folder,
+        [f"{s['newsroom']} / {day}\n{s['url']}" for s in script["sources"]], ffmpeg, ffprobe)
+    caption = build_caption(script)
+    (folder / "caption.txt").write_text(caption, encoding="utf-8")
+    quality = verify_media(video, ffmpeg, ffprobe)
+    quality.update(version=script["version"], script_sha256=digest(folder / "script.json"),
+        cover_sha256=digest(cover), caption_sha256=digest(folder / "caption.txt"),
+        source_end_card=end_card, fact_review=script["fact_review"],
+        caption_timing="speech_word_boundaries", human_video_review="not_automated",
+        visual_assets=photos + sources)
+    dump(folder / "video_quality.json", quality)
+    return quality
+
+
+def build_caption(script):
+    from tools.instagram_tags import prepare_instagram_caption
+    pilot = "PILOT — " if script.get("pilot") else ""
+    return prepare_instagram_caption(
+        f"{pilot}{script['date']} market close\n\n{script['caption']}\n\n{script['question']}\n\n"
+        f"[After the Close: {script['date']}]\n#Cronisphere #Markets #Finance")

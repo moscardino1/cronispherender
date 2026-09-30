@@ -37,6 +37,7 @@ youtube_daily_status = {
     "updated_at": None,
 }
 tech_history_status = {"state": "idle", "result": None, "error": None, "updated_at": None}
+evening_briefing_status = {"state": "idle", "result": None, "error": None, "updated_at": None}
 youtube_instagram_lock = threading.Lock()
 instagram_insights_lock = threading.Lock()
 instagram_insights_status = {
@@ -336,6 +337,99 @@ def tech_history_artifact():
     finally:
         if not worker_started:
             youtube_daily_lock.release()
+
+@app.route('/api/evening-briefing-capabilities')
+def evening_briefing_capabilities():
+    if not _scheduled_authorized(_scheduled_token()):
+        return jsonify({"ok": False}), 404
+    return jsonify({"ok": True, "artifact_upload": 1})
+
+
+@app.route('/api/evening-briefing-status')
+def evening_briefing_status_route():
+    if not _scheduled_authorized(_scheduled_token()):
+        return jsonify({"ok": False}), 404
+    return jsonify({"ok": True, **_read_job_status("evening_briefing", evening_briefing_status)})
+
+
+@app.route('/api/evening-briefing-reconcile', methods=['POST'])
+def evening_briefing_reconcile():
+    if not _scheduled_authorized(_scheduled_token()):
+        return jsonify({"ok": False}), 404
+    from tools.evening_publish import reconcile
+    try:
+        result = reconcile(request.args.get("date", ""), request.headers.get("X-Content-History-Token", ""))
+        return jsonify(result or {"ok": False, "error": "No existing publication intent"}), 200 if result else 404
+    except (ValueError, RuntimeError) as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 409
+
+
+@app.route('/api/evening-briefing-artifact', methods=['POST'])
+def evening_briefing_artifact():
+    if not _scheduled_authorized(_scheduled_token()):
+        return jsonify({"ok": False}), 404
+    from datetime import date
+    from uuid import uuid4
+    import shutil
+    from tools.evening_publish import MAX_UPLOAD, save_upload, validate_artifact, publication_guard
+    if request.content_length is None or request.content_length > MAX_UPLOAD:
+        return jsonify({"ok": False, "error": "Missing/excessive upload size"}), 413
+    day = request.args.get("date", "")
+    publish = _request_bool("publish", {}, default=False)
+    pilot = _request_bool("pilot", {}, default=False)
+    youtube = _request_bool("youtube", {}, default=False)
+    token = request.headers.get("X-Content-History-Token", "").strip()
+    try:
+        date.fromisoformat(day)
+        if publish:
+            publication_guard(day, pilot)
+            if not token:
+                raise ValueError("Durable-state token required for publishing")
+    except ValueError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    if not youtube_daily_lock.acquire(blocking=False):
+        return jsonify({"ok": False, "state": "busy"}), 409
+    job_id = uuid4().hex
+    folder = Path("output/evening_briefing") / day / job_id
+    created, started = False, False
+    try:
+        folder.mkdir(parents=True, exist_ok=False)
+        created = True
+        save_upload(request.files, folder)
+        artifact = validate_artifact(folder, day, pilot=pilot)
+        if not publish:
+            return jsonify({"ok": True, "published": False, "quality": artifact["quality"]})
+        _update_job_status(evening_briefing_status, "evening_briefing", {
+            "state": "queued", "job_id": job_id, "date": day, "result": None, "error": None,
+            "updated_at": time.time()})
+        threading.Thread(target=_run_evening_briefing,
+            args=(folder, day, token, pilot, youtube, job_id), daemon=True).start()
+        started = True
+        return jsonify({"ok": True, "state": "started", "job_id": job_id, "date": day}), 202
+    except (ValueError, RuntimeError, OSError, KeyError, TypeError) as exc:
+        if created:
+            shutil.rmtree(folder, ignore_errors=True)
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    finally:
+        if not started:
+            youtube_daily_lock.release()
+
+
+def _run_evening_briefing(folder, day, token, pilot, youtube, job_id):
+    try:
+        from tools.evening_publish import publish
+        _update_job_status(evening_briefing_status, "evening_briefing", {
+            "state": "running", "job_id": job_id, "date": day, "updated_at": time.time()})
+        result = publish(folder, day, token, pilot=pilot, youtube=youtube)
+        _update_job_status(evening_briefing_status, "evening_briefing", {
+            "state": "completed", "job_id": job_id, "date": day, "result": result, "error": None,
+            "updated_at": time.time()})
+    except Exception as exc:
+        _update_job_status(evening_briefing_status, "evening_briefing", {
+            "state": "failed", "job_id": job_id, "date": day, "error": str(exc), "updated_at": time.time()})
+    finally:
+        youtube_daily_lock.release()
+
 
 @app.route('/api/youtube-instagram', methods=['POST'])
 def youtube_instagram():

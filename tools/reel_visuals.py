@@ -217,6 +217,10 @@ def render_editorial_overlay(headline: str, label: str, credit: str, destination
     font = _fit_highlight_font_for_box(draw, headline, FONT_BODY, 96 if cover else 68, 38,
                                       918, 340 if cover else 228, spacing=1, pad_y=6)
     wrapped = _wrap_text_to_pixels(draw, headline, font, 918)
+    from tools.compositor import _highlighted_block_height
+    if (_highlighted_block_height(draw, wrapped, font, spacing=1, pad_y=6) > (340 if cover else 228)
+            or any(draw.textlength(line, font=font) > 918 for line in wrapped.splitlines())):
+        raise ValueError("Headline does not fit the video safe area; rewrite it, never clip it")
     _draw_highlighted_lines(draw, wrapped, font, x=52, y=1050 if cover else 1080,
                             max_width=976, text_fill=(0, 0, 0, 255), highlight_fill=(255, 255, 255, 255),
                             spacing=1, pad_x=18, pad_y=6)
@@ -229,13 +233,14 @@ def render_editorial_overlay(headline: str, label: str, credit: str, destination
     return destination
 
 
-def render_photo_cover(photo: Path, headline: str, meta: dict, destination: Path) -> Path:
+def render_photo_cover(photo: Path, headline: str, meta: dict, destination: Path, *, label: str = "CRONISPHERE / THE STORY", credit_on_end_card: bool = False) -> Path:
     from tools.youtube_daily import _cover_resize
     with Image.open(photo) as source:
         canvas = _cover_resize(source.convert("RGB"), (1080, 1320)).convert("RGBA")
     full = Image.new("RGBA", (1080, 1920), "black")
     full.alpha_composite(canvas)
-    overlay = render_editorial_overlay(headline, "CRONISPHERE / THE STORY", photo_credit(meta),
+    credit = "Illustrative photo / Credits on final frame" if credit_on_end_card else photo_credit(meta)
+    overlay = render_editorial_overlay(headline, label, credit,
                                         destination.with_suffix(".overlay.png"), cover=True)
     with Image.open(overlay) as layer:
         full.alpha_composite(layer.convert("RGBA"))

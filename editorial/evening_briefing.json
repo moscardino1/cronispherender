@@ -1,0 +1,13 @@
+{
+  "version": "after_close_v1",
+  "timezone": "America/New_York",
+  "publication_time": "19:15",
+  "catchup_times": ["20:15", "21:15"],
+  "minimum_source_time": "16:00",
+  "duration_seconds": [50, 60],
+  "free_only": true,
+  "feeds": [
+    {"url": "https://wtaq.com/feed/", "newsroom": "Reuters"},
+    {"url": "https://www.wptf.com/feed/", "newsroom": "AP"}
+  ]
+}

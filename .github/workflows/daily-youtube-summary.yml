@@ -1,170 +1,90 @@
-name: Daily YouTube summary
+name: After the Close — evening news Reel
 
 on:
   schedule:
-    # Runs before midnight ET. A delayed job never falls back to yesterday.
-    - cron: "15 19 * * *"
-      timezone: "America/New_York"
+    - cron: "15 19 * * 1-5"
+      timezone: America/New_York
+    - cron: "15 20-21 * * 1-5"
+      timezone: America/New_York
   workflow_dispatch:
     inputs:
       date:
-        description: "Optional editorial date in YYYY-MM-DD format"
-        required: false
+        description: "Session YYYY-MM-DD; live publishing requires today's ET close"
         type: string
+      publish:
+        description: "Publish to Instagram after all quality checks"
+        type: boolean
+        default: false
+      pilot:
+        description: "Clearly dated, explicitly approved September 29 pilot only"
+        type: boolean
+        default: false
       upload:
-        description: "Upload to YouTube after rendering"
-        required: true
-        default: "true"
-        type: choice
-        options:
-          - "true"
-          - "false"
-      publish_instagram:
-        description: "Publish rendered video to Instagram Reel/Story"
-        required: true
-        default: "true"
-        type: choice
-        options:
-          - "true"
-          - "false"
-      wait_for_completion:
-        description: "Keep the GitHub runner open until Render finishes"
-        required: true
-        default: "true"
-        type: choice
-        options:
-          - "true"
-          - "false"
+        description: "Also upload to YouTube with existing privacy setting"
+        type: boolean
+        default: false
+      reuse_run_id:
+        description: "Optional successful preview run ID: publish the exact reviewed artifact"
+        type: string
+
+permissions:
+  contents: write
+  actions: read
 
 jobs:
-  trigger-render:
+  evening-reel:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     concurrency:
       group: cronisphere-render-pipeline
       cancel-in-progress: false
     steps:
-      - name: Trigger YouTube daily render
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r requirements-evening.txt
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Reuse the exact reviewed preview, when requested
+        if: inputs.reuse_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: evening-briefing-${{ inputs.reuse_run_id }}
+          run-id: ${{ inputs.reuse_run_id }}
+          github-token: ${{ github.token }}
+          path: output/evening_briefing
+      - name: Source, write, render and publish
         env:
           CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
+          GITHUB_TOKEN: ${{ github.token }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           EDITORIAL_DATE: ${{ inputs.date }}
-          UPLOAD: ${{ inputs.upload || 'true' }}
-          PUBLISH_INSTAGRAM: ${{ inputs.publish_instagram || 'true' }}
-        run: |
-          set -euo pipefail
-          base_url="${CRONISPHERE_PUBLIC_URL%/}"
-          if [ -z "$base_url" ]; then
-            echo "::error::Missing repository secret: set CRONISPHERE_PUBLIC_URL."
-            exit 1
-          fi
-          if [ -z "$SCHEDULED_POST_SECRET" ]; then
-            echo "::error::Missing repository secret: SCHEDULED_POST_SECRET."
-            exit 1
-          fi
-
-          endpoint="$base_url/api/youtube-daily"
-          if [ -n "${EDITORIAL_DATE:-}" ]; then
-            endpoint="$endpoint?date=$EDITORIAL_DATE"
-          fi
-          separator="?"
-          case "$endpoint" in
-            *\?*) separator="&" ;;
-          esac
-          endpoint="$endpoint${separator}upload=$UPLOAD"
-          endpoint="$endpoint&publish_instagram=$PUBLISH_INSTAGRAM"
-
-          response=""
-          triggered="false"
-          for attempt in $(seq 1 5); do
-            echo "Trigger attempt $attempt"
-            http_body="$(mktemp)"
-            http_code="$(curl --show-error --silent \
-              --connect-timeout 10 \
-              --max-time 45 \
-              --retry 2 \
-              --retry-all-errors \
-              --retry-delay 10 \
-              --request POST \
-              --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
-              --output "$http_body" \
-              --write-out "%{http_code}" \
-              "$endpoint" || true)"
-            response="$(cat "$http_body")"
-            rm -f "$http_body"
-            if [ "$http_code" = "202" ] || [ "$http_code" = "200" ]; then
-              triggered="true"
-              break
-            fi
-            if [ "$http_code" = "404" ]; then
-              echo "::error::YouTube daily endpoint is not deployed on Render."
-              echo "Response body:"
-              echo "$response"
-              exit 1
-            fi
-            echo "Trigger returned HTTP $http_code"
-            sleep 30
-          done
-
-          if [ "$triggered" != "true" ]; then
-            echo "Could not trigger Render YouTube daily after retries."
-            echo "Last response:"
-            echo "$response"
-            exit 1
-          fi
-          echo "Trigger response:"
-          echo "$response" | python3 -m json.tool
-
-      - name: Wait for render and upload
-        if: github.event_name == 'schedule' || inputs.wait_for_completion == 'true'
-        id: youtube_daily
-        env:
-          CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
-          SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
-          EDITORIAL_DATE: ${{ inputs.date }}
-          UPLOAD: ${{ inputs.upload || 'true' }}
-          PUBLISH_INSTAGRAM: ${{ inputs.publish_instagram || 'true' }}
-        run: |
-          set -euo pipefail
-          base_url="${CRONISPHERE_PUBLIC_URL%/}"
-          endpoint="$base_url/api/youtube-daily"
-          if [ -n "${EDITORIAL_DATE:-}" ]; then
-            endpoint="$endpoint?date=$EDITORIAL_DATE"
-          fi
-          separator="?"
-          case "$endpoint" in
-            *\?*) separator="&" ;;
-          esac
-          endpoint="$endpoint${separator}upload=$UPLOAD"
-          endpoint="$endpoint&publish_instagram=$PUBLISH_INSTAGRAM"
-          for attempt in $(seq 1 30); do
-            status="$(curl --fail --show-error --silent \
-              --connect-timeout 10 \
-              --max-time 45 \
-              --retry 2 \
-              --retry-all-errors \
-              --retry-delay 10 \
-              --header "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" \
-              "$base_url/api/youtube-status")"
-            state="$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("state",""))' <<< "$status")"
-            completed="$(python3 -c 'import json,sys; d=json.load(sys.stdin); r=d.get("result") or {}; print("true" if r.get("ok") is True or r.get("skipped") is True else "false")' <<< "$status")"
-            result_error="$(python3 -c 'import json,sys; d=json.load(sys.stdin); r=d.get("result") or {}; print(d.get("error") or r.get("error") or r.get("skip_reason") or r.get("upload_error") or "")' <<< "$status")"
-            echo "Attempt $attempt: $state"
-            echo "$status" | python3 -m json.tool
-            if [ "$state" = "completed" ] || [ "$completed" = "true" ]; then
-              skipped="$(python3 -c 'import json,sys; d=json.load(sys.stdin); r=d.get("result") or {}; print("true" if r.get("skipped") else "false")' <<< "$status")"
-              echo "youtube_skipped=$skipped" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-            if [ "$state" = "failed" ]; then
-              echo "YouTube daily failed: $result_error"
-              exit 1
-            fi
-            if [ "$attempt" != "1" ] && [ "$state" = "idle" ]; then
-              echo "YouTube daily status went idle before producing a result: $result_error"
-              exit 1
-            fi
-            sleep 60
-          done
-          echo "Timed out waiting for YouTube daily job"
-          exit 1
+          PUBLISH_EVENING: ${{ github.event_name == 'schedule' || inputs.publish }}
+          EVENING_PILOT: ${{ github.event_name == 'workflow_dispatch' && inputs.pilot }}
+          UPLOAD_YOUTUBE: ${{ github.event_name == 'schedule' || inputs.upload }}
+          REUSE_EVENING_ARTIFACT: ${{ inputs.reuse_run_id != '' }}
+          VIDEO_PROVIDERS: commons,pexels,pixabay
+          YOUTUBE_FFMPEG_THREADS: "2"
+          YOUTUBE_TTS_VOICE: en-US-AndrewNeural
+          YOUTUBE_TTS_RATE: +0%
+        run: python -m tools.run_evening_briefing_job
+      - name: Preserve preview and review evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evening-briefing-${{ github.run_id }}
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            output/evening_briefing/evening-briefing.mp4
+            output/evening_briefing/reel_cover.jpg
+            output/evening_briefing/script.json
+            output/evening_briefing/video_quality.json
+            output/evening_briefing/caption.txt
+            output/evening_briefing/source_end_card.png
+            output/evening_briefing/source_end_card.json
+            output/evening_briefing/publication.json
+            output/evening_briefing/writing/*.json

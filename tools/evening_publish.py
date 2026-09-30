@@ -1,0 +1,154 @@
+"""Validated uploads and durable, non-duplicating publication of evening Reels."""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+from datetime import date, datetime, time, timedelta
+from pathlib import Path
+
+from tools.evening_sources import TZ, validate_source
+from tools.evening_script import VERSION, validate_draft
+from tools.evening_render import digest, build_caption
+from tools.tech_history_state import HistoryLedger, find_published
+
+FILES = {"video": ("evening-briefing.mp4", 80_000_000), "cover": ("reel_cover.jpg", 5_000_000),
+         "script": ("script.json", 150_000), "quality": ("video_quality.json", 150_000),
+         "caption": ("caption.txt", 20_000)}
+MAX_UPLOAD = sum(limit for _, limit in FILES.values()) + 1_000_000
+APPROVED_PILOT_DAY = "2026-09-29"
+
+
+class EveningLedger(HistoryLedger):
+    @staticmethod
+    def _path(day):
+        return "/contents/evening-briefing/" + date.fromisoformat(day).isoformat() + ".json"
+
+    def recent_assets(self, day):
+        records = []
+        for ago in range(1, 9):
+            record, _ = self.read((date.fromisoformat(day) - timedelta(days=ago)).isoformat())
+            if record:
+                records.extend(record.get("visual_assets", []))
+        return records
+
+
+def publication_guard(day, pilot=False, *, now=None):
+    now = now or datetime.now(TZ)
+    if pilot:
+        if day != APPROVED_PILOT_DAY:
+            raise ValueError("Only the explicitly approved September 29 pilot may use an archived session")
+        return
+    if date.fromisoformat(day) != now.astimezone(TZ).date() or now.astimezone(TZ).time() < time(16):
+        raise ValueError("Live briefings require today's completed Eastern session")
+
+
+def save_upload(files, folder):
+    if set(files) != set(FILES) or any(len(files.getlist(k)) != 1 for k in FILES):
+        raise ValueError("Upload requires exactly one of each fixed artifact field")
+    for field, (filename, limit) in FILES.items():
+        size = 0
+        with (folder / filename).open("wb") as output:
+            while chunk := files[field].stream.read(262144):
+                size += len(chunk)
+                if size > limit:
+                    raise ValueError("Artifact exceeds size limit")
+                output.write(chunk)
+        if not size:
+            raise ValueError("Empty artifact")
+
+
+def validate_artifact(folder, day, *, pilot=False):
+    from PIL import Image
+    from tools.video_briefing import verify_media
+    from tools.reel_credits import require_end_card
+    for filename, limit in FILES.values():
+        path = folder / filename
+        if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= limit:
+            raise ValueError("Missing/oversized artifact: " + filename)
+    script = json.loads((folder / "script.json").read_text())
+    if script.get("date") != day or script.get("version") != VERSION or script.get("pilot") is not pilot:
+        raise ValueError("Script session/version/pilot mismatch")
+    sources = script.get("sources", [])
+    for source in sources:
+        validate_source(source, day)
+    validated = validate_draft(script, sources, day)
+    if validated["narration"] != script.get("narration"):
+        raise ValueError("Script narration differs from approved scenes")
+    review = script.get("fact_review", {})
+    if not all(review.get(k) is True for k in ("supported", "natural_spoken", "coherent", "visuals_relevant")) or review.get("issues"):
+        raise ValueError("Missing successful editorial review")
+    quality = json.loads((folder / "video_quality.json").read_text())
+    if quality.get("version") != VERSION or quality.get("passed") is not True:
+        raise ValueError("Missing successful quality report")
+    for field, filename in [("sha256", "evening-briefing.mp4"), ("script_sha256", "script.json"),
+                            ("cover_sha256", "reel_cover.jpg"), ("caption_sha256", "caption.txt")]:
+        if quality.get(field) != digest(folder / filename):
+            raise ValueError("Artifact digest mismatch: " + filename)
+    caption = (folder / "caption.txt").read_text()
+    if caption != build_caption(script) or len(caption) > 2200:
+        raise ValueError("Caption does not match reviewed script")
+    video, cover = folder / "evening-briefing.mp4", folder / "reel_cover.jpg"
+    require_end_card(video, quality.get("source_end_card"))
+    if any(not any(s["url"] in line for line in quality["source_end_card"]["sources"]) for s in sources):
+        raise ValueError("End card missing an editorial source")
+    with Image.open(cover) as image:
+        if image.format != "JPEG" or image.size != (1080, 1920):
+            raise ValueError("Invalid portrait photo cover")
+        image.verify()
+    measured = verify_media(video, shutil.which("ffmpeg"), shutil.which("ffprobe"))
+    if measured["duration"] < 50:
+        raise ValueError("Evening briefing must last 50–60 seconds")
+    return {"video": str(video), "cover": str(cover), "caption": caption, "script": script, "quality": quality}
+
+
+def reconcile(day, token):
+    ledger = EveningLedger(token)
+    previous, sha = ledger.read(day)
+    if not previous:
+        return None
+    if previous["state"] == "publishing":
+        media_id = find_published(previous["marker"])
+        if not media_id:
+            raise RuntimeError("Previous publication is uncertain; blind retry blocked. Review Instagram first.")
+        previous.update(state="published", instagram_reel_media_id=media_id)
+        ledger.write(previous, sha)
+    return {"ok": True, "skipped": True, "published": True, **previous}
+
+
+def publish(folder, day, token, *, pilot=False, youtube=False):
+    publication_guard(day, pilot)
+    existing = reconcile(day, token)
+    if existing:
+        return existing
+    if not os.getenv("IG_GRAPH_ACCESS_TOKEN") or not os.getenv("IG_GRAPH_USER_ID"):
+        raise RuntimeError("Instagram credentials missing")
+    artifact = validate_artifact(folder, day, pilot=pilot)
+    publication_guard(day, pilot)
+    ledger = EveningLedger(token)
+    intent = {"date": day, "state": "publishing", "marker": f"[After the Close: {day}]",
+              "pilot": pilot, "created_at": datetime.now(TZ).isoformat(),
+              "video_sha256": artifact["quality"]["sha256"],
+              "visual_assets": artifact["quality"].get("visual_assets", [])}
+    sha = ledger.write(intent)
+    from tools.instagram_graph import publish_reel
+    posted = publish_reel(artifact["video"], artifact["caption"], str(folder), cover_path=artifact["cover"])
+    media_id = posted.get("instagram_reel_media_id")
+    if not media_id:
+        raise RuntimeError("No Instagram media ID returned; durable intent retained")
+    result = {**intent, **posted, "state": "published", "ok": True, "published": True}
+    sha = ledger.write(result, sha)
+    if youtube:
+        from tools.youtube_daily import youtube_credentials_configured, upload_youtube_video
+        if youtube_credentials_configured():
+            script = artifact["script"]
+            try:
+                result.update(upload_youtube_video(Path(artifact["video"]), {**script,
+                    "description": artifact["caption"] + "\n\n" + "\n".join(artifact["quality"]["source_end_card"]["entries"]),
+                    "tags": ["Cronisphere", "Markets", "Finance", "Shorts"]}))
+            except Exception as exc:
+                result["youtube_error"] = type(exc).__name__ + ": upload failed; Instagram already published"
+        else:
+            result["youtube_error"] = "YouTube credentials missing; Instagram already published"
+        ledger.write(result, sha)
+    return result
