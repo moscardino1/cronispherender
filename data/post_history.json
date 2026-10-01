@@ -3972,6 +3972,84 @@
         "instagram_media_id": "17924107647202030",
         "published_at": "2026-09-30T21:05:29+00:00"
       }
+    },
+    {
+      "id": "2026-10-01_17-22",
+      "recorded_at": "2026-10-01T17:23:31+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Here’s Why the Fed Is on Hold—Maybe for a While - WSJ",
+      "selected_source": {
+        "title": "Here’s Why the Fed Is on Hold—Maybe for a While - WSJ",
+        "source": "WSJ",
+        "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxPUDBEc3ZsWjc5NHR3SGZvR21pMk5IRGtfd3FjOG5yQW9fY2xwX1kxU3pJZDZQVjRsNzlZYzRzSnJFMjBlZG1xWEllVHh3QkZla2N1ZjFGdnFUMWNPQjNjbHd6am5XTXRaSkc4MFoxWnFpQzRkVzR3QjB6TFVvMTZTc1p2OWhRT3J4c2VzVlA5ZzMtVTBINlpR?oc=5",
+        "published": "2026-10-01T10:23:00+00:00",
+        "score": 126.5
+      },
+      "slides": [
+        "WSJ article on Fed hold: The market reprices rates, liquidity, and risk for the next sessions.",
+        "How the story spread: The article entered the Google News finance slot at 10:23 UTC on October 1, 2026. From there, it was distributed to users subscribing to the finance feed in the United States, and the timestamp marks the exact moment the story became available in that slot.",
+        "What to watch next: Readers can monitor the Google News finance slot for any updates to the WSJ article's listing. The provided link allows direct access to the full piece, and the act of refreshing the feed shows whether the article remains in the finance slot."
+      ],
+      "caption": "Traders get a timely WSJ analysis of the Fed's hold via the Google News finance slot, giving them immediate insight into monetary policy stance. Does relying on one WSJ source for Fed views risk missing key market signal?",
+      "hashtags": [
+        "#Fed",
+        "#WSJ",
+        "#GoogleNews",
+        "#Markets",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:6590625",
+          "path": "/app/output/2026-10-01_17-22/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Here s Why the Fed Is on Hold Maybe for",
+          "recorded_at": "2026-10-01T17:22:24+00:00",
+          "sha256": "fe41499e62b5de954277a7b0a22ccc21da3bb5c9fbb212b379031e1f1694df2c",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Here’s Why the Fed Is on Hold—Maybe for a While - WSJ",
+          "url": "https://images.pexels.com/photos/6590625/pexels-photo-6590625.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/6590625/pexels-photo-6590625.jpeg"
+        },
+        {
+          "identity_key": "pexels:7016249",
+          "path": "/app/output/2026-10-01_17-22/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Here s Why the Fed Is on Hold Maybe for",
+          "recorded_at": "2026-10-01T17:22:25+00:00",
+          "sha256": "b4b16d29ece026577b199244b10787f10f723a3f84c7750960de6622c5abe959",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Here’s Why the Fed Is on Hold—Maybe for a While - WSJ",
+          "url": "https://images.pexels.com/photos/7016249/pexels-photo-7016249.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/7016249/pexels-photo-7016249.jpeg"
+        },
+        {
+          "identity_key": "pexels:6289071",
+          "path": "/app/output/2026-10-01_17-22/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Here s Why the Fed Is on Hold Maybe for",
+          "recorded_at": "2026-10-01T17:22:25+00:00",
+          "sha256": "f8869654276726efe1f9d65eeae180862461dada17d53e7307aacedd6c4553a3",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Here’s Why the Fed Is on Hold—Maybe for a While - WSJ",
+          "url": "https://images.pexels.com/photos/6289071/pexels-photo-6289071.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/6289071/pexels-photo-6289071.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18132368131680249",
+        "published_at": "2026-10-01T17:23:29+00:00"
+      }
     }
   ]
 }
