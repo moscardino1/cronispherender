@@ -4050,6 +4050,84 @@
         "instagram_media_id": "18132368131680249",
         "published_at": "2026-10-01T17:23:29+00:00"
       }
+    },
+    {
+      "id": "2026-10-01_21-53",
+      "recorded_at": "2026-10-01T21:55:07+00:00",
+      "status": "published",
+      "slot": "ai_lunch",
+      "editorial_format": "ai_brief",
+      "visual_style": "studio_magazine",
+      "topic": "Artificial intelligence, story of the day: California AG Bonta issues subpoena to OpenAI over AI cybersecurity risks - Reuters",
+      "selected_source": {
+        "title": "California AG Bonta issues subpoena to OpenAI over AI cybersecurity risks - Reuters",
+        "source": "Reuters",
+        "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxNaW1Kd2RTeEwzSTRhV20ybDh2VEs5b2pXWVgzWkNsRGV0aDJ6SkRrMUp4SDVESXBHaVBwTEVzZEpzd0ZCM25IM3pRQlp4UVpEaFp3OTAzZTNhWDRCUWJKQUppVTJMRGEzcmgza2pzdjJ4ak8xVjExWU1XUEhDZmhmNjN5TkNEVmdENmY0ZXVuWDVlMzVzY01SeUd6RERia25aTHdzRmFJMC1iSWNrR291X0UxWHdFN01w?oc=5",
+        "published": "2026-10-01T19:26:31+00:00",
+        "score": 182.0
+      },
+      "slides": [
+        "California AG subpoenas OpenAI: On October 1, 2026, California Attorney General Rob Bonta issued a subpoena to OpenAI seeking documents.",
+        "Regulatory risk reshapes OpenAI economics: The subpoena raises expected compliance and security‑testing costs, pushing OpenAI to allocate more compute and talent to model hardening rather than rapid feature releases. Higher compliance costs tighten API margins, reinforce enterprise lock‑in through vetted secure offerings, and signal to SoftBank that returns now depend on managing regulatory risk while Synopsys gains from increased demand for hardened AI‑chip designs.",
+        "Watch for compliance spending shifts: Track OpenAI’s security‑related expenses, any API price adjustments, SoftBank’s risk‑management commentary in earnings calls, and Synopsys’ order backlog for AI chip designs. Winners: enterprise AI vendors with proven security and chip makers supplying hardened processors; losers: speed‑first startups; second‑order effect: slower generative‑AI rollout as compliance costs rise."
+      ],
+      "caption": "California’s subpoena to OpenAI highlights rising compliance costs that could squeeze margins, affect SoftBank’s returns, and boost demand for secure AI chips",
+      "hashtags": [
+        "#OpenAI",
+        "#SoftBank",
+        "#Synopsys",
+        "#AIregulation",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:5473954",
+          "path": "/app/output/2026-10-01_21-53/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "California AG Bonta issues subpoena to OpenAI over AI cybersecurity",
+          "recorded_at": "2026-10-01T21:53:55+00:00",
+          "sha256": "cdb3c681cc3154a118f0a824ddcb0d66401052510e87ae340af5ec4cd389e25b",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: California AG Bonta issues subpoena to OpenAI over AI cybersecurity risks - Reuters",
+          "url": "https://images.pexels.com/photos/5473954/pexels-photo-5473954.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/5473954/pexels-photo-5473954.jpeg"
+        },
+        {
+          "identity_key": "pexels:5473962",
+          "path": "/app/output/2026-10-01_21-53/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "California AG Bonta issues subpoena to OpenAI over AI cybersecurity",
+          "recorded_at": "2026-10-01T21:53:55+00:00",
+          "sha256": "52b45192ffa102c0643369f631dd4a63c8995b5a4806730faca39415731a6cbe",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: California AG Bonta issues subpoena to OpenAI over AI cybersecurity risks - Reuters",
+          "url": "https://images.pexels.com/photos/5473962/pexels-photo-5473962.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/5473962/pexels-photo-5473962.jpeg"
+        },
+        {
+          "identity_key": "pexels:5474024",
+          "path": "/app/output/2026-10-01_21-53/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "California AG Bonta issues subpoena to OpenAI over AI cybersecurity",
+          "recorded_at": "2026-10-01T21:53:55+00:00",
+          "sha256": "023e6d1da37b005ce5ac750bab73c4ece08e7d18c03a5ab81044b629573fc87d",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: California AG Bonta issues subpoena to OpenAI over AI cybersecurity risks - Reuters",
+          "url": "https://images.pexels.com/photos/5474024/pexels-photo-5474024.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/5474024/pexels-photo-5474024.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18109727561133115",
+        "published_at": "2026-10-01T21:55:06+00:00"
+      }
     }
   ]
 }
