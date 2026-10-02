@@ -1,8 +1,10 @@
 {
   "date": "2026-10-02",
   "episode_id": "qr-factory",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Origins: 2026-10-02 / qr-factory]",
   "created_at": "2026-10-02T19:11:59.449926-04:00",
-  "video_sha256": "3dd33a6fc76569e724ea9f4fca7879c534b3690ad8086502380fa5e042a4fe75"
+  "video_sha256": "3dd33a6fc76569e724ea9f4fca7879c534b3690ad8086502380fa5e042a4fe75",
+  "reel_posted": true,
+  "instagram_reel_media_id": "18343796020254955"
 }
