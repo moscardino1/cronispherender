@@ -4206,6 +4206,84 @@
         "instagram_media_id": "18107155784337586",
         "published_at": "2026-10-02T16:38:40+00:00"
       }
+    },
+    {
+      "id": "2026-10-02_20-58",
+      "recorded_at": "2026-10-02T20:59:08+00:00",
+      "status": "published",
+      "slot": "ai_lunch",
+      "editorial_format": "reader_explainer",
+      "visual_style": "studio_magazine",
+      "topic": "Artificial intelligence, story of the day: Startup TypeSafe AI’s Jev Model Sparks Copycats, Talk of LLM Alternatives - WSJ",
+      "selected_source": {
+        "title": "Startup TypeSafe AI’s Jev Model Sparks Copycats, Talk of LLM Alternatives - WSJ",
+        "source": "WSJ",
+        "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxONHo4Zjh1Y29GaURuOFM0bXJ1OVVzUkFEQi1ZaDA3ems1R0s2YnFXdnhhLWdhNU5aeDYwYzluNmpveVBXbFFQWmVBajQ0UUtXRzhJVUNJYXBiU0lkSVlxWUVBQ01oUHpvMk9wVzB6dldqWkRZeTR3N1dqWjc1Wjc0YlItWm9UZDVOVnh6MjNrQ2NJSF81M3NrTGQzbWxPZnBiVVZjSFJvXzZlbkIt?oc=5",
+        "published": "2026-10-02T18:31:00+00:00",
+        "score": 186.3
+      },
+      "slides": [
+        "TypeSafe AI’s Jev Model Triggers Copycats: Its release prompts rivals to imitate and fuels debate over LLM substitutes.",
+        "Evaluating AI Tools: The Jev Model’s emergence leads developers to assess it as a potential substitute for current large language models. For example, a team comparing tools for code generation would check the Jev Model’s accuracy, latency, and licensing before deciding to switch.",
+        "Limits and Checks: It remains unclear whether the Jev Model delivers measurable advantages over existing LLMs in real-world tasks. Watch for benchmark results or developer adoption metrics that would indicate tangible performance gains or cost savings. Until such data appear, the model’s impact on tool choice remains speculative."
+      ],
+      "caption": "Developers now have another LLM option to consider, adding choice but also uncertainty about real-world performance. Would the flexibility of a new LLM alternative outweigh the risk of unproven results?",
+      "hashtags": [
+        "#TypeSafeAI",
+        "#JevModel",
+        "#LLM",
+        "#Markets",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:16027822",
+          "path": "/app/output/2026-10-02_20-58/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Startup TypeSafe AI s Jev Model Sparks Copycats Talk of",
+          "recorded_at": "2026-10-02T20:58:03+00:00",
+          "sha256": "495c0b230ae73059f7434f9dfebec3f6ea4742fddbd9d8eaeda26a69ff55fb2d",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Startup TypeSafe AI’s Jev Model Sparks Copycats, Talk of LLM Alternatives - WSJ",
+          "url": "https://images.pexels.com/photos/16027822/pexels-photo-16027822.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/16027822/pexels-photo-16027822.jpeg"
+        },
+        {
+          "identity_key": "pexels:16027823",
+          "path": "/app/output/2026-10-02_20-58/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Startup TypeSafe AI s Jev Model Sparks Copycats Talk of",
+          "recorded_at": "2026-10-02T20:58:03+00:00",
+          "sha256": "40b829190103758f0ac6aec17e519e60cdaff776a45ef6c85b769dc973024af6",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Startup TypeSafe AI’s Jev Model Sparks Copycats, Talk of LLM Alternatives - WSJ",
+          "url": "https://images.pexels.com/photos/16027823/pexels-photo-16027823.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/16027823/pexels-photo-16027823.jpeg"
+        },
+        {
+          "identity_key": "pexels:18509255",
+          "path": "/app/output/2026-10-02_20-58/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Startup TypeSafe AI s Jev Model Sparks Copycats Talk of",
+          "recorded_at": "2026-10-02T20:58:04+00:00",
+          "sha256": "9ec1e70f80af9a21f85e2cd346f2bce29fc4a37d28583c70f73fe22c7993000c",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Startup TypeSafe AI’s Jev Model Sparks Copycats, Talk of LLM Alternatives - WSJ",
+          "url": "https://images.pexels.com/photos/18509255/pexels-photo-18509255.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/18509255/pexels-photo-18509255.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "17905591566576799",
+        "published_at": "2026-10-02T20:59:07+00:00"
+      }
     }
   ]
 }
