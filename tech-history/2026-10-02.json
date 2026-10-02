@@ -7,5 +7,7 @@
   "video_sha256": "3dd33a6fc76569e724ea9f4fca7879c534b3690ad8086502380fa5e042a4fe75",
   "reel_posted": true,
   "instagram_reel_media_id": "18343796020254955",
-  "story_state": "publishing"
+  "story_state": "published",
+  "video_story_posted": true,
+  "instagram_video_story_media_id": "17904786204578025"
 }
