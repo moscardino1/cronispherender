@@ -4128,6 +4128,84 @@
         "instagram_media_id": "18109727561133115",
         "published_at": "2026-10-01T21:55:06+00:00"
       }
+    },
+    {
+      "id": "2026-10-02_16-37",
+      "recorded_at": "2026-10-02T16:38:42+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Wall St Week Ahead Spiking bond yields, midterms, earnings to test US stocks' typical fourth-quarter strength - Reuters",
+      "selected_source": {
+        "title": "Wall St Week Ahead Spiking bond yields, midterms, earnings to test US stocks' typical fourth-quarter strength - Reuters",
+        "source": "Reuters",
+        "url": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxNLWE0blFwNjQtYzV3UTJuODNjRmZQbTJydkY1SkVmZjd3bkFjVW5ET0JKS1U3aTEyb3N0MUN0RWNRUEdXX2YzSnpBMG9mbk9Ock8tNjZUMzdLRWRoN2lGMTlYY3BDVVdTeW5SdFlyNzVDbXBVSmJwWWdWTVcwSVFwaXgySHlleW56TS1ZN1k0S2ZlekxDemVmaWpnU3dWWHFQQlZfLXRvUEM2UGZVdjdJWThvRTd1djlsbWJuUkVFNUlpUQ?oc=5",
+        "published": "2026-10-02T10:11:37+00:00",
+        "score": 151.2
+      },
+      "slides": [
+        "Spiking Yields, Soft Payrolls Test Q4 Strength: On Oct 2 2026, Wall Street opened higher after softer US payrolls data and lower Treasury.",
+        "Rates Reprice Risk: Softer payrolls data cuts expectations for aggressive Fed tightening, pulling Treasury yields lower and lifting equity valuations via cheaper discount rates, while the earlier yield spike had already raised corporate financing costs. The planned all‑night exchange model seeks to extend liquidity windows, which may tighten spreads but also raise overnight risk, potentially shifting intraday pricing and margin needs for traders.",
+        "Rates Set the Next Test: Watch the 10‑year Treasury yield; a move above 4.5% would signal rising borrowing costs pressuring equity multiples, while stronger‑than‑expected payrolls could revive Fed tightening fears. Follow earnings guidance for hints of margin strain from financing costs, and watch for the announced start date of all‑night trading to see when extended liquidity may affect intraday spreads and volatility."
+      ],
+      "caption": "Soft payrolls and lower yields lifted the open but spiking bond yields and all‑night exchange plan threaten Q4 stock gains. Will short lift from softer data outweigh lasting drag of higher yields and extended hours?",
+      "hashtags": [
+        "#BondYields",
+        "#PayrollsData",
+        "#Earnings",
+        "#Midterms",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:38162739",
+          "path": "/app/output/2026-10-02_16-37/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Wall St Week Ahead Spiking bond yields midterms earnings to",
+          "recorded_at": "2026-10-02T16:37:22+00:00",
+          "sha256": "dab28ecee4f921bc5f06eec1a90f4dce916f07088954af345dda774cd6bf8130",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall St Week Ahead Spiking bond yields, midterms, earnings to test US stocks' typical fourth-quarter strength - Reuters",
+          "url": "https://images.pexels.com/photos/38162739/pexels-photo-38162739.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/38162739/pexels-photo-38162739.jpeg"
+        },
+        {
+          "identity_key": "pexels:32642071",
+          "path": "/app/output/2026-10-02_16-37/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Wall St Week Ahead Spiking bond yields midterms earnings to",
+          "recorded_at": "2026-10-02T16:37:23+00:00",
+          "sha256": "db0b511392ee583ceaad9dcb98f75478254f62eb9037a66a1f5e910e204f3b87",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall St Week Ahead Spiking bond yields, midterms, earnings to test US stocks' typical fourth-quarter strength - Reuters",
+          "url": "https://images.pexels.com/photos/32642071/pexels-photo-32642071.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/32642071/pexels-photo-32642071.jpeg"
+        },
+        {
+          "identity_key": "pexels:27739481",
+          "path": "/app/output/2026-10-02_16-37/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Wall St Week Ahead Spiking bond yields midterms earnings to",
+          "recorded_at": "2026-10-02T16:37:23+00:00",
+          "sha256": "87ab59023344555e0cbc4322193ae0f7135b1967015cd37bd5ee6903698bf6c6",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall St Week Ahead Spiking bond yields, midterms, earnings to test US stocks' typical fourth-quarter strength - Reuters",
+          "url": "https://images.pexels.com/photos/27739481/pexels-photo-27739481.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/27739481/pexels-photo-27739481.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18107155784337586",
+        "published_at": "2026-10-02T16:38:40+00:00"
+      }
     }
   ]
 }
