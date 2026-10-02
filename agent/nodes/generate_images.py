@@ -215,6 +215,7 @@ def generate_images(state: AgentState) -> dict:
                 "source_label": source_label,
                 "visual_style": os.getenv("CRONISPHERE_VISUAL_STYLE", ""),
                 "editorial_format": os.getenv("CRONISPHERE_EDITORIAL_FORMAT", ""),
+                "explainer_support": state.get("explainer_support", []),
                 "cover_treatment": cover_treatment,
                 "market_tape": market_tape.__dict__ if market_tape else None,
             },

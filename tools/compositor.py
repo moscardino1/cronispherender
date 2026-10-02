@@ -1254,7 +1254,10 @@ def _render_studio_magazine_cover(
     else:
         title_bottom = 790
 
-    deck = _clean_cover_deck_text(body, max_words=15)
+    # Reader-explainer copy has already passed sentence/length checks. Rewriting
+    # here can cut "U.S." or the final word of a valid 16-word subtitle.
+    deck = (body.strip() if os.getenv("CRONISPHERE_EDITORIAL_FORMAT") == "reader_explainer"
+            else _clean_cover_deck_text(body, max_words=15))
     if deck:
         deck_right = 1030
         deck_x = 260 if int(hashlib.md5(output_path.encode()).hexdigest()[:2], 16) % 2 else 92

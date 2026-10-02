@@ -130,7 +130,7 @@ def _published_posts(history: dict[str, Any]) -> list[dict[str, Any]]:
         media_id = str(publish.get("instagram_media_id") or "").strip()
         published_at = _parse_time(publish.get("published_at"))
         if media_id and published_at:
-            result.append({"media_id": media_id, "published_at": published_at, "slot": post.get("slot"), "topic": post.get("topic"), "run_id": post.get("id")})
+            result.append({"media_id": media_id, "published_at": published_at, "slot": post.get("slot"), "topic": post.get("topic"), "run_id": post.get("id"), "editorial_format": post.get("editorial_format")})
     return result
 
 
@@ -245,10 +245,32 @@ def scorecard_rows(store: dict[str, Any]) -> list[dict[str, Any]]:
         likes, comments = _number(item.get("likes")), _number(item.get("comments"))
         saves, shares = _number(item.get("saved")), _number(item.get("shares"))
         interactions = item.get("total_interactions")
-        interactions = _number(interactions) if interactions is not None else likes + comments + saves + shares
+        complete_interactions = all(
+            isinstance(item.get(k), (int, float)) for k in ("likes", "comments", "saved", "shares")
+        )
+        if interactions is not None:
+            interactions = _number(interactions)
+        elif complete_interactions:
+            interactions = likes + comments + saves + shares
         follows = _number(item.get("follows"))
-        row = {key: item.get(key) for key in ("media_id", "window", "captured_at", "published_at", "media_type", "slot", "topic", "permalink")}
-        row.update({"reach": item.get("reach"), "views": item.get("views"), "likes": item.get("likes"), "comments": item.get("comments"), "saves": item.get("saved"), "shares": item.get("shares"), "total_interactions": interactions, "follows": item.get("follows"), "profile_activity": item.get("profile_activity"), "interaction_rate": round(interactions / reach, 6) if reach else None, "follow_rate": round(follows / reach, 6) if reach else None})
+        published, captured = _parse_time(item.get("published_at")), _parse_time(item.get("captured_at"))
+        save_share_available = all(isinstance(item.get(k), (int, float)) for k in ("saved", "shares"))
+        row = {key: item.get(key) for key in (
+            "media_id", "window", "captured_at", "published_at", "media_type",
+            "slot", "editorial_format", "topic", "permalink",
+        )}
+        row.update({
+            "reach": item.get("reach"), "views": item.get("views"),
+            "likes": item.get("likes"), "comments": item.get("comments"),
+            "saves": item.get("saved"), "shares": item.get("shares"),
+            "total_interactions": interactions, "follows": item.get("follows"),
+            "profile_activity": item.get("profile_activity"),
+            "interaction_rate": round(interactions / reach, 6) if reach and interactions is not None else None,
+            "follow_rate": round(follows / reach, 6) if reach and item.get("follows") is not None else None,
+            "save_share_rate": round((saves + shares) / reach, 6) if reach and save_share_available else None,
+            "actual_age_hours": round((captured - published).total_seconds() / 3600, 2) if captured and published else None,
+            "unavailable_metrics": item.get("unavailable_metrics", []),
+        })
         rows.append(row)
     return rows
 
@@ -279,4 +301,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

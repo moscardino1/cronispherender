@@ -49,8 +49,19 @@ def test_history_caption_is_clean_and_preserves_duplicate_marker():
     assert history.marker_for("2026-09-28", episode) in caption
     assert "Historical source" not in caption and "https://" not in caption
     assert episode["question"] in caption
+    for scene in episode["scenes"]:
+        assert scene["narration"] in caption
     with pytest.raises(ValueError, match="caption"):
         history.build_caption({**episode, "title": "x" * 2200}, "2026-09-28")
+
+
+def test_every_complete_story_fits_instagram_caption_limit():
+    catalog = history.load_catalog()
+    for index, episode in enumerate(catalog["episodes"]):
+        day = date.fromisoformat(catalog["launch_date"]) + timedelta(days=index)
+        caption = history.build_caption(episode, day.isoformat())
+        assert len(caption) <= 2200
+        assert all(scene["narration"] in caption for scene in episode["scenes"])
 
 
 @pytest.fixture
@@ -95,9 +106,14 @@ def test_intent_must_be_durable_before_instagram_call(today, tmp_path):
         return {"instagram_reel_media_id": "42", "reel_posted": True}
     with patch("tools.tech_history_state.HistoryLedger", return_value=ledger), \
          patch.object(history, "render_episode", return_value=fake_render(tmp_path)), \
-         patch("tools.instagram_graph.publish_reel", side_effect=publish):
-        assert history.run_tech_history(today, publish=True, output_dir=tmp_path)["published"]
-    assert events == ["publishing", "instagram", "published"]
+         patch("tools.instagram_graph.publish_reel", side_effect=publish), \
+         patch("tools.instagram_graph.publish_video_story", return_value={"video_story_posted": True,
+                                                                       "instagram_video_story_media_id": "43"}) as story:
+        result = history.run_tech_history(today, publish=True, output_dir=tmp_path)
+    assert result["published"] and result["video_story_posted"]
+    assert events == ["publishing", "instagram", "published", "published", "published"]
+    assert ledger.write.call_args.args[0]["story_state"] == "published"
+    story.assert_called_once_with(str(tmp_path / "reel.mp4"), str(tmp_path))
 
 
 def test_failed_intent_or_failed_render_never_posts(today, tmp_path):
@@ -111,6 +127,36 @@ def test_failed_intent_or_failed_render_never_posts(today, tmp_path):
         with pytest.raises(RuntimeError, match="licensed photos"):
             history.run_tech_history(today, publish=True, output_dir=tmp_path)
     publish.assert_not_called()
+
+
+@pytest.mark.parametrize("failure", ["story_intent", "story_publish", "story_record"])
+def test_story_failure_never_republishes_reel(today, tmp_path, failure):
+    writes = []
+    record = None
+    def write(value, sha=None):
+        nonlocal record
+        writes.append(value)
+        if failure == "story_intent" and value.get("story_state") == "publishing":
+            raise RuntimeError("State conflict")
+        if failure == "story_record" and value.get("story_state") == "published":
+            raise RuntimeError("State conflict")
+        record = value
+        return "sha"
+    ledger = Mock(read=Mock(return_value=(None, None)), write=Mock(side_effect=write))
+    with patch("tools.tech_history_state.HistoryLedger", return_value=ledger), \
+         patch.object(history, "render_episode", return_value=fake_render(tmp_path)) as render, \
+         patch("tools.instagram_graph.publish_reel", return_value={"instagram_reel_media_id": "42"}) as reel, \
+         patch("tools.instagram_graph.publish_video_story", return_value={"instagram_video_story_media_id": "43"}) as story:
+        if failure == "story_publish":
+            story.side_effect = RuntimeError("Lost response")
+        result = history.run_tech_history(today, publish=True, output_dir=tmp_path)
+        assert result["published"] and result["story_state"] == "unconfirmed"
+        assert "Story" in result["warning"]
+        ledger.read.return_value = (record, "sha")
+        assert history.run_tech_history(today, publish=True, output_dir=tmp_path)["skipped"]
+    reel.assert_called_once()
+    render.assert_called_once()
+    assert story.call_count == (0 if failure == "story_intent" else 1)
 
 
 def test_published_day_is_skipped_without_rendering(today):

@@ -24,6 +24,7 @@ HEADERS = {"User-Agent": "CronisphereNews/1.0 (editorial source checking)"}
 HOSTS = {"wtaq.com", "www.wptf.com"}
 CLOSE = re.compile(r"\b(closed|closing bell|ended|finished|trading day)\b", re.I)
 MARKETS = re.compile(r"\b(stocks?|wall street|markets?|equities|s&p|nasdaq|bonds?)\b", re.I)
+US_MARKETS = re.compile(r"\b(wall street|u\.?s\.? stocks?)\b", re.I)
 
 
 def plain(text):
@@ -112,7 +113,10 @@ def collect_reports(day, *, now=None):
                     title, url = plain(entry.get("title", "")), entry.get("link", "")
                     if stamp.astimezone(TZ).date() != target or stamp.astimezone(TZ).time() < time(16):
                         continue
-                    if url in seen or not (CLOSE.search(title) and MARKETS.search(title)):
+                    # A final AP report may retain a descriptive headline such as
+                    # "Swings in the bond market...". Verify closing language in
+                    # the full body rather than rejecting it at the RSS headline.
+                    if url in seen or not MARKETS.search(title) or not (CLOSE.search(title) or US_MARKETS.search(title)):
                         continue
                     seen.add(url)
                     raw = (entry.get("content") or [{"value": ""}])[0]["value"]

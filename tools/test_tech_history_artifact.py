@@ -6,7 +6,7 @@ from unittest.mock import Mock, patch
 import pytest
 from PIL import Image
 
-from tools.tech_history import load_catalog, marker_for, run_tech_history
+from tools.tech_history import load_catalog, build_caption, run_tech_history
 from tools.tech_history_artifact import FILES, save_upload, validate_artifact
 
 
@@ -17,7 +17,7 @@ def artifact(tmp_path):
     (tmp_path / "script.json").write_text(json.dumps({**episode, "date": "2026-09-28", "narration": narration}))
     (tmp_path / "tech-history.mp4").write_bytes(b"fake-video")
     Image.new("RGB", (1080, 1920), "white").save(tmp_path / "reel_cover.jpg")
-    caption = episode["title"] + "\n" + marker_for("2026-09-28", episode)
+    caption = build_caption(episode, "2026-09-28")
     (tmp_path / "caption.txt").write_text(caption)
     quality = {"sha256": hashlib.sha256(b"fake-video").hexdigest(),
         "script_sha256": hashlib.sha256(narration.encode()).hexdigest(),
@@ -48,6 +48,19 @@ def test_modified_artifact_blocked_before_publishing(artifact, filename):
 def test_wrong_episode_blocked(artifact):
     with pytest.raises(ValueError, match="reviewed episode"):
         validate_artifact(artifact, "2026-09-29")
+
+
+def test_hashed_teaser_caption_is_rejected(artifact):
+    episode = load_catalog()["episodes"][0]
+    from tools.tech_history import marker_for
+    caption = episode["title"] + "\n" + marker_for("2026-09-28", episode)
+    (artifact / "caption.txt").write_text(caption)
+    path = artifact / "video_quality.json"
+    quality = json.loads(path.read_text())
+    quality["caption_sha256"] = hashlib.sha256(caption.encode()).hexdigest()
+    path.write_text(json.dumps(quality))
+    with pytest.raises(ValueError, match="complete reviewed story"):
+        validate_artifact(artifact, "2026-09-28")
 
 
 @pytest.mark.parametrize("missing", ["source_end_card", "historical_source"])

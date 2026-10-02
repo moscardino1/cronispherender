@@ -40,13 +40,17 @@ def render(script, folder, *, pilot=False, recent_assets=()):
     from tools.video_briefing import synthesize, align_scenes, write_captions, verify_media
     from tools.reel_visuals import ensure_story_photo, render_photo_cover
     from tools.reel_credits import apply_end_card
+    from tools.narration_pacing import punctuated_words, apply_syntax_pauses
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
     if not ffmpeg or not ffprobe:
         raise RuntimeError("ffmpeg and ffprobe are required")
     folder.mkdir(parents=True, exist_ok=True)
-    audio = folder / "narration.mp3"
+    source_audio = folder / "narration.mp3"
+    audio = folder / "narration.wav"
     for attempt in range(2):
-        words = asyncio.run(synthesize(script["narration"], audio, rate="+0%", pitch="+0Hz"))
+        words = asyncio.run(synthesize(script["narration"], source_audio, rate="+0%", pitch="+0Hz"))
+        words = punctuated_words(script["narration"], words, script["scenes"])
+        words = apply_syntax_pauses(source_audio, words, audio, ffmpeg)
         duration = _media_duration(audio, ffprobe)
         if 50 <= duration <= 60:
             break
@@ -116,7 +120,7 @@ def render(script, folder, *, pilot=False, recent_assets=()):
     quality.update(version=script["version"], script_sha256=digest(folder / "script.json"),
         cover_sha256=digest(cover), caption_sha256=digest(folder / "caption.txt"),
         source_end_card=end_card, fact_review=script["fact_review"],
-        caption_timing="speech_word_boundaries", human_video_review="not_automated",
+        caption_timing="speech_word_boundaries", narration_pacing="syntax_pauses_v1", human_video_review="not_automated",
         visual_assets=photos + sources)
     dump(folder / "video_quality.json", quality)
     return quality
@@ -125,6 +129,10 @@ def render(script, folder, *, pilot=False, recent_assets=()):
 def build_caption(script):
     from tools.instagram_tags import prepare_instagram_caption
     pilot = "PILOT — " if script.get("pilot") else ""
-    return prepare_instagram_caption(
-        f"{pilot}{script['date']} market close\n\n{script['caption']}\n\n{script['question']}\n\n"
-        f"[After the Close: {script['date']}]\n#Cronisphere #Markets #Finance")
+    paragraphs = [scene["narration"] for scene in script["scenes"]]
+    caption = prepare_instagram_caption("\n\n".join([
+        f"{pilot}{script['date']} market close — {script['title']}", *paragraphs, script["question"],
+        f"[After the Close: {script['date']}]", "#Cronisphere #Markets #Finance"]))
+    if len(caption) > 2200:
+        raise ValueError("Complete briefing caption exceeds Instagram's limit")
+    return caption

@@ -11,7 +11,7 @@ from PIL import Image
 from werkzeug.datastructures import MultiDict
 
 from tools.evening_sources import validate_source, collect_reports, article_body
-from tools.evening_script import short_title, validate_draft, build_script
+from tools.evening_script import short_title, validate_draft, build_script, evidence_catalog, resolve_evidence, narration_scenes, expand_short_narration
 from tools.evening_publish import publication_guard, EveningLedger, FILES, save_upload, validate_artifact, publish, reconcile
 from tools.evening_render import build_caption, dump, digest
 
@@ -74,6 +74,60 @@ def test_article_body_excludes_navigation():
         article_body("<article><p>Headline only</p></article>")
 
 
+def test_collector_accepts_ap_descriptive_close_and_excludes_next_asian_session(reports):
+    def entry(source, title=None):
+        return {"title": title or source["title"], "link": source["url"],
+                "published": "Tue, 29 Sep 2026 21:00:00 +0000",
+                "content": [{"value": source["text"]}]}
+    feeds = [Mock(entries=[entry(reports[0], "Asian shares fall ahead of US jobs data"), entry(reports[0])]),
+             Mock(entries=[entry(reports[1], "Bond market swings as AI supports Wall Street")])]
+    with patch("tools.evening_sources.read_public", return_value=b"feed") as read, \
+         patch("tools.evening_sources.feedparser.parse", side_effect=feeds):
+        collected = collect_reports(DAY, now=datetime.fromisoformat("2026-09-30T01:00:00+00:00"))
+    assert [s["newsroom"] for s in collected] == ["Reuters", "AP"]
+    assert collected[0]["title"] == reports[0]["title"]
+    assert collected[1]["title"] == "Bond market swings as AI supports Wall Street"
+    assert read.call_count == 2
+
+
+def test_evidence_ids_replace_model_edited_quotes_with_source_text(reports):
+    chunks = evidence_catalog(reports[0])
+    draft = {"scenes": [{"evidence": [{"source_id": "s0", "evidence_id": "0",
+                                      "quote": "Invented... edited quotation"}]}]}
+    resolved = resolve_evidence(draft, reports)
+    assert resolved["scenes"][0]["evidence"][0]["quote"] == chunks[0]["quote"]
+    assert chunks[0]["quote"] in reports[0]["text"]
+    draft["scenes"][0]["evidence"][0]["evidence_id"] = "missing"
+    with pytest.raises(ValueError, match="supplied"):
+        resolve_evidence(draft, reports)
+
+
+def test_scene_partition_preserves_every_approved_sentence(draft):
+    narration = " ".join(scene["narration"] for scene in draft["scenes"])
+    scenes = narration_scenes(narration)
+    assert len(scenes) == 4
+    assert " ".join(scene["narration"] for scene in scenes) == narration
+    assert all(scene["narration"].endswith(".") for scene in scenes)
+
+
+def test_short_draft_expansion_keeps_original_sentences_and_final_takeaway(reports):
+    original = "Shares recovered as yields eased. Technology companies also rose. Watch the employment report next."
+    extra = "Higher yields make borrowing more expensive and offer investors an alternative to holding shares."
+    with patch("tools.openrouter_client.generate_json", return_value={"additions": [{"after_sentence": 1, "text": extra}]}):
+        expanded = expand_short_narration(original, reports, "capable/writer:free")
+    assert expanded == "Shares recovered as yields eased. " + extra + " Technology companies also rose. Watch the employment report next."
+    with patch("tools.openrouter_client.generate_json", return_value={"additions": [{"after_sentence": 3, "text": extra}]}):
+        with pytest.raises(ValueError, match="final takeaway"):
+            expand_short_narration(original, reports, "capable/writer:free")
+
+
+def test_caption_contains_complete_finance_and_tech_explanation(draft, reports):
+    script = validate_draft(draft, reports, DAY)
+    caption = build_caption(script)
+    assert len(caption) <= 2200
+    assert all(scene["narration"] in caption for scene in script["scenes"])
+
+
 def test_pilot_exception_is_explicit_and_narrow():
     now = datetime(2026, 9, 30, 9, tzinfo=ZoneInfo("America/New_York"))
     publication_guard(DAY, True, now=now)
@@ -109,6 +163,25 @@ def test_paid_model_never_called(reports, tmp_path, monkeypatch):
         with pytest.raises(RuntimeError, match="free-only"):
             build_script(reports, DAY, tmp_path)
         generate.assert_not_called()
+
+
+def test_writer_preserves_approved_narration_and_uses_ranked_free_model(draft, reports, tmp_path, monkeypatch):
+    monkeypatch.delenv("EVENING_SCRIPT_MODEL", raising=False)
+    narration = " ".join(scene["narration"] for scene in draft["scenes"])
+    metadata = copy.deepcopy(draft)
+    for i, scene in enumerate(metadata["scenes"]):
+        scene["narration"] = "The packaging model must not replace approved speech."
+        scene["evidence"] = [{"source_id": "s1" if i == 1 else "s0", "evidence_id": "0"}]
+    review = {key: True for key in ("supported", "natural_spoken", "coherent", "visuals_relevant")}
+    review["issues"] = []
+    with patch("tools.openrouter_client.get_available_free_models", return_value=["capable/writer:free"]), \
+         patch("tools.openrouter_client.generate_json", side_effect=[{"narration": narration}, metadata, review]) as generate:
+        script = build_script(reports, DAY, tmp_path)
+    assert script["narration"] == narration
+    assert generate.call_count == 3
+    assert all(call.kwargs["model"] == "capable/writer:free" for call in generate.call_args_list)
+    assert all(item["quote"] in next(s["text"] for s in reports if s["id"] == item["source_id"])
+               for scene in script["scenes"] for item in scene["evidence"])
 
 
 def test_state_namespace_is_separate_from_tech_origins():

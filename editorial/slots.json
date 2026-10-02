@@ -21,7 +21,8 @@
       "schedule_label": "AI Lunch / 11:45 ET",
       "visual_style": "studio_magazine",
       "cover_treatment": "full_image",
-      "editorial_format": "ai_brief",
+      "editorial_format": "reader_explainer",
+      "market_tape": "false",
       "query": "OpenAI OR Anthropic OR Claude OR ChatGPT OR Nvidia OR \"Sam Altman\" OR LLM when:2d",
       "title_rules": {
         "min_words": 3,

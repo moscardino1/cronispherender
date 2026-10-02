@@ -13,6 +13,10 @@ fact in an article happened that day: the writing/review prompt checks context,
 intraday vs final figures, and proposed vs completed events. Reporting remains
 attributed; model review is not independent fact verification.
 
+Descriptive headlines naming Wall Street/US stocks can qualify; the full body
+still has to confirm a completed session. An Asian overnight report cannot fill
+the US-close slot just because it was published on the same Eastern date.
+
 Write one coherent interpretation from at most a few developments, not a list
 of our published posts. Four scenes share one continuous 110–140 word narration.
 Titles are written short (2–6 words, at most 48 characters); no character cutting.
@@ -20,6 +24,14 @@ Evidence quotes stay internal. Unsupported numbers, copied passages, incomplete
 sentences, missing evidence, or failed model review block rendering. Only free
 OpenRouter models are authorized. One measured speech rewrite is allowed; final
 audio must last 50–60 seconds at normal speed, without trimming/acceleration.
+
+Choose a capable free model from the provider's ranked live catalog. Once written,
+code partitions narration at sentence boundaries; packaging only supplies titles,
+visuals and evidence IDs. Code copies the exact source excerpts, so an invented
+or shortened model quotation cannot block an otherwise valid briefing. A reviewer
+can request one narration revision instead of repeatedly repackaging faulty speech.
+Punctuation and short syntax-based pauses remain aligned with the subtitles. The
+Instagram caption contains the complete explanation in readable paragraphs.
 
 Real, licensed visuals illustrate each scene. Archive/stock is not today's event
 footage. Use a separate cover photo. The durable publication ledger stores asset

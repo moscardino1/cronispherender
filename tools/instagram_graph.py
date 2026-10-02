@@ -212,6 +212,11 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
 
 def publish_video_story(video_path: str, output_dir: str) -> dict:
     """Publish a vertical MP4 as an Instagram Story."""
+    return publish_video_story_url(_public_media_url(video_path, output_dir))
+
+
+def publish_video_story_url(video_url: str) -> dict:
+    """Publish a video hosted at a public HTTPS URL."""
     token = os.getenv("IG_GRAPH_ACCESS_TOKEN", "").strip()
     ig_user_id = os.getenv("IG_GRAPH_USER_ID", "").strip()
     api_version = os.getenv("IG_GRAPH_API_VERSION", "v23.0").strip()
@@ -219,7 +224,8 @@ def publish_video_story(video_path: str, output_dir: str) -> dict:
     if not token or not ig_user_id:
         raise InstagramGraphError("Missing IG_GRAPH_ACCESS_TOKEN or IG_GRAPH_USER_ID")
 
-    video_url = _public_media_url(video_path, output_dir)
+    if not video_url.startswith("https://"):
+        raise InstagramGraphError("Story video requires a public HTTPS URL")
     base_url = f"https://graph.facebook.com/{api_version}/{ig_user_id}"
 
     console.print("   Publishing video as Instagram Story...")

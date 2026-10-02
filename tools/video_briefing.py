@@ -206,11 +206,14 @@ def write_captions(words: list[dict], path: Path, *, post_style: bool = False) -
         lines[6] = "Style: Speech,Roboto,58,&H00000000,&H00000000,&H00FFFFFF,&H00FFFFFF,1,0,0,0,100,100,0,0,3,9,0,2,82,82,340,1"
     chunks, chunk = [], []
     for word in words:
+        if post_style and chunk and word["start"] - chunk[-1]["end"] >= 0.28:
+            chunks.append(chunk)
+            chunk = []
         if post_style and chunk and len(" ".join(w["text"] for w in [*chunk, word])) > 34:
             chunks.append(chunk)
             chunk = []
         chunk.append(word)
-        if len(chunk) >= 5 or re.search(r"[.!?]$", word["text"]):
+        if len(chunk) >= 5 or re.search(r"[.!?]$", word["text"]) or (post_style and word.get("pause_after", 0)):
             chunks.append(chunk)
             chunk = []
     if chunk:

@@ -54,6 +54,8 @@ def main():
     if os.getenv("REUSE_EVENING_ARTIFACT", "false").lower() != "true":
         sources = collect_reports(day)
         dump(folder / "sources.json", sources)
+        for source in sources:
+            print(f"Verified {source['newsroom']} close: {source['title']} ({source['published_at']})", flush=True)
         script = build_script(sources, day, folder / "writing")
         dump(folder / "sources.json", sources)
         render(script, folder, pilot=pilot, recent_assets=ledger.recent_assets(day))

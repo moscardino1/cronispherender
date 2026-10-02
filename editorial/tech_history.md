@@ -20,6 +20,13 @@ cannot make GitHub's delayed/dropped schedules an exact-time guarantee.
 ## Editorial contract
 
 - One story, four connected scenes, direct spoken hook, a complete ending.
+- The Instagram caption tells the complete narrated story in four readable
+  paragraphs, followed by the episode question. It must make sense without audio.
+- Narration keeps its natural punctuation and gets short clause, sentence and
+  scene pauses only where the speech provider has not already left enough room.
+  Subtitles retain that punctuation and break at clauses or speech pauses.
+- Each new Reel is also published as a full video Story. Reel and Story outcomes
+  are recorded separately; a Story failure must never republish the Reel.
 - Continuous English narration: free Edge speech, Andrew, normal rate/pitch.
   No writing-model calls, paid services, audio acceleration or sentence truncation.
 - Measured 45–60 seconds, audible audio, 1080×1920, speech-boundary captions.

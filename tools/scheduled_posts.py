@@ -66,7 +66,8 @@ SLOT_CONFIG: dict[ScheduledSlot, dict[str, str]] = {
         "label": "AI Lunch Brief",
         "visual_style": "hipster_field_report",
         "cover_treatment": "full_image",
-        "editorial_format": "ai_brief",
+        "editorial_format": "reader_explainer",
+        "market_tape": "false",
         "query": "OpenAI OR Anthropic OR Claude OR ChatGPT OR Nvidia OR \"Sam Altman\" OR LLM when:2d",
     },
     "tech_signal": {
@@ -2077,6 +2078,18 @@ def _scheduled_quality_error(output_dir: str, topic: str, source_articles: list[
             )
         except (OSError, json.JSONDecodeError):
             generated_text = caption_text
+
+    # Recheck saved copy before publication as well as at generation time.
+    # Use the run manifest too, so a missing content format cannot bypass checks.
+    manifest = read_run_manifest(output_dir)
+    if "reader_explainer" in {content.get("editorial_format"), manifest.get("editorial_format")}:
+        from tools.reader_explainer import validate_explainer
+        try:
+            validate_explainer(content, source_articles, title_rules_for(
+                str(manifest.get("scheduled_slot") or "ai_lunch"), "reader_explainer",
+                str(content.get("visual_style") or "studio_magazine")))
+        except ValueError as exc:
+            return str(exc)
 
     normalized = generated_text.lower()
     forbidden = [

@@ -87,4 +87,6 @@ jobs:
             output/evening_briefing/source_end_card.png
             output/evening_briefing/source_end_card.json
             output/evening_briefing/publication.json
-            output/evening_briefing/writing/*.json
+            output/evening_briefing/sources.json
+            output/evening_briefing/speech_timing.json
+            output/evening_briefing/writing/**/*.json

@@ -28,6 +28,7 @@ class AgentState(TypedDict):
     copy_attempted_models: list[str] # Candidate copy models attempted, when available
     copy_raw_result: dict    # Raw structured copy result before final normalization
     copy_base_slides: list[str] # Normalized model slides before layout-specific restructuring
+    explainer_support: list[dict] # Internal source passages for the reader-explainer format
 
     # ── generate_images output ─────────────────────────────────────────────────
     image_paths: list[str]   # Absolute paths to composited PNGs

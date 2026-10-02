@@ -77,6 +77,27 @@ class InsightsTests(unittest.TestCase):
     def test_scorecard_files_created(self):
         paths=mod.write_scorecards({"media_snapshots":[]})
         self.assertTrue(Path(paths["json"]).exists() and Path(paths["csv"]).exists())
+    def test_unavailable_metrics_are_not_counted_as_zero(self):
+        row=mod.scorecard_rows({"media_snapshots":[{"reach":100,"likes":0,"comments":0}]})[0]
+        self.assertIsNone(row["interaction_rate"])
+        self.assertIsNone(row["follow_rate"])
+        self.assertIsNone(row["save_share_rate"])
+    def test_explainer_format_and_actual_age_survive_measurement(self):
+        self.history("2026-09-13T00:00:00+00:00")
+        history=json.loads(mod.HISTORY_PATH.read_text())
+        history["posts"][0]["editorial_format"]="reader_explainer"
+        mod.HISTORY_PATH.write_text(json.dumps(history))
+        self.run_collect()
+        store=json.loads(mod.STORE_PATH.read_text())
+        row=mod.scorecard_rows(store)[0]
+        self.assertEqual(row["editorial_format"],"reader_explainer")
+        self.assertEqual(row["actual_age_hours"],60)
+        self.assertEqual(row["save_share_rate"],.05)
+    def test_observed_zero_metrics_remain_zero(self):
+        row=mod.scorecard_rows({"media_snapshots":[{"reach":100,"likes":0,"comments":0,"saved":0,"shares":0,"follows":0}]})[0]
+        self.assertEqual(row["interaction_rate"],0)
+        self.assertEqual(row["follow_rate"],0)
+        self.assertEqual(row["save_share_rate"],0)
     def test_remote_first_falls_back_to_local(self):
         self.history("2026-09-01T00:00:00+00:00")
         with patch.object(mod,"_github_read",side_effect=RuntimeError("offline")):

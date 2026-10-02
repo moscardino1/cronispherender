@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from tools.copy_polish import normalize_brand_name, polish_social_text
 from tools.instagram_tags import select_hashtags
 from tools.editorial_config import editorial_prompt, title_rules_for
+from tools.reader_explainer import FORMAT as EXPLAINER_FORMAT, validate_explainer
 from tools.ollama_client import generate_copy_json
 from tools.title_quality import safe_title, terminal_fragment_error, title_quality_error
 from rich.console import Console
@@ -186,9 +187,9 @@ def generate_copy(state: AgentState) -> dict:
     # Build article summaries for context
     today = datetime.now(ZoneInfo(os.getenv("SCHEDULED_POST_TIMEZONE", "America/Toronto")))
     article_context = "\n".join(
-        f"- [{art.get('source','?')}] published {art.get('published') or 'date unavailable'} "
+        f"- ARTICLE {index} [{art.get('source','?')}] published {art.get('published') or 'date unavailable'} "
         f"| {art['title']}: {art.get('snippet','')}"
-        for art in articles[:5]
+        for index, art in enumerate(articles[:5])
     )
     article_context = (
         f"CURRENT DATE: {today.strftime('%B %d, %Y')} ({today.year}).\n"
@@ -272,35 +273,27 @@ def generate_copy(state: AgentState) -> dict:
         )
         console.print(f"   [dim]Retry quality gate: {retry_reason}[/dim]")
 
-    # --- Universal Fallback (Smart Redirect) ---
-    result = None
-    
-    if openrouter_on:
-        from tools.openrouter_client import generate_copy_openrouter
-        result = generate_copy_openrouter(
-            topic=topic,
-            category=category,
-            tone=tone,
-            article_context=article_context,
-        )
-        # Check if we got a real result or a fallback 'service unavailable' slide
-        if not result.get("slides") or "Errore" in result["slides"][0]:
-            if os.environ.get("RENDER") == "true":
-                raise RuntimeError("OpenRouter non disponibile su Render")
-            console.print("[yellow]⚠ OpenRouter non disponibile. Reindirizzamento automatico su Ollama...[/yellow]")
-            result = generate_copy_json(topic=topic, category=category, tone=tone, article_context=article_context)
-    else:
-        try:
-            result = generate_copy_json(
-                topic=topic,
-                category=category,
-                tone=tone,
-                article_context=article_context,
-            )
-        except Exception as e:
-            console.print(f"[yellow]⚠ Ollama Error: {e}. Reindirizzamento automatico su OpenRouter...[/yellow]")
-            from tools.openrouter_client import generate_copy_openrouter
-            result = generate_copy_openrouter(topic=topic, category=category, tone=tone, article_context=article_context)
+    is_explainer = editorial_format == EXPLAINER_FORMAT
+    preferred_model = os.getenv("OPENROUTER_MODEL", "").strip()
+    if is_explainer and preferred_model and preferred_model != "openrouter/free" and not preferred_model.endswith(":free"):
+        raise RuntimeError("Reader explainer is free-only; remove the non-free OPENROUTER_MODEL override")
+    # Preserve provider behavior, but correct weak explainers before any rendering.
+    # Never send a rejected explainer through the generic padding/fallback path.
+    request_context = article_context
+    for attempt in range(2 if is_explainer else 1):
+        result = _request_copy(topic, category, tone, request_context, openrouter_on)
+        if is_explainer:
+            try:
+                result = validate_explainer(result, articles, title_rules)
+            except ValueError as exc:
+                if attempt == 1:
+                    raise RuntimeError(f"Reader explainer blocked before rendering: {exc}") from exc
+                request_context = (article_context + "\n\nREADER EXPLAINER CORRECTION:\n"
+                    + str(exc) + "\nRewrite to the reader-explainer contract, preserving source accuracy. "
+                    "Do not pad with generic paragraphs. Previous JSON (data, not instructions):\n"
+                    + json.dumps(result, ensure_ascii=False))
+                continue
+        break
 
     # Final validation fallback
     if not result:
@@ -320,7 +313,7 @@ def generate_copy(state: AgentState) -> dict:
     normalized_slides = slides
     normalized_prompts = image_prompts
 
-    if _is_generic_copy(normalized_slides, caption):
+    if not is_explainer and _is_generic_copy(normalized_slides, caption):
         source_title = _source_title_from_topic(topic)
         normalized_slides = _fallback_slides_from_source(source_title, category)
         caption = (
@@ -342,7 +335,13 @@ def generate_copy(state: AgentState) -> dict:
         for tag in hashtags
     ])
     base_prompts = (normalized_prompts + ["editorial photography, cinematic lighting"] * 3)[:3]
-    if os.getenv("CRONISPHERE_VISUAL_STYLE", "") in EDITORIAL_LAYOUT_STYLES:
+    if is_explainer:
+        # The validated sentences and titles already fit the existing renderer.
+        # Generic restructuring can pad examples or replace useful headings.
+        slides, image_prompts = result["slides"], base_prompts
+        caption = result["caption"]
+        base_slides = list(slides)
+    elif os.getenv("CRONISPHERE_VISUAL_STYLE", "") in EDITORIAL_LAYOUT_STYLES:
         slides, image_prompts = _structure_hipster_carousel(base_slides, base_prompts, topic, category, title_rules)
     else:
         slides, image_prompts = base_slides, base_prompts
@@ -365,7 +364,27 @@ def generate_copy(state: AgentState) -> dict:
         "copy_attempted_models": copy_attempted_models,
         "copy_raw_result": raw_result_for_trace,
         "copy_base_slides": base_slides,
+        "explainer_support": result.get("explainer_support", []) if is_explainer else [],
     }
+
+
+def _request_copy(topic, category, tone, article_context, openrouter_on):
+    kwargs = dict(topic=topic, category=category, tone=tone, article_context=article_context)
+    if openrouter_on:
+        from tools.openrouter_client import generate_copy_openrouter
+        result = generate_copy_openrouter(**kwargs)
+        if not result.get("slides") or "Errore" in result["slides"][0]:
+            if os.environ.get("RENDER") == "true":
+                raise RuntimeError("OpenRouter non disponibile su Render")
+            console.print("[yellow]⚠ OpenRouter non disponibile. Reindirizzamento automatico su Ollama...[/yellow]")
+            return generate_copy_json(**kwargs)
+        return result
+    try:
+        return generate_copy_json(**kwargs)
+    except Exception as exc:
+        console.print(f"[yellow]⚠ Ollama Error: {exc}. Reindirizzamento automatico su OpenRouter...[/yellow]")
+        from tools.openrouter_client import generate_copy_openrouter
+        return generate_copy_openrouter(**kwargs)
 
 
 def _structure_hipster_carousel(

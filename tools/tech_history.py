@@ -63,16 +63,26 @@ def marker_for(day, episode):
     return f"[Tech Origins: {day} / {episode['id']}]"
 
 
+def synthesize_episode(episode: dict, folder: Path, *, stem: str = "narration"):
+    from tools.video_briefing import synthesize
+    from tools.narration_pacing import punctuated_words, apply_syntax_pauses
+    narration = " ".join(scene["narration"] for scene in episode["scenes"])
+    source = folder / f"{stem}.mp3"
+    audio = folder / f"{stem}.wav"
+    words = asyncio.run(synthesize(narration, source, voice="en-US-AndrewNeural", rate="+0%", pitch="+0Hz"))
+    words = punctuated_words(narration, words, episode["scenes"])
+    return audio, apply_syntax_pauses(source, words, audio, shutil.which("ffmpeg"))
+
+
 def check_queue_audio(folder: Path) -> list[dict]:
     """Free speech-only editorial QA: every reviewed script must fit, uncut."""
-    from tools.video_briefing import synthesize, align_scenes, assert_audible
+    from tools.video_briefing import align_scenes, assert_audible
     from tools.youtube_daily import _media_duration
     folder.mkdir(parents=True, exist_ok=True)
     reports = []
     for episode in load_catalog()["episodes"]:
         narration = " ".join(s["narration"] for s in episode["scenes"])
-        audio = folder / (episode["id"] + ".mp3")
-        words = asyncio.run(synthesize(narration, audio, voice="en-US-AndrewNeural", rate="+0%", pitch="+0Hz"))
+        audio, words = synthesize_episode(episode, folder, stem=episode["id"])
         duration = _media_duration(audio, shutil.which("ffprobe"))
         align_scenes({**episode, "narration": narration}, words, duration)
         assert_audible(audio, shutil.which("ffmpeg"))
@@ -88,7 +98,8 @@ def check_queue_audio(folder: Path) -> list[dict]:
 
 def build_caption(episode, day):
     from tools.instagram_tags import prepare_instagram_caption
-    caption = "\n\n".join([episode["title"], episode["question"],
+    caption = "\n\n".join([episode["title"],
+        *(scene["narration"].strip() for scene in episode["scenes"]), episode["question"],
         "Tech Origins — true stories behind everyday technology.",
         marker_for(day, episode), "#TechHistory #Technology #Cronisphere"])
     caption = prepare_instagram_caption(caption)
@@ -100,7 +111,7 @@ def build_caption(episode, day):
 def render_episode(episode, day: str, folder: Path) -> dict:
     from tools.youtube_daily import (DailyStory, _media_duration, _download_daily_stock_clip,
         _render_daily_stock_segment, _render_daily_image_segment, _footage_credit)
-    from tools.video_briefing import synthesize, align_scenes, write_captions, verify_media
+    from tools.video_briefing import align_scenes, write_captions, verify_media
     from tools.reel_visuals import ensure_story_photo, render_photo_cover, photo_credit
     from tools.reel_credits import apply_end_card
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
@@ -109,8 +120,7 @@ def render_episode(episode, day: str, folder: Path) -> dict:
     folder.mkdir(parents=True, exist_ok=True)
     narration = " ".join(scene["narration"] for scene in episode["scenes"])
     script = {**episode, "version": VERSION, "date": day, "narration": narration}
-    audio = folder / "narration.mp3"
-    words = asyncio.run(synthesize(narration, audio, voice="en-US-AndrewNeural", rate="+0%", pitch="+0Hz"))
+    audio, words = synthesize_episode(episode, folder)
     duration = _media_duration(audio, ffprobe)
     if not 45 <= duration <= 60:
         raise RuntimeError(f"History narration lasts {duration:.1f}s; revise the script, never cut off or accelerate speech")
@@ -173,6 +183,7 @@ def render_episode(episode, day: str, folder: Path) -> dict:
         [f"Historical source: {episode['source']['name']}\n{episode['source']['url']}"], ffmpeg, ffprobe)
     quality = verify_media(video, ffmpeg, ffprobe)
     quality.update({"version": VERSION, "episode_id": episode["id"], "caption_timing": "speech_word_boundaries",
+                    "narration_pacing": "syntax_pauses_v1",
                     "source": episode["source"], "script_sha256": hashlib.sha256(narration.encode()).hexdigest(),
                     "cover_sha256": hashlib.sha256(cover.read_bytes()).hexdigest(),
                     "caption_sha256": hashlib.sha256(caption.encode()).hexdigest(),
@@ -200,7 +211,10 @@ def run_tech_history(date_value=None, *, publish=False, output_dir=None, state_t
                 raise RuntimeError("Previous Instagram attempt is uncertain. Review it before clearing the durable intent; automatic retry blocked")
             previous.update(state="published", instagram_reel_media_id=media_id)
             ledger.write(previous, sha)
-        return {"ok": True, "skipped": True, "skip_reason": "already_published", **previous}
+        result = {"ok": True, "skipped": True, "skip_reason": "already_published", **previous}
+        if previous.get("story_state") == "publishing":
+            result["warning"] = "Reel already published; Story outcome is unconfirmed. Review before retrying the Story."
+        return result
     if publish and (not os.getenv("IG_GRAPH_ACCESS_TOKEN") or not os.getenv("IG_GRAPH_USER_ID")):
         raise RuntimeError("Instagram credentials are missing")
     folder = Path(prepared_dir or output_dir) if prepared_dir or output_dir else Path("output/tech_history") / stamp
@@ -225,8 +239,26 @@ def run_tech_history(date_value=None, *, publish=False, output_dir=None, state_t
         posted = publish_reel(rendered["video"], rendered["caption"], str(folder), cover_path=rendered["cover"])
         if not posted.get("instagram_reel_media_id"):
             raise RuntimeError("Instagram returned no media ID; durable intent retained for reconciliation")
-        ledger.write({**intent, **posted, "state": "published"}, sha)
+        record = {**intent, **posted, "state": "published"}
+        sha = ledger.write(record, sha)
         result.update(posted, published=True)
+        # A separate durable intent prevents a Story error from retrying the Reel
+        # or blindly repeating a Story whose publish response was lost.
+        from tools.instagram_graph import publish_video_story
+        try:
+            story_intent = {**record, "story_state": "publishing"}
+            sha = ledger.write(story_intent, sha)
+            story = publish_video_story(rendered["video"], str(folder))
+            if not story.get("instagram_video_story_media_id"):
+                raise RuntimeError("Instagram returned no Story media ID")
+            result.update(story)
+            ledger.write({**story_intent, **story, "story_state": "published"}, sha)
+            result["story_state"] = "published"
+        except Exception as exc:
+            result.setdefault("video_story_posted", False)
+            result.update(story_state="unconfirmed", story_error=str(exc))
+            warning = "Reel published, but Story sharing is unconfirmed. Review before retrying the Story."
+            result["warning"] = " ".join(filter(None, [result.get("warning"), warning]))
     (folder / "run.json").write_text(json.dumps(result, indent=2))
     return result
 

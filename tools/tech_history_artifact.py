@@ -33,7 +33,7 @@ def save_upload(files, folder: Path):
 
 def validate_artifact(folder: Path, day: str) -> dict:
     from PIL import Image
-    from tools.tech_history import load_catalog, select_episode, marker_for
+    from tools.tech_history import load_catalog, select_episode, marker_for, build_caption
     from tools.video_briefing import verify_media
     episode, _ = select_episode(date.fromisoformat(day), load_catalog())
     for filename, limit in FILES.values():
@@ -61,6 +61,8 @@ def validate_artifact(folder: Path, day: str) -> dict:
         raise ValueError("Artifact caption digest mismatch")
     if not 1 <= len(caption) <= 2200 or marker_for(day, episode) not in caption:
         raise ValueError("Caption is incomplete or exceeds Instagram's limit")
+    if caption != build_caption(episode, day):
+        raise ValueError("Caption must contain the complete reviewed story")
     from tools.reel_credits import require_end_card
     end_card = quality.get("source_end_card")
     require_end_card(video, end_card)
