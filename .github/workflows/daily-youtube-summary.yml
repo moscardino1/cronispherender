@@ -90,3 +90,4 @@ jobs:
             output/evening_briefing/sources.json
             output/evening_briefing/speech_timing.json
             output/evening_briefing/writing/**/*.json
+            output/evening_briefing/duration-revision/**/*.json

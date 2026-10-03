@@ -257,12 +257,12 @@ def test_measured_duration_rewrite_cannot_accept_same_short_word_count(draft, re
     narration = " ".join(scene["narration"] for scene in draft["scenes"])
     assert len(narration.split()) == 124
     with patch("tools.openrouter_client.generate_json", return_value={"narration": narration}) as generate:
-        with pytest.raises(RuntimeError, match="required range 132–140"):
+        with pytest.raises(RuntimeError, match="required range 128–140"):
             build_script(reports, DAY, tmp_path, word_target=136)
     narratives = [json.loads(call.kwargs["user"]) for call in generate.call_args_list
                   if "minimum_words" in json.loads(call.kwargs["user"])]
     assert len(narratives) == 3
-    assert all(call["minimum_words"] == 132 for call in narratives)
+    assert all(call["minimum_words"] == 128 for call in narratives)
 
 
 def test_copy_gate_counts_compounds_and_decimals_as_words(draft, reports):
@@ -276,6 +276,17 @@ def test_copy_gate_counts_compounds_and_decimals_as_words(draft, reports):
     draft["scenes"][0]["narration"] = draft["scenes"][0]["narration"].replace(phrase, copied)
     with pytest.raises(ValueError, match="copied passages"):
         validate_draft(draft, reports, DAY)
+
+
+def test_writer_rejects_numeric_headline_list_before_tts(draft, reports, tmp_path, monkeypatch):
+    monkeypatch.setenv("EVENING_SCRIPT_MODEL", "capable/writer:free")
+    narration = " ".join(scene["narration"] for scene in draft["scenes"])
+    narration = narration.replace("That pressure mattered today.",
+                                  "Stocks gained 0.7%, oil fell 1.5%, and yields reached 5.28%.")
+    with patch("tools.openrouter_client.generate_json", return_value={"narration": narration}) as generate:
+        with pytest.raises(RuntimeError, match="numerical facts; maximum two"):
+            build_script(reports, DAY, tmp_path)
+    assert generate.call_count == 3
 
 
 def test_state_namespace_is_separate_from_tech_origins():

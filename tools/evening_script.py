@@ -251,9 +251,10 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
     # Give the writer one job first. Requiring footage, evidence quotations and
     # four JSON scene objects at once produced headline lists, not spoken copy.
     target = min(136, max(114, word_target)) if word_target is not None else 135
-    minimum, maximum = (target - 4, target + 4) if word_target is not None else (110, 140)
+    minimum, maximum = (max(110, target - 8), min(140, target + 8)) if word_target is not None else (110, 140)
     narrative_input = {"session_date": day, "reports": sources, "correction": correction,
                        "word_target": target, "minimum_words": minimum, "maximum_words": maximum,
+                       "maximum_numerical_facts": 2,
                        "instruction": "Write one connected explanation as nine sentence strings, not all the reports' topics. Sentence 1: 10–14 words. Sentences 2–9: 14–16 words EACH. Exclude unrelated stories and lists of sector/commodity performances."}
     narrative_user = json.dumps(narrative_input)
     source_tokens = copy_tokens(" ".join(s["text"] for s in sources))
@@ -286,6 +287,10 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         copied = [" ".join(tokens[i:i+10]) for i in range(len(tokens)-9) if tuple(tokens[i:i+10]) in source_runs]
         if copied:
             issues.append("Paraphrase these copied runs: " + repr(copied[:6]))
+        numerical_facts = numbers(re.sub(r"\bS&P\s*500\b|\b\d+-year\b", "", narration, flags=re.I))
+        if len(numerical_facts) > 2:
+            issues.append(f"There are {len(numerical_facts)} numerical facts; maximum two. "
+                          "Omit the other figures rather than spelling them out. Explain the mechanism in plain language instead of listing performances.")
         if not issues:
             break
         narrative_user = json.dumps({**narrative_input, "previous_narration": narration, "fix_all": issues})
@@ -332,7 +337,10 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 user=json.dumps({"reports": sources, "script": draft}), model=model, max_tokens=1500)
             (folder / f"review_{attempt}.json").write_text(json.dumps(review, indent=2))
             if review.get("narration_issues") and _narrative_revision < 2:
-                revised = repair_narration(narration, sources, review["narration_issues"], model)
+                try:
+                    revised = repair_narration(narration, sources, review["narration_issues"], model)
+                except (ValueError, TypeError, KeyError) as exc:
+                    raise RuntimeError("Rejected narration was not repaired; refusing to repackage the same claims") from exc
                 (folder / "narration_repair.json").write_text(json.dumps({"narration": revised}, indent=2))
                 return build_script(sources, day, folder / "narration-revision",
                     correction=correction + "\nRevise the previous narration: " + narration + "\nFix: " +

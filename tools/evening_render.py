@@ -55,6 +55,7 @@ def render(script, folder, *, pilot=False, recent_assets=()):
         words[-1]["pause_after"] = 1.2
         words = apply_syntax_pauses(source_audio, words, audio, ffmpeg)
         duration = _media_duration(audio, ffprobe)
+        print(f"Measured narration: {duration:.2f}s / {len(script['narration'].split())} words", flush=True)
         if 50 <= duration <= 60:
             break
         if attempt:

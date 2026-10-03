@@ -22,7 +22,7 @@ TZ = ZoneInfo("America/New_York")
 CONFIG = ROOT / "editorial/evening_briefing.json"
 HEADERS = {"User-Agent": "CronisphereNews/1.0 (editorial source checking)"}
 HOSTS = {"wtaq.com", "www.wptf.com", "www.kiplinger.com"}
-CLOSE = re.compile(r"\b(closed|closing bell|ended|finished|trading day)\b", re.I)
+CLOSE = re.compile(r"\b(closed|(?:at|by) the close|closing bell|ended|finished|trading day)\b", re.I)
 MARKETS = re.compile(r"\b(stocks?|wall st(?:reet)?|markets?|equities|s&p|nasdaq|bonds?)\b", re.I)
 US_MARKETS = re.compile(r"\b(wall st(?:reet)?|u\.?s\.? stocks?)\b", re.I)
 
