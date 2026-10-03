@@ -22,8 +22,14 @@ closing figures. Attribute reported concerns to the newsroom or the people raisi
 them. Explain a real contrast; avoid suggesting stocks ignored yields when the
 reports say stocks recovered as yields eased.
 
-For example, a tension can be a positive development failing to lift stocks.
-Only use that structure when these actual reports support it. Explain the
+State the actual closing outcome before explaining it. A gain near an all-time
+record is not a failure to stay near a record, even if prices retreated from
+their intraday peak. Describe an initial decline in yields separately from a
+later rebound; never imply they finished lower when the reports say otherwise.
+A company announcement reported alongside a stock gain is not automatically
+the cause of that gain. Do not turn background context into a causal claim.
+If corrections are supplied, replace the disputed claim using source facts;
+do not preserve its meaning by changing a few words. Explain the
 mechanism plainly, not with trading jargon. The viewer should learn something,
 not hear a wire headline read aloud. End the thought cleanly.
 Use at most two numerical facts. Spend words explaining one mechanism, not

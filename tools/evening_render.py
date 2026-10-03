@@ -50,15 +50,19 @@ def render(script, folder, *, pilot=False, recent_assets=()):
     for attempt in range(2):
         words = asyncio.run(synthesize(script["narration"], source_audio, rate="+0%", pitch="+0Hz"))
         words = punctuated_words(script["narration"], words, script["scenes"])
+        # Give the final thought time to land on the source card. This extends
+        # only trailing silence; every spoken word keeps its original timing.
+        words[-1]["pause_after"] = 1.2
         words = apply_syntax_pauses(source_audio, words, audio, ffmpeg)
         duration = _media_duration(audio, ffprobe)
         if 50 <= duration <= 60:
             break
         if attempt:
             raise RuntimeError(f"Voice lasts {duration:.2f}s; requires 50–60s without cutting/speeding up")
-        script = build_script(script["sources"], script["date"], folder / "duration-revision",
+        target_words = round(len(script["narration"].split()) * 55 / duration)
+        script = build_script(script["sources"], script["date"], folder / "duration-revision", word_target=target_words,
             correction=f"Previous recording was {duration:.2f}s. Rewrite for 55s at normal speech speed. "
-            f"Aim for {round(len(script['narration'].split())*55/duration)} words. Previous text: " + script["narration"])
+            f"Aim for {target_words} words. Previous text: " + script["narration"])
     script["pilot"] = pilot
     day = script["date"]
     dated_label = date.fromisoformat(day).strftime("%d %b %Y").upper()

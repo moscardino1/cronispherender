@@ -11,7 +11,7 @@ from PIL import Image
 from werkzeug.datastructures import MultiDict
 
 from tools.evening_sources import validate_source, collect_reports, collect_index_report, article_body
-from tools.evening_script import short_title, validate_draft, build_script, evidence_catalog, resolve_evidence, narration_scenes, expand_short_narration
+from tools.evening_script import short_title, validate_draft, build_script, evidence_catalog, resolve_evidence, narration_scenes, expand_short_narration, repair_narration, copy_tokens
 from tools.evening_publish import publication_guard, EveningLedger, FILES, save_upload, validate_artifact, publish, reconcile
 from tools.evening_render import build_caption, dump, digest
 
@@ -218,6 +218,64 @@ def test_writer_preserves_approved_narration_and_uses_ranked_free_model(draft, r
     assert all(call.kwargs["model"] == "capable/writer:free" for call in generate.call_args_list)
     assert all(item["quote"] in next(s["text"] for s in reports if s["id"] == item["source_id"])
                for scene in script["scenes"] for item in scene["evidence"])
+
+
+def test_failed_fact_review_repairs_spoken_claim_before_repackaging(draft, reports, tmp_path, monkeypatch):
+    monkeypatch.delenv("EVENING_SCRIPT_MODEL", raising=False)
+    narration = " ".join(scene["narration"] for scene in draft["scenes"])
+    first, remainder = narration.split(". ", 1)
+    corrected = "Borrowing costs weighed on stocks even as cheaper oil offered relief."
+    metadata = copy.deepcopy(draft)
+    for i, scene in enumerate(metadata["scenes"]):
+        scene["evidence"] = [{"source_id": "s1" if i == 1 else "s0", "evidence_id": "0"}]
+    good = {key: True for key in ("supported", "natural_spoken", "coherent", "visuals_relevant")}
+    good.update(issues=[], narration_issues=[])
+    rejected = {**good, "supported": False, "issues": ["Correct the opening claim"],
+                "narration_issues": ["Correct the opening claim"]}
+    responses = [{"narration": narration}, metadata, rejected,
+                 {"replacements": [{"sentence": 1, "text": corrected}]}, copy.deepcopy(metadata), good]
+    with patch("tools.openrouter_client.get_available_free_models", return_value=["capable/writer:free"]), \
+         patch("tools.openrouter_client.generate_json", side_effect=responses) as generate:
+        script = build_script(reports, DAY, tmp_path)
+    assert script["narration"] == corrected + " " + remainder
+    assert first not in script["narration"]
+    assert generate.call_count == 6
+    repackaged = json.loads(generate.call_args_list[4].kwargs["user"])
+    assert repackaged["approved_scenes"][0]["narration"].startswith(corrected)
+
+
+def test_editorial_repair_cannot_repeat_rejected_copy(reports):
+    narration = "Stocks finished lower as borrowing costs rose. Oil prices provided some relief."
+    with patch("tools.openrouter_client.generate_json", return_value={"replacements": [
+            {"sentence": 1, "text": "Stocks finished lower as borrowing costs rose."}]}):
+        with pytest.raises(ValueError, match="repeated"):
+            repair_narration(narration, reports, ["Wrong closing outcome"], "capable/writer:free")
+
+
+def test_measured_duration_rewrite_cannot_accept_same_short_word_count(draft, reports, tmp_path, monkeypatch):
+    monkeypatch.setenv("EVENING_SCRIPT_MODEL", "capable/writer:free")
+    narration = " ".join(scene["narration"] for scene in draft["scenes"])
+    assert len(narration.split()) == 124
+    with patch("tools.openrouter_client.generate_json", return_value={"narration": narration}) as generate:
+        with pytest.raises(RuntimeError, match="required range 132–140"):
+            build_script(reports, DAY, tmp_path, word_target=136)
+    narratives = [json.loads(call.kwargs["user"]) for call in generate.call_args_list
+                  if "minimum_words" in json.loads(call.kwargs["user"])]
+    assert len(narratives) == 3
+    assert all(call["minimum_words"] == 132 for call in narratives)
+
+
+def test_copy_gate_counts_compounds_and_decimals_as_words(draft, reports):
+    phrase = "The 10-year Treasury yield bounced back to 5.28 percent."
+    assert len(copy_tokens(phrase)) == 9
+    reports[0]["text"] += " " + phrase
+    draft["scenes"][0]["narration"] = draft["scenes"][0]["narration"].replace("That pressure mattered today.", phrase)
+    validate_draft(draft, reports, DAY)
+    copied = "Investors weighed the rising expense of loans against lower oil prices."
+    reports[0]["text"] += " " + copied
+    draft["scenes"][0]["narration"] = draft["scenes"][0]["narration"].replace(phrase, copied)
+    with pytest.raises(ValueError, match="copied passages"):
+        validate_draft(draft, reports, DAY)
 
 
 def test_state_namespace_is_separate_from_tech_origins():
