@@ -11,6 +11,9 @@ def response(content, finish="stop"):
 
 
 def setup(monkeypatch):
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.setattr(client, "_DAILY_QUOTA_RESET", 0)
+    monkeypatch.setattr(client, "_DAILY_QUOTA_MESSAGE", "")
     monkeypatch.setattr(client, "_API_KEY", "test")
     monkeypatch.setattr(client, "get_available_free_models", lambda: ["fallback"])
     monkeypatch.setattr(client, "_filter_rate_limited_models", lambda models: models)
@@ -63,3 +66,30 @@ def test_provider_rate_limit_can_still_try_another_free_model(monkeypatch):
     monkeypatch.setattr(client, "_remember_rate_limited_model", Mock())
     assert client.generate_json(system="JSON", user="Data", model="preferred") == {"ok": True}
     assert post.call_count == 2
+
+
+def test_daily_quota_switches_services_and_keeps_using_groq_until_reset(monkeypatch):
+    setup(monkeypatch)
+    monkeypatch.setenv("GROQ_API_KEY", "private-test-key")
+    limited = Mock(status_code=429, json=Mock(return_value={"error": {"metadata": {
+        "limit_source": "openrouter_free_tier_daily", "headers": {
+            "X-RateLimit-Limit": "50", "X-RateLimit-Reset": "4102444800000"}}}}))
+    post = Mock(return_value=limited)
+    monkeypatch.setattr(client.requests, "post", post)
+    from tools import groq_client
+    groq = Mock(return_value={"supported": True})
+    monkeypatch.setattr(groq_client, "generate_json", groq)
+    for _ in range(2):
+        assert client.generate_json(system="Review schema", user="Verified reports", max_tokens=700) == {"supported": True}
+    assert post.call_count == 1
+    assert groq.call_count == 2
+    groq.assert_called_with(system="Review schema", user="Verified reports", max_tokens=700)
+
+
+def test_groq_can_write_when_openrouter_credentials_are_missing(monkeypatch):
+    setup(monkeypatch)
+    monkeypatch.setattr(client, "_API_KEY", "")
+    monkeypatch.setenv("GROQ_API_KEY", "private-test-key")
+    from tools import groq_client
+    monkeypatch.setattr(groq_client, "generate_json", Mock(return_value={"narration": "Checked copy."}))
+    assert client.generate_json(system="JSON", user="Facts") == {"narration": "Checked copy."}

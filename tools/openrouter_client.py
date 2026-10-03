@@ -34,6 +34,8 @@ except ValueError:
 
 # Cache for discovered free models
 _CACHED_FREE_MODELS = []
+_DAILY_QUOTA_RESET = 0.0
+_DAILY_QUOTA_MESSAGE = ""
 
 
 class DailyFreeQuotaExhausted(RuntimeError):
@@ -41,6 +43,7 @@ class DailyFreeQuotaExhausted(RuntimeError):
 
 
 def _check_daily_quota(response):
+    global _DAILY_QUOTA_RESET, _DAILY_QUOTA_MESSAGE
     try:
         metadata = response.json().get("error", {}).get("metadata", {})
         if metadata.get("limit_source") != "openrouter_free_tier_daily":
@@ -52,8 +55,10 @@ def _check_daily_quota(response):
     except (ValueError, TypeError, AttributeError, OverflowError):
         return
     response.close()
-    raise DailyFreeQuotaExhausted(f"OpenRouter daily free quota exhausted ({limit} requests/day); resets at {reset_at}. "
-                                "Model fallback cannot bypass this account-wide limit.")
+    _DAILY_QUOTA_RESET = int(reset) / 1000 if reset else (time.time() // 86400 + 1) * 86400
+    _DAILY_QUOTA_MESSAGE = f"OpenRouter daily free quota exhausted ({limit} requests/day); resets at {reset_at}. " \
+                           "Model fallback cannot bypass this account-wide limit."
+    raise DailyFreeQuotaExhausted(_DAILY_QUOTA_MESSAGE)
 
 
 def get_available_free_models() -> list[str]:
@@ -253,6 +258,20 @@ def generate_copy_openrouter(
 
 
 def generate_json(*, system: str, user: str, max_tokens: int = 6000, model: str | None = None) -> dict:
+    """Keep caller schemas and checks while falling back to a separate Free service."""
+    try:
+        if _DAILY_QUOTA_RESET > time.time():
+            raise DailyFreeQuotaExhausted(_DAILY_QUOTA_MESSAGE)
+        return _generate_json_openrouter(system=system, user=user, max_tokens=max_tokens, model=model)
+    except RuntimeError:
+        if not os.getenv("GROQ_API_KEY", "").strip():
+            raise
+        from tools.groq_client import generate_json as groq_json
+        console.print("   [yellow]OpenRouter unavailable; using the configured Groq Free fallback.[/yellow]")
+        return groq_json(system=system, user=user, max_tokens=max_tokens)
+
+
+def _generate_json_openrouter(*, system: str, user: str, max_tokens: int = 6000, model: str | None = None) -> dict:
     """Generic JSON completion; callers own editorial schemas and validation."""
     if not _API_KEY:
         raise RuntimeError("OpenRouter unavailable: missing API credentials")

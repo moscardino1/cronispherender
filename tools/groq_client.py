@@ -1,0 +1,65 @@
+"""Bounded JSON completions on an independently configured Groq Free account."""
+from __future__ import annotations
+
+import json
+import os
+import time
+
+import requests
+
+URL = "https://api.groq.com/openai/v1/chat/completions"
+FREE_MODELS = ("openai/gpt-oss-120b", "qwen/qwen3.8-27b")
+
+
+def generate_json(*, system: str, user: str, max_tokens: int = 6000) -> dict:
+    key = os.getenv("GROQ_API_KEY", "").strip()
+    if not key:
+        raise RuntimeError("Groq fallback needs GROQ_API_KEY from a Free-plan account")
+    preferred = os.getenv("GROQ_JSON_MODEL", FREE_MODELS[0]).strip()
+    if preferred not in FREE_MODELS:
+        raise RuntimeError("Groq fallback model must be in the supported Free-plan model list")
+    models = [preferred, *[m for m in FREE_MODELS if m != preferred]]
+    deadline, failures = time.monotonic() + 150, []
+    for model in models:
+        for attempt in range(2):
+            if time.monotonic() >= deadline:
+                raise RuntimeError("Groq JSON request deadline exceeded")
+            print(f"   Groq Free JSON request: {model}", flush=True)
+            payload = {"model": model, "messages": [
+                {"role": "system", "content": system + "\nReturn only a JSON object."},
+                {"role": "user", "content": user}], "temperature": 0.2,
+                "response_format": {"type": "json_object"}, "max_completion_tokens": max_tokens,
+                "reasoning_effort": "low" if model.startswith("openai/") else "none",
+                "include_reasoning": False}
+            try:
+                with requests.post(URL, headers={"Authorization": f"Bearer {key}"}, json=payload,
+                                   timeout=(10, 45), stream=True) as response:
+                    if response.status_code in {401, 403}:
+                        raise RuntimeError(f"Groq credentials rejected (HTTP {response.status_code}); check GROQ_API_KEY")
+                    if response.status_code == 429:
+                        wait = float(response.headers.get("retry-after", "0"))
+                        remaining = response.headers.get("x-ratelimit-remaining-requests")
+                        if attempt == 0 and remaining != "0" and 0 < wait <= 45 and time.monotonic() + wait < deadline:
+                            print(f"   Groq temporary rate limit; retrying in {wait:.1f}s", flush=True)
+                            time.sleep(wait)
+                            continue
+                    if response.status_code != 200:
+                        failures.append(f"{model}: HTTP {response.status_code}")
+                        break
+                    chunks, size = [], 0
+                    for chunk in response.iter_content(chunk_size=None):
+                        size += len(chunk)
+                        if time.monotonic() >= deadline or size > 2_000_000:
+                            raise ValueError("Groq response exceeds time/size limit")
+                        chunks.append(chunk)
+                    choice = json.loads(b"".join(chunks))["choices"][0]
+                    if choice.get("finish_reason") == "length":
+                        raise ValueError("Truncated Groq JSON")
+                    result = json.loads(choice["message"]["content"])
+                    if not isinstance(result, dict):
+                        raise ValueError("Groq JSON is not an object")
+                    return result
+            except (requests.RequestException, ValueError, KeyError, IndexError, TypeError):
+                failures.append(f"{model}: unusable JSON response")
+                break
+    raise RuntimeError("Groq Free fallback unavailable: " + "; ".join(failures))
