@@ -39,3 +39,27 @@ def test_json_read_deadline_closes_response(monkeypatch):
     with pytest.raises(RuntimeError, match="deadline exceeded"):
         client.generate_json(system="JSON", user="Data", model="preferred")
     result.close.assert_called_once()
+
+
+def test_daily_free_limit_stops_model_fallback_and_reports_reset(monkeypatch):
+    setup(monkeypatch)
+    limited = Mock(status_code=429, json=Mock(return_value={"error": {"metadata": {
+        "limit_source": "openrouter_free_tier_daily", "headers": {
+            "X-RateLimit-Limit": "50", "X-RateLimit-Reset": "1791072000000"}}}}))
+    post = Mock(return_value=limited)
+    monkeypatch.setattr(client.requests, "post", post)
+    with pytest.raises(client.DailyFreeQuotaExhausted, match="2026-10-04T00:00:00"):
+        client.generate_json(system="JSON", user="Data", model="preferred")
+    assert post.call_count == 1
+    limited.close.assert_called_once()
+
+
+def test_provider_rate_limit_can_still_try_another_free_model(monkeypatch):
+    setup(monkeypatch)
+    limited = Mock(status_code=429, json=Mock(return_value={"error": {"metadata": {
+        "provider_name": "Busy provider"}}}))
+    post = Mock(side_effect=[limited, response('{"ok":true}')])
+    monkeypatch.setattr(client.requests, "post", post)
+    monkeypatch.setattr(client, "_remember_rate_limited_model", Mock())
+    assert client.generate_json(system="JSON", user="Data", model="preferred") == {"ok": True}
+    assert post.call_count == 2

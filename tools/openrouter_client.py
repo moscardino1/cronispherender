@@ -9,6 +9,7 @@ import json
 import os
 import re
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 import requests
 from dotenv import load_dotenv
@@ -33,6 +34,27 @@ except ValueError:
 
 # Cache for discovered free models
 _CACHED_FREE_MODELS = []
+
+
+class DailyFreeQuotaExhausted(RuntimeError):
+    """An account-wide daily limit cannot be recovered by switching models."""
+
+
+def _check_daily_quota(response):
+    try:
+        metadata = response.json().get("error", {}).get("metadata", {})
+        if metadata.get("limit_source") != "openrouter_free_tier_daily":
+            return
+        headers = metadata.get("headers") or {}
+        reset = headers.get("X-RateLimit-Reset")
+        reset_at = datetime.fromtimestamp(int(reset) / 1000, timezone.utc).isoformat() if reset else "the next UTC day"
+        limit = headers.get("X-RateLimit-Limit", "account")
+    except (ValueError, TypeError, AttributeError, OverflowError):
+        return
+    response.close()
+    raise DailyFreeQuotaExhausted(f"OpenRouter daily free quota exhausted ({limit} requests/day); resets at {reset_at}. "
+                                "Model fallback cannot bypass this account-wide limit.")
+
 
 def get_available_free_models() -> list[str]:
     """Dynamically fetch currently available free models from OpenRouter."""
@@ -179,6 +201,7 @@ def generate_copy_openrouter(
             response = requests.post(_BASE_URL, headers=headers, json=payload, timeout=60)
             
             if response.status_code == 429:
+                _check_daily_quota(response)
                 _remember_rate_limited_model(current_model)
                 console.print(
                     f"   [yellow]⚠ OpenRouter rate limit su {current_model}. "
@@ -218,6 +241,8 @@ def generate_copy_openrouter(
             result["_openrouter_attempted_models"] = attempted_models
             return result
 
+        except DailyFreeQuotaExhausted:
+            raise
         except Exception as e:
             console.print(f"   [dim]Errore con {current_model}: {e}[/dim]")
             continue
@@ -251,6 +276,7 @@ def generate_json(*, system: str, user: str, max_tokens: int = 6000, model: str 
                       "response_format": {"type": "json_object"}, "max_tokens": max_tokens},
                 timeout=(10, 45), stream=True)
             if response.status_code == 429:
+                _check_daily_quota(response)
                 _remember_rate_limited_model(model)
             if response.status_code != 200:
                 failures.append(f"{model}: HTTP {response.status_code}")
