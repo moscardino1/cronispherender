@@ -15,6 +15,38 @@ def test_subject_match_rejects_unrelated_and_synthetic_footage():
     assert representative("Logitech USB webcam", ("webcam",))
 
 
+def test_known_misidentified_landmark_is_excluded_from_licensed_search():
+    from tools.reel_visuals import _pexels_photos
+    photo = {"id": 6534073, "width": 1600, "height": 1000,
+             "alt": "Federal Reserve building", "photographer": "Photographer",
+             "src": {"large2x": "https://images.pexels.com/wrong.jpg"}}
+    correct = {**photo, "id": 32688415, "alt": "US Federal Reserve seal on currency"}
+    response = Mock(json=Mock(return_value={"photos": [photo, correct]}))
+    with patch.dict("os.environ", {"PEXELS_API_KEY": "test-only"}), \
+         patch("tools.reel_visuals.requests.get", return_value=response):
+        assert [p["remote_id"] for p in _pexels_photos("Federal Reserve building")] == ["32688415"]
+
+
+def test_cached_misidentified_photo_cannot_bypass_the_exclusion(tmp_path):
+    import hashlib
+    import json
+    story = DailyStory("evening_briefing", "Federal Reserve building", "", [], "2026-10-02",
+                       visual_queries=[("Federal Reserve building", ("federal reserve",))])
+    folder = tmp_path / "visuals" / hashlib.sha256(story.topic.encode()).hexdigest()[:16]
+    folder.mkdir(parents=True)
+    photo = folder / "photo.jpg"
+    photo.write_bytes(b"previously downloaded image")
+    (folder / "source.json").write_text(json.dumps({"provider": "Pexels", "remote_id": "6534073",
+        "query": "Federal Reserve building", "description": "Federal Reserve building",
+        "sha256": hashlib.sha256(photo.read_bytes()).hexdigest(), "license_url": "https://www.pexels.com/license/",
+        "source_url": "https://www.pexels.com/photo/fed-building-facade-against-stairs-in-city-6534073/"}))
+    with patch("tools.image_sources._recent_image_records", return_value=[]), \
+         patch("tools.reel_visuals._commons_photos", return_value=[]), \
+         patch("tools.reel_visuals._pexels_photos", return_value=[]):
+        with pytest.raises(RuntimeError, match="relevant licensed photograph"):
+            ensure_story_photo(story, tmp_path)
+
+
 def test_credit_is_not_treated_as_a_reuse_license():
     assert reusable_license("https://creativecommons.org/licenses/by/4.0/")
     assert not reusable_license("https://example.com/credit-the-author")

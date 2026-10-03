@@ -13,6 +13,9 @@ import requests
 from PIL import Image, ImageDraw
 
 PEXELS_LICENSE = "https://www.pexels.com/license/"
+# Its provider caption says Federal Reserve, but the facade identifies the
+# Tennessee State Office Building. Never reuse this known misidentified photo.
+MISIDENTIFIED_PEXELS_PHOTOS = {"6534073"}
 
 
 def plain(value: str) -> str:
@@ -141,7 +144,9 @@ def _pexels_photos(query: str) -> list[dict]:
              "title": p.get("alt", ""),
              "license": "Pexels License", "license_url": PEXELS_LICENSE,
              "context": "Illustrative photo", "changes": "Cropped; headline overlay"}
-            for p in response.json().get("photos", []) if min(p.get("width", 0), p.get("height", 0)) >= 700]
+            for p in response.json().get("photos", [])
+            if str(p.get("id")) not in MISIDENTIFIED_PEXELS_PHOTOS
+            and min(p.get("width", 0), p.get("height", 0)) >= 700]
 
 
 def ensure_story_photo(story, output_dir: Path, *, exclude_urls: set[str] | None = None) -> tuple[Path, dict]:
@@ -155,7 +160,9 @@ def ensure_story_photo(story, output_dir: Path, *, exclude_urls: set[str] | None
         meta = json.loads(sidecar.read_text())
         matches = any(meta.get("query") == q and representative(meta.get("description", ""), anchors)
                       for q, anchors in subject_queries(story))
-        if meta.get("sha256") == hashlib.sha256(photo.read_bytes()).hexdigest() and meta.get("license_url") and meta.get("source_url") not in exclude_urls and matches:
+        misidentified = (str(meta.get("provider", "")).lower() == "pexels"
+                         and str(meta.get("remote_id")) in MISIDENTIFIED_PEXELS_PHOTOS)
+        if not misidentified and meta.get("sha256") == hashlib.sha256(photo.read_bytes()).hexdigest() and meta.get("license_url") and meta.get("source_url") not in exclude_urls and matches:
             return photo, meta
     recent = _recent_image_records()
     used = {_image_identity_key(str(r.get("url") or ""), str(r.get("provider") or "")) for r in recent}

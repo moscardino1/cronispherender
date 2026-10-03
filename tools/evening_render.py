@@ -27,8 +27,16 @@ def query_plan(query):
         anchors = ("nvidia", "geforce", "rtx")
         return list(dict.fromkeys((q, anchors) for q in
             (query, "Nvidia graphics card", "Nvidia GPU")))
-    for subject, anchors in [("federal reserve", ("federal reserve",)), ("treasury", ("treasury",)),
-            ("oil", ("oil", "tanker", "refinery")), ("stock", ("stock exchange", "stock market", "trading floor")),
+    dollars = ("US dollar banknotes", ("us dollar", "u.s. dollar", "american dollar",
+        "dollar bill", "dollar bills", "dollar banknote", "dollar banknotes"))
+    if "federal reserve" in lower or "fedwatch" in lower:
+        # A generated query may describe a data chart. Source real monetary
+        # policy subjects instead; never substitute an invented financial chart.
+        return [("Federal Reserve building", ("federal reserve", "eccles")),
+                ("Federal Reserve seal", ("federal reserve",)), dollars]
+    if "treasury" in lower:
+        return [("US Treasury building", ("treasury",)), dollars]
+    for subject, anchors in [("oil", ("oil", "tanker", "refinery")), ("stock", ("stock exchange", "stock market", "trading floor")),
             ("server", ("server", "data center")), ("semiconductor", ("semiconductor", "chip", "circuit"))]:
         if subject in lower:
             return [(query, anchors)]

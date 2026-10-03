@@ -27,8 +27,16 @@ def test_nvidia_scene_can_source_identifiable_products_when_headquarters_is_unav
         for query, anchors in plan)
     assert not any(representative("Office building with generic computer equipment", anchors)
                    for _, anchors in plan)
-    assert query_plan("Federal Reserve building") == [
-        ("Federal Reserve building", ("federal reserve",))]
+
+
+def test_rate_queries_source_real_subjects_instead_of_invented_charts():
+    from tools.reel_visuals import representative
+    for query in ["Federal Reserve building", "CME FedWatch chart", "Treasury yield curve graph"]:
+        plan = query_plan(query)
+        assert not any("chart" in q.lower() or "graph" in q.lower() for q, _ in plan)
+        assert any(q == "US dollar banknotes" and representative(
+            "Close-up of US dollar bills", anchors) for q, anchors in plan)
+        assert not any(representative("Russian ruble banknotes", anchors) for _, anchors in plan)
 
 
 @pytest.fixture
