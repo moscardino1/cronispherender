@@ -13,9 +13,22 @@ from werkzeug.datastructures import MultiDict
 from tools.evening_sources import validate_source, collect_reports, collect_index_report, article_body
 from tools.evening_script import short_title, validate_draft, build_script, evidence_catalog, resolve_evidence, narration_scenes, expand_short_narration, repair_narration, copy_tokens
 from tools.evening_publish import publication_guard, EveningLedger, FILES, save_upload, validate_artifact, publish, reconcile
-from tools.evening_render import build_caption, dump, digest
+from tools.evening_render import build_caption, dump, digest, query_plan
 
 DAY = "2026-09-29"
+
+
+def test_nvidia_scene_can_source_identifiable_products_when_headquarters_is_unavailable():
+    from tools.reel_visuals import representative
+    plan = query_plan("Nvidia headquarters")
+    assert plan[0][0] == "Nvidia headquarters"
+    assert any(query == "Nvidia graphics card" and representative(
+        "Detailed close-up of a GeForce GTX graphics card", anchors)
+        for query, anchors in plan)
+    assert not any(representative("Office building with generic computer equipment", anchors)
+                   for _, anchors in plan)
+    assert query_plan("Federal Reserve building") == [
+        ("Federal Reserve building", ("federal reserve",))]
 
 
 @pytest.fixture

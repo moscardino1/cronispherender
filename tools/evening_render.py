@@ -21,6 +21,12 @@ def digest(path):
 
 def query_plan(query):
     lower = query.lower()
+    if re.search(r"\bnvidia\b", lower):
+        # Headquarters footage is scarce. Nvidia's identifiable products are
+        # relevant illustrative b-roll, with their own provenance and captions.
+        anchors = ("nvidia", "geforce", "rtx")
+        return list(dict.fromkeys((q, anchors) for q in
+            (query, "Nvidia graphics card", "Nvidia GPU")))
     for subject, anchors in [("federal reserve", ("federal reserve",)), ("treasury", ("treasury",)),
             ("oil", ("oil", "tanker", "refinery")), ("stock", ("stock exchange", "stock market", "trading floor")),
             ("server", ("server", "data center")), ("semiconductor", ("semiconductor", "chip", "circuit"))]:
