@@ -9,5 +9,8 @@
   "feeds": [
     {"url": "https://wtaq.com/feed/", "newsroom": "Reuters"},
     {"url": "https://www.wptf.com/feed/", "newsroom": "AP"}
+  ],
+  "fallback_indexes": [
+    {"url": "https://www.kiplinger.com/investing/stocks", "newsroom": "Kiplinger"}
   ]
 }

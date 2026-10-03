@@ -10,7 +10,7 @@ import pytest
 from PIL import Image
 from werkzeug.datastructures import MultiDict
 
-from tools.evening_sources import validate_source, collect_reports, article_body
+from tools.evening_sources import validate_source, collect_reports, collect_index_report, article_body
 from tools.evening_script import short_title, validate_draft, build_script, evidence_catalog, resolve_evidence, narration_scenes, expand_short_narration
 from tools.evening_publish import publication_guard, EveningLedger, FILES, save_upload, validate_artifact, publish, reconcile
 from tools.evening_render import build_caption, dump, digest
@@ -88,6 +88,42 @@ def test_collector_accepts_ap_descriptive_close_and_excludes_next_asian_session(
     assert collected[0]["title"] == reports[0]["title"]
     assert collected[1]["title"] == "Bond market swings as AI supports Wall Street"
     assert read.call_count == 2
+
+
+def test_backup_requires_original_publisher_final_close_and_exact_session(reports):
+    url = "https://www.kiplinger.com/investing/stocks/test-stock-market-today"
+    index = {"url": "https://www.kiplinger.com/investing/stocks", "newsroom": "Kiplinger"}
+    metadata = {"@type": "NewsArticle", "headline": "Nasdaq gains after jobs report",
+                "datePublished": "2026-09-29T20:08:39+00:00",
+                "publisher": {"name": "Kiplinger"}, "author": {"name": "Staff writer"}}
+    body = "By the closing bell, the Nasdaq had risen while stocks finished higher. " + reports[0]["text"]
+    html = '<script type="application/ld+json">' + json.dumps(metadata) + '</script><div id="article-body"><p>' + body + '</p><div><p>Subscribe now</p></div></div>'
+    now = datetime.fromisoformat("2026-09-30T01:00:00+00:00")
+    with patch("tools.evening_sources.read_public", side_effect=[f'<a href="{url}">Report</a>'.encode(), html.encode()]):
+        source = collect_index_report(index, DAY, now)
+    assert source["newsroom"] == "Kiplinger" and source["author"] == "Staff writer"
+    assert "Subscribe now" not in source["text"]
+    for update in [{"published_at": "2026-09-29T13:00:00+00:00"},
+                   {"published_at": "2026-09-28T20:00:00+00:00"}, {"publisher": "Reuters"},
+                   {"author": ""}, {"text": reports[0]["text"]}]:
+        with pytest.raises(ValueError):
+            validate_source({**source, **update}, DAY, now=now)
+
+
+@pytest.mark.parametrize("stamp", ["2026-10-03T01:20:00-04:00", "2026-10-03T19:00:00-04:00",
+                                   "2026-10-05T10:00:00-04:00"])
+def test_delayed_schedule_skips_before_secrets_or_external_requests(stamp, monkeypatch, capsys):
+    from tools.run_evening_briefing_job import main
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "schedule")
+    monkeypatch.delenv("CRONISPHERE_PUBLIC_URL", raising=False)
+    with patch("tools.run_evening_briefing_job.datetime") as clock, \
+         patch("tools.run_evening_briefing_job.EveningLedger") as ledger, \
+         patch("tools.run_evening_briefing_job.collect_reports") as collect:
+        clock.now.return_value = datetime.fromisoformat(stamp)
+        main()
+    ledger.assert_not_called()
+    collect.assert_not_called()
+    assert "skipping stale news" in capsys.readouterr().out
 
 
 def test_evidence_ids_replace_model_edited_quotes_with_source_text(reports):

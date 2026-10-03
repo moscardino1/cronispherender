@@ -10,7 +10,7 @@ import re
 from datetime import date, datetime, time, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 from zoneinfo import ZoneInfo
 
 import feedparser
@@ -21,10 +21,10 @@ ROOT = Path(__file__).resolve().parents[1]
 TZ = ZoneInfo("America/New_York")
 CONFIG = ROOT / "editorial/evening_briefing.json"
 HEADERS = {"User-Agent": "CronisphereNews/1.0 (editorial source checking)"}
-HOSTS = {"wtaq.com", "www.wptf.com"}
+HOSTS = {"wtaq.com", "www.wptf.com", "www.kiplinger.com"}
 CLOSE = re.compile(r"\b(closed|closing bell|ended|finished|trading day)\b", re.I)
-MARKETS = re.compile(r"\b(stocks?|wall street|markets?|equities|s&p|nasdaq|bonds?)\b", re.I)
-US_MARKETS = re.compile(r"\b(wall street|u\.?s\.? stocks?)\b", re.I)
+MARKETS = re.compile(r"\b(stocks?|wall st(?:reet)?|markets?|equities|s&p|nasdaq|bonds?)\b", re.I)
+US_MARKETS = re.compile(r"\b(wall st(?:reet)?|u\.?s\.? stocks?)\b", re.I)
 
 
 def plain(text):
@@ -55,10 +55,12 @@ def read_public(url):
 
 def article_body(raw):
     soup = BeautifulSoup(raw, "html.parser")
-    for selector in (".socast-blog-post-content", ".blog-post-content", ".entry-content", "[itemprop=articleBody]", "article"):
+    for selector in ("#article-body", ".socast-blog-post-content", ".blog-post-content", ".entry-content", "[itemprop=articleBody]", "article"):
         node = soup.select_one(selector)
         if node:
-            paragraphs = [plain(str(p)) for p in node.find_all("p")]
+            paragraphs = [plain(str(p)) for p in node.find_all("p")
+                          if selector != "#article-body" or p.parent is node]
+            paragraphs = [p for p in paragraphs if not p.startswith("Looking for more timely stock market news")]
             if len(" ".join(paragraphs)) >= 800:
                 return " ".join(paragraphs)
     raise ValueError("No complete article body; do not use a snippet")
@@ -73,7 +75,8 @@ def validate_source(source, day, *, now=None):
     if stamp.astimezone(TZ).time() < time(16):
         raise ValueError("Report predates the US close")
     title, body = source["title"], source["text"]
-    if len(body) < 800 or not CLOSE.search(title + " " + body[:1500]) or not MARKETS.search(title):
+    closing_text = body if source["newsroom"] == "Kiplinger" else body[:1500]
+    if len(body) < 800 or not CLOSE.search(title + " " + closing_text) or not MARKETS.search(title):
         raise ValueError("A complete closing report is required")
     if source["newsroom"] == "Reuters":
         if not re.search(r"\(Reuters\)", body):
@@ -81,6 +84,11 @@ def validate_source(source, day, *, now=None):
     elif source["newsroom"] == "AP":
         if not re.search(r"\bAssociated Press\b|\bAP Business Writers\b|\(AP\)", body):
             raise ValueError("AP byline could not be verified")
+    elif source["newsroom"] == "Kiplinger":
+        if (urlparse(source["url"]).hostname != "www.kiplinger.com"
+                or source.get("publisher") != "Kiplinger" or not source.get("author")
+                or not re.search(r"\b(?:at|by) the (?:close|closing bell)\b.{0,500}\b(?:Nasdaq|S&P|Dow)\b", body, re.I)):
+            raise ValueError("Kiplinger publisher, author and final US close could not be verified")
     else:
         raise ValueError("Unapproved newsroom")
     if urlparse(source["url"]).hostname not in HOSTS:
@@ -88,14 +96,42 @@ def validate_source(source, day, *, now=None):
     return source
 
 
+def collect_index_report(index, day, now):
+    """Discover original closing reports from the publisher's own public index."""
+    soup = BeautifulSoup(read_public(index["url"]), "html.parser")
+    links = dict.fromkeys(urljoin(index["url"], a["href"]) for a in soup.select("a[href]")
+                          if "stock-market-today" in a["href"]
+                          and urlparse(urljoin(index["url"], a["href"])).hostname == "www.kiplinger.com")
+    for url in list(links)[:5]:
+        try:
+            raw = read_public(url)
+            page = BeautifulSoup(raw, "html.parser")
+            for node in page.select('script[type="application/ld+json"]'):
+                metadata = json.loads(node.get_text())
+                if not isinstance(metadata, dict) or metadata.get("@type") != "NewsArticle":
+                    continue
+                publisher, author = metadata.get("publisher", {}), metadata.get("author", {})
+                if not isinstance(publisher, dict) or not isinstance(author, dict):
+                    continue
+                source = {"title": plain(metadata.get("headline", "")), "url": url,
+                          "newsroom": index["newsroom"], "publisher": publisher.get("name"),
+                          "author": author.get("name"), "published_at": metadata.get("datePublished", ""),
+                          "retrieved_at": now.isoformat(), "text": article_body(raw)}
+                return validate_source(source, day, now=now)
+        except (ValueError, TypeError, KeyError, requests.RequestException):
+            continue
+    raise ValueError("No verified final closing report in backup publisher index")
+
+
 def collect_reports(day, *, now=None):
-    """At most 48 small RSS requests; stop each feed once past the session."""
+    """Bound feed scans; use a verified original publisher only if a wire is missing."""
     target = date.fromisoformat(day)
     now = now or datetime.now(timezone.utc)
     if target >= now.astimezone(TZ).date() and now.astimezone(TZ).time() < time(16):
         raise ValueError("Today's market has not closed; no previous-day substitution")
     results, diagnostics, seen = [], [], set()
-    for feed in json.loads(CONFIG.read_text())["feeds"]:
+    config = json.loads(CONFIG.read_text())
+    for feed in config["feeds"]:
         accepted = []
         for page in range(1, 25):
             try:
@@ -133,6 +169,13 @@ def collect_reports(day, *, now=None):
                 break
         accepted.sort(key=lambda s: ("trading day" in s["title"].lower(), s["published_at"]), reverse=True)
         results.extend(accepted[:1])
+    for index in config.get("fallback_indexes", []):
+        if len({s["newsroom"] for s in results}) >= 2:
+            break
+        try:
+            results.append(collect_index_report(index, day, now))
+        except (ValueError, requests.RequestException) as exc:
+            diagnostics.append(f"{index['newsroom']}: {type(exc).__name__}: {str(exc)[:90]}")
     if len({s["newsroom"] for s in results}) < 2:
         raise RuntimeError("Need two independent full-text closing reports; found " +
                            ", ".join(s["newsroom"] for s in results) + ". No carousel fallback. " + "; ".join(diagnostics[-4:]))

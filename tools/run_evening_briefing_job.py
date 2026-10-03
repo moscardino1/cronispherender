@@ -15,11 +15,15 @@ from tools.evening_publish import FILES, EveningLedger, publication_guard, valid
 
 
 def main():
+    now = datetime.now(TZ)
+    if os.getenv("GITHUB_EVENT_NAME") == "schedule" and (now.weekday() >= 5 or now.hour < 16):
+        print("Scheduled trigger arrived outside a completed weekday session; skipping stale news.", flush=True)
+        return
     base = os.environ["CRONISPHERE_PUBLIC_URL"].rstrip("/")
     secret, token = os.environ["SCHEDULED_POST_SECRET"], os.environ["GITHUB_TOKEN"]
     if not base.startswith("https://") or not secret or not token:
         raise RuntimeError("Missing Render URL, scheduled secret or GitHub state token")
-    day = os.getenv("EDITORIAL_DATE") or datetime.now(TZ).date().isoformat()
+    day = os.getenv("EDITORIAL_DATE") or now.date().isoformat()
     publish = os.getenv("PUBLISH_EVENING", "false").lower() == "true"
     pilot = os.getenv("EVENING_PILOT", "false").lower() == "true"
     youtube = os.getenv("UPLOAD_YOUTUBE", "false").lower() == "true"
