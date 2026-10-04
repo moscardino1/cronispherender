@@ -25,7 +25,8 @@ def test_unusable_responses_try_next_model():
 def test_failed_providers_do_not_return_publishable_placeholders():
     with patch.object(client, "_API_KEY", "test"), \
          patch.object(client, "get_available_free_models", return_value=[]), \
-         patch.dict(client.os.environ, {"OPENROUTER_MODEL": ""}):
+         patch.dict(client.os.environ, {"OPENROUTER_MODEL": "", "GROQ_API_KEY": ""}), \
+         patch.object(client, "_DAILY_QUOTA_RESET", 0):
         try:
             client.generate_copy_openrouter("topic", "ai", "plain", "facts")
         except RuntimeError as error:

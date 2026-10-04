@@ -1563,6 +1563,7 @@ def run_scheduled_post(
     kind: ScheduledKind | None = None,
     slot: ScheduledSlot | None = None,
     publish: bool = True,
+    groq_api_key: str = "",
 ) -> dict:
     """Generate and publish one scheduled Instagram carousel."""
     started_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
@@ -1714,6 +1715,10 @@ def run_scheduled_post(
     _notify(f"Avvio <b>{slot_label}</b>:\n{topic}")
 
     env = os.environ.copy()
+    # The authenticated Actions job supplies its existing repository secret.
+    # Scope it to this child process; never persist it or mutate server globals.
+    if groq_api_key:
+        env["GROQ_API_KEY"] = groq_api_key
     env.setdefault("IMAGE_MODE", "search")
     env.setdefault("IMAGE_PROVIDER", "api")
     env.setdefault("IG_PUBLISH_MODE", "graph")
@@ -2565,6 +2570,9 @@ def _log_to_file(text: str) -> None:
 
 
 def _summarize_failure(lines: list[str]) -> str:
+    for line in reversed(lines):
+        if re.search(r"\b\w*(?:Error|Exception|Exhausted):", line) or "daily free quota exhausted" in line.lower():
+            return line[-900:]
     for line in reversed(lines):
         if "Instagram API error" in line or "Errore:" in line or "error" in line.lower():
             return line[-900:]

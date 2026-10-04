@@ -370,7 +370,8 @@ Check `PEXELS_API_KEY` and `IMAGE_PROVIDERS=pexels`. Pixabay is optional as a fa
 
 ## Instagram Insights Scorecard
 
-The daily `.github/workflows/instagram-insights.yml` job calls the protected
+Analytics scheduling is disabled at the owner's request (4 October 2026).
+The manual-only `.github/workflows/instagram-insights.yml` job calls the protected
 `POST /api/instagram-insights` endpoint on Render. The collector reads published
 Instagram media IDs from `data/post_history.json`, takes one snapshot after 24
 hours and one after 7 days, and writes `data/instagram_insights.json` through the

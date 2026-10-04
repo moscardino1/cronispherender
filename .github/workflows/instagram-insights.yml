@@ -4,9 +4,7 @@ permissions:
   contents: write
 
 on:
-  schedule:
-    - cron: "35 6 * * *"
-      timezone: "America/New_York"
+  # Analytics is manual-only at the owner's request.
   workflow_dispatch:
 
 jobs:

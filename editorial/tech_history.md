@@ -5,7 +5,7 @@ An **additional Instagram Reel**, scheduled for **15:30 America/New_York**
 starts rendering at 15:30; publication follows rendering/Meta processing. GitHub
 Actions does not guarantee exact-to-the-minute starts.
 
-The first reviewed season runs **28 September–11 October 2026**, one different
+The reviewed queue runs **28 September–15 October 2026**, one different
 episode per day. Sources, original narration, editorial caveats and visual subjects
 are in `tech_history.json`. This is evergreen history, **not “on this day”** and
 never an input to the current-day news recap.
@@ -114,12 +114,27 @@ choose concrete visual subjects, run the full audio check and inspect a video.
 Do not turn a famous anecdote into an unsupported “first ever” claim. Dates in the
 source are historical dates; the queue date is the publication date.
 
-The job warns when three or fewer future episodes remain. When the 14-story queue
+The job warns when three or fewer future episodes remain. When the 18-story queue
 ends it fails visibly in Actions and publishes nothing. It does not recycle the
 season or ask a free model to invent more history. Add the next reviewed batch
-before **12 October 2026** for uninterrupted daily publication.
+before **16 October 2026** for uninterrupted daily publication.
 
-This is a content experiment, not a follower-growth guarantee. Compare the history
-series separately from the news recaps: watch time/completion, saves, shares and
-profile visits/follows matter more than one view count. Keep the format stable
-long enough to learn which stories resonate.
+## Direction after the first week
+
+Keep one Tech Origins Reel per day and its automatic Story repost. The owner
+prioritises stories people want to send to someone. The next four episodes use
+familiar objects with a concrete surprise: the save icon's physical origin,
+the Walkman's removed recording feature, the iPod's spinning storage, and
+Kindle's built-in bookshop. Each new entry records its `share_reason` for editors.
+
+Start with the surprising fact, explain how it happened, and deliver the payoff
+before the closing question. The full caption must stand alone. Avoid generic
+requests to like, tag or share; give the viewer a specific fact worth retelling.
+Do not turn manufacturer marketing claims into unsupported "first ever" claims.
+Keep the existing episode IDs and dates stable when extending the queue.
+
+The reported 111, 81 and 407 figures are views, not shares. The supplied RAMAC
+screenshot shows 407 views, two shares and one repost. This is encouraging early
+feedback, not proof of a fixed distribution rule. Automated analytics is off;
+use the owner's voluntary feedback to guide editorial choices. Preserve the
+working format before changing frequency or introducing another daily series.

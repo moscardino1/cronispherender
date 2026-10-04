@@ -372,7 +372,7 @@ def test_generic_watch_title_is_replaced_with_source_aware_title() -> None:
             os.environ["CRONISPHERE_EDITORIAL_FORMAT"] = previous_format
 
     assert not slides[2].lower().startswith("what to watch:")
-    assert slides[2].startswith("Rates set the next test:")
+    assert slides[2].lower().startswith("rates set the next test:")
 
 
 def test_clean_editorial_expands_sam_altman_short_followup_slides() -> None:

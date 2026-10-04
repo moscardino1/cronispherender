@@ -9,15 +9,16 @@ from tools import tech_history as history
 from tools.tech_history_state import HistoryLedger
 
 
-def test_catalog_has_fourteen_distinct_source_reviewed_stories():
+def test_catalog_extends_original_dates_with_distinct_source_reviewed_stories():
     catalog = history.load_catalog()
-    assert len(catalog["episodes"]) == 14
-    assert len({e["id"] for e in catalog["episodes"]}) == 14
+    assert len(catalog["episodes"]) == 18
+    assert len({e["id"] for e in catalog["episodes"]}) == 18
     first, remaining = history.select_episode(date(2026, 9, 28), catalog)
-    assert first["id"] == "coffee-webcam" and remaining == 13
-    assert history.select_episode(date(2026, 10, 11), catalog)[1] == 0
+    assert first["id"] == "coffee-webcam" and remaining == 17
+    assert history.select_episode(date(2026, 10, 11), catalog)[0]["id"] == "email-at-sign"
+    assert history.select_episode(date(2026, 10, 15), catalog)[1] == 0
     with pytest.raises(RuntimeError, match="exhausted"):
-        history.select_episode(date(2026, 10, 12), catalog)
+        history.select_episode(date(2026, 10, 16), catalog)
     with pytest.raises(ValueError, match="not launched"):
         history.select_episode(date(2026, 9, 27), catalog)
 

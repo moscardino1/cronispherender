@@ -228,6 +228,196 @@
         {"headline": "The at sign does a job", "narration": "The at sign separates those two parts. A user at a destination. It's such a familiar pattern that we barely notice it anymore, but a small piece of punctuation helped make a technical address understandable enough for people to use."},
         {"headline": "Tiny decisions can last", "narration": "Tomlinson didn't invent every kind of electronic messaging. He solved a specific network problem. When you type your address, you're still using the shape of that solution. Small interface choices can have very long lives."}
       ]
+    },
+    {
+      "id": "floppy-save-icon",
+      "title": "The save button used to be hardware",
+      "year": "1971",
+      "reviewed_at": "2026-10-04",
+      "source": {
+        "name": "IBM history",
+        "url": "https://www.ibm.com/history/floppy-disk"
+      },
+      "fact_notes": "IBM began selling floppy drives in 1971. The later rigid shell still contained a flexible disk. Do not imply all formats launched together.",
+      "question": "Which everyday symbol needs its own history lesson?",
+      "visual_queries": [
+        [
+          "floppy disk",
+          [
+            "floppy",
+            "diskette"
+          ]
+        ],
+        [
+          "computer floppy drive",
+          [
+            "floppy",
+            "diskette"
+          ]
+        ]
+      ],
+      "scenes": [
+        {
+          "headline": "An object hiding in an icon",
+          "narration": "The save button is a picture of something you could hold. That little square represents a floppy disk, once used to carry files between computers. Its story began with much bigger machines."
+        },
+        {
+          "headline": "A problem inside the mainframe",
+          "narration": "At IBM in the nineteen sixties, engineers needed an inexpensive way to load instructions and software updates into mainframes. Their solution used a flexible magnetic disk. IBM started selling floppy drives in nineteen seventy-one."
+        },
+        {
+          "headline": "Software you could carry",
+          "narration": "Protective sleeves helped keep dirt away from the recording surface. Later formats became smaller, with some protected by rigid plastic. People could move documents, install programs, or hand a disk to someone else."
+        },
+        {
+          "headline": "The picture outlived the object",
+          "narration": "Software could also be packaged and sold on disks. Eventually, newer storage methods took over. But the picture stayed: an old piece of hardware became a familiar instruction on a screen."
+        }
+      ],
+      "share_reason": "A familiar interface symbol conceals a physical object many younger users have never handled."
+    },
+    {
+      "id": "walkman-missing-feature",
+      "title": "The Walkman took a feature away",
+      "year": "1979",
+      "reviewed_at": "2026-10-04",
+      "source": {
+        "name": "Sony Group history",
+        "url": "https://www.sony.com/en/SonyInfo/CorporateInfo/History/SonyHistory/2-03.html"
+      },
+      "fact_notes": "Sony account: Ibuka requested stereo playback without recording; lightweight headphones joined the project. Avoid claiming the first portable audio device.",
+      "question": "What device would improve if it did one thing less?",
+      "visual_queries": [
+        [
+          "cassette tape player",
+          [
+            "cassette",
+            "walkman"
+          ]
+        ],
+        [
+          "headphones music",
+          [
+            "headphones"
+          ]
+        ]
+      ],
+      "scenes": [
+        {
+          "headline": "A recorder without recording",
+          "narration": "The Walkman became famous for something it could not do: record. Sony had made tape recorders for years. This time, removing that familiar feature helped create a different reason to carry one."
+        },
+        {
+          "headline": "A request before a trip",
+          "narration": "Sony cofounder Masaru Ibuka wanted a smaller way to hear stereo music while travelling. Engineers modified a compact recorder, removing its recording function and adding stereo playback. He liked the result and showed it to Akio Morita."
+        },
+        {
+          "headline": "Two teams met",
+          "narration": "A separate Sony team had been developing lightweight headphones. The projects came together for the Walkman, released in nineteen seventy-nine. Some people inside Sony doubted customers would want a tape machine that only played."
+        },
+        {
+          "headline": "A different job",
+          "narration": "But personal listening was the point. The player and headphones made music something you could take along. The useful lesson is simple: a product can become more useful by doing less."
+        }
+      ],
+      "share_reason": "Music fans recognise the experience; the missing recording feature provides the retellable surprise."
+    },
+    {
+      "id": "ipod-hard-drive",
+      "title": "Your music lived on a spinning disk",
+      "year": "2001",
+      "reviewed_at": "2026-10-04",
+      "source": {
+        "name": "Apple launch announcement",
+        "url": "https://www.apple.com/newsroom/2001/10/23Apple-Presents-iPod/"
+      },
+      "fact_notes": "Original iPod: 5 GB hard drive, FireWire, iTunes Auto-Sync, 2001. Not the first MP3 player; distinguish from later flash models.",
+      "question": "Which music device would you bring back for a day?",
+      "visual_queries": [
+        [
+          "Apple iPod",
+          [
+            "ipod"
+          ]
+        ],
+        [
+          "wired headphones music",
+          [
+            "headphones",
+            "earphones"
+          ]
+        ]
+      ],
+      "scenes": [
+        {
+          "headline": "A hard drive in your pocket",
+          "narration": "The original iPod carried your music on a tiny hard drive. When Apple introduced it in two thousand one, that spinning storage helped turn a collection of computer files into something you could carry."
+        },
+        {
+          "headline": "A library with a wheel",
+          "narration": "The drive held five gigabytes. Apple advertised room for up to a thousand songs, depending on how they were encoded. A scroll wheel let you move through that collection with one hand."
+        },
+        {
+          "headline": "The cable mattered too",
+          "narration": "But storage was only part of the experience. FireWire moved music from a Mac quickly, while iTunes automatically synchronised songs and playlists. The same connection also recharged the player when it was plugged into the computer."
+        },
+        {
+          "headline": "Several pieces worked together",
+          "narration": "The iPod was not the first digital music player. Its story shows how storage, navigation and synchronisation could work together. Carrying a music collection became easier because the steps around listening became easier too."
+        }
+      ],
+      "share_reason": "Nostalgia plus the surprising mechanical storage detail gives music lovers a specific fact to pass along."
+    },
+    {
+      "id": "kindle-bookshop",
+      "title": "The book came with a bookshop",
+      "year": "2007",
+      "reviewed_at": "2026-10-04",
+      "source": {
+        "name": "Amazon device history",
+        "url": "https://www.aboutamazon.com/news/devices/a-look-back-at-10-years-of-the-amazon-kindle"
+      },
+      "fact_notes": "2007 Kindle launch: electronic paper, wireless downloads without PC syncing, 90,000-book store and same-day self-publishing launch. Not first e-reader.",
+      "question": "Which matters more to you: the reading device or access to books?",
+      "visual_queries": [
+        [
+          "Kindle ebook reader",
+          [
+            "kindle",
+            "ebook",
+            "e-reader",
+            "ereader"
+          ]
+        ],
+        [
+          "reading ebook",
+          [
+            "kindle",
+            "ebook",
+            "e-reader",
+            "ereader"
+          ]
+        ]
+      ],
+      "scenes": [
+        {
+          "headline": "A shop inside a book",
+          "narration": "The first Kindle put a bookshop inside the reading device. Amazon introduced it in two thousand seven, with an electronic paper screen. But the screen was only one part of the idea."
+        },
+        {
+          "headline": "Getting the next book",
+          "narration": "Its wireless connection let readers buy and download books without synchronising through a computer. Amazon says the original service offered ninety thousand titles. A dictionary and search were built into the device as well."
+        },
+        {
+          "headline": "Another door opened",
+          "narration": "On the same day, Amazon launched the service that became Kindle Direct Publishing. Authors gained another way to distribute their work, alongside the new way readers could obtain it. The device and the distribution system arrived together."
+        },
+        {
+          "headline": "The object and the system",
+          "narration": "Kindle was not the first electronic reader. This story is about reducing the steps between choosing a book and reading it. Sometimes a familiar object changes most when the system around it changes."
+        }
+      ],
+      "share_reason": "Readers can recognise the convenience while discovering the simultaneous publishing-side launch."
     }
   ]
 }

@@ -155,6 +155,37 @@ def generate_copy_openrouter(
     tone: str,
     article_context: str,
 ) -> dict:
+    """Keep the carousel schema and use Groq when OpenRouter is unavailable."""
+    try:
+        if _DAILY_QUOTA_RESET > time.time():
+            raise DailyFreeQuotaExhausted(_DAILY_QUOTA_MESSAGE)
+        return _generate_copy_openrouter(topic, category, tone, article_context)
+    except RuntimeError:
+        if not os.getenv("GROQ_API_KEY", "").strip():
+            raise
+        from tools.groq_client import generate_json as groq_json
+        console.print("[yellow]OpenRouter unavailable; using Groq Free for carousel copy.[/yellow]")
+        prompt = USER_PROMPT_TEMPLATE.format(topic=topic, category=category,
+            article_context=article_context or "Explain the mechanism without inventing specific data.")
+        result = groq_json(system=SYSTEM_PROMPT, user=prompt, max_tokens=4000)
+        slides = result.get("slides")
+        if (not isinstance(slides, list) or len(slides) != 3
+                or not all(isinstance(slide, str) and slide.strip() for slide in slides)
+                or slides[0] == "What Is Changing Now?"
+                or not isinstance(result.get("caption"), str) or not result["caption"].strip()):
+            raise RuntimeError("Groq returned unusable carousel copy; no placeholder will be published")
+        result = _validate_and_fix(result, topic)
+        result["_openrouter_model"] = "groq/free"
+        result["_openrouter_attempted_models"] = ["openrouter", "groq/free"]
+        return result
+
+
+def _generate_copy_openrouter(
+    topic: str,
+    category: str,
+    tone: str,
+    article_context: str,
+) -> dict:
     """Generate Instagram copy as structured JSON via OpenRouter."""
 
     if not _API_KEY:
@@ -185,8 +216,8 @@ def generate_copy_openrouter(
     if pref_model and pref_model in available_models:
         available_models.remove(pref_model)
         available_models.insert(0, pref_model)
-    elif pref_model and not _is_model_rate_limited(pref_model):
-        available_models.insert(0, pref_model) # Try it anyway
+    elif pref_model and pref_model not in available_models:
+        console.print("[dim]Skipping preferred model absent from the available free catalog.[/dim]")
 
     attempted_models: list[str] = []
     for current_model in available_models[:5]: # Try top 5 best free models
