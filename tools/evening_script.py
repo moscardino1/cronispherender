@@ -255,7 +255,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
     narrative_input = {"session_date": day, "reports": sources, "correction": correction,
                        "word_target": target, "minimum_words": minimum, "maximum_words": maximum,
                        "maximum_numerical_facts": 2,
-                       "instruction": "Write one connected explanation as nine sentence strings, not all the reports' topics. Sentence 1: 10–14 words. Sentences 2–9: 14–16 words EACH. Exclude unrelated stories and lists of sector/commodity performances."}
+                       "instruction": "Write one story with a concrete hook, context, mechanism and payoff, as roughly 8–11 sentence strings. First sentence <=14 words; later sentences <=28 words with varied natural lengths. Meet the TOTAL word target. Prefer a material tech-business angle supported by the reports. Exclude unrelated stories and lists of performances."}
     narrative_user = json.dumps(narrative_input)
     source_tokens = copy_tokens(" ".join(s["text"] for s in sources))
     source_runs = {tuple(source_tokens[i:i+10]) for i in range(len(source_tokens)-9)}
