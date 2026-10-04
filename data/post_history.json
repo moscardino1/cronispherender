@@ -4440,6 +4440,84 @@
         "instagram_media_id": null,
         "published_at": null
       }
+    },
+    {
+      "id": "2026-10-04_15-46",
+      "recorded_at": "2026-10-04T15:47:40+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Wall Street’s IPO fervour cools on tepid demand and valuation worries - Financial Times",
+      "selected_source": {
+        "title": "Wall Street’s IPO fervour cools on tepid demand and valuation worries - Financial Times",
+        "source": "Financial Times",
+        "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxQeUpsU2IyR2t1S2RhUnVxU3FaZU5laklOYnJsRUhCU1RNakVEb1pPMnBOeGMwTU56aUZ5eTZVdHFrZXBSX1U4NXY3b292Z1lwNVZTRDdjTU9lUUc4RjZQWE5sZnpWcGFjbEowNmlSalhkMnZ2bER0Q0JvUVNGRTR2NmUwX3g?oc=5",
+        "published": "2026-10-04T04:02:14+00:00",
+        "score": 153.7
+      },
+      "slides": [
+        "IPO Demand Slows Amid Valuation Concerns: On October 4, 2026, Wall Street’s IPO activity lost momentum as investors showed tepid demand.",
+        "Yield Pressure Curbs IPO Appetite: Higher Treasury yields lift the discount rate used to value future cash flows, reducing the present value that investors assign to upcoming IPO proceeds. At the same time, strategists shift capital into cross‑asset hedges to offset yield‑driven volatility, leaving less room for new equity offerings and keeping AI‑linked trades on the edge of profitability.",
+        "Watch Yield Trends and Hedging Flows: Monitor the 10‑year Treasury yield for further moves above its current level, as each basis‑point rise tightens IPO pricing incentives. Watch for changes in new‑issue filings and hedge fund net‑long equity exposure; a drop in filings or a rise in hedging would confirm the cooling trend, while a rebound would signal renewed investor appetite."
+      ],
+      "caption": "The IPO slowdown forces private firms to delay capital raises, shifting them toward private financing or debt as public appetite wanes. What does this mean for growth‑capital costs versus the safety of hedging?",
+      "hashtags": [
+        "#WallStreet",
+        "#IPO",
+        "#AI",
+        "#Yields",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:28962712",
+          "path": "/app/output/2026-10-04_15-46/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Wall Street s IPO fervour cools on tepid demand and",
+          "recorded_at": "2026-10-04T15:46:32+00:00",
+          "sha256": "65e36d5d49c492d7b5c52543bba143833b36a1bfdae19e35bbaf0143ba965e9c",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall Street’s IPO fervour cools on tepid demand and valuation worries - Financial Times",
+          "url": "https://images.pexels.com/photos/28962712/pexels-photo-28962712.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/28962712/pexels-photo-28962712.jpeg"
+        },
+        {
+          "identity_key": "pexels:6431300",
+          "path": "/app/output/2026-10-04_15-46/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Wall Street s IPO fervour cools on tepid demand and",
+          "recorded_at": "2026-10-04T15:46:32+00:00",
+          "sha256": "f1b834ec8a0ba6a2ed0d25e9a2bcf72d0919a6be715d68ac4fb6e7a4596a55c8",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall Street’s IPO fervour cools on tepid demand and valuation worries - Financial Times",
+          "url": "https://images.pexels.com/photos/6431300/pexels-photo-6431300.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/6431300/pexels-photo-6431300.jpeg"
+        },
+        {
+          "identity_key": "pexels:37133043",
+          "path": "/app/output/2026-10-04_15-46/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Wall Street s IPO fervour cools on tepid demand and",
+          "recorded_at": "2026-10-04T15:46:33+00:00",
+          "sha256": "3e686a15e0e896427229e492150aed013a9867d2ed7b29860a993a562111f178",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall Street’s IPO fervour cools on tepid demand and valuation worries - Financial Times",
+          "url": "https://images.pexels.com/photos/37133043/pexels-photo-37133043.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/37133043/pexels-photo-37133043.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18124791152313087",
+        "published_at": "2026-10-04T15:47:39+00:00"
+      }
     }
   ]
 }
