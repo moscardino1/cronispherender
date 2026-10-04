@@ -112,6 +112,7 @@ def scheduled_post():
     publish_raw = str(request.args.get("publish") or payload.get("publish") or "true").lower()
     publish = publish_raw not in {"0", "false", "no", "preview"}
     content_history_token = request.headers.get("X-Content-History-Token", "").strip()
+    groq_api_key = request.headers.get("X-Groq-Api-Key", "").strip()
     valid_slots = {
         "catch_up",
         "market_open",
@@ -133,7 +134,7 @@ def scheduled_post():
 
     thread = threading.Thread(
         target=_run_scheduled_post,
-        args=(kind or None, slot or None, publish, content_history_token),
+        args=(kind or None, slot or None, publish, content_history_token, groq_api_key),
         daemon=True,
     )
     thread.start()
@@ -546,6 +547,7 @@ def _run_scheduled_post(
     slot: str | None,
     publish: bool = True,
     content_history_token: str = "",
+    groq_api_key: str = "",
 ) -> None:
     previous_content_history_token = os.environ.get("GITHUB_CONTENT_LOG_TOKEN")
     if content_history_token:
@@ -559,6 +561,7 @@ def _run_scheduled_post(
                 "kind": kind,
                 "slot": slot,
                 "publish": publish,
+                "groq_fallback_available": bool(groq_api_key or os.getenv("GROQ_API_KEY", "")),
                 "result": None,
                 "error": None,
                 "updated_at": time.time(),
@@ -567,7 +570,9 @@ def _run_scheduled_post(
         try:
             from tools.scheduled_posts import run_scheduled_post
 
-            result = run_scheduled_post(kind=kind, slot=slot, publish=publish)  # type: ignore[arg-type]
+            result = run_scheduled_post(
+                kind=kind, slot=slot, publish=publish, groq_api_key=groq_api_key,
+            )  # type: ignore[arg-type]
             state = "completed" if result.get("ok") or result.get("skipped") else "failed"
             _update_job_status(
                 scheduled_post_status,
