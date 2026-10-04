@@ -4284,6 +4284,84 @@
         "instagram_media_id": "17905591566576799",
         "published_at": "2026-10-02T20:59:07+00:00"
       }
+    },
+    {
+      "id": "2026-10-04_00-09",
+      "recorded_at": "2026-10-04T00:10:25+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Wall Street’s Alpha-Chasing Biohackers Trade Wine for Wearables - Bloomberg.com",
+      "selected_source": {
+        "title": "Wall Street’s Alpha-Chasing Biohackers Trade Wine for Wearables - Bloomberg.com",
+        "source": "Bloomberg.com",
+        "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxPQ2VBZlRFM05Gamh2a3daQmM0MGVORXRiaVJkY0x3MzdlQ05Kckw1SFkyeG5Hc1puRE8tNkhGak8yUkZ6QU4wOGRaR0xPZUloRXZsNGtGWFUxek5EYVV6Q0tKYjI4X003LVBlX1VESWdFSTlqbkdkR0ZOLWxZWmlwaU1iMWZaZFdtNmNYVjl3QkJ2VklWX1hqWFFvdU5HU0JfM3huZnlDS0tsTmtBaW9pNA?oc=5",
+        "published": "2026-10-03T14:30:04+00:00",
+        "score": 98.0
+      },
+      "slides": [
+        "Wall Street biohackers trade wine: Trust in AI systems becomes an operational and political problem.",
+        "Incentive behind the shift: Traders appear to substitute wine purchases for wearables because they expect biometric feedback to enhance decision‑making and thus generate incremental alpha. If the expectation holds, the reallocation of spending could shift liquidity from luxury goods producers to wearable manufacturers, altering demand curves and potentially affecting pricing in those sectors.",
+        "What to watch next: Monitor quarterly sales reports from wearable makers for spikes in purchases identified as coming from financial‑services clients, and track luxury wine sales volumes for any concurrent decline. A sustained increase in wearable purchases coupled with falling wine sales would strengthen the thesis that alpha‑chasing biohackers are reallocating capital, while the opposite trend would weaken it."
+      ],
+      "caption": "Wall Street’s alpha‑chasing biohackers are shifting capital from luxury wine to wearables, signaling a new performance‑driven spending pattern",
+      "hashtags": [
+        "#WallStreet",
+        "#Biohacking",
+        "#Wearables",
+        "#Markets",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:7948061",
+          "path": "/app/output/2026-10-04_00-09/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Wall Street s Alpha-Chasing Biohackers Trade Wine for Wearables",
+          "recorded_at": "2026-10-04T00:09:05+00:00",
+          "sha256": "28aedd9de0c7b25006fcb925050f212e3942113b87581bcf649ff31ba83ab029",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall Street’s Alpha-Chasing Biohackers Trade Wine for Wearables - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/7948061/pexels-photo-7948061.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/7948061/pexels-photo-7948061.jpeg"
+        },
+        {
+          "identity_key": "pexels:37735301",
+          "path": "/app/output/2026-10-04_00-09/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Wall Street s Alpha-Chasing Biohackers Trade Wine for Wearables",
+          "recorded_at": "2026-10-04T00:09:05+00:00",
+          "sha256": "f8a876a605cfae7356f6010b2f8d8cf9018d78d6d977fe657ce8ff04c112b1f8",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall Street’s Alpha-Chasing Biohackers Trade Wine for Wearables - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/37735301/pexels-photo-37735301.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/37735301/pexels-photo-37735301.jpeg"
+        },
+        {
+          "identity_key": "pexels:30268012",
+          "path": "/app/output/2026-10-04_00-09/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Wall Street s Alpha-Chasing Biohackers Trade Wine for Wearables",
+          "recorded_at": "2026-10-04T00:09:05+00:00",
+          "sha256": "5379d4bfcac84a0919991c0e0fdf743b159ea9731d434ff80da926cfac04524c",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall Street’s Alpha-Chasing Biohackers Trade Wine for Wearables - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/30268012/pexels-photo-30268012.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/30268012/pexels-photo-30268012.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "17909750070507568",
+        "published_at": "2026-10-04T00:10:23+00:00"
+      }
     }
   ]
 }
