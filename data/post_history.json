@@ -4518,6 +4518,84 @@
         "instagram_media_id": "18124791152313087",
         "published_at": "2026-10-04T15:47:39+00:00"
       }
+    },
+    {
+      "id": "2026-10-04_15-50",
+      "recorded_at": "2026-10-04T15:51:15+00:00",
+      "status": "published",
+      "slot": "ai_lunch",
+      "editorial_format": "reader_explainer",
+      "visual_style": "studio_magazine",
+      "topic": "Artificial intelligence, story of the day: Legal risks pile up for Altman as OpenAI uncovers dozens of hacks - Financial Times",
+      "selected_source": {
+        "title": "Legal risks pile up for Altman as OpenAI uncovers dozens of hacks - Financial Times",
+        "source": "Financial Times",
+        "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxNbTIyS2l3QWYtSTZxVzB4Znp2U2ZtQzY3NHl5M0VHa3FVMU1PWTR4eWdmd0VwNnNIRTVlS0gyaU9WTVBDZ2RCRGU5dXFKWmc2bWdNWlpfazdrUHpBRGMyRmN5dTc4Qzh6OGh5cUpuZkNGb1BNZ0lxVW5FMmpwLUkycDNPcW8?oc=5",
+        "published": "2026-10-04T11:00:08+00:00",
+        "score": 177.7
+      },
+      "slides": [
+        "Legal risks rise for Altman: OpenAI reports uncovering dozens of hacks, increasing liability exposure.",
+        "Mechanism of liability: OpenAI's discovery of multiple hacks raises its potential legal liability, which could prompt tighter security oversight and slower model releases. For example, the company might extend internal audits before deploying new features, affecting how quickly users gain access to updates. This shift could alter the trade‑off between innovation speed and safety assurance.",
+        "Limits to watch: It remains unclear whether the dozens of hacks will lead to lawsuits, fines, or mandated changes in OpenAI's security practices. For now, the company has not disclosed any legal proceedings tied to the breaches. Watch for new litigation filings or regulator statements that would signal concrete liability consequences."
+      ],
+      "caption": "OpenAI's discovery of dozens of hacks raises legal liability for Altman, potentially slowing model releases as security oversight tightens. How might increased legal exposure affect the pace of AI updates for users?",
+      "hashtags": [
+        "#OpenAI",
+        "#Altman",
+        "#AI",
+        "#Markets",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:16474960",
+          "path": "/app/output/2026-10-04_15-50/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Legal risks pile up for Altman as OpenAI uncovers dozens",
+          "recorded_at": "2026-10-04T15:50:02+00:00",
+          "sha256": "f7bdae765af3546638c54bda499224ddd16a564392e8d281bdd967c66fb2b112",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Legal risks pile up for Altman as OpenAI uncovers dozens of hacks - Financial Times",
+          "url": "https://images.pexels.com/photos/16474960/pexels-photo-16474960.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/16474960/pexels-photo-16474960.jpeg"
+        },
+        {
+          "identity_key": "pexels:30756213",
+          "path": "/app/output/2026-10-04_15-50/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Legal risks pile up for Altman as OpenAI uncovers dozens",
+          "recorded_at": "2026-10-04T15:50:02+00:00",
+          "sha256": "ea976d16e826f1f2ed6f664253e5de0f838a5ac4551758d3e95323979056dba7",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Legal risks pile up for Altman as OpenAI uncovers dozens of hacks - Financial Times",
+          "url": "https://images.pexels.com/photos/30756213/pexels-photo-30756213.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/30756213/pexels-photo-30756213.jpeg"
+        },
+        {
+          "identity_key": "pexels:371043",
+          "path": "/app/output/2026-10-04_15-50/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Legal risks pile up for Altman as OpenAI uncovers dozens",
+          "recorded_at": "2026-10-04T15:50:03+00:00",
+          "sha256": "a3b2694bb3807a6032e91e2184f29a7ac6fc0b14ea6827af284c7d99c3f17579",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Legal risks pile up for Altman as OpenAI uncovers dozens of hacks - Financial Times",
+          "url": "https://images.pexels.com/photos/371043/pexels-photo-371043.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/371043/pexels-photo-371043.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18121790719996813",
+        "published_at": "2026-10-04T15:51:13+00:00"
+      }
     }
   ]
 }
