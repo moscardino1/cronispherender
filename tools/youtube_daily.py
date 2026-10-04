@@ -854,15 +854,18 @@ def _render_daily_stock_segment(
     headline: str,
     date_label: str,
     source_credit: str = "Illustrative footage",
+    story_layout: bool = False,
 ) -> None:
     safe_duration = max(duration, 3.6)
-    from tools.reel_visuals import render_editorial_overlay
-    overlay = render_editorial_overlay(headline, label, source_credit, destination.with_suffix(".overlay.png"))
-    filter_complex = (
+    from tools.reel_visuals import render_editorial_overlay, story_media_filter
+    overlay = render_editorial_overlay(headline, label, source_credit, destination.with_suffix(".overlay.png"), story_layout=story_layout)
+    background = story_media_filter() if story_layout else (
         "[0:v]split=2[washsrc][mainsrc];"
         "[washsrc]scale=1080:1320:force_original_aspect_ratio=increase,crop=1080:1320,boxblur=20:2[wash];"
         "[mainsrc]scale=1080:1320:force_original_aspect_ratio=decrease[main];"
         "[wash][main]overlay=(W-w)/2:(H-h)/2,pad=1080:1920:0:0:black,setsar=1[bg];"
+    )
+    filter_complex = background + (
         "[bg][2:v]overlay=0:0:shortest=1,"
         f"{_subtitles_filter(subtitles)},fps=25,format=yuv420p[vout]"
     )
@@ -921,6 +924,7 @@ def _render_daily_image_segment(
     date_label: str,
     clean_frame: bool = False,
     source_credit: str = "Illustrative photo",
+    story_layout: bool = False,
 ) -> None:
     safe_duration = max(duration, 3.6)
     extra_inputs = []
@@ -931,12 +935,14 @@ def _render_daily_image_segment(
             "fps=25,format=yuv420p[vout]"
         )
     else:
-        from tools.reel_visuals import render_editorial_overlay
-        overlay = render_editorial_overlay(headline, label, source_credit, destination.with_suffix(".overlay.png"))
+        from tools.reel_visuals import render_editorial_overlay, story_media_filter
+        overlay = render_editorial_overlay(headline, label, source_credit, destination.with_suffix(".overlay.png"), story_layout=story_layout)
         extra_inputs = ["-loop", "1", "-i", str(overlay)]
-        filter_complex = (
+        background = story_media_filter() if story_layout else (
             "[0:v]scale=1080:1320:force_original_aspect_ratio=increase,"
             "crop=1080:1320,pad=1080:1920:0:0:black,setsar=1[bg];"
+        )
+        filter_complex = background + (
             "[bg][2:v]overlay=0:0:shortest=1,"
             f"{_subtitles_filter(subtitles)},fps=25,format=yuv420p[vout]"
         )

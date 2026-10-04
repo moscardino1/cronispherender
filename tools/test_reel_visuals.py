@@ -116,3 +116,35 @@ def test_long_passage_uses_two_shots_without_looping(tmp_path):
     command = render.call_args.args[0]
     assert "-stream_loop" not in command
     assert "concat=n=2:v=1:a=0" in command[command.index("-filter_complex") + 1]
+
+
+def test_exact_subject_photo_precedes_broader_footage(tmp_path):
+    from tools.reel_visuals import select_scene_visual
+    story = DailyStory("tech_history", "The iPod wheel", "", [], "2026-10-15",
+                       visual_queries=[("Apple iPod", ("ipod",)), ("headphones", ("headphones",))])
+    used = set()
+    with patch("tools.youtube_daily._download_daily_stock_clip", side_effect=RuntimeError("no exact footage")) as video, \
+         patch("tools.reel_visuals.ensure_story_photo", return_value=(tmp_path / "ipod.jpg", {"source_url": "exact-ipod"})) as photo:
+        kind, _, _ = select_scene_visual(story, {}, tmp_path, tmp_path, 0, 12, set(), used)
+    assert kind == "photo" and used == {"exact-ipod"}
+    assert video.call_count == 1 and photo.call_count == 1
+    assert photo.call_args.args[0].visual_queries == [("Apple iPod", ("ipod",))]
+
+
+def test_scene_visual_missing_every_subject_still_blocks(tmp_path):
+    from tools.reel_visuals import select_scene_visual
+    story = DailyStory("tech_history", "iPod", "", [], "2026-10-15", visual_queries=[("iPod", ("ipod",))])
+    with patch("tools.youtube_daily._download_daily_stock_clip", side_effect=RuntimeError("none")), \
+         patch("tools.reel_visuals.ensure_story_photo", side_effect=RuntimeError("none")):
+        with pytest.raises(RuntimeError, match="No relevant licensed visual"):
+            select_scene_visual(story, {}, tmp_path, tmp_path, 0, 12, set(), set())
+
+
+def test_story_overlay_keeps_lower_picture_visible(tmp_path):
+    from PIL import Image
+    from tools.reel_visuals import render_editorial_overlay
+    path = render_editorial_overlay("The machine behind the promise", "TECH SCANDALS / 2018", "Illustrative photo", tmp_path / "overlay.png", story_layout=True)
+    with Image.open(path) as frame:
+        assert frame.size == (1080, 1920)
+        assert frame.getpixel((1000, 1350))[3] < 100
+        assert frame.getpixel((1000, 1800))[3] < 255

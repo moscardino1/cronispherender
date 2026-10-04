@@ -3,6 +3,230 @@
   "launch_date": "2026-09-28",
   "timezone": "America/New_York",
   "publication_time": "15:30",
+  "weekly_series": {
+    "start_date": "2026-10-10",
+    "episodes": [
+      {
+        "id": "theranos-hidden-machines",
+        "series": "Tech Scandals",
+        "title": "Theranos: the machines behind the promise",
+        "year": "2018",
+        "reviewed_at": "2026-10-04",
+        "source": {
+          "name": "SEC / 14 March 2018 civil charges",
+          "url": "https://www.sec.gov/newsroom/press-releases/2018-41"
+        },
+        "fact_notes": "Account of the 2018 SEC complaint and announced civil settlement, not a summary of later criminal proceedings. Attribute analyzer claims to the SEC. Holmes neither admitted nor denied these civil allegations. Generic laboratory images are illustrative, never identified as Theranos hardware.",
+        "share_reason": "A medical-device promise can hide a completely different process behind the result.",
+        "question": "What evidence would you ask for before trusting a breakthrough demonstration?",
+        "visual_queries": [
+          [
+            "Theranos building",
+            [
+              "theranos"
+            ]
+          ],
+          [
+            "Elizabeth Holmes",
+            [
+              "elizabeth holmes"
+            ]
+          ]
+        ],
+        "scenes": [
+          {
+            "headline": "The machines behind the promise",
+            "narration": "Theranos promised a blood-testing breakthrough. The machines behind it told a different story. Investors were shown a company claiming its own device could run extensive tests using just a few drops of blood.",
+            "visual_queries": [
+              [
+                "Theranos building",
+                [
+                  "theranos"
+                ]
+              ],
+              [
+                "Elizabeth Holmes",
+                [
+                  "elizabeth holmes"
+                ]
+              ]
+            ],
+            "visual_note": "Identify the company or founder; do not use an unrelated laboratory as the opening identity."
+          },
+          {
+            "headline": "A much smaller capability",
+            "narration": "In its twenty eighteen complaint, the American securities regulator said that device could perform only a small number of tests. Most patient testing relied on commercial machines made by other companies.",
+            "visual_queries": [
+              [
+                "clinical chemistry analyzer",
+                [
+                  "clinical chemistry analyzer",
+                  "blood analyzer",
+                  "haematology analyzer"
+                ]
+              ],
+              [
+                "laboratory analyzer",
+                [
+                  "analyzer",
+                  "analyser"
+                ]
+              ]
+            ],
+            "visual_note": "Illustrate conventional laboratory analysis, not a claim that this photographed machine was used by Theranos."
+          },
+          {
+            "headline": "A result is not proof",
+            "narration": "That distinction mattered. A test result alone did not establish that the promised device had produced it. The question was what the technology could actually do, rather than what the presentation suggested.",
+            "visual_queries": [
+              [
+                "blood sample laboratory",
+                [
+                  "blood sample",
+                  "blood test"
+                ]
+              ],
+              [
+                "laboratory test tubes",
+                [
+                  "test tubes"
+                ]
+              ]
+            ],
+            "visual_note": "Show the sample and testing process; no fabricated results or patient records."
+          },
+          {
+            "headline": "Ask what produced the result",
+            "narration": "Holmes agreed to settle those civil charges without admitting or denying the allegations. The lesson survives the pitch: before believing a breakthrough, ask how its results were produced, and what was independently checked.",
+            "visual_queries": [
+              [
+                "Elizabeth Holmes",
+                [
+                  "elizabeth holmes"
+                ]
+              ],
+              [
+                "Theranos building",
+                [
+                  "theranos"
+                ]
+              ]
+            ],
+            "visual_note": "Return to the identified subject while describing the civil settlement; no invented courtroom footage."
+          }
+        ]
+      },
+      {
+        "id": "volkswagen-test-mode",
+        "series": "Tech Scandals",
+        "title": "Volkswagen: software that recognised the test",
+        "year": "2015",
+        "reviewed_at": "2026-10-04",
+        "source": {
+          "name": "US EPA / Volkswagen violations",
+          "url": "https://www.epa.gov/enforcement/learn-about-volkswagen-violations"
+        },
+        "fact_notes": "Limited to affected diesel vehicles, not all Volkswagen cars. EPA describes test-detection software, reduced controls in normal driving and excess nitrogen oxides. The lesson about testing is editorial interpretation. Photos illustrate the model or mechanism, never establish that a particular pictured car had the device.",
+        "share_reason": "Software could recognise a test and change the machine being tested.",
+        "question": "Which technology would you test outside its carefully prepared demonstration?",
+        "visual_queries": [
+          [
+            "Volkswagen Golf TDI",
+            [
+              "golf tdi"
+            ]
+          ],
+          [
+            "Volkswagen Jetta TDI",
+            [
+              "jetta tdi"
+            ]
+          ]
+        ],
+        "scenes": [
+          {
+            "headline": "The car recognised the test",
+            "narration": "Some Volkswagen diesel cars could recognise when they were being tested. Software changed how their emissions controls worked. The same vehicle could behave differently in a laboratory and on an ordinary road.",
+            "visual_queries": [
+              [
+                "Volkswagen Golf TDI",
+                [
+                  "golf tdi"
+                ]
+              ],
+              [
+                "Volkswagen Jetta TDI",
+                [
+                  "jetta tdi"
+                ]
+              ]
+            ],
+            "visual_note": "Identify the relevant diesel model; illustrative image, not proof about an individual car."
+          },
+          {
+            "headline": "Two versions of one machine",
+            "narration": "The American environmental regulator says full emissions controls operated during the test. During normal driving, their effectiveness dropped. The cars passed laboratory standards while releasing far more nitrogen oxides on the road.",
+            "visual_queries": [
+              [
+                "vehicle emissions testing",
+                [
+                  "emissions testing",
+                  "emission test"
+                ]
+              ],
+              [
+                "exhaust gas analyzer",
+                [
+                  "exhaust gas",
+                  "exhaust analyzer"
+                ]
+              ]
+            ],
+            "visual_note": "Show measurement equipment to explain test conditions, not an invented numerical result."
+          },
+          {
+            "headline": "The hidden switch was software",
+            "narration": "In twenty fifteen, the agency issued a violation notice. The hidden switch was computer code, a device designed to defeat the emissions rules. A passing result had concealed a different pattern of everyday operation.",
+            "visual_queries": [
+              [
+                "engine control unit",
+                [
+                  "engine control unit",
+                  "electronic control unit"
+                ]
+              ],
+              [
+                "diesel engine",
+                [
+                  "diesel engine"
+                ]
+              ]
+            ],
+            "visual_note": "Illustrate engine control hardware. Do not fabricate source code or imply a random circuit is the actual defeat device."
+          },
+          {
+            "headline": "Test beyond the demonstration",
+            "narration": "The case led to settlements and vehicle remedies. Its wider lesson is about verification: a test is useful only if it tells you how a product behaves when the test is over.",
+            "visual_queries": [
+              [
+                "Volkswagen Golf TDI road",
+                [
+                  "golf tdi"
+                ]
+              ],
+              [
+                "Volkswagen Jetta TDI",
+                [
+                  "jetta tdi"
+                ]
+              ]
+            ],
+            "visual_note": "Return to the vehicle in ordinary use; end on the real-world behaviour at issue."
+          }
+        ]
+      }
+    ]
+  },
   "episodes": [
     {
       "id": "coffee-webcam",
@@ -125,12 +349,12 @@
       "source": {"name": "Fred Martin / NASA Apollo Lunar Surface Journal", "url": "https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11.1201-fm.html"},
       "fact_notes": "1202 signalled overloaded executive queues during Apollo 11 descent; priority scheduling protected essential work. No unsupported RAM comparison or simplistic single-person rescue claim.",
       "question": "When your system gets overloaded, what should it stop doing first?",
-      "visual_queries": [["Apollo lunar module", ["apollo", "lunar"]], ["moon surface", ["moon", "lunar"]]],
+      "visual_queries": [["Apollo 11 lunar module", ["apollo 11", "lunar module"]], ["Apollo lunar module", ["apollo", "lunar"]], ["moon surface", ["moon", "lunar"]]],
       "scenes": [
-        {"headline": "An alarm on the way down", "narration": "The Moon landing computer didn't have to do everything to keep working. During Apollo 11's descent in 1969, the crew saw a computer alarm: twelve-oh-two. With the lunar surface approaching, that was not a comforting number to read."},
-        {"headline": "Too much work at once", "narration": "The alarm signalled overloaded job queues. More work was arriving than the computer could handle normally. Engineers on the ground had to decide whether the crew could continue or whether the landing should be abandoned. There wasn't time for leisurely debugging."},
-        {"headline": "Protect the essential tasks", "narration": "But the software had a crucial design feature: priorities. It could preserve the important guidance work while letting lower-priority tasks go. The alarm was serious, but it didn't mean the whole computer had stopped doing its job."},
-        {"headline": "Reliability needs priorities", "narration": "The crew continued and landed. The useful lesson isn't that old computers were magically better. It's that a reliable system needs a plan for overload. When resources run short, what gets protected, and what can safely wait? That's still an engineering question worth asking."}
+        {"headline": "An alarm on the way down", "narration": "The Moon landing computer didn't have to do everything to keep working. During Apollo 11's descent in 1969, the crew saw a computer alarm: twelve-oh-two. With the lunar surface approaching, that was not a comforting number to read.", "visual_queries": [["Apollo 11 lunar module", ["apollo 11", "lunar module"]]], "visual_note": "Show the subject of this passage: An alarm on the way down. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "Too much work at once", "narration": "The alarm signalled overloaded job queues. More work was arriving than the computer could handle normally. Engineers on the ground had to decide whether the crew could continue or whether the landing should be abandoned. There wasn't time for leisurely debugging.", "visual_queries": [["Apollo guidance computer", ["guidance computer", "apollo computer"]]], "visual_note": "Show the subject of this passage: Too much work at once. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "Protect the essential tasks", "narration": "But the software had a crucial design feature: priorities. It could preserve the important guidance work while letting lower-priority tasks go. The alarm was serious, but it didn't mean the whole computer had stopped doing its job.", "visual_queries": [["Apollo DSKY", ["dsky", "guidance computer"]]], "visual_note": "Show the subject of this passage: Protect the essential tasks. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "Reliability needs priorities", "narration": "The crew continued and landed. The computer had more work than it could handle, but it kept the guidance work running. That is the detail to remember when you hear about the alarm: some tasks could wait. Landing the spacecraft could not.", "visual_queries": [["Apollo 11 lunar module", ["apollo 11", "lunar module"]]], "visual_note": "Show the subject of this passage: Reliability needs priorities. Illustrative images must not be presented as recordings of the historical event."}
       ]
     },
     {
@@ -141,12 +365,12 @@
       "source": {"name": "IBM history", "url": "https://www.ibm.com/history/upc"},
       "fact_notes": "First UPC supermarket scan: Wrigley's Juicy Fruit, Marsh supermarket, Troy Ohio, 26 June 1974. Not the first barcode ever conceived.",
       "question": "Which everyday machine would you miss most if it disappeared?",
-      "visual_queries": [["supermarket checkout scanner", ["checkout", "scanner", "supermarket"]], ["grocery barcode", ["barcode", "grocery"]]],
+      "visual_queries": [["Wrigley Juicy Fruit gum", ["juicy fruit"]], ["supermarket checkout scanner", ["checkout", "scanner", "supermarket"]], ["grocery barcode", ["barcode", "grocery"]]],
       "scenes": [
-        {"headline": "The first scan was chewing gum", "narration": "A pack of chewing gum helped launch the modern supermarket checkout. In June 1974, a pack of Wrigley's Juicy Fruit was scanned at a Marsh supermarket in Troy, Ohio. It was the first supermarket purchase scanned with a UPC barcode."},
-        {"headline": "A shared code for products", "narration": "The clever bit wasn't just a laser reading stripes. Manufacturers and retailers needed a common way to identify products. Without that agreement, a scanner could read a pattern perfectly and still have nothing useful to tell the store."},
-        {"headline": "More than a faster queue", "narration": "IBM's George Laurer led the team behind the barcode design. As stores adopted the system, scanning reduced manual entry and helped them track what was selling. The same purchase could become useful information for managing the shelves and future orders."},
-        {"headline": "The agreement was part of the invention", "narration": "That's why this little beep matters. It linked a physical object to a shared digital identity. The hardware got the attention, but cooperation made it valuable. Sometimes the hard part of a technology is persuading everyone to use the same language."}
+        {"headline": "The first scan was chewing gum", "narration": "A pack of chewing gum helped launch the modern supermarket checkout. In June 1974, a pack of Wrigley's Juicy Fruit was scanned at a Marsh supermarket in Troy, Ohio. It was the first supermarket purchase scanned with a UPC barcode.", "visual_queries": [["Wrigley Juicy Fruit gum", ["juicy fruit"]]], "visual_note": "Show the subject of this passage: The first scan was chewing gum. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "A shared code for products", "narration": "The clever bit wasn't just a laser reading stripes. Manufacturers and retailers needed a common way to identify products. Without that agreement, a scanner could read a pattern perfectly and still have nothing useful to tell the store.", "visual_queries": [["UPC barcode", ["barcode", "upc"]]], "visual_note": "Show the subject of this passage: A shared code for products. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "More than a faster queue", "narration": "IBM's George Laurer led the team behind the barcode design. As stores adopted the system, scanning reduced manual entry and helped them track what was selling. The same purchase could become useful information for managing the shelves and future orders.", "visual_queries": [["supermarket barcode scanner", ["barcode", "scanner"]]], "visual_note": "Show the subject of this passage: More than a faster queue. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "The agreement was part of the invention", "narration": "The stripes on that packet gave different companies a shared way to name the same product. A scanner could read it, and a store could use the result. The familiar checkout beep depended on an agreement that shoppers never needed to see.", "visual_queries": [["product barcode packaging", ["barcode", "upc"]]], "visual_note": "Show the subject of this passage: The agreement was part of the invention. Illustrative images must not be presented as recordings of the historical event."}
       ]
     },
     {
@@ -157,12 +381,12 @@
       "source": {"name": "Doug Engelbart Institute", "url": "https://dougengelbart.org/mousesite/1968Demo.html"},
       "fact_notes": "9 December 1968: mouse public debut, hypertext and remote shared-screen collaboration. Source demo video explicitly prohibits redistribution without permission; do not download it.",
       "question": "Which feature do you use every day without thinking about who invented it?",
-      "visual_queries": [["computer mouse keyboard", ["mouse", "keyboard"]], ["video conference laptop", ["conference", "laptop"]]],
+      "visual_queries": [["Douglas Engelbart computer mouse", ["engelbart", "computer mouse"]], ["computer mouse keyboard", ["mouse", "keyboard"]], ["video conference laptop", ["conference", "laptop"]]],
       "scenes": [
-        {"headline": "Your desk, decades early", "narration": "In 1968, a live demo showed ideas that still sit on your desk. Douglas Engelbart and his team presented their experimental computing system to an audience in San Francisco. The computer mouse made its public debut during that demonstration."},
-        {"headline": "The mouse was only part of it", "narration": "But the mouse wasn't the whole story. Engelbart showed ways to follow links between information, edit text, and navigate material on a screen. Instead of treating a computer only as a machine that calculated, the team explored how people could work with it."},
-        {"headline": "Working together at a distance", "narration": "The demo also included people at different locations sharing a screen, with audio and video connecting them. If that sounds like an ordinary workday now, remember the date. These ideas were being demonstrated together long before today's familiar desktop tools."},
-        {"headline": "A system, not one gadget", "narration": "The mouse wasn't an isolated gadget. The pieces supported a bigger idea: helping people think and collaborate. A new input device matters much more when it changes what a person can actually accomplish."}
+        {"headline": "Your desk, decades early", "narration": "In 1968, a live demo showed ideas that still sit on your desk. Douglas Engelbart and his team presented their experimental computing system to an audience in San Francisco. The computer mouse made its public debut during that demonstration.", "visual_queries": [["Douglas Engelbart computer mouse", ["engelbart", "computer mouse"]]], "visual_note": "Show the subject of this passage: Your desk, decades early. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "The mouse was only part of it", "narration": "But the mouse wasn't the whole story. Engelbart showed ways to follow links between information, edit text, and navigate material on a screen. Instead of treating a computer only as a machine that calculated, the team explored how people could work with it.", "visual_queries": [["computer mouse keyboard", ["computer mouse", "keyboard"]]], "visual_note": "Show the subject of this passage: The mouse was only part of it. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "Working together at a distance", "narration": "The demo also included people at different locations sharing a screen, with audio and video connecting them. If that sounds like an ordinary workday now, remember the date. These ideas were being demonstrated together long before today's familiar desktop tools.", "visual_queries": [["video conferencing screen", ["video conference", "video conferencing"]]], "visual_note": "Show the subject of this passage: Working together at a distance. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "A system, not one gadget", "narration": "The mouse wasn't an isolated gadget. The pieces supported a bigger idea: helping people think and collaborate. A new input device matters much more when it changes what a person can actually accomplish.", "visual_queries": [["computer mouse keyboard", ["computer mouse", "keyboard"]]], "visual_note": "Show the subject of this passage: A system, not one gadget. Illustrative images must not be presented as recordings of the historical event."}
       ]
     },
     {
@@ -173,12 +397,12 @@
       "source": {"name": "Fraunhofer IIS", "url": "https://www.iis.fraunhofer.de/en/magazin/panorama/2025/30-years-of-mp3.html"},
       "fact_notes": "The .mp3 extension was chosen by internal email poll 14 July 1995; this was not the start of compression research. MP3 means MPEG-1 Audio Layer-3.",
       "question": "What was the first song you carried around as a digital file?",
-      "visual_queries": [["portable music player headphones", ["music", "player", "headphones"]], ["audio headphones", ["audio", "headphones"]]],
+      "visual_queries": [["portable MP3 player", ["mp3 player", "digital audio player"]], ["portable music player headphones", ["music", "player", "headphones"]], ["audio headphones", ["audio", "headphones"]]],
       "scenes": [
-        {"headline": "A file name chosen by email", "narration": "The name of a music revolution was settled in an email poll. In July 1995, the team at Fraunhofer chose the file extension dot MP3. Three letters became a familiar label on songs stored on computers and portable players."},
-        {"headline": "The research came first", "narration": "That date wasn't the moment someone suddenly invented audio compression. The research came before the name. MP3 stands for MPEG-one Audio Layer-three, a technical description that most listeners never needed to know to recognise the file on their screen."},
-        {"headline": "Smaller files changed the possibilities", "narration": "The point of compression was practical: make digital audio take up less space. That changes how much music you can store and how easily you can move it. A technical format becomes interesting when its limits stop getting in the listener's way."},
-        {"headline": "Remember carrying a music library?", "narration": "Those three letters didn't need a dramatic unveiling. If you remember dragging songs onto a player, you remember the human side of a file format becoming a habit. What was the first song you carried around?"}
+        {"headline": "A file name chosen by email", "narration": "The name of a music revolution was settled in an email poll. In July 1995, the team at Fraunhofer chose the file extension dot MP3. Three letters became a familiar label on songs stored on computers and portable players.", "visual_queries": [["portable MP3 player", ["mp3 player", "digital audio player"]]], "visual_note": "Show the subject of this passage: A file name chosen by email. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "The research came first", "narration": "That date wasn't the moment someone suddenly invented audio compression. The research came before the name. MP3 stands for MPEG-one Audio Layer-three, a technical description that most listeners never needed to know to recognise the file on their screen.", "visual_queries": [["digital audio player", ["digital audio player", "mp3 player"]]], "visual_note": "Show the subject of this passage: The research came first. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "Smaller files changed the possibilities", "narration": "The point of compression was practical: make digital audio take up less space. That changes how much music you can store and how easily you can move it. A technical format becomes interesting when its limits stop getting in the listener's way.", "visual_queries": [["portable MP3 player", ["mp3 player", "digital audio player"]]], "visual_note": "Show the subject of this passage: Smaller files changed the possibilities. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "Remember carrying a music library?", "narration": "Those three letters didn't need a dramatic unveiling. If you remember dragging songs onto a player, you remember the human side of a file format becoming a habit. What was the first song you carried around?", "visual_queries": [["portable music player headphones", ["music player", "headphones"]]], "visual_note": "Show the subject of this passage: Remember carrying a music library?. Illustrative images must not be presented as recordings of the historical event."}
       ]
     },
     {
@@ -189,12 +413,12 @@
       "source": {"name": "Museum of Modern Art", "url": "https://www.moma.org/collection/works/196070"},
       "fact_notes": "Kurita's influential NTT DOCOMO set: 176 icons, 12 by 12 pixels, released 1999. Do not claim no earlier emoji ever existed.",
       "question": "Which emoji means something completely different in your group chat?",
-      "visual_queries": [["mobile phone messaging", ["phone", "messaging"]], ["phone text message", ["phone", "text"]]],
+      "visual_queries": [["NTT Docomo mobile phone", ["docomo"]], ["mobile phone messaging", ["phone", "messaging"]], ["phone text message", ["phone", "text"]]],
       "scenes": [
-        {"headline": "An expression in a tiny grid", "narration": "An influential emoji collection squeezed each idea into a twelve-by-twelve pixel grid. In 1999, Japan's NTT DOCOMO released 176 little symbols designed by Shigetaka Kurita. They had to communicate on small screens with very little room for detail."},
-        {"headline": "More than smiley faces", "narration": "The set wasn't only about smiling or crying. It included useful symbols for things like weather and everyday activities. A tiny picture could give someone information quickly, without asking them to read a whole sentence on a cramped mobile display."},
-        {"headline": "Limited space shaped the design", "narration": "Think about how little space that is. Every pixel has to earn its place. The rough edges weren't a decorative retro filter; they were part of the constraint. Yet enough meaning survived for these simple images to become expressive tools."},
-        {"headline": "Small symbols. Shared meaning.", "narration": "MoMA now holds the collection, though it wasn't the only early attempt at emoji. Next time one symbol says more than a paragraph in your group chat, remember how small that visual language could begin."}
+        {"headline": "An expression in a tiny grid", "narration": "An influential emoji collection squeezed each idea into a twelve-by-twelve pixel grid. In 1999, Japan's NTT DOCOMO released 176 little symbols designed by Shigetaka Kurita. They had to communicate on small screens with very little room for detail.", "visual_queries": [["NTT Docomo mobile phone", ["docomo"]]], "visual_note": "Show the subject of this passage: An expression in a tiny grid. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "More than smiley faces", "narration": "The set wasn't only about smiling or crying. It included useful symbols for things like weather and everyday activities. A tiny picture could give someone information quickly, without asking them to read a whole sentence on a cramped mobile display.", "visual_queries": [["Japanese mobile phone", ["mobile phone", "cell phone"]]], "visual_note": "Show the subject of this passage: More than smiley faces. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "Limited space shaped the design", "narration": "Think about how little space that is. Every pixel has to earn its place. The rough edges weren't a decorative retro filter; they were part of the constraint. Yet enough meaning survived for these simple images to become expressive tools.", "visual_queries": [["mobile phone screen", ["mobile phone", "cell phone"]]], "visual_note": "Show the subject of this passage: Limited space shaped the design. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "Small symbols. Shared meaning.", "narration": "MoMA now holds the collection, though it wasn't the only early attempt at emoji. Next time one symbol says more than a paragraph in your group chat, remember how small that visual language could begin.", "visual_queries": [["phone text message", ["text message", "messaging"]]], "visual_note": "Show the subject of this passage: Small symbols. Shared meaning.. Illustrative images must not be presented as recordings of the historical event."}
       ]
     },
     {
@@ -205,12 +429,12 @@
       "source": {"name": "Steven Sasson interview / IEEE", "url": "https://spectrum.ieee.org/ten-on-tech-spotlight-on-steven-j-sasson"},
       "fact_notes": "1975 Kodak prototype; 3.6 kg, black-and-white image on cassette, about 23 seconds processing. No unsupported claim Kodak ignored all digital research.",
       "question": "Which awkward prototype do you think people will laugh about in 50 years?",
-      "visual_queries": [["cassette tape camera", ["cassette", "camera"]], ["vintage camera", ["camera"]]],
+      "visual_queries": [["Kodak Sasson digital camera", ["sasson", "kodak"]], ["cassette tape camera", ["cassette", "camera"]], ["vintage camera", ["camera"]]],
       "scenes": [
-        {"headline": "A photo saved to a cassette", "narration": "An early digital camera saved its pictures onto a cassette tape. In 1975, Kodak engineer Steven Sasson built a working prototype that weighed about 3.6 kilograms. It made black-and-white images, not the instant, colourful photos we expect from our phones."},
-        {"headline": "Wait for the picture", "narration": "Processing an image took about twenty-three seconds. Imagine holding a bulky experimental camera and waiting while a picture became data on tape. It wasn't a polished consumer product. It was a way to test whether the whole idea could work."},
-        {"headline": "Digital did not mean convenient yet", "narration": "That's an important distinction. Capturing an image electronically and making a camera people want to carry are different engineering problems. Storage, size and the experience of using the device all matter. A working prototype is the beginning of that work, not the end."},
-        {"headline": "A strange beginning for a familiar habit", "narration": "An effortless habit began with awkward hardware and patience. Which rough-looking technology today will seem obvious later? The first version rarely looks like the one that becomes normal."}
+        {"headline": "A photo saved to a cassette", "narration": "An early digital camera saved its pictures onto a cassette tape. In 1975, Kodak engineer Steven Sasson built a working prototype that weighed about 3.6 kilograms. It made black-and-white images, not the instant, colourful photos we expect from our phones.", "visual_queries": [["Kodak Sasson digital camera", ["sasson", "kodak"]]], "visual_note": "Show the subject of this passage: A photo saved to a cassette. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "Wait for the picture", "narration": "Processing an image took about twenty-three seconds. Imagine holding a bulky experimental camera and waiting while a picture became data on tape. It wasn't a polished consumer product. It was a way to test whether the whole idea could work.", "visual_queries": [["compact cassette tape", ["cassette"]]], "visual_note": "Show the subject of this passage: Wait for the picture. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "Digital did not mean convenient yet", "narration": "That's an important distinction. Capturing an image electronically and making a camera people want to carry are different engineering problems. Storage, size and the experience of using the device all matter. A working prototype is the beginning of that work, not the end.", "visual_queries": [["vintage digital camera", ["digital camera"]]], "visual_note": "Show the subject of this passage: Digital did not mean convenient yet. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "A strange beginning for a familiar habit", "narration": "An effortless habit began with awkward hardware and patience. Which rough-looking technology today will seem obvious later? The first version rarely looks like the one that becomes normal.", "visual_queries": [["Kodak digital camera", ["kodak"]]], "visual_note": "Show the subject of this passage: A strange beginning for a familiar habit. Illustrative images must not be presented as recordings of the historical event."}
       ]
     },
     {
@@ -221,12 +445,12 @@
       "source": {"name": "Raytheon BBN", "url": "https://raytheon.mediaroom.com/index.php?item=2085"},
       "fact_notes": "1971 Tomlinson network email, combined SNDMSG and CPYNET; @ separates user from destination host. Distinguish from earlier same-computer messaging.",
       "question": "What tiny interface decision would you change if you could start over?",
-      "visual_queries": [["email keyboard", ["email", "keyboard"]], ["typing computer", ["typing", "computer"]]],
+      "visual_queries": [["computer keyboard at sign", ["keyboard"]], ["email keyboard", ["email", "keyboard"]], ["typing computer", ["typing", "computer"]]],
       "scenes": [
-        {"headline": "A person at a computer", "narration": "Email's most recognisable symbol solved a very practical addressing problem. In 1971, engineer Ray Tomlinson developed a way to send messages between users on different computers over ARPANET. That meant an address needed to identify more than just a person's name."},
-        {"headline": "Messages cross between machines", "narration": "Tomlinson combined an existing message program with a file-transfer program. Earlier systems could let users leave messages on the same computer. Sending across a network added another question: on which machine should the message arrive, and who should receive it there?"},
-        {"headline": "The at sign does a job", "narration": "The at sign separates those two parts. A user at a destination. It's such a familiar pattern that we barely notice it anymore, but a small piece of punctuation helped make a technical address understandable enough for people to use."},
-        {"headline": "Tiny decisions can last", "narration": "Tomlinson didn't invent every kind of electronic messaging. He solved a specific network problem. When you type your address, you're still using the shape of that solution. Small interface choices can have very long lives."}
+        {"headline": "A person at a computer", "narration": "Email's most recognisable symbol solved a very practical addressing problem. In 1971, engineer Ray Tomlinson developed a way to send messages between users on different computers over ARPANET. That meant an address needed to identify more than just a person's name.", "visual_queries": [["computer keyboard at sign", ["keyboard"]]], "visual_note": "Show the subject of this passage: A person at a computer. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "Messages cross between machines", "narration": "Tomlinson combined an existing message program with a file-transfer program. Earlier systems could let users leave messages on the same computer. Sending across a network added another question: on which machine should the message arrive, and who should receive it there?", "visual_queries": [["computer network cables", ["network cable", "ethernet"]]], "visual_note": "Show the subject of this passage: Messages cross between machines. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "The at sign does a job", "narration": "The at sign separates those two parts. A user at a destination. It's such a familiar pattern that we barely notice it anymore, but a small piece of punctuation helped make a technical address understandable enough for people to use.", "visual_queries": [["keyboard at symbol", ["keyboard"]]], "visual_note": "Show the subject of this passage: The at sign does a job. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "Tiny decisions can last", "narration": "Tomlinson didn't invent every kind of electronic messaging. He solved a specific network problem. When you type your address, you're still using the shape of that solution. Small interface choices can have very long lives.", "visual_queries": [["email keyboard", ["keyboard"]]], "visual_note": "Show the subject of this passage: Tiny decisions can last. Illustrative images must not be presented as recordings of the historical event."}
       ]
     },
     {
@@ -234,45 +458,15 @@
       "title": "The save button used to be hardware",
       "year": "1971",
       "reviewed_at": "2026-10-04",
-      "source": {
-        "name": "IBM history",
-        "url": "https://www.ibm.com/history/floppy-disk"
-      },
+      "source": {"name": "IBM history", "url": "https://www.ibm.com/history/floppy-disk"},
       "fact_notes": "IBM began selling floppy drives in 1971. The later rigid shell still contained a flexible disk. Do not imply all formats launched together.",
       "question": "Which everyday symbol needs its own history lesson?",
-      "visual_queries": [
-        [
-          "floppy disk",
-          [
-            "floppy",
-            "diskette"
-          ]
-        ],
-        [
-          "computer floppy drive",
-          [
-            "floppy",
-            "diskette"
-          ]
-        ]
-      ],
+      "visual_queries": [["floppy disk", ["floppy", "diskette"]], ["computer floppy drive", ["floppy", "diskette"]]],
       "scenes": [
-        {
-          "headline": "An object hiding in an icon",
-          "narration": "The save button is a picture of something you could hold. That little square represents a floppy disk, once used to carry files between computers. Its story began with much bigger machines."
-        },
-        {
-          "headline": "A problem inside the mainframe",
-          "narration": "At IBM in the nineteen sixties, engineers needed an inexpensive way to load instructions and software updates into mainframes. Their solution used a flexible magnetic disk. IBM started selling floppy drives in nineteen seventy-one."
-        },
-        {
-          "headline": "Software you could carry",
-          "narration": "Protective sleeves helped keep dirt away from the recording surface. Later formats became smaller, with some protected by rigid plastic. People could move documents, install programs, or hand a disk to someone else."
-        },
-        {
-          "headline": "The picture outlived the object",
-          "narration": "Software could also be packaged and sold on disks. Eventually, newer storage methods took over. But the picture stayed: an old piece of hardware became a familiar instruction on a screen."
-        }
+        {"headline": "An object hiding in an icon", "narration": "The save button is a picture of something you could hold. That little square represents a floppy disk, once used to carry files between computers. Its story began with much bigger machines.", "visual_queries": [["floppy disk", ["floppy", "diskette"]]], "visual_note": "Show the subject of this passage: An object hiding in an icon. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "A problem inside the mainframe", "narration": "At IBM in the nineteen sixties, engineers needed an inexpensive way to load instructions and software updates into mainframes. Their solution used a flexible magnetic disk. IBM started selling floppy drives in nineteen seventy-one.", "visual_queries": [["IBM floppy disk drive", ["floppy", "diskette"]]], "visual_note": "Show the subject of this passage: A problem inside the mainframe. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "Software you could carry", "narration": "Protective sleeves helped keep dirt away from the recording surface. Later formats became smaller, with some protected by rigid plastic. People could move documents, install programs, or hand a disk to someone else.", "visual_queries": [["floppy disk sleeve", ["floppy", "diskette"]]], "visual_note": "Show the subject of this passage: Software you could carry. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "The picture outlived the object", "narration": "Software could also be packaged and sold on disks. Eventually, newer storage methods took over. But the picture stayed: an old piece of hardware became a familiar instruction on a screen.", "visual_queries": [["computer floppy disk", ["floppy", "diskette"]]], "visual_note": "Show the subject of this passage: The picture outlived the object. Illustrative images must not be presented as recordings of the historical event."}
       ],
       "share_reason": "A familiar interface symbol conceals a physical object many younger users have never handled."
     },
@@ -281,44 +475,15 @@
       "title": "The Walkman took a feature away",
       "year": "1979",
       "reviewed_at": "2026-10-04",
-      "source": {
-        "name": "Sony Group history",
-        "url": "https://www.sony.com/en/SonyInfo/CorporateInfo/History/SonyHistory/2-03.html"
-      },
+      "source": {"name": "Sony Group history", "url": "https://www.sony.com/en/SonyInfo/CorporateInfo/History/SonyHistory/2-03.html"},
       "fact_notes": "Sony account: Ibuka requested stereo playback without recording; lightweight headphones joined the project. Avoid claiming the first portable audio device.",
       "question": "What device would improve if it did one thing less?",
-      "visual_queries": [
-        [
-          "cassette tape player",
-          [
-            "cassette",
-            "walkman"
-          ]
-        ],
-        [
-          "headphones music",
-          [
-            "headphones"
-          ]
-        ]
-      ],
+      "visual_queries": [["Sony Walkman cassette", ["walkman"]], ["cassette tape player", ["cassette", "walkman"]], ["headphones music", ["headphones"]]],
       "scenes": [
-        {
-          "headline": "A recorder without recording",
-          "narration": "The Walkman became famous for something it could not do: record. Sony had made tape recorders for years. This time, removing that familiar feature helped create a different reason to carry one."
-        },
-        {
-          "headline": "A request before a trip",
-          "narration": "Sony cofounder Masaru Ibuka wanted a smaller way to hear stereo music while travelling. Engineers modified a compact recorder, removing its recording function and adding stereo playback. He liked the result and showed it to Akio Morita."
-        },
-        {
-          "headline": "Two teams met",
-          "narration": "A separate Sony team had been developing lightweight headphones. The projects came together for the Walkman, released in nineteen seventy-nine. Some people inside Sony doubted customers would want a tape machine that only played."
-        },
-        {
-          "headline": "A different job",
-          "narration": "But personal listening was the point. The player and headphones made music something you could take along. The useful lesson is simple: a product can become more useful by doing less."
-        }
+        {"headline": "A recorder without recording", "narration": "The Walkman became famous for something it could not do: record. Sony had made tape recorders for years. This time, removing that familiar feature helped create a different reason to carry one.", "visual_queries": [["Sony Walkman cassette", ["walkman"]]], "visual_note": "Show the subject of this passage: A recorder without recording. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "A request before a trip", "narration": "Sony cofounder Masaru Ibuka wanted a smaller way to hear stereo music while travelling. Engineers modified a compact recorder, removing its recording function and adding stereo playback. He liked the result and showed it to Akio Morita.", "visual_queries": [["Sony Pressman recorder", ["pressman", "cassette recorder"]]], "visual_note": "Show the subject of this passage: A request before a trip. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "Two teams met", "narration": "A separate Sony team had been developing lightweight headphones. The projects came together for the Walkman, released in nineteen seventy-nine. Some people inside Sony doubted customers would want a tape machine that only played.", "visual_queries": [["Sony Walkman headphones", ["walkman", "headphones"]]], "visual_note": "Show the subject of this passage: Two teams met. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "A different job", "narration": "The player and lightweight headphones belonged together. You could take stereo music along without carrying a recorder's other functions. Sony had removed a familiar feature, then built the listening experience around its absence.", "visual_queries": [["Sony Walkman cassette player", ["walkman"]]], "visual_note": "Show the subject of this passage: A different job. Illustrative images must not be presented as recordings of the historical event."}
       ],
       "share_reason": "Music fans recognise the experience; the missing recording feature provides the retellable surprise."
     },
@@ -327,44 +492,15 @@
       "title": "Your music lived on a spinning disk",
       "year": "2001",
       "reviewed_at": "2026-10-04",
-      "source": {
-        "name": "Apple launch announcement",
-        "url": "https://www.apple.com/newsroom/2001/10/23Apple-Presents-iPod/"
-      },
+      "source": {"name": "Apple launch announcement", "url": "https://www.apple.com/newsroom/2001/10/23Apple-Presents-iPod/"},
       "fact_notes": "Original iPod: 5 GB hard drive, FireWire, iTunes Auto-Sync, 2001. Not the first MP3 player; distinguish from later flash models.",
       "question": "Which music device would you bring back for a day?",
-      "visual_queries": [
-        [
-          "Apple iPod",
-          [
-            "ipod"
-          ]
-        ],
-        [
-          "wired headphones music",
-          [
-            "headphones",
-            "earphones"
-          ]
-        ]
-      ],
+      "visual_queries": [["first generation Apple iPod", ["ipod"]], ["Apple iPod", ["ipod"]], ["wired headphones music", ["headphones", "earphones"]]],
       "scenes": [
-        {
-          "headline": "A hard drive in your pocket",
-          "narration": "The original iPod carried your music on a tiny hard drive. When Apple introduced it in two thousand one, that spinning storage helped turn a collection of computer files into something you could carry."
-        },
-        {
-          "headline": "A library with a wheel",
-          "narration": "The drive held five gigabytes. Apple advertised room for up to a thousand songs, depending on how they were encoded. A scroll wheel let you move through that collection with one hand."
-        },
-        {
-          "headline": "The cable mattered too",
-          "narration": "But storage was only part of the experience. FireWire moved music from a Mac quickly, while iTunes automatically synchronised songs and playlists. The same connection also recharged the player when it was plugged into the computer."
-        },
-        {
-          "headline": "Several pieces worked together",
-          "narration": "The iPod was not the first digital music player. Its story shows how storage, navigation and synchronisation could work together. Carrying a music collection became easier because the steps around listening became easier too."
-        }
+        {"headline": "A hard drive in your pocket", "narration": "The original iPod carried your music on a tiny hard drive. When Apple introduced it in two thousand one, that spinning storage helped turn a collection of computer files into something you could carry.", "visual_queries": [["first generation Apple iPod", ["ipod"]]], "visual_note": "Show the subject of this passage: A hard drive in your pocket. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "A library with a wheel", "narration": "The drive held five gigabytes. Apple advertised room for up to a thousand songs, depending on how they were encoded. A scroll wheel let you move through that collection with one hand.", "visual_queries": [["Apple iPod scroll wheel", ["ipod"]]], "visual_note": "Show the subject of this passage: A library with a wheel. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "The cable mattered too", "narration": "But storage was only part of the experience. FireWire moved music from a Mac quickly, while iTunes automatically synchronised songs and playlists. The same connection also recharged the player when it was plugged into the computer.", "visual_queries": [["FireWire cable connector", ["firewire", "ieee 1394"]]], "visual_note": "Show the subject of this passage: The cable mattered too. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "Several pieces worked together", "narration": "The iPod was not the first digital music player. Its story shows how storage, navigation and synchronisation could work together. Carrying a music collection became easier because the steps around listening became easier too.", "visual_queries": [["Apple iPod music player", ["ipod"]]], "visual_note": "Show the subject of this passage: Several pieces worked together. Illustrative images must not be presented as recordings of the historical event."}
       ],
       "share_reason": "Nostalgia plus the surprising mechanical storage detail gives music lovers a specific fact to pass along."
     },
@@ -373,49 +509,15 @@
       "title": "The book came with a bookshop",
       "year": "2007",
       "reviewed_at": "2026-10-04",
-      "source": {
-        "name": "Amazon device history",
-        "url": "https://www.aboutamazon.com/news/devices/a-look-back-at-10-years-of-the-amazon-kindle"
-      },
+      "source": {"name": "Amazon device history", "url": "https://www.aboutamazon.com/news/devices/a-look-back-at-10-years-of-the-amazon-kindle"},
       "fact_notes": "2007 Kindle launch: electronic paper, wireless downloads without PC syncing, 90,000-book store and same-day self-publishing launch. Not first e-reader.",
       "question": "Which matters more to you: the reading device or access to books?",
-      "visual_queries": [
-        [
-          "Kindle ebook reader",
-          [
-            "kindle",
-            "ebook",
-            "e-reader",
-            "ereader"
-          ]
-        ],
-        [
-          "reading ebook",
-          [
-            "kindle",
-            "ebook",
-            "e-reader",
-            "ereader"
-          ]
-        ]
-      ],
+      "visual_queries": [["Amazon Kindle first generation", ["kindle"]], ["Kindle ebook reader", ["kindle", "ebook", "e-reader", "ereader"]], ["reading ebook", ["kindle", "ebook", "e-reader", "ereader"]]],
       "scenes": [
-        {
-          "headline": "A shop inside a book",
-          "narration": "The first Kindle put a bookshop inside the reading device. Amazon introduced it in two thousand seven, with an electronic paper screen. But the screen was only one part of the idea."
-        },
-        {
-          "headline": "Getting the next book",
-          "narration": "Its wireless connection let readers buy and download books without synchronising through a computer. Amazon says the original service offered ninety thousand titles. A dictionary and search were built into the device as well."
-        },
-        {
-          "headline": "Another door opened",
-          "narration": "On the same day, Amazon launched the service that became Kindle Direct Publishing. Authors gained another way to distribute their work, alongside the new way readers could obtain it. The device and the distribution system arrived together."
-        },
-        {
-          "headline": "The object and the system",
-          "narration": "Kindle was not the first electronic reader. This story is about reducing the steps between choosing a book and reading it. Sometimes a familiar object changes most when the system around it changes."
-        }
+        {"headline": "A shop inside a book", "narration": "The first Kindle put a bookshop inside the reading device. Amazon introduced it in two thousand seven, with an electronic paper screen. But the screen was only one part of the idea.", "visual_queries": [["Amazon Kindle first generation", ["kindle"]]], "visual_note": "Show the subject of this passage: A shop inside a book. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "Getting the next book", "narration": "Its wireless connection let readers buy and download books without synchronising through a computer. Amazon says the original service offered ninety thousand titles. A dictionary and search were built into the device as well.", "visual_queries": [["Amazon Kindle ereader", ["kindle"]]], "visual_note": "Show the subject of this passage: Getting the next book. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "Another door opened", "narration": "On the same day, Amazon launched the service that became Kindle Direct Publishing. Authors gained another way to distribute their work, alongside the new way readers could obtain it. The device and the distribution system arrived together.", "visual_queries": [["Kindle ebook reader", ["kindle"]]], "visual_note": "Show the subject of this passage: Another door opened. Illustrative images must not be presented as recordings of the historical event."},
+        {"headline": "The object and the system", "narration": "Kindle was not the first electronic reader. Its wireless bookshop removed a separate step: loading purchases from a computer. The next book could arrive on the same device where you would read it.", "visual_queries": [["Amazon Kindle reading", ["kindle"]]], "visual_note": "Show the subject of this passage: The object and the system. Illustrative images must not be presented as recordings of the historical event."}
       ],
       "share_reason": "Readers can recognise the convenience while discovering the simultaneous publishing-side launch."
     }

@@ -39,6 +39,9 @@ event. For example: 'Federal Reserve building', 'container port cargo', 'server
 racks'. Prefer the actual product, hardware or institution named in the passage
 over interchangeable trading-screen footage. Keep visual continuity around the
 central story. Use only subjects actually discussed, no generic lifestyle fillers.
+Describe physical subjects that can be photographed. Never request a fabricated
+price chart, a screen of invented code, an imagined product or a reenacted news
+event. A photo of the actual subject is preferable to unrelated moving footage.
 
 Schema:
 {"title":"Specific accurate session title","caption":"Original summary.",

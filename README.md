@@ -89,7 +89,8 @@ unpublished slot. These are the target Eastern times:
 
 - `market_open`: `07:45 ET`, fast finance/market signal.
 - `ai_lunch`: `11:45 ET`, concise AI business brief.
-- Daily video: `19:15 ET`, today's published stories, on Instagram and YouTube.
+- Tech Files: `15:30 ET`, Origins with Saturday Scandals from October 10; Reel + Story.
+- After the Close: weekdays `19:15 ET`, one sourced tech/finance story from that session, on Instagram and YouTube.
 
 The other carousel formats remain available for manual use but are not part of
 the automatic cadence. This is the September 2026 growth experiment.

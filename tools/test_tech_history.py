@@ -14,13 +14,45 @@ def test_catalog_extends_original_dates_with_distinct_source_reviewed_stories():
     assert len(catalog["episodes"]) == 18
     assert len({e["id"] for e in catalog["episodes"]}) == 18
     first, remaining = history.select_episode(date(2026, 9, 28), catalog)
-    assert first["id"] == "coffee-webcam" and remaining == 17
-    assert history.select_episode(date(2026, 10, 11), catalog)[0]["id"] == "email-at-sign"
-    assert history.select_episode(date(2026, 10, 15), catalog)[1] == 0
+    assert first["id"] == "coffee-webcam" and remaining == 19
+    assert history.select_episode(date(2026, 10, 12), catalog)[0]["id"] == "email-at-sign"
+    assert history.select_episode(date(2026, 10, 17), catalog)[1] == 0
     with pytest.raises(RuntimeError, match="exhausted"):
-        history.select_episode(date(2026, 10, 16), catalog)
+        history.select_episode(date(2026, 10, 18), catalog)
     with pytest.raises(ValueError, match="not launched"):
         history.select_episode(date(2026, 9, 27), catalog)
+
+
+def test_saturday_scandals_preserve_every_origin_without_repeats():
+    catalog = history.load_catalog()
+    start = date.fromisoformat(catalog["launch_date"])
+    selected = [history.select_episode(start + timedelta(days=i), catalog)[0] for i in range(20)]
+    assert len({e["id"] for e in selected}) == 20
+    assert [e["id"] for e in selected if history.series_name(e) == "Tech Origins"] == [e["id"] for e in catalog["episodes"]]
+    assert selected[:12] == catalog["episodes"][:12]
+    assert selected[12]["id"] == "theranos-hidden-machines"
+    assert selected[19]["id"] == "volkswagen-test-mode"
+    # If the reviewed special queue ends, available Origins fill later Saturdays.
+    catalog["episodes"].extend(deepcopy(catalog["episodes"][:8]))
+    assert history.series_name(history.select_episode(date(2026, 10, 24), catalog)[0]) == "Tech Origins"
+
+
+def test_scandals_caption_and_marker_identify_the_correct_series():
+    episode, _ = history.select_episode(date(2026, 10, 10), history.load_catalog())
+    caption = history.build_caption(episode, "2026-10-10")
+    assert "[Tech Scandals: 2026-10-10 / theranos-hidden-machines]" in caption
+    assert "Tech Origins" not in caption
+    assert all(s["narration"] in caption for s in episode["scenes"])
+
+
+@pytest.mark.parametrize("start", ["2026-10-11", "2026-11-07"])
+def test_weekly_schedule_rejects_wrong_weekday_or_unfilled_gap(tmp_path, start):
+    catalog = history.load_catalog()
+    catalog["weekly_series"]["start_date"] = start
+    target = tmp_path / "catalog.json"
+    target.write_text(json.dumps(catalog))
+    with pytest.raises(ValueError):
+        history.load_catalog(target)
 
 
 @pytest.mark.parametrize("mutation", ["duplicate", "filler", "source", "ending", "long_hook"])
@@ -58,7 +90,7 @@ def test_history_caption_is_clean_and_preserves_duplicate_marker():
 
 def test_every_complete_story_fits_instagram_caption_limit():
     catalog = history.load_catalog()
-    for index, episode in enumerate(catalog["episodes"]):
+    for index, episode in enumerate(history.all_episodes(catalog)):
         day = date.fromisoformat(catalog["launch_date"]) + timedelta(days=index)
         caption = history.build_caption(episode, day.isoformat())
         assert len(caption) <= 2200

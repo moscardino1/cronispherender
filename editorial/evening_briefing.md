@@ -1,7 +1,8 @@
 # After the Close
 
 Replaces the Instagram-post recap with original reporting-based narration. Tech
-Origins keeps its own curated scripts and 15:30 Eastern schedule unchanged.
+Origins keeps its curated flagship at 15:30 Eastern, with a weekly Saturday
+Scandals substitution from 10 October. After the Close stays at 19:15 on weekdays.
 
 ## Sources and writing
 
@@ -18,8 +19,12 @@ Descriptive headlines naming Wall Street/US stocks can qualify; the full body
 still has to confirm a completed session. An Asian overnight report cannot fill
 the US-close slot just because it was published on the same Eastern date.
 
-Write one coherent interpretation from at most a few developments, not a list
-of our published posts. Four scenes share one continuous 110–140 word narration.
+Write one central tech/business story with a concrete hook, context, mechanism
+and payoff. A second development belongs only if it explains that same story.
+Use a market story when the reports lack a material technology angle; never
+invent a connection. `prompts/reel_voice.md` supplies the shared conversational
+voice, varied sentence lengths and concrete endings. Four scenes share one
+continuous 110–140 word narration.
 Titles are written short (2–6 words, at most 48 characters); no character cutting.
 Evidence quotes stay internal. Unsupported numbers, copied passages, incomplete
 sentences, missing evidence, or failed model review block rendering. Only free
@@ -35,7 +40,9 @@ can request up to two targeted narration repairs instead of repeatedly repackagi
 Punctuation and short syntax-based pauses remain aligned with the subtitles. The
 Instagram caption contains the complete explanation in readable paragraphs.
 
-Real, licensed visuals illustrate each scene. Archive/stock is not today's event
+Real, licensed visuals illustrate each scene. Prefer an exact-subject photo over
+broader footage. Full-height backgrounds preserve the uncropped subject, with
+captions near the image and no separate black lower panel. Archive/stock is not today's event
 footage. Use a separate cover photo. The durable publication ledger stores asset
 metadata; exclude the last eight sessions' assets on fresh CI runners. Keep
 editorial/media attribution on the final four-second frame. Speech-word metadata

@@ -1,14 +1,22 @@
 # Tech Origins: daily tech-history Reel
 
-An **additional Instagram Reel**, scheduled for **15:30 America/New_York**
+Cronisphere's **flagship Instagram Reel**, scheduled for **15:30 America/New_York**
 (daylight-saving aware). The existing 19:15 news recap is unchanged. The workflow
 starts rendering at 15:30; publication follows rendering/Meta processing. GitHub
 Actions does not guarantee exact-to-the-minute starts.
 
-The reviewed queue runs **28 September–15 October 2026**, one different
+The reviewed queue runs **28 September–17 October 2026**, one different
 episode per day. Sources, original narration, editorial caveats and visual subjects
 are in `tech_history.json`. This is evergreen history, **not “on this day”** and
 never an input to the current-day news recap.
+
+Starting **10 October**, Saturday's existing slot carries **Tech Scandals**:
+Theranos on 10 October and Volkswagen on 17 October. Origins continues on the
+other days. The Saturday episode replaces that day's Origins slot; the displaced
+Origins episode moves to the next available day. No episode is dropped or repeated,
+and dates before 10 October stay unchanged. Append reviewed weekly episodes under
+`weekly_series`; after that queue ends, available Origins fill the slot. Never
+automatically invent a scandal or treat an unproven allegation as a finding.
 
 Runtime update: the GitHub runner now renders the video, then uploads only the
 finished, hash-checked video/cover/caption to Render. Render validates and publishes
@@ -32,6 +40,13 @@ cannot make GitHub's delayed/dropped schedules an exact-time guarantee.
 - Measured 45–60 seconds, audible audio, 1080×1920, speech-boundary captions.
 - Real licensed photos/video; post typography and white headline strips. No
   generated historical reconstructions or downloaded broadcaster clips.
+- Full-height photographic layout with an uncropped subject over a blurred
+  extension, a translucent lower scrim, and captions closer to the subject.
+  Covers use the same composition and identify the series. The old black lower
+  panel is removed from Origins, Scandals and After the Close.
+- Scene-specific artifact searches take priority. For each subject, try a licensed
+  video then a photograph before broadening to the next reviewed subject. A real
+  photo of the device is preferred over loosely related moving footage.
 - `visual_queries` can be set per scene. Otherwise the episode's reviewed subjects
   rotate in priority. All video IDs are distinct within an episode; fallback photos
   cannot reuse its cover or another scene's photo.
@@ -109,19 +124,20 @@ errors and competing intent writes also block publication.
 ## Keep the queue useful
 
 **Append** new source-reviewed episodes; do not reorder existing IDs or move the
-launch date. Check the historical source yourself, write a complete spoken script,
+launch date. Weekly insertions shift only future Origins dates as described above.
+Check the historical source yourself, write a complete spoken script,
 choose concrete visual subjects, run the full audio check and inspect a video.
 Do not turn a famous anecdote into an unsupported “first ever” claim. Dates in the
 source are historical dates; the queue date is the publication date.
 
-The job warns when three or fewer future episodes remain. When the 18-story queue
+The job warns when three or fewer future episodes remain. When the 20-story queue
 ends it fails visibly in Actions and publishes nothing. It does not recycle the
 season or ask a free model to invent more history. Add the next reviewed batch
-before **16 October 2026** for uninterrupted daily publication.
+before **18 October 2026** for uninterrupted daily publication.
 
 ## Direction after the first week
 
-Keep one Tech Origins Reel per day and its automatic Story repost. The owner
+Keep one flagship Reel per day and its automatic Story repost. The owner
 prioritises stories people want to send to someone. The next four episodes use
 familiar objects with a concrete surprise: the save icon's physical origin,
 the Walkman's removed recording feature, the iPod's spinning storage, and
@@ -131,10 +147,18 @@ Start with the surprising fact, explain how it happened, and deliver the payoff
 before the closing question. The full caption must stand alone. Avoid generic
 requests to like, tag or share; give the viewer a specific fact worth retelling.
 Do not turn manufacturer marketing claims into unsupported "first ever" claims.
-Keep the existing episode IDs and dates stable when extending the queue.
+Keep existing episode IDs stable. Use `prompts/reel_voice.md` for manual script
+review: ordinary spoken language, varied rhythm and a concrete ending instead of
+a repeated moral about innovation. The news writer reads the same voice guide.
+
+The October 4 rollout uses local validation only: existing licensed files and
+recorded speech exercise the new full renderer. New/edited scripts pass text,
+source and scheduling checks, but have not received a fresh Edge speech preview.
+Their normal production duration and audibility gates still apply. Do not label
+those unrecorded scripts as audio-approved.
 
 The reported 111, 81 and 407 figures are views, not shares. The supplied RAMAC
 screenshot shows 407 views, two shares and one repost. This is encouraging early
 feedback, not proof of a fixed distribution rule. Automated analytics is off;
 use the owner's voluntary feedback to guide editorial choices. Preserve the
-working format before changing frequency or introducing another daily series.
+daily volume while testing the weekly Scandals substitution.

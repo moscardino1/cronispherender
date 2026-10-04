@@ -49,10 +49,10 @@ def query_plan(query):
 
 def render(script, folder, *, pilot=False, recent_assets=()):
     from tools.evening_script import build_script
-    from tools.youtube_daily import (DailyStory, _media_duration, _download_daily_stock_clip,
+    from tools.youtube_daily import (DailyStory, _media_duration,
         _render_daily_stock_segment, _render_daily_image_segment)
     from tools.video_briefing import synthesize, align_scenes, write_captions, verify_media
-    from tools.reel_visuals import ensure_story_photo, render_photo_cover
+    from tools.reel_visuals import ensure_story_photo, render_photo_cover, select_scene_visual
     from tools.reel_credits import apply_end_card
     from tools.narration_pacing import punctuated_words, apply_syntax_pauses
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
@@ -89,7 +89,7 @@ def render(script, folder, *, pilot=False, recent_assets=()):
                              visual_queries=query_plan(script["cover_query"]))
     excluded_urls = {m.get("source_url") or m.get("stock_url") for m in recent_assets}
     cover_photo, cover_meta = ensure_story_photo(cover_story, folder, exclude_urls=excluded_urls)
-    cover = render_photo_cover(cover_photo, script["title"], cover_meta, folder / "reel_cover.jpg", label=label, credit_on_end_card=True)
+    cover = render_photo_cover(cover_photo, script["title"], cover_meta, folder / "reel_cover.jpg", label=label, credit_on_end_card=True, story_layout=True)
     from tools.youtube_daily import _stock_video_memory_key
     used_photos = excluded_urls | {cover_meta["source_url"]}
     used_clips = {_stock_video_memory_key(m) for m in recent_assets}
@@ -104,22 +104,19 @@ def render(script, folder, *, pilot=False, recent_assets=()):
         captions = folder / f"captions_{i}.ass"
         scene_words = [{**w, "start": w["start"]-scene["start"], "end": w["end"]-scene["start"]}
                        for w in words if scene["start"] <= w["start"] < scene["end"]]
-        write_captions(scene_words, captions, post_style=True)
+        write_captions(scene_words, captions, post_style=True, story_layout=True)
         story = DailyStory("evening_briefing", f"{script['title']} / {i}", scene["narration"], [], day,
                            visual_queries=query_plan(scene["visual_query"]))
         destination = folder / f"scene_{i}.mp4"
         kwargs = dict(ffmpeg=ffmpeg, audio=segment_audio, subtitles=captions, destination=destination,
-                      duration=seconds, label=label, headline=scene["headline"], date_label="")
-        try:
-            clip, meta = _download_daily_stock_clip(story, scene, stock, i, seconds, used_clips)
-        except (RuntimeError, ValueError):
-            photo, meta = ensure_story_photo(story, folder, exclude_urls=used_photos)
-            used_photos.add(meta["source_url"])
+                      duration=seconds, label=label, headline=scene["headline"], date_label="", story_layout=True)
+        kind, media, meta = select_scene_visual(story, scene, folder, stock, i, seconds, used_clips, used_photos)
+        if kind == "photo":
             photos.append(meta)
-            _render_daily_image_segment(image=photo, source_credit="Illustrative photo / Credits on final frame", **kwargs)
+            _render_daily_image_segment(image=media, source_credit="Illustrative photo / Credits on final frame", **kwargs)
         else:
             sources.append(meta)
-            _render_daily_stock_segment(clip=clip, source_credit="Illustrative footage / Credits on final frame", **kwargs)
+            _render_daily_stock_segment(clip=media, source_credit="Illustrative footage / Credits on final frame", **kwargs)
         parts.append(destination)
     dump(folder / "video_sources.json", sources)
     listing = folder / "scenes.txt"

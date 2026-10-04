@@ -261,7 +261,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
     source_runs = {tuple(source_tokens[i:i+10]) for i in range(len(source_tokens)-9)}
     for attempt in range(3):
         candidate = {"narration": _revised_narration} if attempt == 0 and _revised_narration else generate_json(
-            system=PROMPT.with_name("evening_narration.md").read_text(),
+            system=PROMPT.with_name("evening_narration.md").read_text() + "\n\n" + PROMPT.with_name("reel_voice.md").read_text(),
             user=narrative_user, model=model, max_tokens=1000)
         parts = candidate.get("sentences")
         value = " ".join(parts) if isinstance(parts, list) and all(isinstance(s, str) for s in parts) else candidate.get("narration", "")

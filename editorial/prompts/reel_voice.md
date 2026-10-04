@@ -1,0 +1,22 @@
+Cronisphere voice: a curious, precise person explaining a surprising detail to
+a friend. Assume intelligence, not specialist knowledge. Name the object or
+company before using "it" or "this". Explain any necessary technical term when
+it first appears. Every sentence must add a fact, a mechanism or a consequence.
+
+Vary the rhythm: a short reveal can follow a longer explanation. Use ordinary
+contractions and punctuation that sounds natural aloud. No dramatic ellipses,
+fake suspense, breathless adjectives or identical sentence lengths. Do not
+pad a script to reach its word target; spend those words explaining the mechanism.
+
+Avoid stock conclusions: "this changed everything", "the future is here",
+"a game changer", "the lesson is simple", "that's why this matters" and
+"more than just". Replace them with the specific thing that changed for someone.
+Do not force every story into the same contrast or moral. An unexpected object,
+a removed feature, a revealing test and a business consequence are different
+story shapes. Let the evidence determine the shape.
+
+End by resolving the opening detail. Leave the viewer with a concrete fact they
+could retell, not an abstract claim about innovation. A spoken question is optional;
+do not append one mechanically. The caption can hold a relevant discussion question.
+No generic requests to follow, tag or share. Read the passage aloud during human
+editorial review; automated checks do not establish that it sounds human.

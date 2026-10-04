@@ -13,7 +13,7 @@ import os
 import re
 import shutil
 import subprocess
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -22,13 +22,32 @@ TZ = ZoneInfo("America/New_York")
 VERSION = "tech_history_v1"
 
 
+def all_episodes(catalog):
+    return catalog["episodes"] + catalog.get("weekly_series", {}).get("episodes", [])
+
+
+def series_name(episode):
+    return episode.get("series", "Tech Origins")
+
+
 def load_catalog(path: Path = CATALOG) -> dict:
     catalog = json.loads(path.read_text(encoding="utf-8"))
     date.fromisoformat(catalog["launch_date"])
     if catalog.get("timezone") != "America/New_York" or catalog.get("publication_time") != "15:30":
         raise ValueError("History schedule must agree with the 15:30 Eastern workflow")
+    weekly = catalog.get("weekly_series")
+    if weekly:
+        start = date.fromisoformat(weekly["start_date"])
+        if start < date.fromisoformat(catalog["launch_date"]) or start.weekday() != 5:
+            raise ValueError("Tech Scandals begins in an existing Saturday slot")
+        if any(e.get("series") != "Tech Scandals" for e in weekly["episodes"]):
+            raise ValueError("Weekly episodes must identify their Tech Scandals series")
+        for index in range(len(weekly["episodes"])):
+            offset = (start + timedelta(weeks=index) - date.fromisoformat(catalog["launch_date"])).days
+            if offset - index > len(catalog["episodes"]):
+                raise ValueError("Add Origins episodes to cover the days before the next weekly special")
     ids = set()
-    for episode in catalog["episodes"]:
+    for episode in all_episodes(catalog):
         if not re.fullmatch(r"[a-z0-9-]+", episode["id"]) or episode["id"] in ids:
             raise ValueError("Episode IDs must be unique and stable")
         ids.add(episode["id"])
@@ -47,6 +66,9 @@ def load_catalog(path: Path = CATALOG) -> dict:
                 raise ValueError("Scenes need complete sentences and short display text")
         if not episode.get("visual_queries") or any(not q or not a for q, a in episode["visual_queries"]):
             raise ValueError("Reviewed visual subjects are required")
+        if episode.get("series") == "Tech Scandals" and any(
+                not s.get("visual_queries") or not s.get("visual_note") for s in scenes):
+            raise ValueError("Scandals require a reviewed subject and purpose for every scene")
     return catalog
 
 
@@ -54,13 +76,23 @@ def select_episode(day: date, catalog: dict) -> tuple[dict, int]:
     index = (day - date.fromisoformat(catalog["launch_date"])).days
     if index < 0:
         raise ValueError("Tech history has not launched yet")
+    weekly = catalog.get("weekly_series", {})
+    specials = weekly.get("episodes", [])
+    inserted = 0
+    if specials:
+        start = date.fromisoformat(weekly["start_date"])
+        dates = [start + timedelta(weeks=i) for i in range(len(specials))]
+        inserted = sum(stamp <= day for stamp in dates)
+        if day in dates:
+            return specials[dates.index(day)], len(catalog["episodes"]) + len(specials) - index - 1
+    index -= inserted
     if index >= len(catalog["episodes"]):
         raise RuntimeError("Reviewed tech-history queue exhausted: add verified episodes; no automatic repeats")
-    return catalog["episodes"][index], len(catalog["episodes"]) - index - 1
+    return catalog["episodes"][index], len(catalog["episodes"]) - index - 1 + len(specials) - inserted
 
 
 def marker_for(day, episode):
-    return f"[Tech Origins: {day} / {episode['id']}]"
+    return f"[{series_name(episode)}: {day} / {episode['id']}]"
 
 
 def synthesize_episode(episode: dict, folder: Path, *, stem: str = "narration"):
@@ -80,7 +112,7 @@ def check_queue_audio(folder: Path) -> list[dict]:
     from tools.youtube_daily import _media_duration
     folder.mkdir(parents=True, exist_ok=True)
     reports = []
-    for episode in load_catalog()["episodes"]:
+    for episode in all_episodes(load_catalog()):
         narration = " ".join(s["narration"] for s in episode["scenes"])
         audio, words = synthesize_episode(episode, folder, stem=episode["id"])
         duration = _media_duration(audio, shutil.which("ffprobe"))
@@ -100,7 +132,9 @@ def build_caption(episode, day):
     from tools.instagram_tags import prepare_instagram_caption
     caption = "\n\n".join([episode["title"],
         *(scene["narration"].strip() for scene in episode["scenes"]), episode["question"],
-        "Tech Origins — true stories behind everyday technology.",
+        ("Tech Scandals — the gap between the promise and the evidence."
+         if series_name(episode) == "Tech Scandals" else
+         "Tech Origins — true stories behind everyday technology."),
         marker_for(day, episode), "#TechHistory #Technology #Cronisphere"])
     caption = prepare_instagram_caption(caption)
     if len(caption) > 2200:
@@ -109,10 +143,10 @@ def build_caption(episode, day):
 
 
 def render_episode(episode, day: str, folder: Path) -> dict:
-    from tools.youtube_daily import (DailyStory, _media_duration, _download_daily_stock_clip,
-        _render_daily_stock_segment, _render_daily_image_segment, _footage_credit)
+    from tools.youtube_daily import (DailyStory, _media_duration,
+        _render_daily_stock_segment, _render_daily_image_segment)
     from tools.video_briefing import align_scenes, write_captions, verify_media
-    from tools.reel_visuals import ensure_story_photo, render_photo_cover, photo_credit
+    from tools.reel_visuals import ensure_story_photo, render_photo_cover, select_scene_visual
     from tools.reel_credits import apply_end_card
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
     if not ffmpeg or not ffprobe:
@@ -130,7 +164,9 @@ def render_episode(episode, day: str, folder: Path) -> dict:
     cover_story = DailyStory("tech_history", episode["title"], narration, [], day,
                              visual_queries=episode["visual_queries"])
     cover_photo, cover_meta = ensure_story_photo(cover_story, folder)
-    cover = render_photo_cover(cover_photo, episode["title"], cover_meta, folder / "reel_cover.jpg")
+    cover = render_photo_cover(cover_photo, episode["title"], cover_meta, folder / "reel_cover.jpg",
+                               label=f"{series_name(episode).upper()} / {episode['year']}",
+                               credit_on_end_card=True, story_layout=True)
     used_photos, used_clips, sources, parts = {cover_meta["source_url"]}, set(), [], []
     stock = folder / "stock"
     stock.mkdir(exist_ok=True)
@@ -144,7 +180,7 @@ def render_episode(episode, day: str, folder: Path) -> dict:
         captions = folder / f"captions_{i}.ass"
         scene_words = [{**w, "start": w["start"] - scene["start"], "end": w["end"] - scene["start"]}
                        for w in words if scene["start"] <= w["start"] < scene["end"]]
-        write_captions(scene_words, captions, post_style=True)
+        write_captions(scene_words, captions, post_style=True, story_layout=True)
         plans = episode["visual_queries"]
         offset = i % len(plans)
         plans = scene.get("visual_queries", plans[offset:] + plans[:offset])
@@ -152,20 +188,14 @@ def render_episode(episode, day: str, folder: Path) -> dict:
                            visual_queries=plans)
         destination = folder / f"scene_{i}.mp4"
         kwargs = dict(ffmpeg=ffmpeg, audio=scene_audio, subtitles=captions, destination=destination,
-                      duration=seconds, label=f"TECH ORIGINS / {episode['year']}", headline=scene["headline"], date_label="")
-        clip = None
-        if scene.get("visual_kind") != "photo":
-            try:
-                clip, meta = _download_daily_stock_clip(story, scene, stock, i, seconds, used_clips)
-            except (RuntimeError, ValueError):
-                pass
-        if clip is None:
-            photo, meta = ensure_story_photo(story, folder, exclude_urls=used_photos)
-            used_photos.add(meta["source_url"])
-            _render_daily_image_segment(image=photo, source_credit=photo_credit(meta), **kwargs)
+                      duration=seconds, label=f"{series_name(episode).upper()} / {episode['year']}",
+                      headline=scene["headline"], date_label="", story_layout=True)
+        kind, media, meta = select_scene_visual(story, scene, folder, stock, i, seconds, used_clips, used_photos)
+        if kind == "photo":
+            _render_daily_image_segment(image=media, source_credit="Illustrative photo / Credits on final frame", **kwargs)
         else:
             sources.append(meta)
-            _render_daily_stock_segment(clip=clip, source_credit=_footage_credit([meta]), **kwargs)
+            _render_daily_stock_segment(clip=media, source_credit="Illustrative footage / Credits on final frame", **kwargs)
         parts.append(destination)
     (folder / "video_sources.json").write_text(json.dumps(sources, indent=2))
     caption = build_caption(episode, day)

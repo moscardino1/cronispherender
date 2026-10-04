@@ -196,7 +196,7 @@ def align_scenes(script: dict, words: list[dict], duration: float) -> list[dict]
     return scenes
 
 
-def write_captions(words: list[dict], path: Path, *, post_style: bool = False) -> None:
+def write_captions(words: list[dict], path: Path, *, post_style: bool = False, story_layout: bool = False) -> None:
     from tools.youtube_daily import _ass_time, _ass_escape
     lines = ["[Script Info]", "ScriptType: v4.00+", "PlayResX: 1080", "PlayResY: 1920",
              "[V4+ Styles]", "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
@@ -204,6 +204,8 @@ def write_captions(words: list[dict], path: Path, *, post_style: bool = False) -
              "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
     if post_style:
         lines[6] = "Style: Speech,Roboto,58,&H00000000,&H00000000,&H00FFFFFF,&H00FFFFFF,1,0,0,0,100,100,0,0,3,9,0,2,82,82,340,1"
+    if story_layout:
+        lines[6] = "Style: Speech,Roboto,58,&H00000000,&H00000000,&H00FFFFFF,&H00FFFFFF,1,0,0,0,100,100,0,0,3,9,0,2,82,140,440,1"
     chunks, chunk = [], []
     for word in words:
         if post_style and chunk and word["start"] - chunk[-1]["end"] >= 0.28:

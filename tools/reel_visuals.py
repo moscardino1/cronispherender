@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import requests
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 PEXELS_LICENSE = "https://www.pexels.com/license/"
 # Its provider caption says Federal Reserve, but the facade identifies the
@@ -212,11 +212,47 @@ def photo_credit(meta: dict) -> str:
     return f"{meta.get('context', 'Photo')} | {meta.get('author', '')} / {meta.get('provider', '')}"
 
 
-def render_editorial_overlay(headline: str, label: str, credit: str, destination: Path, *, cover: bool = False) -> Path:
+def select_scene_visual(story, scene, folder, stock, index, seconds, used_clips, used_photos):
+    """Prefer a photograph of the exact subject over footage of a looser fallback."""
+    from dataclasses import replace
+    from tools.youtube_daily import _download_daily_stock_clip
+    for plan in subject_queries(story):
+        focused = replace(story, visual_queries=[plan])
+        if scene.get("visual_kind") != "photo":
+            try:
+                clip, meta = _download_daily_stock_clip(focused, scene, stock, index, seconds, used_clips)
+                return "video", clip, meta
+            except (RuntimeError, ValueError):
+                pass
+        try:
+            photo, meta = ensure_story_photo(focused, folder, exclude_urls=used_photos)
+        except (RuntimeError, ValueError):
+            continue
+        used_photos.add(meta["source_url"])
+        return "photo", photo, meta
+    raise RuntimeError("No relevant licensed visual for scene: " + story.topic)
+
+
+def story_media_filter() -> str:
+    """Full-height backdrop with the complete artifact kept at its own aspect ratio."""
+    return (
+        "[0:v]split=2[washsrc][mainsrc];"
+        "[washsrc]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=24:2[wash];"
+        "[mainsrc]scale=1080:1440:force_original_aspect_ratio=decrease[main];"
+        "[wash][main]overlay=(W-w)/2:180+(1440-h)/2,setsar=1[bg];"
+    )
+
+
+def render_editorial_overlay(headline: str, label: str, credit: str, destination: Path, *, cover: bool = False, story_layout: bool = False) -> Path:
     from tools.compositor import FONT_BODY, _load_font, _fit_highlight_font_for_box, _wrap_text_to_pixels, _draw_highlighted_lines
     canvas = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
     draw = ImageDraw.Draw(canvas)
-    draw.rectangle((0, 1320, 1080, 1920), fill=(0, 0, 0, 255))
+    if story_layout:
+        # A translucent lower scrim keeps text legible without a separate black panel.
+        for y in range(1320, 1920):
+            draw.line((0, y, 1080, y), fill=(0, 0, 0, int(205 * (y - 1320) / 600)))
+    else:
+        draw.rectangle((0, 1320, 1080, 1920), fill=(0, 0, 0, 255))
     label_font = _load_font(FONT_BODY, 25)
     label_width = min(800, int(draw.textlength(label, font=label_font)) + 36)
     draw.rectangle((52, 180, 52 + label_width, 232), fill="white")
@@ -228,7 +264,8 @@ def render_editorial_overlay(headline: str, label: str, credit: str, destination
     if (_highlighted_block_height(draw, wrapped, font, spacing=1, pad_y=6) > (340 if cover else 228)
             or any(draw.textlength(line, font=font) > 918 for line in wrapped.splitlines())):
         raise ValueError("Headline does not fit the video safe area; rewrite it, never clip it")
-    _draw_highlighted_lines(draw, wrapped, font, x=52, y=1050 if cover else 1080,
+    title_y = (1120 if cover else 270) if story_layout else (1050 if cover else 1080)
+    _draw_highlighted_lines(draw, wrapped, font, x=52, y=title_y,
                             max_width=976, text_fill=(0, 0, 0, 255), highlight_fill=(255, 255, 255, 255),
                             spacing=1, pad_x=18, pad_y=6)
     credit_font = _load_font(FONT_BODY, 23)
@@ -240,15 +277,20 @@ def render_editorial_overlay(headline: str, label: str, credit: str, destination
     return destination
 
 
-def render_photo_cover(photo: Path, headline: str, meta: dict, destination: Path, *, label: str = "CRONISPHERE / THE STORY", credit_on_end_card: bool = False) -> Path:
+def render_photo_cover(photo: Path, headline: str, meta: dict, destination: Path, *, label: str = "CRONISPHERE / THE STORY", credit_on_end_card: bool = False, story_layout: bool = False) -> Path:
     from tools.youtube_daily import _cover_resize
     with Image.open(photo) as source:
-        canvas = _cover_resize(source.convert("RGB"), (1080, 1320)).convert("RGBA")
-    full = Image.new("RGBA", (1080, 1920), "black")
-    full.alpha_composite(canvas)
+        if story_layout:
+            full = ImageOps.fit(source.convert("RGB"), (1080, 1920)).filter(ImageFilter.GaussianBlur(24)).convert("RGBA")
+            canvas = ImageOps.contain(source.convert("RGBA"), (1080, 1440))
+            full.alpha_composite(canvas, ((1080 - canvas.width) // 2, 180 + (1440 - canvas.height) // 2))
+        else:
+            canvas = _cover_resize(source.convert("RGB"), (1080, 1320)).convert("RGBA")
+            full = Image.new("RGBA", (1080, 1920), "black")
+            full.alpha_composite(canvas)
     credit = "Illustrative photo / Credits on final frame" if credit_on_end_card else photo_credit(meta)
     overlay = render_editorial_overlay(headline, label, credit,
-                                        destination.with_suffix(".overlay.png"), cover=True)
+                                        destination.with_suffix(".overlay.png"), cover=True, story_layout=story_layout)
     with Image.open(overlay) as layer:
         full.alpha_composite(layer.convert("RGBA"))
     full.convert("RGB").save(destination, "JPEG", quality=95)
