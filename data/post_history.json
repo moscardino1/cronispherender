@@ -4596,6 +4596,84 @@
         "instagram_media_id": "18121790719996813",
         "published_at": "2026-10-04T15:51:13+00:00"
       }
+    },
+    {
+      "id": "2026-10-05_23-06",
+      "recorded_at": "2026-10-05T23:08:03+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Nasdaq notches record high close as investors focus on earnings - Reuters",
+      "selected_source": {
+        "title": "Nasdaq notches record high close as investors focus on earnings - Reuters",
+        "source": "Reuters",
+        "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxQV09jSm4zWHp2ODd2SmNPRHdJcUhDcjNzZ3dwYkwzZ3NSVHdyVUdUVEI0TWltb3RKQUZucVVNa2l1UzAxWmtSd0hQSWFjVXV0WVZiUjJFNGJDeEZQVlhoWDJ5WWpxLWxuc3ZVYXBLR0QxSzdZMVFjSklpUTB2Q2YwdE12VFl0bUw2RGRjZ3VoUmFlMkp4UUstYy1R?oc=5",
+        "published": "2026-10-05T22:38:44+00:00",
+        "score": 164.5
+      },
+      "slides": [
+        "Nasdaq closes at record high: On October 5, 2026, the Nasdaq Composite closed at a record high as Wall Street rallied.",
+        "Earnings optimism meets higher rates: Investors are rewarding companies with strong earnings guidance, accepting higher discount rates because expected cash flows outweigh rising financing costs. Meanwhile, Wall Street banks deployed capital into a $60 billion semiconductor-AI deal, signaling that cheap credit and strategic positioning in chips and generative AI are driving liquidity toward long-term growth bets despite tighter monetary conditions.",
+        "Watch earnings yields and deal flow: Over the next session, track the afternoon earnings releases from large-cap tech firms and the 10-year Treasury yield for any break above 4.5% that would test the equity-risk balance. Also monitor news on the Broadcom-Anthropic chip consortium for updates on financing terms or regulatory clearance, as a delay would signal rising cost of capital and could weaken the current rally."
+      ],
+      "caption": "The Nasdaq record close shows earnings can offset higher financing costs, but the rally hinges on Treasury yields and $60bn chip-AI deal. Will rising yields outweigh earnings, or will AI-chip funding keep markets aloft?",
+      "hashtags": [
+        "#Nasdaq",
+        "#Broadcom",
+        "#Anthropic",
+        "#Markets",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:7948056",
+          "path": "/app/output/2026-10-05_23-06/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Nasdaq notches record high close as investors focus on earnings",
+          "recorded_at": "2026-10-05T23:06:58+00:00",
+          "sha256": "cbb69d4feb0dcdd4c23c16e6191d53f46daacee687c0cba50a00d03305a2b957",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Nasdaq notches record high close as investors focus on earnings - Reuters",
+          "url": "https://images.pexels.com/photos/7948056/pexels-photo-7948056.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/7948056/pexels-photo-7948056.jpeg"
+        },
+        {
+          "identity_key": "pexels:10653885",
+          "path": "/app/output/2026-10-05_23-06/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Nasdaq notches record high close as investors focus on earnings",
+          "recorded_at": "2026-10-05T23:06:58+00:00",
+          "sha256": "66a2b18f2b89dc72f253d54d9bb1bd0c14ed85024f7aeed8d8bf9030be1500ad",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Nasdaq notches record high close as investors focus on earnings - Reuters",
+          "url": "https://images.pexels.com/photos/10653885/pexels-photo-10653885.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/10653885/pexels-photo-10653885.jpeg"
+        },
+        {
+          "identity_key": "pexels:7873568",
+          "path": "/app/output/2026-10-05_23-06/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Nasdaq notches record high close as investors focus on earnings",
+          "recorded_at": "2026-10-05T23:06:58+00:00",
+          "sha256": "d97603879f9ee1ddb5e8edaf0cab955310820039f4bb4a2d924b452300e0584b",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Nasdaq notches record high close as investors focus on earnings - Reuters",
+          "url": "https://images.pexels.com/photos/7873568/pexels-photo-7873568.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/7873568/pexels-photo-7873568.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18176047939444710",
+        "published_at": "2026-10-05T23:08:02+00:00"
+      }
     }
   ]
 }
