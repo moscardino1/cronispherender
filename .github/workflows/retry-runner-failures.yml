@@ -1,0 +1,39 @@
+name: Recover runner allocation failures
+
+on:
+  workflow_run:
+    workflows:
+      - Daily Instagram posts
+      - Tech Files — daily Origins and weekly Scandals
+      - After the Close — evening news Reel
+    types: [completed]
+    branches: [main]
+  schedule:
+    # Recover missed completion events or a watchdog that itself lacked a runner.
+    - cron: '11,41 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  checks: read
+  contents: read
+
+concurrency:
+  group: cronisphere-runner-recovery
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      # Never check out the triggering run's code in this privileged workflow.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Retry safe runner failures (two retries maximum)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/retry_runner_failures.py

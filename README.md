@@ -92,6 +92,15 @@ unpublished slot. These are the target Eastern times:
 - Tech Files: `15:30 ET`, Origins with Saturday Scandals from October 10; Reel + Story.
 - After the Close: weekdays `19:15 ET`, one sourced tech/finance story from that session, on Instagram and YouTube.
 
+Runner recovery: `.github/workflows/retry-runner-failures.yml` reacts to failed
+publication workflows and checks again at minutes 11 and 41 each hour. It allows
+two reruns (three attempts total) only for same-Eastern-day runs with explicit
+runner-allocation errors, no assigned runner and no started steps. It skips runs
+already superseded by a successful scheduled run or another active run. Content,
+credential, quality and uncertain-publication failures are not blindly retried.
+The watchdog still depends on GitHub availability; a platform-wide outage can
+delay recovery. No new service or credentials are required.
+
 The other carousel formats remain available for manual use but are not part of
 the automatic cadence. This is the September 2026 growth experiment.
 
