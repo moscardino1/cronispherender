@@ -44,9 +44,15 @@ cannot make GitHub's delayed/dropped schedules an exact-time guarantee.
   extension, a translucent lower scrim, and captions closer to the subject.
   Covers use the same composition and identify the series. The old black lower
   panel is removed from Origins, Scandals and After the Close.
-- Origins covers use a larger white title on black highlights above the subject.
-  The title stays within the central portrait/square profile crops; the smaller
-  series/year label sits above it. This cover treatment does not change subtitles.
+- Covers use a separately reviewed `cover_hook`: at most six words, two lines,
+  large white type on solid black highlights. Hooks leave a question open instead
+  of giving the answer. `cover_subtitle` names the subject below the hook without
+  spoiling it. The full descriptive episode title remains in the caption.
+  A small TECH FILES tag replaces slot/year labels on Origins covers; Scandals
+  uses the same template with TECH SCANDALS. Title and subtitle stay inside the
+  central portrait/square grid crops. Bottom credits and video subtitles remain.
+  The October 5 Apollo cover was inspected at 270px in both crop formats before
+  rollout, using a credited NASA archival photo as an unpublished cover proof.
 - Scene-specific artifact searches take priority. For each subject, try a licensed
   video then a photograph before broadening to the next reviewed subject. A real
   photo of the device is preferred over loosely related moving footage.

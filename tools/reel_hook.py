@@ -14,6 +14,14 @@ from PIL import Image, ImageDraw
 CONFIG = Path(__file__).resolve().parents[1] / "editorial/reel_hook_experiment.json"
 
 
+def validate_cover_hook(text: str) -> str:
+    """Cover copy is a separately reviewed curiosity hook, never a clipped title."""
+    text = str(text or "").strip()
+    if not text or len(text.split()) > 6 or "..." in text or "…" in text:
+        raise ValueError("Cover hook needs at most six complete words, without truncation")
+    return text
+
+
 def _timestamp(value: str) -> datetime:
     value = re.sub(r"([+-]\d{2})(\d{2})$", r"\1:\2", value.replace("Z", "+00:00"))
     return datetime.fromisoformat(value)

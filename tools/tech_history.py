@@ -48,6 +48,10 @@ def load_catalog(path: Path = CATALOG) -> dict:
                 raise ValueError("Add Origins episodes to cover the days before the next weekly special")
     ids = set()
     for episode in all_episodes(catalog):
+        from tools.reel_hook import validate_cover_hook
+        validate_cover_hook(episode.get("cover_hook"))
+        if not episode.get("cover_subtitle") or len(episode["cover_subtitle"].split()) > 9:
+            raise ValueError("Cover needs a short contextual subtitle")
         if not re.fullmatch(r"[a-z0-9-]+", episode["id"]) or episode["id"] in ids:
             raise ValueError("Episode IDs must be unique and stable")
         ids.add(episode["id"])
@@ -164,10 +168,10 @@ def render_episode(episode, day: str, folder: Path) -> dict:
     cover_story = DailyStory("tech_history", episode["title"], narration, [], day,
                              visual_queries=episode["visual_queries"])
     cover_photo, cover_meta = ensure_story_photo(cover_story, folder)
-    cover = render_photo_cover(cover_photo, episode["title"], cover_meta, folder / "reel_cover.jpg",
-                               label=f"{series_name(episode).upper()} / {episode['year']}",
+    cover = render_photo_cover(cover_photo, episode["cover_hook"], cover_meta, folder / "reel_cover.jpg",
+                               label="TECH SCANDALS" if series_name(episode) == "Tech Scandals" else "TECH FILES",
                                credit_on_end_card=True, story_layout=True,
-                               profile_title=series_name(episode) == "Tech Origins")
+                               profile_title=True, subtitle=episode["cover_subtitle"])
     used_photos, used_clips, sources, parts = {cover_meta["source_url"]}, set(), [], []
     stock = folder / "stock"
     stock.mkdir(exist_ok=True)
