@@ -44,6 +44,9 @@ cannot make GitHub's delayed/dropped schedules an exact-time guarantee.
   extension, a translucent lower scrim, and captions closer to the subject.
   Covers use the same composition and identify the series. The old black lower
   panel is removed from Origins, Scandals and After the Close.
+- Origins covers use a larger white title on black highlights above the subject.
+  The title stays within the central portrait/square profile crops; the smaller
+  series/year label sits above it. This cover treatment does not change subtitles.
 - Scene-specific artifact searches take priority. For each subject, try a licensed
   video then a photograph before broadening to the next reviewed subject. A real
   photo of the device is preferred over loosely related moving footage.

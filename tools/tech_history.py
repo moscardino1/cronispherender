@@ -166,7 +166,8 @@ def render_episode(episode, day: str, folder: Path) -> dict:
     cover_photo, cover_meta = ensure_story_photo(cover_story, folder)
     cover = render_photo_cover(cover_photo, episode["title"], cover_meta, folder / "reel_cover.jpg",
                                label=f"{series_name(episode).upper()} / {episode['year']}",
-                               credit_on_end_card=True, story_layout=True)
+                               credit_on_end_card=True, story_layout=True,
+                               profile_title=series_name(episode) == "Tech Origins")
     used_photos, used_clips, sources, parts = {cover_meta["source_url"]}, set(), [], []
     stock = folder / "stock"
     stock.mkdir(exist_ok=True)

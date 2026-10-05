@@ -243,7 +243,7 @@ def story_media_filter() -> str:
     )
 
 
-def render_editorial_overlay(headline: str, label: str, credit: str, destination: Path, *, cover: bool = False, story_layout: bool = False) -> Path:
+def render_editorial_overlay(headline: str, label: str, credit: str, destination: Path, *, cover: bool = False, story_layout: bool = False, profile_title: bool = False) -> Path:
     from tools.compositor import FONT_BODY, _load_font, _fit_highlight_font_for_box, _wrap_text_to_pixels, _draw_highlighted_lines
     canvas = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
     draw = ImageDraw.Draw(canvas)
@@ -255,18 +255,25 @@ def render_editorial_overlay(headline: str, label: str, credit: str, destination
         draw.rectangle((0, 1320, 1080, 1920), fill=(0, 0, 0, 255))
     label_font = _load_font(FONT_BODY, 25)
     label_width = min(800, int(draw.textlength(label, font=label_font)) + 36)
-    draw.rectangle((52, 180, 52 + label_width, 232), fill="white")
-    draw.text((70, 191), label, font=label_font, fill="black")
-    font = _fit_highlight_font_for_box(draw, headline, FONT_BODY, 96 if cover else 68, 38,
-                                      918, 340 if cover else 228, spacing=1, pad_y=6)
+    # Keep the whole title inside both portrait and square centre-crop previews.
+    profile_title = cover and profile_title
+    label_y = 420 if profile_title else 180
+    draw.rectangle((52, label_y, 52 + label_width, label_y + 52), fill="black" if profile_title else "white")
+    draw.text((70, label_y + 11), label, font=label_font, fill="white" if profile_title else "black")
+    title_height = 300 if profile_title else (340 if cover else 228)
+    font = _fit_highlight_font_for_box(draw, headline, FONT_BODY, 112 if profile_title else (96 if cover else 68), 38,
+                                      918, title_height, spacing=1, pad_y=6)
     wrapped = _wrap_text_to_pixels(draw, headline, font, 918)
     from tools.compositor import _highlighted_block_height
-    if (_highlighted_block_height(draw, wrapped, font, spacing=1, pad_y=6) > (340 if cover else 228)
+    if (_highlighted_block_height(draw, wrapped, font, spacing=1, pad_y=6) > title_height
             or any(draw.textlength(line, font=font) > 918 for line in wrapped.splitlines())):
         raise ValueError("Headline does not fit the video safe area; rewrite it, never clip it")
     title_y = (1120 if cover else 270) if story_layout else (1050 if cover else 1080)
+    if profile_title:
+        title_y = 495
     _draw_highlighted_lines(draw, wrapped, font, x=52, y=title_y,
-                            max_width=976, text_fill=(0, 0, 0, 255), highlight_fill=(255, 255, 255, 255),
+                            max_width=976, text_fill=(255, 255, 255, 255) if profile_title else (0, 0, 0, 255),
+                            highlight_fill=(0, 0, 0, 255) if profile_title else (255, 255, 255, 255),
                             spacing=1, pad_x=18, pad_y=6)
     credit_font = _load_font(FONT_BODY, 23)
     credit = _wrap_text_to_pixels(draw, credit, credit_font, 900)
@@ -277,20 +284,21 @@ def render_editorial_overlay(headline: str, label: str, credit: str, destination
     return destination
 
 
-def render_photo_cover(photo: Path, headline: str, meta: dict, destination: Path, *, label: str = "CRONISPHERE / THE STORY", credit_on_end_card: bool = False, story_layout: bool = False) -> Path:
+def render_photo_cover(photo: Path, headline: str, meta: dict, destination: Path, *, label: str = "CRONISPHERE / THE STORY", credit_on_end_card: bool = False, story_layout: bool = False, profile_title: bool = False) -> Path:
     from tools.youtube_daily import _cover_resize
     with Image.open(photo) as source:
         if story_layout:
             full = ImageOps.fit(source.convert("RGB"), (1080, 1920)).filter(ImageFilter.GaussianBlur(24)).convert("RGBA")
-            canvas = ImageOps.contain(source.convert("RGBA"), (1080, 1440))
-            full.alpha_composite(canvas, ((1080 - canvas.width) // 2, 180 + (1440 - canvas.height) // 2))
+            image_height, image_top = (840, 800) if profile_title else (1440, 180)
+            canvas = ImageOps.contain(source.convert("RGBA"), (1080, image_height))
+            full.alpha_composite(canvas, ((1080 - canvas.width) // 2, image_top + (image_height - canvas.height) // 2))
         else:
             canvas = _cover_resize(source.convert("RGB"), (1080, 1320)).convert("RGBA")
             full = Image.new("RGBA", (1080, 1920), "black")
             full.alpha_composite(canvas)
     credit = "Illustrative photo / Credits on final frame" if credit_on_end_card else photo_credit(meta)
     overlay = render_editorial_overlay(headline, label, credit,
-                                        destination.with_suffix(".overlay.png"), cover=True, story_layout=story_layout)
+                                        destination.with_suffix(".overlay.png"), cover=True, story_layout=story_layout, profile_title=profile_title)
     with Image.open(overlay) as layer:
         full.alpha_composite(layer.convert("RGBA"))
     full.convert("RGB").save(destination, "JPEG", quality=95)
