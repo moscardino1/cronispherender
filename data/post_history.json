@@ -4674,6 +4674,84 @@
         "instagram_media_id": "18176047939444710",
         "published_at": "2026-10-05T23:08:02+00:00"
       }
+    },
+    {
+      "id": "2026-10-06_17-10",
+      "recorded_at": "2026-10-06T17:11:41+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Chilly Markets and AI Safety Debates Derail Wall Street’s Blockbuster IPO Season | The 10-Point for September 30 - WSJ",
+      "selected_source": {
+        "title": "Chilly Markets and AI Safety Debates Derail Wall Street’s Blockbuster IPO Season | The 10-Point for September 30 - WSJ",
+        "source": "WSJ",
+        "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNTzhNck42VmZyVkJFUUFRR3czamNkTDV5TGFjQzBGcDk0MmlwT19MdG9ZTkNseE9CQ05mXzAwTVdCZmlZM2M3bWN5M3UzX1FTV0RQeUdhMlFVTWVXRjFQaU9PNmNVbkFzSGxfYm96WTRQZGFoeWU0S2h5S0ZRa1VTSmxFdGRTZ21zM3RJT3laNmdDLVRXeG16X0dGWUQtM1pyVFhQV2NuZjVDYm0tWnNXRF9KSVA?oc=5",
+        "published": "2026-10-06T07:53:45+00:00",
+        "score": 170.4
+      },
+      "slides": [
+        "AI Safety Under Pressure: Trust in AI systems becomes an operational and political problem.",
+        "Profit surge fuels risk appetite: Higher profits and looming bonus payouts increase banks’ capital buffers and encourage risk‑on positioning, boosting demand for equities and pushing the rally toward record levels. Conversely, chilly market sentiment tightens new‑issue liquidity, AI‑safety concerns raise regulatory uncertainty for tech listings, and the Ford selloff reveals fragile earnings confidence, together limiting IPO supply and tempering bullish breadth.",
+        "Watch IPO volume and Ford: Monitor the weekly IPO filing count and any AI‑safety guidance from the SEC; a rebound in filings would signal easing chilly sentiment, while stricter guidance would prolong the stall. Also track Ford’s quarterly earnings update and Wall Street bonus accruals; weaker Ford results or slower bonus growth would undermine the profit‑driven rally and test the market’s all‑time high ambition."
+      ],
+      "caption": "Wall Street’s rally hinges on profit strength while IPO activity remains muted, raising questions about sustainability. Will the profit‑led rally persist if IPO volumes stay low and earnings doubts grow?",
+      "hashtags": [
+        "#Ford",
+        "#IPO",
+        "#AI",
+        "#Markets",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:39434843",
+          "path": "/app/output/2026-10-06_17-10/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Chilly Markets and AI Safety Debates Derail Wall Street s",
+          "recorded_at": "2026-10-06T17:10:29+00:00",
+          "sha256": "79512c3c8e0c347fa67bce2efb34711f08fc502aafde4ba2859cb40c38526c7c",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Chilly Markets and AI Safety Debates Derail Wall Street’s Blockbuster IPO Season | The 10-Point for September 30 - WSJ",
+          "url": "https://images.pexels.com/photos/39434843/pexels-photo-39434843.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/39434843/pexels-photo-39434843.jpeg"
+        },
+        {
+          "identity_key": "pexels:8566523",
+          "path": "/app/output/2026-10-06_17-10/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Chilly Markets and AI Safety Debates Derail Wall Street s",
+          "recorded_at": "2026-10-06T17:10:29+00:00",
+          "sha256": "ddb5667007720aed1f3315058e6e97b72be0ac71c0bd9c2b87329f06c20a6f5f",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Chilly Markets and AI Safety Debates Derail Wall Street’s Blockbuster IPO Season | The 10-Point for September 30 - WSJ",
+          "url": "https://images.pexels.com/photos/8566523/pexels-photo-8566523.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/8566523/pexels-photo-8566523.jpeg"
+        },
+        {
+          "identity_key": "pexels:8566623",
+          "path": "/app/output/2026-10-06_17-10/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Chilly Markets and AI Safety Debates Derail Wall Street s",
+          "recorded_at": "2026-10-06T17:10:30+00:00",
+          "sha256": "6e7d6ab4af8c41a71eb6f4ea92779aba516cb866c8ef53e83e16b3dbbce2e708",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Chilly Markets and AI Safety Debates Derail Wall Street’s Blockbuster IPO Season | The 10-Point for September 30 - WSJ",
+          "url": "https://images.pexels.com/photos/8566623/pexels-photo-8566623.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/8566623/pexels-photo-8566623.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "17964617484194659",
+        "published_at": "2026-10-06T17:11:39+00:00"
+      }
     }
   ]
 }
