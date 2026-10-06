@@ -52,7 +52,7 @@ def render(script, folder, *, pilot=False, recent_assets=()):
     from tools.youtube_daily import (DailyStory, _media_duration,
         _render_daily_stock_segment, _render_daily_image_segment)
     from tools.video_briefing import synthesize, align_scenes, write_captions, verify_media
-    from tools.reel_visuals import ensure_story_photo, render_photo_cover, select_scene_visual
+    from tools.reel_visuals import ensure_cover_visual, render_photo_cover, select_scene_visual
     from tools.reel_credits import apply_end_card
     from tools.narration_pacing import punctuated_words, apply_syntax_pauses
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
@@ -88,7 +88,7 @@ def render(script, folder, *, pilot=False, recent_assets=()):
     cover_story = DailyStory("evening_briefing", script["title"], script["narration"], [], day,
                              visual_queries=query_plan(script["cover_query"]))
     excluded_urls = {m.get("source_url") or m.get("stock_url") for m in recent_assets}
-    cover_photo, cover_meta = ensure_story_photo(cover_story, folder, exclude_urls=excluded_urls)
+    cover_photo, cover_meta = ensure_cover_visual(cover_story, folder, exclude_urls=excluded_urls)
     cover = render_photo_cover(cover_photo, script["title"], cover_meta, folder / "reel_cover.jpg", label=label, credit_on_end_card=True, story_layout=True)
     from tools.youtube_daily import _stock_video_memory_key
     used_photos = excluded_urls | {cover_meta["source_url"]}
@@ -113,7 +113,7 @@ def render(script, folder, *, pilot=False, recent_assets=()):
         kind, media, meta = select_scene_visual(story, scene, folder, stock, i, seconds, used_clips, used_photos)
         if kind == "photo":
             photos.append(meta)
-            _render_daily_image_segment(image=media, source_credit="Illustrative photo / Credits on final frame", **kwargs)
+            _render_daily_image_segment(image=media, source_credit="Editorial text frame" if meta.get("generated_neutral") else "Illustrative photo / Credits on final frame", **kwargs)
         else:
             sources.append(meta)
             _render_daily_stock_segment(clip=media, source_credit="Illustrative footage / Credits on final frame", **kwargs)
@@ -132,7 +132,7 @@ def render(script, folder, *, pilot=False, recent_assets=()):
         [f"{s['newsroom']} / {day}\n{s['url']}" for s in script["sources"]], ffmpeg, ffprobe)
     caption = build_caption(script)
     (folder / "caption.txt").write_text(caption, encoding="utf-8")
-    quality = verify_media(video, ffmpeg, ffprobe)
+    quality = verify_media(video, ffmpeg, ffprobe, end_card=end_card)
     quality.update(version=script["version"], script_sha256=digest(folder / "script.json"),
         cover_sha256=digest(cover), caption_sha256=digest(folder / "caption.txt"),
         source_end_card=end_card, fact_review=script["fact_review"],

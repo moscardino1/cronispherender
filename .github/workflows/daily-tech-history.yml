@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       date:
-        description: "Optional date YYYY-MM-DD (past/future dates are preview-only)"
+        description: "Preview date YYYY-MM-DD (ignored when publishing; live always uses today)"
         required: false
         type: string
       publish:
@@ -62,5 +62,6 @@ jobs:
             output/tech_history/*/script.json
             output/tech_history/*/video_quality.json
             output/tech_history/*/caption.txt
+            output/tech_history/*/visual_fallbacks.jsonl
             output/tech_history/*/source_end_card.png
             output/tech_history/*/source_end_card.json

@@ -212,25 +212,71 @@ def photo_credit(meta: dict) -> str:
     return f"{meta.get('context', 'Photo')} | {meta.get('author', '')} / {meta.get('provider', '')}"
 
 
+def fallback_queries(story):
+    """Broaden by subject family; never present adjacent footage as the event."""
+    text = " ".join([story.topic, story.caption, *(q for q, _ in subject_queries(story))]).lower()
+    families = [
+        (r"apollo|moon|nasa|space|landing", [("moon", ("moon",)), ("1960s computer", ("computer",))], [("NASA spacecraft", ("nasa", "spacecraft"))]),
+        (r"computer|ibm|apple|ipod|internet|network|chip|software|barcode|camera|phone|walkman|kindle", [("computer hardware", ("computer", "hardware"))], [("electronic circuit", ("circuit", "electronics"))]),
+        (r"theranos|blood|medical|laboratory", [("laboratory equipment", ("laboratory",))], [("medical research", ("medical", "research"))]),
+        (r"volkswagen|diesel|car|emission", [("diesel engine", ("diesel", "engine"))], [("car factory", ("car", "factory"))]),
+        (r"bank|finance|market|stock|crypto|bitcoin|tether|luna", [("stock exchange", ("stock exchange",))], [("bank building", ("bank",))]),
+    ]
+    for pattern, broad, adjacent in families:
+        if re.search(pattern, text):
+            return [("broader", p) for p in broad] + [("topic_adjacent", p) for p in adjacent]
+    return []
+
+
+def _record_visual(folder, index, tier, kind, meta):
+    record = {"scene": index, "tier": tier, "kind": kind,
+              "query": meta.get("query", meta.get("stock_query", ""))}
+    with (Path(folder) / "visual_fallbacks.jsonl").open("a") as log:
+        log.write(json.dumps(record) + "\n")
+    print("Visual selection: " + json.dumps(record), flush=True)
+
+
 def select_scene_visual(story, scene, folder, stock, index, seconds, used_clips, used_photos):
-    """Prefer a photograph of the exact subject over footage of a looser fallback."""
+    """Exact subject, broader subject, adjacent licensed media, then text frame."""
     from dataclasses import replace
     from tools.youtube_daily import _download_daily_stock_clip
-    for plan in subject_queries(story):
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    plans = [("exact", p) for p in subject_queries(story)] + fallback_queries(story)
+    seen = set()
+    for tier, plan in plans:
+        if plan[0] in seen:
+            continue
+        seen.add(plan[0])
         focused = replace(story, visual_queries=[plan])
         if scene.get("visual_kind") != "photo":
             try:
                 clip, meta = _download_daily_stock_clip(focused, scene, stock, index, seconds, used_clips)
+                _record_visual(folder, index, tier, "video", meta)
                 return "video", clip, meta
-            except (RuntimeError, ValueError):
+            except (RuntimeError, ValueError, requests.RequestException):
                 pass
         try:
             photo, meta = ensure_story_photo(focused, folder, exclude_urls=used_photos)
-        except (RuntimeError, ValueError):
+        except (RuntimeError, ValueError, requests.RequestException):
             continue
         used_photos.add(meta["source_url"])
+        _record_visual(folder, index, tier, "photo", meta)
         return "photo", photo, meta
-    raise RuntimeError("No relevant licensed visual for scene: " + story.topic)
+    # The existing headline and timed subtitles supply the text. This original
+    # neutral background is deliberately not filed as a licensed photograph.
+    destination = folder / f"neutral_{index}.png"
+    Image.new("RGB", (1080, 1920), "#20242b").save(destination)
+    meta = {"provider": "Cronisphere", "context": "Editorial text frame", "generated_neutral": True,
+            "source_url": "", "query": ""}
+    _record_visual(folder, index, "neutral_text", "photo", meta)
+    return "photo", destination, meta
+
+
+def ensure_cover_visual(story, folder, *, exclude_urls=None):
+    _, image, meta = select_scene_visual(story, {"visual_kind": "photo"}, folder,
+        Path(folder) / "stock", "cover", 0, set(), exclude_urls or set())
+    return image, meta
 
 
 def story_media_filter() -> str:

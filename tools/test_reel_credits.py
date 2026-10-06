@@ -62,19 +62,20 @@ def test_missing_licence_cannot_be_hidden_by_clean_caption(tmp_path):
         render_end_card(tmp_path, ["A factual source"])
 
 
-def test_end_card_preserves_audio_and_duration_and_binds_report_to_video(tmp_path):
+def test_end_card_appends_silence_after_narration_and_binds_report_to_video(tmp_path):
     video = tmp_path / "reel.mp4"
     video.write_bytes(b"original")
     def export(command, **kwargs):
         Path(command[-1]).write_bytes(b"credited")
-    with patch("tools.youtube_daily._media_duration", return_value=59.2), \
+    with patch("tools.youtube_daily._media_duration", side_effect=[59.2, 63.2]), \
          patch("tools.reel_credits.subprocess.run", side_effect=export) as ffmpeg:
         report = apply_end_card(video, tmp_path, ["A factual source"], "ffmpeg", "ffprobe")
     command = ffmpeg.call_args.args[0]
-    assert command[command.index("-c:a") + 1] == "copy"
+    assert command[command.index("-c:a") + 1] == "aac"
     assert command[command.index("-map") + 1] == "[v]"
-    assert "0:a:0" in command and "-t" not in command and "-af" not in command
-    assert "gte(t,55.200000)" in command[command.index("-filter_complex") + 1]
+    assert command[command.index("-t") + 1] == "63.2"
+    assert report["placement"] == "after_narration" and report["narration_duration"] == 59.2
+    assert "gte(t,59.200000)" in command[command.index("-filter_complex") + 1]
     assert report["video_sha256"] == hashlib.sha256(b"credited").hexdigest()
     require_end_card(video, report)
     video.write_bytes(b"changed")

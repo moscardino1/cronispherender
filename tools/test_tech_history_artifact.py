@@ -165,3 +165,20 @@ def test_upload_never_deletes_a_preexisting_folder(tmp_path, monkeypatch):
     assert response.status_code == 400
     assert sentinel.read_text() == "existing render"
     assert not app.youtube_daily_lock.locked()
+
+
+def test_live_runner_ignores_stale_preview_pin(monkeypatch):
+    from tools import run_tech_history_job as runner
+    from datetime import datetime
+    monkeypatch.setenv("CRONISPHERE_PUBLIC_URL", "https://example.com")
+    monkeypatch.setenv("SCHEDULED_POST_SECRET", "fake")
+    monkeypatch.setenv("GITHUB_TOKEN", "fake")
+    monkeypatch.setenv("PUBLISH_HISTORY", "true")
+    monkeypatch.setenv("EDITORIAL_DATE", "2026-10-04")
+    ledger = Mock(read=Mock(return_value=({"state": "published"}, "sha")))
+    with patch.object(runner, "datetime", Mock(now=Mock(return_value=datetime(2026, 10, 6, 17, 12)))), \
+         patch("tools.tech_history_state.HistoryLedger", return_value=ledger), \
+         patch("tools.tech_history.render_episode") as render:
+        runner.main()
+    ledger.read.assert_called_once_with("2026-10-06")
+    render.assert_not_called()

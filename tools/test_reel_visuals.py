@@ -131,13 +131,15 @@ def test_exact_subject_photo_precedes_broader_footage(tmp_path):
     assert photo.call_args.args[0].visual_queries == [("Apple iPod", ("ipod",))]
 
 
-def test_scene_visual_missing_every_subject_still_blocks(tmp_path):
+def test_scene_visual_missing_every_subject_uses_neutral_frame(tmp_path):
     from tools.reel_visuals import select_scene_visual
     story = DailyStory("tech_history", "iPod", "", [], "2026-10-15", visual_queries=[("iPod", ("ipod",))])
     with patch("tools.youtube_daily._download_daily_stock_clip", side_effect=RuntimeError("none")), \
          patch("tools.reel_visuals.ensure_story_photo", side_effect=RuntimeError("none")):
-        with pytest.raises(RuntimeError, match="No relevant licensed visual"):
-            select_scene_visual(story, {}, tmp_path, tmp_path, 0, 12, set(), set())
+        kind, path, meta = select_scene_visual(story, {}, tmp_path, tmp_path, 0, 12, set(), set())
+    assert kind == "photo" and path.exists() and meta["generated_neutral"]
+    assert '"tier": "neutral_text"' in (tmp_path / "visual_fallbacks.jsonl").read_text()
+    assert not list(tmp_path.glob("visuals/*/source.json"))
 
 
 def test_story_overlay_keeps_lower_picture_visible(tmp_path):
@@ -148,3 +150,44 @@ def test_story_overlay_keeps_lower_picture_visible(tmp_path):
         assert frame.size == (1080, 1920)
         assert frame.getpixel((1000, 1350))[3] < 100
         assert frame.getpixel((1000, 1800))[3] < 255
+
+
+def test_apollo_broadens_before_neutral(tmp_path):
+    from tools.reel_visuals import select_scene_visual
+    story = DailyStory("tech_history", "Apollo landing computer", "", [], "2026-10-05",
+                       visual_queries=[("Apollo guidance computer", ("apollo",))])
+    def photo(focused, *args, **kwargs):
+        if focused.visual_queries[0][0] == "moon":
+            return tmp_path / "moon.jpg", {"source_url": "licensed-moon"}
+        raise RuntimeError("no exact photo")
+    with patch("tools.youtube_daily._download_daily_stock_clip", side_effect=RuntimeError("none")), \
+         patch("tools.reel_visuals.ensure_story_photo", side_effect=photo):
+        kind, path, meta = select_scene_visual(story, {}, tmp_path, tmp_path, 0, 12, set(), set())
+    assert path.name == "moon.jpg" and meta["source_url"] == "licensed-moon"
+    assert '"tier": "broader"' in (tmp_path / "visual_fallbacks.jsonl").read_text()
+
+
+def test_cover_survives_provider_outage(tmp_path):
+    import requests
+    from tools.reel_visuals import ensure_cover_visual
+    story = DailyStory("tech_history", "Apollo", "", [], "2026-10-05")
+    with patch("tools.reel_visuals.ensure_story_photo", side_effect=requests.Timeout("offline")):
+        path, meta = ensure_cover_visual(story, tmp_path)
+    assert path.exists() and meta["generated_neutral"]
+    assert '"scene": "cover"' in (tmp_path / "visual_fallbacks.jsonl").read_text()
+
+
+def test_topic_adjacent_license_search_follows_broader_queries(tmp_path):
+    from tools.reel_visuals import select_scene_visual
+    story = DailyStory("tech_history", "Apollo", "", [], "2026-10-05", visual_queries=[("Apollo", ("apollo",))])
+    queries = []
+    def photo(focused, *args, **kwargs):
+        query = focused.visual_queries[0][0]
+        queries.append(query)
+        if query == "NASA spacecraft":
+            return tmp_path / "space.jpg", {"source_url": "licensed-space"}
+        raise RuntimeError("no photo")
+    with patch("tools.reel_visuals.ensure_story_photo", side_effect=photo):
+        select_scene_visual(story, {"visual_kind": "photo"}, tmp_path, tmp_path, 0, 12, set(), set())
+    assert queries == ["Apollo", "moon", "1960s computer", "NASA spacecraft"]
+    assert '"tier": "topic_adjacent"' in (tmp_path / "visual_fallbacks.jsonl").read_text()

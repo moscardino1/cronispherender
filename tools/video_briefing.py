@@ -260,16 +260,24 @@ def assert_audible(path: Path, ffmpeg: str) -> None:
         raise RuntimeError("Narration is missing or effectively silent")
 
 
-def verify_media(path: Path, ffmpeg: str, ffprobe: str) -> dict:
+def verify_media(path: Path, ffmpeg: str, ffprobe: str, *, end_card=None) -> dict:
     info = json.loads(subprocess.run([ffprobe, "-v", "error", "-show_streams", "-show_format", "-of", "json", str(path)], check=True, capture_output=True, text=True).stdout)
     duration = float(info["format"]["duration"])
     videos = [s for s in info["streams"] if s["codec_type"] == "video"]
-    if not 45 <= duration <= 60.1 or not videos or (videos[0]["width"], videos[0]["height"]) != (1080, 1920):
+    content_duration = duration
+    if end_card and end_card.get("placement") == "after_narration":
+        from tools.reel_credits import require_end_card, HOLD_SECONDS
+        require_end_card(path, end_card)
+        content_duration = float(end_card["narration_duration"])
+        if (abs(end_card["start_seconds"] - content_duration) > 0.1
+                or abs(duration - content_duration - HOLD_SECONDS) > 0.1):
+            raise RuntimeError("Credits must follow the complete narration for four seconds")
+    if not 45 <= content_duration <= 60.1 or not videos or (videos[0]["width"], videos[0]["height"]) != (1080, 1920):
         raise RuntimeError("Final video failed duration or vertical-resolution checks")
     if not any(s["codec_type"] == "audio" for s in info["streams"]):
         raise RuntimeError("Final video has no audio track")
     assert_audible(path, ffmpeg)
-    return {"passed": True, "duration": duration, "width": 1080, "height": 1920,
+    return {"passed": True, "duration": duration, "narration_duration": content_duration, "width": 1080, "height": 1920,
             "audio": "audible", "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
             "version": VERSION}
 

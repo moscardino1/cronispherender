@@ -72,6 +72,6 @@ def validate_artifact(folder: Path, day: str) -> dict:
         if photo.format != "JPEG" or photo.size != (1080, 1920):
             raise ValueError("Cover must be a 1080x1920 JPEG")
         photo.verify()
-    measured = verify_media(video, shutil.which("ffmpeg"), shutil.which("ffprobe"))
+    measured = verify_media(video, shutil.which("ffmpeg"), shutil.which("ffprobe"), end_card=quality.get("source_end_card"))
     return {"video": str(video), "cover": str(cover), "caption": caption,
             "quality": {**quality, **measured, "version": "tech_history_v1"}}

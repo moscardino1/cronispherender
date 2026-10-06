@@ -1,7 +1,6 @@
 """Readable, pauseable end-card attribution without a caption bibliography.
 
-The final four visual seconds become the credits card. Audio is copied unchanged:
-no speech is cut, accelerated or extended, and the Reel stays within its duration.
+Four silent seconds of credits follow the complete narration.
 """
 from __future__ import annotations
 
@@ -144,18 +143,21 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
     duration = _media_duration(video, ffprobe)
     if duration < HOLD_SECONDS:
         raise ValueError("Video is too short for its source end card")
-    start = duration - HOLD_SECONDS
+    start = duration
     revised = video.with_name(video.stem + ".credited.mp4")
     subprocess.run([ffmpeg, "-y", "-i", str(video), "-loop", "1", "-i", str(card),
-        "-filter_complex", f"[1:v]setsar=1[card];[0:v][card]overlay=0:0:enable='gte(t,{start:.6f})':shortest=1,format=yuv420p[v]",
-        "-map", "[v]", "-map", "0:a:0", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "23",
-        "-threads", os.getenv("YOUTUBE_FFMPEG_THREADS", "1"), "-c:a", "copy", "-movflags", "+faststart",
+        "-filter_complex", f"[0:v]tpad=stop_mode=clone:stop_duration={HOLD_SECONDS}[base];"
+        f"[1:v]setsar=1[card];[base][card]overlay=0:0:enable='gte(t,{start:.6f})':shortest=1,format=yuv420p[v];"
+        f"[0:a]apad=pad_dur={HOLD_SECONDS}[a]",
+        "-map", "[v]", "-map", "[a]", "-t", str(duration + HOLD_SECONDS),
+        "-c:v", "libx264", "-preset", "ultrafast", "-crf", "23",
+        "-threads", os.getenv("YOUTUBE_FFMPEG_THREADS", "1"), "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart",
         str(revised)], check=True, capture_output=True)
     final_duration = _media_duration(revised, ffprobe)
-    if abs(final_duration - duration) > 0.1:
-        raise RuntimeError("End-card export changed the video duration")
+    if abs(final_duration - duration - HOLD_SECONDS) > 0.1:
+        raise RuntimeError("End-card export failed to append four seconds")
     revised.replace(video)
-    report.update(start_seconds=start, duration_seconds=HOLD_SECONDS, video_sha256=_digest(video))
+    report.update(placement="after_narration", narration_duration=duration, start_seconds=start, duration_seconds=HOLD_SECONDS, video_sha256=_digest(video))
     (folder / "source_end_card.json").write_text(json.dumps(report, indent=2, ensure_ascii=False))
     return report
 

@@ -220,3 +220,22 @@ if __name__ == "__main__":
     test_audio_failure_and_missing_quality_block()
     test_overlong_recording_rewrites_then_blocks_without_speedup()
     print("Continuous video tests passed")
+
+
+@pytest.mark.parametrize("start,total,passes", [(59,63,True),(55,63,False),(59,65,False)])
+def test_appended_credits_duration_gate(tmp_path, start, total, passes):
+    import json
+    from unittest.mock import Mock
+    from tools.video_briefing import verify_media
+    info = {"format": {"duration": total}, "streams": [
+        {"codec_type": "video", "width": 1080, "height": 1920}, {"codec_type": "audio"}]}
+    video = tmp_path / "video.mp4"
+    video.write_bytes(b"test")
+    report = {"placement": "after_narration", "narration_duration": 59, "start_seconds": start}
+    with patch("tools.video_briefing.subprocess.run", return_value=Mock(stdout=json.dumps(info))), \
+         patch("tools.video_briefing.assert_audible"), patch("tools.reel_credits.require_end_card"):
+        if passes:
+            assert verify_media(video,"ffmpeg","ffprobe",end_card=report)["narration_duration"] == 59
+        else:
+            with pytest.raises(RuntimeError, match="Credits must follow"):
+                verify_media(video,"ffmpeg","ffprobe",end_card=report)

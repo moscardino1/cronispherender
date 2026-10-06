@@ -62,7 +62,8 @@ def main():
     today = datetime.now(ZoneInfo("America/New_York")).date()
     day = date.fromisoformat(os.environ["EDITORIAL_DATE"]) if os.getenv("EDITORIAL_DATE") else today
     if publish and day != today:
-        raise ValueError("Only today's Eastern episode can be published")
+        print(f"Ignoring preview date {day}: live publication selects today ({today}).", flush=True)
+        day = today
     episode, _ = select_episode(day, load_catalog())
     stamp = day.isoformat()
     ledger = HistoryLedger(token) if publish else None

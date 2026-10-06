@@ -150,7 +150,7 @@ def render_episode(episode, day: str, folder: Path) -> dict:
     from tools.youtube_daily import (DailyStory, _media_duration,
         _render_daily_stock_segment, _render_daily_image_segment)
     from tools.video_briefing import align_scenes, write_captions, verify_media
-    from tools.reel_visuals import ensure_story_photo, render_photo_cover, select_scene_visual
+    from tools.reel_visuals import ensure_cover_visual, render_photo_cover, select_scene_visual
     from tools.reel_credits import apply_end_card
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
     if not ffmpeg or not ffprobe:
@@ -167,7 +167,7 @@ def render_episode(episode, day: str, folder: Path) -> dict:
     (folder / "script.json").write_text(json.dumps(script, indent=2, ensure_ascii=False))
     cover_story = DailyStory("tech_history", episode["title"], narration, [], day,
                              visual_queries=episode["visual_queries"])
-    cover_photo, cover_meta = ensure_story_photo(cover_story, folder)
+    cover_photo, cover_meta = ensure_cover_visual(cover_story, folder)
     cover = render_photo_cover(cover_photo, episode["cover_hook"], cover_meta, folder / "reel_cover.jpg",
                                label="TECH SCANDALS" if series_name(episode) == "Tech Scandals" else "TECH FILES",
                                credit_on_end_card=True, story_layout=True,
@@ -197,7 +197,7 @@ def render_episode(episode, day: str, folder: Path) -> dict:
                       headline=scene["headline"], date_label="", story_layout=True)
         kind, media, meta = select_scene_visual(story, scene, folder, stock, i, seconds, used_clips, used_photos)
         if kind == "photo":
-            _render_daily_image_segment(image=media, source_credit="Illustrative photo / Credits on final frame", **kwargs)
+            _render_daily_image_segment(image=media, source_credit="Editorial text frame" if meta.get("generated_neutral") else "Illustrative photo / Credits on final frame", **kwargs)
         else:
             sources.append(meta)
             _render_daily_stock_segment(clip=media, source_credit="Illustrative footage / Credits on final frame", **kwargs)
@@ -216,7 +216,7 @@ def render_episode(episode, day: str, folder: Path) -> dict:
                    check=True, capture_output=True)
     end_card = apply_end_card(video, folder,
         [f"Historical source: {episode['source']['name']}\n{episode['source']['url']}"], ffmpeg, ffprobe)
-    quality = verify_media(video, ffmpeg, ffprobe)
+    quality = verify_media(video, ffmpeg, ffprobe, end_card=end_card)
     quality.update({"version": VERSION, "episode_id": episode["id"], "caption_timing": "speech_word_boundaries",
                     "narration_pacing": "syntax_pauses_v1",
                     "source": episode["source"], "script_sha256": hashlib.sha256(narration.encode()).hexdigest(),
