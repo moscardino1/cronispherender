@@ -177,3 +177,17 @@ def test_renderer_keeps_valid_subtitle_verbatim(monkeypatch, tmp_path):
         str(tmp_path / "cover.png"), None, 3, "TEST FIXTURE / NOT NEWS")
     assert image.size == (1080, 1350)
     assert subtitle in [" ".join(text.split()) for text in drawn]
+
+
+def test_natural_caption_outside_old_narrow_length_band():
+    draft = copy.deepcopy(SAMPLE)
+    draft["caption"] = "Exampleco adds links to check document answers against their source. How do you check a cited passage before relying on a summary?"
+    assert 80 < len(draft["caption"]) < 180
+    assert validate_explainer(draft, ARTICLES, RULES)["caption"] == draft["caption"]
+
+
+def test_caption_still_rejects_excessive_length():
+    draft = copy.deepcopy(SAMPLE)
+    draft["caption"] = "A link helps check the original passage. " * 20 + "How do you check the source?"
+    with pytest.raises(ValueError, match="80–500"):
+        validate_explainer(draft, ARTICLES, RULES)

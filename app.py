@@ -253,12 +253,14 @@ def tech_history():
     payload = request.get_json(silent=True) or {}
     date_value = request.args.get("date") or payload.get("date") or datetime.now(ZoneInfo("America/New_York")).date().isoformat()
     publish = _request_bool("publish", payload, default=False)
+    recovery = _request_bool("recovery", payload, default=False)
     try:
         day = date.fromisoformat(date_value)
         from tools.tech_history import load_catalog, select_episode
         select_episode(day, load_catalog())
-        if publish and day != datetime.now(ZoneInfo("America/New_York")).date():
-            raise ValueError("Only today's Eastern date can be published")
+        if publish:
+            from tools.tech_history import publication_day_guard
+            publication_day_guard(day, datetime.now(ZoneInfo("America/New_York")).date(), recovery)
     except (ValueError, TypeError, RuntimeError) as exc:
         return jsonify({"ok": False, "error": str(exc)}), 400
     # Reuse the existing render lock: history and the evening news renderer must
@@ -271,7 +273,7 @@ def tech_history():
         "result": None, "error": None, "updated_at": time.time(),
     })
     token = request.headers.get("X-Content-History-Token", "").strip()
-    threading.Thread(target=_run_tech_history, args=(date_value, publish, token), daemon=True).start()
+    threading.Thread(target=_run_tech_history, args=(date_value, publish, token, None, recovery), daemon=True).start()
     return jsonify({"ok": True, "state": "started", "job_id": job_id, "date": date_value}), 202
 
 
@@ -286,7 +288,7 @@ def tech_history_status_route():
 def tech_history_capabilities():
     if not _scheduled_authorized(_scheduled_token()):
         return jsonify({"ok": False}), 404
-    return jsonify({"ok": True, "artifact_upload": 1})
+    return jsonify({"ok": True, "artifact_upload": 1, "past_episode_recovery": 1})
 
 
 @app.route('/api/tech-history-artifact', methods=['POST'])
@@ -302,10 +304,12 @@ def tech_history_artifact():
         return jsonify({"ok": False, "error": "Missing/excessive upload size"}), 413
     day = request.args.get("date", "")
     publish = _request_bool("publish", {}, default=False)
+    recovery = _request_bool("recovery", {}, default=False)
     try:
         target = date.fromisoformat(day)
-        if publish and target != datetime.now(ZoneInfo("America/New_York")).date():
-            raise ValueError("Only today's Eastern date can be published")
+        if publish:
+            from tools.tech_history import publication_day_guard
+            publication_day_guard(target, datetime.now(ZoneInfo("America/New_York")).date(), recovery)
     except ValueError as exc:
         return jsonify({"ok": False, "error": str(exc)}), 400
     if not youtube_daily_lock.acquire(blocking=False):
@@ -326,7 +330,7 @@ def tech_history_artifact():
             "result": None, "error": None, "updated_at": time.time(),
         })
         token = request.headers.get("X-Content-History-Token", "").strip()
-        thread = threading.Thread(target=_run_tech_history, args=(day, True, token, str(folder)), daemon=True)
+        thread = threading.Thread(target=_run_tech_history, args=(day, True, token, str(folder), recovery), daemon=True)
         thread.start()
         worker_started = True
         return jsonify({"ok": True, "state": "started", "job_id": job_id, "date": day}), 202
@@ -639,11 +643,11 @@ def _run_instagram_insights(content_history_token: str = "") -> None:
                 os.environ["GITHUB_CONTENT_LOG_TOKEN"] = previous_content_history_token
         instagram_insights_lock.release()
 
-def _run_tech_history(date_value: str, publish: bool, state_token: str = "", prepared_dir=None) -> None:
+def _run_tech_history(date_value: str, publish: bool, state_token: str = "", prepared_dir=None, recovery=False) -> None:
     try:
         _update_job_status(tech_history_status, "tech_history", {"state": "running", "updated_at": time.time()})
         from tools.tech_history import run_tech_history
-        result = run_tech_history(date_value, publish=publish, state_token=state_token, prepared_dir=prepared_dir)
+        result = run_tech_history(date_value, publish=publish, state_token=state_token, prepared_dir=prepared_dir, recovery=recovery)
         _update_job_status(tech_history_status, "tech_history", {
             "state": "completed", "result": result, "error": None, "updated_at": time.time(),
         })

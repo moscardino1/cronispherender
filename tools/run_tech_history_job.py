@@ -10,11 +10,12 @@ from zoneinfo import ZoneInfo
 import requests
 
 
-def wait_for_deployment(base, headers):
+def wait_for_deployment(base, headers, recovery=False):
     for _ in range(20):
         try:
             response = requests.get(base + "/api/tech-history-capabilities", headers=headers, timeout=(10, 30))
-            if response.status_code == 200 and response.json().get("artifact_upload") == 1:
+            if (response.status_code == 200 and response.json().get("artifact_upload") == 1
+                    and (not recovery or response.json().get("past_episode_recovery") == 1)):
                 return
         except (requests.RequestException, ValueError):
             pass
@@ -59,11 +60,15 @@ def main():
         raise RuntimeError("Missing/invalid Render URL, scheduled secret or state token")
     headers = {"X-Scheduled-Post-Secret": secret}
     publish = os.getenv("PUBLISH_HISTORY", "false").lower() == "true"
+    recovery = os.getenv("RECOVER_HISTORY", "false").lower() == "true"
     today = datetime.now(ZoneInfo("America/New_York")).date()
     day = date.fromisoformat(os.environ["EDITORIAL_DATE"]) if os.getenv("EDITORIAL_DATE") else today
-    if publish and day != today:
+    if publish and day != today and not recovery:
         print(f"Ignoring preview date {day}: live publication selects today ({today}).", flush=True)
         day = today
+    if publish:
+        from tools.tech_history import publication_day_guard
+        publication_day_guard(day, today, recovery)
     episode, _ = select_episode(day, load_catalog())
     stamp = day.isoformat()
     ledger = HistoryLedger(token) if publish else None
@@ -71,12 +76,12 @@ def main():
     if previous and previous["state"] == "published":
         print("Already published; catch-up skipped before rendering.", flush=True)
         return
-    wait_for_deployment(base, headers)
+    wait_for_deployment(base, headers, recovery=recovery)
     if previous:
         # Reconcile using the server's Instagram credentials. This record is
         # read by run_tech_history BEFORE it would render anything.
         response = requests.post(base + "/api/tech-history", headers={**headers, "X-Content-History-Token": token},
-                                 json={"date": stamp, "publish": True}, timeout=(10, 45))
+                                 json={"date": stamp, "publish": True, "recovery": recovery}, timeout=(10, 45))
         if response.status_code != 202:
             raise RuntimeError(f"Reconciliation HTTP {response.status_code}")
         wait_for_publication(base, headers, response.json()["job_id"])
@@ -86,7 +91,7 @@ def main():
     folder = Path("output/tech_history") / stamp
     print(f"Rendering {episode['id']} on the GitHub runner; publish={publish}", flush=True)
     render_episode(episode, stamp, folder)
-    if publish and datetime.now(ZoneInfo("America/New_York")).date() != day:
+    if publish and datetime.now(ZoneInfo("America/New_York")).date() != today:
         raise RuntimeError("Eastern date changed during rendering; no upload/publication attempted")
     # A Render restart cannot erase the expensive render. The workflow retains
     # the finished files as a private, short-lived Actions artifact as well.
@@ -96,7 +101,7 @@ def main():
                      for field, (filename, _) in FILES.items()}
             response = requests.post(base + "/api/tech-history-artifact",
                 headers={**headers, "X-Content-History-Token": token},
-                params={"date": stamp, "publish": str(publish).lower()}, files=files, timeout=(10, 120))
+                params={"date": stamp, "publish": str(publish).lower(), "recovery": str(recovery).lower()}, files=files, timeout=(10, 120))
         if response.status_code != 409:
             break
         print("Publisher busy; keeping the rendered file and waiting.", flush=True)

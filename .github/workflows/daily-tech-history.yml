@@ -11,9 +11,13 @@ on:
   workflow_dispatch:
     inputs:
       date:
-        description: "Preview date YYYY-MM-DD (ignored when publishing; live always uses today)"
+        description: "Preview/recovery date YYYY-MM-DD (ordinary live runs use today)"
         required: false
         type: string
+      recovery:
+        description: "Recover the past evergreen episode selected by date (duplicate protected)"
+        type: boolean
+        default: false
       publish:
         description: "Publish to Instagram after quality checks"
         type: boolean
@@ -42,6 +46,7 @@ jobs:
           CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
           GITHUB_TOKEN: ${{ github.token }}
+          RECOVER_HISTORY: ${{ inputs.recovery || false }}
           EDITORIAL_DATE: ${{ inputs.date }}
           PUBLISH_HISTORY: ${{ github.event_name == 'schedule' || inputs.publish }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}

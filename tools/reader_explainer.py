@@ -57,8 +57,8 @@ def validate_explainer(copy, articles, rules):
         raise ValueError("Reader explainer: slide 3 must state a limitation or uncertainty")
 
     caption = _text(copy.get("caption"))
-    if not 180 <= len(caption) <= 220 or not caption.endswith("?") or caption.count("?") != 1:
-        raise ValueError("Reader explainer: caption needs 180–220 characters ending in one specific question")
+    if not 80 <= len(caption) <= 500 or not caption.endswith("?") or caption.count("?") != 1:
+        raise ValueError("Reader explainer: caption needs 80–500 characters ending in one specific question")
     if " ".join(complete_sentences(caption)) != caption or "#" in caption:
         raise ValueError("Reader explainer: caption must contain complete sentences without hashtags")
     if re.search(r"\b(thoughts|agree|would you use this)\s*\?|\b(like and|tag (a|your)|comment below|comment ['\"]|follow for|save this)\b", caption, re.I):

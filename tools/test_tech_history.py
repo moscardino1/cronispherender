@@ -315,3 +315,15 @@ def test_schedule_is_additional_eastern_and_dst_aware():
     assert Path(".github/workflows/daily-youtube-summary.yml").exists()
     assert datetime(2026, 9, 28, 15, 30, tzinfo=history.TZ).utcoffset() == timedelta(hours=-4)
     assert datetime(2026, 11, 5, 15, 30, tzinfo=history.TZ).utcoffset() == timedelta(hours=-5)
+
+
+@pytest.mark.parametrize("offset,recovery,allowed", [(0,False,True),(-1,False,False),(-1,True,True),(1,True,False)])
+def test_recovery_is_explicit_and_never_publishes_future(offset, recovery, allowed):
+    from datetime import date, timedelta
+    from tools.tech_history import publication_day_guard
+    today = date(2026,10,6)
+    if allowed:
+        publication_day_guard(today + timedelta(days=offset), today, recovery)
+    else:
+        with pytest.raises(ValueError):
+            publication_day_guard(today + timedelta(days=offset), today, recovery)

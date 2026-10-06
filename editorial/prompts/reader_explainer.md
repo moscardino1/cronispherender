@@ -23,7 +23,8 @@ style and all supplied title limits. Never shorten a title with an ellipsis.
    "not yet", "unclear", "depends on", "does not establish", or equivalent.
    Do not invent a future launch date or event, or give buy/sell instructions.
 
-Caption: keep the shared 180–220 character limit. One practical takeaway followed
+Caption: aim for 180–220 characters; 80–500 is acceptable when needed for clarity.
+This format-specific range overrides the shared caption length target. One practical takeaway followed
 by ONE answerable question tied to the reader's experience or the explained
 trade-off. No generic "Thoughts?", "Agree?", "Would you use this?", or requests
 to comment a keyword, tag friends, like, follow or save. The content should earn it.

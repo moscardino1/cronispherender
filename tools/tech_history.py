@@ -228,12 +228,18 @@ def render_episode(episode, day: str, folder: Path) -> dict:
     return {"video": str(video), "cover": str(cover), "caption": caption, "quality": quality}
 
 
-def run_tech_history(date_value=None, *, publish=False, output_dir=None, state_token="", prepared_dir=None) -> dict:
+def publication_day_guard(day, today, recovery=False):
+    # Recovery is explicit and applies only to this reviewed evergreen catalog.
+    if day != today and not (recovery and day < today):
+        raise ValueError("Only today's Eastern date can be published; past episodes require explicit recovery")
+
+
+def run_tech_history(date_value=None, *, publish=False, output_dir=None, state_token="", prepared_dir=None, recovery=False) -> dict:
     from tools.tech_history_state import HistoryLedger, find_published
     now = datetime.now(TZ)
     day = date.fromisoformat(date_value) if date_value else now.date()
-    if publish and day != now.date():
-        raise ValueError("Only today's Eastern publication date may be published; other dates are preview-only")
+    if publish:
+        publication_day_guard(day, now.date(), recovery)
     catalog = load_catalog()
     episode, remaining = select_episode(day, catalog)
     stamp = day.isoformat()
@@ -250,6 +256,11 @@ def run_tech_history(date_value=None, *, publish=False, output_dir=None, state_t
         if previous.get("story_state") == "publishing":
             result["warning"] = "Reel already published; Story outcome is unconfirmed. Review before retrying the Story."
         return result
+    if publish and recovery:
+        existing = find_published(marker_for(stamp, episode))
+        if existing:
+            return {"ok": True, "skipped": True, "skip_reason": "already_published",
+                    "date": stamp, "episode_id": episode["id"], "instagram_reel_media_id": existing}
     if publish and (not os.getenv("IG_GRAPH_ACCESS_TOKEN") or not os.getenv("IG_GRAPH_USER_ID")):
         raise RuntimeError("Instagram credentials are missing")
     folder = Path(prepared_dir or output_dir) if prepared_dir or output_dir else Path("output/tech_history") / stamp
@@ -265,7 +276,7 @@ def run_tech_history(date_value=None, *, publish=False, output_dir=None, state_t
         result["warning"] = f"Only {remaining} reviewed episodes remain after this one. Add more before the queue runs out."
     if publish:
         # Recheck the date after rendering: a delayed process must not post an old slot.
-        if datetime.now(TZ).date() != day:
+        if datetime.now(TZ).date() != now.date():
             raise RuntimeError("Eastern date changed during rendering; publication blocked")
         from tools.instagram_graph import publish_reel
         intent = {"date": stamp, "episode_id": episode["id"], "state": "publishing", "marker": marker_for(stamp, episode),
