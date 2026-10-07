@@ -6,11 +6,38 @@ import os
 import re
 from pathlib import Path
 
+from pydantic import BaseModel, ConfigDict, Field, StrictStr, ValidationError, field_validator, model_validator
+
 from tools.spoken_text import complete_sentences
 from tools.video_briefing import numbers, normalized
 
 PROMPT = Path(__file__).resolve().parents[1] / "editorial/prompts/evening_briefing.md"
 VERSION = "after_close_v1"
+
+
+class NarrationResponse(BaseModel):
+    """Strict model output shape; editorial and evidence checks run afterward."""
+    model_config = ConfigDict(strict=True, extra="ignore")
+    sentences: list[StrictStr] = Field(min_length=1)
+
+    @model_validator(mode="before")
+    @classmethod
+    def accept_existing_narration_field(cls, value):
+        # Accept the prior response format without coercing numbers into speech.
+        if isinstance(value, dict) and "sentences" not in value and "narration" in value:
+            return {**value, "sentences": [value["narration"]]}
+        return value
+
+    @field_validator("sentences")
+    @classmethod
+    def reject_blank_sentences(cls, value):
+        if any(not sentence.strip() for sentence in value):
+            raise ValueError("Sentence strings must not be blank")
+        return value
+
+    @property
+    def narration(self):
+        return re.sub(r"\s+", " ", " ".join(self.sentences)).strip()
 
 
 def copy_tokens(text):
@@ -242,6 +269,7 @@ def validate_draft(draft, sources, day):
 def build_script(sources, day, folder, *, correction="", word_target=None, _narrative_revision=0, _revised_narration=""):
     from tools.openrouter_client import generate_json, get_available_free_models
     model = os.getenv("EVENING_SCRIPT_MODEL", "").strip()
+    available = []
     if not model:
         available = [m for m in get_available_free_models() if m.endswith(":free")]
         model = next((m for m in available if "qwen" in m.lower()), available[0] if available else "openrouter/free")
@@ -254,18 +282,29 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
     minimum, maximum = (max(110, target - 8), min(140, target + 8)) if word_target is not None else (110, 140)
     narrative_input = {"session_date": day, "reports": sources, "correction": correction,
                        "word_target": target, "minimum_words": minimum, "maximum_words": maximum,
-                       "maximum_numerical_facts": 2,
+                       "maximum_numerical_facts": 2, "response_schema": NarrationResponse.model_json_schema(),
                        "instruction": "Write one story with a concrete hook, context, mechanism and payoff, as roughly 8–11 sentence strings. First sentence <=14 words; later sentences <=28 words with varied natural lengths. Meet the TOTAL word target. Prefer a material tech-business angle supported by the reports. Exclude unrelated stories and lists of performances."}
     narrative_user = json.dumps(narrative_input)
     source_tokens = copy_tokens(" ".join(s["text"] for s in sources))
     source_runs = {tuple(source_tokens[i:i+10]) for i in range(len(source_tokens)-9)}
+    narrative_system = PROMPT.with_name("evening_narration.md").read_text()
+    voice_system = PROMPT.with_name("reel_voice.md").read_text()
+    rewrite_system = PROMPT.with_name("evening_narration_rewrite.md").read_text()
+    attempt_reports = []
     for attempt in range(3):
+        # Switch only the automatically selected model, never an explicit override.
+        if attempt == 2 and available:
+            model = next((other for other in available if other != model), "openrouter/free")
         candidate = {"narration": _revised_narration} if attempt == 0 and _revised_narration else generate_json(
-            system=PROMPT.with_name("evening_narration.md").read_text() + "\n\n" + PROMPT.with_name("reel_voice.md").read_text(),
+            system=(narrative_system if attempt == 0 else rewrite_system) + "\n\n" + voice_system,
             user=narrative_user, model=model, max_tokens=1000)
-        parts = candidate.get("sentences")
-        value = " ".join(parts) if isinstance(parts, list) and all(isinstance(s, str) for s in parts) else candidate.get("narration", "")
-        narration = re.sub(r"\s+", " ", str(value)).strip()
+        schema_issues = []
+        try:
+            narration = NarrationResponse.model_validate(candidate).narration
+        except ValidationError as exc:
+            narration = ""
+            schema_issues = ["Narration response schema: " + json.dumps(
+                exc.errors(include_url=False, include_context=False, include_input=False))]
         dump_path = folder / f"narration_{attempt}.json"
         dump_path.write_text(json.dumps(candidate, indent=2))
         if 65 <= len(narration.split()) < minimum and complete_sentences(narration):
@@ -275,7 +314,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             except (ValueError, TypeError, KeyError):
                 pass
         sentences = complete_sentences(narration)
-        issues = []
+        issues = list(schema_issues)
         if not minimum <= len(narration.split()) <= maximum:
             issues.append(f"There are {len(narration.split())} words; target {target}, required range {minimum}–{maximum}. Remove unrelated developments instead of compressing every headline.")
         if not sentences or " ".join(sentences) != narration:
@@ -291,9 +330,15 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         if len(numerical_facts) > 2:
             issues.append(f"There are {len(numerical_facts)} numerical facts; maximum two. "
                           "Omit the other figures rather than spelling them out. Explain the mechanism in plain language instead of listing performances.")
+        report = {"attempt": attempt + 1, "mode": "write" if attempt == 0 else "rewrite",
+                  "model": model, "words": len(narration.split()),
+                  "numerical_facts": len(numerical_facts), "issues": issues, "passed": not issues}
+        attempt_reports.append(report)
+        (folder / "narration_quality.json").write_text(json.dumps(attempt_reports, indent=2))
+        print("Recap narration: " + json.dumps(report), flush=True)
         if not issues:
             break
-        narrative_user = json.dumps({**narrative_input, "previous_narration": narration, "fix_all": issues})
+        narrative_user = json.dumps({**narrative_input, "previous_narration": narration, "previous_response": candidate, "fix_all": issues})
     else:
         raise RuntimeError("Original narration failed before packaging: " + " | ".join(issues))
     packaging_sources = [{"id": s["id"], "newsroom": s["newsroom"], "title": s["title"],

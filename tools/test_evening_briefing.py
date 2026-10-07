@@ -385,3 +385,75 @@ def test_preview_endpoint_cannot_publish(artifact, tmp_path, monkeypatch):
         assert response.status_code == 200
         assert response.json["published"] is False
         thread.assert_not_called()
+
+
+def test_oversized_number_heavy_recap_is_rewritten_before_packaging(draft, reports, tmp_path, monkeypatch):
+    monkeypatch.setenv("EVENING_SCRIPT_MODEL", "capable/writer:free")
+    approved = " ".join(scene["narration"] for scene in draft["scenes"])
+    rejected = approved + " Markets briefly recorded 1%, 2%, 3%, 4%, and 5%." + (
+        " Investors followed several unrelated developments across the wider market that day." * 3)
+    assert len(rejected.split()) == 166
+    metadata = copy.deepcopy(draft)
+    for i, scene in enumerate(metadata["scenes"]):
+        scene["evidence"] = [{"source_id": "s1" if i == 1 else "s0", "evidence_id": "0"}]
+    review = {key: True for key in ("supported", "natural_spoken", "coherent", "visuals_relevant")}
+    review["issues"] = []
+    with patch("tools.openrouter_client.generate_json", side_effect=[
+            {"narration": rejected}, {"narration": approved}, metadata, review]) as generate:
+        script = build_script(reports, DAY, tmp_path)
+    rewrite = generate.call_args_list[1].kwargs
+    assert "Edit the supplied rejected narration" in rewrite["system"]
+    feedback = json.loads(rewrite["user"])
+    assert feedback["previous_narration"] == rejected
+    assert any("166 words" in issue for issue in feedback["fix_all"])
+    assert any("5 numerical facts" in issue for issue in feedback["fix_all"])
+    assert script["narration"] == approved
+    audit = json.loads((tmp_path / "narration_quality.json").read_text())
+    assert [item["passed"] for item in audit] == [False, True]
+    assert audit[0]["numerical_facts"] == 5 and audit[1]["words"] == 124
+
+
+def test_persistent_rewrite_failure_switches_auto_selected_free_writer(draft, reports, tmp_path, monkeypatch):
+    monkeypatch.delenv("EVENING_SCRIPT_MODEL", raising=False)
+    approved = " ".join(scene["narration"] for scene in draft["scenes"])
+    rejected = approved + " Investors followed several unrelated developments across the wider market that day." * 4
+    metadata = copy.deepcopy(draft)
+    for i, scene in enumerate(metadata["scenes"]):
+        scene["evidence"] = [{"source_id": "s1" if i == 1 else "s0", "evidence_id": "0"}]
+    review = {key: True for key in ("supported", "natural_spoken", "coherent", "visuals_relevant")}
+    review["issues"] = []
+    with patch("tools.openrouter_client.get_available_free_models", return_value=["qwen/writer:free", "other/writer:free"]), \
+         patch("tools.openrouter_client.generate_json", side_effect=[
+            {"narration": rejected}, {"narration": rejected}, {"narration": approved}, metadata, review]) as generate:
+        script = build_script(reports, DAY, tmp_path)
+    assert [call.kwargs["model"] for call in generate.call_args_list[:3]] == [
+        "qwen/writer:free", "qwen/writer:free", "other/writer:free"]
+    assert script["narration"] == approved and generate.call_count == 5
+    assert all(item["model"].endswith(":free") for item in json.loads((tmp_path / "narration_quality.json").read_text()))
+
+
+@pytest.mark.parametrize("response", [{"sentences": [123]}, {"sentences": []}, {"sentences": [" "]},
+                                      {"narration": 123}, {}, ["A sentence."]])
+def test_pydantic_rejects_malformed_narration(response):
+    from pydantic import ValidationError
+    from tools.evening_script import NarrationResponse
+    with pytest.raises(ValidationError):
+        NarrationResponse.model_validate(response)
+
+
+def test_malformed_narration_is_retried_instead_of_crashing(draft, reports, tmp_path, monkeypatch):
+    monkeypatch.setenv("EVENING_SCRIPT_MODEL", "capable/writer:free")
+    approved = " ".join(scene["narration"] for scene in draft["scenes"])
+    metadata = copy.deepcopy(draft)
+    for i, scene in enumerate(metadata["scenes"]):
+        scene["evidence"] = [{"source_id": "s1" if i == 1 else "s0", "evidence_id": "0"}]
+    review = {key: True for key in ("supported", "natural_spoken", "coherent", "visuals_relevant")}
+    review["issues"] = []
+    malformed = {"sentences": [None]}
+    with patch("tools.openrouter_client.generate_json", side_effect=[
+            malformed, {"narration": approved}, metadata, review]) as generate:
+        script = build_script(reports, DAY, tmp_path)
+    feedback = json.loads(generate.call_args_list[1].kwargs["user"])
+    assert feedback["previous_response"] == malformed
+    assert any("schema" in issue for issue in feedback["fix_all"])
+    assert script["narration"] == approved and generate.call_count == 4
