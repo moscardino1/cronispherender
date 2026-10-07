@@ -1,8 +1,10 @@
 {
   "date": "2026-10-07",
   "episode_id": "engelbarts-demo",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Origins: 2026-10-07 / engelbarts-demo]",
   "created_at": "2026-10-07T19:44:25.937557-04:00",
-  "video_sha256": "01fbcd09371eeae1e52436ae54e52fd59909c1a0904925f2b0fdc687508f4fdd"
+  "video_sha256": "01fbcd09371eeae1e52436ae54e52fd59909c1a0904925f2b0fdc687508f4fdd",
+  "reel_posted": true,
+  "instagram_reel_media_id": "18137064067711134"
 }
