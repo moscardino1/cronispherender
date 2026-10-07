@@ -4752,6 +4752,84 @@
         "instagram_media_id": "17964617484194659",
         "published_at": "2026-10-06T17:11:39+00:00"
       }
+    },
+    {
+      "id": "2026-10-07_17-47",
+      "recorded_at": "2026-10-07T17:48:32+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Weaning Markets Off Fed Speak - WSJ",
+      "selected_source": {
+        "title": "Weaning Markets Off Fed Speak - WSJ",
+        "source": "WSJ",
+        "url": "https://news.google.com/rss/articles/CBMiggFBVV95cUxPOEhEc29qYTFLRWpwaDJld19PWEJUTVY3eEdyc3RCYUFVVWNmaEZLV3RqcmlVaXBGY0hhRUNtOVh0cWNLdEU5dllLQzhOYjlSWXBjOV8xblFBd2dBdjROeGlJQjJXMXJLUVliZFFtY3hnWnRzR05IR3NSendnTzV5TVp3?oc=5",
+        "published": "2026-10-07T10:25:43+00:00",
+        "score": 144.4
+      },
+      "slides": [
+        "Markets Reduce Fed Dependence: On October 7, 2026, the Wall Street Journal reported that investors are being weaned off Federal.",
+        "Guidance Shift Alters Pricing: With fewer Fed signals, market participants lean more on incoming economic data and corporate earnings to price assets, which can increase short-term volatility. This shift also means bond markets react more sharply to inflation reports, while equities depend on earnings guidance, altering risk premiums and liquidity conditions across sectors.",
+        "Watch Data Releases: Monitor the next CPI release and Fed meeting minutes for signs of renewed guidance reliance. A rise in bond yields alongside steady equity volatility would signal continued weaning, while a drop in yields paired with equity rallies would suggest a return to Fed‑centric pricing."
+      ],
+      "caption": "Markets are pricing assets more on data and earnings as Fed guidance wanes, shifting volatility from central‑bank cues to economic releases. Does this shift make pricing clearer or just swap one uncertainty for another?",
+      "hashtags": [
+        "#WallStreet",
+        "#Fed",
+        "#BondMarkets",
+        "#Markets",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:4881007",
+          "path": "/app/output/2026-10-07_17-47/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Weaning Markets Off Fed Speak",
+          "recorded_at": "2026-10-07T17:47:21+00:00",
+          "sha256": "44d3a93ac531998f4ba8be0751288e80b57f98638ab07d76250b9430d74e931e",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Weaning Markets Off Fed Speak - WSJ",
+          "url": "https://images.pexels.com/photos/4881007/pexels-photo-4881007.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/4881007/pexels-photo-4881007.jpeg"
+        },
+        {
+          "identity_key": "pexels:9152664",
+          "path": "/app/output/2026-10-07_17-47/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Weaning Markets Off Fed Speak",
+          "recorded_at": "2026-10-07T17:47:22+00:00",
+          "sha256": "01deaea234faaa0be9b92b6b49524e2fa92e1457b601373b19f6d3b16ed57bc3",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Weaning Markets Off Fed Speak - WSJ",
+          "url": "https://images.pexels.com/photos/9152664/pexels-photo-9152664.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/9152664/pexels-photo-9152664.jpeg"
+        },
+        {
+          "identity_key": "pexels:12884545",
+          "path": "/app/output/2026-10-07_17-47/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Weaning Markets Off Fed Speak",
+          "recorded_at": "2026-10-07T17:47:22+00:00",
+          "sha256": "09b23ffc5b612c87d14873a66355b96c70f3e93752afdbada35a9ce837d00316",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Weaning Markets Off Fed Speak - WSJ",
+          "url": "https://images.pexels.com/photos/12884545/pexels-photo-12884545.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/12884545/pexels-photo-12884545.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18020368097941559",
+        "published_at": "2026-10-07T17:48:31+00:00"
+      }
     }
   ]
 }
