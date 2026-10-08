@@ -4908,6 +4908,84 @@
         "instagram_media_id": "18130798561666696",
         "published_at": "2026-10-08T02:06:15+00:00"
       }
+    },
+    {
+      "id": "2026-10-08_17-51",
+      "recorded_at": "2026-10-08T17:53:12+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: US bank investors to focus on impact of higher rates, deals outlook in Q3 earnings - Reuters",
+      "selected_source": {
+        "title": "US bank investors to focus on impact of higher rates, deals outlook in Q3 earnings - Reuters",
+        "source": "Reuters",
+        "url": "https://news.google.com/rss/articles/CBMivwFBVV95cUxORm5UakVwcWtuYk1ZZUZtMXBqRUpGak9BUUVkSFJJZVplS1RhUVU5U3g4c3RmbHBwWVM2VHJDakR4a1FYT0NyYjJlSUNkVkM1NGZ4WExKWGtJS0R6TTN3OW9DaGlIRDJwU0ZrVEljM1ZBTEdrdGFKZ0U2YTJSYVdrdTdlemFoQk9zVlJFRDhrSkUtRHhzOXVMejFZLWU0eUxiOXdONjI4U2xnQnhvdmRmeElGZDNFeWxfRExHUF9Lbw?oc=5",
+        "published": "2026-10-08T10:53:01+00:00",
+        "score": 142.5
+      },
+      "slides": [
+        "US bank investors eye Q3 earnings impact: The story matters for pricing, liquidity, and risk in the next sessions.",
+        "Higher rates squeeze bank margins: Higher rates raise banks’ funding costs, which can lift loan yields but also increase deposit expenses and curb loan demand, squeezing net interest income. The same environment usually weakens M&A and loan‑origination activity, trimming fee income and pushing banks to offset the hit through balance‑sheet expansion or expense reductions.",
+        "Watch for rate‑sensitive signals: Investors should track upcoming bank guidance on net interest margins, loan‑growth rates, and M&A deal pipelines as indicators of how higher rates are affecting earnings. A widening of spreads or a slowdown in deal volume would signal pressure on profits, while steady margin guidance and resilient deal flow would suggest banks are adapting to the rate environment."
+      ],
+      "caption": "Higher rates are squeezing U.S. banks’ net interest income and loan revenue, leading investors to ask if tighter policy will curb lending growth. What margin level would cut capital returns?",
+      "hashtags": [
+        "#USBanks",
+        "#InterestRates",
+        "#Investing",
+        "#Markets",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:14820427",
+          "path": "/app/output/2026-10-08_17-51/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "US bank investors to focus on impact of higher rates",
+          "recorded_at": "2026-10-08T17:52:01+00:00",
+          "sha256": "9bd955a4982e83b7bcbe0be14cd3ba8df221c5c07cfde9bc4df14624a04d97ed",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: US bank investors to focus on impact of higher rates, deals outlook in Q3 earnings - Reuters",
+          "url": "https://images.pexels.com/photos/14820427/pexels-photo-14820427.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/14820427/pexels-photo-14820427.jpeg"
+        },
+        {
+          "identity_key": "pexels:14820460",
+          "path": "/app/output/2026-10-08_17-51/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "US bank investors to focus on impact of higher rates",
+          "recorded_at": "2026-10-08T17:52:01+00:00",
+          "sha256": "9588cca9181eebdc081dd3d840fdc21d5c82a09b95199208c60b2c88e734c054",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: US bank investors to focus on impact of higher rates, deals outlook in Q3 earnings - Reuters",
+          "url": "https://images.pexels.com/photos/14820460/pexels-photo-14820460.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/14820460/pexels-photo-14820460.jpeg"
+        },
+        {
+          "identity_key": "pexels:6590633",
+          "path": "/app/output/2026-10-08_17-51/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "US bank investors to focus on impact of higher rates",
+          "recorded_at": "2026-10-08T17:52:01+00:00",
+          "sha256": "49647f223a9398ace26c45b2b8758b064946dd0fb5829d08012959d24adee97d",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: US bank investors to focus on impact of higher rates, deals outlook in Q3 earnings - Reuters",
+          "url": "https://images.pexels.com/photos/6590633/pexels-photo-6590633.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/6590633/pexels-photo-6590633.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18032832203860762",
+        "published_at": "2026-10-08T17:53:11+00:00"
+      }
     }
   ]
 }
