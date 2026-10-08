@@ -4986,6 +4986,84 @@
         "instagram_media_id": "18032832203860762",
         "published_at": "2026-10-08T17:53:11+00:00"
       }
+    },
+    {
+      "id": "2026-10-08_17-55",
+      "recorded_at": "2026-10-08T17:56:49+00:00",
+      "status": "published",
+      "slot": "ai_lunch",
+      "editorial_format": "reader_explainer",
+      "visual_style": "studio_magazine",
+      "topic": "Artificial intelligence, story of the day: Nvidia-Backed IPO’s Cratering Demand Sends Warning on AI Funding - Bloomberg.com",
+      "selected_source": {
+        "title": "Nvidia-Backed IPO’s Cratering Demand Sends Warning on AI Funding - Bloomberg.com",
+        "source": "Bloomberg.com",
+        "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxNY1Bic0VhVWU5NVVMNWxfTzl3WTJPenlXS0JGVzl1cW1NUVlzWHhhcDBteV9nUUJrTFlmVG9DZFpnUGF2N1A5amJoeTItX2pGUnVDaUFjb1UtRGNyZ0N4UzdKeHR4RkYzTkxnX0VSV3V3ODlWMFJiYVN6QkhGU2IyYVh6QmZFQ1dWSmVFalpqX0IwcS03TklBazZFcU1wX19qSmdSNHlLVUdiMzZpRDNVczFkTmNYUQ?oc=5",
+        "published": "2026-10-08T10:20:43+00:00",
+        "score": 208.8
+      },
+      "slides": [
+        "Nvidia-backed IPO demand weakens: Weak investor interest signals caution amid slowing AI startup financing.",
+        "Investor reassessment example: When demand for a Nvidia-backed IPO falls, investors reassess the pricing they expect for similar AI ventures. For example, an analyst reviewing the prospectus may compare the targeted valuation to recent trading levels to gauge whether the issue is overpriced.",
+        "Limits and watchpoints: The weak demand for this single IPO does not establish a sector-wide funding slowdown. Watch the number and pricing of upcoming AI-related IPOs to see if the trend persists. A sustained drop would suggest investors are becoming more selective about AI valuations."
+      ],
+      "caption": "Weak demand for a Nvidia-backed IPO signals caution in AI startup funding, prompting investors to reassess valuations. Would you adjust your AI investment expectations based on a single IPO's performance?",
+      "hashtags": [
+        "#Nvidia",
+        "#IPO",
+        "#AI",
+        "#Markets",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:33798621",
+          "path": "/app/output/2026-10-08_17-55/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Nvidia-Backed IPO s Cratering Demand Sends Warning on AI Funding",
+          "recorded_at": "2026-10-08T17:55:36+00:00",
+          "sha256": "8d1881bd011523bc3b86b5ce5f92f859d2aac264d1c23e81e05314d8552836b1",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Nvidia-Backed IPO’s Cratering Demand Sends Warning on AI Funding - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/33798621/pexels-photo-33798621.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/33798621/pexels-photo-33798621.jpeg"
+        },
+        {
+          "identity_key": "pexels:34728839",
+          "path": "/app/output/2026-10-08_17-55/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Nvidia-Backed IPO s Cratering Demand Sends Warning on AI Funding",
+          "recorded_at": "2026-10-08T17:55:36+00:00",
+          "sha256": "48957b5c34317d702ee7009f808d52b507050dfc8a959434790d7bc2cf8cdab4",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Nvidia-Backed IPO’s Cratering Demand Sends Warning on AI Funding - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/34728839/pexels-photo-34728839.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/34728839/pexels-photo-34728839.jpeg"
+        },
+        {
+          "identity_key": "pexels:6704936",
+          "path": "/app/output/2026-10-08_17-55/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Nvidia-Backed IPO s Cratering Demand Sends Warning on AI Funding",
+          "recorded_at": "2026-10-08T17:55:36+00:00",
+          "sha256": "851006b6cfbfc4ba3c2c0bb4ecf6e972bc8fbb869d0d641f6cd1ebef8457d910",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Nvidia-Backed IPO’s Cratering Demand Sends Warning on AI Funding - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/6704936/pexels-photo-6704936.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/6704936/pexels-photo-6704936.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18120635572947345",
+        "published_at": "2026-10-08T17:56:48+00:00"
+      }
     }
   ]
 }
