@@ -4830,6 +4830,84 @@
         "instagram_media_id": "18020368097941559",
         "published_at": "2026-10-07T17:48:31+00:00"
       }
+    },
+    {
+      "id": "2026-10-08_02-04",
+      "recorded_at": "2026-10-08T02:06:16+00:00",
+      "status": "published",
+      "slot": "ai_lunch",
+      "editorial_format": "reader_explainer",
+      "visual_style": "studio_magazine",
+      "topic": "Artificial intelligence, story of the day: The AI Price War Is Heating Up—and OpenAI Is Gaining Ground on Anthropic - WSJ",
+      "selected_source": {
+        "title": "The AI Price War Is Heating Up—and OpenAI Is Gaining Ground on Anthropic - WSJ",
+        "source": "WSJ",
+        "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxQTlhERVptZkJWLU92UGliVXFjZVpsSWVTRmYteVZUYkJmSFF1R2luWU94c2dySFVhWk1VSFVzMWV1M1FESTFyUmliNkh0MXdlUGFyTFhlLUtjZnZoOHNFSEx3Rm01UFVSRVdqc25rUHh3SGtjSnVBSlUwUTBZZTBVQ0gzemFKcWo1azZIRTJEQm5yRUUyOFluVkhGY21YRzR5UVk3Nk9nb3U0UG1p?oc=5",
+        "published": "2026-10-08T00:00:00+00:00",
+        "score": 198.9
+      },
+      "slides": [
+        "OpenAI narrows gap with Anthropic: Its pricing cuts and new model releases challenge Anthropic's Claude dominance in enterprise AI.",
+        "Choosing an AI tool: When a business selects an AI provider for tasks like summarizing reports, it compares pricing and model performance. For example, a team might choose ChatGPT over Claude if OpenAI's lower rates reduce cost per token while maintaining comparable accuracy on summarization tasks.",
+        "What to watch next: The Journal's report does not establish that OpenAI's price advantages will translate into lasting market share gains. It remains unclear whether enterprises will prioritize lower cost over model-specific features when renewing AI licenses. Watch whether enterprise renewal rates show a shift toward OpenAI contracts in the next quarter, as that would indicate price-driven adoption."
+      ],
+      "caption": "OpenAI's price cuts are lowering the cost of using AI for tasks like document review, making advanced models more accessible to everyday teams. Would you switch to a cheaper AI model if it met your accuracy needs?",
+      "hashtags": [
+        "#OpenAI",
+        "#Anthropic",
+        "#AIpricewar",
+        "#Markets",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:16245253",
+          "path": "/app/output/2026-10-08_02-04/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "The AI Price War Is Heating Up and OpenAI Is",
+          "recorded_at": "2026-10-08T02:05:00+00:00",
+          "sha256": "0175ebc65de194497d96cda643692fda41bcb65a13fc18f14df2179169b567a5",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: The AI Price War Is Heating Up—and OpenAI Is Gaining Ground on Anthropic - WSJ",
+          "url": "https://images.pexels.com/photos/16245253/pexels-photo-16245253.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/16245253/pexels-photo-16245253.jpeg"
+        },
+        {
+          "identity_key": "pexels:16245252",
+          "path": "/app/output/2026-10-08_02-04/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "The AI Price War Is Heating Up and OpenAI Is",
+          "recorded_at": "2026-10-08T02:05:00+00:00",
+          "sha256": "43cb5a87ff2ed1dc0f901725b90e2f8409a742f732aa23bfe69bcea30c7041a7",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: The AI Price War Is Heating Up—and OpenAI Is Gaining Ground on Anthropic - WSJ",
+          "url": "https://images.pexels.com/photos/16245252/pexels-photo-16245252.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/16245252/pexels-photo-16245252.jpeg"
+        },
+        {
+          "identity_key": "pexels:16037280",
+          "path": "/app/output/2026-10-08_02-04/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "The AI Price War Is Heating Up and OpenAI Is",
+          "recorded_at": "2026-10-08T02:05:00+00:00",
+          "sha256": "ff88824f6a335e8f63cdc42a0ca1a2a0882137283fccafc2c26c001da2478c6a",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: The AI Price War Is Heating Up—and OpenAI Is Gaining Ground on Anthropic - WSJ",
+          "url": "https://images.pexels.com/photos/16037280/pexels-photo-16037280.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/16037280/pexels-photo-16037280.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18130798561666696",
+        "published_at": "2026-10-08T02:06:15+00:00"
+      }
     }
   ]
 }
