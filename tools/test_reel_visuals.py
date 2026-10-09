@@ -167,14 +167,44 @@ def test_apollo_broadens_before_neutral(tmp_path):
     assert '"tier": "broader"' in (tmp_path / "visual_fallbacks.jsonl").read_text()
 
 
-def test_cover_survives_provider_outage(tmp_path):
+def test_cover_outage_never_publishes_a_blank_frame(tmp_path):
     import requests
     from tools.reel_visuals import ensure_cover_visual
     story = DailyStory("tech_history", "Apollo", "", [], "2026-10-05")
     with patch("tools.reel_visuals.ensure_story_photo", side_effect=requests.Timeout("offline")):
-        path, meta = ensure_cover_visual(story, tmp_path)
-    assert path.exists() and meta["generated_neutral"]
-    assert '"scene": "cover"' in (tmp_path / "visual_fallbacks.jsonl").read_text()
+        with pytest.raises(RuntimeError, match="refusing a blank"):
+            ensure_cover_visual(story, tmp_path)
+    assert not (tmp_path / "neutral_cover.png").exists()
+
+
+@pytest.mark.parametrize("tampered", [False, True])
+def test_tech_scene_reuses_credited_episode_photo_instead_of_blank(tmp_path, tampered):
+    import hashlib
+    from PIL import Image
+    from tools.reel_visuals import select_scene_visual
+    from tools.reel_credits import visual_credit_lines
+    photo = tmp_path / "episode.jpg"
+    Image.new("RGB", (1080, 1920), "navy").save(photo)
+    meta = {"provider": "Pexels", "author": "Photographer", "license": "Pexels License",
+        "license_url": "https://www.pexels.com/license/", "source_url": "https://www.pexels.com/photo/1/",
+        "sha256": hashlib.sha256(photo.read_bytes()).hexdigest()}
+    if tampered:
+        meta["sha256"] = "0" * 64
+    story = DailyStory("tech_history", "iPod", "", [], "2026-10-15", visual_queries=[("iPod", ("ipod",))])
+    with patch("tools.youtube_daily._download_daily_stock_clip", side_effect=RuntimeError("none")), \
+         patch("tools.reel_visuals.ensure_story_photo", side_effect=RuntimeError("none")):
+        def select():
+            return select_scene_visual(story, {}, tmp_path, tmp_path, 0, 12, set(), set(),
+                fallback_photo=(photo, meta), allow_neutral=False)
+        if tampered:
+            with pytest.raises(ValueError, match="verified image"):
+                select()
+            return
+        kind, path, result = select()
+    assert kind == "photo" and path == photo and result == meta
+    assert not (tmp_path / "neutral_0.png").exists()
+    assert "episode_photo_reuse" in (tmp_path / "visual_fallbacks.jsonl").read_text()
+    assert "Pexels: Photographer" in visual_credit_lines(tmp_path)
 
 
 def test_topic_adjacent_license_search_follows_broader_queries(tmp_path):

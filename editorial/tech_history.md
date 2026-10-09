@@ -37,36 +37,60 @@ cannot make GitHub's delayed/dropped schedules an exact-time guarantee.
   are recorded separately; a Story failure must never republish the Reel.
 - Continuous English narration: free Edge speech, Andrew, normal rate/pitch.
   No writing-model calls, paid services, audio acceleration or sentence truncation.
-- Measured 45–60 seconds, audible audio, 1080×1920, speech-boundary captions.
+- Measured 45–60 seconds of narration, audible audio, 1080×1920,
+  speech-boundary captions. No 30-second cap. Four seconds of source credits and
+  a two-second series ending follow the story: final exports are 51–66 seconds.
+  Neither card replaces speech or accelerates it to meet a duration target.
 - Real licensed photos/video; post typography and white headline strips. No
   generated historical reconstructions or downloaded broadcaster clips.
 - Full-height photographic layout with an uncropped subject over a blurred
   extension, a translucent lower scrim, and captions closer to the subject.
   Covers use the same composition and identify the series. The old black lower
   panel is removed from Origins, Scandals and After the Close.
-- Covers use a separately reviewed `cover_hook`: at most six words, two lines,
-  large white type on solid black highlights. Hooks leave a question open instead
-  of giving the answer. `cover_subtitle` names the subject below the hook without
-  spoiling it. The full descriptive episode title remains in the caption.
-  A small TECH FILES tag replaces slot/year labels on Origins covers; Scandals
-  uses the same template with TECH SCANDALS. Title and subtitle stay inside the
-  central portrait/square grid crops. Bottom credits and video subtitles remain.
-  The October 5 Apollo cover was inspected at 270px in both crop formats before
-  rollout, using a credited NASA archival photo as an unpublished cover proof.
+- Covers use a separately reviewed `cover_title`: name the invention or subject,
+  never a curiosity question alone. Use 2–7 words, at most 48 characters, two
+  large white lines on solid black highlights. `cover_subtitle` is the optional
+  curiosity hook below it: one line, smaller type, never clipped. A title without
+  a subtitle is valid; a subtitle without a title blocks generation.
+  Example: "The Origin of the Mouse" / "How far ahead was this?" The episode
+  still describes the mouse's 1968 public debut, not an invention date claim.
+  TECH ORIGINS and TECH SCANDALS identify their respective series. Text stays
+  inside the central portrait/square grid crops. The exact uploaded cover stays
+  visible for the first **three seconds**, with narration starting immediately
+  underneath it. This replaces the opening picture, not the audio: no silent
+  pre-roll or extra three seconds. Speech-timed scene captions follow the cover.
+  Subject-relevant footage remains preferred; a real-photo fallback is allowed,
+  so moving historical footage is not guaranteed for every episode.
 - Scene-specific artifact searches take priority. For each subject, try a licensed
   video then a photograph before broadening to the next reviewed subject. A real
   photo of the device is preferred over loosely related moving footage.
 - `visual_queries` can be set per scene. Otherwise the episode's reviewed subjects
-  rotate in priority. All video IDs are distinct within an episode; fallback photos
-  cannot reuse its cover or another scene's photo.
-- Source and media credits appear on the final four-second, pauseable end card,
-  not in the Instagram caption. The voice track and total duration are unchanged;
-  the card replaces only the closing visuals. Required creator, work, source,
+  rotate in priority. All video IDs are distinct within an episode. Fresh photos
+  are preferred, but when all searches fail, reuse the already-selected episode
+  cover photo with its verified attribution. Log that fallback internally; never
+  show a blank "Editorial text frame" or provider/debug labels. A failed search
+  for footage alone does not block publication. If even the cover has no relevant
+  licensed photograph, stop for review instead of publishing an empty frame.
+- Source and media credits appear on a four-second, pauseable card after the
+  complete narration, not in the Instagram caption. Required creator, work, source,
   licence and modification credits are retained. Optional stock credits are
   grouped by provider, with full asset records kept locally. Text sources do **not**
-  grant visual reuse rights. Modern illustrative media are labelled; they must not
-  be described as footage of the historical event. The Engelbart demo source, for
+  grant visual reuse rights. The end card carries the illustration disclaimer;
+  generic visuals must not be described as footage of the historical event.
+  The Engelbart demo source, for
   example, explicitly does not grant redistribution rights to its video.
+- Credits and outro share the cover's raw topic photograph, post font, and white
+  text on black highlights. The credits retain at least 32px type and a pause-to-read
+  note. The photograph never replaces any required attribution.
+- The final two seconds are a silent, consistent photographic series card:
+  TECH ORIGINS / "The inventions that changed everything." /
+  "Follow @cronispherenews". Scandals uses its own series name and evidence-led
+  tagline. No daily-frequency promise is embedded in the Origins card because
+  Saturdays carry Scandals. The ending does not obscure any required credits.
+- The receiver checks the current cover contract, hash-bound three-second spoken
+  opening, matching photographic card style, and series ending. Old artifacts
+  with question-only covers, plain cards or no follow card must be
+  regenerated. Already-published Reels are not edited or automatically reposted.
 - Automated subject matching checks metadata, not image truth. Inspect previews;
   do not claim the system has performed a human visual review.
 

@@ -98,14 +98,21 @@ def _wrap(draw, text, font, width):
     return lines
 
 
-def render_end_card(folder: Path, sources: list[str]) -> tuple[Path, dict]:
+def render_end_card(folder: Path, sources: list[str], *, background_photo=None) -> tuple[Path, dict]:
     from tools.compositor import FONT_BODY, _load_font
     source_lines = list(dict.fromkeys(str(s).strip() for s in sources if str(s).strip()))
     if not source_lines:
         raise ValueError("An end card needs an editorial source")
     media_lines = visual_credit_lines(folder)
     entries = source_lines + media_lines
-    canvas = Image.new("RGB", (1080, 1920), "#f7f5ef")
+    style_report = {}
+    if background_photo is not None:
+        from tools.reel_visuals import cover_photo_canvas
+        from tools.tech_history_branding import CARD_STYLE
+        canvas = cover_photo_canvas(background_photo).convert("RGB")
+        style_report = {"style": CARD_STYLE, "background_sha256": _digest(background_photo)}
+    else:
+        canvas = Image.new("RGB", (1080, 1920), "#f7f5ef")
     draw = ImageDraw.Draw(canvas)
     # Keep clear of the right-hand controls and lower caption overlay.
     width, top, bottom = 860, 420, 1510
@@ -119,45 +126,86 @@ def render_end_card(folder: Path, sources: list[str]) -> tuple[Path, dict]:
             break
     else:
         raise ValueError("Credits do not fit a readable end card; reduce media sources, never omit required attribution")
-    draw.text((72, 195), "CRONISPHERE / SOURCE NOTES", font=_load_font(FONT_BODY, 26), fill="#242424")
+    def line_text(text, x, y, font, fill):
+        if background_photo is not None:
+            box = draw.textbbox((x, y), text, font=font)
+            draw.rectangle((x - 12, y - 3, box[2] + 12, box[3] + 5), fill="black")
+            fill = "white"
+        draw.text((x, y), text, font=font, fill=fill)
+
+    line_text("CRONISPHERE / SOURCE NOTES", 72, 195, _load_font(FONT_BODY, 26), "#242424")
     draw.rectangle((60, 255, 955, 345), fill="#111111")
     draw.text((78, 266), "Sources & credits", font=_load_font(FONT_BODY, 58), fill="white")
     y = top
     for row in rows:
         for line in row:
-            draw.text((72, y), line, font=font, fill="#171717")
+            line_text(line, 72, y, font, "#171717")
             y += size + 8
         y += 16
-    draw.line((72, 1548, 932, 1548), fill="#171717", width=2)
-    draw.text((72, 1570), "Visuals illustrative unless labelled archival.", font=_load_font(FONT_BODY, 28), fill="#333333")
-    draw.text((72, 1620), "PAUSE TO READ", font=_load_font(FONT_BODY, 28), fill="#333333")
+    draw.line((72, 1548, 932, 1548), fill="white" if background_photo is not None else "#171717", width=2)
+    line_text("Visuals illustrative unless labelled archival.", 72, 1570, _load_font(FONT_BODY, 28), "#333333")
+    line_text("PAUSE TO READ", 72, 1620, _load_font(FONT_BODY, 28), "#333333")
     path = folder / "source_end_card.png"
     canvas.save(path)
     return path, {"version": VERSION, "sources": source_lines, "entries": entries,
-                  "font_size": size, "body_bottom": y, "card_sha256": _digest(path)}
+                  "font_size": size, "body_bottom": y, "card_sha256": _digest(path), **style_report}
 
 
-def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, ffprobe: str) -> dict:
+def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, ffprobe: str,
+                   *, outro=None, background_photo=None, opening_cover=None) -> dict:
     from tools.youtube_daily import _media_duration
-    card, report = render_end_card(folder, sources)
+    card, report = render_end_card(folder, sources, background_photo=background_photo)
     duration = _media_duration(video, ffprobe)
     if duration < HOLD_SECONDS:
         raise ValueError("Video is too short for its source end card")
     start = duration
+    extra_inputs, extra_seconds, outro_report = [], 0.0, None
+    if outro is not None:
+        from tools.tech_history_branding import require_series_outro
+        outro_path, metadata = outro
+        require_series_outro(metadata)
+        if metadata["card_sha256"] != _digest(outro_path):
+            raise ValueError("Series ending image does not match its report")
+        extra_seconds = metadata["duration_seconds"]
+        outro_report = {**metadata, "start_seconds": duration + HOLD_SECONDS}
+        extra_inputs = ["-loop", "1", "-i", str(outro_path)]
+    tail_seconds = HOLD_SECONDS + extra_seconds
+    filters = f"[0:v]tpad=stop_mode=clone:stop_duration={tail_seconds}[padded];"
+    if opening_cover is not None:
+        from tools.tech_history_branding import opening_cover_report
+        report["opening_cover"] = opening_cover_report(opening_cover)
+        index = 3 if outro_report else 2
+        extra_inputs += ["-loop", "1", "-i", str(opening_cover)]
+        hold = report["opening_cover"]["duration_seconds"]
+        # Show the uploaded cover over the first spoken seconds, not a silent
+        # pre-roll. Audio and story duration remain unchanged.
+        filters += (f"[{index}:v]setsar=1[opening];[padded][opening]overlay=0:0:"
+                    f"enable='lt(t,{hold:.6f})':shortest=1[base];")
+    else:
+        filters += "[padded]null[base];"
+    filters += (
+        f"[1:v]setsar=1[card];[base][card]overlay=0:0:enable='gte(t,{start:.6f})':shortest=1[credited];")
+    if outro_report:
+        filters += ("[2:v]setsar=1[outro];[credited][outro]overlay=0:0:"
+                    f"enable='gte(t,{outro_report['start_seconds']:.6f})':shortest=1[finished];"
+                    "[finished]format=yuv420p[v];")
+    else:
+        filters += "[credited]format=yuv420p[v];"
+    filters += f"[0:a]apad=pad_dur={tail_seconds}[a]"
     revised = video.with_name(video.stem + ".credited.mp4")
     subprocess.run([ffmpeg, "-y", "-i", str(video), "-loop", "1", "-i", str(card),
-        "-filter_complex", f"[0:v]tpad=stop_mode=clone:stop_duration={HOLD_SECONDS}[base];"
-        f"[1:v]setsar=1[card];[base][card]overlay=0:0:enable='gte(t,{start:.6f})':shortest=1,format=yuv420p[v];"
-        f"[0:a]apad=pad_dur={HOLD_SECONDS}[a]",
-        "-map", "[v]", "-map", "[a]", "-t", str(duration + HOLD_SECONDS),
+        *extra_inputs, "-filter_complex", filters,
+        "-map", "[v]", "-map", "[a]", "-t", str(duration + tail_seconds),
         "-c:v", "libx264", "-preset", "ultrafast", "-crf", "23",
         "-threads", os.getenv("YOUTUBE_FFMPEG_THREADS", "1"), "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart",
         str(revised)], check=True, capture_output=True)
     final_duration = _media_duration(revised, ffprobe)
-    if abs(final_duration - duration - HOLD_SECONDS) > 0.1:
-        raise RuntimeError("End-card export failed to append four seconds")
+    if abs(final_duration - duration - tail_seconds) > 0.1:
+        raise RuntimeError("End-card export failed to preserve the complete credits and closing duration")
     revised.replace(video)
     report.update(placement="after_narration", narration_duration=duration, start_seconds=start, duration_seconds=HOLD_SECONDS, video_sha256=_digest(video))
+    if outro_report:
+        report["outro"] = outro_report
     (folder / "source_end_card.json").write_text(json.dumps(report, indent=2, ensure_ascii=False))
     return report
 

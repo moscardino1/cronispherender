@@ -269,9 +269,14 @@ def verify_media(path: Path, ffmpeg: str, ffprobe: str, *, end_card=None) -> dic
         from tools.reel_credits import require_end_card, HOLD_SECONDS
         require_end_card(path, end_card)
         content_duration = float(end_card["narration_duration"])
+        outro_seconds = 0.0
+        if end_card.get("outro") is not None:
+            from tools.tech_history_branding import require_series_outro, OUTRO_SECONDS
+            require_series_outro(end_card["outro"], start=content_duration + HOLD_SECONDS)
+            outro_seconds = OUTRO_SECONDS
         if (abs(end_card["start_seconds"] - content_duration) > 0.1
-                or abs(duration - content_duration - HOLD_SECONDS) > 0.1):
-            raise RuntimeError("Credits must follow the complete narration for four seconds")
+                or abs(duration - content_duration - HOLD_SECONDS - outro_seconds) > 0.1):
+            raise RuntimeError("Credits must follow the complete narration for four seconds, before any series ending")
     if not 45 <= content_duration <= 60.1 or not videos or (videos[0]["width"], videos[0]["height"]) != (1080, 1920):
         raise RuntimeError("Final video failed duration or vertical-resolution checks")
     if not any(s["codec_type"] == "audio" for s in info["streams"]):

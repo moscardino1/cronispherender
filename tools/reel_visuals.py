@@ -236,8 +236,9 @@ def _record_visual(folder, index, tier, kind, meta):
     print("Visual selection: " + json.dumps(record), flush=True)
 
 
-def select_scene_visual(story, scene, folder, stock, index, seconds, used_clips, used_photos):
-    """Exact subject, broader subject, adjacent licensed media, then text frame."""
+def select_scene_visual(story, scene, folder, stock, index, seconds, used_clips, used_photos,
+                        *, fallback_photo=None, allow_neutral=True):
+    """Prefer fresh subject media; optionally reuse this episode's credited photo."""
     from dataclasses import replace
     from tools.youtube_daily import _download_daily_stock_clip
     folder = Path(folder)
@@ -263,6 +264,24 @@ def select_scene_visual(story, scene, folder, stock, index, seconds, used_clips,
         used_photos.add(meta["source_url"])
         _record_visual(folder, index, tier, "photo", meta)
         return "photo", photo, meta
+    if fallback_photo is not None:
+        # This is the already-selected *episode* photo, not an unrelated stock
+        # escape hatch. Reuse only after fresh licensed media has been exhausted.
+        photo, meta = fallback_photo
+        digest = hashlib.sha256(Path(photo).read_bytes()).hexdigest()
+        if (meta.get("generated_neutral") or meta.get("sha256") != digest
+                or not all(meta.get(key) for key in ("source_url", "license_url", "license", "author"))):
+            raise ValueError("Fallback photo must retain its verified image and attribution")
+        with Image.open(photo) as source:
+            source.verify()
+        credit = folder / "visuals" / ("reused_" + digest[:16]) / "source.json"
+        credit.parent.mkdir(parents=True, exist_ok=True)
+        credit.write_text(json.dumps(meta, ensure_ascii=False, indent=2))
+        used_photos.add(meta["source_url"])
+        _record_visual(folder, index, "episode_photo_reuse", "photo", meta)
+        return "photo", Path(photo), meta
+    if not allow_neutral:
+        raise RuntimeError("No relevant licensed photo available; refusing a blank Tech Files frame")
     # The existing headline and timed subtitles supply the text. This original
     # neutral background is deliberately not filed as a licensed photograph.
     destination = folder / f"neutral_{index}.png"
@@ -275,8 +294,17 @@ def select_scene_visual(story, scene, folder, stock, index, seconds, used_clips,
 
 def ensure_cover_visual(story, folder, *, exclude_urls=None):
     _, image, meta = select_scene_visual(story, {"visual_kind": "photo"}, folder,
-        Path(folder) / "stock", "cover", 0, set(), exclude_urls or set())
+        Path(folder) / "stock", "cover", 0, set(), exclude_urls or set(), allow_neutral=False)
     return image, meta
+
+
+def cover_photo_canvas(photo: Path) -> Image.Image:
+    """The cover's full photographic wash and uncropped subject, without text."""
+    with Image.open(photo) as source:
+        full = ImageOps.fit(source.convert("RGB"), (1080, 1920)).filter(ImageFilter.GaussianBlur(24)).convert("RGBA")
+        subject = ImageOps.contain(source.convert("RGBA"), (1080, 620))
+        full.alpha_composite(subject, ((1080 - subject.width) // 2, 1020 + (620 - subject.height) // 2))
+    return full
 
 
 def story_media_filter() -> str:
@@ -289,7 +317,7 @@ def story_media_filter() -> str:
     )
 
 
-def render_editorial_overlay(headline: str, label: str, credit: str, destination: Path, *, cover: bool = False, story_layout: bool = False, profile_title: bool = False, subtitle: str = "") -> Path:
+def render_editorial_overlay(headline: str, label: str, credit: str, destination: Path, *, cover: bool = False, story_layout: bool = False, profile_title: bool = False, subtitle: str = "", factual_title: bool = False) -> Path:
     from tools.compositor import FONT_BODY, _load_font, _fit_highlight_font_for_box, _wrap_text_to_pixels, _draw_highlighted_lines
     canvas = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
     draw = ImageDraw.Draw(canvas)
@@ -312,16 +340,20 @@ def render_editorial_overlay(headline: str, label: str, credit: str, destination
     wrapped = _wrap_text_to_pixels(draw, headline, font, 918)
     from tools.compositor import _highlighted_block_height
     if profile_title:
-        from tools.reel_hook import validate_cover_hook
-        headline = validate_cover_hook(headline)
-        title_height = 410
-        for size in range(192, 119, -2):
+        if factual_title:
+            from tools.tech_history_branding import validate_cover_title
+            headline = validate_cover_title(headline)
+        else:
+            from tools.reel_hook import validate_cover_hook
+            headline = validate_cover_hook(headline)
+        title_height = 360 if factual_title else 410
+        for size in (range(160, 87, -2) if factual_title else range(192, 119, -2)):
             font = _load_font(FONT_BODY, size)
             wrapped = _wrap_text_to_pixels(draw, headline, font, 918)
             if len(wrapped.splitlines()) <= 2 and _highlighted_block_height(draw, wrapped, font, spacing=1, pad_y=6) <= title_height:
                 break
         else:
-            raise ValueError("Cover hook cannot fit two large lines; rewrite the hook")
+            raise ValueError("Cover title cannot fit two large lines; rewrite it")
     if (_highlighted_block_height(draw, wrapped, font, spacing=1, pad_y=6) > title_height
             or any(draw.textlength(line, font=font) > 918 for line in wrapped.splitlines())):
         raise ValueError("Headline does not fit the video safe area; rewrite it, never clip it")
@@ -334,7 +366,17 @@ def render_editorial_overlay(headline: str, label: str, credit: str, destination
                             spacing=1, pad_x=18, pad_y=6)
     if profile_title and subtitle:
         subtitle_y = title_y + _highlighted_block_height(draw, wrapped, font, spacing=1, pad_y=6) + 24
-        sub_font = _fit_highlight_font_for_box(draw, subtitle, FONT_BODY, 54, 42, 918, 145, spacing=1, pad_y=6)
+        if factual_title:
+            # The hook is subordinate and must occupy one line, not compete
+            # with the subject title. Never clip or silently remove words.
+            for size in range(48, 35, -2):
+                sub_font = _load_font(FONT_BODY, size)
+                if "\n" not in subtitle and draw.textlength(subtitle, font=sub_font) <= 918:
+                    break
+            else:
+                raise ValueError("Cover subtitle must fit one readable line; rewrite it")
+        else:
+            sub_font = _fit_highlight_font_for_box(draw, subtitle, FONT_BODY, 54, 42, 918, 145, spacing=1, pad_y=6)
         sub_lines = _wrap_text_to_pixels(draw, subtitle, sub_font, 918)
         if len(sub_lines.splitlines()) > 2 or _highlighted_block_height(draw, sub_lines, sub_font, spacing=1, pad_y=6) > 145:
             raise ValueError("Cover subtitle must fit two readable lines")
@@ -350,21 +392,23 @@ def render_editorial_overlay(headline: str, label: str, credit: str, destination
     return destination
 
 
-def render_photo_cover(photo: Path, headline: str, meta: dict, destination: Path, *, label: str = "CRONISPHERE / THE STORY", credit_on_end_card: bool = False, story_layout: bool = False, profile_title: bool = False, subtitle: str = "") -> Path:
+def render_photo_cover(photo: Path, headline: str, meta: dict, destination: Path, *, label: str = "CRONISPHERE / THE STORY", credit_on_end_card: bool = False, story_layout: bool = False, profile_title: bool = False, subtitle: str = "", factual_title: bool = False) -> Path:
     from tools.youtube_daily import _cover_resize
     with Image.open(photo) as source:
         if story_layout:
-            full = ImageOps.fit(source.convert("RGB"), (1080, 1920)).filter(ImageFilter.GaussianBlur(24)).convert("RGBA")
-            image_height, image_top = (620, 1020) if profile_title else (1440, 180)
-            canvas = ImageOps.contain(source.convert("RGBA"), (1080, image_height))
-            full.alpha_composite(canvas, ((1080 - canvas.width) // 2, image_top + (image_height - canvas.height) // 2))
+            if profile_title:
+                full = cover_photo_canvas(photo)
+            else:
+                full = ImageOps.fit(source.convert("RGB"), (1080, 1920)).filter(ImageFilter.GaussianBlur(24)).convert("RGBA")
+                canvas = ImageOps.contain(source.convert("RGBA"), (1080, 1440))
+                full.alpha_composite(canvas, ((1080 - canvas.width) // 2, 180 + (1440 - canvas.height) // 2))
         else:
             canvas = _cover_resize(source.convert("RGB"), (1080, 1320)).convert("RGBA")
             full = Image.new("RGBA", (1080, 1920), "black")
             full.alpha_composite(canvas)
-    credit = "Illustrative photo / Credits on final frame" if credit_on_end_card else photo_credit(meta)
+    credit = "" if credit_on_end_card else photo_credit(meta)
     overlay = render_editorial_overlay(headline, label, credit,
-                                        destination.with_suffix(".overlay.png"), cover=True, story_layout=story_layout, profile_title=profile_title, subtitle=subtitle)
+                                        destination.with_suffix(".overlay.png"), cover=True, story_layout=story_layout, profile_title=profile_title, subtitle=subtitle, factual_title=factual_title)
     with Image.open(overlay) as layer:
         full.alpha_composite(layer.convert("RGBA"))
     full.convert("RGB").save(destination, "JPEG", quality=95)

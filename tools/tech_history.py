@@ -48,10 +48,8 @@ def load_catalog(path: Path = CATALOG) -> dict:
                 raise ValueError("Add Origins episodes to cover the days before the next weekly special")
     ids = set()
     for episode in all_episodes(catalog):
-        from tools.reel_hook import validate_cover_hook
-        validate_cover_hook(episode.get("cover_hook"))
-        if not episode.get("cover_subtitle") or len(episode["cover_subtitle"].split()) > 9:
-            raise ValueError("Cover needs a short contextual subtitle")
+        from tools.tech_history_branding import cover_contract
+        cover_contract(episode)
         if not re.fullmatch(r"[a-z0-9-]+", episode["id"]) or episode["id"] in ids:
             raise ValueError("Episode IDs must be unique and stable")
         ids.add(episode["id"])
@@ -152,6 +150,7 @@ def render_episode(episode, day: str, folder: Path) -> dict:
     from tools.video_briefing import align_scenes, write_captions, verify_media
     from tools.reel_visuals import ensure_cover_visual, render_photo_cover, select_scene_visual
     from tools.reel_credits import apply_end_card
+    from tools.tech_history_branding import cover_contract, render_series_outro, require_cover_sequence
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
     if not ffmpeg or not ffprobe:
         raise RuntimeError("ffmpeg and ffprobe are required")
@@ -168,10 +167,11 @@ def render_episode(episode, day: str, folder: Path) -> dict:
     cover_story = DailyStory("tech_history", episode["title"], narration, [], day,
                              visual_queries=episode["visual_queries"])
     cover_photo, cover_meta = ensure_cover_visual(cover_story, folder)
-    cover = render_photo_cover(cover_photo, episode["cover_hook"], cover_meta, folder / "reel_cover.jpg",
-                               label="TECH SCANDALS" if series_name(episode) == "Tech Scandals" else "TECH FILES",
+    cover_spec = cover_contract(episode)
+    cover = render_photo_cover(cover_photo, cover_spec["title"], cover_meta, folder / "reel_cover.jpg",
+                               label=cover_spec["series"].upper(),
                                credit_on_end_card=True, story_layout=True,
-                               profile_title=True, subtitle=episode["cover_subtitle"])
+                               profile_title=True, subtitle=cover_spec["subtitle"], factual_title=True)
     used_photos, used_clips, sources, parts = {cover_meta["source_url"]}, set(), [], []
     stock = folder / "stock"
     stock.mkdir(exist_ok=True)
@@ -194,13 +194,15 @@ def render_episode(episode, day: str, folder: Path) -> dict:
         destination = folder / f"scene_{i}.mp4"
         kwargs = dict(ffmpeg=ffmpeg, audio=scene_audio, subtitles=captions, destination=destination,
                       duration=seconds, label=f"{series_name(episode).upper()} / {episode['year']}",
-                      headline=scene["headline"], date_label="", story_layout=True)
-        kind, media, meta = select_scene_visual(story, scene, folder, stock, i, seconds, used_clips, used_photos)
+                      headline=(cover_spec["subtitle"] or scene["headline"]) if i == 0 else scene["headline"],
+                      date_label="", story_layout=True)
+        kind, media, meta = select_scene_visual(story, scene, folder, stock, i, seconds, used_clips, used_photos,
+            fallback_photo=(cover_photo, cover_meta), allow_neutral=False)
         if kind == "photo":
-            _render_daily_image_segment(image=media, source_credit="Editorial text frame" if meta.get("generated_neutral") else "Illustrative photo / Credits on final frame", **kwargs)
+            _render_daily_image_segment(image=media, source_credit="", **kwargs)
         else:
             sources.append(meta)
-            _render_daily_stock_segment(clip=media, source_credit="Illustrative footage / Credits on final frame", **kwargs)
+            _render_daily_stock_segment(clip=media, source_credit="", **kwargs)
         parts.append(destination)
     (folder / "video_sources.json").write_text(json.dumps(sources, indent=2))
     caption = build_caption(episode, day)
@@ -215,12 +217,16 @@ def render_episode(episode, day: str, folder: Path) -> dict:
                     "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-t", str(duration), "-movflags", "+faststart", str(video)],
                    check=True, capture_output=True)
     end_card = apply_end_card(video, folder,
-        [f"Historical source: {episode['source']['name']}\n{episode['source']['url']}"], ffmpeg, ffprobe)
+        [f"Historical source: {episode['source']['name']}\n{episode['source']['url']}"], ffmpeg, ffprobe,
+        outro=render_series_outro(folder, series_name(episode), cover_photo),
+        background_photo=cover_photo, opening_cover=cover)
+    require_cover_sequence(end_card, cover)
     quality = verify_media(video, ffmpeg, ffprobe, end_card=end_card)
     quality.update({"version": VERSION, "episode_id": episode["id"], "caption_timing": "speech_word_boundaries",
                     "narration_pacing": "syntax_pauses_v1",
                     "source": episode["source"], "script_sha256": hashlib.sha256(narration.encode()).hexdigest(),
                     "cover_sha256": hashlib.sha256(cover.read_bytes()).hexdigest(),
+                    "cover_contract": cover_spec,
                     "caption_sha256": hashlib.sha256(caption.encode()).hexdigest(),
                     "source_end_card": end_card,
                     "editorial_review": episode["reviewed_at"], "human_video_review": "not_automated"})

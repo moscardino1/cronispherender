@@ -24,8 +24,15 @@ def artifact(tmp_path):
         "caption_sha256": hashlib.sha256(caption.encode()).hexdigest(),
         "cover_sha256": hashlib.sha256((tmp_path / "reel_cover.jpg").read_bytes()).hexdigest(),
         "source_end_card": {"version": "source_end_card_v1", "font_size": 36,
+            "placement": "after_narration", "narration_duration": 50, "start_seconds": 50,
             "duration_seconds": 4, "video_sha256": hashlib.sha256(b"fake-video").hexdigest(),
             "sources": [episode["source"]["url"]], "entries": [episode["source"]["url"]]}}
+    from tools.tech_history_branding import cover_contract, outro_copy, opening_cover_report, CARD_STYLE
+    quality["cover_contract"] = cover_contract(episode)
+    quality["source_end_card"]["outro"] = {**outro_copy("Tech Origins"), "card_sha256": "0" * 64,
+        "background_sha256": "1" * 64, "start_seconds": 54}
+    quality["source_end_card"].update(style=CARD_STYLE, background_sha256="1" * 64,
+        opening_cover=opening_cover_report(tmp_path / "reel_cover.jpg"))
     (tmp_path / "video_quality.json").write_text(json.dumps(quality))
     return tmp_path
 
@@ -60,6 +67,30 @@ def test_hashed_teaser_caption_is_rejected(artifact):
     quality["caption_sha256"] = hashlib.sha256(caption.encode()).hexdigest()
     path.write_text(json.dumps(quality))
     with pytest.raises(ValueError, match="complete reviewed story"):
+        validate_artifact(artifact, "2026-09-28")
+
+
+@pytest.mark.parametrize("missing", ["cover_contract", "outro"])
+def test_old_packaging_is_rejected_even_with_valid_video_hashes(artifact, missing):
+    path = artifact / "video_quality.json"
+    quality = json.loads(path.read_text())
+    if missing == "outro":
+        quality["source_end_card"].pop("outro")
+    else:
+        quality.pop("cover_contract")
+    path.write_text(json.dumps(quality))
+    with pytest.raises(ValueError, match="packaging|series ending"):
+        validate_artifact(artifact, "2026-09-28")
+
+
+@pytest.mark.parametrize("field,value", [("opening_cover", None), ("style", "plain"),
+    ("background_sha256", "2" * 64)])
+def test_old_opening_or_mismatched_card_style_is_rejected(artifact, field, value):
+    path = artifact / "video_quality.json"
+    quality = json.loads(path.read_text())
+    quality["source_end_card"][field] = value
+    path.write_text(json.dumps(quality))
+    with pytest.raises(ValueError, match="opening cover|cover-photo style"):
         validate_artifact(artifact, "2026-09-28")
 
 

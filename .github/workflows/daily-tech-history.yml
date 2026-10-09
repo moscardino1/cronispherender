@@ -70,3 +70,4 @@ jobs:
             output/tech_history/*/visual_fallbacks.jsonl
             output/tech_history/*/source_end_card.png
             output/tech_history/*/source_end_card.json
+            output/tech_history/*/series_end_card.png

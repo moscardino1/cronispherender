@@ -18,10 +18,14 @@ def put_photo(folder, name, **overrides):
     path.write_text(json.dumps(meta | overrides))
 
 
-def test_card_preserves_required_cc_attribution_and_readable_layout(tmp_path):
+@pytest.mark.parametrize("photographic", [False, True])
+def test_card_preserves_required_cc_attribution_and_readable_layout(tmp_path, photographic):
     put_photo(tmp_path, "cover")
+    background = tmp_path / "photo.jpg" if photographic else None
+    if background:
+        Image.new("RGB", (1000, 1000), "teal").save(background)
     source = "University of Cambridge\nhttps://www.cl.cam.ac.uk/coffee/qsf/coffee.html"
-    path, report = render_end_card(tmp_path, [source, source])
+    path, report = render_end_card(tmp_path, [source, source], background_photo=background)
     text = "\n".join(report["entries"])
     for expected in [source, "Camera Person", "Camera in a laboratory", "?curid=123", "CC BY 3.0",
                      "https://creativecommons.org/licenses/by/3.0/", "original audio replaced"]:
@@ -29,6 +33,9 @@ def test_card_preserves_required_cc_attribution_and_readable_layout(tmp_path):
     assert report["sources"] == [source]
     assert report["font_size"] >= 32 and report["body_bottom"] <= 1510
     assert Image.open(path).size == (1080, 1920)
+    if photographic:
+        assert report["style"] == "cover_photo_highlights_v1"
+        assert Image.open(path).getpixel((0, 0)) == Image.open(background).getpixel((0, 0))
 
 
 def test_stock_credits_are_compact_but_do_not_lose_creator_names(tmp_path):
