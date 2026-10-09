@@ -5064,6 +5064,84 @@
         "instagram_media_id": "18120635572947345",
         "published_at": "2026-10-08T17:56:48+00:00"
       }
+    },
+    {
+      "id": "2026-10-09_21-53",
+      "recorded_at": "2026-10-09T21:54:27+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Wall Street posts weekly gains with earnings, inflation data on tap - Reuters",
+      "selected_source": {
+        "title": "Wall Street posts weekly gains with earnings, inflation data on tap - Reuters",
+        "source": "Reuters",
+        "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxNY0hWbFNBUlE5SFJjLVpMMnIwZzFpN2hVNEd2YkxlalYyVDRKTDZxcGJ0REJLUERXb0tlVVVreVZLMHFodlAtZlY0eDhuN2xiOHcybjM1c3gxMlBNTmZMWWdrdkhQOG9Pc2JRdTEwYXM5N181QmttRVEyRkdXTy1LT2J0ZVA4d2FXdjZZeGZwaGRaSUtDUXJUZXFjSU94cnprbTVUSXRpXzFtQzV2TWtpR1dNSjdaWVplUlE?oc=5",
+        "published": "2026-10-09T20:16:44+00:00",
+        "score": 174.3
+      },
+      "slides": [
+        "Weekly Gains Amid Earnings Inflation Watch: On October 9, 2026, Wall Street posted weekly gains as major banks reported earnings and investors.",
+        "Earnings Liquidity Rate Dynamics: Bank earnings boost equity valuations by improving profit margins, which draws liquidity into stocks even as rising CPI expectations lift Treasury yields and trigger a bond market selloff. Simultaneously, AI-driven trading surges led by Goldman boost demand for risk assets, while the rate shock spreading beneath the rally shows higher financing costs starting to offset equity gains, tightening market liquidity.",
+        "Key Signals Ahead: Watch the upcoming CPI print for surprises that could shift the bond selloff, and monitor bank earnings guidance for credit and lending clues. Also track AI-related trading volumes and Goldman’s desk activity; a slowdown would signal waning speculative momentum, while a persistent rate shock beneath the rally would warn of tighter liquidity and possible equity pullback over the next year."
+      ],
+      "caption": "Wall Street’s weekly gains, driven by bank earnings and AI trading, face a test as rising bond yields threaten the rally. Will higher financing costs erode AI upside, or can earnings growth keep the market afloat?",
+      "hashtags": [
+        "#GoldmanSachs",
+        "#OpenAI",
+        "#S",
+        "#CPI",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:7567232",
+          "path": "/app/output/2026-10-09_21-53/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Wall Street posts weekly gains with earnings inflation data on",
+          "recorded_at": "2026-10-09T21:53:10+00:00",
+          "sha256": "7db52662573b819ad9ff728f25b1291af72e5ce87655b02bf117c4f91fdfc54d",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall Street posts weekly gains with earnings, inflation data on tap - Reuters",
+          "url": "https://images.pexels.com/photos/7567232/pexels-photo-7567232.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/7567232/pexels-photo-7567232.jpeg"
+        },
+        {
+          "identity_key": "pexels:9301840",
+          "path": "/app/output/2026-10-09_21-53/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Wall Street posts weekly gains with earnings inflation data on",
+          "recorded_at": "2026-10-09T21:53:11+00:00",
+          "sha256": "a30fc93a35fb89ba4f2321d0f6ba11de730478a9d4839711a73ab5b6463cc97b",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall Street posts weekly gains with earnings, inflation data on tap - Reuters",
+          "url": "https://images.pexels.com/photos/9301840/pexels-photo-9301840.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/9301840/pexels-photo-9301840.jpeg"
+        },
+        {
+          "identity_key": "pexels:21299740",
+          "path": "/app/output/2026-10-09_21-53/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Wall Street posts weekly gains with earnings inflation data on",
+          "recorded_at": "2026-10-09T21:53:11+00:00",
+          "sha256": "1a582cc3e297578dadcd55fa61ab756f21ff52bef5225f421a78c02605ef896c",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall Street posts weekly gains with earnings, inflation data on tap - Reuters",
+          "url": "https://images.pexels.com/photos/21299740/pexels-photo-21299740.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/21299740/pexels-photo-21299740.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "17949980379055211",
+        "published_at": "2026-10-09T21:54:25+00:00"
+      }
     }
   ]
 }
