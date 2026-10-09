@@ -1,8 +1,10 @@
 {
   "date": "2026-10-09",
   "episode_id": "emoji-pixels",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Origins: 2026-10-09 / emoji-pixels]",
   "created_at": "2026-10-09T19:28:34.190545-04:00",
-  "video_sha256": "d5537bfc60c0de53e2658dc3f11f09ab67fa72ee99be413c30bdf56c1e8bfe69"
+  "video_sha256": "d5537bfc60c0de53e2658dc3f11f09ab67fa72ee99be413c30bdf56c1e8bfe69",
+  "reel_posted": true,
+  "instagram_reel_media_id": "17941499415361557"
 }
