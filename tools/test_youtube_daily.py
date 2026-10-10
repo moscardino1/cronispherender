@@ -330,7 +330,7 @@ def test_stock_clips_rotate_by_day_and_do_not_repeat_within_video(tmp_path) -> N
     segment = {"headline": "AI research changes work", "summary": "Research tools"}
     candidates = [
         {"provider": "pexels", "remote_id": str(i), "video_url": f"https://example.com/{i}.mp4",
-         "source_url": f"https://example.com/{i}", "title": "Data center servers", "license_url": "https://www.pexels.com/license/"}
+         "source_url": f"https://example.com/{i}", "title": "Data center servers", "author": "Camera operator", "license": "Pexels License", "license_url": "https://www.pexels.com/license/"}
         for i in range(2)
     ]
     def download(url, destination):

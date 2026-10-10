@@ -265,6 +265,7 @@ def verify_media(path: Path, ffmpeg: str, ffprobe: str, *, end_card=None) -> dic
     duration = float(info["format"]["duration"])
     videos = [s for s in info["streams"] if s["codec_type"] == "video"]
     content_duration = duration
+    series_card = end_card.get("series_card") if end_card else None
     if end_card and end_card.get("placement") == "after_narration":
         from tools.reel_credits import require_end_card, HOLD_SECONDS
         require_end_card(path, end_card)
@@ -274,10 +275,35 @@ def verify_media(path: Path, ffmpeg: str, ffprobe: str, *, end_card=None) -> dic
             from tools.tech_history_branding import require_series_outro, OUTRO_SECONDS
             require_series_outro(end_card["outro"], start=content_duration + HOLD_SECONDS)
             outro_seconds = OUTRO_SECONDS
-        if (abs(end_card["start_seconds"] - content_duration) > 0.1
-                or abs(duration - content_duration - HOLD_SECONDS - outro_seconds) > 0.1):
-            raise RuntimeError("Credits must follow the complete narration for four seconds, before any series ending")
-    if not 45 <= content_duration <= 60.1 or not videos or (videos[0]["width"], videos[0]["height"]) != (1080, 1920):
+        card_seconds = HOLD_SECONDS
+        credits_start = content_duration
+        if series_card:
+            from tools.tech_history_branding import require_series_outro, OUTRO_SECONDS, OPENING_SECONDS, OPENING_VERSION
+            from tools.reel_credits import require_final_frame, require_card_frame
+            require_series_outro(series_card, start=content_duration)
+            require_final_frame(path, end_card, ffmpeg)
+            opening = end_card.get("opening_cover", {})
+            if (end_card.get("outro") or opening.get("version") != OPENING_VERSION
+                    or opening.get("duration_seconds") != OPENING_SECONDS
+                    or opening.get("start_seconds") != 0 or opening.get("narration_starts_at") != 0):
+                raise RuntimeError("Tech Files requires a three-second opening cover and a follow card before credits")
+            require_card_frame(path, end_card.get("opening_frame", {}), ffmpeg, at_seconds=2.9)
+            require_card_frame(path, end_card.get("series_frame", {}), ffmpeg,
+                at_seconds=content_duration + OUTRO_SECONDS / 2)
+            if (end_card["opening_frame"].get("card_sha256") != opening.get("cover_sha256")
+                    or end_card["series_frame"].get("card_sha256") != series_card["card_sha256"]
+                    or end_card["final_frame"].get("card_sha256") != end_card.get("card_sha256")):
+                raise ValueError("Rendered cards do not match their packaging reports")
+            outro_seconds = OUTRO_SECONDS
+            credits_start += OUTRO_SECONDS
+        if (abs(end_card["start_seconds"] - credits_start) > 0.1
+                or abs(duration - content_duration - card_seconds - outro_seconds) > 0.1):
+            raise RuntimeError("Credits must follow the complete narration for the exact card/series hold duration")
+    timing_ok = 45 <= content_duration <= 60.1
+    if series_card:
+        from tools.tech_history import MAX_NARRATION
+        timing_ok = 3 <= content_duration <= MAX_NARRATION
+    if not timing_ok or not videos or (videos[0]["width"], videos[0]["height"]) != (1080, 1920):
         raise RuntimeError("Final video failed duration or vertical-resolution checks")
     if not any(s["codec_type"] == "audio" for s in info["streams"]):
         raise RuntimeError("Final video has no audio track")

@@ -46,7 +46,9 @@ def read_public(url):
             chunks, size = [], 0
             for chunk in response.iter_content(65536):
                 size += len(chunk)
-                if size > 2_000_000:
+                # The publisher's article pages include several MB of layout,
+                # structured metadata and scripts before the complete report.
+                if size > 6_000_000:
                     raise ValueError("Source exceeds download limit")
                 chunks.append(chunk)
             return b"".join(chunks)
@@ -72,6 +74,10 @@ def validate_source(source, day, *, now=None):
     target = date.fromisoformat(day)
     if stamp.tzinfo is None or stamp > now or stamp.astimezone(TZ).date() != target:
         raise ValueError("Report is not from the requested Eastern session")
+    if source.get("original_published_at"):
+        original = datetime.fromisoformat(source["original_published_at"])
+        if original.tzinfo is None or original.astimezone(TZ).date() != target:
+            raise ValueError("An updated old report is not today's closing report")
     if stamp.astimezone(TZ).time() < time(16):
         raise ValueError("Report predates the US close")
     title, body = source["title"], source["text"]
@@ -102,25 +108,41 @@ def collect_index_report(index, day, now):
     links = dict.fromkeys(urljoin(index["url"], a["href"]) for a in soup.select("a[href]")
                           if "stock-market-today" in a["href"]
                           and urlparse(urljoin(index["url"], a["href"])).hostname == "www.kiplinger.com")
-    for url in list(links)[:5]:
+    diagnostics = []
+    for url in list(links)[:10]:
         try:
             raw = read_public(url)
             page = BeautifulSoup(raw, "html.parser")
             for node in page.select('script[type="application/ld+json"]'):
-                metadata = json.loads(node.get_text())
-                if not isinstance(metadata, dict) or metadata.get("@type") != "NewsArticle":
-                    continue
-                publisher, author = metadata.get("publisher", {}), metadata.get("author", {})
-                if not isinstance(publisher, dict) or not isinstance(author, dict):
-                    continue
-                source = {"title": plain(metadata.get("headline", "")), "url": url,
-                          "newsroom": index["newsroom"], "publisher": publisher.get("name"),
-                          "author": author.get("name"), "published_at": metadata.get("datePublished", ""),
-                          "retrieved_at": now.isoformat(), "text": article_body(raw)}
-                return validate_source(source, day, now=now)
-        except (ValueError, TypeError, KeyError, requests.RequestException):
+                for metadata in article_metadata(json.loads(node.get_text())):
+                    publisher, author = metadata.get("publisher", {}), metadata.get("author", {})
+                    if isinstance(author, list):
+                        author = next((a for a in author if isinstance(a, dict) and a.get("name")), {})
+                    if not isinstance(publisher, dict) or not isinstance(author, dict):
+                        continue
+                    source = {"title": plain(metadata.get("headline", "")), "url": url,
+                              "newsroom": index["newsroom"], "publisher": publisher.get("name"),
+                              "author": author.get("name"), "published_at": metadata.get("dateModified") or metadata.get("datePublished", ""),
+                              "original_published_at": metadata.get("datePublished", ""),
+                              "retrieved_at": now.isoformat(), "text": article_body(raw)}
+                    # Updated articles still need an explicit final US close in
+                    # their complete body and the exact requested Eastern date.
+                    return validate_source(source, day, now=now)
+        except (ValueError, TypeError, KeyError, requests.RequestException) as exc:
+            diagnostics.append(type(exc).__name__ + ": " + str(exc)[:120])
             continue
-    raise ValueError("No verified final closing report in backup publisher index")
+    raise ValueError("No verified final closing report in backup publisher index: " + "; ".join(diagnostics[-3:]))
+
+
+def article_metadata(value):
+    if isinstance(value, list):
+        for item in value:
+            yield from article_metadata(item)
+    elif isinstance(value, dict):
+        types = value.get("@type", [])
+        if "NewsArticle" in ([types] if isinstance(types, str) else types):
+            yield value
+        yield from article_metadata(value.get("@graph", []))
 
 
 def collect_reports(day, *, now=None):

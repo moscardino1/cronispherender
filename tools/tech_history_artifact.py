@@ -56,7 +56,7 @@ def validate_artifact(folder: Path, day: str) -> dict:
         raise ValueError("Artifact video digest mismatch")
     if quality.get("cover_sha256") != hashlib.sha256(cover.read_bytes()).hexdigest():
         raise ValueError("Artifact cover digest mismatch")
-    from tools.tech_history_branding import cover_contract, require_series_outro, require_cover_sequence
+    from tools.tech_history_branding import cover_contract, require_series_outro, require_video_sequence, require_cover_sequence
     cover_spec = cover_contract(episode)
     if quality.get("cover_contract") != cover_spec or cover_contract(script) != cover_spec:
         raise ValueError("Artifact cover uses stale packaging; regenerate with a subject-first title")
@@ -67,19 +67,20 @@ def validate_artifact(folder: Path, day: str) -> dict:
         raise ValueError("Caption is incomplete or exceeds Instagram's limit")
     if caption != build_caption(episode, day):
         raise ValueError("Caption must contain the complete reviewed story")
-    from tools.reel_credits import require_end_card, HOLD_SECONDS
+    from tools.reel_credits import require_end_card
     end_card = quality.get("source_end_card")
     require_end_card(video, end_card)
     if not any(episode["source"]["url"] in source for source in end_card["sources"]):
         raise ValueError("End card is missing the reviewed historical source")
     if end_card.get("placement") != "after_narration" or not isinstance(end_card.get("start_seconds"), (int, float)):
-        raise ValueError("End card must follow complete narration before the series ending")
-    require_series_outro(end_card.get("outro"), series=cover_spec["series"], start=end_card["start_seconds"] + HOLD_SECONDS)
+        raise ValueError("End card must follow complete narration and the series follow card")
+    require_series_outro(end_card.get("series_card"), series=cover_spec["series"], start=end_card["narration_duration"])
     require_cover_sequence(end_card, cover)
+    require_video_sequence(end_card, episode["scenes"])
     with Image.open(cover) as photo:
         if photo.format != "JPEG" or photo.size != (1080, 1920):
             raise ValueError("Cover must be a 1080x1920 JPEG")
         photo.verify()
     measured = verify_media(video, shutil.which("ffmpeg"), shutil.which("ffprobe"), end_card=quality.get("source_end_card"))
     return {"video": str(video), "cover": str(cover), "caption": caption,
-            "quality": {**quality, **measured, "version": "tech_history_v1"}}
+            "quality": {**quality, **measured, "version": "tech_history_v2"}}

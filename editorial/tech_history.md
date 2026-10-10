@@ -27,72 +27,47 @@ cannot make GitHub's delayed/dropped schedules an exact-time guarantee.
 
 ## Editorial contract
 
-- One story, four connected scenes, direct spoken hook, a complete ending.
-- The Instagram caption tells the complete narrated story in four readable
-  paragraphs, followed by the episode question. It must make sense without audio.
-- Narration keeps its natural punctuation and gets short clause, sentence and
-  scene pauses only where the speech provider has not already left enough room.
-  Subtitles retain that punctuation and break at clauses or speech pauses.
-- Each new Reel is also published as a full video Story. Reel and Story outcomes
-  are recorded separately; a Story failure must never republish the Reel.
-- Continuous English narration: free Edge speech, Andrew, normal rate/pitch.
-  No writing-model calls, paid services, audio acceleration or sentence truncation.
-- Measured 45–60 seconds of narration, audible audio, 1080×1920,
-  speech-boundary captions. No 30-second cap. Four seconds of source credits and
-  a two-second series ending follow the story: final exports are 51–66 seconds.
-  Neither card replaces speech or accelerates it to meet a duration target.
-- Real licensed photos/video; post typography and white headline strips. No
-  generated historical reconstructions or downloaded broadcaster clips.
-- Full-height photographic layout with an uncropped subject over a blurred
-  extension, a translucent lower scrim, and captions closer to the subject.
-  Covers use the same composition and identify the series. The old black lower
-  panel is removed from Origins, Scandals and After the Close.
-- Covers use a separately reviewed `cover_title`: name the invention or subject,
-  never a curiosity question alone. Use 2–7 words, at most 48 characters, two
-  large white lines on solid black highlights. `cover_subtitle` is the optional
-  curiosity hook below it: one line, smaller type, never clipped. A title without
-  a subtitle is valid; a subtitle without a title blocks generation.
-  Example: "The Origin of the Mouse" / "How far ahead was this?" The episode
-  still describes the mouse's 1968 public debut, not an invention date claim.
-  TECH ORIGINS and TECH SCANDALS identify their respective series. Text stays
-  inside the central portrait/square grid crops. The exact uploaded cover stays
-  visible for the first **three seconds**, with narration starting immediately
-  underneath it. This replaces the opening picture, not the audio: no silent
-  pre-roll or extra three seconds. Speech-timed scene captions follow the cover.
-  Subject-relevant footage remains preferred; a real-photo fallback is allowed,
-  so moving historical footage is not guaranteed for every episode.
-- Scene-specific artifact searches take priority. For each subject, try a licensed
-  video then a photograph before broadening to the next reviewed subject. A real
-  photo of the device is preferred over loosely related moving footage.
-- `visual_queries` can be set per scene. Otherwise the episode's reviewed subjects
-  rotate in priority. All video IDs are distinct within an episode. Fresh photos
-  are preferred, but when all searches fail, reuse the already-selected episode
-  cover photo with its verified attribution. Log that fallback internally; never
-  show a blank "Editorial text frame" or provider/debug labels. A failed search
-  for footage alone does not block publication. If even the cover has no relevant
-  licensed photograph, stop for review instead of publishing an empty frame.
-- Source and media credits appear on a four-second, pauseable card after the
-  complete narration, not in the Instagram caption. Required creator, work, source,
-  licence and modification credits are retained. Optional stock credits are
-  grouped by provider, with full asset records kept locally. Text sources do **not**
-  grant visual reuse rights. The end card carries the illustration disclaimer;
-  generic visuals must not be described as footage of the historical event.
-  The Engelbart demo source, for
-  example, explicitly does not grant redistribution rights to its video.
-- Credits and outro share the cover's raw topic photograph, post font, and white
-  text on black highlights. The credits retain at least 32px type and a pause-to-read
-  note. The photograph never replaces any required attribution.
-- The final two seconds are a silent, consistent photographic series card:
-  TECH ORIGINS / "The inventions that changed everything." /
-  "Follow @cronispherenews". Scandals uses its own series name and evidence-led
-  tagline. No daily-frequency promise is embedded in the Origins card because
-  Saturdays carry Scandals. The ending does not obscure any required credits.
-- The receiver checks the current cover contract, hash-bound three-second spoken
-  opening, matching photographic card style, and series ending. Old artifacts
-  with question-only covers, plain cards or no follow card must be
-  regenerated. Already-published Reels are not edited or automatically reposted.
-- Automated subject matching checks metadata, not image truth. Inspect previews;
-  do not claim the system has performed a human visual review.
+- One story, three connected scenes, 45–65 spoken words. Open with the object
+  and its surprising fact, explain the mechanism in plain language, then resolve
+  the opening. Keep the discussion question in the caption.
+- Narration is **30 seconds maximum**. The separate two-second follow card and
+  four-second credits card can take the finished export beyond 30 seconds.
+  Measure speech at normal rate.
+  Rewrite an overlong script. Never accelerate or truncate speech.
+- Every narrated scene is **real licensed video**. Never fill scenes with still
+  photos after the opening cover, loop a short clip, or show neutral frames.
+  Each scene needs its own reviewed queries and a purpose. Retry alternative
+  queries for the same subject across Commons, Pexels and Pixabay. If all fail,
+  stop for visual-plan revision; do not broaden to generic offices or buildings.
+  For emoji, the opening must visibly show emoji, with emoji/emoticon metadata.
+- Archive/stock footage illustrates the narrated subject; it does not establish
+  that the pictured object is the actual historical artifact. Metadata checks
+  do not replace inspecting the rendered preview. No generated reconstructions.
+- Hold the subject cover for the first **three seconds**, with speech starting
+  immediately underneath it. The uploaded cover is a frame
+  from the opening video, packaged with the separately reviewed subject title
+  and optional curiosity subtitle. Continue with moving footage after the hold.
+- Keep post typography, full-height footage, an uncropped subject over a blurred
+  extension, and speech-boundary captions. Preserve natural punctuation and pauses.
+- Continuous English narration uses free Edge speech, Andrew, normal rate/pitch.
+  Keep IDs, dates, historical sources and caveats stable when tightening copy.
+- The caption contains the complete story in three paragraphs and the discussion
+  question. It stands alone without audio; retain the duplicate-protection marker.
+- After narration, show a separate two-second follow card, then four seconds of credits:
+  **TECH ORIGINS / new story every day. / follow @cronispherenews**.
+  Scandals retains its own series identity and tagline. Use the same Roboto font
+  and highlighted headline strips as the covers and other posts. Required media attribution
+  and the historical source remain readable on the credits card, at least 32px. Keep
+  complete asset metadata locally and credits in YouTube descriptions. An overfull
+  card stops for revision rather than losing attribution.
+- Decode the opening hold, the follow card and the actual last frame of the finished MP4.
+  Compare them with their rendered cards. Save `opening_rendered_frame.png`,
+  `follow_rendered_frame.png`, `final_rendered_frame.png` and hash-bound verification reports.
+  The receiver checks runtime, audible sound, scene footage provenance, series
+  copy, cover hold and the final decoded credits frame. Old combined-card artifacts must be
+  regenerated. Already-published Reels are never automatically reposted.
+- Each new Reel is also published as a full video Story. Record Reel and Story
+  results separately; a Story failure must never republish the Reel.
 
 ## Preview and validation
 
@@ -109,7 +84,7 @@ Inspect the MP4, caption, cover and `video_quality.json`. Source availability ca
 change: a missing relevant licensed visual blocks the Reel, never substitutes
 unrelated art. End-card text must fit at a minimum 32px font, without ellipses or
 discarded credits; an overfull card fails closed for editorial revision. Inspect
-`source_end_card.png` and the final MP4. A video-hash-bound end-card report is
+`series_end_card.png`, `final_rendered_frame.png` and the final MP4. A video-hash-bound end-card report is
 required before the receiver accepts an artifact with a bibliography-free caption.
 
 ## Scheduling and durable duplicate protection

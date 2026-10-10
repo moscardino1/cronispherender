@@ -291,10 +291,11 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
     voice_system = PROMPT.with_name("reel_voice.md").read_text()
     rewrite_system = PROMPT.with_name("evening_narration_rewrite.md").read_text()
     attempt_reports = []
-    for attempt in range(3):
+    for attempt in range(4):
         # Switch only the automatically selected model, never an explicit override.
-        if attempt == 2 and available:
-            model = next((other for other in available if other != model), "openrouter/free")
+        if attempt >= 2 and available:
+            tried = {report["model"] for report in attempt_reports}
+            model = next((other for other in available if other not in tried), "openrouter/free")
         candidate = {"narration": _revised_narration} if attempt == 0 and _revised_narration else generate_json(
             system=(narrative_system if attempt == 0 else rewrite_system) + "\n\n" + voice_system,
             user=narrative_user, model=model, max_tokens=1000)
@@ -338,7 +339,9 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         print("Recap narration: " + json.dumps(report), flush=True)
         if not issues:
             break
-        narrative_user = json.dumps({**narrative_input, "previous_narration": narration, "previous_response": candidate, "fix_all": issues})
+        narrative_user = json.dumps({**narrative_input, "previous_narration": narration, "previous_response": candidate,
+                                    "fix_all": issues,
+                                    "revision_instruction": "Rebuild one explanation within the TOTAL word budget. Remove numerical performance lists; keep at most two essential figures. Count all returned words before submitting."})
     else:
         raise RuntimeError("Original narration failed before packaging: " + " | ".join(issues))
     packaging_sources = [{"id": s["id"], "newsroom": s["newsroom"], "title": s["title"],

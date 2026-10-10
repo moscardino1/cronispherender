@@ -1762,6 +1762,7 @@ def run_scheduled_post(
         if generate_result["return_code"] != 0:
             error_summary = _summarize_failure(generate_result["log_lines"])
             if attempt < max_generate_attempts and _retryable_generation_error(error_summary):
+                quality_error = error_summary
                 _log_to_file(f"SCHEDULED_GENERATE_RETRY reason={error_summary}")
                 time.sleep(15)
                 continue
@@ -1990,6 +1991,7 @@ def _retryable_generation_error(error: str) -> bool:
         "openrouter",
         "non disponibile",
         "service unavailable",
+        "reader explainer blocked before rendering",
     )
     return any(marker in normalized for marker in retryable_markers)
 
@@ -1998,6 +2000,7 @@ def _retryable_quality_error(error: str) -> bool:
     normalized = error.lower()
     retryable_markers = (
         "contenuto troppo corto",
+        "deck cover troppo corto",
         "titolo troppo povero",
         "senza struttura titolo",
         "senza frase completa",

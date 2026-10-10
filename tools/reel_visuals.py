@@ -61,7 +61,10 @@ def representative(description: str, anchors: tuple[str, ...]) -> bool:
     # cards that happen to mention the subject. Neither is suitable b-roll.
     if re.search(r"camgirl|onlyfans|\b(porn\w*|nude|nudity|erotic|sexual|sexwork|interviews?|webcam models?)\b", text):
         return False
-    if re.search(r"\b(ai generated|generative ai|computer generated|sora|animation|illustration|rendering|wallpaper|logo|icon)\b", text):
+    if re.search(r"\b(ai generated|generative ai|computer generated|sora|animated|animation|gif|motion graphics|illustration|rendering|wallpaper|logo|icon)\b", text):
+        return False
+    if (re.search(r"\b(?:emoji|emoticon)s?\b", text)
+            and re.search(r"\b(?:green screen|black background|green background|3d|vfx)\b", text)):
         return False
     return any(re.search(r"\b" + re.escape(term) + r"\b", text) for term in anchors)
 
@@ -237,13 +240,19 @@ def _record_visual(folder, index, tier, kind, meta):
 
 
 def select_scene_visual(story, scene, folder, stock, index, seconds, used_clips, used_photos,
-                        *, fallback_photo=None, allow_neutral=True):
+                        *, fallback_photo=None, allow_neutral=True, video_only=False):
     """Prefer fresh subject media; optionally reuse this episode's credited photo."""
     from dataclasses import replace
     from tools.youtube_daily import _download_daily_stock_clip
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    plans = [("exact", p) for p in subject_queries(story)] + fallback_queries(story)
+    if video_only and scene.get("visual_kind") == "photo":
+        raise ValueError("Tech Origins scenes require licensed video, never still photos")
+    # Video-only scenes use reviewed alternatives for this narration. Broad
+    # subject-family searches can match a building while speech describes emoji.
+    plans = [("exact", p) for p in subject_queries(story)]
+    if not video_only:
+        plans += fallback_queries(story)
     seen = set()
     for tier, plan in plans:
         if plan[0] in seen:
@@ -257,6 +266,8 @@ def select_scene_visual(story, scene, folder, stock, index, seconds, used_clips,
                 return "video", clip, meta
             except (RuntimeError, ValueError, requests.RequestException):
                 pass
+        if video_only:
+            continue
         try:
             photo, meta = ensure_story_photo(focused, folder, exclude_urls=used_photos)
         except (RuntimeError, ValueError, requests.RequestException):
@@ -264,6 +275,8 @@ def select_scene_visual(story, scene, folder, stock, index, seconds, used_clips,
         used_photos.add(meta["source_url"])
         _record_visual(folder, index, tier, "photo", meta)
         return "photo", photo, meta
+    if video_only:
+        raise RuntimeError(f"Scene {index}: no relevant licensed video after alternate queries/providers; revise its visual plan")
     if fallback_photo is not None:
         # This is the already-selected *episode* photo, not an unrelated stock
         # escape hatch. Reuse only after fresh licensed media has been exhausted.

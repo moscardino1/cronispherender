@@ -19,7 +19,8 @@ from zoneinfo import ZoneInfo
 
 CATALOG = Path(__file__).resolve().parents[1] / "editorial/tech_history.json"
 TZ = ZoneInfo("America/New_York")
-VERSION = "tech_history_v1"
+VERSION = "tech_history_v2"
+MAX_NARRATION = 30.0  # Keep the story short; silent follow/credits cards are additional.
 
 
 def all_episodes(catalog):
@@ -59,8 +60,8 @@ def load_catalog(path: Path = CATALOG) -> dict:
         scenes = episode["scenes"]
         narration = " ".join(scene["narration"] for scene in scenes)
         hook = re.split(r"[.!?]", scenes[0]["narration"])[0]
-        if len(scenes) != 4 or not 125 <= len(narration.split()) <= 175 or len(hook.split()) > 14:
-            raise ValueError(f"{episode['id']}: needs four scenes, 125–175 words and a hook of at most 14 words")
+        if len(scenes) != 3 or not 45 <= len(narration.split()) <= 65 or len(hook.split()) > 14:
+            raise ValueError(f"{episode['id']}: needs three scenes, 45–65 words and a hook of at most 14 words")
         if re.search(r"\b(on this day|daily recap|today's briefing|welcome back)\b", narration, re.I):
             raise ValueError("History episodes cannot imply an anniversary or use recap filler")
         for scene in scenes:
@@ -68,9 +69,10 @@ def load_catalog(path: Path = CATALOG) -> dict:
                 raise ValueError("Scenes need complete sentences and short display text")
         if not episode.get("visual_queries") or any(not q or not a for q, a in episode["visual_queries"]):
             raise ValueError("Reviewed visual subjects are required")
-        if episode.get("series") == "Tech Scandals" and any(
-                not s.get("visual_queries") or not s.get("visual_note") for s in scenes):
-            raise ValueError("Scandals require a reviewed subject and purpose for every scene")
+        if any(not s.get("visual_queries") or not s.get("visual_note")
+               or s.get("visual_kind") != "video"
+               or any(not q or not a for q, a in s["visual_queries"]) for s in scenes):
+            raise ValueError("Every scene requires reviewed video queries and a visual purpose")
     return catalog
 
 
@@ -120,7 +122,7 @@ def check_queue_audio(folder: Path) -> list[dict]:
         duration = _media_duration(audio, shutil.which("ffprobe"))
         align_scenes({**episode, "narration": narration}, words, duration)
         assert_audible(audio, shutil.which("ffmpeg"))
-        report = {"id": episode["id"], "duration": duration, "passed": 45 <= duration <= 60,
+        report = {"id": episode["id"], "duration": duration, "passed": 0 < duration <= MAX_NARRATION,
                   "script_sha256": hashlib.sha256(narration.encode()).hexdigest()}
         reports.append(report)
         print(json.dumps(report), flush=True)
@@ -146,11 +148,11 @@ def build_caption(episode, day):
 
 def render_episode(episode, day: str, folder: Path) -> dict:
     from tools.youtube_daily import (DailyStory, _media_duration,
-        _render_daily_stock_segment, _render_daily_image_segment)
+        _render_daily_stock_segment)
     from tools.video_briefing import align_scenes, write_captions, verify_media
-    from tools.reel_visuals import ensure_cover_visual, render_photo_cover, select_scene_visual
+    from tools.reel_visuals import render_photo_cover, select_scene_visual
     from tools.reel_credits import apply_end_card
-    from tools.tech_history_branding import cover_contract, render_series_outro, require_cover_sequence
+    from tools.tech_history_branding import cover_contract, require_video_sequence, require_cover_sequence, OPENING_SECONDS
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
     if not ffmpeg or not ffprobe:
         raise RuntimeError("ffmpeg and ffprobe are required")
@@ -159,23 +161,17 @@ def render_episode(episode, day: str, folder: Path) -> dict:
     script = {**episode, "version": VERSION, "date": day, "narration": narration}
     audio, words = synthesize_episode(episode, folder)
     duration = _media_duration(audio, ffprobe)
-    if not 45 <= duration <= 60:
+    if not 0 < duration <= MAX_NARRATION:
         raise RuntimeError(f"History narration lasts {duration:.1f}s; revise the script, never cut off or accelerate speech")
     scenes = align_scenes(script, words, duration)
     (folder / "speech_timing.json").write_text(json.dumps(words, indent=2))
     (folder / "script.json").write_text(json.dumps(script, indent=2, ensure_ascii=False))
-    cover_story = DailyStory("tech_history", episode["title"], narration, [], day,
-                             visual_queries=episode["visual_queries"])
-    cover_photo, cover_meta = ensure_cover_visual(cover_story, folder)
     cover_spec = cover_contract(episode)
-    cover = render_photo_cover(cover_photo, cover_spec["title"], cover_meta, folder / "reel_cover.jpg",
-                               label=cover_spec["series"].upper(),
-                               credit_on_end_card=True, story_layout=True,
-                               profile_title=True, subtitle=cover_spec["subtitle"], factual_title=True)
-    used_photos, used_clips, sources, parts = {cover_meta["source_url"]}, set(), [], []
+    used_photos, used_clips, sources, parts = set(), set(), [], []
+    cover_photo = folder / "cover_footage_frame.jpg"
     stock = folder / "stock"
     stock.mkdir(exist_ok=True)
-    # Four scene-specific shots; the single original voice track is restored at
+    # Three scene-specific shots; the single original voice track is restored at
     # final mux, so shot boundaries never splice, repeat or truncate a sentence.
     for i, scene in enumerate(scenes):
         seconds = scene["end"] - scene["start"]
@@ -186,24 +182,31 @@ def render_episode(episode, day: str, folder: Path) -> dict:
         scene_words = [{**w, "start": w["start"] - scene["start"], "end": w["end"] - scene["start"]}
                        for w in words if scene["start"] <= w["start"] < scene["end"]]
         write_captions(scene_words, captions, post_style=True, story_layout=True)
-        plans = episode["visual_queries"]
-        offset = i % len(plans)
-        plans = scene.get("visual_queries", plans[offset:] + plans[:offset])
+        plans = scene["visual_queries"]
         story = DailyStory("tech_history", f"{episode['title']} / shot {i}", scene["narration"], [], day,
                            visual_queries=plans)
         destination = folder / f"scene_{i}.mp4"
         kwargs = dict(ffmpeg=ffmpeg, audio=scene_audio, subtitles=captions, destination=destination,
                       duration=seconds, label=f"{series_name(episode).upper()} / {episode['year']}",
-                      headline=(cover_spec["subtitle"] or scene["headline"]) if i == 0 else scene["headline"],
+                      headline=scene["headline"],
                       date_label="", story_layout=True)
         kind, media, meta = select_scene_visual(story, scene, folder, stock, i, seconds, used_clips, used_photos,
-            fallback_photo=(cover_photo, cover_meta), allow_neutral=False)
-        if kind == "photo":
-            _render_daily_image_segment(image=media, source_credit="", **kwargs)
-        else:
-            sources.append(meta)
-            _render_daily_stock_segment(clip=media, source_credit="", **kwargs)
+            allow_neutral=False, video_only=True)
+        if kind != "video":
+            raise RuntimeError("Tech Files requires moving footage for every narrated scene")
+        sources.append({**meta, "scene": i, "kind": kind})
+        if i == 0:
+            # Sample into the opening shot, beyond an empty lead-in, for the
+            # subject cover and matching card background.
+            cover_time = min(OPENING_SECONDS, seconds / 2)
+            subprocess.run([ffmpeg, "-y", "-ss", str(cover_time), "-i", str(media), "-frames:v", "1", str(cover_photo)],
+                           check=True, capture_output=True)
+        _render_daily_stock_segment(clip=media, source_credit="", **kwargs)
         parts.append(destination)
+    cover = render_photo_cover(cover_photo, cover_spec["title"], {}, folder / "reel_cover.jpg",
+                               label=cover_spec["series"].upper(),
+                               credit_on_end_card=True, story_layout=True,
+                               profile_title=True, subtitle=cover_spec["subtitle"], factual_title=True)
     (folder / "video_sources.json").write_text(json.dumps(sources, indent=2))
     caption = build_caption(episode, day)
     (folder / "caption.txt").write_text(caption, encoding="utf-8")
@@ -218,8 +221,10 @@ def render_episode(episode, day: str, folder: Path) -> dict:
                    check=True, capture_output=True)
     end_card = apply_end_card(video, folder,
         [f"Historical source: {episode['source']['name']}\n{episode['source']['url']}"], ffmpeg, ffprobe,
-        outro=render_series_outro(folder, series_name(episode), cover_photo),
-        background_photo=cover_photo, opening_cover=cover)
+        series=series_name(episode), background_photo=cover_photo, opening_cover=cover)
+    end_card["scene_visuals"] = sources
+    (folder / "source_end_card.json").write_text(json.dumps(end_card, indent=2))
+    require_video_sequence(end_card, episode["scenes"])
     require_cover_sequence(end_card, cover)
     quality = verify_media(video, ffmpeg, ffprobe, end_card=end_card)
     quality.update({"version": VERSION, "episode_id": episode["id"], "caption_timing": "speech_word_boundaries",

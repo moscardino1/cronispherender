@@ -5,17 +5,17 @@ import hashlib
 import re
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 COVER_VERSION = "subject_first_v1"
-OUTRO_VERSION = "tech_series_outro_v2"
+OUTRO_VERSION = "tech_series_outro_v4"
 OUTRO_SECONDS = 2.0
 CARD_STYLE = "cover_photo_highlights_v1"
 OPENING_VERSION = "spoken_cover_hold_v1"
 OPENING_SECONDS = 3.0
 HANDLE = "@cronispherenews"
 TAGLINES = {
-    "Tech Origins": "The inventions that changed everything.",
+    "Tech Origins": "new story every day.",
     "Tech Scandals": "The promises. The evidence. The fallout.",
 }
 
@@ -48,19 +48,33 @@ def outro_copy(series):
     if series not in TAGLINES:
         raise ValueError("Unrecognised tech-history series")
     return {"version": OUTRO_VERSION, "style": CARD_STYLE, "series": series, "tagline": TAGLINES[series],
-            "cta": f"Follow {HANDLE}", "duration_seconds": OUTRO_SECONDS}
+            "cta": f"follow {HANDLE}", "duration_seconds": OUTRO_SECONDS}
+
+
+def require_video_sequence(report, scenes):
+    records = report.get("scene_visuals", [])
+    if (len(records) != len(scenes)
+            or any(r.get("kind") != "video" or r.get("scene") != i
+                   or not all(r.get(k) for k in ("stock_url", "stock_author", "stock_license", "stock_license_url"))
+                   or r.get("stock_query") not in {q for q, _ in scenes[i]["visual_queries"]}
+                   for i, r in enumerate(records))):
+        raise ValueError("Tech Files requires reviewed video for every scene after the opening cover")
 
 
 def render_series_outro(folder: Path, series: str, photo: Path):
     from tools.reel_visuals import cover_photo_canvas, render_editorial_overlay
+    from tools.compositor import FONT_BODY, _load_font, _draw_highlighted_lines
     spec = outro_copy(series)
     folder.mkdir(parents=True, exist_ok=True)
     canvas = cover_photo_canvas(photo)
-    overlay = render_editorial_overlay(spec["tagline"], series.upper(), "",
+    overlay = render_editorial_overlay(series.upper(), "CRONISPHERE", "",
         folder / "series_end_card.overlay.png", cover=True, story_layout=True,
-        profile_title=True, factual_title=True, subtitle=spec["cta"])
+        profile_title=True, factual_title=True, subtitle=spec["tagline"])
     with Image.open(overlay) as layer:
         canvas.alpha_composite(layer.convert("RGBA"))
+    _draw_highlighted_lines(ImageDraw.Draw(canvas), spec["cta"], _load_font(FONT_BODY, 54),
+        x=52, y=1050, max_width=976, text_fill=(255, 255, 255, 255),
+        highlight_fill=(0, 0, 0, 255), spacing=1, pad_x=18, pad_y=6)
     card = folder / "series_end_card.png"
     canvas.convert("RGB").save(card)
     return card, {**spec, "card_sha256": hashlib.sha256(card.read_bytes()).hexdigest(),
@@ -78,7 +92,7 @@ def require_cover_sequence(report, cover: Path):
         raise ValueError("Missing or stale three-second opening cover; regenerate the Tech Files artifact")
     background = report.get("background_sha256", "")
     if (report.get("style") != CARD_STYLE or not re.fullmatch(r"[0-9a-f]{64}", background)
-            or report.get("outro", {}).get("background_sha256") != background):
+            or (report.get("series_card") or report.get("outro", {})).get("background_sha256") != background):
         raise ValueError("Credits and series ending must use the same cover-photo style")
 
 
@@ -91,4 +105,4 @@ def require_series_outro(report, *, series=None, start=None):
         raise ValueError("Stale or incorrect series ending; regenerate the Tech Files artifact")
     if start is not None and (not isinstance(report.get("start_seconds"), (int, float))
                               or abs(report["start_seconds"] - start) > 0.1):
-        raise ValueError("Series ending must follow all source credits, never cover narration")
+        raise ValueError("Series ending must start at its reported position, never cover narration")

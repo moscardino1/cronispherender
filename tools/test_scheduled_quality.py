@@ -568,3 +568,13 @@ if __name__ == "__main__":
     test_title_fitting_repairs_dangling_preposition()
     test_scheduled_quality_allows_english_title_and_rejects_cut_body()
     print("scheduled quality tests passed")
+
+
+def test_short_cover_deck_is_rewritten_before_giving_up():
+    assert _retryable_quality_error('slide 1 deck cover troppo corto.')
+    assert not _retryable_quality_error('nessuna fonte reale')
+
+
+def test_reader_explainer_rejection_gets_a_fresh_generation_attempt():
+    from tools.scheduled_posts import _retryable_generation_error
+    assert _retryable_generation_error('RuntimeError: Reader explainer blocked before rendering: slide 1 needs complete, short sentences')

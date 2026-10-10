@@ -221,3 +221,38 @@ def test_topic_adjacent_license_search_follows_broader_queries(tmp_path):
         select_scene_visual(story, {"visual_kind": "photo"}, tmp_path, tmp_path, 0, 12, set(), set())
     assert queries == ["Apollo", "moon", "1960s computer", "NASA spacecraft"]
     assert '"tier": "topic_adjacent"' in (tmp_path / "visual_fallbacks.jsonl").read_text()
+
+
+def test_video_only_retries_scene_alternatives_without_any_photo_or_broad_fallback(tmp_path):
+    from tools.youtube_daily import DailyStory
+    from tools.reel_visuals import select_scene_visual
+    story = DailyStory('tech_history', 'Emoji', '', [], '', visual_queries=[
+        ('emoji phone screen', ('emoji',)), ('emoji text message', ('emoji',))])
+    clip = tmp_path / 'emoji.mp4'
+    with patch('tools.youtube_daily._download_daily_stock_clip', side_effect=[RuntimeError('missing'), (clip, {})]) as download, \
+         patch('tools.reel_visuals.ensure_story_photo') as photo:
+        result = select_scene_visual(story, {}, tmp_path, tmp_path, 0, 5, set(), set(),
+                                     video_only=True, fallback_photo=(clip, {}))
+    assert result[0] == 'video'
+    assert [c.args[0].visual_queries[0][0] for c in download.call_args_list] == ['emoji phone screen', 'emoji text message']
+    photo.assert_not_called()
+    with patch('tools.youtube_daily._download_daily_stock_clip', side_effect=RuntimeError('missing')), \
+         patch('tools.reel_visuals.ensure_story_photo') as photo:
+        with pytest.raises(RuntimeError, match='no relevant licensed video'):
+            select_scene_visual(story, {}, tmp_path, tmp_path, 0, 5, set(), set(), video_only=True)
+    photo.assert_not_called()
+
+
+def test_emoji_scene_queries_cannot_match_a_skyscraper():
+    from tools.tech_history import load_catalog
+    from tools.reel_visuals import representative
+    episode = next(e for e in load_catalog()['episodes'] if e['id'] == 'emoji-pixels')
+    for query, anchors in episode['scenes'][0]['visual_queries']:
+        assert representative('Hands typing emoji on a phone screen', tuple(anchors))
+        assert not representative('Skyscraper office building smartphone technology', tuple(anchors))
+
+
+@pytest.mark.parametrize('title', ['Animated emoji on a phone', 'A green screen with many different emoticons',
+                                   'Okay emoji on a black background', 'GIF of an okay hand emoji'])
+def test_emoji_queries_reject_animation_and_compositing_assets(title):
+    assert not representative(title, ('emoji','emoticons'))

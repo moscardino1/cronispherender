@@ -62,11 +62,11 @@ def test_catalog_quality_gates(tmp_path, mutation):
     if mutation == "duplicate":
         catalog["episodes"].append(episode)
     elif mutation == "filler":
-        episode["scenes"][3]["narration"] += " Welcome back."
+        episode["scenes"][2]["narration"] += " Welcome back."
     elif mutation == "source":
         episode["source"]["url"] = "no source"
     elif mutation == "ending":
-        episode["scenes"][3]["narration"] = episode["scenes"][3]["narration"].rstrip("?")
+        episode["scenes"][2]["narration"] = episode["scenes"][2]["narration"].rstrip(".?!")
     else:
         episode["scenes"][0]["narration"] = "Long " * 15 + episode["scenes"][0]["narration"]
     path = tmp_path / "catalog.json"

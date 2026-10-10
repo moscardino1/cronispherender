@@ -70,7 +70,7 @@ def test_overwide_subtitle_is_rejected_not_wrapped_or_clipped(tmp_path):
 def test_series_ending_is_consistent_readable_and_separate(series, tmp_path, photo):
     card, report = render_series_outro(tmp_path, series, photo)
     require_series_outro(report, series=series)
-    assert report["cta"] == "Follow @cronispherenews"
+    assert report["cta"] == "follow @cronispherenews"
     assert report["duration_seconds"] == 2
     with Image.open(card) as image:
         assert image.size == (1080, 1920)
@@ -109,33 +109,47 @@ def test_export_preserves_narration_then_credits_then_series_message(tmp_path, p
         require_cover_sequence(report, cover)
 
 
-def test_episode_wires_photo_fallback_clean_frames_and_complete_branding(tmp_path, photo):
-    import hashlib
+def test_episode_wires_video_only_with_three_second_cover_hold(tmp_path, photo):
     from tools.tech_history import render_episode
+    from tools.tech_history_branding import require_video_sequence
     episode = load_catalog()["episodes"][0]
-    scenes = [{**scene, "start": i * 12.5, "end": (i + 1) * 12.5}
+    scenes = [{**scene, "start": i * 8, "end": (i + 1) * 8}
               for i, scene in enumerate(episode["scenes"])]
-    meta = {"source_url": "https://www.pexels.com/photo/1/", "author": "Photographer",
-            "license": "Pexels License", "license_url": "https://www.pexels.com/license/",
-            "sha256": hashlib.sha256(photo.read_bytes()).hexdigest()}
+    def select(story, scene, folder, stock, i, *args, **kwargs):
+        return "video", tmp_path / f"clip_{i}.mp4", {
+            "stock_url": f"https://www.pexels.com/video/{i}/", "stock_author": "Camera operator",
+            "stock_license": "Pexels License", "stock_license_url": "https://www.pexels.com/license/",
+            "stock_query": scene["visual_queries"][0][0]}
     def export(command, **kwargs):
-        Path(command[-1]).write_bytes(b"render fixture")
+        if command[-1].endswith(".jpg"):
+            Image.open(photo).save(command[-1])
+        else:
+            Path(command[-1]).write_bytes(b"render fixture")
+    def cards(video, folder, sources, ffmpeg, ffprobe, **kwargs):
+        import hashlib
+        from tools.tech_history_branding import opening_cover_report, CARD_STYLE
+        background = hashlib.sha256(kwargs["background_photo"].read_bytes()).hexdigest()
+        return {"opening_cover": opening_cover_report(kwargs["opening_cover"]),
+            "style": CARD_STYLE, "background_sha256": background,
+            "series_card": {"background_sha256": background}}
     with patch("tools.tech_history.shutil.which", side_effect=lambda name: name), \
          patch("tools.tech_history.synthesize_episode", return_value=(tmp_path / "voice.wav", [])), \
          patch("tools.video_briefing.align_scenes", return_value=scenes), \
          patch("tools.video_briefing.write_captions"), \
          patch("tools.video_briefing.verify_media", return_value={"passed": True}), \
-         patch("tools.youtube_daily._media_duration", side_effect=[50, 50, 56]), \
-         patch("tools.reel_visuals.ensure_cover_visual", return_value=(photo, meta)), \
-         patch("tools.reel_visuals.select_scene_visual", return_value=("photo", photo, meta)) as select, \
-         patch("tools.youtube_daily._render_daily_image_segment") as scene_render, \
+         patch("tools.youtube_daily._media_duration", return_value=24), \
+         patch("tools.reel_credits.apply_end_card", side_effect=cards) as card, \
+         patch("tools.reel_visuals.select_scene_visual", side_effect=select) as selection, \
+         patch("tools.youtube_daily._render_daily_stock_segment") as scene_render, \
          patch("tools.tech_history.subprocess.run", side_effect=export):
         result = render_episode(episode, "2026-09-28", tmp_path)
-    assert select.call_count == 4
-    assert all(c.kwargs["fallback_photo"] == (photo, meta) and not c.kwargs["allow_neutral"]
-               for c in select.call_args_list)
+    assert selection.call_count == 3
+    assert all(c.kwargs["video_only"] and "fallback_photo" not in c.kwargs for c in selection.call_args_list)
     assert all(c.kwargs["source_credit"] == "" for c in scene_render.call_args_list)
-    require_cover_sequence(result["quality"]["source_end_card"], Path(result["cover"]))
+    assert card.call_args.kwargs["series"] == "Tech Origins"
+    assert card.call_args.kwargs["opening_cover"] == tmp_path / "reel_cover.jpg"
+    require_video_sequence(result["quality"]["source_end_card"], episode["scenes"])
+    require_cover_sequence(result["quality"]["source_end_card"], tmp_path / "reel_cover.jpg")
 
 
 @pytest.mark.parametrize("start,total,passes", [(60,62,True),(58,62,False),(60,60,False),(60,64,False)])
@@ -154,3 +168,62 @@ def test_duration_gate_includes_exactly_two_seconds_after_credits(tmp_path, star
         else:
             with pytest.raises((ValueError, RuntimeError), match="Credits|ending"):
                 verify_media(video, "ffmpeg", "ffprobe", end_card=report)
+
+
+@pytest.mark.parametrize('narration,total,passes', [(24,30,True), (27.8,33.8,True),
+    (30,36,True), (30.1,36.1,False), (24,26,False), (24,31,False)])
+def test_short_narration_gate_allows_follow_and_credits_over_thirty(tmp_path, narration, total, passes):
+    from tools.video_briefing import verify_media
+    video = tmp_path / 'video.mp4'; video.write_bytes(b'fixture')
+    report = {'placement': 'after_narration', 'narration_duration': narration,
+        'start_seconds': narration + 2, 'series_card': {**outro_copy('Tech Origins'),
+        'card_sha256': '0'*64, 'start_seconds': narration},
+        'opening_cover': {'version': 'spoken_cover_hold_v1', 'duration_seconds': 3,
+            'start_seconds': 0, 'narration_starts_at': 0, 'cover_sha256': '1'*64},
+        'opening_frame': {'card_sha256': '1'*64}, 'series_frame': {'card_sha256': '0'*64},
+        'card_sha256': '2'*64, 'final_frame': {'card_sha256': '2'*64}}
+    info = {'format': {'duration': total}, 'streams': [
+        {'codec_type': 'video', 'width': 1080, 'height': 1920}, {'codec_type': 'audio'}]}
+    with patch('tools.video_briefing.subprocess.run', return_value=Mock(stdout=json.dumps(info))), \
+         patch('tools.reel_credits.require_end_card'), patch('tools.reel_credits.require_final_frame'), \
+         patch('tools.reel_credits.require_card_frame'), \
+         patch('tools.video_briefing.assert_audible'):
+        if passes:
+            assert verify_media(video, 'ffmpeg', 'ffprobe', end_card=report)['duration'] == total
+        else:
+            with pytest.raises(RuntimeError):
+                verify_media(video, 'ffmpeg', 'ffprobe', end_card=report)
+
+
+def test_real_export_holds_cover_then_follow_card_then_final_credits(tmp_path, photo):
+    import shutil, subprocess
+    from tools.reel_credits import apply_end_card, require_final_frame, decoded_final_frame, decoded_frame
+    from tools.reel_visuals import render_photo_cover
+    ffmpeg, ffprobe = shutil.which('ffmpeg'), shutil.which('ffprobe')
+    if not ffmpeg or not ffprobe:
+        pytest.skip('ffmpeg required for actual MP4 verification')
+    video = tmp_path / 'actual.mp4'
+    subprocess.run([ffmpeg, '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=1080x1920:rate=30',
+        '-f', 'lavfi', '-i', 'sine=frequency=500:sample_rate=48000', '-t', '4', '-c:v', 'libx264',
+        '-preset', 'ultrafast', '-threads', '1', '-pix_fmt', 'yuv420p', '-c:a', 'aac', str(video)], check=True)
+    cover = render_photo_cover(photo, 'The First Emoji', {}, tmp_path / 'cover.jpg',
+        credit_on_end_card=True, story_layout=True, profile_title=True, factual_title=True)
+    report = apply_end_card(video, tmp_path, ['Historical source: Cambridge University'], ffmpeg, ffprobe,
+                            series='Tech Origins', background_photo=photo, opening_cover=cover)
+    assert report['series_card']['tagline'] == 'new story every day.'
+    assert report['series_card']['start_seconds'] == 4
+    assert report['start_seconds'] == 6
+    assert report['opening_frame']['passed'] and report['series_frame']['passed']
+    # Verify the hold ends: footage must be visible again before narration ends.
+    from PIL import ImageChops, ImageStat
+    assert sum(ImageStat.Stat(ImageChops.difference(decoded_frame(video, ffmpeg, 3.2),
+        Image.open(cover).convert('RGB'))).mean) / 3 > 8
+    assert report['final_frame']['passed']
+    require_final_frame(video, report, ffmpeg)
+    require_cover_sequence(report, cover)
+    from tools.video_briefing import verify_media
+    assert verify_media(video, ffmpeg, ffprobe, end_card=report)['duration'] == pytest.approx(10, abs=.1)
+    assert decoded_final_frame(video, ffmpeg).size == (1080,1920)
+    report['final_frame']['pixel_sha256'] = '0'*64
+    with pytest.raises(ValueError, match='final rendered'):
+        require_final_frame(video, report, ffmpeg)

@@ -1039,7 +1039,7 @@ def _download_daily_stock_clip(
         matches = any(cached.get("stock_query") == q and representative(
             cached.get("stock_title", "") + " " + cached.get("stock_description", ""), anchors)
             for q, anchors in subject_queries(story))
-        if key and key not in used_keys and cached.get("stock_license_url") and matches and _media_duration(destination, shutil.which("ffprobe")) + 0.05 >= needed_duration:
+        if key and key not in used_keys and all(cached.get(k) for k in ("stock_license_url", "stock_license", "stock_author", "stock_url")) and matches and _media_duration(destination, shutil.which("ffprobe")) + 0.05 >= needed_duration:
             used_keys.add(key)
             return destination, cached
 
@@ -1054,7 +1054,7 @@ def _download_daily_stock_clip(
             candidates = candidates[offset:] + candidates[:offset]
             candidates.sort(key=lambda item: item.get("provider") != "Wikimedia Commons")
         for candidate in candidates:
-            if not candidate.get("license_url") or not representative(str(candidate.get("title") or "") + " " + str(candidate.get("description") or ""), anchors):
+            if not all(candidate.get(k) for k in ("license_url", "license", "author", "source_url")) or not representative(str(candidate.get("title") or "") + " " + str(candidate.get("description") or ""), anchors):
                 continue
             key = _stock_video_memory_key(candidate)
             if key and (key in recent_keys or key in used_keys):
@@ -1243,7 +1243,8 @@ def _search_pixabay_videos(query: str, limit: int) -> list[dict[str, str]]:
                 "remote_id": str(hit.get("id") or ""),
                 "source_url": str(hit.get("pageURL") or ""),
                 "video_url": video_url,
-                "title": str(hit.get("tags") or query),
+                # The search query is not evidence of what the returned clip shows.
+                "title": str(hit.get("tags") or ""),
                 "author": user,
                 "author_url": f"https://pixabay.com/users/{user}-{user_id}/" if user and user_id else "",
                 "license": "Pixabay Content License",

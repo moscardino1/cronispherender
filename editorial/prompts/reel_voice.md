@@ -20,3 +20,13 @@ could retell, not an abstract claim about innovation. A spoken question is optio
 do not append one mechanically. The caption can hold a relevant discussion question.
 No generic requests to follow, tag or share. Read the passage aloud during human
 editorial review; automated checks do not establish that it sounds human.
+
+Only for Tech Origins (other series keep their supplied word/runtime budget):
+three scenes, 45–65 words total. Name the object in the opening,
+explain one concrete mechanism, and resolve that detail. Use familiar words and
+short complete sentences. Remove secondary facts and abstract morals. The
+caption holds the question. Every passage needs matching real video subjects;
+emoji narration opens on visible emoji, never generic city or office footage.
+Narration must not exceed 30 seconds; verify normal-speed speech rather than
+relying on a word estimate. Hold the subject cover for its first three seconds.
+The separate follow card and credits may take the full export beyond 30 seconds.

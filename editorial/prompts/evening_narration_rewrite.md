@@ -18,6 +18,10 @@ Keep at most maximum_numerical_facts numerical facts. Remove dispensable figures
 and the sentences that only exist to list them. Do not evade the limit by spelling
 numbers out, rounding figures, or replacing precise claims with invented ones.
 Preserve the essential reported closing outcome, attribution and uncertainty.
+If fix_all reports too many numerical facts, rebuild the story around one
+mechanism. Use at most two figures in the whole script; remove the other
+performance comparisons entirely. Allocate the total word budget before writing
+and count the returned sentences together, not one sentence at a time.
 Keep a technology/business angle only when supported by the reports. Do not
 invent causality or copy ten consecutive source words. Never truncate, accelerate
 speech, pad with generic filler, or turn the result into a list of headlines.

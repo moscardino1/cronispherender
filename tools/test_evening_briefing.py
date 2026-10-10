@@ -282,7 +282,7 @@ def test_measured_duration_rewrite_cannot_accept_same_short_word_count(draft, re
             build_script(reports, DAY, tmp_path, word_target=136)
     narratives = [json.loads(call.kwargs["user"]) for call in generate.call_args_list
                   if "minimum_words" in json.loads(call.kwargs["user"])]
-    assert len(narratives) == 3
+    assert len(narratives) == 4
     assert all(call["minimum_words"] == 128 for call in narratives)
 
 
@@ -307,7 +307,7 @@ def test_writer_rejects_numeric_headline_list_before_tts(draft, reports, tmp_pat
     with patch("tools.openrouter_client.generate_json", return_value={"narration": narration}) as generate:
         with pytest.raises(RuntimeError, match="numerical facts; maximum two"):
             build_script(reports, DAY, tmp_path)
-    assert generate.call_count == 3
+    assert generate.call_count == 4
 
 
 def test_state_namespace_is_separate_from_tech_origins():
@@ -457,3 +457,21 @@ def test_malformed_narration_is_retried_instead_of_crashing(draft, reports, tmp_
     assert feedback["previous_response"] == malformed
     assert any("schema" in issue for issue in feedback["fix_all"])
     assert script["narration"] == approved and generate.call_count == 4
+
+
+def test_backup_accepts_large_public_report_and_updated_metadata(reports):
+    from tools.evening_sources import read_public
+    payload = b'x' * 2_100_000
+    response = Mock(is_redirect=False)
+    response.iter_content.return_value = [payload]
+    response.__enter__ = Mock(return_value=response)
+    response.__exit__ = Mock(return_value=False)
+    with patch('tools.evening_sources.requests.get', return_value=response):
+        assert read_public('https://www.kiplinger.com/investing/stocks/test') == payload
+    response.iter_content.return_value = [b'x' * 6_000_001]
+    with patch('tools.evening_sources.requests.get', return_value=response):
+        with pytest.raises(ValueError, match='download limit'):
+            read_public('https://www.kiplinger.com/investing/stocks/test')
+    source = {**reports[0], 'original_published_at': '2026-09-28T21:00:00+00:00'}
+    with pytest.raises(ValueError, match='updated old report'):
+        validate_source(source, DAY, now=datetime.fromisoformat('2026-09-30T01:00:00+00:00'))

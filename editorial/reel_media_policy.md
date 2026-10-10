@@ -12,7 +12,7 @@ guarantee visual relevance or authenticity; inspect a rendered preview after cha
 
 Use a separate photograph for the Reel cover, excluding recently used post assets.
 Long passages use two distinct shots. Never loop a short source clip to fill speech.
-If suitable footage cannot be found, use a relevant licensed photograph. If no
+For news recaps, if suitable footage cannot be found, use a relevant licensed photograph. If no
 relevant licensed photo is available either, stop the video instead of inventing a
 scene or silently substituting unrelated imagery.
 
@@ -50,3 +50,13 @@ python -m tools.preview_reel_visuals --topic 'Tariffs and the cost of trade' \
   --narration 'A tariff changes what importers pay at the border.' \
   --output /private/tmp/cronisphere-visual-review
 ```
+
+Tech Origins and Tech Scandals use three scene-specific licensed video clips,
+with a three-second subject cover hold while narration starts immediately, then
+moving footage with no photo fallbacks. Retry reviewed alternatives for
+the same visible subject across providers; fail if no footage fits the narration.
+Use 45–65 words and measured normal-speed narration at most 30 seconds. After
+narration, show a two-second series/follow card, then a four-second credits card.
+The complete export may exceed 30 seconds. Keep the existing Roboto typography
+and highlighted text strips on all cards. Verify the decoded opening, follow card
+and actual final credits frame before publication.

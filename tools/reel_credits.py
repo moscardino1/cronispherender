@@ -152,14 +152,28 @@ def render_end_card(folder: Path, sources: list[str], *, background_photo=None) 
 
 
 def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, ffprobe: str,
-                   *, outro=None, background_photo=None, opening_cover=None) -> dict:
+                   *, outro=None, background_photo=None, opening_cover=None, series=None) -> dict:
     from tools.youtube_daily import _media_duration
+    if series and outro is not None:
+        raise ValueError("Choose the series follow card or a legacy outro, not both")
     card, report = render_end_card(folder, sources, background_photo=background_photo)
+    if series:
+        from tools.tech_history_branding import render_series_outro
+        if background_photo is None or opening_cover is None:
+            raise ValueError("Tech Files requires the three-second cover and matching card background")
+        series_path, series_report = render_series_outro(folder, series, background_photo)
+    hold_seconds = HOLD_SECONDS
     duration = _media_duration(video, ffprobe)
-    if duration < HOLD_SECONDS:
+    minimum_content = 3.0 if series else hold_seconds
+    if duration < minimum_content:
         raise ValueError("Video is too short for its source end card")
     start = duration
     extra_inputs, extra_seconds, outro_report = [], 0.0, None
+    if series:
+        extra_seconds = series_report["duration_seconds"]
+        report["series_card"] = {**series_report, "start_seconds": duration}
+        start = duration + extra_seconds
+        extra_inputs = ["-loop", "1", "-i", str(series_path)]
     if outro is not None:
         from tools.tech_history_branding import require_series_outro
         outro_path, metadata = outro
@@ -169,12 +183,12 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
         extra_seconds = metadata["duration_seconds"]
         outro_report = {**metadata, "start_seconds": duration + HOLD_SECONDS}
         extra_inputs = ["-loop", "1", "-i", str(outro_path)]
-    tail_seconds = HOLD_SECONDS + extra_seconds
+    tail_seconds = hold_seconds + extra_seconds
     filters = f"[0:v]tpad=stop_mode=clone:stop_duration={tail_seconds}[padded];"
     if opening_cover is not None:
         from tools.tech_history_branding import opening_cover_report
         report["opening_cover"] = opening_cover_report(opening_cover)
-        index = 3 if outro_report else 2
+        index = 3 if outro_report or series else 2
         extra_inputs += ["-loop", "1", "-i", str(opening_cover)]
         hold = report["opening_cover"]["duration_seconds"]
         # Show the uploaded cover over the first spoken seconds, not a silent
@@ -183,8 +197,14 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
                     f"enable='lt(t,{hold:.6f})':shortest=1[base];")
     else:
         filters += "[padded]null[base];"
+    if series:
+        filters += (f"[2:v]setsar=1[follow];[base][follow]overlay=0:0:"
+                    f"enable='gte(t,{duration:.6f})*lt(t,{start:.6f})':shortest=1[following];")
+        base = "following"
+    else:
+        base = "base"
     filters += (
-        f"[1:v]setsar=1[card];[base][card]overlay=0:0:enable='gte(t,{start:.6f})':shortest=1[credited];")
+        f"[1:v]setsar=1[card];[{base}][card]overlay=0:0:enable='gte(t,{start:.6f})':shortest=1[credited];")
     if outro_report:
         filters += ("[2:v]setsar=1[outro];[credited][outro]overlay=0:0:"
                     f"enable='gte(t,{outro_report['start_seconds']:.6f})':shortest=1[finished];"
@@ -203,7 +223,13 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
     if abs(final_duration - duration - tail_seconds) > 0.1:
         raise RuntimeError("End-card export failed to preserve the complete credits and closing duration")
     revised.replace(video)
-    report.update(placement="after_narration", narration_duration=duration, start_seconds=start, duration_seconds=HOLD_SECONDS, video_sha256=_digest(video))
+    report.update(placement="after_narration", narration_duration=duration, start_seconds=start, duration_seconds=hold_seconds, video_sha256=_digest(video))
+    if series:
+        report["opening_frame"] = verify_card_frame(video, opening_cover, ffmpeg, at_seconds=2.9,
+            filename="opening_rendered_frame.png")
+        report["series_frame"] = verify_card_frame(video, series_path, ffmpeg,
+            at_seconds=duration + extra_seconds / 2, filename="follow_rendered_frame.png")
+        report["final_frame"] = verify_final_frame(video, card, ffmpeg)
     if outro_report:
         report["outro"] = outro_report
     (folder / "source_end_card.json").write_text(json.dumps(report, indent=2, ensure_ascii=False))
@@ -217,3 +243,62 @@ def require_end_card(video: Path, report: dict) -> None:
             or report.get("font_size", 0) < MIN_FONT_SIZE
             or report.get("duration_seconds", 0) < HOLD_SECONDS):
         raise ValueError("Missing or stale source end card; regenerate before removing caption credits")
+
+
+def decoded_final_frame(video: Path, ffmpeg: str) -> Image.Image:
+    from io import BytesIO
+    # Decode to EOF and overwrite one image: this is the actual last frame,
+    # including clips whose last displayed timestamp precedes container duration.
+    result = subprocess.run([ffmpeg, "-v", "error", "-sseof", "-0.5", "-i", str(video),
+        "-an", "-update", "1", "-f", "image2", "-c:v", "png", "pipe:1"],
+        check=True, capture_output=True)
+    # image2 over a pipe emits consecutive PNGs; select the last complete PNG.
+    payload = result.stdout
+    start = payload.rfind(b"\x89PNG\r\n\x1a\n")
+    return Image.open(BytesIO(payload[start:])).convert("RGB")
+
+
+def decoded_frame(video: Path, ffmpeg: str, at_seconds: float) -> Image.Image:
+    from io import BytesIO
+    result = subprocess.run([ffmpeg, "-v", "error", "-ss", str(at_seconds), "-i", str(video),
+        "-frames:v", "1", "-f", "image2pipe", "-c:v", "png", "pipe:1"],
+        check=True, capture_output=True)
+    return Image.open(BytesIO(result.stdout)).convert("RGB")
+
+
+def verify_card_frame(video: Path, expected: Path, ffmpeg: str, *, at_seconds=None,
+                      filename="final_rendered_frame.png") -> dict:
+    from PIL import ImageChops, ImageStat
+    actual = decoded_final_frame(video, ffmpeg) if at_seconds is None else decoded_frame(video, ffmpeg, at_seconds)
+    with Image.open(expected) as reference:
+        if actual.size != reference.size:
+            raise RuntimeError("Rendered card frame has the wrong dimensions")
+        difference = sum(ImageStat.Stat(ImageChops.difference(actual, reference.convert("RGB"))).mean) / 3
+    if difference > 8:
+        raise RuntimeError("Rendered frame does not match the expected card")
+    actual.save(video.parent / filename)
+    return {"passed": True, "mean_pixel_error": difference, "at_seconds": at_seconds,
+            "card_sha256": _digest(expected),
+            "pixel_sha256": hashlib.sha256(actual.tobytes()).hexdigest(), "video_sha256": _digest(video)}
+
+
+def verify_final_frame(video: Path, expected: Path, ffmpeg: str) -> dict:
+    return verify_card_frame(video, expected, ffmpeg)
+
+
+def require_card_frame(video: Path, frame: dict, ffmpeg: str, *, at_seconds):
+    if (frame.get("passed") is not True or frame.get("video_sha256") != _digest(video)
+            or frame.get("at_seconds") != at_seconds
+            or not isinstance(frame.get("mean_pixel_error"), (int, float))
+            or not 0 <= frame["mean_pixel_error"] <= 8
+            or frame.get("pixel_sha256") != hashlib.sha256(decoded_frame(video, ffmpeg, at_seconds).tobytes()).hexdigest()):
+        raise ValueError("Missing or stale rendered cover/follow-card verification")
+
+
+def require_final_frame(video: Path, report: dict, ffmpeg: str):
+    frame = report.get("final_frame", {})
+    if (frame.get("passed") is not True or frame.get("video_sha256") != _digest(video)
+            or not isinstance(frame.get("mean_pixel_error"), (int, float))
+            or not 0 <= frame["mean_pixel_error"] <= 8
+            or frame.get("pixel_sha256") != hashlib.sha256(decoded_final_frame(video, ffmpeg).tobytes()).hexdigest()):
+        raise ValueError("Missing or stale final rendered credits-frame verification")
