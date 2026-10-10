@@ -5220,6 +5220,84 @@
         "instagram_media_id": "18093078503473785",
         "published_at": "2026-10-10T01:24:01+00:00"
       }
+    },
+    {
+      "id": "2026-10-10_16-13",
+      "recorded_at": "2026-10-10T16:14:28+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Watch Wall Street Week | Michigan Manufacturing, AI Debt Investments, Baby Bonds, Canadian Coal Fight - Bloomberg.com",
+      "selected_source": {
+        "title": "Watch Wall Street Week | Michigan Manufacturing, AI Debt Investments, Baby Bonds, Canadian Coal Fight - Bloomberg.com",
+        "source": "Bloomberg.com",
+        "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxOZERsMVdKR19DaUdGNTNXZ2xWdmJRNXUwQzJnVlMzZktmOVRlSnNCRGhwbDZtTkxGUEVWaDV4WWl6ZUVyQnhab08wZURXT2Mzd1dsU0U3TnBFYmZuMlVscEtBMnNlRG5oWFZJM0FaOVhaUENkdTNVOXlrMWdnTzgxX1NfNkRfQlVIUkE5OUNjV1hYY3NKQ0FDa2Nsd1NfSEkzLW5Deg?oc=5",
+        "published": "2026-10-09T23:24:59+00:00",
+        "score": 143.1
+      },
+      "slides": [
+        "Weekly Gains Amid Busy Calendar: The story matters for pricing, liquidity, and risk in the next sessions.",
+        "Rates Reprice Risk: Expectations of strong bank earnings and upcoming CPI data draw fresh liquidity into U.S. equities, lifting the S&P 500 toward record levels as investors position for better‑than‑forecast profits and inflation clarity. At the same time, hazy OpenAI growth metrics keep tech valuations uncertain, while Wall Street’s bonus bonanza and a widening U.S. trade deficit shift risk appetite toward financials and away from export‑sensitive sectors.",
+        "Key Data and Disclosures: Watch the forthcoming bank earnings reports and the CPI release later this week; better‑than‑expected profits or cooler inflation would reinforce the equity rally, while misses or hotter data could trigger a pullback. Also monitor any clarification of OpenAI’s growth metric and the next trade‑deficit update; transparent AI data would lift tech valuations, whereas a wider deficit would keep risk aversion toward export‑linked stocks."
+      ],
+      "caption": "Wall Street’s weekly gains rely on bank earnings and CPI clarity, while opaque AI metrics and a widening trade deficit weigh on tech and export sectors. Will stronger earnings offset the trade‑deficit drag?",
+      "hashtags": [
+        "#S",
+        "#OpenAI",
+        "#TradeDeficit",
+        "#Markets",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:39463297",
+          "path": "/app/output/2026-10-10_16-13/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Watch Wall Street Week Michigan Manufacturing AI Debt Investments Baby",
+          "recorded_at": "2026-10-10T16:13:22+00:00",
+          "sha256": "09c2f532751ccd62f3c5e2795e1b108f07d9e2511c7a5c82882c030870b1b833",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Watch Wall Street Week | Michigan Manufacturing, AI Debt Investments, Baby Bonds, Canadian Coal Fight - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/39463297/pexels-photo-39463297.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/39463297/pexels-photo-39463297.jpeg"
+        },
+        {
+          "identity_key": "pexels:36522025",
+          "path": "/app/output/2026-10-10_16-13/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Watch Wall Street Week Michigan Manufacturing AI Debt Investments Baby",
+          "recorded_at": "2026-10-10T16:13:22+00:00",
+          "sha256": "5ad0da47f6c8876f5ab48ab7cd8036e8caf8dfb816388dab73a0edbc0be785c0",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Watch Wall Street Week | Michigan Manufacturing, AI Debt Investments, Baby Bonds, Canadian Coal Fight - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/36522025/pexels-photo-36522025.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/36522025/pexels-photo-36522025.jpeg"
+        },
+        {
+          "identity_key": "pexels:39463270",
+          "path": "/app/output/2026-10-10_16-13/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Watch Wall Street Week Michigan Manufacturing AI Debt Investments Baby",
+          "recorded_at": "2026-10-10T16:13:23+00:00",
+          "sha256": "952fd3997ee95e391784e94db5a59050eb46c6b0e3a2db0b55499d78e1f8e237",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Watch Wall Street Week | Michigan Manufacturing, AI Debt Investments, Baby Bonds, Canadian Coal Fight - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/39463270/pexels-photo-39463270.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/39463270/pexels-photo-39463270.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "17979368331103539",
+        "published_at": "2026-10-10T16:14:26+00:00"
+      }
     }
   ]
 }
