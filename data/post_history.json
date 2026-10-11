@@ -5376,6 +5376,84 @@
         "instagram_media_id": "18112923962152992",
         "published_at": "2026-10-10T16:18:03+00:00"
       }
+    },
+    {
+      "id": "2026-10-11_16-38",
+      "recorded_at": "2026-10-11T16:39:28+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: When Companies Stop Driving a Hard Bargain, This Fed Official Starts Worrying - WSJ",
+      "selected_source": {
+        "title": "When Companies Stop Driving a Hard Bargain, This Fed Official Starts Worrying - WSJ",
+        "source": "WSJ",
+        "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxNNXNtSmVTVTk4YjRiVWRoSVNXLVBaMWZjZ09xT0Jtd2xXazY4MThaVU01WGtMUVFPb2tFbG1jY0Z4SGs5cEhEWWJBWERTaEFMemlLc3NQVmFpVGhDdGw0U05oS3BDbVRETHpZclJXVWI2VzFWV3ptVXNYQ2E3Ui1RYUVLU3N1cUx6aUxz?oc=5",
+        "published": "2026-10-11T14:01:50+00:00",
+        "score": 136.2
+      },
+      "slides": [
+        "WSJ Flags Fed Official Concern Over Bargaining: On October 11, 2026, the Wall Street Journal reported that a Federal Reserve official expressed worry.",
+        "Rates Reprice Risk: When firms concede more in negotiations with suppliers or workers, their unit costs tend to rise unless they can offset the increase through higher selling prices. If cost pass‑through is limited, profit margins compress, which may raise credit risk and influence the Fed’s assessment of inflationary pressure from the corporate sector.",
+        "Rates Set the Next Test: Watch for changes in corporate gross margin reports and producer price indexes, as widening gaps could signal limited cost pass‑through. Additionally, monitor Federal Reserve officials’ commentary on inflation expectations; a shift toward concern about sticky prices would reinforce the bargaining‑power narrative."
+      ],
+      "caption": "If companies stop driving hard bargains, their margins may shrink, influencing the inflation outlook the Fed watches. Does softer bargaining help workers and suppliers enough to offset potential slower price growth?",
+      "hashtags": [
+        "#Fed",
+        "#Bargaining",
+        "#Investing",
+        "#Markets",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:30844330",
+          "path": "/app/output/2026-10-11_16-38/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "When Companies Stop Driving a Hard Bargain This Fed Official",
+          "recorded_at": "2026-10-11T16:38:26+00:00",
+          "sha256": "572e7d8380694213c99a148abc6bbca1c54ed2965a63848d65a24f7af0fa7489",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: When Companies Stop Driving a Hard Bargain, This Fed Official Starts Worrying - WSJ",
+          "url": "https://images.pexels.com/photos/30844330/pexels-photo-30844330.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/30844330/pexels-photo-30844330.jpeg"
+        },
+        {
+          "identity_key": "pexels:7563550",
+          "path": "/app/output/2026-10-11_16-38/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "When Companies Stop Driving a Hard Bargain This Fed Official",
+          "recorded_at": "2026-10-11T16:38:26+00:00",
+          "sha256": "8117483547ebb244d0948cd063989841550ccd4c8423c754af2134b0aab54d52",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: When Companies Stop Driving a Hard Bargain, This Fed Official Starts Worrying - WSJ",
+          "url": "https://images.pexels.com/photos/7563550/pexels-photo-7563550.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/7563550/pexels-photo-7563550.jpeg"
+        },
+        {
+          "identity_key": "pexels:11876710",
+          "path": "/app/output/2026-10-11_16-38/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "When Companies Stop Driving a Hard Bargain This Fed Official",
+          "recorded_at": "2026-10-11T16:38:27+00:00",
+          "sha256": "dff42491d767293e79dc55b3a11d11d81246b9c2b2f70050a0706227f20a98dc",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: When Companies Stop Driving a Hard Bargain, This Fed Official Starts Worrying - WSJ",
+          "url": "https://images.pexels.com/photos/11876710/pexels-photo-11876710.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/11876710/pexels-photo-11876710.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18102917714526460",
+        "published_at": "2026-10-11T16:39:27+00:00"
+      }
     }
   ]
 }
