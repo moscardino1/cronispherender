@@ -23,6 +23,10 @@ VERSION = "tech_history_v2"
 MAX_NARRATION = 30.0  # Keep the story short; silent follow/credits cards are additional.
 
 
+def catalog_sha256():
+    return hashlib.sha256(CATALOG.read_bytes()).hexdigest()
+
+
 def all_episodes(catalog):
     return catalog["episodes"] + catalog.get("weekly_series", {}).get("episodes", [])
 

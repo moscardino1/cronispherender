@@ -192,6 +192,54 @@ def test_runner_skips_published_episode_before_render_or_upload(monkeypatch):
     connect.assert_not_called()
 
 
+def test_runner_waits_for_server_to_accept_the_same_reviewed_visual_catalog():
+    from tools import run_tech_history_job as runner
+    from tools.tech_history import catalog_sha256
+    old = {"artifact_upload": 1, "past_episode_recovery": 1, "catalog_sha256": "old-catalog"}
+    current = {**old, "catalog_sha256": catalog_sha256()}
+    with patch.object(runner.requests, "get", side_effect=[
+        Mock(status_code=200, json=Mock(return_value=old)),
+        Mock(status_code=200, json=Mock(return_value=current))]) as get, \
+         patch.object(runner.time, "sleep") as sleep:
+        runner.wait_for_deployment("https://example.com", {}, recovery=True)
+    assert get.call_count == 2
+    sleep.assert_called_once_with(20)
+
+
+def test_capabilities_exposes_the_reviewed_catalog_only_when_authorized(monkeypatch):
+    import app
+    from tools.tech_history import catalog_sha256
+    monkeypatch.setenv("SCHEDULED_POST_SECRET", "test-secret")
+    client = app.app.test_client()
+    assert client.get("/api/tech-history-capabilities").status_code == 404
+    response = client.get("/api/tech-history-capabilities", headers={"X-Scheduled-Post-Secret": "test-secret"})
+    assert response.status_code == 200
+    assert response.json["catalog_sha256"] == catalog_sha256()
+
+
+def test_runner_reuses_and_validates_reviewed_artifact_without_rendering(artifact, monkeypatch):
+    from tools import run_tech_history_job as runner
+    import shutil
+    monkeypatch.chdir(artifact)
+    folder = artifact / "output/tech_history/reviewed"
+    folder.mkdir(parents=True)
+    for filename, _ in FILES.values():
+        shutil.copyfile(artifact / filename, folder / filename)
+    for key, value in {"CRONISPHERE_PUBLIC_URL": "https://example.com", "SCHEDULED_POST_SECRET": "fake",
+                       "GITHUB_TOKEN": "fake", "PEXELS_API_KEY": "fake", "PUBLISH_HISTORY": "false",
+                       "EDITORIAL_DATE": "2026-09-28", "REUSE_HISTORY_ARTIFACT": "true"}.items():
+        monkeypatch.setenv(key, value)
+    with patch.object(runner, "wait_for_deployment"), \
+         patch("tools.tech_history.render_episode") as render, \
+         patch("tools.video_briefing.verify_media", return_value={"passed": True}) as verify, \
+         patch.object(runner.requests, "post", return_value=Mock(status_code=200, json=Mock(return_value={"ok": True}))) as upload:
+        runner.main()
+    render.assert_not_called()
+    verify.assert_called_once()
+    assert upload.call_args.kwargs["params"]["publish"] == "false"
+    assert upload.call_args.kwargs["params"]["date"] == "2026-09-28"
+
+
 def test_upload_never_deletes_a_preexisting_folder(tmp_path, monkeypatch):
     import app
     monkeypatch.chdir(tmp_path)

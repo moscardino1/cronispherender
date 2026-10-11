@@ -239,6 +239,15 @@ def _record_visual(folder, index, tier, kind, meta):
     print("Visual selection: " + json.dumps(record), flush=True)
 
 
+def _record_video_failure(folder, index, query, seconds, error):
+    # Do not log exception strings: provider errors can contain credential URLs.
+    record = {"scene": index, "query": query, "kind": "video", "status": "unavailable",
+              "required_seconds": round(seconds, 3), "error_type": type(error).__name__}
+    with (Path(folder) / "visual_fallbacks.jsonl").open("a") as log:
+        log.write(json.dumps(record) + "\n")
+    print("Video query failed: " + json.dumps(record), flush=True)
+
+
 def select_scene_visual(story, scene, folder, stock, index, seconds, used_clips, used_photos,
                         *, fallback_photo=None, allow_neutral=True, video_only=False):
     """Prefer fresh subject media; optionally reuse this episode's credited photo."""
@@ -264,8 +273,8 @@ def select_scene_visual(story, scene, folder, stock, index, seconds, used_clips,
                 clip, meta = _download_daily_stock_clip(focused, scene, stock, index, seconds, used_clips)
                 _record_visual(folder, index, tier, "video", meta)
                 return "video", clip, meta
-            except (RuntimeError, ValueError, requests.RequestException):
-                pass
+            except (RuntimeError, ValueError, requests.RequestException) as exc:
+                _record_video_failure(folder, index, plan[0], seconds, exc)
         if video_only:
             continue
         try:

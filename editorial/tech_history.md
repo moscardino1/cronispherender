@@ -21,9 +21,14 @@ automatically invent a scandal or treat an unproven allegation as a finding.
 Runtime update: the GitHub runner now renders the video, then uploads only the
 finished, hash-checked video/cover/caption to Render. Render validates and publishes
 without running the expensive compositor. This removes long renders from the
-restart-prone free web process. Catch-up checks at 16:12, 17:12 and 18:12 Eastern
+restart-prone free web process. Before rendering, the runner waits for the server
+to expose the same reviewed catalog digest, including the scene footage plans.
+Catch-up checks at 16:12, 17:12 and 18:12 Eastern
 skip an already-published date before rendering. They reduce missed-slot risk but
 cannot make GitHub's delayed/dropped schedules an exact-time guarantee.
+For a manually reviewed preview, `reuse_run_id` downloads that run's artifact,
+revalidates its hashes, date, script, footage provenance and decoded cards, then
+uploads the exact video without repeating media selection or rendering.
 
 ## Editorial contract
 

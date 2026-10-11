@@ -243,6 +243,22 @@ def test_video_only_retries_scene_alternatives_without_any_photo_or_broad_fallba
     photo.assert_not_called()
 
 
+def test_unavailable_video_queries_record_scene_and_timing_without_credentials(tmp_path):
+    from tools.reel_visuals import select_scene_visual
+    import json
+    story = DailyStory('tech_history', 'Blood samples', '', [], '', visual_queries=[
+        ('blood collection tubes', ('blood',)), ('blood sample laboratory', ('blood',))])
+    with patch('tools.youtube_daily._download_daily_stock_clip',
+               side_effect=RuntimeError('Provider failed at https://example.com?key=private-secret')):
+        with pytest.raises(RuntimeError, match='no relevant licensed video'):
+            select_scene_visual(story, {}, tmp_path, tmp_path, 2, 8.58, set(), set(), video_only=True)
+    payload = (tmp_path / 'visual_fallbacks.jsonl').read_text()
+    records = [json.loads(line) for line in payload.splitlines()]
+    assert [r['query'] for r in records] == ['blood collection tubes', 'blood sample laboratory']
+    assert all(r['scene'] == 2 and r['required_seconds'] == 8.58 and r['status'] == 'unavailable' for r in records)
+    assert 'private-secret' not in payload
+
+
 def test_emoji_scene_queries_cannot_match_a_skyscraper():
     from tools.tech_history import load_catalog
     from tools.reel_visuals import representative

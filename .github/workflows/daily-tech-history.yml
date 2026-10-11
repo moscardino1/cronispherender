@@ -22,9 +22,14 @@ on:
         description: "Publish to Instagram after quality checks"
         type: boolean
         default: true
+      reuse_run_id:
+        description: "Publish the exact artifact from a successful, reviewed preview run"
+        required: false
+        type: string
 
 permissions:
   contents: write  # Durable publish intents, on a separate non-deployed state branch.
+  actions: read
 
 jobs:
   history-reel:
@@ -41,6 +46,14 @@ jobs:
       - run: python -m pip install -r requirements-video.txt
       - name: Install video tooling
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Reuse the exact reviewed preview, when requested
+        if: inputs.reuse_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: tech-history-${{ inputs.reuse_run_id }}
+          run-id: ${{ inputs.reuse_run_id }}
+          github-token: ${{ github.token }}
+          path: output/tech_history/reviewed
       - name: Render and publish the tech-history episode
         env:
           CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
@@ -49,6 +62,7 @@ jobs:
           RECOVER_HISTORY: ${{ inputs.recovery || false }}
           EDITORIAL_DATE: ${{ inputs.date }}
           PUBLISH_HISTORY: ${{ github.event_name == 'schedule' || inputs.publish }}
+          REUSE_HISTORY_ARTIFACT: ${{ inputs.reuse_run_id != '' }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           VIDEO_PROVIDERS: commons,pexels,pixabay

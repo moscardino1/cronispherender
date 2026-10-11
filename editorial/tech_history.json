@@ -23,15 +23,26 @@
         "question": "What evidence would you ask for before trusting a breakthrough demonstration?",
         "visual_queries": [
           [
-            "Theranos building",
+            "blood collection tubes",
             [
-              "theranos"
+              "blood collection tubes",
+              "blood tube",
+              "blood samples"
             ]
           ],
           [
-            "Elizabeth Holmes",
+            "blood tube container",
             [
-              "elizabeth holmes"
+              "blood tube",
+              "blood collection tubes"
+            ]
+          ],
+          [
+            "blood samples close up",
+            [
+              "blood samples",
+              "blood collection tubes",
+              "blood tube"
             ]
           ]
         ],
@@ -41,19 +52,30 @@
             "narration": "Theranos promised extensive blood tests from a few drops. In 2018, the SEC said its device could perform only a small number.",
             "visual_queries": [
               [
-                "Theranos building",
+                "blood collection tubes",
                 [
-                  "theranos"
+                  "blood collection tubes",
+                  "blood tube",
+                  "blood samples"
                 ]
               ],
               [
-                "Elizabeth Holmes",
+                "blood tube container",
                 [
-                  "elizabeth holmes"
+                  "blood tube",
+                  "blood collection tubes"
+                ]
+              ],
+              [
+                "blood samples close up",
+                [
+                  "blood samples",
+                  "blood collection tubes",
+                  "blood tube"
                 ]
               ]
             ],
-            "visual_note": "Show Theranos building. Licensed illustrative footage; do not claim it records the historical event.",
+            "visual_note": "Show labelled blood sample tubes being handled or checked, illustrating the few-drops testing promise. Real licensed footage; these are not Theranos samples or equipment.",
             "visual_kind": "video"
           },
           {
@@ -61,11 +83,11 @@
             "narration": "According to the complaint, most patient tests used other companies’ machines. A result did not prove the promised device had produced it.",
             "visual_queries": [
               [
-                "clinical chemistry analyzer",
+                "automated analyser",
                 [
-                  "clinical chemistry analyzer",
-                  "blood analyzer",
-                  "haematology analyzer"
+                  "automated analyser",
+                  "automated analysers",
+                  "immunoassay analyzer"
                 ]
               ],
               [
@@ -74,9 +96,17 @@
                   "analyzer",
                   "analyser"
                 ]
+              ],
+              [
+                "laboratory testing equipment",
+                [
+                  "automated analysers",
+                  "analyzer",
+                  "analyser"
+                ]
               ]
             ],
-            "visual_note": "Show clinical chemistry analyzer. Licensed illustrative footage; do not claim it records the historical event.",
+            "visual_note": "Show a working automated laboratory analyser, illustrating how conventional machines process tests. Real licensed footage; never identify the depicted analyser as Theranos hardware.",
             "visual_kind": "video"
           },
           {
@@ -84,22 +114,34 @@
             "narration": "Holmes settled the civil charges without admitting or denying the allegations. Before trusting a breakthrough, ask what actually produced the result.",
             "visual_queries": [
               [
-                "Elizabeth Holmes",
+                "scientist taking notes of results",
                 [
-                  "elizabeth holmes"
+                  "notes of the results",
+                  "laboratory results",
+                  "results"
                 ]
               ],
               [
-                "Theranos building",
+                "laboratory results documentation",
                 [
-                  "theranos"
+                  "laboratory results",
+                  "taking notes",
+                  "results"
+                ]
+              ],
+              [
+                "blood tube container being checked",
+                [
+                  "blood tube",
+                  "blood collection tubes"
                 ]
               ]
             ],
-            "visual_note": "Show Elizabeth Holmes. Licensed illustrative footage; do not claim it records the historical event.",
+            "visual_note": "Show laboratory results being recorded or samples being checked, illustrating the question of what produced a result. The people pictured are not Holmes or Theranos employees; this is not footage of the settlement.",
             "visual_kind": "video"
           }
-        ]
+        ],
+        "visual_reviewed_at": "2026-10-11"
       },
       {
         "id": "volkswagen-test-mode",

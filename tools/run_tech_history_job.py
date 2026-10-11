@@ -11,15 +11,18 @@ import requests
 
 
 def wait_for_deployment(base, headers, recovery=False):
+    from tools.tech_history import catalog_sha256
+    expected_catalog = catalog_sha256()
     for _ in range(20):
         try:
             response = requests.get(base + "/api/tech-history-capabilities", headers=headers, timeout=(10, 30))
             if (response.status_code == 200 and response.json().get("artifact_upload") == 1
+                    and response.json().get("catalog_sha256") == expected_catalog
                     and (not recovery or response.json().get("past_episode_recovery") == 1)):
                 return
         except (requests.RequestException, ValueError):
             pass
-        print("Waiting for the artifact-upload endpoint to deploy...", flush=True)
+        print("Waiting for the artifact-upload endpoint and matching reviewed catalog to deploy...", flush=True)
         time.sleep(20)
     raise RuntimeError("Render artifact endpoint is not ready; no publication attempted")
 
@@ -88,9 +91,15 @@ def main():
         return
     if not os.getenv("PEXELS_API_KEY", "").strip():
         raise RuntimeError("Missing Actions secret PEXELS_API_KEY; media-key placement needs owner approval")
-    folder = Path("output/tech_history") / stamp
-    print(f"Rendering {episode['id']} on the GitHub runner; publish={publish}", flush=True)
-    render_episode(episode, stamp, folder)
+    reuse = os.getenv("REUSE_HISTORY_ARTIFACT", "false").lower() == "true"
+    folder = Path("output/tech_history/reviewed") if reuse else Path("output/tech_history") / stamp
+    if reuse:
+        from tools.tech_history_artifact import validate_artifact
+        validate_artifact(folder, stamp)
+        print(f"Reusing the validated, reviewed {episode['id']} artifact; publish={publish}", flush=True)
+    else:
+        print(f"Rendering {episode['id']} on the GitHub runner; publish={publish}", flush=True)
+        render_episode(episode, stamp, folder)
     if publish and datetime.now(ZoneInfo("America/New_York")).date() != today:
         raise RuntimeError("Eastern date changed during rendering; no upload/publication attempted")
     # A Render restart cannot erase the expensive render. The workflow retains

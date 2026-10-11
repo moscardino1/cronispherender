@@ -288,7 +288,9 @@ def tech_history_status_route():
 def tech_history_capabilities():
     if not _scheduled_authorized(_scheduled_token()):
         return jsonify({"ok": False}), 404
-    return jsonify({"ok": True, "artifact_upload": 1, "past_episode_recovery": 1})
+    from tools.tech_history import catalog_sha256
+    return jsonify({"ok": True, "artifact_upload": 1, "past_episode_recovery": 1,
+                    "catalog_sha256": catalog_sha256()})
 
 
 @app.route('/api/tech-history-artifact', methods=['POST'])
