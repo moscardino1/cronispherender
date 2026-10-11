@@ -1844,23 +1844,21 @@
       "question": "Which awkward prototype do you think people will laugh about in 50 years?",
       "visual_queries": [
         [
-          "Kodak Sasson digital camera",
+          "cassette tape close up",
           [
-            "sasson",
-            "kodak"
+            "cassette"
           ]
         ],
         [
-          "cassette tape camera",
+          "cassette player",
           [
-            "cassette",
-            "camera"
+            "cassette"
           ]
         ],
         [
-          "vintage camera",
+          "cassette tape",
           [
-            "camera"
+            "cassette"
           ]
         ]
       ],
@@ -1870,28 +1868,25 @@
           "narration": "An early digital camera saved photos onto cassette tape. Kodak engineer Steven Sasson built the bulky working prototype in 1975.",
           "visual_queries": [
             [
-              "camera cassette tape",
+              "cassette tape close up",
               [
-                "camera",
                 "cassette"
               ]
             ],
             [
-              "camera cassette tape close up",
+              "cassette player",
               [
-                "camera",
                 "cassette"
               ]
             ],
             [
-              "camera cassette tape in use",
+              "cassette tape",
               [
-                "camera",
                 "cassette"
               ]
             ]
           ],
-          "visual_note": "Show camera cassette tape. Licensed illustrative footage; do not claim it records the historical event.",
+          "visual_note": "Show a compact cassette and its player, the storage medium in the opening hook. Licensed illustrative footage; do not present it as Sasson’s prototype.",
           "visual_kind": "video"
         },
         {
@@ -1901,26 +1896,23 @@
             [
               "cassette tape recorder",
               [
-                "cassette",
-                "tape recorder"
+                "cassette"
               ]
             ],
             [
-              "cassette tape recorder close up",
+              "cassette deck playing",
               [
-                "cassette",
-                "tape recorder"
+                "cassette"
               ]
             ],
             [
-              "cassette tape recorder in use",
+              "cassette player close up",
               [
-                "cassette",
-                "tape recorder"
+                "cassette"
               ]
             ]
           ],
-          "visual_note": "Show cassette tape recorder. Licensed illustrative footage; do not claim it records the historical event.",
+          "visual_note": "Show a cassette player operating while explaining the wait for the stored picture. Require cassette footage; reel-to-reel recorders are a different format. Licensed illustrative footage, not the Kodak prototype.",
           "visual_kind": "video"
         },
         {
@@ -1934,13 +1926,13 @@
               ]
             ],
             [
-              "digital camera close up close up",
+              "digital camera demonstration",
               [
                 "digital camera"
               ]
             ],
             [
-              "digital camera close up in use",
+              "digital camera screen",
               [
                 "digital camera"
               ]
@@ -1949,7 +1941,8 @@
           "visual_note": "Show digital camera close up. Licensed illustrative footage; do not claim it records the historical event.",
           "visual_kind": "video"
         }
-      ]
+      ],
+      "visual_reviewed_at": "2026-10-11"
     },
     {
       "id": "email-at-sign",
