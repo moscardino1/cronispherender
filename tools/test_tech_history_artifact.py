@@ -12,9 +12,17 @@ from tools.tech_history_artifact import FILES, save_upload, validate_artifact
 
 @pytest.fixture
 def artifact(tmp_path):
+    from copy import deepcopy
+    from tools.tech_video_editor import digest, policy_digest, VERSION
     episode = load_catalog()["episodes"][0]
+    original = deepcopy(episode)
+    for i, scene in enumerate(episode["scenes"]):
+        scene["headline"] = "Checking the coffee pot"
+        scene["visual_queries"] = [[f"coffee pot {suffix}", ["coffee"]] for suffix in ("brewing", "pouring", "close up")]
+        scene["visual_contract"] = {"must_show": "A visible coffee pot brewing", "reject": ["empty office"], "context": "illustrative"}
     narration = " ".join(s["narration"] for s in episode["scenes"])
-    (tmp_path / "script.json").write_text(json.dumps({**episode, "date": "2026-09-28", "narration": narration}))
+    timing = [{"start": i * 8, "end": (i + 1) * 8} for i in range(3)]
+    (tmp_path / "script.json").write_text(json.dumps({**episode, "date": "2026-09-28", "narration": narration, "scene_timing": timing}))
     (tmp_path / "tech-history.mp4").write_bytes(b"fake-video")
     Image.new("RGB", (1080, 1920), "white").save(tmp_path / "reel_cover.jpg")
     for name in ("series_end_card.png", "source_end_card.png"):
@@ -41,6 +49,22 @@ def artifact(tmp_path):
             "stock_author": "Camera operator", "stock_license": "Pexels License",
             "stock_license_url": "https://www.pexels.com/license/",
             "stock_query": s["visual_queries"][0][0]} for i, s in enumerate(episode["scenes"])])
+    verdict = {"supported": True, "clear": True, "specific_hook": True, "concrete_payoff": True,
+        "filmable": True, "issues": [], "_review_model": "fixture/free",
+        "scene_evidence": [{"scene": i, "quotes": [s["narration"]]} for i, s in enumerate(original["scenes"])]}
+    editorial = {"version": VERSION, "passed": True, "original_sha256": digest(original),
+        "episode_sha256": digest(episode), "policy_sha256": policy_digest(), "verdict": verdict}
+    records = []
+    for i, scene in enumerate(episode["scenes"]):
+        stamps = [i * 8 + t for t in (4, 5, 6)]
+        records.append({"media_sha256": quality["sha256"], "scene_sha256": digest({**scene, **timing[i]}),
+            "policy_sha256": policy_digest(), "model": "fixture/free",
+            "frames": [{"at_seconds": t, "frame_sha256": "a" * 64} for t in stamps],
+            "verdict": {"scene": i, "score": 4, "subject_visible": True, "contradiction": False,
+                "synthetic_or_still": False, "text_readable": True,
+                "evidence": [{"at_seconds": t, "observation": "A coffee pot visibly pouring coffee",
+                              "subject_box": [.1, .3, .9, .7]} for t in stamps]}})
+    quality["automated_review"] = {"passed": True, "editorial": editorial, "final_scenes": records}
     (tmp_path / "video_quality.json").write_text(json.dumps(quality))
     return tmp_path
 
@@ -196,12 +220,16 @@ def test_runner_skips_published_episode_before_render_or_upload(monkeypatch):
     connect.assert_not_called()
 
 
-@pytest.mark.parametrize("stale", ["catalog", "protocol"])
+@pytest.mark.parametrize("stale", ["catalog", "protocol", "policy"])
 def test_runner_waits_for_server_to_accept_the_same_reviewed_visual_catalog(stale):
     from tools import run_tech_history_job as runner
     from tools.tech_history import catalog_sha256
-    current = {"artifact_upload": 2, "past_episode_recovery": 1, "catalog_sha256": catalog_sha256()}
-    old = {**current, **({"catalog_sha256": "old-catalog"} if stale == "catalog" else {"artifact_upload": 1})}
+    from tools.tech_history_artifact import ARTIFACT_VERSION
+    from tools.tech_video_editor import policy_digest
+    current = {"artifact_upload": ARTIFACT_VERSION, "past_episode_recovery": 1,
+               "catalog_sha256": catalog_sha256(), "video_policy_sha256": policy_digest()}
+    old = {**current, **{"catalog": {"catalog_sha256": "old-catalog"},
+                        "protocol": {"artifact_upload": 1}, "policy": {"video_policy_sha256": "old"}}[stale]}
     with patch.object(runner.requests, "get", side_effect=[
         Mock(status_code=200, json=Mock(return_value=old)),
         Mock(status_code=200, json=Mock(return_value=current))]) as get, \

@@ -10,7 +10,7 @@ import shutil
 from datetime import date
 from pathlib import Path
 
-ARTIFACT_VERSION = 2
+ARTIFACT_VERSION = 3
 FILES = {"video": ("tech-history.mp4", 80_000_000), "cover": ("reel_cover.jpg", 5_000_000),
          "follow_card": ("series_end_card.png", 5_000_000), "credits_card": ("source_end_card.png", 5_000_000),
          "script": ("script.json", 100_000), "quality": ("video_quality.json", 100_000),
@@ -45,13 +45,17 @@ def validate_artifact(folder: Path, day: str) -> dict:
     script = json.loads((folder / "script.json").read_text())
     if not isinstance(script, dict):
         raise ValueError("Script must be a JSON object")
-    narration = " ".join(scene["narration"] for scene in episode["scenes"])
-    if script.get("date") != day or script.get("id") != episode["id"] or script.get("narration") != narration:
+    if script.get("date") != day or script.get("id") != episode["id"]:
         raise ValueError("Artifact does not match the reviewed episode and publication date")
     video, cover = folder / "tech-history.mp4", folder / "reel_cover.jpg"
     quality = json.loads((folder / "video_quality.json").read_text())
     if not isinstance(quality, dict):
         raise ValueError("Quality report must be a JSON object")
+    from tools.tech_video_review import require_automated_review
+    episode = require_automated_review(episode, script, quality)
+    narration = " ".join(scene["narration"] for scene in episode["scenes"])
+    if script.get("narration") != narration:
+        raise ValueError("Artifact narration does not match its reviewed scenes")
     if quality.get("script_sha256") != hashlib.sha256(narration.encode()).hexdigest():
         raise ValueError("Artifact script digest mismatch")
     if quality.get("sha256") != hashlib.sha256(video.read_bytes()).hexdigest():

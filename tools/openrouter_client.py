@@ -34,12 +34,107 @@ except ValueError:
 
 # Cache for discovered free models
 _CACHED_FREE_MODELS = []
+_CACHED_REVIEW_MODELS = {}
 _DAILY_QUOTA_RESET = 0.0
 _DAILY_QUOTA_MESSAGE = ""
 
 
 class DailyFreeQuotaExhausted(RuntimeError):
     """An account-wide daily limit cannot be recovered by switching models."""
+
+
+class ReviewUnavailable(RuntimeError):
+    """No review was obtained; callers must not turn this into an approval."""
+
+
+def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, use_groq: bool = True) -> dict:
+    """Generic bounded JSON/image review. Only discovered zero-price models.
+
+    Images are local JPEG/PNG bytes, never remote URLs or caller credentials.
+    Business rules and verdict validation belong to the caller.
+    """
+    import base64
+    from decimal import Decimal, InvalidOperation
+    if use_groq and not images and os.getenv("GROQ_API_KEY", "").strip():
+        from tools.groq_client import generate_json
+        try:
+            result = generate_json(system=system, user=user, max_tokens=max_tokens)
+            return {**result, "_review_model": "groq/free"}
+        except RuntimeError:
+            pass
+    key = (os.getenv("OPENROUTER_API_KEY") or os.getenv("OPENROUTERKEY", "")).strip()
+    if not key or _DAILY_QUOTA_RESET > time.time():
+        raise ReviewUnavailable("Free review credentials/quota unavailable")
+    vision = bool(images)
+    models = _CACHED_REVIEW_MODELS.get(vision)
+    if models is None:
+        try:
+            response = requests.get(_MODELS_URL, timeout=(5, 20))
+            response.raise_for_status()
+            candidates = []
+            for item in response.json()["data"]:
+                architecture, prices = item.get("architecture", {}), item.get("pricing", {})
+                try:
+                    free = ("prompt" in prices and "completion" in prices
+                            and all(Decimal(str(value)) == 0 for value in prices.values()))
+                except (InvalidOperation, ValueError, TypeError):
+                    free = False
+                if (free and "text" in architecture.get("output_modalities", [])
+                        and (not vision or "image" in architecture.get("input_modalities", []))
+                        and not any(word in item.get("id", "") for word in ("safety", "moderation"))):
+                    candidates.append(item)
+            # Prefer the non-reasoning multimodal family for short evidence
+            # classification; the generic writing rank favours reasoning MoEs.
+            candidates.sort(key=lambda m: _free_model_quality_score(m)
+                            + (250 if str(m.get("id", "")).startswith("google/gemma-") else 0), reverse=True)
+            models = [item["id"] for item in candidates]
+            if not models:
+                raise ValueError("No free model with the required modalities")
+            _CACHED_REVIEW_MODELS[vision] = models
+        except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
+            raise ReviewUnavailable("Free review model discovery failed") from exc
+    content = [{"type": "text", "text": user}]
+    for payload in images:
+        if not isinstance(payload, bytes) or not 0 < len(payload) <= 5_000_000:
+            raise ValueError("Review images must be bounded local bytes")
+        mime = "image/png" if payload.startswith(b"\x89PNG") else "image/jpeg"
+        content.append({"type": "image_url", "image_url": {
+            "url": f"data:{mime};base64," + base64.b64encode(payload).decode()}})
+    deadline = time.monotonic() + 150
+    for model in _filter_rate_limited_models(models)[:3]:
+        if time.monotonic() >= deadline:
+            break
+        try:
+            with requests.post(_BASE_URL, headers={"Authorization": f"Bearer {key}"},
+                    json={"model": model, "messages": [{"role": "system", "content": system},
+                          {"role": "user", "content": content if vision else user}],
+                          "temperature": 0.1, "max_tokens": max_tokens,
+                          "reasoning": {"enabled": False}, "response_format": {"type": "json_object"}},
+                    timeout=(10, 45), stream=True) as response:
+                if response.status_code == 429:
+                    _check_daily_quota(response)
+                    _remember_rate_limited_model(model)
+                if response.status_code != 200:
+                    continue
+                chunks, size = [], 0
+                for chunk in response.iter_content(chunk_size=None):
+                    size += len(chunk)
+                    if time.monotonic() >= deadline or size > 1_000_000:
+                        raise ValueError("Review response exceeded bounds")
+                    chunks.append(chunk)
+                data = json.loads(b"".join(chunks))
+                choice = data["choices"][0]
+                if choice.get("finish_reason") == "length":
+                    continue
+                raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", choice["message"]["content"].strip())
+                result = json.loads(raw)
+                if isinstance(result, dict):
+                    return {**result, "_review_model": data.get("model") or model}
+        except DailyFreeQuotaExhausted as exc:
+            raise ReviewUnavailable("Daily free review quota exhausted") from exc
+        except (requests.RequestException, ValueError, KeyError, IndexError, TypeError, AttributeError):
+            continue
+    raise ReviewUnavailable("Free review providers unavailable; no approval issued")
 
 
 def _check_daily_quota(response):

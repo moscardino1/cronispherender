@@ -13,12 +13,14 @@ import requests
 def wait_for_deployment(base, headers, recovery=False):
     from tools.tech_history import catalog_sha256
     from tools.tech_history_artifact import ARTIFACT_VERSION
+    from tools.tech_video_editor import policy_digest
     expected_catalog = catalog_sha256()
     for _ in range(20):
         try:
             response = requests.get(base + "/api/tech-history-capabilities", headers=headers, timeout=(10, 30))
             if (response.status_code == 200 and response.json().get("artifact_upload") == ARTIFACT_VERSION
                     and response.json().get("catalog_sha256") == expected_catalog
+                    and response.json().get("video_policy_sha256") == policy_digest()
                     and (not recovery or response.json().get("past_episode_recovery") == 1)):
                 return
         except (requests.RequestException, ValueError):
@@ -90,18 +92,23 @@ def main():
             raise RuntimeError(f"Reconciliation HTTP {response.status_code}")
         wait_for_publication(base, headers, response.json()["job_id"])
         return
-    if not os.getenv("PEXELS_API_KEY", "").strip():
-        raise RuntimeError("Missing Actions secret PEXELS_API_KEY; media-key placement needs owner approval")
     reuse = os.getenv("REUSE_HISTORY_ARTIFACT", "false").lower() == "true"
     # Actions retains the publication-date directory inside the artifact.
     folder = Path("output/tech_history") / stamp
+    if not reuse:
+        from tools.tech_video_queue import restore_ready
+        reuse = restore_ready(day, folder)
     if reuse:
         from tools.tech_history_artifact import validate_artifact
         validate_artifact(folder, stamp)
         print(f"Reusing the validated, reviewed {episode['id']} artifact; publish={publish}", flush=True)
     else:
+        if not os.getenv("PEXELS_API_KEY", "").strip():
+            raise RuntimeError("Missing Actions secret PEXELS_API_KEY")
         print(f"Rendering {episode['id']} on the GitHub runner; publish={publish}", flush=True)
         render_episode(episode, stamp, folder)
+        from tools.tech_history_artifact import validate_artifact
+        validate_artifact(folder, stamp)
     if publish and datetime.now(ZoneInfo("America/New_York")).date() != today:
         raise RuntimeError("Eastern date changed during rendering; no upload/publication attempted")
     # A Render restart cannot erase the expensive render. The workflow retains

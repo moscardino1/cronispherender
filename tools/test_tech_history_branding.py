@@ -133,18 +133,21 @@ def test_episode_wires_video_only_with_three_second_cover_hold(tmp_path, photo):
             "style": CARD_STYLE, "background_sha256": background,
             "series_card": {"background_sha256": background}}
     with patch("tools.tech_history.shutil.which", side_effect=lambda name: name), \
+         patch("tools.tech_video_editor.prepare_episode", return_value=(episode, {"passed": True})), \
+         patch("tools.tech_video_review.review_final_cut", return_value=[{"passed": True}]) as frame_review, \
          patch("tools.tech_history.synthesize_episode", return_value=(tmp_path / "voice.wav", [])), \
          patch("tools.video_briefing.align_scenes", return_value=scenes), \
          patch("tools.video_briefing.write_captions"), \
          patch("tools.video_briefing.verify_media", return_value={"passed": True}), \
          patch("tools.youtube_daily._media_duration", return_value=24), \
          patch("tools.reel_credits.apply_end_card", side_effect=cards) as card, \
-         patch("tools.reel_visuals.select_scene_visual", side_effect=select) as selection, \
+         patch("tools.tech_video_review.select_reviewed_clip", side_effect=select) as selection, \
          patch("tools.youtube_daily._render_daily_stock_segment") as scene_render, \
          patch("tools.tech_history.subprocess.run", side_effect=export):
         result = render_episode(episode, "2026-09-28", tmp_path)
     assert selection.call_count == 3
-    assert all(c.kwargs["video_only"] and "fallback_photo" not in c.kwargs for c in selection.call_args_list)
+    frame_review.assert_called_once()
+    assert result["quality"]["automated_review"]["passed"]
     assert all(c.kwargs["source_credit"] == "" for c in scene_render.call_args_list)
     assert card.call_args.kwargs["series"] == "Tech Origins"
     assert card.call_args.kwargs["opening_cover"] == tmp_path / "reel_cover.jpg"

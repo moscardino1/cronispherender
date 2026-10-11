@@ -1,4 +1,4 @@
-# Free speech + licensed media + compositor imports; no writing-model calls.
+# Free speech, licensed footage and free-only editorial/vision review.
 requests>=2.31,<3
 Pillow>=10.3
 python-dotenv>=1.0

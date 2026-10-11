@@ -1,0 +1,169 @@
+"""Constrained automatic editing of the source-reviewed Tech Files catalog."""
+from __future__ import annotations
+
+from copy import deepcopy
+import hashlib
+import json
+from pathlib import Path
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+POLICY = ROOT / "editorial/tech_video_policy.json"
+PROMPTS = ROOT / "editorial/prompts"
+VERSION = "tech_video_editor_v1"
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def policy():
+    return json.loads(POLICY.read_text())
+
+
+def policy_digest():
+    return digest([policy(), *[(PROMPTS / name).read_text() for name in
+        ("tech_video_editor.md", "tech_video_review.md", "tech_video_frames.md", "reel_voice.md")]])
+
+
+def reviewed_facts(original):
+    return "\n".join([original["fact_notes"], *(s["narration"] for s in original["scenes"])])
+
+
+def validate_scenes(scenes):
+    rules = policy()
+    if not isinstance(scenes, list) or len(scenes) != 3 or not all(isinstance(s, dict) for s in scenes):
+        raise ValueError("Exactly three complete scene objects are required")
+    text = " ".join(str(s.get("narration", "")) for s in scenes)
+    lo, hi = rules["word_range"]
+    if not lo <= len(text.split()) <= hi:
+        raise ValueError(f"Narration needs {lo}–{hi} words; got {len(text.split())}")
+    if len(re.split(r"[.!?]", scenes[0]["narration"])[0].split()) > 14:
+        raise ValueError("Opening sentence exceeds 14 words")
+    for scene in scenes:
+        for field in ("headline", "narration", "visual_note"):
+            if not isinstance(scene.get(field), str) or not scene[field].strip():
+                raise ValueError("Missing concrete scene text")
+        if scene["narration"][-1] not in ".?!" or len(scene["headline"].split()) > 8:
+            raise ValueError("Use complete speech and headlines of at most eight words")
+        if "@" in scene["narration"] or re.search(r"\b(?:SNDMSG|CPYNET|ARPANET)\b", scene["narration"]):
+            raise ValueError("Say 'at sign' aloud; use ordinary words instead of unexplained program/network acronyms")
+        words = (scene["narration"] + " " + scene["headline"]).lower()
+        if any(phrase in words for phrase in rules["banned_phrases"]):
+            raise ValueError("Generic slogan/moral in script")
+        plans = scene.get("visual_queries")
+        if (not isinstance(plans, list) or len(plans) != 3
+                or any(not isinstance(p, list) or len(p) != 2 or not isinstance(p[0], str)
+                       or not 2 <= len(p[0].split()) <= 12 or not isinstance(p[1], list)
+                       or not p[1] or not all(isinstance(a, str) and a.strip() for a in p[1]) for p in plans)
+                or len({p[0].lower() for p in plans}) != 3):
+            raise ValueError("Three distinct, specific video searches are required")
+        if any(re.search(r"\b(animation|animated|diagram|map|rendering|AI generated)\b", p[0], re.I) for p in plans):
+            raise ValueError("Search for real moving footage, never animation, diagrams or maps")
+        if not set.intersection(*(set(a.lower() for a in p[1]) for p in plans)):
+            raise ValueError("All alternative searches must retain a shared specific subject anchor")
+        contract = scene.get("visual_contract", {})
+        if (not isinstance(contract, dict) or contract.get("context") != "illustrative"
+                or not isinstance(contract.get("must_show"), str) or len(contract["must_show"].strip()) < 12
+                or not isinstance(contract.get("reject"), list) or not contract["reject"]
+                or not all(isinstance(v, str) and v.strip() for v in contract["reject"])):
+            raise ValueError("Every scene requires an observable subject and explicit rejected substitutes")
+        if re.search(r"at least two|two different|cut between|then show|period.appropriate", contract["must_show"], re.I):
+            raise ValueError("Each scene needs one obtainable illustrative shot, not a montage or historical reconstruction")
+
+
+def require_editor_verdict(verdict, original):
+    if not isinstance(verdict, dict):
+        raise ValueError("Missing editorial verdict")
+    flags = ("supported", "clear", "specific_hook", "concrete_payoff", "filmable")
+    if (not isinstance(verdict, dict) or any(verdict.get(f) is not True for f in flags)
+            or verdict.get("issues") != [] or not verdict.get("_review_model")):
+        raise ValueError("Editorial review rejected: " + str(verdict.get("issues", "incomplete verdict"))[:500])
+    evidence = verdict.get("scene_evidence")
+    if not isinstance(evidence, list) or [e.get("scene") for e in evidence if isinstance(e, dict)] != [0, 1, 2]:
+        raise ValueError("Editorial review needs evidence for every scene")
+    facts = reviewed_facts(original)
+    for item in evidence:
+        quotes = item.get("quotes")
+        if (not isinstance(quotes, list) or not quotes
+                or any(not isinstance(q, str) or len(q.strip()) < 12 or q not in facts for q in quotes)):
+            raise ValueError("Editorial evidence must quote the supplied reviewed facts exactly")
+
+
+def require_factual_ceiling(episode, original):
+    # Guard against a common escalation that even a reviewer may overlook:
+    # turning an 'early' example into 'the first', especially in a headline.
+    facts = reviewed_facts(original).lower()
+    text = " ".join(s["headline"] + " " + s["narration"] for s in episode["scenes"]).lower()
+    for word in ("first", "only", "never", "pocket"):
+        if re.search(r"\b" + word + r"\b", text) and not re.search(r"\b" + word + r"\b", facts):
+            raise ValueError(f"New unsupported qualifier '{word}'; stay within the reviewed facts")
+
+
+def prepare_episode(original, folder: Path, *, correction=""):
+    from tools.openrouter_client import review_json
+    folder.mkdir(parents=True, exist_ok=True)
+    cache = folder / "editorial_plan.json"
+    if cache.exists() and not correction:
+        saved = json.loads(cache.read_text())
+        try:
+            require_prepared_episode(original, saved["episode"], saved["review"])
+            return saved["episode"], saved["review"]
+        except (ValueError, KeyError, TypeError):
+            pass
+    failures = [correction] if correction else []
+    for attempt in range(policy()["max_script_attempts"]):
+        request = {"policy": policy(), "reviewed_facts": reviewed_facts(original),
+                   "source": original["source"], "original_scenes": original["scenes"],
+                   "fixed_narration": [s["narration"] for s in original["scenes"][:2]],
+                   "final_scene_word_budget": [max(8, 45 - sum(len(s["narration"].split()) for s in original["scenes"][:2])),
+                                               65 - sum(len(s["narration"].split()) for s in original["scenes"][:2])],
+                   "corrections": failures[-2:]}
+        draft = review_json(system=(PROMPTS / "tech_video_editor.md").read_text(),
+                            user=json.dumps(request), max_tokens=3000)
+        (folder / f"editorial_draft_{attempt + 1}.json").write_text(json.dumps(draft, indent=2))
+        try:
+            scenes = draft.get("scenes")
+            if isinstance(scenes, list) and len(scenes) == 3 and all(isinstance(s, dict) for s in scenes):
+                # Preserve the already reviewed hook and factual explanation.
+                # Automated edits concentrate on the weak payoff and shot plan;
+                # rewriting good passages adds factual and speech-timing risk.
+                for i in (0, 1):
+                    scenes[i]["narration"] = original["scenes"][i]["narration"]
+            (folder / f"editorial_draft_{attempt + 1}.json").write_text(json.dumps(draft, indent=2))
+            validate_scenes(scenes)
+            require_factual_ceiling({"scenes": scenes}, original)
+            verdict = review_json(system=(PROMPTS / "tech_video_review.md").read_text(),
+                user=json.dumps({"policy": policy(), "reviewed_facts": reviewed_facts(original),
+                                 "proposed_scenes": scenes}), max_tokens=2500, use_groq=False)
+            (folder / f"editorial_verdict_{attempt + 1}.json").write_text(json.dumps(verdict, indent=2))
+            require_editor_verdict(verdict, original)
+            episode = deepcopy(original)
+            episode["scenes"] = [{**s, "visual_kind": "video"} for s in scenes]
+            episode["visual_queries"] = episode["scenes"][0]["visual_queries"]
+            report = {"version": VERSION, "passed": True, "original_sha256": digest(original),
+                      "episode_sha256": digest(episode), "policy_sha256": policy_digest(),
+                      "facts_basis": "source_reviewed_catalog", "writer_model": draft["_review_model"],
+                      "verdict": verdict, "attempt": attempt + 1}
+            cache.write_text(json.dumps({"episode": episode, "review": report}, indent=2))
+            return episode, report
+        except (ValueError, KeyError, TypeError) as exc:
+            failures.append(str(exc)[:600])
+            (folder / "editorial_failures.json").write_text(json.dumps(failures, indent=2))
+    raise RuntimeError("Automatic editorial revision exhausted: " + failures[-1])
+
+
+def require_prepared_episode(original, episode, report):
+    # Only scene text/plans may change. Identity, date assignment, source, cover,
+    # caveats and series remain those in the source-reviewed catalog.
+    for key in set(original) | set(episode):
+        if key not in {"scenes", "visual_queries"} and original.get(key) != episode.get(key):
+            raise ValueError("Automatic edit changed protected episode metadata")
+    validate_scenes(episode.get("scenes"))
+    require_factual_ceiling(episode, original)
+    if (report.get("version") != VERSION or report.get("passed") is not True
+            or report.get("original_sha256") != digest(original)
+            or report.get("episode_sha256") != digest(episode)
+            or report.get("policy_sha256") != policy_digest()):
+        raise ValueError("Missing/stale automated editorial review")
+    require_editor_verdict(report.get("verdict"), original)

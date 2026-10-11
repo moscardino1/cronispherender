@@ -1,0 +1,230 @@
+from copy import deepcopy
+from datetime import date
+from io import BytesIO
+import json
+from unittest.mock import Mock, patch
+import zipfile
+
+import pytest
+from PIL import Image
+
+from tools.tech_history import load_catalog
+from tools.tech_video_editor import (digest, policy_digest, prepare_episode, require_editor_verdict,
+    require_prepared_episode, validate_scenes, VERSION)
+from tools.tech_video_review import (VisualPlanRejected, require_frame_verdict, review_frames, sample_sheet)
+from tools.tech_video_queue import artifact_name, extract_ready, restore_ready
+
+
+@pytest.fixture
+def edited():
+    original = load_catalog()["episodes"][0]
+    episode = deepcopy(original)
+    for scene in episode["scenes"]:
+        scene["headline"] = "Checking the coffee pot"
+        scene["visual_queries"] = [[f"coffee pot {v}", ["coffee"]] for v in ("brewing", "pouring", "close up")]
+        scene["visual_contract"] = {"must_show": "A clearly visible coffee pot", "reject": ["empty offices"], "context": "illustrative"}
+    episode["visual_queries"] = episode["scenes"][0]["visual_queries"]
+    verdict = {"supported": True, "clear": True, "specific_hook": True, "concrete_payoff": True,
+        "filmable": True, "issues": [], "_review_model": "fixture/free",
+        "scene_evidence": [{"scene": i, "quotes": [s["narration"]]} for i, s in enumerate(original["scenes"])]}
+    report = {"version": VERSION, "passed": True, "original_sha256": digest(original),
+              "episode_sha256": digest(episode), "policy_sha256": policy_digest(), "verdict": verdict}
+    return original, episode, report
+
+
+def frame_verdict(times=(1, 4, 7)):
+    return {"scene": 0, "score": 4, "subject_visible": True, "contradiction": False,
+            "synthetic_or_still": False, "text_readable": True,
+            "evidence": [{"at_seconds": t, "observation": "A compact cassette spinning inside a tape player",
+                          "subject_box": [.1, .3, .9, .7]} for t in times]}
+
+
+@pytest.mark.parametrize("change", ["identity", "source", "policy", "script"])
+def test_prepared_edit_cannot_change_protected_facts_or_reuse_stale_review(edited, change):
+    original, episode, report = edited
+    require_prepared_episode(original, episode, report)
+    if change == "identity":
+        episode["id"] = "another-story"
+    elif change == "source":
+        episode["source"]["url"] = "https://unreviewed.example/"
+    elif change == "policy":
+        report["policy_sha256"] = "old"
+    else:
+        episode["scenes"][0]["narration"] = episode["scenes"][0]["narration"].replace("1991", "2001")
+    with pytest.raises(ValueError):
+        require_prepared_episode(original, episode, report)
+
+
+@pytest.mark.parametrize("mutation", ["made_up_quote", "missing_scene", "string_boolean", "negative"])
+def test_editor_needs_real_evidence_and_explicit_approval(edited, mutation):
+    original, _, report = edited
+    verdict = report["verdict"]
+    if mutation == "made_up_quote":
+        verdict["scene_evidence"][0]["quotes"] = ["This was never in the reviewed factual source."]
+    elif mutation == "missing_scene":
+        verdict["scene_evidence"].pop()
+    elif mutation == "string_boolean":
+        verdict["supported"] = "true"
+    else:
+        verdict["clear"] = False
+    with pytest.raises(ValueError):
+        require_editor_verdict(verdict, original)
+
+
+def test_rejected_editor_draft_is_revised_and_cached_only_after_review(edited, tmp_path):
+    original, episode, report = edited
+    draft = {"scenes": episode["scenes"], "_review_model": "writer/free"}
+    bad = deepcopy(draft)
+    bad["scenes"][0]["headline"] = "This changed everything"
+    with patch("tools.openrouter_client.review_json", side_effect=[bad, draft, report["verdict"]]) as model:
+        result, approval = prepare_episode(original, tmp_path)
+    assert approval["attempt"] == 2
+    assert "corrections" in model.call_args_list[1].kwargs["user"]
+    with patch("tools.openrouter_client.review_json") as unused:
+        assert prepare_episode(original, tmp_path)[0] == result
+    unused.assert_not_called()
+
+
+@pytest.mark.parametrize("case", ["animation", "broadening", "speech_symbol", "montage"])
+def test_editor_blocks_unfilmable_or_unspoken_plans(edited, case):
+    scenes = edited[1]["scenes"]
+    if case == "animation":
+        scenes[0]["visual_queries"][0][0] = "coffee animation"
+    elif case == "broadening":
+        scenes[0]["visual_queries"][0][1] = ["skyscraper"]
+    elif case == "speech_symbol":
+        scenes[0]["narration"] = scenes[0]["narration"].replace("coffee", "@", 1)
+    else:
+        scenes[0]["visual_contract"]["must_show"] = "at least two screens showing a coffee pot"
+    with pytest.raises(ValueError):
+        validate_scenes(scenes)
+
+
+@pytest.mark.parametrize("key,value", [("score", 3), ("score", True), ("subject_visible", False),
+    ("contradiction", True), ("synthetic_or_still", True), ("text_readable", False)])
+def test_frame_gate_rejects_irrelevant_or_unreadable_video(key, value):
+    verdict = frame_verdict()
+    verdict[key] = value
+    with pytest.raises(VisualPlanRejected):
+        require_frame_verdict(verdict, [1, 4, 7], 0)
+
+
+def test_frame_observations_must_correspond_to_actual_sample_times():
+    verdict = frame_verdict()
+    verdict["evidence"][1]["at_seconds"] = 100
+    with pytest.raises(VisualPlanRejected, match="timestamped"):
+        require_frame_verdict(verdict, [1, 4, 7], 0)
+
+
+def test_camera_in_corner_is_rejected_even_when_model_gives_it_five():
+    verdict = frame_verdict()
+    verdict["score"] = 5
+    verdict["evidence"][0]["subject_box"] = [.8, .4, .9, .5]
+    with pytest.raises(VisualPlanRejected, match="small background prop"):
+        require_frame_verdict(verdict, [1, 4, 7], 0)
+
+
+def test_still_frames_fail_before_a_model_call(tmp_path):
+    with patch("tools.reel_credits.decoded_frame", return_value=Image.new("RGB", (360, 640), "red")):
+        with pytest.raises(VisualPlanRejected, match="no detectable"):
+            sample_sheet(tmp_path / "video.mp4", [1, 4, 7], tmp_path / "samples.jpg")
+
+
+def test_review_outage_never_becomes_visual_approval(edited, tmp_path):
+    from tools.openrouter_client import ReviewUnavailable
+    with patch("tools.tech_video_review.sample_sheet", return_value=(b"image", [])), \
+         patch("tools.openrouter_client.review_json", side_effect=ReviewUnavailable("offline")):
+        with pytest.raises(ReviewUnavailable):
+            review_frames(tmp_path / "video.mp4", edited[1]["scenes"][0], 0, [1, 4, 7], tmp_path, stage="source")
+
+
+def test_ready_key_changes_with_episode_and_policy(edited):
+    day = date(2026, 10, 12)
+    original = artifact_name(day)
+    with patch("tools.tech_video_queue.policy_digest", return_value="new policy"):
+        assert artifact_name(day) != original
+    assert artifact_name(date(2026, 10, 13)) != original
+
+
+@pytest.mark.parametrize("bad", ["../tech-history.mp4", "sub/tech-history.mp4", "extra.txt"])
+def test_queue_archive_never_extracts_unexpected_paths(tmp_path, bad):
+    output = BytesIO()
+    with zipfile.ZipFile(output, "w") as archive:
+        archive.writestr(bad, b"fake")
+    with pytest.raises(ValueError, match="fixed files"):
+        extract_ready(output.getvalue(), tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+def test_missing_queue_credentials_does_not_claim_a_ready_video(tmp_path, monkeypatch):
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    with patch("tools.tech_video_queue.requests.get") as get:
+        assert restore_ready(date(2026, 10, 12), tmp_path) is False
+    get.assert_not_called()
+
+
+def test_invalid_ready_artifact_is_never_copied_to_publish_folder(tmp_path, monkeypatch):
+    from tools.tech_history_artifact import FILES
+    monkeypatch.setenv("GITHUB_TOKEN", "fake")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    day = date(2026, 10, 12)
+    buffer = BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        for filename, _ in FILES.values():
+            archive.writestr(filename, b"invalid-video-or-review")
+    download = Mock()
+    download.iter_content.return_value = [buffer.getvalue()]
+    context = Mock(__enter__=Mock(return_value=download), __exit__=Mock(return_value=False))
+    listing = Mock(json=Mock(return_value={"artifacts": [{"id": 123, "name": artifact_name(day)}]}))
+    with patch("tools.tech_video_queue.requests.get", side_effect=[listing, context]), \
+         patch("tools.tech_history_artifact.validate_artifact", side_effect=ValueError("stale review")) as validate:
+        assert restore_ready(day, tmp_path / "publish") is False
+    validate.assert_called_once()
+    assert not (tmp_path / "publish").exists()
+
+
+def test_visual_selector_retries_wrong_subject_and_keeps_approved_file(edited, tmp_path):
+    from tools.tech_video_review import select_reviewed_clip
+    from tools.youtube_daily import DailyStory
+    episode = edited[1]
+    scene = {**episode["scenes"][0], "start": 0, "end": 8}
+    story = DailyStory("tech_history", "coffee", scene["narration"], [], "2026-10-12", visual_queries=scene["visual_queries"])
+    def candidate(i):
+        return {"provider": "pexels", "remote_id": str(i), "source_url": f"https://www.pexels.com/video/{i}",
+            "video_url": f"https://videos.pexels.com/{i}.mp4", "title": "coffee pot brewing",
+            "license": "Pexels License", "license_url": "https://www.pexels.com/license/", "author": "Camera operator"}
+    def download(url, target):
+        target.write_bytes(url.encode())
+    with patch("tools.youtube_daily._search_stock_video_candidates", return_value=[candidate(1), candidate(2)]), \
+         patch("tools.youtube_daily._download_stock_video", side_effect=download), \
+         patch("tools.youtube_daily._media_duration", return_value=12), \
+         patch("tools.youtube_daily._recent_stock_video_keys", return_value=set()), \
+         patch("tools.youtube_daily._record_stock_video_use"), \
+         patch("tools.tech_video_review.review_frames", side_effect=[VisualPlanRejected("Wrong visible subject"),
+            {"verdict": {"score": 5}, "model": "vision/free"}]) as inspect:
+        kind, path, meta = select_reviewed_clip(story, scene, tmp_path, tmp_path / "stock", 0, 8, set())
+    assert inspect.call_count == 2
+    assert kind == "video" and path.read_bytes() == b"https://videos.pexels.com/2.mp4"
+    assert meta["stock_remote_id"] == "2"
+
+
+def test_vision_provider_uses_only_free_image_capable_models(monkeypatch):
+    from tools import openrouter_client as client
+    monkeypatch.setenv("OPENROUTER_API_KEY", "fake")
+    monkeypatch.setattr(client, "_CACHED_REVIEW_MODELS", {})
+    monkeypatch.setattr(client, "_DAILY_QUOTA_RESET", 0)
+    def model(name, price="0", modalities=("text", "image")):
+        return {"id": name, "pricing": {"prompt": price, "completion": "0"},
+                "architecture": {"input_modalities": modalities, "output_modalities": ["text"]}}
+    available = [model("paid:free", ".1"), model("text-only", modalities=["text"]), model("real-free")]
+    response = Mock(status_code=200)
+    response.iter_content.return_value = [json.dumps({"choices": [{"finish_reason": "stop", "message": {"content": '{"ok":true}'}}]}).encode()]
+    post = Mock()
+    post.__enter__ = Mock(return_value=response)
+    post.__exit__ = Mock(return_value=False)
+    with patch.object(client.requests, "get", return_value=Mock(json=Mock(return_value={"data": available}))), \
+         patch.object(client.requests, "post", return_value=post) as send:
+        assert client.review_json(system="review", user="scene", images=[b"jpeg"])["ok"]
+    payload = send.call_args.kwargs["json"]
+    assert payload["model"] == "real-free"
+    assert payload["messages"][1]["content"][1]["image_url"]["url"].startswith("data:image/jpeg;base64,")

@@ -1,0 +1,229 @@
+"""Frame-based stock selection and final-cut review; unavailable is never pass."""
+from __future__ import annotations
+
+from io import BytesIO
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import subprocess
+
+from PIL import Image, ImageChops, ImageDraw, ImageStat
+import requests
+
+from tools.tech_video_editor import PROMPTS, digest, policy, policy_digest
+
+
+class VisualPlanRejected(RuntimeError):
+    """Available footage cannot show this plan; revise the plan, not the gate."""
+
+
+def file_digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def sample_sheet(video: Path, times, destination: Path):
+    from tools.reel_credits import decoded_frame
+    frames, evidence = [], []
+    sheet = Image.new("RGB", (360 * len(times), 668), "#181818")
+    for index, stamp in enumerate(times):
+        frame = decoded_frame(video, shutil.which("ffmpeg"), stamp)
+        frame.thumbnail((360, 640))
+        frames.append(frame.resize((96, 96)))
+        sheet.paste(frame, (index * 360 + (360-frame.width)//2, 28 + (640-frame.height)//2))
+        ImageDraw.Draw(sheet).text((index * 360 + 10, 7), f"{stamp:.3f} seconds", fill="white")
+        evidence.append({"at_seconds": stamp, "frame_sha256": hashlib.sha256(frame.tobytes()).hexdigest()})
+    differences = [sum(ImageStat.Stat(ImageChops.difference(a, b)).mean)/3
+                   for a, b in zip(frames, frames[1:])]
+    if not differences or max(differences) < 0.25:
+        raise VisualPlanRejected("Sampled scene has no detectable visual change")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(destination, "JPEG", quality=88)
+    return destination.read_bytes(), evidence
+
+
+def require_frame_verdict(verdict, timestamps, index):
+    if not isinstance(verdict, dict):
+        raise VisualPlanRejected("Missing frame verdict")
+    if (not isinstance(verdict, dict) or verdict.get("scene") != index
+            or type(verdict.get("score")) is not int
+            or not policy()["min_visual_score"] <= verdict["score"] <= 5
+            or verdict.get("subject_visible") is not True
+            or verdict.get("contradiction") is not False
+            or verdict.get("synthetic_or_still") is not False
+            or verdict.get("text_readable") is not True):
+        raise VisualPlanRejected("Visible footage rejected: " + str(verdict.get("reason", "incomplete verdict"))[:250])
+    evidence = verdict.get("evidence")
+    if (not isinstance(evidence, list) or len(evidence) != len(timestamps)
+            or any(not isinstance(e, dict) or type(e.get("at_seconds")) not in (int, float)
+                   or abs(e["at_seconds"] - t) > 0.02
+                   or not isinstance(e.get("observation"), str) or len(e["observation"].strip()) < 12
+                   for e, t in zip(evidence, timestamps))):
+        raise VisualPlanRejected("Frame review lacks timestamped observations")
+    for item in evidence:
+        box = item.get("subject_box")
+        if (not isinstance(box, list) or len(box) != 4
+                or any(type(v) not in (int, float) for v in box)
+                or not (0 <= box[0] < box[2] <= 1 and 0 <= box[1] < box[3] <= 1)
+                or (box[2] - box[0]) * (box[3] - box[1]) < policy()["min_subject_area"]):
+            raise VisualPlanRejected("Required subject is missing or only a small background prop")
+
+
+def review_frames(video, scene, index, times, folder, *, stage):
+    from tools.openrouter_client import review_json
+    times = [round(t, 3) for t in times]
+    payload, frames = sample_sheet(video, times, folder / f"{stage}_{index}.jpg")
+    response = review_json(system=(PROMPTS / "tech_video_frames.md").read_text(),
+        user=json.dumps({"stage": stage, "scenes": [{"scene": index,
+            "narration": scene["narration"], "headline": scene["headline"],
+            "visual_contract": scene["visual_contract"], "timestamps": times}]}),
+        images=[payload], max_tokens=1800)
+    verdicts = response.get("scenes")
+    if not isinstance(verdicts, list) or len(verdicts) != 1:
+        raise VisualPlanRejected("Incomplete visual verdict")
+    report = {"stage": stage, "scene": index, "media_sha256": file_digest(video),
+              "scene_sha256": digest(scene), "policy_sha256": policy_digest(),
+              "frames": frames, "verdict": verdicts[0], "model": response.get("_review_model")}
+    (folder / f"{stage}_{index}.json").write_text(json.dumps(report, indent=2))
+    require_frame_verdict(verdicts[0], times, index)
+    if not report["model"]:
+        raise VisualPlanRejected("Visual review model missing")
+    return report
+
+
+def select_reviewed_clip(story, scene, folder, stock, index, seconds, used):
+    from tools.openrouter_client import ReviewUnavailable
+    from tools.reel_visuals import representative, subject_queries
+    from tools.youtube_daily import (_search_stock_video_candidates, _download_stock_video,
+        _media_duration, _stock_video_memory_key, _recent_stock_video_keys, _stock_target_date,
+        _record_stock_video_use)
+    stock.mkdir(parents=True, exist_ok=True)
+    final = stock / f"clip_{index:02d}.mp4"
+    sidecar = final.with_suffix(".json")
+    cached_review = stock / f"clip_{index:02d}.review.json"
+    if final.exists() and sidecar.exists() and cached_review.exists():
+        try:
+            meta, report = json.loads(sidecar.read_text()), json.loads(cached_review.read_text())
+            key = _stock_video_memory_key(meta)
+            if (report["media_sha256"] == file_digest(final) and report["scene_sha256"] == digest(scene)
+                    and report["policy_sha256"] == policy_digest() and key not in used
+                    and _media_duration(final, shutil.which("ffprobe")) + .05 >= seconds):
+                require_frame_verdict(report["verdict"], [f["at_seconds"] for f in report["frames"]], index)
+                used.add(key)
+                return "video", final, {**meta, "visual_review": report}
+        except (ValueError, KeyError, TypeError):
+            pass
+    recent = _recent_stock_video_keys(_stock_target_date(stock))
+    seen, attempts, accepted = set(), [], []
+    review_folder = folder / "visual_review" / f"scene_{index}"
+    review_folder.mkdir(parents=True, exist_ok=True)
+    limit = policy()["max_visual_candidates_per_scene"]
+    # Reserve attempts for alternative queries; a noisy first search cannot use
+    # the whole budget. Review two candidates per query, max six per scene.
+    for query, anchors in subject_queries(story):
+        try:
+            candidates = _search_stock_video_candidates(query, limit=12)
+        except (requests.RequestException, RuntimeError, ValueError):
+            candidates = []
+        query_attempts = 0
+        for candidate in candidates:
+            key = _stock_video_memory_key(candidate)
+            if (not key or key in seen or key in used or key in recent
+                    or not all(candidate.get(k) for k in ("license_url", "license", "author", "source_url", "video_url"))
+                    or not representative(str(candidate.get("title", "")) + " " + str(candidate.get("description", "")), anchors)):
+                continue
+            if query_attempts >= 2 or len(attempts) >= limit:
+                break
+            seen.add(key)
+            query_attempts += 1
+            attempt = {"query": query, "source_url": candidate["source_url"], "accepted": False}
+            attempts.append(attempt)
+            trial = review_folder / f"candidate_{len(attempts)}"
+            trial.mkdir(exist_ok=True)
+            video = trial / "clip.mp4"
+            try:
+                _download_stock_video(candidate["video_url"], video)
+                if _media_duration(video, shutil.which("ffprobe")) + .05 < seconds:
+                    raise VisualPlanRejected("Candidate shorter than narrated scene; looping forbidden")
+                times = [seconds * fraction for fraction in (.12, .5, .88)]
+                report = review_frames(video, scene, index, times, trial, stage="source")
+                attempt.update(accepted=True, score=report["verdict"]["score"])
+                accepted.append((report["verdict"]["score"], video, candidate, query, report, key))
+            except ReviewUnavailable:
+                raise
+            except (RuntimeError, requests.RequestException, ValueError, OSError, subprocess.SubprocessError) as exc:
+                # ReviewUnavailable deliberately propagates: an outage is not
+                # evidence against a clip and must not spend the whole budget.
+                attempt["failure_type"] = type(exc).__name__
+                if isinstance(exc, VisualPlanRejected):
+                    attempt["reason"] = str(exc)[:300]
+            finally:
+                (review_folder / "attempts.json").write_text(json.dumps(attempts, indent=2))
+            if accepted and (accepted[-1][0] == 5 or len(accepted) >= 2):
+                break
+        if accepted and (max(a[0] for a in accepted) == 5 or len(accepted) >= 2):
+            break
+    if not accepted:
+        raise VisualPlanRejected(f"Scene {index}: no visually relevant licensed clip within the search budget")
+    _, video, candidate, query, report, key = max(accepted, key=lambda item: item[0])
+    mapping = {"provider": "provider", "remote_id": "remote_id", "url": "source_url", "title": "title",
+               "description": "description", "author": "author", "author_url": "author_url", "license": "license",
+               "license_url": "license_url", "context": "context", "capture_date": "capture_date"}
+    meta = {"stock_" + target: str(candidate.get(source) or "") for target, source in mapping.items()}
+    meta["stock_query"] = query
+    shutil.copyfile(video, final)
+    sidecar.write_text(json.dumps(meta, indent=2))
+    cached_review.write_text(json.dumps(report, indent=2))
+    used.add(key)
+    _record_stock_video_use(_stock_target_date(stock), meta)
+    return "video", final, {**meta, "visual_review": report}
+
+
+def review_final_cut(video, scenes, folder):
+    reports = []
+    for index, scene in enumerate(scenes):
+        start = max(scene["start"], 3.1) if index == 0 else scene["start"] + .1
+        end = scene["end"] - .15
+        if end <= start:
+            raise VisualPlanRejected("Narrated scene has no visible footage after the opening cover")
+        times = [start + (end - start) * f for f in (.1, .5, .9)]
+        reports.append(review_frames(video, scene, index, times, folder / "final_review", stage="finished"))
+    return reports
+
+
+def require_automated_review(original, script, quality):
+    from tools.tech_video_editor import require_prepared_episode
+    # Runtime fields are outside the immutable editorial episode.
+    episode = {k: v for k, v in script.items() if k not in {"version", "date", "narration", "scene_timing"}}
+    review = quality.get("automated_review")
+    if not isinstance(review, dict) or review.get("passed") is not True:
+        raise ValueError("Missing automated editorial and visual review")
+    require_prepared_episode(original, episode, review.get("editorial", {}))
+    records = review.get("final_scenes")
+    if not isinstance(records, list) or len(records) != 3:
+        raise ValueError("Missing final scene frame reviews")
+    timing = script.get("scene_timing", [])
+    if not isinstance(timing, list) or len(timing) != 3:
+        raise ValueError("Missing narrated scene timing")
+    previous = 0.0
+    for item in timing:
+        if (not isinstance(item, dict) or set(item) != {"start", "end"}
+                or any(type(item.get(k)) not in (float, int) for k in ("start", "end"))
+                or abs(item["start"] - previous) > .05 or not 0 <= item["start"] < item["end"] <= 30):
+            raise ValueError("Invalid narrated scene timing")
+        previous = item["end"]
+    duration = (quality.get("source_end_card") or {}).get("narration_duration")
+    if type(duration) not in (int, float) or abs(previous - duration) > .05:
+        raise ValueError("Scene timing does not cover the complete end card narration")
+    for i, record in enumerate(records):
+        scene = {**episode["scenes"][i], **timing[i]}
+        if (record.get("media_sha256") != quality.get("sha256")
+                or record.get("scene_sha256") != digest(scene)
+                or record.get("policy_sha256") != policy_digest() or not record.get("model")):
+            raise ValueError("Stale final scene review digest")
+        frames = record.get("frames", [])
+        if (len(frames) != 3 or any(not scene["start"] <= f.get("at_seconds", -1) < scene["end"] for f in frames)
+                or (i == 0 and any(f["at_seconds"] < 3 for f in frames))):
+            raise ValueError("Final review must inspect footage inside each scene")
+        require_frame_verdict(record["verdict"], [f["at_seconds"] for f in frames], i)
+    return episode

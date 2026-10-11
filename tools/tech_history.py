@@ -151,10 +151,25 @@ def build_caption(episode, day):
 
 
 def render_episode(episode, day: str, folder: Path) -> dict:
+    from tools.tech_video_editor import prepare_episode
+    from tools.tech_video_review import VisualPlanRejected
+    correction = ""
+    for attempt in range(2):
+        prepared, editorial = prepare_episode(episode, folder, correction=correction)
+        try:
+            return _render_episode(prepared, day, folder, editorial)
+        except VisualPlanRejected as exc:
+            correction = str(exc)
+            print(f"Visual review requires a revised plan (attempt {attempt + 1}/2): {correction}", flush=True)
+    raise RuntimeError("Automatic visual-plan revisions exhausted; episode is not ready")
+
+
+def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
     from tools.youtube_daily import (DailyStory, _media_duration,
         _render_daily_stock_segment)
     from tools.video_briefing import align_scenes, write_captions, verify_media
-    from tools.reel_visuals import render_photo_cover, select_scene_visual
+    from tools.reel_visuals import render_photo_cover
+    from tools.tech_video_review import select_reviewed_clip, review_final_cut
     from tools.reel_credits import apply_end_card
     from tools.tech_history_branding import cover_contract, require_video_sequence, require_cover_sequence, OPENING_SECONDS
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
@@ -168,6 +183,7 @@ def render_episode(episode, day: str, folder: Path) -> dict:
     if not 0 < duration <= MAX_NARRATION:
         raise RuntimeError(f"History narration lasts {duration:.1f}s; revise the script, never cut off or accelerate speech")
     scenes = align_scenes(script, words, duration)
+    script["scene_timing"] = [{"start": s["start"], "end": s["end"]} for s in scenes]
     (folder / "speech_timing.json").write_text(json.dumps(words, indent=2))
     (folder / "script.json").write_text(json.dumps(script, indent=2, ensure_ascii=False))
     cover_spec = cover_contract(episode)
@@ -194,8 +210,7 @@ def render_episode(episode, day: str, folder: Path) -> dict:
                       duration=seconds, label=f"{series_name(episode).upper()} / {episode['year']}",
                       headline=scene["headline"],
                       date_label="", story_layout=True)
-        kind, media, meta = select_scene_visual(story, scene, folder, stock, i, seconds, used_clips, used_photos,
-            allow_neutral=False, video_only=True)
+        kind, media, meta = select_reviewed_clip(story, scene, folder, stock, i, seconds, used_clips)
         if kind != "video":
             raise RuntimeError("Tech Files requires moving footage for every narrated scene")
         sources.append({**meta, "scene": i, "kind": kind})
@@ -238,7 +253,9 @@ def render_episode(episode, day: str, folder: Path) -> dict:
                     "cover_contract": cover_spec,
                     "caption_sha256": hashlib.sha256(caption.encode()).hexdigest(),
                     "source_end_card": end_card,
-                    "editorial_review": episode["reviewed_at"], "human_video_review": "not_automated"})
+                    "editorial_review": episode["reviewed_at"], "human_video_review": "not_performed",
+                    "automated_review": {"passed": True, "editorial": editorial,
+                        "final_scenes": review_final_cut(video, scenes, folder)}})
     (folder / "video_quality.json").write_text(json.dumps(quality, indent=2))
     return {"video": str(video), "cover": str(cover), "caption": caption, "quality": quality}
 

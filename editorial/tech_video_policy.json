@@ -1,0 +1,21 @@
+{
+  "version": "tech_video_editor_v1",
+  "audience": "Curious English-speaking viewers who use everyday technology but are not specialists",
+  "voice": "A precise person sharing one surprising, concrete detail with a friend",
+  "word_range": [45, 65],
+  "max_script_attempts": 3,
+  "max_visual_candidates_per_scene": 6,
+  "min_visual_score": 4,
+  "min_subject_area": 0.06,
+  "prepare_days": 3,
+  "banned_phrases": ["changed everything", "the future is here", "game changer", "game-changer", "the lesson is simple", "that's why this matters", "more than just", "small problem. useful invention", "useful beats spectacular", "a strange beginning for a familiar habit", "remained a challenge", "remained tough", "remained a problem", "proof yet", "lasting impact"],
+  "requirements": [
+    "Name a familiar object in the opening and reveal one specific surprise.",
+    "Every sentence adds a supported fact, mechanism or consequence. End with a concrete payoff, not a moral.",
+    "Use only the supplied source-reviewed facts. Preserve attribution, uncertainty and historical caveats.",
+    "Each scene must specify what is visibly required, what would be misleading, and three distinct same-subject video searches.",
+    "Use real licensed moving footage. Never fill a narrated scene with a photo, generated scene or unrelated stock.",
+    "Illustrative footage must never be identified as the actual historical person, device or event.",
+    "Keep the three-second subject cover, immediate natural-speed narration, highlighted Roboto typography, follow card then credits."
+  ]
+}
