@@ -287,9 +287,10 @@ def verify_media(path: Path, ffmpeg: str, ffprobe: str, *, end_card=None) -> dic
                     or opening.get("duration_seconds") != OPENING_SECONDS
                     or opening.get("start_seconds") != 0 or opening.get("narration_starts_at") != 0):
                 raise RuntimeError("Tech Files requires a three-second opening cover and a follow card before credits")
-            require_card_frame(path, end_card.get("opening_frame", {}), ffmpeg, at_seconds=2.9)
+            require_card_frame(path, end_card.get("opening_frame", {}), ffmpeg, at_seconds=2.9,
+                expected=path.parent / "reel_cover.jpg")
             require_card_frame(path, end_card.get("series_frame", {}), ffmpeg,
-                at_seconds=content_duration + OUTRO_SECONDS / 2)
+                at_seconds=content_duration + OUTRO_SECONDS / 2, expected=path.parent / "series_end_card.png")
             if (end_card["opening_frame"].get("card_sha256") != opening.get("cover_sha256")
                     or end_card["series_frame"].get("card_sha256") != series_card["card_sha256"]
                     or end_card["final_frame"].get("card_sha256") != end_card.get("card_sha256")):

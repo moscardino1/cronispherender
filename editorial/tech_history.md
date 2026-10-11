@@ -19,7 +19,7 @@ and dates before 10 October stay unchanged. Append reviewed weekly episodes unde
 automatically invent a scandal or treat an unproven allegation as a finding.
 
 Runtime update: the GitHub runner now renders the video, then uploads only the
-finished, hash-checked video/cover/caption to Render. Render validates and publishes
+finished, hash-checked video/cover/cards/caption to Render. Render validates and publishes
 without running the expensive compositor. This removes long renders from the
 restart-prone free web process. Before rendering, the runner waits for the server
 to expose the same reviewed catalog digest, including the scene footage plans.
@@ -68,6 +68,9 @@ uploads the exact video without repeating media selection or rendering.
 - Decode the opening hold, the follow card and the actual last frame of the finished MP4.
   Compare them with their rendered cards. Save `opening_rendered_frame.png`,
   `follow_rendered_frame.png`, `final_rendered_frame.png` and hash-bound verification reports.
+  Upload the original follow and credits PNGs with the video. The receiver compares
+  decoded frames to those hash-checked cards with a small compression tolerance;
+  pixel hashes from different FFmpeg versions need not be identical.
   The receiver checks runtime, audible sound, scene footage provenance, series
   copy, cover hold and the final decoded credits frame. Old combined-card artifacts must be
   regenerated. Already-published Reels are never automatically reposted.
@@ -107,8 +110,9 @@ files are retained as a private Actions artifact for seven days for review and
 recovery; the legacy preview endpoint remains available for local diagnostics.
 
 Authenticated `/api/tech-history-capabilities` reports upload support. POST
-`/api/tech-history-artifact?date=YYYY-MM-DD&publish=true` accepts five fixed fields:
-`video`, `cover`, `script`, `quality`, `caption`. Each has a size limit; supplied
+`/api/tech-history-artifact?date=YYYY-MM-DD&publish=true` accepts seven fixed fields
+under upload protocol 2: `video`, `cover`, `follow_card`, `credits_card`, `script`,
+`quality`, `caption`. Each has a size limit; supplied
 filenames are ignored. It verifies the catalog script/date and all media digests,
 then independently checks duration, dimensions and audible sound. Publication
 still requires the durable intent. A lost response is never a reason to blindly

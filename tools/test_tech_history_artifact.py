@@ -17,6 +17,8 @@ def artifact(tmp_path):
     (tmp_path / "script.json").write_text(json.dumps({**episode, "date": "2026-09-28", "narration": narration}))
     (tmp_path / "tech-history.mp4").write_bytes(b"fake-video")
     Image.new("RGB", (1080, 1920), "white").save(tmp_path / "reel_cover.jpg")
+    for name in ("series_end_card.png", "source_end_card.png"):
+        Image.new("RGB", (1080, 1920), "white").save(tmp_path / name)
     caption = build_caption(episode, "2026-09-28")
     (tmp_path / "caption.txt").write_text(caption)
     quality = {"sha256": hashlib.sha256(b"fake-video").hexdigest(),
@@ -26,10 +28,12 @@ def artifact(tmp_path):
         "source_end_card": {"version": "source_end_card_v1", "font_size": 36,
             "placement": "after_narration", "narration_duration": 24, "start_seconds": 26,
             "duration_seconds": 4, "video_sha256": hashlib.sha256(b"fake-video").hexdigest(),
-            "sources": [episode["source"]["url"]], "entries": [episode["source"]["url"]]}}
+            "sources": [episode["source"]["url"]], "entries": [episode["source"]["url"]],
+            "card_sha256": hashlib.sha256((tmp_path / "source_end_card.png").read_bytes()).hexdigest()}}
     from tools.tech_history_branding import cover_contract, outro_copy, CARD_STYLE, opening_cover_report
     quality["cover_contract"] = cover_contract(episode)
-    quality["source_end_card"]["series_card"] = {**outro_copy("Tech Origins"), "card_sha256": "0" * 64,
+    quality["source_end_card"]["series_card"] = {**outro_copy("Tech Origins"),
+        "card_sha256": hashlib.sha256((tmp_path / "series_end_card.png").read_bytes()).hexdigest(),
         "background_sha256": "1" * 64, "start_seconds": 24}
     quality["source_end_card"].update(style=CARD_STYLE, background_sha256="1" * 64,
         opening_cover=opening_cover_report(tmp_path / "reel_cover.jpg"),
@@ -48,7 +52,7 @@ def test_valid_artifact_is_remeasured_on_receiver(artifact):
     verify.assert_called_once()
 
 
-@pytest.mark.parametrize("filename", ["tech-history.mp4", "reel_cover.jpg", "caption.txt"])
+@pytest.mark.parametrize("filename", ["tech-history.mp4", "reel_cover.jpg", "caption.txt", "series_end_card.png", "source_end_card.png"])
 def test_modified_artifact_blocked_before_publishing(artifact, filename):
     with (artifact / filename).open("ab") as f:
         f.write(b"tampered")
@@ -192,11 +196,12 @@ def test_runner_skips_published_episode_before_render_or_upload(monkeypatch):
     connect.assert_not_called()
 
 
-def test_runner_waits_for_server_to_accept_the_same_reviewed_visual_catalog():
+@pytest.mark.parametrize("stale", ["catalog", "protocol"])
+def test_runner_waits_for_server_to_accept_the_same_reviewed_visual_catalog(stale):
     from tools import run_tech_history_job as runner
     from tools.tech_history import catalog_sha256
-    old = {"artifact_upload": 1, "past_episode_recovery": 1, "catalog_sha256": "old-catalog"}
-    current = {**old, "catalog_sha256": catalog_sha256()}
+    current = {"artifact_upload": 2, "past_episode_recovery": 1, "catalog_sha256": catalog_sha256()}
+    old = {**current, **({"catalog_sha256": "old-catalog"} if stale == "catalog" else {"artifact_upload": 1})}
     with patch.object(runner.requests, "get", side_effect=[
         Mock(status_code=200, json=Mock(return_value=old)),
         Mock(status_code=200, json=Mock(return_value=current))]) as get, \

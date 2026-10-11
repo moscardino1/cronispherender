@@ -10,7 +10,9 @@ import shutil
 from datetime import date
 from pathlib import Path
 
+ARTIFACT_VERSION = 2
 FILES = {"video": ("tech-history.mp4", 80_000_000), "cover": ("reel_cover.jpg", 5_000_000),
+         "follow_card": ("series_end_card.png", 5_000_000), "credits_card": ("source_end_card.png", 5_000_000),
          "script": ("script.json", 100_000), "quality": ("video_quality.json", 100_000),
          "caption": ("caption.txt", 20_000)}
 MAX_UPLOAD = sum(limit for _, limit in FILES.values()) + 1_000_000
@@ -18,7 +20,7 @@ MAX_UPLOAD = sum(limit for _, limit in FILES.values()) + 1_000_000
 
 def save_upload(files, folder: Path):
     if set(files) != set(FILES):
-        raise ValueError("Upload requires video, cover, script, quality and caption")
+        raise ValueError("Upload requires video, cover, follow card, credits card, script, quality and caption")
     for field, (filename, limit) in FILES.items():
         total = 0
         with (folder / filename).open("wb") as target:
@@ -77,6 +79,15 @@ def validate_artifact(folder: Path, day: str) -> dict:
     require_series_outro(end_card.get("series_card"), series=cover_spec["series"], start=end_card["narration_duration"])
     require_cover_sequence(end_card, cover)
     require_video_sequence(end_card, episode["scenes"])
+    for filename, digest in [("series_end_card.png", end_card["series_card"]["card_sha256"]),
+                             ("source_end_card.png", end_card["card_sha256"])]:
+        card = folder / filename
+        if hashlib.sha256(card.read_bytes()).hexdigest() != digest:
+            raise ValueError("Artifact card digest mismatch")
+        with Image.open(card) as image:
+            if image.format != "PNG" or image.size != (1080, 1920):
+                raise ValueError("Cards must be 1080x1920 PNGs")
+            image.verify()
     with Image.open(cover) as photo:
         if photo.format != "JPEG" or photo.size != (1080, 1920):
             raise ValueError("Cover must be a 1080x1920 JPEG")

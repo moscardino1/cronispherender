@@ -206,7 +206,7 @@ def test_real_export_holds_cover_then_follow_card_then_final_credits(tmp_path, p
     subprocess.run([ffmpeg, '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=1080x1920:rate=30',
         '-f', 'lavfi', '-i', 'sine=frequency=500:sample_rate=48000', '-t', '4', '-c:v', 'libx264',
         '-preset', 'ultrafast', '-threads', '1', '-pix_fmt', 'yuv420p', '-c:a', 'aac', str(video)], check=True)
-    cover = render_photo_cover(photo, 'The First Emoji', {}, tmp_path / 'cover.jpg',
+    cover = render_photo_cover(photo, 'The First Emoji', {}, tmp_path / 'reel_cover.jpg',
         credit_on_end_card=True, story_layout=True, profile_title=True, factual_title=True)
     report = apply_end_card(video, tmp_path, ['Historical source: Cambridge University'], ffmpeg, ffprobe,
                             series='Tech Origins', background_photo=photo, opening_cover=cover)
@@ -224,6 +224,11 @@ def test_real_export_holds_cover_then_follow_card_then_final_credits(tmp_path, p
     from tools.video_briefing import verify_media
     assert verify_media(video, ffmpeg, ffprobe, end_card=report)['duration'] == pytest.approx(10, abs=.1)
     assert decoded_final_frame(video, ffmpeg).size == (1080,1920)
+    # Decoders can differ by a few RGB values across platforms; compare to the
+    # uploaded card instead of requiring the runner's pixel-identical decode.
     report['final_frame']['pixel_sha256'] = '0'*64
+    require_final_frame(video, report, ffmpeg)
+    Image.new('RGB', (1080,1920), 'red').save(tmp_path / 'source_end_card.png')
+    report['final_frame']['card_sha256'] = __import__('hashlib').sha256((tmp_path / 'source_end_card.png').read_bytes()).hexdigest()
     with pytest.raises(ValueError, match='final rendered'):
         require_final_frame(video, report, ffmpeg)

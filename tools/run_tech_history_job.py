@@ -12,11 +12,12 @@ import requests
 
 def wait_for_deployment(base, headers, recovery=False):
     from tools.tech_history import catalog_sha256
+    from tools.tech_history_artifact import ARTIFACT_VERSION
     expected_catalog = catalog_sha256()
     for _ in range(20):
         try:
             response = requests.get(base + "/api/tech-history-capabilities", headers=headers, timeout=(10, 30))
-            if (response.status_code == 200 and response.json().get("artifact_upload") == 1
+            if (response.status_code == 200 and response.json().get("artifact_upload") == ARTIFACT_VERSION
                     and response.json().get("catalog_sha256") == expected_catalog
                     and (not recovery or response.json().get("past_episode_recovery") == 1)):
                 return

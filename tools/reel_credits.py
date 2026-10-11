@@ -249,8 +249,8 @@ def decoded_final_frame(video: Path, ffmpeg: str) -> Image.Image:
     from io import BytesIO
     # Decode to EOF and overwrite one image: this is the actual last frame,
     # including clips whose last displayed timestamp precedes container duration.
-    result = subprocess.run([ffmpeg, "-v", "error", "-sseof", "-0.5", "-i", str(video),
-        "-an", "-update", "1", "-f", "image2", "-c:v", "png", "pipe:1"],
+    result = subprocess.run([ffmpeg, "-v", "error", "-threads", "1", "-sseof", "-0.5", "-i", str(video),
+        "-an", "-update", "1", "-f", "image2", "-c:v", "png", "-threads", "1", "pipe:1"],
         check=True, capture_output=True)
     # image2 over a pipe emits consecutive PNGs; select the last complete PNG.
     payload = result.stdout
@@ -260,8 +260,8 @@ def decoded_final_frame(video: Path, ffmpeg: str) -> Image.Image:
 
 def decoded_frame(video: Path, ffmpeg: str, at_seconds: float) -> Image.Image:
     from io import BytesIO
-    result = subprocess.run([ffmpeg, "-v", "error", "-ss", str(at_seconds), "-i", str(video),
-        "-frames:v", "1", "-f", "image2pipe", "-c:v", "png", "pipe:1"],
+    result = subprocess.run([ffmpeg, "-v", "error", "-threads", "1", "-ss", str(at_seconds), "-i", str(video),
+        "-frames:v", "1", "-f", "image2pipe", "-c:v", "png", "-threads", "1", "pipe:1"],
         check=True, capture_output=True)
     return Image.open(BytesIO(result.stdout)).convert("RGB")
 
@@ -286,19 +286,26 @@ def verify_final_frame(video: Path, expected: Path, ffmpeg: str) -> dict:
     return verify_card_frame(video, expected, ffmpeg)
 
 
-def require_card_frame(video: Path, frame: dict, ffmpeg: str, *, at_seconds):
+def require_card_frame(video: Path, frame: dict, ffmpeg: str, *, at_seconds, expected: Path):
     if (frame.get("passed") is not True or frame.get("video_sha256") != _digest(video)
             or frame.get("at_seconds") != at_seconds
             or not isinstance(frame.get("mean_pixel_error"), (int, float))
             or not 0 <= frame["mean_pixel_error"] <= 8
-            or frame.get("pixel_sha256") != hashlib.sha256(decoded_frame(video, ffmpeg, at_seconds).tobytes()).hexdigest()):
+            or frame.get("card_sha256") != _digest(expected)):
         raise ValueError("Missing or stale rendered cover/follow-card verification")
+    from PIL import ImageChops, ImageStat
+    actual = decoded_final_frame(video, ffmpeg) if at_seconds is None else decoded_frame(video, ffmpeg, at_seconds)
+    with Image.open(expected) as reference:
+        if actual.size != reference.size:
+            raise ValueError("Rendered card dimensions do not match")
+        difference = sum(ImageStat.Stat(ImageChops.difference(actual, reference.convert("RGB"))).mean) / 3
+    if difference > 8:
+        raise ValueError("Rendered frame does not match the uploaded card")
 
 
 def require_final_frame(video: Path, report: dict, ffmpeg: str):
-    frame = report.get("final_frame", {})
-    if (frame.get("passed") is not True or frame.get("video_sha256") != _digest(video)
-            or not isinstance(frame.get("mean_pixel_error"), (int, float))
-            or not 0 <= frame["mean_pixel_error"] <= 8
-            or frame.get("pixel_sha256") != hashlib.sha256(decoded_final_frame(video, ffmpeg).tobytes()).hexdigest()):
-        raise ValueError("Missing or stale final rendered credits-frame verification")
+    try:
+        require_card_frame(video, report.get("final_frame", {}), ffmpeg, at_seconds=None,
+                           expected=video.parent / "source_end_card.png")
+    except ValueError as exc:
+        raise ValueError("Missing or stale final rendered credits-frame verification") from exc
