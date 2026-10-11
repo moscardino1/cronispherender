@@ -221,7 +221,7 @@ def test_runner_reuses_and_validates_reviewed_artifact_without_rendering(artifac
     from tools import run_tech_history_job as runner
     import shutil
     monkeypatch.chdir(artifact)
-    folder = artifact / "output/tech_history/reviewed"
+    folder = artifact / "output/tech_history/2026-09-28"
     folder.mkdir(parents=True)
     for filename, _ in FILES.values():
         shutil.copyfile(artifact / filename, folder / filename)

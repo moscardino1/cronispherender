@@ -53,7 +53,7 @@ jobs:
           name: tech-history-${{ inputs.reuse_run_id }}
           run-id: ${{ inputs.reuse_run_id }}
           github-token: ${{ github.token }}
-          path: output/tech_history/reviewed
+          path: output/tech_history
       - name: Render and publish the tech-history episode
         env:
           CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}

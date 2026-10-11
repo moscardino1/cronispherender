@@ -92,7 +92,8 @@ def main():
     if not os.getenv("PEXELS_API_KEY", "").strip():
         raise RuntimeError("Missing Actions secret PEXELS_API_KEY; media-key placement needs owner approval")
     reuse = os.getenv("REUSE_HISTORY_ARTIFACT", "false").lower() == "true"
-    folder = Path("output/tech_history/reviewed") if reuse else Path("output/tech_history") / stamp
+    # Actions retains the publication-date directory inside the artifact.
+    folder = Path("output/tech_history") / stamp
     if reuse:
         from tools.tech_history_artifact import validate_artifact
         validate_artifact(folder, stamp)
