@@ -2,7 +2,7 @@ name: Prepare reviewed Tech Files queue
 
 on:
   schedule:
-    - cron: "10 2,10 * * *"
+    - cron: "10 10 * * *"
       timezone: "America/New_York"
   workflow_dispatch:
 
@@ -13,14 +13,9 @@ permissions:
 jobs:
   prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix:
-        offset: [0, 1, 2]
+    timeout-minutes: 30
     concurrency:
-      group: tech-prepare-${{ matrix.offset }}
+      group: tech-prepare
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
@@ -34,18 +29,17 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           VIDEO_PROVIDERS: commons,pexels,pixabay
           YOUTUBE_FFMPEG_THREADS: "2"
-        run: python -m tools.tech_video_queue --offset ${{ matrix.offset }}
+        run: python -m tools.tech_video_queue --offset 1
       - name: Store only the finished, approved artifact
         if: steps.prepare.outputs.created == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.prepare.outputs.artifact_name }}
-          retention-days: 7
+          retention-days: 2
           if-no-files-found: error
           path: |
             output/tech_history/${{ steps.prepare.outputs.date }}/tech-history.mp4
@@ -59,8 +53,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: tech-review-${{ github.run_id }}-${{ matrix.offset }}
-          retention-days: 7
+          name: tech-review-${{ github.run_id }}
+          retention-days: 2
           if-no-files-found: ignore
           path: |
             output/tech_history/*/editorial_*.json

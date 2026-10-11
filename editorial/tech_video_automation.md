@@ -1,8 +1,8 @@
 # Automated Tech Files production
 
 The scheduled Tech Origins / Saturday Tech Scandals pipeline prepares the next
-three publication dates at 02:10 and 10:10 Eastern. It uses the existing encrypted
-OpenRouter, Groq and stock-provider secrets. It needs no per-video approval.
+publication date (tomorrow) at 10:10 Eastern, once daily. It uses the existing
+encrypted OpenRouter and stock-provider secrets. It needs no per-video approval.
 Preparation has no Instagram credentials and cannot publish. Dates, episode IDs,
 series, covers, historical sources and publication intents retain their existing
 meaning. It does not move a future story into another story's publication date.
@@ -15,7 +15,7 @@ source-reviewed narrations remain fixed; the editor improves the concrete ending
 headlines and shot plans. Each scene gets three same-subject search alternatives
 and a `visual_contract` describing what must be visible and misleading substitutes.
 
-A separate provider reviews the candidate against the catalog's original narration
+A separate model reviews the candidate against the catalog's original narration
 and fact notes, with exact supporting quotations for each scene. This is constrained
 editing of already reviewed facts, **not** independent web research or an assertion
 that a model visited the primary source. New historical stories still require a
@@ -44,13 +44,13 @@ and rendered again. Provider outages never become a positive verdict.
 
 JSON evidence records the model, sampled timestamps, visible observations, scene
 and media hashes, policy version and rejected candidates. Sample sheets are kept
-in review artifacts for seven days. This is automated sample-based review, not
+in review artifacts for two days. This is automated sample-based review, not
 human approval or a guarantee that every frame is correct.
 
 ## Ready queue and publishing
 
-`prepare-tech-history.yml` prepares dates independently (one failed date does not
-cancel the others). It uploads the seven fixed artifact files only after all
+`prepare-tech-history.yml` prepares one upcoming episode. It uploads the seven
+fixed artifact files only after all
 checks pass. The name contains the date and a fingerprint of the episode, policy,
 editor and renderer. An unchanged ready episode is restored, not regenerated.
 
@@ -72,7 +72,28 @@ Run a non-publishing preview with:
 python -m tools.tech_video_queue --date 2026-10-12 --output /tmp/tech-ready
 ```
 
-The preparation workflow can also be manually dispatched to fill all three slots.
-No automatic performance-driven policy rewriting is enabled. Retention analytics
-and new-story research are separate extensions; changing editorial policy should
-be evaluated against actual examples before becoming a publication requirement.
+The preparation workflow can also be manually dispatched to prepare tomorrow.
+Analytics are pulled on demand outside Actions; no analytics workflow or automatic
+performance-driven policy rewriting is enabled.
+
+## Cost controls
+
+Tech video editing and visual review use only models advertised with zero prices,
+with explicit zero-dollar provider ceilings for prompt, completion, image and
+request charges. There is no Groq or paid-model fallback in this path. Each episode
+has at most 24 model requests across editorial, footage and final-frame reviews,
+including revisions. Missing free capacity fails the run and leaves publication
+for a later attempt; it never bypasses checks or selects a paid model.
+
+Preparation runs once daily, times out after 30 minutes and reuses valid ready
+artifacts. Ready videos and review evidence expire after two days. These limits
+reduce Actions usage but do not enforce an account spending cap.
+
+For this private repository, the account owner must set an Actions budget of $0
+with **Stop usage when budget limit is reached** in
+[GitHub billing budgets](https://github.com/settings/billing/budgets).
+See [GitHub's budget instructions](https://docs.github.com/en/billing/how-tos/set-up-budgets).
+Until that control is enabled, zero GitHub spending is not guaranteed. It is a
+one-time account setting, not a human approval gate for posts. Exhausting included
+capacity can delay posts; quality and daily delivery cannot both be guaranteed
+when free providers or runner capacity are unavailable.

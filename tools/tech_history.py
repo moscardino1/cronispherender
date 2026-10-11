@@ -151,16 +151,18 @@ def build_caption(episode, day):
 
 
 def render_episode(episode, day: str, folder: Path) -> dict:
+    from tools.openrouter_client import review_request_budget
     from tools.tech_video_editor import prepare_episode
     from tools.tech_video_review import VisualPlanRejected
     correction = ""
-    for attempt in range(2):
-        prepared, editorial = prepare_episode(episode, folder, correction=correction)
-        try:
-            return _render_episode(prepared, day, folder, editorial)
-        except VisualPlanRejected as exc:
-            correction = str(exc)
-            print(f"Visual review requires a revised plan (attempt {attempt + 1}/2): {correction}", flush=True)
+    with review_request_budget():
+        for attempt in range(2):
+            prepared, editorial = prepare_episode(episode, folder, correction=correction)
+            try:
+                return _render_episode(prepared, day, folder, editorial)
+            except VisualPlanRejected as exc:
+                correction = str(exc)
+                print(f"Visual review requires a revised plan (attempt {attempt + 1}/2): {correction}", flush=True)
     raise RuntimeError("Automatic visual-plan revisions exhausted; episode is not ready")
 
 

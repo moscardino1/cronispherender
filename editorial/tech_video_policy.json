@@ -7,7 +7,7 @@
   "max_visual_candidates_per_scene": 6,
   "min_visual_score": 4,
   "min_subject_area": 0.06,
-  "prepare_days": 3,
+  "prepare_days": 1,
   "banned_phrases": ["changed everything", "the future is here", "game changer", "game-changer", "the lesson is simple", "that's why this matters", "more than just", "small problem. useful invention", "useful beats spectacular", "a strange beginning for a familiar habit", "remained a challenge", "remained tough", "remained a problem", "proof yet", "lasting impact"],
   "requirements": [
     "Name a familiar object in the opening and reveal one specific surprise.",

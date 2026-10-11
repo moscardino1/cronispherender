@@ -135,7 +135,8 @@ def prepare_episode(original, folder: Path, *, correction=""):
             require_factual_ceiling({"scenes": scenes}, original)
             verdict = review_json(system=(PROMPTS / "tech_video_review.md").read_text(),
                 user=json.dumps({"policy": policy(), "reviewed_facts": reviewed_facts(original),
-                                 "proposed_scenes": scenes}), max_tokens=2500, use_groq=False)
+                                 "proposed_scenes": scenes}), max_tokens=2500,
+                                 exclude_models=[draft["_review_model"]])
             (folder / f"editorial_verdict_{attempt + 1}.json").write_text(json.dumps(verdict, indent=2))
             require_editor_verdict(verdict, original)
             episode = deepcopy(original)

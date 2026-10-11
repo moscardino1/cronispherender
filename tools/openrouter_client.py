@@ -9,6 +9,8 @@ import json
 import os
 import re
 import time
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from pathlib import Path
 import requests
@@ -35,6 +37,8 @@ except ValueError:
 # Cache for discovered free models
 _CACHED_FREE_MODELS = []
 _CACHED_REVIEW_MODELS = {}
+_REVIEW_REQUESTS = ContextVar("review_requests", default=0)
+_REVIEW_REQUEST_LIMIT = 24
 _DAILY_QUOTA_RESET = 0.0
 _DAILY_QUOTA_MESSAGE = ""
 
@@ -47,7 +51,17 @@ class ReviewUnavailable(RuntimeError):
     """No review was obtained; callers must not turn this into an approval."""
 
 
-def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, use_groq: bool = True) -> dict:
+@contextmanager
+def review_request_budget():
+    """Bound one episode, including revisions, without sharing concurrent counters."""
+    token = _REVIEW_REQUESTS.set(0)
+    try:
+        yield
+    finally:
+        _REVIEW_REQUESTS.reset(token)
+
+
+def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, exclude_models=()) -> dict:
     """Generic bounded JSON/image review. Only discovered zero-price models.
 
     Images are local JPEG/PNG bytes, never remote URLs or caller credentials.
@@ -55,13 +69,6 @@ def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, us
     """
     import base64
     from decimal import Decimal, InvalidOperation
-    if use_groq and not images and os.getenv("GROQ_API_KEY", "").strip():
-        from tools.groq_client import generate_json
-        try:
-            result = generate_json(system=system, user=user, max_tokens=max_tokens)
-            return {**result, "_review_model": "groq/free"}
-        except RuntimeError:
-            pass
     key = (os.getenv("OPENROUTER_API_KEY") or os.getenv("OPENROUTERKEY", "")).strip()
     if not key or _DAILY_QUOTA_RESET > time.time():
         raise ReviewUnavailable("Free review credentials/quota unavailable")
@@ -101,14 +108,20 @@ def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, us
         content.append({"type": "image_url", "image_url": {
             "url": f"data:{mime};base64," + base64.b64encode(payload).decode()}})
     deadline = time.monotonic() + 150
-    for model in _filter_rate_limited_models(models)[:3]:
+    excluded = {str(m).removesuffix(":free") for m in exclude_models}
+    choices = [m for m in _filter_rate_limited_models(models) if m.removesuffix(":free") not in excluded]
+    for model in choices[:3]:
         if time.monotonic() >= deadline:
             break
+        if _REVIEW_REQUESTS.get() >= _REVIEW_REQUEST_LIMIT:
+            raise ReviewUnavailable("Free review request budget exhausted; retry on a later run")
+        _REVIEW_REQUESTS.set(_REVIEW_REQUESTS.get() + 1)
         try:
             with requests.post(_BASE_URL, headers={"Authorization": f"Bearer {key}"},
                     json={"model": model, "messages": [{"role": "system", "content": system},
                           {"role": "user", "content": content if vision else user}],
                           "temperature": 0.1, "max_tokens": max_tokens,
+                          "provider": {"max_price": {"prompt": 0, "completion": 0, "image": 0, "request": 0}},
                           "reasoning": {"enabled": False}, "response_format": {"type": "json_object"}},
                     timeout=(10, 45), stream=True) as response:
                 if response.status_code == 429:
@@ -128,8 +141,9 @@ def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, us
                     continue
                 raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", choice["message"]["content"].strip())
                 result = json.loads(raw)
-                if isinstance(result, dict):
-                    return {**result, "_review_model": data.get("model") or model}
+                actual_model = data.get("model") or model
+                if isinstance(result, dict) and str(actual_model).removesuffix(":free") not in excluded:
+                    return {**result, "_review_model": actual_model}
         except DailyFreeQuotaExhausted as exc:
             raise ReviewUnavailable("Daily free review quota exhausted") from exc
         except (requests.RequestException, ValueError, KeyError, IndexError, TypeError, AttributeError):

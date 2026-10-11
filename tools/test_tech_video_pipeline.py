@@ -80,6 +80,7 @@ def test_rejected_editor_draft_is_revised_and_cached_only_after_review(edited, t
         result, approval = prepare_episode(original, tmp_path)
     assert approval["attempt"] == 2
     assert "corrections" in model.call_args_list[1].kwargs["user"]
+    assert model.call_args_list[2].kwargs["exclude_models"] == ["writer/free"]
     with patch("tools.openrouter_client.review_json") as unused:
         assert prepare_episode(original, tmp_path)[0] == result
     unused.assert_not_called()
@@ -211,6 +212,7 @@ def test_visual_selector_retries_wrong_subject_and_keeps_approved_file(edited, t
 def test_vision_provider_uses_only_free_image_capable_models(monkeypatch):
     from tools import openrouter_client as client
     monkeypatch.setenv("OPENROUTER_API_KEY", "fake")
+    monkeypatch.setenv("GROQ_API_KEY", "must-not-be-used")
     monkeypatch.setattr(client, "_CACHED_REVIEW_MODELS", {})
     monkeypatch.setattr(client, "_DAILY_QUOTA_RESET", 0)
     def model(name, price="0", modalities=("text", "image")):
@@ -224,7 +226,49 @@ def test_vision_provider_uses_only_free_image_capable_models(monkeypatch):
     post.__exit__ = Mock(return_value=False)
     with patch.object(client.requests, "get", return_value=Mock(json=Mock(return_value={"data": available}))), \
          patch.object(client.requests, "post", return_value=post) as send:
-        assert client.review_json(system="review", user="scene", images=[b"jpeg"])["ok"]
+        with client.review_request_budget():
+            assert client.review_json(system="review", user="scene", images=[b"jpeg"])["ok"]
     payload = send.call_args.kwargs["json"]
+    assert send.call_args.args[0] == client._BASE_URL
+    assert payload["provider"]["max_price"] == {"prompt": 0, "completion": 0, "image": 0, "request": 0}
     assert payload["model"] == "real-free"
     assert payload["messages"][1]["content"][1]["image_url"]["url"].startswith("data:image/jpeg;base64,")
+
+
+def test_review_excludes_writer_and_rejects_router_returning_same_model(monkeypatch):
+    from tools import openrouter_client as client
+    monkeypatch.setenv("OPENROUTER_API_KEY", "fake")
+    monkeypatch.setattr(client, "_CACHED_REVIEW_MODELS", {False: ["writer:free", "reviewer"]})
+    monkeypatch.setattr(client, "_DAILY_QUOTA_RESET", 0)
+    response = Mock(status_code=200)
+    response.iter_content.return_value = [json.dumps({"model": "writer:free", "choices": [
+        {"message": {"content": '{"ok":true}'}}]}).encode()]
+    post = Mock(__enter__=Mock(return_value=response), __exit__=Mock(return_value=False))
+    with client.review_request_budget(), \
+         patch.object(client, "_filter_rate_limited_models", side_effect=lambda models: models), \
+         patch.object(client.requests, "post", return_value=post) as send:
+        with pytest.raises(client.ReviewUnavailable):
+            client.review_json(system="review", user="scene", exclude_models=["writer"])
+    assert send.call_count == 1
+    assert send.call_args.kwargs["json"]["model"] == "reviewer"
+
+
+def test_request_cap_counts_failed_requests_and_resets_for_next_episode(monkeypatch):
+    from tools import openrouter_client as client
+    monkeypatch.setenv("OPENROUTER_API_KEY", "fake")
+    monkeypatch.setenv("GROQ_API_KEY", "must-not-be-used")
+    monkeypatch.setattr(client, "_CACHED_REVIEW_MODELS", {False: ["free-a", "free-b", "free-c"]})
+    monkeypatch.setattr(client, "_DAILY_QUOTA_RESET", 0)
+    monkeypatch.setattr(client, "_REVIEW_REQUEST_LIMIT", 2)
+    response = Mock(status_code=503)
+    post = Mock(__enter__=Mock(return_value=response), __exit__=Mock(return_value=False))
+    with patch.object(client, "_filter_rate_limited_models", side_effect=lambda models: models), \
+         patch.object(client.requests, "post", return_value=post) as send:
+        for episode in range(2):
+            with client.review_request_budget():
+                with pytest.raises(client.ReviewUnavailable, match="request budget exhausted"):
+                    client.review_json(system="review", user="scene")
+                with pytest.raises(client.ReviewUnavailable, match="request budget exhausted"):
+                    client.review_json(system="review", user="scene")
+            assert send.call_count == (episode + 1) * 2
+    assert all(call.args[0] == client._BASE_URL for call in send.call_args_list)

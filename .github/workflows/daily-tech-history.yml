@@ -66,7 +66,6 @@ jobs:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           VIDEO_PROVIDERS: commons,pexels,pixabay
           YOUTUBE_FFMPEG_THREADS: "2"
         run: python -m tools.run_tech_history_job
@@ -75,7 +74,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: tech-history-${{ github.run_id }}
-          retention-days: 7
+          retention-days: 2
           if-no-files-found: ignore
           path: |
             output/tech_history/*/tech-history.mp4
