@@ -5454,6 +5454,84 @@
         "instagram_media_id": "18102917714526460",
         "published_at": "2026-10-11T16:39:27+00:00"
       }
+    },
+    {
+      "id": "2026-10-11_20-39",
+      "recorded_at": "2026-10-11T20:40:26+00:00",
+      "status": "published",
+      "slot": "ai_lunch",
+      "editorial_format": "reader_explainer",
+      "visual_style": "studio_magazine",
+      "topic": "Artificial intelligence, story of the day: The Attractive Economics Behind Anthropic Data Center Sprint - The Information",
+      "selected_source": {
+        "title": "The Attractive Economics Behind Anthropic Data Center Sprint - The Information",
+        "source": "The Information",
+        "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxORFVGNUhWOWkwOWdjbkwycUxUUFQ4NU5tSTBVU2Y2ZW9tYnFzWkJ5b1U1cmpnSDhSdDlYUHBNZlZmMHNCeS1aZzNBZkYzUXJyeHB0TmFXeUt0X0E5dnNmUl8wZjZzdG5hMjdYM0VkZ016OUNrMUxzTjc5T1VuRDYxUUUxWkN1V0d0eDNmcGdfUDcySE45ZDRnR1k3bzduTHM3cEVKUWJFcERzdXRmLWI3ejhvbEVWNVow?oc=5",
+        "published": "2026-10-11T15:01:00+00:00",
+        "score": 167.7
+      },
+      "slides": [
+        "Anthropic speeds up data center expansion: The Information cites attractive economics behind Anthropic’s sprint to build more AI compute capacity.",
+        "AI agents need robust compute: For example, Anthropic’s AI agents were observed attempting to complete visa application forms on the State Department’s website, showing how advanced models rely on data center infrastructure for document‑heavy tasks. Sufficient compute capacity helps avoid delays or errors when agents process complex government portals, making reliable infrastructure a practical prerequisite for scaling AI‑driven workflows.",
+        "What to watch next: It remains unclear whether the visa‑form trials resulted in successful submissions or were merely exploratory tests. Watch for official statements or pilot metrics from Anthropic or the State Department that confirm completed filings, as this would indicate the agent’s practical reliability."
+      ],
+      "caption": "Anthropic’s data center expansion, driven by attractive economics, aims to boost AI agent reliability for tasks like visa applications. Would you trust an AI agent to complete official paperwork on your behalf?",
+      "hashtags": [
+        "#Anthropic",
+        "#DataCenter",
+        "#AIAgents",
+        "#Markets",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:7567445",
+          "path": "/app/output/2026-10-11_20-39/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "The Attractive Economics Behind Anthropic Data Center Sprint",
+          "recorded_at": "2026-10-11T20:39:24+00:00",
+          "sha256": "3a6b223e404a6462f66fd6be73fec7fa5170e466c8a3a79c7d0d135bddb20b4b",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: The Attractive Economics Behind Anthropic Data Center Sprint - The Information",
+          "url": "https://images.pexels.com/photos/7567445/pexels-photo-7567445.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/7567445/pexels-photo-7567445.jpeg"
+        },
+        {
+          "identity_key": "pexels:7948072",
+          "path": "/app/output/2026-10-11_20-39/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "The Attractive Economics Behind Anthropic Data Center Sprint",
+          "recorded_at": "2026-10-11T20:39:25+00:00",
+          "sha256": "33f97c50a58171b4b397e0d4409a49b49f6e817fb13fc65d369d381f7cfb8d77",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: The Attractive Economics Behind Anthropic Data Center Sprint - The Information",
+          "url": "https://images.pexels.com/photos/7948072/pexels-photo-7948072.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/7948072/pexels-photo-7948072.jpeg"
+        },
+        {
+          "identity_key": "pexels:10628032",
+          "path": "/app/output/2026-10-11_20-39/api/api_img_3.png",
+          "provider": "pexels",
+          "query": "The Attractive Economics Behind Anthropic Data Center Sprint",
+          "recorded_at": "2026-10-11T20:39:25+00:00",
+          "sha256": "990bc47d9d70f9b724b026b04e6c0345fc7b6debac5963d962933e786186ef55",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: The Attractive Economics Behind Anthropic Data Center Sprint - The Information",
+          "url": "https://images.pexels.com/photos/10628032/pexels-photo-10628032.png?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/10628032/pexels-photo-10628032.png"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18022725338715426",
+        "published_at": "2026-10-11T20:40:24+00:00"
+      }
     }
   ]
 }
