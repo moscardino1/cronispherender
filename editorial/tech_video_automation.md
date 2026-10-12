@@ -37,6 +37,9 @@ context, generated/still material and visibility. Scores 1–3 fail. A clear sco
 Each frame is reviewed separately and a rejected frame stops that candidate's
 review immediately, preserving the per-episode request budget.
 The motion check also rejects sampled sequences with no detectable visual change.
+Raw stock labels are not a typography gate; any essential subject detail must
+still be identifiable for a relevance score of 4–5. Readable composited headlines
+and captions remain mandatory in every finished-frame review.
 
 The finished MP4 receives another three-frame inspection per narrated scene,
 after the opening hold and after captions/cropping. The existing opening, follow

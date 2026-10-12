@@ -126,6 +126,17 @@ def test_frame_observations_must_correspond_to_actual_sample_times():
         require_frame_verdict(verdict, [1, 4, 7], 0)
 
 
+def test_raw_labels_do_not_block_relevant_footage_but_finished_captions_must_be_readable():
+    verdict = frame_verdict()
+    verdict["text_readable"] = False
+    require_frame_verdict(verdict, [1, 4, 7], 0, stage="source")
+    with pytest.raises(VisualPlanRejected):
+        require_frame_verdict(verdict, [1, 4, 7], 0, stage="finished")
+    verdict["subject_visible"] = False
+    with pytest.raises(VisualPlanRejected):
+        require_frame_verdict(verdict, [1, 4, 7], 0, stage="source")
+
+
 def test_camera_in_corner_is_rejected_even_when_model_gives_it_five():
     verdict = frame_verdict()
     verdict["score"] = 5

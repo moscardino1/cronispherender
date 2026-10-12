@@ -39,3 +39,6 @@ For raw footage, text_readable=true unless essential visible subject detail is
 illegible. For finished scenes, check that the composited headline/captions are
 readable, uncut, and do not hide the required subject. A blurred background
 extension and highlighted typography are intentional. Judge the sharp main image.
+At the source stage, relevance and subject visibility depend on the required
+object, not small brand labels or control-button text. A required email address
+or emoji must still be visibly identifiable to receive a relevance score of 4–5.

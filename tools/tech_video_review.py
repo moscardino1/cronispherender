@@ -42,7 +42,7 @@ def sample_sheet(video: Path, times, destination: Path):
     return destination.read_bytes(), evidence
 
 
-def require_frame_verdict(verdict, timestamps, index):
+def require_frame_verdict(verdict, timestamps, index, *, stage="finished"):
     if not isinstance(verdict, dict):
         raise VisualPlanRejected("Missing frame verdict")
     if (not isinstance(verdict, dict) or verdict.get("scene") != index
@@ -51,7 +51,8 @@ def require_frame_verdict(verdict, timestamps, index):
             or verdict.get("subject_visible") is not True
             or verdict.get("contradiction") is not False
             or verdict.get("synthetic_or_still") is not False
-            or verdict.get("text_readable") is not True):
+            or type(verdict.get("text_readable")) is not bool
+            or (stage != "source" and verdict.get("text_readable") is not True)):
         raise VisualPlanRejected("Visible footage rejected: " + str(verdict.get("reason", "incomplete verdict"))[:250])
     evidence = verdict.get("evidence")
     if (not isinstance(evidence, list) or len(evidence) != len(timestamps)
@@ -100,7 +101,7 @@ def review_frames(video, scene, index, times, folder, *, stage):
         partial = {"stage": stage, "scene": index, "verdict": verdict,
                    "model": response.get("_review_model"), "at_seconds": stamp}
         (folder / f"{stage}_{index}_{len(verdicts)}.json").write_text(json.dumps(partial, indent=2))
-        require_frame_verdict(verdict, [stamp], index)
+        require_frame_verdict(verdict, [stamp], index, stage=stage)
         if not response.get("_review_model"):
             raise VisualPlanRejected("Visual review model missing")
         verdicts.append(verdict)
@@ -113,7 +114,7 @@ def review_frames(video, scene, index, times, folder, *, stage):
               "frames": frames, "verdict": verdict, "model": ", ".join(dict.fromkeys(models)),
               "frame_models": models}
     (folder / f"{stage}_{index}.json").write_text(json.dumps(report, indent=2))
-    require_frame_verdict(verdict, times, index)
+    require_frame_verdict(verdict, times, index, stage=stage)
     if not report["model"]:
         raise VisualPlanRejected("Visual review model missing")
     return report
@@ -136,7 +137,7 @@ def select_reviewed_clip(story, scene, folder, stock, index, seconds, used):
             if (report["media_sha256"] == file_digest(final) and report["scene_sha256"] == digest(scene)
                     and report["policy_sha256"] == policy_digest() and key not in used
                     and _media_duration(final, shutil.which("ffprobe")) + .05 >= seconds):
-                require_frame_verdict(report["verdict"], [f["at_seconds"] for f in report["frames"]], index)
+                require_frame_verdict(report["verdict"], [f["at_seconds"] for f in report["frames"]], index, stage="source")
                 used.add(key)
                 return "video", final, {**meta, "visual_review": report}
         except (ValueError, KeyError, TypeError):
