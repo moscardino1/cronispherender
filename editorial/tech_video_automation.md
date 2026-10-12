@@ -105,3 +105,10 @@ Until that control is enabled, zero GitHub spending is not guaranteed. It is a
 one-time account setting, not a human approval gate for posts. Exhausting included
 capacity can delay posts; quality and daily delivery cannot both be guaranteed
 when free providers or runner capacity are unavailable.
+
+The October 11, 2026 camera recovery has a temporary quota-reset launcher in
+`recover-tech-origin-oct11.yml`: 20:10 Eastern, at most two scheduled launcher
+runs, skipping a date already marked published. It dispatches the normal recovery
+pipeline and retains its editorial, visual, media and duplicate checks. After two
+launcher runs, its job skips without allocating a runner. Scheduled start times
+can be delayed by GitHub; a queued retry is not confirmation of publication.

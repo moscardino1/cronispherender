@@ -1,0 +1,61 @@
+name: Recover October 11 Tech Origins after free quota reset
+
+on:
+  schedule:
+    - cron: "10 20 * * *"
+      timezone: "America/New_York"
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  retry-missing-reel:
+    # A temporary recovery request: two scheduled attempts maximum. Subsequent
+    # events skip the job without allocating a runner. No paid-model fallback.
+    if: github.run_number <= 2
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the durable publication record
+        id: ledger
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import base64
+          import json
+          import os
+          from urllib.error import HTTPError
+          from urllib.request import Request, urlopen
+
+          path = '/contents/tech-history/2026-10-11.json?ref=cronisphere-history-state'
+          request = Request('https://api.github.com/repos/' + os.environ['GH_REPO'] + path,
+              headers={'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+                       'Accept': 'application/vnd.github+json'})
+          record = None
+          try:
+              with urlopen(request, timeout=25) as response:
+                  data = json.load(response)
+              record = json.loads(base64.b64decode(data['content']))
+          except HTTPError as error:
+              if error.code != 404:
+                  raise
+          if record is not None and (record.get('date') != '2026-10-11'
+                  or record.get('state') not in {'publishing', 'published'}):
+              raise RuntimeError('Invalid publication record; recovery blocked')
+          published = record is not None and record['state'] == 'published'
+          print('Already published; recovery skipped.' if published else
+                'Requesting duplicate-protected October 11 recovery after quota reset.')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write('retry=' + str(not published).lower() + '\n')
+          PY
+      - name: Retry the fixed episode using the normal publishing pipeline
+        if: steps.ledger.outputs.retry == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh workflow run daily-tech-history.yml --ref main \
+            -f date=2026-10-11 -f recovery=true -f publish=true
