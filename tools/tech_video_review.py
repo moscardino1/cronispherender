@@ -82,19 +82,38 @@ def review_frames(video, scene, index, times, folder, *, stage):
             image = BytesIO()
             sheet.crop((i * 360, 28, (i + 1) * 360, 668)).save(image, "JPEG", quality=88)
             images.append(image.getvalue())
-    response = review_json(system=(PROMPTS / "tech_video_frames.md").read_text(),
-        user=json.dumps({"stage": stage, "scenes": [{"scene": index,
-            "narration": scene["narration"], "headline": scene["headline"],
-            "visual_contract": scene["visual_contract"], "timestamps": times}]}),
-        images=images, max_tokens=1800)
-    verdicts = response.get("scenes")
-    if not isinstance(verdicts, list) or len(verdicts) != 1:
-        raise VisualPlanRejected("Incomplete visual verdict")
+    observations, models, verdicts = [], [], []
+    for stamp, image in zip(times, images):
+        response = review_json(system=(PROMPTS / "tech_video_frames.md").read_text(),
+            user=json.dumps({"stage": stage, "sequence_motion_check": "detectable visual change across three sampled frames",
+                "scenes": [{"scene": index,
+                "narration": scene["narration"], "headline": scene["headline"],
+                "visual_contract": scene["visual_contract"], "timestamps": [stamp]}]}),
+            images=[image], max_tokens=1800)
+        values = response.get("scenes")
+        if not isinstance(values, list) or len(values) != 1:
+            raise VisualPlanRejected("Incomplete visual verdict")
+        verdict = values[0]
+        # Reject a bad first frame immediately, without paying for two more
+        # calls. One-frame requests prevent multi-image models from silently
+        # ignoring frames or returning just the first timestamp.
+        partial = {"stage": stage, "scene": index, "verdict": verdict,
+                   "model": response.get("_review_model"), "at_seconds": stamp}
+        (folder / f"{stage}_{index}_{len(verdicts)}.json").write_text(json.dumps(partial, indent=2))
+        require_frame_verdict(verdict, [stamp], index)
+        if not response.get("_review_model"):
+            raise VisualPlanRejected("Visual review model missing")
+        verdicts.append(verdict)
+        models.append(response["_review_model"])
+        observations.extend(verdict["evidence"])
+    verdict = {**verdicts[0], "score": min(v["score"] for v in verdicts),
+               "evidence": observations, "reason": " | ".join(v.get("reason", "") for v in verdicts)}
     report = {"stage": stage, "scene": index, "media_sha256": file_digest(video),
               "scene_sha256": digest(scene), "policy_sha256": policy_digest(),
-              "frames": frames, "verdict": verdicts[0], "model": response.get("_review_model")}
+              "frames": frames, "verdict": verdict, "model": ", ".join(dict.fromkeys(models)),
+              "frame_models": models}
     (folder / f"{stage}_{index}.json").write_text(json.dumps(report, indent=2))
-    require_frame_verdict(verdicts[0], times, index)
+    require_frame_verdict(verdict, times, index)
     if not report["model"]:
         raise VisualPlanRejected("Visual review model missing")
     return report
@@ -168,9 +187,9 @@ def select_reviewed_clip(story, scene, folder, stock, index, seconds, used):
                     attempt["reason"] = str(exc)[:300]
             finally:
                 (review_folder / "attempts.json").write_text(json.dumps(attempts, indent=2))
-            if accepted and (accepted[-1][0] == 5 or len(accepted) >= 2):
+            if accepted:
                 break
-        if accepted and (max(a[0] for a in accepted) == 5 or len(accepted) >= 2):
+        if accepted:
             break
     if not accepted:
         raise VisualPlanRejected(f"Scene {index}: no visually relevant licensed clip within the search budget")

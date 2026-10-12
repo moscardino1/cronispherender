@@ -55,6 +55,15 @@ def test_prepared_edit_cannot_change_protected_facts_or_reuse_stale_review(edite
         require_prepared_episode(original, episode, report)
 
 
+def test_automatic_plan_cannot_replace_scene_subject_with_another_device(edited):
+    original, episode, report = edited
+    episode["scenes"][2]["visual_queries"] = [[f"camera {v}", ["camera"]]
+                                             for v in ("close up", "in hand", "on table")]
+    report["episode_sha256"] = digest(episode)
+    with pytest.raises(ValueError, match="original scene's subject anchor"):
+        require_prepared_episode(original, episode, report)
+
+
 @pytest.mark.parametrize("mutation", ["made_up_quote", "missing_scene", "string_boolean", "negative"])
 def test_editor_needs_real_evidence_and_explicit_approval(edited, mutation):
     original, _, report = edited
@@ -149,17 +158,33 @@ def test_visual_review_receives_individual_frames_with_one_coordinate_space(edit
     sheet.save(buffer, "JPEG", quality=95)
     with patch("tools.tech_video_review.sample_sheet", return_value=(buffer.getvalue(), [])), \
          patch("tools.tech_video_review.file_digest", return_value="video-sha"), \
-         patch("tools.openrouter_client.review_json", return_value={"scenes": [frame_verdict()],
-               "_review_model": "vision/free"}) as review:
+         patch("tools.openrouter_client.review_json", side_effect=[{"scenes": [frame_verdict((stamp,))],
+               "_review_model": "vision/free"} for stamp in (1, 4, 7)]) as review:
         review_frames(tmp_path / "video.mp4", edited[1]["scenes"][0], 0, [1, 4, 7], tmp_path, stage="source")
-    frames = review.call_args.kwargs["images"]
+    assert review.call_count == 3
+    assert all(len(call.kwargs["images"]) == 1 for call in review.call_args_list)
+    frames = [call.kwargs["images"][0] for call in review.call_args_list]
     assert len(frames) == 3
     for frame, expected in zip(frames, ((255, 0, 0), (0, 128, 0), (0, 0, 255))):
         with Image.open(BytesIO(frame)) as image:
             assert image.size == (360, 640)
             assert all(abs(a - b) < 5 for a, b in zip(image.getpixel((180, 320)), expected))
             assert image.getpixel((180, 2)) != (255, 255, 255)
-    assert json.loads(review.call_args.kwargs["user"])["scenes"][0]["timestamps"] == [1, 4, 7]
+    assert [json.loads(call.kwargs["user"])["scenes"][0]["timestamps"][0]
+            for call in review.call_args_list] == [1, 4, 7]
+
+
+def test_failed_first_frame_stops_review_without_approving_remaining_frames(edited, tmp_path):
+    buffer = BytesIO()
+    Image.new("RGB", (1080, 668), "red").save(buffer, "JPEG")
+    rejected = frame_verdict((1,))
+    rejected["score"] = 3
+    with patch("tools.tech_video_review.sample_sheet", return_value=(buffer.getvalue(), [])), \
+         patch("tools.openrouter_client.review_json", return_value={"scenes": [rejected],
+               "_review_model": "vision/free"}) as review:
+        with pytest.raises(VisualPlanRejected):
+            review_frames(tmp_path / "video.mp4", edited[1]["scenes"][0], 0, [1, 4, 7], tmp_path, stage="source")
+    assert review.call_count == 1
 
 
 def test_ready_key_changes_with_episode_and_policy(edited):

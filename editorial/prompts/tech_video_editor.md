@@ -47,3 +47,9 @@ literal explanation from the reviewed facts. Do not end with 'remained a challen
 was difficult. Do not upgrade 'early' to 'first' or add 'pocket-sized'. Headlines
 must obey the same factual ceiling as the spoken script. The actual subject must
 be prominent in each shot; a small camera in the corner of a laptop scene fails.
+Retain at least one of the original scene's specific subject anchors in EVERY
+alternate query. A digital camera must stay a digital camera, not become an
+analog camcorder. Do not demand footage dated to a particular historical decade.
+For narration about historical speed or capability, require a clear view of the
+relevant device or storage medium. Do not demand that illustrative stock visibly
+reenact the historical processing step or prove a measurement from the script.

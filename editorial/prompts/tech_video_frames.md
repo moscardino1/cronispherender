@@ -19,6 +19,12 @@ Reject cartoons, generated scenes, still-photo pans, and misleading archival
 identity. Modern illustrative footage is allowed when the contract says so.
 Do not require the actual historical person/device unless explicitly archival.
 Each attached image is ONE frame, in the same order as the supplied timestamps.
+The caller has checked visual change across the video sequence separately. One
+still frame cannot prove rotation, playback or hand movement: judge the required
+visible object and action state, without demanding visible movement in that
+single image. Reject a contradictory state or a wrong object. For example, a
+real cassette player with its tape loaded can illustrate a narration about the
+historical wait for storage without visibly reproducing the historical process.
 Report evidence for EVERY supplied timestamp. Do not infer facts hidden offscreen.
 subject_box must tightly bound the REQUIRED OBJECT, not the person holding it or
 the whole scene. Coordinates are 0–1 relative to that individual 360x640 image;
@@ -26,6 +32,9 @@ include any letterboxing in those coordinates. A tiny
 camera beside a laptop is background dressing, not a good camera shot. The
 required subject must occupy at least 6% of each image and remain clearly visible
 in every sample. Report its honest tight box even if this causes rejection.
+When the required subject is a device such as a cassette player or camera,
+bound the whole device consistently, rather than its label, lens or cassette
+window. When the required subject is a cassette tape itself, bound the tape.
 For raw footage, text_readable=true unless essential visible subject detail is
 illegible. For finished scenes, check that the composited headline/captions are
 readable, uncut, and do not hide the required subject. A blurred background

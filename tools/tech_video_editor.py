@@ -100,6 +100,15 @@ def require_factual_ceiling(episode, original):
             raise ValueError(f"New unsupported qualifier '{word}'; stay within the reviewed facts")
 
 
+def require_visual_subjects(scenes, original):
+    for scene, source in zip(scenes, original["scenes"]):
+        anchors = {a.casefold() for _, values in source["visual_queries"] for a in values}
+        if any(not anchors.intersection(a.casefold() for a in values)
+               for _, values in scene["visual_queries"]):
+            raise ValueError("Alternate searches must retain the original scene's subject anchor: "
+                             + ", ".join(sorted(anchors)))
+
+
 def prepare_episode(original, folder: Path, *, correction=""):
     from tools.openrouter_client import review_json
     folder.mkdir(parents=True, exist_ok=True)
@@ -132,6 +141,7 @@ def prepare_episode(original, folder: Path, *, correction=""):
                     scenes[i]["narration"] = original["scenes"][i]["narration"]
             (folder / f"editorial_draft_{attempt + 1}.json").write_text(json.dumps(draft, indent=2))
             validate_scenes(scenes)
+            require_visual_subjects(scenes, original)
             require_factual_ceiling({"scenes": scenes}, original)
             verdict = review_json(system=(PROMPTS / "tech_video_review.md").read_text(),
                 user=json.dumps({"policy": policy(), "reviewed_facts": reviewed_facts(original),
@@ -161,6 +171,7 @@ def require_prepared_episode(original, episode, report):
         if key not in {"scenes", "visual_queries"} and original.get(key) != episode.get(key):
             raise ValueError("Automatic edit changed protected episode metadata")
     validate_scenes(episode.get("scenes"))
+    require_visual_subjects(episode["scenes"], original)
     require_factual_ceiling(episode, original)
     if (report.get("version") != VERSION or report.get("passed") is not True
             or report.get("original_sha256") != digest(original)

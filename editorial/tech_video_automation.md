@@ -33,7 +33,9 @@ scene has at most six downloaded candidates, with attempts reserved for three
 different queries. Three frames spanning the used excerpt are sampled. A free
 vision-capable model evaluates the actual visible subject/action, misleading
 context, generated/still material and visibility. Scores 1–3 fail. A clear score
-5 may stop the search; otherwise the best of two accepted candidates is selected.
+4 or 5 is required for each frame; the first fully accepted candidate is selected.
+Each frame is reviewed separately and a rejected frame stops that candidate's
+review immediately, preserving the per-episode request budget.
 The motion check also rejects sampled sequences with no detectable visual change.
 
 The finished MP4 receives another three-frame inspection per narrated scene,
