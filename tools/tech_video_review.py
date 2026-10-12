@@ -73,11 +73,20 @@ def review_frames(video, scene, index, times, folder, *, stage):
     from tools.openrouter_client import review_json
     times = [round(t, 3) for t in times]
     payload, frames = sample_sheet(video, times, folder / f"{stage}_{index}.jpg")
+    # Keep the contact sheet for audit, but send one frame per image. Models
+    # otherwise return coordinates across the whole sheet, making a clearly
+    # visible subject look three times smaller than its actual frame area.
+    images = []
+    with Image.open(BytesIO(payload)) as sheet:
+        for i in range(len(times)):
+            image = BytesIO()
+            sheet.crop((i * 360, 28, (i + 1) * 360, 668)).save(image, "JPEG", quality=88)
+            images.append(image.getvalue())
     response = review_json(system=(PROMPTS / "tech_video_frames.md").read_text(),
         user=json.dumps({"stage": stage, "scenes": [{"scene": index,
             "narration": scene["narration"], "headline": scene["headline"],
             "visual_contract": scene["visual_contract"], "timestamps": times}]}),
-        images=[payload], max_tokens=1800)
+        images=images, max_tokens=1800)
     verdicts = response.get("scenes")
     if not isinstance(verdicts, list) or len(verdicts) != 1:
         raise VisualPlanRejected("Incomplete visual verdict")

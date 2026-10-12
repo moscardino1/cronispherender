@@ -18,12 +18,13 @@ show emoji; a cassette must not be confused with a reel-to-reel recorder.
 Reject cartoons, generated scenes, still-photo pans, and misleading archival
 identity. Modern illustrative footage is allowed when the contract says so.
 Do not require the actual historical person/device unless explicitly archival.
+Each attached image is ONE frame, in the same order as the supplied timestamps.
 Report evidence for EVERY supplied timestamp. Do not infer facts hidden offscreen.
 subject_box must tightly bound the REQUIRED OBJECT, not the person holding it or
-the whole scene. Coordinates are 0–1 relative to each 360x640 frame panel (ignore
-the timestamp strip); include any letterboxing in those coordinates. A tiny
+the whole scene. Coordinates are 0–1 relative to that individual 360x640 image;
+include any letterboxing in those coordinates. A tiny
 camera beside a laptop is background dressing, not a good camera shot. The
-required subject must occupy at least 6% of each panel and remain clearly visible
+required subject must occupy at least 6% of each image and remain clearly visible
 in every sample. Report its honest tight box even if this causes rejection.
 For raw footage, text_readable=true unless essential visible subject detail is
 illegible. For finished scenes, check that the composited headline/captions are

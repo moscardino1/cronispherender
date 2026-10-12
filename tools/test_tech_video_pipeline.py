@@ -133,10 +133,33 @@ def test_still_frames_fail_before_a_model_call(tmp_path):
 
 def test_review_outage_never_becomes_visual_approval(edited, tmp_path):
     from tools.openrouter_client import ReviewUnavailable
-    with patch("tools.tech_video_review.sample_sheet", return_value=(b"image", [])), \
+    sheet = BytesIO()
+    Image.new("RGB", (1080, 668), "red").save(sheet, "JPEG")
+    with patch("tools.tech_video_review.sample_sheet", return_value=(sheet.getvalue(), [])), \
          patch("tools.openrouter_client.review_json", side_effect=ReviewUnavailable("offline")):
         with pytest.raises(ReviewUnavailable):
             review_frames(tmp_path / "video.mp4", edited[1]["scenes"][0], 0, [1, 4, 7], tmp_path, stage="source")
+
+
+def test_visual_review_receives_individual_frames_with_one_coordinate_space(edited, tmp_path):
+    sheet = Image.new("RGB", (1080, 668), "white")
+    for i, color in enumerate(("red", "green", "blue")):
+        sheet.paste(Image.new("RGB", (360, 640), color), (i * 360, 28))
+    buffer = BytesIO()
+    sheet.save(buffer, "JPEG", quality=95)
+    with patch("tools.tech_video_review.sample_sheet", return_value=(buffer.getvalue(), [])), \
+         patch("tools.tech_video_review.file_digest", return_value="video-sha"), \
+         patch("tools.openrouter_client.review_json", return_value={"scenes": [frame_verdict()],
+               "_review_model": "vision/free"}) as review:
+        review_frames(tmp_path / "video.mp4", edited[1]["scenes"][0], 0, [1, 4, 7], tmp_path, stage="source")
+    frames = review.call_args.kwargs["images"]
+    assert len(frames) == 3
+    for frame, expected in zip(frames, ((255, 0, 0), (0, 128, 0), (0, 0, 255))):
+        with Image.open(BytesIO(frame)) as image:
+            assert image.size == (360, 640)
+            assert all(abs(a - b) < 5 for a, b in zip(image.getpixel((180, 320)), expected))
+            assert image.getpixel((180, 2)) != (255, 255, 255)
+    assert json.loads(review.call_args.kwargs["user"])["scenes"][0]["timestamps"] == [1, 4, 7]
 
 
 def test_ready_key_changes_with_episode_and_policy(edited):
