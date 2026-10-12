@@ -5532,6 +5532,84 @@
         "instagram_media_id": "18022725338715426",
         "published_at": "2026-10-11T20:40:24+00:00"
       }
+    },
+    {
+      "id": "2026-10-12_20-14",
+      "recorded_at": "2026-10-12T20:16:19+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Wall Street mixed as oil prices surge, investors await earnings, economic data - Reuters",
+      "selected_source": {
+        "title": "Wall Street mixed as oil prices surge, investors await earnings, economic data - Reuters",
+        "source": "Reuters",
+        "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxOck00LVRZX0lQNUw5SGlYU09FOWw1dUVTNjZTQ0p6YklVVUlRSms1eVZRcDd6VjRySF9rOEptM3Nrd19mSURMa1dmbTdIOE1VZjJKdThIR0tabGRTdjBiX0JCWkVndjJFNkZrT0w4NzZ2VWVibjlyeVZHRmszeXRraWRfT0p2SDhSQnFTY3QycG05eHpjQVVLYk9yRF9UYzZ0VmZ6Sw?oc=5",
+        "published": "2026-10-12T18:40:40+00:00",
+        "score": 168.1
+      },
+      "slides": [
+        "Oil Surge Sparks Mixed Opening: On Oct 12, 2026, Brent crude jumped above $90 a barrel, pushing energy shares higher.",
+        "Rates Reprice Risk: The oil rally lifts energy‑sector margins, attracting short‑term capital, but the limited upside in the rest of the S&P reflects thin breadth – 4 in 10 stocks are down YTD. With earnings season looming, firms with high commodity exposure may beat forecasts, while non‑energy names risk underperformance as investors reprice risk.",
+        "Signals to Track Today: Watch Brent’s price movement; a break above $95 would reinforce energy‑driven gains, while a pullback could trigger broader sell‑offs. Monitor earnings from oil‑linked majors (e.g., Exxon, Chevron) and the S&P 500 breadth indicator – a rise above 30% positive stocks would suggest the rally is gaining depth."
+      ],
+      "caption": "Oil’s surge is the only catalyst keeping Wall Street afloat as earnings loom, but thin market breadth could reverse gains. Will rising energy prices outweigh the risk of a broader pullback?",
+      "hashtags": [
+        "#OilPrices",
+        "#SP500",
+        "#Markets",
+        "#Finance",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:20779534",
+          "path": "/app/output/2026-10-12_20-14/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Wall Street mixed as oil prices surge investors await earnings",
+          "recorded_at": "2026-10-12T20:14:48+00:00",
+          "sha256": "cb3b28dc17c1552759d1211b7ef0747a0b5e5e79c1bcfb34130b34f84527c7f5",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall Street mixed as oil prices surge, investors await earnings, economic data - Reuters",
+          "url": "https://images.pexels.com/photos/20779534/pexels-photo-20779534.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/20779534/pexels-photo-20779534.jpeg"
+        },
+        {
+          "identity_key": "pexels:8607534",
+          "path": "/app/output/2026-10-12_20-14/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Wall Street mixed as oil prices surge investors await earnings",
+          "recorded_at": "2026-10-12T20:14:48+00:00",
+          "sha256": "80a34c8697c2b853a9b84094ab4e6bf16da9223c4709e4da449fba89f0bec676",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall Street mixed as oil prices surge, investors await earnings, economic data - Reuters",
+          "url": "https://images.pexels.com/photos/8607534/pexels-photo-8607534.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/8607534/pexels-photo-8607534.jpeg"
+        },
+        {
+          "identity_key": "pexels:30357344",
+          "path": "/app/output/2026-10-12_20-14/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Wall Street mixed as oil prices surge investors await earnings",
+          "recorded_at": "2026-10-12T20:14:48+00:00",
+          "sha256": "a05fdbd4117b5e9747164396a6f487ccedd4361dcfa67b3806bc711d8b67f49c",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall Street mixed as oil prices surge, investors await earnings, economic data - Reuters",
+          "url": "https://images.pexels.com/photos/30357344/pexels-photo-30357344.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/30357344/pexels-photo-30357344.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18629624476051979",
+        "published_at": "2026-10-12T20:16:18+00:00"
+      }
     }
   ]
 }
