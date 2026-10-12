@@ -196,6 +196,27 @@ def test_tts_is_one_english_recording_at_configured_rate(monkeypatch, tmp_path):
     tts.assert_called_once_with("Hello.", "en-US-AndrewNeural", rate="+4%", pitch="+0Hz", boundary="WordBoundary")
 
 
+@pytest.mark.parametrize("endpoint", [
+    "wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=old",
+    "wss://api.msedgeservices.com/tts/future-supported-endpoint",
+])
+def test_tts_migrates_retired_endpoint_and_preserves_future_client_endpoint(monkeypatch, tmp_path, endpoint):
+    from unittest.mock import MagicMock
+    import edge_tts.communicate as speech_client
+    monkeypatch.setattr(speech_client, "WSS_URL", endpoint)
+    async def stream():
+        yield {"type": "audio", "data": b"a" * 2048}
+        yield {"type": "WordBoundary", "text": "Hello", "offset": 0, "duration": 1000000}
+    def communicate(*args, **kwargs):
+        assert speech_client.WSS_URL.startswith("wss://api.msedgeservices.com/")
+        return MagicMock(stream=stream)
+    with patch("edge_tts.Communicate", side_effect=communicate):
+        words = asyncio.run(synthesize("Hello.", tmp_path / "speech.mp3"))
+    assert words == [{"text": "Hello", "start": 0, "end": .1}]
+    if "future-supported" in endpoint:
+        assert speech_client.WSS_URL == endpoint
+
+
 def test_previous_day_and_changed_video_fail_publication_gate(tmp_path):
     import json
     import hashlib
