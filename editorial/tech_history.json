@@ -1887,6 +1887,11 @@
             ]
           ],
           "visual_note": "Show a compact cassette and its player, the storage medium in the opening hook. Licensed illustrative footage; do not present it as Sasson’s prototype.",
+          "visual_contract": {
+            "must_show": "A prominent, recognizable compact audio cassette tape, held in a hand or loaded in a cassette player.",
+            "reject": ["reel-to-reel recorder", "VHS cassette", "miniDV tape", "floppy disk"],
+            "context": "illustrative"
+          },
           "visual_kind": "video"
         },
         {
@@ -1912,12 +1917,17 @@
               ]
             ]
           ],
-          "visual_note": "Show a cassette player operating while explaining the wait for the stored picture. Require cassette footage; reel-to-reel recorders are a different format. Licensed illustrative footage, not the Kodak prototype.",
+          "visual_note": "Show a clearly recognizable cassette recorder with its tape compartment visible. This illustrates the storage medium while the narration explains the historical wait; do not reenact or claim to show the Kodak prototype.",
+          "visual_contract": {
+            "must_show": "A prominent, recognizable cassette recorder or cassette player with its tape compartment visible. Bound the entire device, not just its tape window.",
+            "reject": ["reel-to-reel recorder", "CD player", "turntable", "unrelated electronics"],
+            "context": "illustrative"
+          },
           "visual_kind": "video"
         },
         {
-          "headline": "A strange beginning for a familiar habit",
-          "narration": "The experiment showed the idea could work. Making a camera small, fast and easy to carry was still another problem to solve.",
+          "headline": "A 3.6-kilogram camera",
+          "narration": "The working prototype weighed 3.6 kilograms. A digital photo was possible, but taking one still meant carrying a bulky box.",
           "visual_queries": [
             [
               "digital camera close up",
@@ -1939,6 +1949,11 @@
             ]
           ],
           "visual_note": "Show digital camera close up. Licensed illustrative footage; do not claim it records the historical event.",
+          "visual_contract": {
+            "must_show": "A prominent, recognizable digital camera with its body and lens clearly visible. This is illustrative footage of the familiar object, not the actual 1975 prototype.",
+            "reject": ["smartphone", "webcam", "disposable film camera", "tiny camera beside a laptop"],
+            "context": "illustrative"
+          },
           "visual_kind": "video"
         }
       ],

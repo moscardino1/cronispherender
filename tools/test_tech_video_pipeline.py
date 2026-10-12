@@ -95,6 +95,24 @@ def test_rejected_editor_draft_is_revised_and_cached_only_after_review(edited, t
     unused.assert_not_called()
 
 
+def test_catalog_shot_contract_cannot_be_replaced_by_an_unfilmable_editor_plan(edited, tmp_path):
+    original, episode, report = edited
+    original["scenes"][0]["visual_contract"] = deepcopy(episode["scenes"][0]["visual_contract"])
+    draft = {"scenes": deepcopy(episode["scenes"]), "_review_model": "writer/free"}
+    draft["scenes"][0]["visual_contract"]["must_show"] = "a period-appropriate reconstruction of a historical prototype"
+    draft["scenes"][0]["visual_queries"] = [[f"camera {v}", ["camera"]]
+                                            for v in ("in hand", "close up", "on table")]
+    with patch("tools.openrouter_client.review_json", side_effect=[draft, report["verdict"]]):
+        result, approval = prepare_episode(original, tmp_path)
+    for key in ("visual_contract", "visual_queries", "visual_note"):
+        assert result["scenes"][0][key] == original["scenes"][0][key]
+    require_prepared_episode(original, result, approval)
+    result["scenes"][0]["visual_contract"]["must_show"] = "Some other footage with coffee in it"
+    approval["episode_sha256"] = digest(result)
+    with pytest.raises(ValueError, match="fixed illustrative shot plan"):
+        require_prepared_episode(original, result, approval)
+
+
 @pytest.mark.parametrize("case", ["animation", "broadening", "speech_symbol", "montage"])
 def test_editor_blocks_unfilmable_or_unspoken_plans(edited, case):
     scenes = edited[1]["scenes"]

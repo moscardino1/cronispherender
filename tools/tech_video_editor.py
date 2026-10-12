@@ -107,6 +107,9 @@ def require_visual_subjects(scenes, original):
                for _, values in scene["visual_queries"]):
             raise ValueError("Alternate searches must retain the original scene's subject anchor: "
                              + ", ".join(sorted(anchors)))
+        if source.get("visual_contract") and any(scene.get(k) != source[k]
+                for k in ("visual_contract", "visual_queries", "visual_note")):
+            raise ValueError("Automatic edit changed the catalog's fixed illustrative shot plan")
 
 
 def prepare_episode(original, folder: Path, *, correction=""):
@@ -139,6 +142,10 @@ def prepare_episode(original, folder: Path, *, correction=""):
                 # rewriting good passages adds factual and speech-timing risk.
                 for i in (0, 1):
                     scenes[i]["narration"] = original["scenes"][i]["narration"]
+                for scene, source in zip(scenes, original["scenes"]):
+                    if source.get("visual_contract"):
+                        for key in ("visual_contract", "visual_queries", "visual_note"):
+                            scene[key] = deepcopy(source[key])
             (folder / f"editorial_draft_{attempt + 1}.json").write_text(json.dumps(draft, indent=2))
             validate_scenes(scenes)
             require_visual_subjects(scenes, original)

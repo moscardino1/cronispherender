@@ -14,6 +14,9 @@ runtime, prohibited filler, visible subjects and rejection criteria. The first t
 source-reviewed narrations remain fixed; the editor improves the concrete ending,
 headlines and shot plans. Each scene gets three same-subject search alternatives
 and a `visual_contract` describing what must be visible and misleading substitutes.
+Where the catalog already defines a visual contract, its shot contract, queries
+and visual note are fixed. The editor cannot replace obtainable illustrative
+subjects with an exact reconstruction of a historical process.
 
 A separate model reviews the candidate against the catalog's original narration
 and fact notes, with exact supporting quotations for each scene. This is constrained
