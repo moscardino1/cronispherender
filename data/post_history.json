@@ -5766,6 +5766,84 @@
         "instagram_media_id": "18131499967768941",
         "published_at": "2026-10-13T18:12:48+00:00"
       }
+    },
+    {
+      "id": "2026-10-13_18-15",
+      "recorded_at": "2026-10-13T18:16:52+00:00",
+      "status": "published",
+      "slot": "ai_lunch",
+      "editorial_format": "reader_explainer",
+      "visual_style": "studio_magazine",
+      "topic": "Artificial intelligence, story of the day: Nvidia’s Huang Plans $2 Billion in Europe AI Deals in Next Week - Bloomberg.com",
+      "selected_source": {
+        "title": "Nvidia’s Huang Plans $2 Billion in Europe AI Deals in Next Week - Bloomberg.com",
+        "source": "Bloomberg.com",
+        "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPQTUyMWwxLUpnYVFUYlNzVS1YS0d5UkpaWXhsbmZ6U08xMmNKUTFSU01rSTRjN0Z4UF9hTG0tajg4TFZqZExYVS1oZkxJWlNFM0hBc2ctbUZBU1htclhwWVB6ajludXpVT3NDZ21YaEk3UExON3ZpZVF3YU1ycDI2MS0tVU1jelR5N3F2emRKT2JDcUE4V3hiUzlxY21SNXBXdHl1YzJWREFfY2I3cWhEa2Z0VQ?oc=5",
+        "published": "2026-10-13T16:07:12+00:00",
+        "score": 183.9
+      },
+      "slides": [
+        "Nvidia’s $2B Europe AI Deal Push: Huang plans $2 billion in new Europe AI deals to be announced next week.",
+        "How the Deal Works: Nvidia’s planned deals would expand access to its AI chips and cloud capacity for European businesses. For example, a company reviewing AI service providers could factor in the new Nvidia-backed option when comparing performance and cost. This could shift purchasing decisions toward vendors that integrate Nvidia hardware.",
+        "What to Watch Next: The $2 billion figure reflects a planning target, not yet committed contracts, and the exact partners and deal structures remain unclear. Watch for official Nvidia press releases or European partner announcements over the next two weeks to see which deals are finalized and at what scale."
+      ],
+      "caption": "Nvidia’s Europe AI deal expansion could offer local businesses more access to its chips, shifting cloud provider choice. Would you pick a cloud service that highlights Nvidia hardware when choosing an AI vendor for work?",
+      "hashtags": [
+        "#Nvidia",
+        "#AIChips",
+        "#Investing",
+        "#Markets",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:35569900",
+          "path": "/app/output/2026-10-13_18-15/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Nvidia s Huang Plans $2 Billion in Europe AI Deals",
+          "recorded_at": "2026-10-13T18:15:40+00:00",
+          "sha256": "a3d6f6333778bca8b7184d503078e0b613d91ff3622cc068c15c15cec75340c3",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Nvidia’s Huang Plans $2 Billion in Europe AI Deals in Next Week - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/35569900/pexels-photo-35569900.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/35569900/pexels-photo-35569900.jpeg"
+        },
+        {
+          "identity_key": "pexels:33984505",
+          "path": "/app/output/2026-10-13_18-15/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Nvidia s Huang Plans $2 Billion in Europe AI Deals",
+          "recorded_at": "2026-10-13T18:15:40+00:00",
+          "sha256": "7d1347ec0e879a4121b876153251ea868a4f830b174830b759efd5395790888e",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Nvidia’s Huang Plans $2 Billion in Europe AI Deals in Next Week - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/33984505/pexels-photo-33984505.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/33984505/pexels-photo-33984505.jpeg"
+        },
+        {
+          "identity_key": "pexels:34552801",
+          "path": "/app/output/2026-10-13_18-15/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Nvidia s Huang Plans $2 Billion in Europe AI Deals",
+          "recorded_at": "2026-10-13T18:15:40+00:00",
+          "sha256": "6905fa0ccdf57d5b09597acea5fefc2d389c80f3f998069261262864119b50ab",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: Nvidia’s Huang Plans $2 Billion in Europe AI Deals in Next Week - Bloomberg.com",
+          "url": "https://images.pexels.com/photos/34552801/pexels-photo-34552801.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/34552801/pexels-photo-34552801.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18144361681582673",
+        "published_at": "2026-10-13T18:16:50+00:00"
+      }
     }
   ]
 }
