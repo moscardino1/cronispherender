@@ -5610,6 +5610,84 @@
         "instagram_media_id": "18629624476051979",
         "published_at": "2026-10-12T20:16:18+00:00"
       }
+    },
+    {
+      "id": "2026-10-13_02-07",
+      "recorded_at": "2026-10-13T02:08:28+00:00",
+      "status": "published",
+      "slot": "ai_lunch",
+      "editorial_format": "reader_explainer",
+      "visual_style": "studio_magazine",
+      "topic": "Artificial intelligence, story of the day: OpenAI Makes Progress in Preventing AI-Driven ChatGPT Delusions - WSJ",
+      "selected_source": {
+        "title": "OpenAI Makes Progress in Preventing AI-Driven ChatGPT Delusions - WSJ",
+        "source": "WSJ",
+        "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE1xQ0lVRVpfMENMYlZ2Ulg5LW0tTnNFQmxPZXVqdlQ5UEpGbVlKd2lvRS1GaXJqLTZGMkhteW1HRWl1XzBSdEZqS2tsYUFNa0c1ajlHYklwcHNtZ0ZVV0ZzYW85aHVCdVdtdmJfblJyRnJmUTZscXk3MVFR?oc=5",
+        "published": "2026-10-13T00:01:31+00:00",
+        "score": 172.1
+      },
+      "slides": [
+        "OpenAI curbs ChatGPT delusions: Reports show reduced hallucinations in latest model updates.",
+        "Everyday use case: When users rely on ChatGPT for information, fewer delusions mean answers are less likely to contain fabricated facts. For example, asking for a summary of a recent news article is less prone to inventing nonexistent details.",
+        "What to watch next: The WSJ note does not specify which versions of ChatGPT have improved or how the fix works. Watch for OpenAI's technical blog or release notes that disclose which models show lower hallucination rates. Until then, users should treat outputs as provisional and verify critical claims."
+      ],
+      "caption": "Fewer ChatGPT delusions mean more reliable AI assistance for everyday tasks, reducing the risk of acting on false information. Would you trust ChatGPT more for drafting work emails if its hallucinations drop?",
+      "hashtags": [
+        "#OpenAI",
+        "#ChatGPT",
+        "#AI",
+        "#Markets",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:16245254",
+          "path": "/app/output/2026-10-13_02-07/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "OpenAI Makes Progress in Preventing AI-Driven ChatGPT Delusions",
+          "recorded_at": "2026-10-13T02:07:12+00:00",
+          "sha256": "8bb5088855612eeda4a4a2471bbc813005092054ba80a556ed31c190ab48323f",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: OpenAI Makes Progress in Preventing AI-Driven ChatGPT Delusions - WSJ",
+          "url": "https://images.pexels.com/photos/16245254/pexels-photo-16245254.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/16245254/pexels-photo-16245254.jpeg"
+        },
+        {
+          "identity_key": "pexels:15940012",
+          "path": "/app/output/2026-10-13_02-07/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "OpenAI Makes Progress in Preventing AI-Driven ChatGPT Delusions",
+          "recorded_at": "2026-10-13T02:07:13+00:00",
+          "sha256": "4a5d2f5c9fe490963fb47f11125e1f773f1f34232d44bcf30db4748dcfe22305",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: OpenAI Makes Progress in Preventing AI-Driven ChatGPT Delusions - WSJ",
+          "url": "https://images.pexels.com/photos/15940012/pexels-photo-15940012.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/15940012/pexels-photo-15940012.jpeg"
+        },
+        {
+          "identity_key": "pexels:15940009",
+          "path": "/app/output/2026-10-13_02-07/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "OpenAI Makes Progress in Preventing AI-Driven ChatGPT Delusions",
+          "recorded_at": "2026-10-13T02:07:13+00:00",
+          "sha256": "28d00dd3a1fd99c9ed885519aea41d431b9c1c2872bbd8fa994e77a016da49e8",
+          "slot": "ai_lunch",
+          "topic": "Artificial intelligence, story of the day: OpenAI Makes Progress in Preventing AI-Driven ChatGPT Delusions - WSJ",
+          "url": "https://images.pexels.com/photos/15940009/pexels-photo-15940009.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/15940009/pexels-photo-15940009.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18133655077737593",
+        "published_at": "2026-10-13T02:08:26+00:00"
+      }
     }
   ]
 }
