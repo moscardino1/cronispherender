@@ -5688,6 +5688,84 @@
         "instagram_media_id": "18133655077737593",
         "published_at": "2026-10-13T02:08:26+00:00"
       }
+    },
+    {
+      "id": "2026-10-13_18-11",
+      "recorded_at": "2026-10-13T18:12:50+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Wall Street banks see deals slow on market jitters but pipeline is strong - Reuters",
+      "selected_source": {
+        "title": "Wall Street banks see deals slow on market jitters but pipeline is strong - Reuters",
+        "source": "Reuters",
+        "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxON29nUVNjUV9hd0F0V2MtV0QzcGxPZndNSEc1Yk4yUEl3eXNMWHNydTJVTklTRmF2YkdFc21EX3k2TzBWQlJqT3hnbGFhSnBrSjhwVEtfMHpSc3VLeEc2NGxlSTZSVXpfSE9jS0d1UjV5WDA0VVBnZUgzaGR0aERtWHNBU3hNR3MwNXJ0a0lZMUQwUWhjMmswM0p5VmZzeVRTNUR3cGF5OWVSV2kxbUExbTBMb01wVl9x?oc=5",
+        "published": "2026-10-13T16:47:26+00:00",
+        "score": 173.2
+      },
+      "slides": [
+        "Wall Street banks face deal slowdown: Deal activity slows amid market jitters, but banks report a strong pipeline for future transactions.",
+        "Mechanism behind the slowdown: Market jitters reduce immediate deal appetite, lowering pricing pressure and liquidity for new transactions while banks retain capital. Rising interest rates increase funding costs for some banks, creating pressure that offsets the strong pipeline and discourages fresh deal initiation in the near term.",
+        "Signals to watch ahead: Watch for changes in announced deal volume, pipeline conversion rates, and any shift in Federal Reserve policy that could alter bank funding costs. Increasing scrutiny from Democratic midterm wins or a shift in the doomsayer’s optimistic view would signal higher regulatory risk and could slow deal flow over the next three to twelve months."
+      ],
+      "caption": "Deal slowdown pressures bank revenues despite a strong pipeline, as rising rates and scrutiny create opposing forces. Will higher funding costs or more oversight weigh on deal activity soon?",
+      "hashtags": [
+        "#WallStreet",
+        "#DealFlow",
+        "#InterestRates",
+        "#Markets",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:34862859",
+          "path": "/app/output/2026-10-13_18-11/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Wall Street banks see deals slow on market jitters but",
+          "recorded_at": "2026-10-13T18:11:36+00:00",
+          "sha256": "a4d88793d4dd0c9ad9f3e1568b33cef7c12567bebe304ce8de4db17f1cc02851",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall Street banks see deals slow on market jitters but pipeline is strong - Reuters",
+          "url": "https://images.pexels.com/photos/34862859/pexels-photo-34862859.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/34862859/pexels-photo-34862859.jpeg"
+        },
+        {
+          "identity_key": "pexels:30915372",
+          "path": "/app/output/2026-10-13_18-11/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Wall Street banks see deals slow on market jitters but",
+          "recorded_at": "2026-10-13T18:11:36+00:00",
+          "sha256": "c37454d626384932d93f8d8ea3f1ad7d59ccf8fe4c35134075947340e330fc23",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall Street banks see deals slow on market jitters but pipeline is strong - Reuters",
+          "url": "https://images.pexels.com/photos/30915372/pexels-photo-30915372.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/30915372/pexels-photo-30915372.jpeg"
+        },
+        {
+          "identity_key": "pexels:31981758",
+          "path": "/app/output/2026-10-13_18-11/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Wall Street banks see deals slow on market jitters but",
+          "recorded_at": "2026-10-13T18:11:37+00:00",
+          "sha256": "292341c65cfcf0179e8a59bd07d91285ea03ab0630e6ea0f4d402612c0372065",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall Street banks see deals slow on market jitters but pipeline is strong - Reuters",
+          "url": "https://images.pexels.com/photos/31981758/pexels-photo-31981758.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/31981758/pexels-photo-31981758.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "18131499967768941",
+        "published_at": "2026-10-13T18:12:48+00:00"
+      }
     }
   ]
 }
