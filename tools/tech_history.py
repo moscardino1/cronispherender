@@ -171,7 +171,7 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
         _render_daily_stock_segment)
     from tools.video_briefing import align_scenes, write_captions, verify_media
     from tools.reel_visuals import render_photo_cover
-    from tools.tech_video_review import select_reviewed_clip, review_final_cut
+    from tools.tech_video_review import select_reviewed_clip, review_final_cut, subject_bounds
     from tools.reel_credits import apply_end_card
     from tools.tech_history_branding import cover_contract, require_video_sequence, require_cover_sequence, OPENING_SECONDS
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
@@ -222,7 +222,8 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
             cover_time = min(OPENING_SECONDS, seconds / 2)
             subprocess.run([ffmpeg, "-y", "-ss", str(cover_time), "-i", str(media), "-frames:v", "1", str(cover_photo)],
                            check=True, capture_output=True)
-        _render_daily_stock_segment(clip=media, source_credit="", **kwargs)
+        _render_daily_stock_segment(clip=media, source_credit="Illustrative footage",
+                                    subject_box=subject_bounds(meta), **kwargs)
         parts.append(destination)
     cover = render_photo_cover(cover_photo, cover_spec["title"], {}, folder / "reel_cover.jpg",
                                label=cover_spec["series"].upper(),

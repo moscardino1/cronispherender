@@ -52,10 +52,10 @@ def reports():
 @pytest.fixture
 def draft():
     passages = [
-        "Oil fell, but stocks still struggled as borrowing grew more expensive. Investors watched government bonds closely because their rising yields offered a competing home for money. That pressure mattered today.",
-        "Cheaper oil offered some relief after a difficult stretch for businesses. But that relief did not remove the pressure from bonds, leaving the stock market facing two different forces at once.",
-        "When new bonds offer higher returns, investors can become less willing to pay steep prices for shares. That comparison helps explain why a better day for oil was not enough.",
-        "The important distinction is between some relief and a lasting improvement. Today's close does not settle that question. Watch whether the pressure from borrowing costs eases before treating this as a turning point."]
+        "Oil fell, but stocks still struggled as borrowing grew more expensive. Investors watched government bonds closely.",
+        "Cheaper oil offered businesses some relief. But rising bond yields left shares facing pressure from another direction.",
+        "Higher bond returns give investors an alternative to stocks. Shares then face tougher competition for their money.",
+        "Cheaper energy alone could not lift the market. The close showed that borrowing costs still mattered to investors."]
     return {"title": "Why stocks fell anyway", "caption": "Oil offered relief while borrowing costs weighed on shares.",
             "question": "Which pressure are you watching?", "cover_query": "Federal Reserve building",
             "scenes": [{"role": role, "headline": "Borrowing costs matter", "narration": speech,
@@ -198,7 +198,7 @@ def test_pilot_exception_is_explicit_and_narrow():
 
 def test_valid_original_script_and_independent_evidence(draft, reports):
     script = validate_draft(draft, reports, DAY)
-    assert 110 <= len(script["narration"].split()) <= 140
+    assert 60 <= len(script["narration"].split()) <= 80
     assert script["title"] == "Why stocks fell anyway"
     reports[1]["newsroom"] = "Reuters"
     with pytest.raises(ValueError, match="independent"):
@@ -276,21 +276,21 @@ def test_editorial_repair_cannot_repeat_rejected_copy(reports):
 def test_measured_duration_rewrite_cannot_accept_same_short_word_count(draft, reports, tmp_path, monkeypatch):
     monkeypatch.setenv("EVENING_SCRIPT_MODEL", "capable/writer:free")
     narration = " ".join(scene["narration"] for scene in draft["scenes"])
-    assert len(narration.split()) == 124
+    assert len(narration.split()) == 68
     with patch("tools.openrouter_client.generate_json", return_value={"narration": narration}) as generate:
-        with pytest.raises(RuntimeError, match="required range 128–140"):
-            build_script(reports, DAY, tmp_path, word_target=136)
+        with pytest.raises(RuntimeError, match="required range 70–80"):
+            build_script(reports, DAY, tmp_path, word_target=76)
     narratives = [json.loads(call.kwargs["user"]) for call in generate.call_args_list
                   if "minimum_words" in json.loads(call.kwargs["user"])]
     assert len(narratives) == 4
-    assert all(call["minimum_words"] == 128 for call in narratives)
+    assert all(call["minimum_words"] == 70 for call in narratives)
 
 
 def test_copy_gate_counts_compounds_and_decimals_as_words(draft, reports):
     phrase = "The 10-year Treasury yield bounced back to 5.28 percent."
     assert len(copy_tokens(phrase)) == 9
     reports[0]["text"] += " " + phrase
-    draft["scenes"][0]["narration"] = draft["scenes"][0]["narration"].replace("That pressure mattered today.", phrase)
+    draft["scenes"][0]["narration"] = draft["scenes"][0]["narration"].replace("Investors watched government bonds closely.", phrase)
     validate_draft(draft, reports, DAY)
     copied = "Investors weighed the rising expense of loans against lower oil prices."
     reports[0]["text"] += " " + copied
@@ -302,7 +302,7 @@ def test_copy_gate_counts_compounds_and_decimals_as_words(draft, reports):
 def test_writer_rejects_numeric_headline_list_before_tts(draft, reports, tmp_path, monkeypatch):
     monkeypatch.setenv("EVENING_SCRIPT_MODEL", "capable/writer:free")
     narration = " ".join(scene["narration"] for scene in draft["scenes"])
-    narration = narration.replace("That pressure mattered today.",
+    narration = narration.replace("Investors watched government bonds closely.",
                                   "Stocks gained 0.7%, oil fell 1.5%, and yields reached 5.28%.")
     with patch("tools.openrouter_client.generate_json", return_value={"narration": narration}) as generate:
         with pytest.raises(RuntimeError, match="numerical facts; maximum two"):
@@ -322,7 +322,7 @@ def artifact(tmp_path, draft, reports):
     (tmp_path / "evening-briefing.mp4").write_bytes(b"test-video")
     Image.new("RGB", (1080, 1920), "white").save(tmp_path / "reel_cover.jpg")
     (tmp_path / "caption.txt").write_text(build_caption(script))
-    quality = {"passed": True, "version": "after_close_v1", "duration": 55,
+    quality = {"passed": True, "version": "after_close_v2", "duration": 30,
                "sha256": digest(tmp_path / "evening-briefing.mp4"),
                "script_sha256": digest(tmp_path / "script.json"),
                "cover_sha256": digest(tmp_path / "reel_cover.jpg"),
@@ -335,7 +335,7 @@ def artifact(tmp_path, draft, reports):
 
 
 def test_receiver_rechecks_final_media_and_exact_pilot_label(artifact):
-    with patch("tools.video_briefing.verify_media", return_value={"duration": 55}) as verify:
+    with patch("tools.video_briefing.verify_media", return_value={"duration": 30}) as verify:
         result = validate_artifact(artifact, DAY, pilot=True)
         verify.assert_called_once()
         assert "PILOT — 2026-09-29" in result["caption"]
@@ -379,7 +379,7 @@ def test_preview_endpoint_cannot_publish(artifact, tmp_path, monkeypatch):
     assert client.get("/api/evening-briefing-capabilities").status_code == 404
     assert client.post("/api/evening-briefing-artifact").status_code == 404
     uploads = {key: (io.BytesIO((artifact / name).read_bytes()), "ignored") for key, (name, _) in FILES.items()}
-    with patch("tools.video_briefing.verify_media", return_value={"duration": 55}), patch.object(app.threading, "Thread") as thread:
+    with patch("tools.video_briefing.verify_media", return_value={"duration": 30}), patch.object(app.threading, "Thread") as thread:
         response = client.post(f"/api/evening-briefing-artifact?date={DAY}&pilot=true", data=uploads,
                               headers={"X-Scheduled-Post-Secret": "test-secret"})
         assert response.status_code == 200
@@ -392,7 +392,7 @@ def test_oversized_number_heavy_recap_is_rewritten_before_packaging(draft, repor
     approved = " ".join(scene["narration"] for scene in draft["scenes"])
     rejected = approved + " Markets briefly recorded 1%, 2%, 3%, 4%, and 5%." + (
         " Investors followed several unrelated developments across the wider market that day." * 3)
-    assert len(rejected.split()) == 166
+    assert len(rejected.split()) == 110
     metadata = copy.deepcopy(draft)
     for i, scene in enumerate(metadata["scenes"]):
         scene["evidence"] = [{"source_id": "s1" if i == 1 else "s0", "evidence_id": "0"}]
@@ -405,12 +405,12 @@ def test_oversized_number_heavy_recap_is_rewritten_before_packaging(draft, repor
     assert "Edit the supplied rejected narration" in rewrite["system"]
     feedback = json.loads(rewrite["user"])
     assert feedback["previous_narration"] == rejected
-    assert any("166 words" in issue for issue in feedback["fix_all"])
+    assert any("110 words" in issue for issue in feedback["fix_all"])
     assert any("5 numerical facts" in issue for issue in feedback["fix_all"])
     assert script["narration"] == approved
     audit = json.loads((tmp_path / "narration_quality.json").read_text())
     assert [item["passed"] for item in audit] == [False, True]
-    assert audit[0]["numerical_facts"] == 5 and audit[1]["words"] == 124
+    assert audit[0]["numerical_facts"] == 5 and audit[1]["words"] == 68
 
 
 def test_persistent_rewrite_failure_switches_auto_selected_free_writer(draft, reports, tmp_path, monkeypatch):

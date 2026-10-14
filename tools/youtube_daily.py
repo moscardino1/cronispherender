@@ -855,11 +855,12 @@ def _render_daily_stock_segment(
     date_label: str,
     source_credit: str = "Illustrative footage",
     story_layout: bool = False,
+    subject_box=None,
 ) -> None:
     safe_duration = max(duration, 3.6)
     from tools.reel_visuals import render_editorial_overlay, story_media_filter
     overlay = render_editorial_overlay(headline, label, source_credit, destination.with_suffix(".overlay.png"), story_layout=story_layout)
-    background = story_media_filter() if story_layout else (
+    background = story_media_filter(subject_box) if story_layout else (
         "[0:v]split=2[washsrc][mainsrc];"
         "[washsrc]scale=1080:1320:force_original_aspect_ratio=increase,crop=1080:1320,boxblur=20:2[wash];"
         "[mainsrc]scale=1080:1320:force_original_aspect_ratio=decrease[main];"

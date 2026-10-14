@@ -169,51 +169,47 @@ def test_still_frames_fail_before_a_model_call(tmp_path):
             sample_sheet(tmp_path / "video.mp4", [1, 4, 7], tmp_path / "samples.jpg")
 
 
+def sample_frames():
+    return [Image.new("RGB", (640, 360), color) for color in ("red", "green", "blue")]
+
+
 def test_review_outage_never_becomes_visual_approval(edited, tmp_path):
     from tools.openrouter_client import ReviewUnavailable
-    sheet = BytesIO()
-    Image.new("RGB", (1080, 668), "red").save(sheet, "JPEG")
-    with patch("tools.tech_video_review.sample_sheet", return_value=(sheet.getvalue(), [])), \
+    with patch("tools.reel_credits.decoded_frame", side_effect=sample_frames()), \
          patch("tools.openrouter_client.review_json", side_effect=ReviewUnavailable("offline")):
         with pytest.raises(ReviewUnavailable):
             review_frames(tmp_path / "video.mp4", edited[1]["scenes"][0], 0, [1, 4, 7], tmp_path, stage="source")
 
 
-def test_visual_review_receives_individual_frames_with_one_coordinate_space(edited, tmp_path):
-    sheet = Image.new("RGB", (1080, 668), "white")
-    for i, color in enumerate(("red", "green", "blue")):
-        sheet.paste(Image.new("RGB", (360, 640), color), (i * 360, 28))
-    buffer = BytesIO()
-    sheet.save(buffer, "JPEG", quality=95)
-    with patch("tools.tech_video_review.sample_sheet", return_value=(buffer.getvalue(), [])), \
+def test_visual_review_preserves_landscape_area_and_batches_all_timestamps(edited, tmp_path):
+    verdict = {**frame_verdict(), "coordinate_space": "normalized_1000"}
+    for e in verdict["evidence"]:
+        e["subject_box"] = [100, 300, 900, 700]
+    with patch("tools.reel_credits.decoded_frame", side_effect=sample_frames()), \
          patch("tools.tech_video_review.file_digest", return_value="video-sha"), \
-         patch("tools.openrouter_client.review_json", side_effect=[{"scenes": [frame_verdict((stamp,))],
-               "_review_model": "vision/free"} for stamp in (1, 4, 7)]) as review:
-        review_frames(tmp_path / "video.mp4", edited[1]["scenes"][0], 0, [1, 4, 7], tmp_path, stage="source")
-    assert review.call_count == 3
-    assert all(len(call.kwargs["images"]) == 1 for call in review.call_args_list)
-    frames = [call.kwargs["images"][0] for call in review.call_args_list]
-    assert len(frames) == 3
-    for frame, expected in zip(frames, ((255, 0, 0), (0, 128, 0), (0, 0, 255))):
-        with Image.open(BytesIO(frame)) as image:
-            assert image.size == (360, 640)
-            assert all(abs(a - b) < 5 for a, b in zip(image.getpixel((180, 320)), expected))
-            assert image.getpixel((180, 2)) != (255, 255, 255)
-    assert [json.loads(call.kwargs["user"])["scenes"][0]["timestamps"][0]
-            for call in review.call_args_list] == [1, 4, 7]
+         patch("tools.openrouter_client.review_json", return_value={"scenes": [verdict], "_review_model": "vision/free"}) as review:
+        report = review_frames(tmp_path / "video.mp4", edited[1]["scenes"][0], 0, [1, 4, 7], tmp_path, stage="source")
+    assert review.call_count == 1
+    images = review.call_args.kwargs["images"]
+    assert len(images) == 3
+    for image in images:
+        with Image.open(BytesIO(image)) as frame:
+            assert frame.size == (640, 360)  # No black padding to shrink the subject.
+    assert json.loads(review.call_args.kwargs["user"])["scenes"][0]["timestamps"] == [1, 4, 7]
+    assert report["verdict"]["evidence"][0]["subject_box"] == [.1, .3, .9, .7]
 
 
-def test_failed_first_frame_stops_review_without_approving_remaining_frames(edited, tmp_path):
-    buffer = BytesIO()
-    Image.new("RGB", (1080, 668), "red").save(buffer, "JPEG")
-    rejected = frame_verdict((1,))
-    rejected["score"] = 3
-    with patch("tools.tech_video_review.sample_sheet", return_value=(buffer.getvalue(), [])), \
-         patch("tools.openrouter_client.review_json", return_value={"scenes": [rejected],
-               "_review_model": "vision/free"}) as review:
+@pytest.mark.parametrize("change", [
+    {"evidence": frame_verdict((1,))["evidence"]},  # An ignored image is never approved.
+    {"coordinate_space": "pixels"},
+    {"score": 3},
+])
+def test_batch_review_rejects_missing_evidence_units_and_bad_footage(edited, tmp_path, change):
+    verdict = {**frame_verdict(), "coordinate_space": "normalized_1", **change}
+    with patch("tools.reel_credits.decoded_frame", side_effect=sample_frames()), \
+         patch("tools.openrouter_client.review_json", return_value={"scenes": [verdict], "_review_model": "vision/free"}):
         with pytest.raises(VisualPlanRejected):
             review_frames(tmp_path / "video.mp4", edited[1]["scenes"][0], 0, [1, 4, 7], tmp_path, stage="source")
-    assert review.call_count == 1
 
 
 def test_ready_key_changes_with_episode_and_policy(edited):
@@ -349,3 +345,13 @@ def test_request_cap_counts_failed_requests_and_resets_for_next_episode(monkeypa
                     client.review_json(system="review", user="scene")
             assert send.call_count == (episode + 1) * 2
     assert all(call.args[0] == client._BASE_URL for call in send.call_args_list)
+
+
+def test_subject_crop_preserves_union_of_moving_subject():
+    from tools.tech_video_review import subject_bounds
+    from tools.reel_visuals import story_media_filter
+    meta = {"visual_review": {"verdict": {"evidence": [
+        {"subject_box": [.1, .3, .5, .6]}, {"subject_box": [.3, .2, .8, .7]}]}}}
+    box = subject_bounds(meta)
+    assert box == [.1, .2, .8, .7]
+    assert "crop=iw*0.920000:ih*0.740000:iw*0.000000:ih*0.080000" in story_media_filter(box)

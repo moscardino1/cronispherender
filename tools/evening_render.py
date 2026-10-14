@@ -52,7 +52,8 @@ def render(script, folder, *, pilot=False, recent_assets=()):
     from tools.youtube_daily import (DailyStory, _media_duration,
         _render_daily_stock_segment, _render_daily_image_segment)
     from tools.video_briefing import synthesize, align_scenes, write_captions, verify_media
-    from tools.reel_visuals import ensure_cover_visual, render_photo_cover, select_scene_visual
+    from tools.reel_visuals import ensure_cover_visual, render_photo_cover
+    from tools.tech_video_review import select_reviewed_clip, subject_bounds
     from tools.reel_credits import apply_end_card
     from tools.narration_pacing import punctuated_words, apply_syntax_pauses
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
@@ -70,13 +71,13 @@ def render(script, folder, *, pilot=False, recent_assets=()):
         words = apply_syntax_pauses(source_audio, words, audio, ffmpeg)
         duration = _media_duration(audio, ffprobe)
         print(f"Measured narration: {duration:.2f}s / {len(script['narration'].split())} words", flush=True)
-        if 50 <= duration <= 60:
+        if 20 <= duration <= 35:
             break
         if attempt:
-            raise RuntimeError(f"Voice lasts {duration:.2f}s; requires 50–60s without cutting/speeding up")
-        target_words = round(len(script["narration"].split()) * 55 / duration)
+            raise RuntimeError(f"Voice lasts {duration:.2f}s; requires 20–35s without cutting/speeding up")
+        target_words = round(len(script["narration"].split()) * 28 / duration)
         script = build_script(script["sources"], script["date"], folder / "duration-revision", word_target=target_words,
-            correction=f"Previous recording was {duration:.2f}s. Rewrite for 55s at normal speech speed. "
+            correction=f"Previous recording was {duration:.2f}s. Rewrite for 28s at normal speech speed. "
             f"Aim for {target_words} words. Previous text: " + script["narration"])
     script["pilot"] = pilot
     day = script["date"]
@@ -110,13 +111,16 @@ def render(script, folder, *, pilot=False, recent_assets=()):
         destination = folder / f"scene_{i}.mp4"
         kwargs = dict(ffmpeg=ffmpeg, audio=segment_audio, subtitles=captions, destination=destination,
                       duration=seconds, label=label, headline=scene["headline"], date_label="", story_layout=True)
-        kind, media, meta = select_scene_visual(story, scene, folder, stock, i, seconds, used_clips, used_photos)
+        visual_scene = {**scene, "visual_contract": {
+            "context": "illustrative", "must_show": "A prominent recognizable " + scene["visual_query"],
+            "reject": ["unrelated stock", "generated or animated scenes", "still photographs"]}}
+        kind, media, meta = select_reviewed_clip(story, visual_scene, folder, stock, i, seconds, used_clips)
         if kind == "photo":
             photos.append(meta)
             _render_daily_image_segment(image=media, source_credit="Editorial text frame" if meta.get("generated_neutral") else "Illustrative photo / Credits on final frame", **kwargs)
         else:
             sources.append(meta)
-            _render_daily_stock_segment(clip=media, source_credit="Illustrative footage / Credits on final frame", **kwargs)
+            _render_daily_stock_segment(clip=media, source_credit="Illustrative footage / Credits on final frame", subject_box=subject_bounds(meta), **kwargs)
         parts.append(destination)
     dump(folder / "video_sources.json", sources)
     listing = folder / "scenes.txt"
@@ -129,7 +133,8 @@ def render(script, folder, *, pilot=False, recent_assets=()):
         "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-t", str(duration), "-movflags", "+faststart", str(video)],
         check=True, capture_output=True)
     end_card = apply_end_card(video, folder,
-        [f"{s['newsroom']} / {day}\n{s['url']}" for s in script["sources"]], ffmpeg, ffprobe)
+        [f"{s['newsroom']} / {day}\n{s['url']}" for s in script["sources"]], ffmpeg, ffprobe,
+        series="After the Close", background_photo=cover_photo, opening_cover=cover)
     caption = build_caption(script)
     (folder / "caption.txt").write_text(caption, encoding="utf-8")
     quality = verify_media(video, ffmpeg, ffprobe, end_card=end_card)

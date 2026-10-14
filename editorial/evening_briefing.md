@@ -24,13 +24,13 @@ and payoff. A second development belongs only if it explains that same story.
 Use a market story when the reports lack a material technology angle; never
 invent a connection. `prompts/reel_voice.md` supplies the shared conversational
 voice, varied sentence lengths and concrete endings. Four scenes share one
-continuous 110–140 word narration.
+continuous 60–80 word narration.
 Titles are written short (2–6 words, at most 48 characters); no character cutting.
 Evidence quotes stay internal. Unsupported numbers, copied passages, incomplete
 sentences, missing evidence, or failed model review block rendering. Only free
 OpenRouter models and a separately configured Groq Free-plan account are authorized.
 One measured speech rewrite is allowed; final
-audio must last 50–60 seconds at normal speed, without trimming/acceleration.
+audio must last 20–35 seconds at normal speed, without trimming/acceleration.
 
 Choose a capable free model from the provider's ranked live catalog. Once written,
 code partitions narration at sentence boundaries; packaging only supplies titles,
@@ -40,12 +40,11 @@ can request up to two targeted narration repairs instead of repeatedly repackagi
 Punctuation and short syntax-based pauses remain aligned with the subtitles. The
 Instagram caption contains the complete explanation in readable paragraphs.
 
-Real, licensed visuals illustrate each scene. Prefer an exact-subject photo over
-broader footage. Full-height backgrounds preserve the uncropped subject, with
+Real, licensed visuals illustrate each scene. Every narrated shot requires subject-matched video; no photo fallback. Full-height backgrounds preserve the uncropped subject, with
 captions near the image and no separate black lower panel. Archive/stock is not today's event
-footage. Use a separate cover photo. The durable publication ledger stores asset
+footage. Hold the cover for three seconds while narration begins immediately. The durable publication ledger stores asset
 metadata; exclude the last eight sessions' assets on fresh CI runners. Keep
-editorial/media attribution on the final four-second frame. Speech-word metadata
+a two-second follow card before editorial/media attribution on the final four-second frame. Speech-word metadata
 drives subtitles; the original full narration replaces scene-sliced audio at mux.
 
 ## Execution and safety
@@ -62,8 +61,7 @@ content, hashes, dates, cover, source card, audio, resolution and duration.
 
 Publication intent is written before Instagram is called, in `evening-briefing/`
 on the existing non-deployed history-state branch. An uncertain result requires
-reconciliation by caption marker, never a blind re-publication. YouTube upload
-retains its existing privacy setting and is separately reported if it fails.
+reconciliation by caption marker, never a blind re-publication. YouTube upload is manual-only; scheduled runs focus on Instagram.
 
 Manual runs default to **preview only**. `reuse_run_id` publishes the exact files
 from a reviewed preview run rather than generating a different video. The one-off

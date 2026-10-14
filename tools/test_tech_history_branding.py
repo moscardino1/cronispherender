@@ -119,7 +119,8 @@ def test_episode_wires_video_only_with_three_second_cover_hold(tmp_path, photo):
         return "video", tmp_path / f"clip_{i}.mp4", {
             "stock_url": f"https://www.pexels.com/video/{i}/", "stock_author": "Camera operator",
             "stock_license": "Pexels License", "stock_license_url": "https://www.pexels.com/license/",
-            "stock_query": scene["visual_queries"][0][0]}
+            "stock_query": scene["visual_queries"][0][0],
+            "visual_review": {"verdict": {"evidence": [{"subject_box": [.2, .2, .8, .8]}]}}}
     def export(command, **kwargs):
         if command[-1].endswith(".jpg"):
             Image.open(photo).save(command[-1])
@@ -148,7 +149,7 @@ def test_episode_wires_video_only_with_three_second_cover_hold(tmp_path, photo):
     assert selection.call_count == 3
     frame_review.assert_called_once()
     assert result["quality"]["automated_review"]["passed"]
-    assert all(c.kwargs["source_credit"] == "" for c in scene_render.call_args_list)
+    assert all(c.kwargs["source_credit"] == "Illustrative footage" for c in scene_render.call_args_list)
     assert card.call_args.kwargs["series"] == "Tech Origins"
     assert card.call_args.kwargs["opening_cover"] == tmp_path / "reel_cover.jpg"
     require_video_sequence(result["quality"]["source_end_card"], episode["scenes"])

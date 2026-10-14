@@ -329,8 +329,21 @@ def cover_photo_canvas(photo: Path) -> Image.Image:
     return full
 
 
-def story_media_filter() -> str:
+def story_media_filter(subject_box=None) -> str:
     """Full-height backdrop with the complete artifact kept at its own aspect ratio."""
+    if subject_box is not None:
+        # Crop around the union of reviewed subject boxes with breathing room.
+        # The full device stays visible while landscape stock becomes legible.
+        left, top, right, bottom = subject_box
+        left, top = max(0, left - .12), max(0, top - .12)
+        right, bottom = min(1, right + .12), min(1, bottom + .12)
+        return (
+            "[0:v]split=2[washsrc][mainsrc];"
+            "[washsrc]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=24:2[wash];"
+            f"[mainsrc]crop=iw*{right-left:.6f}:ih*{bottom-top:.6f}:iw*{left:.6f}:ih*{top:.6f},"
+            "scale=1080:1050:force_original_aspect_ratio=decrease[main];"
+            "[wash][main]overlay=(W-w)/2:600+(1050-h)/2,setsar=1[bg];"
+        )
     return (
         "[0:v]split=2[washsrc][mainsrc];"
         "[washsrc]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=24:2[wash];"

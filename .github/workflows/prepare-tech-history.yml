@@ -1,9 +1,7 @@
 name: Prepare reviewed Tech Files queue
 
 on:
-  schedule:
-    - cron: "10 10 * * *"
-      timezone: "America/New_York"
+  # Manual preparation only: reserve free quota for today's two reels.
   workflow_dispatch:
 
 permissions:

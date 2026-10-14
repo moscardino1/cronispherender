@@ -6,7 +6,7 @@ on:
       timezone: "America/New_York"
     # Catch up if a schedule event is delayed/dropped. The durable ledger skips
     # an already-published day before rendering or media searches.
-    - cron: "12 16-18 * * *"
+    - cron: "15 20 * * *"
       timezone: "America/New_York"
   workflow_dispatch:
     inputs:

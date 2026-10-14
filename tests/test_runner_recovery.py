@@ -13,7 +13,7 @@ NOW = datetime.fromisoformat('2026-10-05T20:00:00+00:00')
 REPO = 'owner/repo'
 RUN = {'id': 42, 'status': 'completed', 'conclusion': 'failure', 'run_attempt': 1,
        'head_branch': 'main', 'event': 'schedule', 'head_repository': {'full_name': REPO},
-       'path': '.github/workflows/daily-instagram-posts.yml', 'created_at': '2026-10-05T19:34:47Z'}
+       'path': '.github/workflows/daily-tech-history.yml', 'created_at': '2026-10-05T19:34:47Z'}
 JOBS = [{'id': 7, 'runner_id': 0, 'steps': [], 'conclusion': 'cancelled'}]
 ANNOTATIONS = {7: [{'message': 'The job was not acquired by Runner of type hosted even after multiple attempts'}]}
 
@@ -52,7 +52,7 @@ def test_toronto_midnight_expires_retry_not_utc_midnight():
 def api_for(runs):
     api = Mock()
     def pages(path, key=None, **query):
-        if 'daily-instagram-posts.yml/runs' in path:
+        if 'daily-tech-history.yml/runs' in path:
             return deepcopy(runs)
         if '/workflows/' in path:
             return []
@@ -94,3 +94,7 @@ def test_completion_event_cannot_retry_an_unrelated_run():
     api = api_for([RUN])
     assert recovery.recover(api, REPO, NOW, trigger_id=999) == []
     assert not api.request.called
+
+
+def test_paused_carousel_workflow_never_retried():
+    assert not recovery.eligible({**RUN, 'path': '.github/workflows/daily-instagram-posts.yml'}, JOBS, ANNOTATIONS, REPO, NOW)

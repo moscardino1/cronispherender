@@ -1,7 +1,6 @@
 """Frame-based stock selection and final-cut review; unavailable is never pass."""
 from __future__ import annotations
 
-from io import BytesIO
 import hashlib
 import json
 from pathlib import Path
@@ -28,9 +27,13 @@ def sample_sheet(video: Path, times, destination: Path):
     sheet = Image.new("RGB", (360 * len(times), 668), "#181818")
     for index, stamp in enumerate(times):
         frame = decoded_frame(video, shutil.which("ffmpeg"), stamp)
-        frame.thumbnail((360, 640))
+        frame.thumbnail((640, 640))
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        frame.save(destination.with_name(destination.stem + f"_frame_{index}.jpg"), "JPEG", quality=90)
+        display = frame.copy()
+        display.thumbnail((360, 640))
         frames.append(frame.resize((96, 96)))
-        sheet.paste(frame, (index * 360 + (360-frame.width)//2, 28 + (640-frame.height)//2))
+        sheet.paste(display, (index * 360 + (360-display.width)//2, 28 + (640-display.height)//2))
         ImageDraw.Draw(sheet).text((index * 360 + 10, 7), f"{stamp:.3f} seconds", fill="white")
         evidence.append({"at_seconds": stamp, "frame_sha256": hashlib.sha256(frame.tobytes()).hexdigest()})
     differences = [sum(ImageStat.Stat(ImageChops.difference(a, b)).mean)/3
@@ -70,45 +73,44 @@ def require_frame_verdict(verdict, timestamps, index, *, stage="finished"):
             raise VisualPlanRejected("Required subject is missing or only a small background prop")
 
 
+def normalize_boxes(verdict):
+    """Convert explicitly declared 0–1000 coordinates, without guessing units."""
+    from copy import deepcopy
+    verdict = deepcopy(verdict)
+    if not isinstance(verdict, dict) or verdict.get("coordinate_space") not in {"normalized_1000", "normalized_1"}:
+        raise VisualPlanRejected("Visual review must declare its coordinate space")
+    scale = 1000 if verdict["coordinate_space"] == "normalized_1000" else 1
+    for item in verdict.get("evidence", []):
+        box = item.get("subject_box")
+        if not isinstance(box, list) or len(box) != 4 or any(type(v) not in (int, float) for v in box):
+            raise VisualPlanRejected("Invalid subject coordinates")
+        item["subject_box"] = [v / scale for v in box]
+    verdict["coordinate_space"] = "normalized_1"
+    return verdict
+
+
 def review_frames(video, scene, index, times, folder, *, stage):
     from tools.openrouter_client import review_json
     times = [round(t, 3) for t in times]
-    payload, frames = sample_sheet(video, times, folder / f"{stage}_{index}.jpg")
-    # Keep the contact sheet for audit, but send one frame per image. Models
-    # otherwise return coordinates across the whole sheet, making a clearly
-    # visible subject look three times smaller than its actual frame area.
-    images = []
-    with Image.open(BytesIO(payload)) as sheet:
-        for i in range(len(times)):
-            image = BytesIO()
-            sheet.crop((i * 360, 28, (i + 1) * 360, 668)).save(image, "JPEG", quality=88)
-            images.append(image.getvalue())
-    observations, models, verdicts = [], [], []
-    for stamp, image in zip(times, images):
-        response = review_json(system=(PROMPTS / "tech_video_frames.md").read_text(),
-            user=json.dumps({"stage": stage, "sequence_motion_check": "detectable visual change across three sampled frames",
-                "scenes": [{"scene": index,
-                "narration": scene["narration"], "headline": scene["headline"],
-                "visual_contract": scene["visual_contract"], "timestamps": [stamp]}]}),
-            images=[image], max_tokens=1800)
-        values = response.get("scenes")
-        if not isinstance(values, list) or len(values) != 1:
-            raise VisualPlanRejected("Incomplete visual verdict")
-        verdict = values[0]
-        # Reject a bad first frame immediately, without paying for two more
-        # calls. One-frame requests prevent multi-image models from silently
-        # ignoring frames or returning just the first timestamp.
-        partial = {"stage": stage, "scene": index, "verdict": verdict,
-                   "model": response.get("_review_model"), "at_seconds": stamp}
-        (folder / f"{stage}_{index}_{len(verdicts)}.json").write_text(json.dumps(partial, indent=2))
-        require_frame_verdict(verdict, [stamp], index, stage=stage)
-        if not response.get("_review_model"):
-            raise VisualPlanRejected("Visual review model missing")
-        verdicts.append(verdict)
-        models.append(response["_review_model"])
-        observations.extend(verdict["evidence"])
-    verdict = {**verdicts[0], "score": min(v["score"] for v in verdicts),
-               "evidence": observations, "reason": " | ".join(v.get("reason", "") for v in verdicts)}
+    _, frames = sample_sheet(video, times, folder / f"{stage}_{index}.jpg")
+    # Send individual native-aspect images, never a padded portrait canvas.
+    # One request covers all three timestamps; missing evidence fails closed.
+    images = [(folder / f"{stage}_{index}_frame_{i}.jpg").read_bytes() for i in range(len(times))]
+    response = review_json(system=(PROMPTS / "tech_video_frames.md").read_text(),
+        user=json.dumps({"stage": stage,
+            "sequence_motion_check": "detectable visual change across three sampled frames",
+            "scenes": [{"scene": index, "narration": scene["narration"],
+                "headline": scene["headline"], "visual_contract": scene["visual_contract"],
+                "timestamps": times}]}), images=images, max_tokens=2400)
+    (folder / f"{stage}_{index}_raw.json").write_text(json.dumps(response, indent=2))
+    values = response.get("scenes")
+    if not isinstance(values, list) or len(values) != 1:
+        raise VisualPlanRejected("Incomplete visual verdict")
+    verdict = normalize_boxes(values[0])
+    require_frame_verdict(verdict, times, index, stage=stage)
+    models = [response.get("_review_model")]
+    if not models[0]:
+        raise VisualPlanRejected("Visual review model missing")
     report = {"stage": stage, "scene": index, "media_sha256": file_digest(video),
               "scene_sha256": digest(scene), "policy_sha256": policy_digest(),
               "frames": frames, "verdict": verdict, "model": ", ".join(dict.fromkeys(models)),
@@ -118,6 +120,12 @@ def review_frames(video, scene, index, times, folder, *, stage):
     if not report["model"]:
         raise VisualPlanRejected("Visual review model missing")
     return report
+
+
+def subject_bounds(meta):
+    boxes = [e["subject_box"] for e in meta["visual_review"]["verdict"]["evidence"]]
+    return [min(b[0] for b in boxes), min(b[1] for b in boxes),
+            max(b[2] for b in boxes), max(b[3] for b in boxes)]
 
 
 def select_reviewed_clip(story, scene, folder, stock, index, seconds, used):

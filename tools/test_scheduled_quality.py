@@ -578,3 +578,12 @@ def test_short_cover_deck_is_rewritten_before_giving_up():
 def test_reader_explainer_rejection_gets_a_fresh_generation_attempt():
     from tools.scheduled_posts import _retryable_generation_error
     assert _retryable_generation_error('RuntimeError: Reader explainer blocked before rendering: slide 1 needs complete, short sentences')
+
+
+def test_paused_carousels_do_not_generate_or_publish(monkeypatch):
+    from tools.scheduled_posts import run_scheduled_post
+    monkeypatch.setattr("tools.publishing_policy.carousels_enabled", lambda: False)
+    monkeypatch.setattr("tools.scheduled_posts._next_due_slot", lambda: pytest.fail("Must stop before selecting news"))
+    result = run_scheduled_post(slot="catch_up", publish=True)
+    assert result["skip_reason"] == "carousel_publishing_paused"
+    assert result["published"] is False

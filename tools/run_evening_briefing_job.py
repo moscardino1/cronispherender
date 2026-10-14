@@ -9,7 +9,7 @@ from pathlib import Path
 import requests
 
 from tools.evening_sources import TZ, collect_reports
-from tools.evening_script import build_script
+from tools.evening_script import VERSION, build_script
 from tools.evening_render import dump, render
 from tools.evening_publish import FILES, EveningLedger, publication_guard, validate_artifact
 
@@ -38,7 +38,8 @@ def main():
     for _ in range(20):
         try:
             response = requests.get(base + "/api/evening-briefing-capabilities", headers=headers, timeout=(10, 30))
-            if response.status_code == 200 and response.json().get("artifact_upload") == 1:
+            if (response.status_code == 200 and response.json().get("artifact_upload") == 1
+                    and response.json().get("script_version") == VERSION):
                 break
         except (requests.RequestException, ValueError):
             pass

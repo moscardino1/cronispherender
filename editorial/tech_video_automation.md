@@ -1,11 +1,27 @@
-# Automated Tech Files production
+# Reels-only publishing (14 October 2026)
 
-The scheduled Tech Origins / Saturday Tech Scandals pipeline prepares the next
-publication date (tomorrow) at 10:10 Eastern, once daily. It uses the existing
-encrypted OpenRouter and stock-provider secrets. It needs no per-video approval.
-Preparation has no Instagram credentials and cannot publish. Dates, episode IDs,
-series, covers, historical sources and publication intents retain their existing
-meaning. It does not move a future story into another story's publication date.
+Carousel publishing is paused in `editorial/publishing.json`, the scheduled-post
+API and the worker. Its Actions workflow is disabled and has no cron trigger;
+the runner recovery workflow excludes it. Previews remain possible.
+
+Priority: Tech Origins at 15:30 Eastern and After the Close at 19:15 on market
+weekdays. Origins has one 20:15 catch-up, after the October UTC quota reset.
+News has 20:15/21:15 catch-ups and refuses stale sessions. GitHub schedules may
+arrive late. A successful skipped job is not a publication confirmation; require
+the durable ledger and an Instagram media ID. Weekends retain the existing
+Origins/Saturday Scandals slot; there is no invented weekend market close.
+
+Reserve the free quota for today's reels: tomorrow's preparation is manual-only,
+and the old October 11 recovery launcher is disabled. Routine YouTube uploads
+are off. There is no paid-model fallback or analytics workflow.
+
+Frame review sends three native-aspect images in one request, with explicit
+coordinate units converted to 0–1. Every timestamp, subject area and relevance
+check still must pass. Landscape clips are never shrunk by artificial portrait
+padding. Source plus finished-cut review needs six successful calls for a
+three-scene Origins episode, instead of eighteen, plus editorial calls/retries.
+The per-episode 24-request ceiling remains. This reduces usage; it cannot
+promise delivery during a free-provider outage or exhausted account quota.
 
 ## Editorial contract
 
@@ -37,8 +53,7 @@ different queries. Three frames spanning the used excerpt are sampled. A free
 vision-capable model evaluates the actual visible subject/action, misleading
 context, generated/still material and visibility. Scores 1–3 fail. A clear score
 4 or 5 is required for each frame; the first fully accepted candidate is selected.
-Each frame is reviewed separately and a rejected frame stops that candidate's
-review immediately, preserving the per-episode request budget.
+All three individual frames are reviewed together. Missing observations or a rejected frame fail the candidate.
 The motion check also rejects sampled sequences with no detectable visual change.
 Raw stock labels are not a typography gate; any essential subject detail must
 still be identifiable for a relevance score of 4–5. Readable composited headlines
@@ -67,7 +82,7 @@ published days skip; uncertain attempts reconcile using the original marker.
 For an unpublished day it restores a matching ready artifact automatically. If
 none exists, the same reviewed preparation runs on demand. A missing/negative
 review is never bypassed to make a deadline. Failed preparation can be retried by
-the next scheduled preparation or catch-up run without risking a duplicate post.
+a manual preparation or scheduled catch-up run without risking a duplicate post.
 
 The receiver requires artifact protocol **3**, a matching policy/catalog, and
 hash-bound editorial plus final-scene reviews. It independently rechecks the media
@@ -93,7 +108,7 @@ has at most 24 model requests across editorial, footage and final-frame reviews,
 including revisions. Missing free capacity fails the run and leaves publication
 for a later attempt; it never bypasses checks or selects a paid model.
 
-Preparation runs once daily, times out after 30 minutes and reuses valid ready
+Manual preparation times out after 30 minutes and reuses valid ready
 artifacts. Ready videos and review evidence expire after two days. These limits
 reduce Actions usage but do not enforce an account spending cap.
 
@@ -112,3 +127,9 @@ runs, skipping a date already marked published. It dispatches the normal recover
 pipeline and retains its editorial, visual, media and duplicate checks. After two
 launcher runs, its job skips without allocating a runner. Scheduled start times
 can be delayed by GitHub; a queued retry is not confirmation of publication.
+
+Subject framing uses the union of the three reviewed boxes with a 12% margin,
+then fits that crop in a 1080×1050 area below the headline. The finished Origins
+cut is reviewed again after cropping. After the Close uses the same source-frame
+review and crop selection; its metadata and duration remain independently checked
+by the publisher. Follow/credits/cover comparisons inspect actual decoded frames.

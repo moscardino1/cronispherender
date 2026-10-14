@@ -3,7 +3,6 @@ name: Recover runner allocation failures
 on:
   workflow_run:
     workflows:
-      - Daily Instagram posts
       - Tech Files — daily Origins and weekly Scandals
       - After the Close — evening news Reel
     types: [completed]

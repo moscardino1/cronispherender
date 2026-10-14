@@ -1566,6 +1566,10 @@ def run_scheduled_post(
     groq_api_key: str = "",
 ) -> dict:
     """Generate and publish one scheduled Instagram carousel."""
+    from tools.publishing_policy import carousels_enabled
+    if publish and not carousels_enabled():
+        return {"ok": True, "skipped": True, "published": False, "slot": slot,
+                "skip_reason": "carousel_publishing_paused", "return_code": 0}
     started_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
     if slot == "catch_up":
         slot = _next_due_slot()

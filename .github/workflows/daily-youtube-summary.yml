@@ -65,7 +65,7 @@ jobs:
           EDITORIAL_DATE: ${{ inputs.date }}
           PUBLISH_EVENING: ${{ github.event_name == 'schedule' || inputs.publish }}
           EVENING_PILOT: ${{ github.event_name == 'workflow_dispatch' && inputs.pilot }}
-          UPLOAD_YOUTUBE: ${{ github.event_name == 'schedule' || inputs.upload }}
+          UPLOAD_YOUTUBE: ${{ github.event_name == 'workflow_dispatch' && inputs.upload }}
           REUSE_EVENING_ARTIFACT: ${{ inputs.reuse_run_id != '' }}
           VIDEO_PROVIDERS: commons,pexels,pixabay
           YOUTUBE_FFMPEG_THREADS: "2"
@@ -77,7 +77,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: evening-briefing-${{ github.run_id }}
-          retention-days: 7
+          retention-days: 2
           if-no-files-found: ignore
           path: |
             output/evening_briefing/evening-briefing.mp4

@@ -41,7 +41,8 @@ over interchangeable trading-screen footage. Keep visual continuity around the
 central story. Use only subjects actually discussed, no generic lifestyle fillers.
 Describe physical subjects that can be photographed. Never request a fabricated
 price chart, a screen of invented code, an imagined product or a reenacted news
-event. A photo of the actual subject is preferable to unrelated moving footage.
+event. Every narrated scene requires real licensed moving video. Choose filmable subjects
+and never replace them with still photos, generic stock or invented graphics.
 
 Schema:
 {"title":"Specific accurate session title","caption":"Original summary.",

@@ -111,6 +111,10 @@ def scheduled_post():
     slot = request.args.get("slot") or payload.get("slot", "")
     publish_raw = str(request.args.get("publish") or payload.get("publish") or "true").lower()
     publish = publish_raw not in {"0", "false", "no", "preview"}
+    from tools.publishing_policy import carousels_enabled
+    if publish and not carousels_enabled():
+        return jsonify({"ok": True, "state": "paused", "published": False,
+                        "reason": "carousel_publishing_paused"}), 200
     content_history_token = request.headers.get("X-Content-History-Token", "").strip()
     groq_api_key = request.headers.get("X-Groq-Api-Key", "").strip()
     valid_slots = {
@@ -351,7 +355,8 @@ def tech_history_artifact():
 def evening_briefing_capabilities():
     if not _scheduled_authorized(_scheduled_token()):
         return jsonify({"ok": False}), 404
-    return jsonify({"ok": True, "artifact_upload": 1})
+    from tools.evening_script import VERSION
+    return jsonify({"ok": True, "artifact_upload": 1, "script_version": VERSION})
 
 
 @app.route('/api/evening-briefing-status')

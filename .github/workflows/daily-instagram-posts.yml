@@ -4,11 +4,7 @@ permissions:
   contents: write
 
 on:
-  schedule:
-    # Two daily carousels; keep checking for delayed runs until the video window.
-    # The API selects the earliest due, unpublished slot in Eastern Time.
-    - cron: "7,22,37,52 7-18 * * *"
-      timezone: "America/New_York"
+  # Carousel publishing paused; repository policy also blocks publish=true.
   workflow_dispatch:
     inputs:
       slot:
