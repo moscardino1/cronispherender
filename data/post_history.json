@@ -5844,6 +5844,84 @@
         "instagram_media_id": "18144361681582673",
         "published_at": "2026-10-13T18:16:50+00:00"
       }
+    },
+    {
+      "id": "2026-10-14_15-50",
+      "recorded_at": "2026-10-14T15:51:26+00:00",
+      "status": "published",
+      "slot": "market_open",
+      "editorial_format": "market_open",
+      "visual_style": "studio_magazine",
+      "topic": "Finance, story of the day: Wall Street firms tie bonuses, promotions to AI skills, survey finds - Reuters",
+      "selected_source": {
+        "title": "Wall Street firms tie bonuses, promotions to AI skills, survey finds - Reuters",
+        "source": "Reuters",
+        "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxQenRZR3RpU2NkeWIySkpXc0hfSW1GZmZrb0ZzQWJtUXVQVHM4T0QySW1JUlh5dkVQOTBEby1zWlF1OWxHYWhUYUhEaVBoVHRSd0RaMjI5NEhuUmJYQUh2TDFubmEzazdDWjVpY04weVhQaXE3YmxRTEdlNldzNU5hVmNlZkZnRkp5MkMxd3VpWWRtblY1UkV6ZHZFZFNhTlBjY0xGSUdDNkp4S2FzNC00WGV6MV95UjA?oc=5",
+        "published": "2026-10-14T10:07:11+00:00",
+        "score": 124.3
+      },
+      "slides": [
+        "Wall Street Opens Lower on Hot CPI: The story matters for pricing, liquidity, and risk in the next sessions.",
+        "AI Skills Drive Pay: By tying variable pay and promotion eligibility to AI proficiency, firms create a direct financial incentive for employees to acquire machine‑learning and data‑tool expertise. This reallocates internal labor toward AI‑heavy desks, boosting demand for AI talent while raising fixed compensation costs for those who meet the benchmark.",
+        "Watch CPI and AI Pay: Watch for any follow‑up CPI releases or Fed official comments that could reinforce or ease rate‑hike expectations, as they will immediately affect equity pricing. Simultaneously, track whether major banks disclose updates to their AI‑linked compensation structures, which would signal how fast the incentive shift is being implemented."
+      ],
+      "caption": "Hot CPI data pushed Wall Street’s open lower as rate‑hike bets rose, while firms tie bonuses to AI skills to shift talent incentives. Will the AI‑driven pay structure offset the drag from tighter monetary policy?",
+      "hashtags": [
+        "#WallStreet",
+        "#CPI",
+        "#AI",
+        "#Markets",
+        "#Cronisphere"
+      ],
+      "images": [
+        {
+          "identity_key": "pexels:40253216",
+          "path": "/app/output/2026-10-14_15-50/api/api_img_1.jpg",
+          "provider": "pexels",
+          "query": "Wall Street firms tie bonuses promotions to AI skills survey",
+          "recorded_at": "2026-10-14T15:50:07+00:00",
+          "sha256": "025bafaaf9e4738c82988140eacd8d83d7e931e8e85d5b16aa71eb0237a3cf78",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall Street firms tie bonuses, promotions to AI skills, survey finds - Reuters",
+          "url": "https://images.pexels.com/photos/40253216/pexels-photo-40253216.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/40253216/pexels-photo-40253216.jpeg"
+        },
+        {
+          "identity_key": "pexels:13801645",
+          "path": "/app/output/2026-10-14_15-50/api/api_img_2.jpg",
+          "provider": "pexels",
+          "query": "Wall Street firms tie bonuses promotions to AI skills survey",
+          "recorded_at": "2026-10-14T15:50:07+00:00",
+          "sha256": "b8e89a63e6360ab71cd3b3145a79135234e83a1742d2d9422b5ed239f88bbe56",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall Street firms tie bonuses, promotions to AI skills, survey finds - Reuters",
+          "url": "https://images.pexels.com/photos/13801645/pexels-photo-13801645.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/13801645/pexels-photo-13801645.jpeg"
+        },
+        {
+          "identity_key": "pexels:13801653",
+          "path": "/app/output/2026-10-14_15-50/api/api_img_3.jpg",
+          "provider": "pexels",
+          "query": "Wall Street firms tie bonuses promotions to AI skills survey",
+          "recorded_at": "2026-10-14T15:50:08+00:00",
+          "sha256": "b62a93968c16b8cfcefe11069a88391d10c375bc6345efc19a4c59e6299753ff",
+          "slot": "market_open",
+          "topic": "Finance, story of the day: Wall Street firms tie bonuses, promotions to AI skills, survey finds - Reuters",
+          "url": "https://images.pexels.com/photos/13801653/pexels-photo-13801653.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "url_key": "images.pexels.com/photos/13801653/pexels-photo-13801653.jpeg"
+        }
+      ],
+      "quality": {
+        "status": "passed",
+        "reason": null,
+        "attempts": 1
+      },
+      "publish": {
+        "publish_status": "published",
+        "posted": true,
+        "instagram_media_id": "17969647118962692",
+        "published_at": "2026-10-14T15:51:24+00:00"
+      }
     }
   ]
 }
