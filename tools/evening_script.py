@@ -186,7 +186,11 @@ def draft_errors(draft, sources):
                 supporting.append(source["text"])
         extra = numbers(text + " " + scene.get("headline", "")) - numbers(" ".join(supporting))
         if extra:
-            errors.append(f"scenes[{i}]: remove unsupported/rounded numbers {sorted(extra)}")
+            eligible = [source["id"] for source in sources if extra <= numbers(source["text"])]
+            if eligible and extra <= numbers(text):
+                errors.append(f"scenes[{i}]: narration is immutable. Select evidence from source_id {eligible} to support its exact values {sorted(extra)}; do not rewrite speech")
+            else:
+                errors.append(f"scenes[{i}]: remove unsupported/rounded numbers {sorted(extra)}")
         tokens = copy_tokens(" ".join(supporting))
         runs = {tuple(tokens[j:j+10]) for j in range(len(tokens)-9)}
         spoken = copy_tokens(text)
@@ -281,8 +285,18 @@ def focus_reports(sources):
             hits = [i for i, text in enumerate(sentences) if re.search(pattern, text, re.I)]
             if not hits:
                 continue
-            # Keep the immediately following context/qualification verbatim.
-            indexes = sorted({j for i in hits[:3] for j in (i, i + 1) if j < len(sentences)})
+            # Preserve related qualification, not an adjacent index-price list.
+            indexes = set(hits[:3])
+            for i in hits[:3]:
+                if i + 1 >= len(sentences):
+                    continue
+                following = sentences[i + 1]
+                names = set(re.findall(r"\b[A-Z][A-Za-z]{2,}\b", sentences[i])) - {
+                    "The", "This", "These", "Stocks", "Shares", "Investors", "Reports"}
+                if (re.match(r"(?:This|These|It|Its|That|Those|The company)\b", following)
+                        or any(re.search(r"\b" + re.escape(name) + r"\b", following) for name in names)):
+                    indexes.add(i + 1)
+            indexes = sorted(indexes)
             narrowed.append({**source, "text": " ".join(sentences[i] for i in indexes)})
         if len({s["newsroom"] for s in narrowed}) >= 2:
             return topic, narrowed
@@ -334,7 +348,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         dump_path.write_text(json.dumps(candidate, indent=2))
         if 40 <= len(narration.split()) < minimum and complete_sentences(narration):
             try:
-                narration = expand_short_narration(narration, sources, model, word_target=target)
+                narration = expand_short_narration(narration, writing_sources, model, word_target=target)
                 (folder / f"expanded_{attempt}.json").write_text(json.dumps({"narration": narration}, indent=2))
             except (ValueError, TypeError, KeyError):
                 pass
@@ -374,15 +388,26 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                                     "revision_instruction": "Rebuild one explanation within the TOTAL word budget. Remove numerical performance lists; keep at most two essential figures. Count all returned words before submitting."})
     else:
         raise RuntimeError("Original narration failed before packaging: " + " | ".join(issues))
+    def relevant_evidence(source):
+        focused = next((s["text"] for s in writing_sources if s["id"] == source["id"]), source["text"])
+        words = copy_tokens(focused)
+        runs = {tuple(words[i:i+8]) for i in range(len(words)-7)}
+        excerpts = evidence_catalog(source)
+        selected = [e for e in excerpts if any(tuple(copy_tokens(e["quote"])[i:i+8]) in runs
+                    for i in range(len(copy_tokens(e["quote"]))-7))]
+        return selected or excerpts
     packaging_sources = [{"id": s["id"], "newsroom": s["newsroom"], "title": s["title"],
-                          "published_at": s["published_at"], "evidence": evidence_catalog(s)} for s in sources]
+                          "published_at": s["published_at"], "evidence": relevant_evidence(s)} for s in sources]
     approved_scenes = narration_scenes(narration)
+    evidence_constraints = [{"scene": i, "eligible_source_ids": [s["id"] for s in sources
+        if numbers(scene["narration"]) <= numbers(s["text"])]}
+        for i, scene in enumerate(approved_scenes)]
     base = {"session_date": day, "reports": packaging_sources, "correction": correction,
-            "approved_scenes": approved_scenes,
+            "approved_scenes": approved_scenes, "evidence_constraints": evidence_constraints,
             "packaging_instruction": "Add metadata to these four immutable passages. Supply short titles, relevant real-photo queries and supporting source_id/evidence_id selections. Never rewrite narration or write quotations."}
     user, errors = json.dumps(base, ensure_ascii=False), []
     for attempt in range(4):
-        draft = generate_json(system=PROMPT.read_text(), user=user, model=model, max_tokens=3500)
+        draft = generate_json(system=PROMPT.read_text(), user=user, model=model, max_tokens=1800)
         (folder / f"draft_{attempt}.json").write_text(json.dumps(draft, indent=2, ensure_ascii=False))
         try:
             if not isinstance(draft.get("scenes"), list) or len(draft["scenes"]) != 4:
@@ -417,11 +442,15 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             # Older/free reviewers may omit the requested separate field. A
             # negative factual verdict must reach the writer, not loop through
             # packaging of immutable, rejected speech.
-            if review.get("supported") is False and "narration_issues" not in review:
-                review["narration_issues"] = review.get("issues") or ["Correct unsupported spoken claims"]
+            if "narration_issues" not in review:
+                if review.get("supported") is False:
+                    review["narration_issues"] = review.get("issues") or ["Correct unsupported spoken claims"]
+                else:
+                    review["narration_issues"] = [issue for issue in review.get("issues", [])
+                        if re.search(r"narration|spoken|hook|opening|takeaway|ending", str(issue), re.I)]
             if review.get("narration_issues") and _narrative_revision < 2:
                 try:
-                    revised = repair_narration(narration, sources, review["narration_issues"], model)
+                    revised = repair_narration(narration, writing_sources, review["narration_issues"], model)
                 except (ValueError, TypeError, KeyError) as exc:
                     raise RuntimeError("Rejected narration was not repaired; refusing to repackage the same claims") from exc
                 (folder / "narration_repair.json").write_text(json.dumps({"narration": revised}, indent=2))

@@ -64,6 +64,9 @@ def check_graph_credentials() -> dict:
 
 def publish_carousel(image_paths: list[str], caption: str, output_dir: str) -> dict:
     """Publish a carousel using Instagram Content Publishing API."""
+    from tools.publishing_policy import carousels_enabled
+    if not carousels_enabled():
+        raise InstagramGraphError("Carousel publishing is paused by the reels-only policy")
     token = os.getenv("IG_GRAPH_ACCESS_TOKEN", "").strip()
     ig_user_id = os.getenv("IG_GRAPH_USER_ID", "").strip()
     api_version = os.getenv("IG_GRAPH_API_VERSION", "v23.0").strip()

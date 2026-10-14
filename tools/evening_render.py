@@ -21,6 +21,12 @@ def digest(path):
 
 def query_plan(query):
     lower = query.lower()
+    if re.search(r"\b(?:micron|cxmt|hynix)\b", lower):
+        # The story concerns their memory business. Show the physical product,
+        # never pretend generic stock depicts a named company's private lab.
+        return [("computer RAM memory modules", ("ram", "memory")),
+                ("memory chip close up", ("memory", "chip")),
+                ("semiconductor wafer", ("semiconductor", "wafer"))]
     if re.search(r"\bnvidia\b", lower):
         # Headquarters footage is scarce. Nvidia's identifiable products are
         # relevant illustrative b-roll, with their own provenance and captions.
@@ -112,7 +118,9 @@ def render(script, folder, *, pilot=False, recent_assets=()):
         kwargs = dict(ffmpeg=ffmpeg, audio=segment_audio, subtitles=captions, destination=destination,
                       duration=seconds, label=label, headline=scene["headline"], date_label="", story_layout=True)
         visual_scene = {**scene, "visual_contract": {
-            "context": "illustrative", "must_show": "A prominent recognizable " + scene["visual_query"],
+            "context": "illustrative", "must_show": "A prominent recognizable illustrative subject from these alternatives: " +
+                "; ".join(query for query, _ in query_plan(scene["visual_query"])) +
+                ". This illustrates the product or mechanism; do not require a named company logo, facility, or today's actual event.",
             "reject": ["unrelated stock", "generated or animated scenes", "still photographs"]}}
         kind, media, meta = select_reviewed_clip(story, visual_scene, folder, stock, i, seconds, used_clips)
         if kind == "photo":

@@ -241,7 +241,7 @@ def test_writer_preserves_approved_narration_and_uses_ranked_free_model(draft, r
                for scene in script["scenes"] for item in scene["evidence"])
 
 
-@pytest.mark.parametrize("explicit_narration_issues", [True, False])
+@pytest.mark.parametrize("explicit_narration_issues", [True, False, "hook"])
 def test_failed_fact_review_repairs_spoken_claim_before_repackaging(draft, reports, tmp_path, monkeypatch, explicit_narration_issues):
     monkeypatch.delenv("EVENING_SCRIPT_MODEL", raising=False)
     narration = " ".join(scene["narration"] for scene in draft["scenes"])
@@ -254,8 +254,11 @@ def test_failed_fact_review_repairs_spoken_claim_before_repackaging(draft, repor
     good.update(issues=[], narration_issues=[])
     rejected = {**good, "supported": False, "issues": ["Correct the opening claim"],
                 "narration_issues": ["Correct the opening claim"]}
-    if not explicit_narration_issues:
+    if explicit_narration_issues is not True:
         rejected.pop("narration_issues")
+    if explicit_narration_issues == "hook":
+        rejected["supported"] = True
+        rejected["issues"] = ["Improve the opening hook narration"]
     responses = [{"narration": narration}, metadata, rejected,
                  {"replacements": [{"sentence": 1, "text": corrected}]}, copy.deepcopy(metadata), good]
     with patch("tools.openrouter_client.get_available_free_models", return_value=["capable/writer:free"]), \
@@ -502,3 +505,28 @@ def test_unsupported_narration_number_is_rejected_before_packaging(draft, report
         with pytest.raises(RuntimeError, match="unsupported or rounded"):
             build_script(reports, DAY, tmp_path)
     assert generate.call_count == 4
+
+
+def test_memory_company_queries_show_products_without_inventing_private_lab_access():
+    for query in ["Micron Technology headquarters", "China CXMT chip design lab"]:
+        plans = query_plan(query)
+        assert len(plans) == 3
+        assert plans[0][0] == "computer RAM memory modules"
+        assert not any("headquarters" in q or "lab" in q for q, _ in plans)
+
+
+def test_shared_focus_excludes_adjacent_unrelated_index_tape():
+    from tools.evening_script import focus_reports
+    reports = [{"newsroom": "AP", "text": "Reports say CXMT could challenge Micron. Micron fell 5.1%."},
+               {"newsroom": "Kiplinger", "text": "CXMT memory chip progress weighed on competitors. At the close the Dow fell 0.4% to 51,670."}]
+    _, narrowed = focus_reports(reports)
+    assert "Micron fell 5.1%" in narrowed[0]["text"]
+    assert "51,670" not in narrowed[1]["text"]
+
+
+def test_wrong_numeric_source_feedback_repairs_evidence_not_immutable_speech(draft, reports):
+    from tools.evening_script import draft_errors
+    reports[0]["text"] += " Shares fell 5.1% at the close."
+    draft["scenes"][1]["narration"] = "Shares fell 5.1% at the close. Investors watched borrowing costs closely."
+    errors = draft_errors(draft, reports)
+    assert any("Select evidence from source_id ['s0']" in e for e in errors)

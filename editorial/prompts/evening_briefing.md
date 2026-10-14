@@ -52,3 +52,13 @@ Schema:
  "evidence":[{"source_id":"s0","evidence_id":"0"}]}]}
 
 Check ALL four scenes, the word budget, complete endings and factual support.
+
+Choose obtainable footage of the physical product or mechanism. A memory-chip
+story can show RAM modules or semiconductor wafers; do not demand footage of a
+named company's private laboratory or headquarters. Do not imply illustrative
+stock depicts that company's facility or today's event. Keep this product visible
+across the explanation instead of ending on unrelated trading-floor filler.
+
+Respect evidence_constraints for each immutable narrated passage. If a passage
+contains a number, choose a supporting excerpt from an eligible_source_id; never
+try to remove or rewrite that number in narration. Return metadata only.

@@ -857,7 +857,9 @@ def _render_daily_stock_segment(
     story_layout: bool = False,
     subject_box=None,
 ) -> None:
-    safe_duration = max(duration, 3.6)
+    safe_duration = float(duration)
+    if not 0 < safe_duration < 600:
+        raise ValueError("Scene duration must be positive and bounded")
     from tools.reel_visuals import render_editorial_overlay, story_media_filter
     overlay = render_editorial_overlay(headline, label, source_credit, destination.with_suffix(".overlay.png"), story_layout=story_layout)
     background = story_media_filter(subject_box) if story_layout else (

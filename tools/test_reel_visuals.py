@@ -272,3 +272,12 @@ def test_emoji_scene_queries_cannot_match_a_skyscraper():
                                    'Okay emoji on a black background', 'GIF of an okay hand emoji'])
 def test_emoji_queries_reject_animation_and_compositing_assets(title):
     assert not representative(title, ('emoji','emoticons'))
+
+
+def test_short_video_scene_keeps_exact_narration_timing(tmp_path):
+    from unittest.mock import patch
+    from tools.youtube_daily import _render_daily_stock_segment
+    with patch("tools.reel_visuals.render_editorial_overlay", return_value=tmp_path / "overlay.png"), patch("tools.youtube_daily.subprocess.run") as run:
+        _render_daily_stock_segment(ffmpeg="ffmpeg", clip=tmp_path / "clip.mp4", audio=tmp_path / "voice.wav", subtitles=tmp_path / "captions.ass", destination=tmp_path / "scene.mp4", duration=2.8, label="News", headline="Memory chips", date_label="", story_layout=True)
+    command = run.call_args.args[0]
+    assert command[command.index("-t") + 1] == "2.800"

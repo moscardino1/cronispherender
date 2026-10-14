@@ -53,3 +53,13 @@ role in the day's market clearly. Keep the finance and technology explanation
 connected by reported facts, without forcing a causal link.
 
 Write financial quantities with the exact source digits (for example 3.6%), never spelled-out or rounded numbers. Omit dispensable figures.
+
+When story_focus names a technology topic, stay on that subject. Report that
+company or sector's outcome when available; omit unrelated Dow/S&P index levels,
+oil prices, dates and company histories. Do not fill the payoff with another
+market headline. A report of progress is not proof of achieved performance.
+
+Distinguish chip STOCK valuations from the prices charged for chips. Never add
+technical density, production costs, achieved performance, analyst attribution,
+or forecasts when the reports only describe competitive concerns. Explain the
+reported concern without inventing the missing mechanism or predicting prices.
