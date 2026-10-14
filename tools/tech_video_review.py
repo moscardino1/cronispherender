@@ -80,7 +80,10 @@ def normalize_boxes(verdict):
     if not isinstance(verdict, dict) or verdict.get("coordinate_space") not in {"normalized_1000", "normalized_1"}:
         raise VisualPlanRejected("Visual review must declare its coordinate space")
     scale = 1000 if verdict["coordinate_space"] == "normalized_1000" else 1
-    for item in verdict.get("evidence", []):
+    evidence = verdict.get("evidence")
+    if not isinstance(evidence, list) or not all(isinstance(e, dict) for e in evidence):
+        raise VisualPlanRejected("Invalid frame evidence")
+    for item in evidence:
         box = item.get("subject_box")
         if not isinstance(box, list) or len(box) != 4 or any(type(v) not in (int, float) for v in box):
             raise VisualPlanRejected("Invalid subject coordinates")
@@ -96,21 +99,43 @@ def review_frames(video, scene, index, times, folder, *, stage):
     # Send individual native-aspect images, never a padded portrait canvas.
     # One request covers all three timestamps; missing evidence fails closed.
     images = [(folder / f"{stage}_{index}_frame_{i}.jpg").read_bytes() for i in range(len(times))]
-    response = review_json(system=(PROMPTS / "tech_video_frames.md").read_text(),
-        user=json.dumps({"stage": stage,
-            "sequence_motion_check": "detectable visual change across three sampled frames",
-            "scenes": [{"scene": index, "narration": scene["narration"],
-                "headline": scene["headline"], "visual_contract": scene["visual_contract"],
-                "timestamps": times}]}), images=images, max_tokens=2400)
-    (folder / f"{stage}_{index}_raw.json").write_text(json.dumps(response, indent=2))
-    values = response.get("scenes")
-    if not isinstance(values, list) or len(values) != 1:
-        raise VisualPlanRejected("Incomplete visual verdict")
-    verdict = normalize_boxes(values[0])
-    require_frame_verdict(verdict, times, index, stage=stage)
-    models = [response.get("_review_model")]
-    if not models[0]:
-        raise VisualPlanRejected("Visual review model missing")
+    from tools.openrouter_client import ReviewUnavailable
+    excluded = []
+    for attempt in range(2):
+        response = review_json(system=(PROMPTS / "tech_video_frames.md").read_text(),
+            user=json.dumps({"stage": stage,
+                "sequence_motion_check": "detectable visual change across three sampled frames",
+                "instruction": "Return verdict fields, not a copy of this request. Review all three images.",
+                "scenes": [{"scene": index, "narration": scene["narration"],
+                    "headline": scene["headline"], "visual_contract": scene["visual_contract"],
+                    "timestamps": times}]}), images=images, max_tokens=2400, exclude_models=excluded)
+        (folder / f"{stage}_{index}_raw_{attempt}.json").write_text(json.dumps(response, indent=2))
+        values = response.get("scenes")
+        try:
+            if not isinstance(values, list) or len(values) != 1 or not isinstance(values[0], dict):
+                raise ValueError("Incomplete visual verdict")
+            value = values[0]
+            flags = ("subject_visible", "contradiction", "synthetic_or_still", "text_readable")
+            if type(value.get("score")) is not int or any(type(value.get(k)) is not bool for k in flags):
+                raise ValueError("Missing typed verdict fields")
+            if value["score"] < policy()["min_visual_score"] or not value["subject_visible"] or value["contradiction"] or value["synthetic_or_still"]:
+                raise VisualPlanRejected("Visible footage rejected: " + str(value.get("reason", "wrong subject"))[:250])
+            try:
+                verdict = normalize_boxes(value)
+            except VisualPlanRejected as exc:
+                raise ValueError(str(exc)) from exc
+            if len(verdict.get("evidence", [])) != len(times):
+                raise ValueError("Missing timestamped frames")
+            models = [response.get("_review_model")]
+            if not models[0]:
+                raise ValueError("Visual review model missing")
+            require_frame_verdict(verdict, times, index, stage=stage)
+            break
+        except ValueError as exc:
+            excluded.append(response.get("_review_model", ""))
+            if attempt:
+                raise ReviewUnavailable("Malformed visual reviews; retain the edit instead of changing its shot plan") from exc
+
     report = {"stage": stage, "scene": index, "media_sha256": file_digest(video),
               "scene_sha256": digest(scene), "policy_sha256": policy_digest(),
               "frames": frames, "verdict": verdict, "model": ", ".join(dict.fromkeys(models)),

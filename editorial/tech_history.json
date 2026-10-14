@@ -2244,58 +2244,77 @@
           "narration": "The Walkman became famous for a feature it removed: recording. Sony’s engineers changed a compact tape recorder into a stereo player.",
           "visual_queries": [
             [
+              "portable cassette player",
+              [
+                "cassette player",
+                "walkman"
+              ]
+            ],
+            [
+              "handheld cassette player",
+              [
+                "cassette player",
+                "walkman"
+              ]
+            ],
+            [
               "Walkman cassette player",
               [
-                "walkman",
-                "cassette player"
-              ]
-            ],
-            [
-              "Walkman cassette player close up",
-              [
-                "walkman",
-                "cassette player"
-              ]
-            ],
-            [
-              "Walkman cassette player in use",
-              [
-                "walkman",
-                "cassette player"
+                "cassette player",
+                "walkman"
               ]
             ]
           ],
           "visual_note": "Show Walkman cassette player. Licensed illustrative footage; do not claim it records the historical event.",
-          "visual_kind": "video"
+          "visual_kind": "video",
+          "visual_contract": {
+            "context": "illustrative",
+            "must_show": "A prominent compact portable cassette player with recognizable body and tape controls. A modern illustrative player is acceptable; no specific hand action or connected headphones are required.",
+            "reject": [
+              "smartphone or digital music player",
+              "large stationary cassette deck",
+              "reel-to-reel recorder",
+              "unrelated electronics"
+            ]
+          }
         },
         {
           "headline": "A request before a trip",
           "narration": "Sony paired it with lightweight headphones and released the Walkman in 1979. Some people inside the company doubted a playback-only machine.",
           "visual_queries": [
             [
-              "cassette player headphones",
+              "wired headphones close up",
               [
-                "walkman",
-                "cassette player"
+                "headphones",
+                "headphone"
               ]
             ],
             [
-              "cassette player headphones close up",
+              "headphones listening music",
               [
-                "walkman",
-                "cassette player"
+                "headphones",
+                "headphone"
               ]
             ],
             [
-              "cassette player headphones in use",
+              "headphone ear cushions",
               [
-                "walkman",
-                "cassette player"
+                "headphones",
+                "headphone"
               ]
             ]
           ],
-          "visual_note": "Show cassette player headphones. Licensed illustrative footage; do not claim it records the historical event.",
-          "visual_kind": "video"
+          "visual_note": "Show wired headphones clearly, illustrating the listening device paired with the Walkman, not an actual 1979 prototype.",
+          "visual_kind": "video",
+          "visual_contract": {
+            "context": "illustrative",
+            "must_show": "A prominent pair of wired headphones, with recognizable earpieces and headband. Modern illustrative headphones are acceptable.",
+            "reject": [
+              "wireless earbuds alone",
+              "unrelated electronics",
+              "headphones too small to identify"
+            ]
+          }
         },
         {
           "headline": "A different job",
@@ -2304,27 +2323,37 @@
             [
               "portable cassette player",
               [
-                "walkman",
-                "cassette player"
+                "cassette player",
+                "walkman"
               ]
             ],
             [
-              "portable cassette player close up",
+              "handheld cassette player",
               [
-                "walkman",
-                "cassette player"
+                "cassette player",
+                "walkman"
               ]
             ],
             [
-              "portable cassette player in use",
+              "Walkman cassette player",
               [
-                "walkman",
-                "cassette player"
+                "cassette player",
+                "walkman"
               ]
             ]
           ],
           "visual_note": "Show portable cassette player. Licensed illustrative footage; do not claim it records the historical event.",
-          "visual_kind": "video"
+          "visual_kind": "video",
+          "visual_contract": {
+            "context": "illustrative",
+            "must_show": "A prominent compact portable cassette player with recognizable body and tape controls. A modern illustrative player is acceptable; no specific hand action or connected headphones are required.",
+            "reject": [
+              "smartphone or digital music player",
+              "large stationary cassette deck",
+              "reel-to-reel recorder",
+              "unrelated electronics"
+            ]
+          }
         }
       ],
       "share_reason": "Music fans recognise the experience; the missing recording feature provides the retellable surprise."

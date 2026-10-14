@@ -266,6 +266,29 @@ def validate_draft(draft, sources, day):
             "date": day, "sources": sources}
 
 
+def focus_reports(sources):
+    """Narrow writing to a shared reported subject; full reports remain for QA."""
+    topics = [
+        ("memory chips and competition", r"\b(?:CXMT|memory chips?|memory chipmaker)\b"),
+        ("AI computing and chips", r"\b(?:Nvidia|semiconductors?|artificial.intelligence)\b"),
+        ("borrowing costs", r"\b(?:bond yields?|Treasury yields?|interest rates?)\b"),
+        ("energy costs", r"\b(?:oil prices?|crude oil)\b"),
+    ]
+    for topic, pattern in topics:
+        narrowed = []
+        for source in sources:
+            sentences = re.split(r"(?<=[.!?])\s+", source["text"])
+            hits = [i for i, text in enumerate(sentences) if re.search(pattern, text, re.I)]
+            if not hits:
+                continue
+            # Keep the immediately following context/qualification verbatim.
+            indexes = sorted({j for i in hits[:3] for j in (i, i + 1) if j < len(sentences)})
+            narrowed.append({**source, "text": " ".join(sentences[i] for i in indexes)})
+        if len({s["newsroom"] for s in narrowed}) >= 2:
+            return topic, narrowed
+    return "one reported market development", sources
+
+
 def build_script(sources, day, folder, *, correction="", word_target=None, _narrative_revision=0, _revised_narration=""):
     from tools.openrouter_client import generate_json, get_available_free_models
     model = os.getenv("EVENING_SCRIPT_MODEL", "").strip()
@@ -280,10 +303,11 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
     # four JSON scene objects at once produced headline lists, not spoken copy.
     target = min(76, max(64, word_target)) if word_target is not None else 70
     minimum, maximum = (max(60, target - 6), min(80, target + 6)) if word_target is not None else (60, 80)
-    narrative_input = {"session_date": day, "reports": sources, "correction": correction,
+    story_focus, writing_sources = focus_reports(sources)
+    narrative_input = {"session_date": day, "reports": writing_sources, "story_focus": story_focus, "correction": correction,
                        "word_target": target, "minimum_words": minimum, "maximum_words": maximum,
                        "maximum_numerical_facts": 2, "response_schema": NarrationResponse.model_json_schema(),
-                       "instruction": "Write one story with a concrete hook, context, mechanism and payoff, as roughly 4–6 sentence strings. First sentence <=14 words; later sentences <=28 words with varied natural lengths. Meet the TOTAL word target. Prefer a material tech-business angle supported by the reports. Exclude unrelated stories and lists of performances."}
+                       "instruction": "Write one story with a concrete hook, context, mechanism and payoff, as roughly 4–6 sentence strings. First sentence <=14 words; later sentences <=28 words with varied natural lengths. Meet the TOTAL word target. Explain only story_focus. Use the supplied excerpts, retaining uncertainty and attribution. Do not add background claims from memory. Exclude unrelated stories and lists of performances."}
     narrative_user = json.dumps(narrative_input)
     source_tokens = copy_tokens(" ".join(s["text"] for s in sources))
     source_runs = {tuple(source_tokens[i:i+10]) for i in range(len(source_tokens)-9)}
@@ -327,12 +351,18 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         copied = [" ".join(tokens[i:i+10]) for i in range(len(tokens)-9) if tuple(tokens[i:i+10]) in source_runs]
         if copied:
             issues.append("Paraphrase these copied runs: " + repr(copied[:6]))
+        if re.search(r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred)(?:[\s\-‑]+(?:point|tenths?|hundredths?|of|a|one|two|three|four|five|six|seven|eight|nine))*[\s\-‑]+(?:percent|million|billion|dollars|cents)\b", narration, re.I):
+            issues.append("Use exact source digits for financial quantities so they can be verified; do not spell out or round numerical facts")
+        unsupported = numbers(narration) - numbers(" ".join(s["text"] for s in sources))
+        if unsupported:
+            issues.append("Remove unsupported or rounded numerical values: " + repr(sorted(unsupported)))
         numerical_facts = numbers(re.sub(r"\bS&P\s*500\b|\b\d+-year\b", "", narration, flags=re.I))
         if len(numerical_facts) > 2:
             issues.append(f"There are {len(numerical_facts)} numerical facts; maximum two. "
                           "Omit the other figures rather than spelling them out. Explain the mechanism in plain language instead of listing performances.")
         report = {"attempt": attempt + 1, "mode": "write" if attempt == 0 else "rewrite",
-                  "model": model, "words": len(narration.split()),
+                  "model": model, "model_is_requested": True,
+                  "provider_preference": os.getenv("JSON_PRIMARY_PROVIDER", "openrouter"), "words": len(narration.split()),
                   "numerical_facts": len(numerical_facts), "issues": issues, "passed": not issues}
         attempt_reports.append(report)
         (folder / "narration_quality.json").write_text(json.dumps(attempt_reports, indent=2))
@@ -384,6 +414,11 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 "This is consistency review, not independent verification of reporting."),
                 user=json.dumps({"reports": sources, "script": draft}), model=model, max_tokens=1500)
             (folder / f"review_{attempt}.json").write_text(json.dumps(review, indent=2))
+            # Older/free reviewers may omit the requested separate field. A
+            # negative factual verdict must reach the writer, not loop through
+            # packaging of immutable, rejected speech.
+            if review.get("supported") is False and "narration_issues" not in review:
+                review["narration_issues"] = review.get("issues") or ["Correct unsupported spoken claims"]
             if review.get("narration_issues") and _narrative_revision < 2:
                 try:
                     revised = repair_narration(narration, sources, review["narration_issues"], model)

@@ -241,7 +241,8 @@ def test_writer_preserves_approved_narration_and_uses_ranked_free_model(draft, r
                for scene in script["scenes"] for item in scene["evidence"])
 
 
-def test_failed_fact_review_repairs_spoken_claim_before_repackaging(draft, reports, tmp_path, monkeypatch):
+@pytest.mark.parametrize("explicit_narration_issues", [True, False])
+def test_failed_fact_review_repairs_spoken_claim_before_repackaging(draft, reports, tmp_path, monkeypatch, explicit_narration_issues):
     monkeypatch.delenv("EVENING_SCRIPT_MODEL", raising=False)
     narration = " ".join(scene["narration"] for scene in draft["scenes"])
     first, remainder = narration.split(". ", 1)
@@ -253,6 +254,8 @@ def test_failed_fact_review_repairs_spoken_claim_before_repackaging(draft, repor
     good.update(issues=[], narration_issues=[])
     rejected = {**good, "supported": False, "issues": ["Correct the opening claim"],
                 "narration_issues": ["Correct the opening claim"]}
+    if not explicit_narration_issues:
+        rejected.pop("narration_issues")
     responses = [{"narration": narration}, metadata, rejected,
                  {"replacements": [{"sentence": 1, "text": corrected}]}, copy.deepcopy(metadata), good]
     with patch("tools.openrouter_client.get_available_free_models", return_value=["capable/writer:free"]), \
@@ -475,3 +478,27 @@ def test_backup_accepts_large_public_report_and_updated_metadata(reports):
     source = {**reports[0], 'original_published_at': '2026-09-28T21:00:00+00:00'}
     with pytest.raises(ValueError, match='updated old report'):
         validate_source(source, DAY, now=datetime.fromisoformat('2026-09-30T01:00:00+00:00'))
+
+
+def test_writer_focus_keeps_shared_tech_reporting_and_original_sources():
+    from tools.evening_script import focus_reports
+    reports = [
+        {"newsroom": "AP", "text": "Bank earnings rose. Reports say CXMT advanced memory chips. These are reported claims, not verified performance. Oil fell."},
+        {"newsroom": "Kiplinger", "text": "Stocks fell. Memory chips face new competition. Investors worry about margins. The dollar rose."}]
+    original = copy.deepcopy(reports)
+    topic, focused = focus_reports(reports)
+    assert topic == "memory chips and competition"
+    assert "Bank earnings" not in focused[0]["text"]
+    assert "not verified performance" in focused[0]["text"]
+    assert reports == original
+    topic, same = focus_reports([reports[0], {**reports[1], "newsroom": "AP"}])
+    assert topic == "one reported market development"  # Syndication is not corroboration.
+
+
+def test_unsupported_narration_number_is_rejected_before_packaging(draft, reports, tmp_path, monkeypatch):
+    monkeypatch.setenv("EVENING_SCRIPT_MODEL", "capable/writer:free")
+    narration = " ".join(s["narration"] for s in draft["scenes"]).replace("Oil fell", "Oil fell 9%")
+    with patch("tools.openrouter_client.generate_json", return_value={"narration": narration}) as generate:
+        with pytest.raises(RuntimeError, match="unsupported or rounded"):
+            build_script(reports, DAY, tmp_path)
+    assert generate.call_count == 4

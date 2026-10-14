@@ -93,3 +93,26 @@ def test_groq_can_write_when_openrouter_credentials_are_missing(monkeypatch):
     from tools import groq_client
     monkeypatch.setattr(groq_client, "generate_json", Mock(return_value={"narration": "Checked copy."}))
     assert client.generate_json(system="JSON", user="Facts") == {"narration": "Checked copy."}
+
+
+def test_explicit_groq_primary_reserves_openrouter_quota(monkeypatch):
+    from unittest.mock import patch
+    from tools import openrouter_client as client
+    monkeypatch.setenv("JSON_PRIMARY_PROVIDER", "groq")
+    monkeypatch.setenv("GROQ_API_KEY", "test")
+    with patch("tools.groq_client.generate_json", return_value={"ok": True}) as groq, patch.object(client, "_generate_json_openrouter") as router:
+        assert client.generate_json(system="s", user="u") == {"ok": True}
+    groq.assert_called_once()
+    router.assert_not_called()
+
+
+def test_groq_primary_failure_uses_free_router_once(monkeypatch):
+    from unittest.mock import patch
+    from tools import openrouter_client as client
+    monkeypatch.setenv("JSON_PRIMARY_PROVIDER", "groq")
+    monkeypatch.setenv("GROQ_API_KEY", "test")
+    monkeypatch.setattr(client, "_DAILY_QUOTA_RESET", 0)
+    with patch("tools.groq_client.generate_json", side_effect=RuntimeError("unavailable")) as groq, patch.object(client, "_generate_json_openrouter", return_value={"ok": True}) as router:
+        assert client.generate_json(system="s", user="u") == {"ok": True}
+    groq.assert_called_once()
+    router.assert_called_once()

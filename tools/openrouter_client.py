@@ -399,6 +399,15 @@ def _generate_copy_openrouter(
 
 def generate_json(*, system: str, user: str, max_tokens: int = 6000, model: str | None = None) -> dict:
     """Keep caller schemas and checks while falling back to a separate Free service."""
+    if os.getenv("JSON_PRIMARY_PROVIDER", "openrouter").strip().lower() == "groq" and os.getenv("GROQ_API_KEY", "").strip():
+        from tools.groq_client import generate_json as groq_json
+        try:
+            return groq_json(system=system, user=user, max_tokens=max_tokens)
+        except RuntimeError:
+            console.print("   [yellow]Groq Free unavailable; trying free OpenRouter JSON models.[/yellow]")
+        if _DAILY_QUOTA_RESET > time.time():
+            raise DailyFreeQuotaExhausted(_DAILY_QUOTA_MESSAGE)
+        return _generate_json_openrouter(system=system, user=user, max_tokens=max_tokens, model=model)
     try:
         if _DAILY_QUOTA_RESET > time.time():
             raise DailyFreeQuotaExhausted(_DAILY_QUOTA_MESSAGE)
@@ -432,7 +441,8 @@ def _generate_json_openrouter(*, system: str, user: str, max_tokens: int = 6000,
                 json={"model": model, "messages": [{"role": "system", "content": system},
                       {"role": "user", "content": user}], "temperature": 0.2,
                       "reasoning": {"enabled": False},
-                      "response_format": {"type": "json_object"}, "max_tokens": max_tokens},
+                      "response_format": {"type": "json_object"}, "max_tokens": max_tokens,
+                      "provider": {"max_price": {"prompt": 0, "completion": 0, "image": 0, "request": 0}}},
                 timeout=(10, 45), stream=True)
             if response.status_code == 429:
                 _check_daily_quota(response)

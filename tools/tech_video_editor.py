@@ -68,6 +68,11 @@ def validate_scenes(scenes):
                 or not isinstance(contract.get("reject"), list) or not contract["reject"]
                 or not all(isinstance(v, str) and v.strip() for v in contract["reject"])):
             raise ValueError("Every scene requires an observable subject and explicit rejected substitutes")
+        if re.search(r"observable object|plausible licensed stock|specific subject|insert |must_show", contract["must_show"], re.I):
+            raise ValueError("Visual contract contains a schema placeholder instead of a subject")
+        if not any(re.search(r"\b" + re.escape(a) + r"\b", contract["must_show"], re.I)
+                   for _, anchors in plans for a in anchors):
+            raise ValueError("Visual contract must name its searched subject")
         if re.search(r"at least two|two different|cut between|then show|period.appropriate", contract["must_show"], re.I):
             raise ValueError("Each scene needs one obtainable illustrative shot, not a montage or historical reconstruction")
 

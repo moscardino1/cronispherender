@@ -60,7 +60,7 @@ def test_automatic_plan_cannot_replace_scene_subject_with_another_device(edited)
     episode["scenes"][2]["visual_queries"] = [[f"camera {v}", ["camera"]]
                                              for v in ("close up", "in hand", "on table")]
     report["episode_sha256"] = digest(episode)
-    with pytest.raises(ValueError, match="original scene's subject anchor"):
+    with pytest.raises(ValueError, match="original scene's subject anchor|name its searched subject"):
         require_prepared_episode(original, episode, report)
 
 
@@ -205,10 +205,11 @@ def test_visual_review_preserves_landscape_area_and_batches_all_timestamps(edite
     {"score": 3},
 ])
 def test_batch_review_rejects_missing_evidence_units_and_bad_footage(edited, tmp_path, change):
+    from tools.openrouter_client import ReviewUnavailable
     verdict = {**frame_verdict(), "coordinate_space": "normalized_1", **change}
     with patch("tools.reel_credits.decoded_frame", side_effect=sample_frames()), \
          patch("tools.openrouter_client.review_json", return_value={"scenes": [verdict], "_review_model": "vision/free"}):
-        with pytest.raises(VisualPlanRejected):
+        with pytest.raises((VisualPlanRejected, ReviewUnavailable)):
             review_frames(tmp_path / "video.mp4", edited[1]["scenes"][0], 0, [1, 4, 7], tmp_path, stage="source")
 
 
@@ -355,3 +356,20 @@ def test_subject_crop_preserves_union_of_moving_subject():
     box = subject_bounds(meta)
     assert box == [.1, .2, .8, .7]
     assert "crop=iw*0.920000:ih*0.740000:iw*0.000000:ih*0.080000" in story_media_filter(box)
+
+
+def test_echoed_request_retries_review_without_rewriting_episode(edited, tmp_path):
+    valid = {**frame_verdict(), "coordinate_space": "normalized_1"}
+    responses = [{"scenes": [{"scene": 0, "narration": "echoed request"}], "_review_model": "bad/free"},
+                 {"scenes": [valid], "_review_model": "good/free"}]
+    with patch("tools.reel_credits.decoded_frame", side_effect=sample_frames()), patch("tools.tech_video_review.file_digest", return_value="sha"), patch("tools.openrouter_client.review_json", side_effect=responses) as review:
+        report = review_frames(tmp_path / "v.mp4", edited[1]["scenes"][0], 0, [1, 4, 7], tmp_path, stage="finished")
+    assert report["model"] == "good/free"
+    assert review.call_args_list[1].kwargs["exclude_models"] == ["bad/free"]
+
+
+def test_editor_cannot_copy_a_schema_placeholder_into_shot_contract(edited):
+    scenes = edited[1]["scenes"]
+    scenes[0]["visual_contract"]["must_show"] = "one observable object/action; plausible licensed stock"
+    with pytest.raises(ValueError, match="placeholder"):
+        validate_scenes(scenes)

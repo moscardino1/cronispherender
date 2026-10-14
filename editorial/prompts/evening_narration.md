@@ -51,3 +51,5 @@ Leave unrelated IPOs and company stories out unless they ARE the central theme.
 When the reports contain a material technology or AI development, explain its
 role in the day's market clearly. Keep the finance and technology explanation
 connected by reported facts, without forcing a causal link.
+
+Write financial quantities with the exact source digits (for example 3.6%), never spelled-out or rounded numbers. Omit dispensable figures.

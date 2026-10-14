@@ -97,3 +97,10 @@ originality, factual review, speech duration and publication checks still run.
 
 Rate limits: <https://console.groq.com/docs/rate-limits>.
 Free-plan billing: <https://console.groq.com/docs/billing-faqs>.
+
+The evening workflow prefers the configured Groq Free writer, preserving the
+OpenRouter daily allowance for video vision checks and Tech Origins. Free
+OpenRouter text models remain the bounded fallback, with a zero-price provider
+ceiling. Narration generation receives verbatim excerpts about a topic covered
+by two independent newsrooms when available; fact review still sees full reports.
+Unsupported numerical values are rejected before immutable scene packaging.
