@@ -183,6 +183,17 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
     if not token or not ig_user_id:
         raise InstagramGraphError("Missing IG_GRAPH_ACCESS_TOKEN or IG_GRAPH_USER_ID")
 
+    if os.getenv("IG_VIDEO_UPLOAD_MODE", "url") == "resumable":
+        # Recover from media-host outages without changing the reviewed cover.
+        # The validated opening hold is also the Reels thumbnail.
+        if cover_path:
+            import shutil
+            from tools.reel_credits import verify_card_frame
+            verify_card_frame(Path(video_path), Path(cover_path), shutil.which("ffmpeg"),
+                              at_seconds=0, filename="upload_cover_frame.png")
+        media_id = _publish_video_file(video_path, "REELS", caption=caption)
+        return {"reel_posted": True, "instagram_reel_media_id": media_id}
+
     video_url = _public_media_url(video_path, output_dir)
     base_url = f"https://graph.facebook.com/{api_version}/{ig_user_id}"
 
@@ -215,7 +226,54 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
 
 def publish_video_story(video_path: str, output_dir: str) -> dict:
     """Publish a vertical MP4 as an Instagram Story."""
+    if os.getenv("IG_VIDEO_UPLOAD_MODE", "url") == "resumable":
+        media_id = _publish_video_file(video_path, "STORIES")
+        return {"video_story_posted": True, "instagram_video_story_media_id": media_id}
     return publish_video_story_url(_public_media_url(video_path, output_dir))
+
+
+def _publish_video_file(video_path: str, media_type: str, *, caption="") -> str:
+    """Meta's direct file upload. Callers retain their durable publish intent.
+
+    Never retry media_publish after an ambiguous response. The caller reconciles
+    its existing intent instead. Credentials are sent only to Meta's upload host.
+    https://github.com/fbsamples/reels_publishing_apis/tree/main/insta_reels_publishing_api_sample
+    """
+    from urllib.parse import urlparse
+    token = os.getenv("IG_GRAPH_ACCESS_TOKEN", "").strip()
+    user = os.getenv("IG_GRAPH_USER_ID", "").strip()
+    version = os.getenv("IG_GRAPH_API_VERSION", "v23.0").strip()
+    if not token or not user or media_type not in {"REELS", "STORIES"}:
+        raise InstagramGraphError("Missing Instagram credentials or unsupported video type")
+    path = Path(video_path)
+    size = path.stat().st_size
+    if not 0 < size <= 1_000_000_000:
+        raise InstagramGraphError("Video file size is outside the upload limit")
+    base = f"https://graph.facebook.com/{version}/{user}"
+    payload = {"media_type": media_type, "upload_type": "resumable", "access_token": token}
+    if media_type == "REELS":
+        payload.update(caption=prepare_instagram_caption(caption)[:2200],
+                       share_to_feed="true", thumb_offset="0")
+    created = _json_or_error(requests.post(base + "/media", data=payload, timeout=(5, 30)))
+    container = str(created.get("id", ""))
+    uri = str(created.get("uri", ""))
+    target = urlparse(uri)
+    if (not container.isdigit() or target.scheme != "https"
+            or target.hostname != "rupload.facebook.com" or target.port not in {None, 443}
+            or target.username or target.password):
+        raise InstagramGraphError("Meta did not return a valid direct-upload session")
+    with path.open("rb") as stream:
+        uploaded = _json_or_error(requests.post(uri, data=stream, headers={
+            "Authorization": f"OAuth {token}", "offset": "0", "file_size": str(size),
+            "Content-Type": "application/octet-stream"}, timeout=(5, 120), allow_redirects=False))
+    if uploaded.get("success") is not True:
+        raise InstagramGraphError("Meta did not acknowledge the video upload")
+    _wait_until_ready(container, token, version, attempts=120, delay_seconds=5)
+    published = _json_or_error(requests.post(base + "/media_publish",
+        data={"creation_id": container, "access_token": token}, timeout=(5, 30)))
+    if not published.get("id"):
+        raise InstagramGraphError("Publish response has no media ID; reconcile before retrying")
+    return str(published["id"])
 
 
 def publish_video_story_url(video_url: str) -> dict:
@@ -364,9 +422,9 @@ def _wait_until_ready(
         )
         data = _json_or_error(resp)
         status = data.get("status_code")
-        if status in (None, "FINISHED"):
+        if status == "FINISHED":
             return
-        if status == "ERROR":
+        if status in {"ERROR", "EXPIRED", "PUBLISHED"} or status not in {"IN_PROGRESS", "FINISHED"}:
             raise InstagramGraphError(f"Media container failed: {data}")
         time.sleep(delay_seconds)
     raise InstagramGraphError(f"Timed out waiting for media container {container_id}")

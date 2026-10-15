@@ -11,14 +11,16 @@ from tools.tech_history_state import HistoryLedger
 
 def test_catalog_extends_original_dates_with_distinct_source_reviewed_stories():
     catalog = history.load_catalog()
-    assert len(catalog["episodes"]) == 18
-    assert len({e["id"] for e in catalog["episodes"]}) == 18
+    assert len(catalog["episodes"]) == 25
+    assert len({e["id"] for e in catalog["episodes"]}) == 25
     first, remaining = history.select_episode(date(2026, 9, 28), catalog)
-    assert first["id"] == "coffee-webcam" and remaining == 19
+    assert first["id"] == "coffee-webcam" and remaining == 26
     assert history.select_episode(date(2026, 10, 12), catalog)[0]["id"] == "email-at-sign"
-    assert history.select_episode(date(2026, 10, 17), catalog)[1] == 0
+    assert history.select_episode(date(2026, 10, 17), catalog)[1] == 7
+    assert history.select_episode(date(2026, 10, 18), catalog)[0]["id"] == "wifi-radio-echoes"
+    assert history.select_episode(date(2026, 10, 24), catalog)[1] == 0
     with pytest.raises(RuntimeError, match="exhausted"):
-        history.select_episode(date(2026, 10, 18), catalog)
+        history.select_episode(date(2026, 10, 25), catalog)
     with pytest.raises(ValueError, match="not launched"):
         history.select_episode(date(2026, 9, 27), catalog)
 
@@ -26,8 +28,8 @@ def test_catalog_extends_original_dates_with_distinct_source_reviewed_stories():
 def test_saturday_scandals_preserve_every_origin_without_repeats():
     catalog = history.load_catalog()
     start = date.fromisoformat(catalog["launch_date"])
-    selected = [history.select_episode(start + timedelta(days=i), catalog)[0] for i in range(20)]
-    assert len({e["id"] for e in selected}) == 20
+    selected = [history.select_episode(start + timedelta(days=i), catalog)[0] for i in range(27)]
+    assert len({e["id"] for e in selected}) == 27
     assert [e["id"] for e in selected if history.series_name(e) == "Tech Origins"] == [e["id"] for e in catalog["episodes"]]
     assert selected[:12] == catalog["episodes"][:12]
     assert selected[12]["id"] == "theranos-hidden-machines"

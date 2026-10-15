@@ -1889,7 +1889,12 @@
           "visual_note": "Show a compact cassette and its player, the storage medium in the opening hook. Licensed illustrative footage; do not present it as Sasson’s prototype.",
           "visual_contract": {
             "must_show": "A prominent, recognizable compact audio cassette tape, held in a hand or loaded in a cassette player.",
-            "reject": ["reel-to-reel recorder", "VHS cassette", "miniDV tape", "floppy disk"],
+            "reject": [
+              "reel-to-reel recorder",
+              "VHS cassette",
+              "miniDV tape",
+              "floppy disk"
+            ],
             "context": "illustrative"
           },
           "visual_kind": "video"
@@ -1920,7 +1925,12 @@
           "visual_note": "Show a clearly recognizable cassette recorder with its tape compartment visible. This illustrates the storage medium while the narration explains the historical wait; do not reenact or claim to show the Kodak prototype.",
           "visual_contract": {
             "must_show": "A prominent, recognizable cassette recorder or cassette player with its tape compartment visible. Bound the entire device, not just its tape window.",
-            "reject": ["reel-to-reel recorder", "CD player", "turntable", "unrelated electronics"],
+            "reject": [
+              "reel-to-reel recorder",
+              "CD player",
+              "turntable",
+              "unrelated electronics"
+            ],
             "context": "illustrative"
           },
           "visual_kind": "video"
@@ -1951,7 +1961,12 @@
           "visual_note": "Show digital camera close up. Licensed illustrative footage; do not claim it records the historical event.",
           "visual_contract": {
             "must_show": "A prominent, recognizable digital camera with its body and lens clearly visible. This is illustrative footage of the familiar object, not the actual 1975 prototype.",
-            "reject": ["smartphone", "webcam", "disposable film camera", "tiny camera beside a laptop"],
+            "reject": [
+              "smartphone",
+              "webcam",
+              "disposable film camera",
+              "tiny camera beside a laptop"
+            ],
             "context": "illustrative"
           },
           "visual_kind": "video"
@@ -2612,6 +2627,1060 @@
         }
       ],
       "share_reason": "Readers can recognise the convenience while discovering the simultaneous publishing-side launch."
+    },
+    {
+      "id": "wifi-radio-echoes",
+      "cover_title": "Your Wi-Fi Router",
+      "cover_subtitle": "The problem was an echo",
+      "title": "Wi-Fi had an echo problem",
+      "year": "1990s",
+      "reviewed_at": "2026-10-14",
+      "source": {
+        "name": "CSIRO wireless LAN history",
+        "url": "https://www.csiro.au/en/research/technology-space/it/wireless-lan"
+      },
+      "fact_notes": "CSIRO identifies indoor reverberation as an obstacle to fast wireless data. Its team applied radio astronomy and engineering knowledge, including Fourier transforms. This was one contribution to modern Wi-Fi, not a claim that one team invented all wireless networking.",
+      "question": "Which everyday invention surprised you most?",
+      "share_reason": "Connect a familiar router to the unexpected problem of radio echoes.",
+      "visual_queries": [
+        [
+          "wifi router close up",
+          [
+            "router"
+          ]
+        ],
+        [
+          "wireless router antennas",
+          [
+            "router"
+          ]
+        ],
+        [
+          "home internet router",
+          [
+            "router"
+          ]
+        ]
+      ],
+      "scenes": [
+        {
+          "headline": "An echo inside the room",
+          "narration": "Your Wi-Fi had an echo problem. Radio signals bounce off walls and furniture, making fast indoor connections difficult.",
+          "visual_kind": "video",
+          "visual_note": "Show Wi-Fi router. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
+          "visual_queries": [
+            [
+              "wifi router close up",
+              [
+                "router"
+              ]
+            ],
+            [
+              "wireless router antennas",
+              [
+                "router"
+              ]
+            ],
+            [
+              "home internet router",
+              [
+                "router"
+              ]
+            ]
+          ],
+          "visual_contract": {
+            "context": "illustrative",
+            "must_show": "A prominent recognizable Wi-Fi router. Modern illustrative footage is allowed; the exact historical model or event is not required.",
+            "reject": [
+              "unrelated buildings or offices",
+              "still photos or generated animation",
+              "subject hidden or too small"
+            ]
+          }
+        },
+        {
+          "headline": "Astronomy helped solve it",
+          "narration": "At CSIRO in Australia, researchers used knowledge from radio astronomy and engineering to untangle those reflections. Their work helped enable faster wireless networks.",
+          "visual_kind": "video",
+          "visual_note": "Show wireless router with antennas. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
+          "visual_queries": [
+            [
+              "wireless router antennas",
+              [
+                "router"
+              ]
+            ],
+            [
+              "wifi router on desk",
+              [
+                "router"
+              ]
+            ],
+            [
+              "internet router closeup",
+              [
+                "router"
+              ]
+            ]
+          ],
+          "visual_contract": {
+            "context": "illustrative",
+            "must_show": "A prominent recognizable wireless router with antennas. Modern illustrative footage is allowed; the exact historical model or event is not required.",
+            "reject": [
+              "unrelated buildings or offices",
+              "still photos or generated animation",
+              "subject hidden or too small"
+            ]
+          }
+        },
+        {
+          "headline": "The room was the obstacle",
+          "narration": "Part of the breakthrough was handling signals bouncing around the room, so your computer could connect without a cable.",
+          "visual_kind": "video",
+          "visual_note": "Show laptop computer in use. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
+          "visual_queries": [
+            [
+              "laptop computer in use",
+              [
+                "laptop"
+              ]
+            ],
+            [
+              "typing laptop close up",
+              [
+                "laptop"
+              ]
+            ],
+            [
+              "laptop on table",
+              [
+                "laptop"
+              ]
+            ]
+          ],
+          "visual_contract": {
+            "context": "illustrative",
+            "must_show": "A prominent recognizable laptop computer in use. Modern illustrative footage is allowed; the exact historical model or event is not required.",
+            "reject": [
+              "unrelated buildings or offices",
+              "still photos or generated animation",
+              "subject hidden or too small"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "usb-many-connectors",
+      "cover_title": "The USB Cable",
+      "cover_subtitle": "One connection, fewer headaches",
+      "title": "USB solved a mess of connections",
+      "year": "1996",
+      "reviewed_at": "2026-10-14",
+      "source": {
+        "name": "IEEE USB milestone",
+        "url": "https://ethw.org/Milestones:Universal_Serial_Bus_(USB),_1996"
+      },
+      "fact_notes": "The consortium released USB 1.0 in January 1996. Earlier devices used serial and parallel interfaces and expansion cards. USB supported plugging devices in while the computer ran. Do not imply modern USB-C existed in 1996 or every device was instantly compatible.",
+      "question": "Which cable do you still keep just in case?",
+      "share_reason": "Explain the purpose behind a connector everyone has struggled with.",
+      "visual_queries": [
+        [
+          "USB cable connector close up",
+          [
+            "usb"
+          ]
+        ],
+        [
+          "USB type A cable",
+          [
+            "usb"
+          ]
+        ],
+        [
+          "USB plug",
+          [
+            "usb"
+          ]
+        ]
+      ],
+      "scenes": [
+        {
+          "headline": "A mess of different plugs",
+          "narration": "USB began with a frustrating problem: connecting things to a computer. Printers, mice and other devices used different connections.",
+          "visual_kind": "video",
+          "visual_note": "Show USB cable connector. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
+          "visual_queries": [
+            [
+              "USB cable connector close up",
+              [
+                "usb"
+              ]
+            ],
+            [
+              "USB type A cable",
+              [
+                "usb"
+              ]
+            ],
+            [
+              "USB plug",
+              [
+                "usb"
+              ]
+            ]
+          ],
+          "visual_contract": {
+            "context": "illustrative",
+            "must_show": "A prominent recognizable USB cable connector. Modern illustrative footage is allowed; the exact historical model or event is not required.",
+            "reject": [
+              "unrelated buildings or offices",
+              "still photos or generated animation",
+              "subject hidden or too small"
+            ]
+          }
+        },
+        {
+          "headline": "A shared connection",
+          "narration": "In 1996, seven companies released the first USB specification. It gave devices a shared connection and supported plugging them in while the computer stayed on.",
+          "visual_kind": "video",
+          "visual_note": "Show USB port or USB connector. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
+          "visual_queries": [
+            [
+              "USB computer port",
+              [
+                "usb"
+              ]
+            ],
+            [
+              "USB connector close up",
+              [
+                "usb"
+              ]
+            ],
+            [
+              "USB cable laptop",
+              [
+                "usb"
+              ]
+            ]
+          ],
+          "visual_contract": {
+            "context": "illustrative",
+            "must_show": "A prominent recognizable USB port or USB connector. Modern illustrative footage is allowed; the exact historical model or event is not required.",
+            "reject": [
+              "unrelated buildings or offices",
+              "still photos or generated animation",
+              "subject hidden or too small"
+            ]
+          }
+        },
+        {
+          "headline": "Less work to get started",
+          "narration": "The point was simple: adding a device should take less technical knowledge. Connecting it should be the easy part.",
+          "visual_kind": "video",
+          "visual_note": "Show USB cable or USB connector. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
+          "visual_queries": [
+            [
+              "connecting USB cable",
+              [
+                "usb"
+              ]
+            ],
+            [
+              "USB cable computer",
+              [
+                "usb"
+              ]
+            ],
+            [
+              "USB connector",
+              [
+                "usb"
+              ]
+            ]
+          ],
+          "visual_contract": {
+            "context": "illustrative",
+            "must_show": "A prominent recognizable USB cable or USB connector. Modern illustrative footage is allowed; the exact historical model or event is not required.",
+            "reject": [
+              "unrelated buildings or offices",
+              "still photos or generated animation",
+              "subject hidden or too small"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bose-noisy-flight",
+      "cover_title": "Noise Cancelling Headphones",
+      "cover_subtitle": "A noisy flight started it",
+      "title": "The flight behind Bose headphones",
+      "year": "1978",
+      "reviewed_at": "2026-10-14",
+      "source": {
+        "name": "Bose aviation history",
+        "url": "https://boseaviation.com/history"
+      },
+      "fact_notes": "Bose describes Amar Bose sketching his noise cancellation concept during a noisy 1978 transatlantic flight. Bose commercial aviation headset in 1989, QuietComfort in 2000. Do not claim Bose invented the general principle of active noise cancellation.",
+      "question": "Where do you most want noise cancelling headphones?",
+      "share_reason": "A familiar travel annoyance becomes the origin of a familiar product.",
+      "visual_queries": [
+        [
+          "over ear headphones close up",
+          [
+            "headphone",
+            "headphones"
+          ]
+        ],
+        [
+          "headphones listening music",
+          [
+            "headphone",
+            "headphones"
+          ]
+        ],
+        [
+          "headphones on table",
+          [
+            "headphone",
+            "headphones"
+          ]
+        ]
+      ],
+      "scenes": [
+        {
+          "headline": "The headphones made it worse",
+          "narration": "A noisy flight helped start Bose headphones. In 1978, Amar Bose tried airline headphones and found aircraft noise spoiling the music.",
+          "visual_kind": "video",
+          "visual_note": "Show over-ear headphones. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
+          "visual_queries": [
+            [
+              "over ear headphones close up",
+              [
+                "headphone",
+                "headphones"
+              ]
+            ],
+            [
+              "headphones listening music",
+              [
+                "headphone",
+                "headphones"
+              ]
+            ],
+            [
+              "headphones on table",
+              [
+                "headphone",
+                "headphones"
+              ]
+            ]
+          ],
+          "visual_contract": {
+            "context": "illustrative",
+            "must_show": "A prominent recognizable over-ear headphones. Modern illustrative footage is allowed; the exact historical model or event is not required.",
+            "reject": [
+              "unrelated buildings or offices",
+              "still photos or generated animation",
+              "subject hidden or too small"
+            ]
+          }
+        },
+        {
+          "headline": "An idea before landing",
+          "narration": "During that flight, he sketched a way to reduce the noise. Years of development followed, including headsets for pilots.",
+          "visual_kind": "video",
+          "visual_note": "Show airplane cabin or aircraft interior. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
+          "visual_queries": [
+            [
+              "airplane cabin interior",
+              [
+                "airplane",
+                "aircraft",
+                "cabin"
+              ]
+            ],
+            [
+              "passenger aircraft cabin",
+              [
+                "airplane",
+                "aircraft",
+                "cabin"
+              ]
+            ],
+            [
+              "inside airplane",
+              [
+                "airplane",
+                "aircraft",
+                "cabin"
+              ]
+            ]
+          ],
+          "visual_contract": {
+            "context": "illustrative",
+            "must_show": "A prominent recognizable airplane cabin or aircraft interior. Modern illustrative footage is allowed; the exact historical model or event is not required.",
+            "reject": [
+              "unrelated buildings or offices",
+              "still photos or generated animation",
+              "subject hidden or too small"
+            ]
+          }
+        },
+        {
+          "headline": "From pilots to passengers",
+          "narration": "Bose introduced QuietComfort headphones in 2000. The goal was familiar to anyone on a plane: hear the music with less engine noise.",
+          "visual_kind": "video",
+          "visual_note": "Show over-ear headphones. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
+          "visual_queries": [
+            [
+              "wearing over ear headphones",
+              [
+                "headphone",
+                "headphones"
+              ]
+            ],
+            [
+              "headphones closeup",
+              [
+                "headphone",
+                "headphones"
+              ]
+            ],
+            [
+              "headphones listening",
+              [
+                "headphone",
+                "headphones"
+              ]
+            ]
+          ],
+          "visual_contract": {
+            "context": "illustrative",
+            "must_show": "A prominent recognizable over-ear headphones. Modern illustrative footage is allowed; the exact historical model or event is not required.",
+            "reject": [
+              "unrelated buildings or offices",
+              "still photos or generated animation",
+              "subject hidden or too small"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "mouse-optical-snapshots",
+      "cover_title": "The Optical Mouse",
+      "cover_subtitle": "It watches your desk",
+      "title": "Your mouse takes pictures of your desk",
+      "year": "1999",
+      "reviewed_at": "2026-10-14",
+      "source": {
+        "name": "Microsoft IntelliMouse announcement",
+        "url": "https://news.microsoft.com/source/1999/04/19/microsofts-sleek-new-intellimouse-explorer-and-intellieye-technology-toss-out-the-mouse-ball-today-at-comdex/"
+      },
+      "fact_notes": "Microsoft announced IntelliMouse Explorer in April 1999. Its optical sensor took 1500 snapshots per second and a processor compared changes to track movement. It replaced the mechanical ball. Not the first optical mouse ever; no claim all modern mice use identical imaging rates.",
+      "question": "Do you remember cleaning the ball inside a mouse?",
+      "share_reason": "Reveal the unexpected image sensor in a familiar everyday object.",
+      "visual_queries": [
+        [
+          "computer mouse close up",
+          [
+            "mouse"
+          ]
+        ],
+        [
+          "optical mouse",
+          [
+            "mouse"
+          ]
+        ],
+        [
+          "using computer mouse",
+          [
+            "mouse"
+          ]
+        ]
+      ],
+      "scenes": [
+        {
+          "headline": "Pictures under your hand",
+          "narration": "Your optical mouse watches the desk beneath it. In 1999, Microsoft introduced IntelliMouse Explorer with an optical sensor instead of a rolling ball.",
+          "visual_kind": "video",
+          "visual_note": "Show computer mouse. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
+          "visual_queries": [
+            [
+              "computer mouse close up",
+              [
+                "mouse"
+              ]
+            ],
+            [
+              "optical mouse",
+              [
+                "mouse"
+              ]
+            ],
+            [
+              "using computer mouse",
+              [
+                "mouse"
+              ]
+            ]
+          ],
+          "visual_contract": {
+            "context": "illustrative",
+            "must_show": "A prominent recognizable computer mouse. Modern illustrative footage is allowed; the exact historical model or event is not required.",
+            "reject": [
+              "unrelated buildings or offices",
+              "still photos or generated animation",
+              "subject hidden or too small"
+            ]
+          }
+        },
+        {
+          "headline": "Comparing tiny pictures",
+          "narration": "Its sensor took fifteen hundred snapshots each second. A processor compared those pictures to work out which way the mouse moved.",
+          "visual_kind": "video",
+          "visual_note": "Show computer mouse in use. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
+          "visual_queries": [
+            [
+              "using computer mouse close up",
+              [
+                "mouse"
+              ]
+            ],
+            [
+              "hand moving computer mouse",
+              [
+                "mouse"
+              ]
+            ],
+            [
+              "optical computer mouse",
+              [
+                "mouse"
+              ]
+            ]
+          ],
+          "visual_contract": {
+            "context": "illustrative",
+            "must_show": "A prominent recognizable computer mouse in use. Modern illustrative footage is allowed; the exact historical model or event is not required.",
+            "reject": [
+              "unrelated buildings or offices",
+              "still photos or generated animation",
+              "subject hidden or too small"
+            ]
+          }
+        },
+        {
+          "headline": "No ball to clean",
+          "narration": "The cursor followed those changes. That removed the mechanical ball, and the dirt that could build up around it.",
+          "visual_kind": "video",
+          "visual_note": "Show computer mouse. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
+          "visual_queries": [
+            [
+              "computer mouse on desk",
+              [
+                "mouse"
+              ]
+            ],
+            [
+              "computer mouse closeup",
+              [
+                "mouse"
+              ]
+            ],
+            [
+              "optical mouse underside",
+              [
+                "mouse"
+              ]
+            ]
+          ],
+          "visual_contract": {
+            "context": "illustrative",
+            "must_show": "A prominent recognizable computer mouse. Modern illustrative footage is allowed; the exact historical model or event is not required.",
+            "reject": [
+              "unrelated buildings or offices",
+              "still photos or generated animation",
+              "subject hidden or too small"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "compact-disc-laser",
+      "cover_title": "The Compact Disc",
+      "cover_subtitle": "Music read with light",
+      "title": "The disc that played music with light",
+      "year": "1982",
+      "reviewed_at": "2026-10-14",
+      "source": {
+        "name": "Philips Company Archives",
+        "url": "https://www.philips.nl/en/a-w/philips-museum/stories/compact-disc.html"
+      },
+      "fact_notes": "Philips and Sony developed CD jointly; Japanese launch in 1982 and broader rollout in 1983. CD combined optical laser readout with digital encoding and processing. Avoid disputed exact launch day, scratch-proof claims, and Beethoven capacity anecdote.",
+      "question": "What was the first album you bought on CD?",
+      "share_reason": "Explain the physical technology behind a recognisable nostalgic object.",
+      "visual_queries": [
+        [
+          "compact disc close up",
+          [
+            "compact disc",
+            "cd"
+          ]
+        ],
+        [
+          "CD player music",
+          [
+            "compact disc",
+            "cd"
+          ]
+        ],
+        [
+          "compact disc in hand",
+          [
+            "compact disc",
+            "cd"
+          ]
+        ]
+      ],
+      "scenes": [
+        {
+          "headline": "Music read with light",
+          "narration": "A CD player reads music with light. Philips and Sony brought the compact disc to Japan in 1982, combining two technologies.",
+          "visual_kind": "video",
+          "visual_note": "Show compact disc or CD player. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
+          "visual_queries": [
+            [
+              "compact disc close up",
+              [
+                "compact disc",
+                "cd"
+              ]
+            ],
+            [
+              "CD player music",
+              [
+                "compact disc",
+                "cd"
+              ]
+            ],
+            [
+              "compact disc in hand",
+              [
+                "compact disc",
+                "cd"
+              ]
+            ]
+          ],
+          "visual_contract": {
+            "context": "illustrative",
+            "must_show": "A prominent recognizable compact disc or CD player. Modern illustrative footage is allowed; the exact historical model or event is not required.",
+            "reject": [
+              "unrelated buildings or offices",
+              "still photos or generated animation",
+              "subject hidden or too small"
+            ]
+          }
+        },
+        {
+          "headline": "A laser reads the data",
+          "narration": "A laser reads information stored on the disc. Digital processing turns that information into the sound you hear through your speakers.",
+          "visual_kind": "video",
+          "visual_note": "Show compact disc or CD player. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
+          "visual_queries": [
+            [
+              "CD player close up",
+              [
+                "compact disc",
+                "cd"
+              ]
+            ],
+            [
+              "compact disc player",
+              [
+                "compact disc",
+                "cd"
+              ]
+            ],
+            [
+              "CD disc spinning",
+              [
+                "compact disc",
+                "cd"
+              ]
+            ]
+          ],
+          "visual_contract": {
+            "context": "illustrative",
+            "must_show": "A prominent recognizable compact disc or CD player. Modern illustrative footage is allowed; the exact historical model or event is not required.",
+            "reject": [
+              "unrelated buildings or offices",
+              "still photos or generated animation",
+              "subject hidden or too small"
+            ]
+          }
+        },
+        {
+          "headline": "A different way to play",
+          "narration": "The shiny disc became a familiar way to carry an album. Inside the player, light was doing the reading.",
+          "visual_kind": "video",
+          "visual_note": "Show compact disc. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
+          "visual_queries": [
+            [
+              "holding compact disc",
+              [
+                "compact disc",
+                "cd"
+              ]
+            ],
+            [
+              "compact disc reflection",
+              [
+                "compact disc",
+                "cd"
+              ]
+            ],
+            [
+              "CD music disc",
+              [
+                "compact disc",
+                "cd"
+              ]
+            ]
+          ],
+          "visual_contract": {
+            "context": "illustrative",
+            "must_show": "A prominent recognizable compact disc. Modern illustrative footage is allowed; the exact historical model or event is not required.",
+            "reject": [
+              "unrelated buildings or offices",
+              "still photos or generated animation",
+              "subject hidden or too small"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "instant-camera-question",
+      "cover_title": "The Instant Camera",
+      "cover_subtitle": "A child asked why wait",
+      "title": "The question behind instant photography",
+      "year": "1943",
+      "reviewed_at": "2026-10-14",
+      "source": {
+        "name": "Harvard Polaroid archives",
+        "url": "https://www.library.hbs.edu/hc/polaroid/instant-photography/the-idea-of-instant-photography/"
+      },
+      "fact_notes": "Harvard reproduces Land recalling his daughter asking to see a photo immediately on a 1943 vacation. Contemporaneous records also describe earlier thinking. He envisioned combining photographic processing into a self-contained system. Attribute the anecdote; do not say a finished camera was invented in an hour.",
+      "question": "Would you choose an instant print or a phone photo?",
+      "share_reason": "A child's ordinary question exposes the inconvenience adults accepted.",
+      "visual_queries": [
+        [
+          "instant camera close up",
+          [
+            "instant camera",
+            "polaroid",
+            "instax"
+          ]
+        ],
+        [
+          "Polaroid camera",
+          [
+            "instant camera",
+            "polaroid",
+            "instax"
+          ]
+        ],
+        [
+          "Instax camera",
+          [
+            "instant camera",
+            "polaroid",
+            "instax"
+          ]
+        ]
+      ],
+      "scenes": [
+        {
+          "headline": "Why wait for the picture",
+          "narration": "Instant photography started with a question, in Edwin Land's telling. On a 1943 holiday, his daughter wanted to see her photo immediately.",
+          "visual_kind": "video",
+          "visual_note": "Show instant camera. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
+          "visual_queries": [
+            [
+              "instant camera close up",
+              [
+                "instant camera",
+                "polaroid",
+                "instax"
+              ]
+            ],
+            [
+              "Polaroid camera",
+              [
+                "instant camera",
+                "polaroid",
+                "instax"
+              ]
+            ],
+            [
+              "Instax camera",
+              [
+                "instant camera",
+                "polaroid",
+                "instax"
+              ]
+            ]
+          ],
+          "visual_contract": {
+            "context": "illustrative",
+            "must_show": "A prominent recognizable instant camera. Modern illustrative footage is allowed; the exact historical model or event is not required.",
+            "reject": [
+              "unrelated buildings or offices",
+              "still photos or generated animation",
+              "subject hidden or too small"
+            ]
+          }
+        },
+        {
+          "headline": "Bring the processing along",
+          "narration": "Film normally needed separate processing. Land imagined bringing those steps together, so the camera could produce a picture without a darkroom.",
+          "visual_kind": "video",
+          "visual_note": "Show instant camera in use. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
+          "visual_queries": [
+            [
+              "using instant camera",
+              [
+                "instant camera",
+                "polaroid",
+                "instax"
+              ]
+            ],
+            [
+              "Polaroid camera close up",
+              [
+                "instant camera",
+                "polaroid",
+                "instax"
+              ]
+            ],
+            [
+              "Instax camera in hand",
+              [
+                "instant camera",
+                "polaroid",
+                "instax"
+              ]
+            ]
+          ],
+          "visual_contract": {
+            "context": "illustrative",
+            "must_show": "A prominent recognizable instant camera in use. Modern illustrative footage is allowed; the exact historical model or event is not required.",
+            "reject": [
+              "unrelated buildings or offices",
+              "still photos or generated animation",
+              "subject hidden or too small"
+            ]
+          }
+        },
+        {
+          "headline": "The picture came with you",
+          "narration": "The challenge was more than taking the photograph. It was making the finished picture available right there with you.",
+          "visual_kind": "video",
+          "visual_note": "Show instant camera with a print. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
+          "visual_queries": [
+            [
+              "instant camera print",
+              [
+                "instant camera",
+                "polaroid",
+                "instax"
+              ]
+            ],
+            [
+              "Polaroid camera photo",
+              [
+                "instant camera",
+                "polaroid",
+                "instax"
+              ]
+            ],
+            [
+              "Instax camera photo",
+              [
+                "instant camera",
+                "polaroid",
+                "instax"
+              ]
+            ]
+          ],
+          "visual_contract": {
+            "context": "illustrative",
+            "must_show": "A prominent recognizable instant camera with a print. Modern illustrative footage is allowed; the exact historical model or event is not required.",
+            "reject": [
+              "unrelated buildings or offices",
+              "still photos or generated animation",
+              "subject hidden or too small"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "atm-after-hours",
+      "cover_title": "The Cash Machine",
+      "cover_subtitle": "Bank closed. Cash available.",
+      "title": "The machine that outlasted banking hours",
+      "year": "1972",
+      "reviewed_at": "2026-10-14",
+      "source": {
+        "name": "IBM ATM history",
+        "url": "https://www.ibm.com/history/atm"
+      },
+      "fact_notes": "Lloyds and IBM introduced the IBM 2984 in 1972 with cards, PIN entry and bank computer validation. ATM history predates it; never claim this was the first ATM. Modern stock illustrates the function, not that specific terminal.",
+      "question": "When did you last need cash after the bank closed?",
+      "share_reason": "Tie finance history to the simple convenience of cash after hours.",
+      "visual_queries": [
+        [
+          "ATM cash machine",
+          [
+            "atm",
+            "cash machine"
+          ]
+        ],
+        [
+          "using ATM",
+          [
+            "atm",
+            "cash machine"
+          ]
+        ],
+        [
+          "cash machine close up",
+          [
+            "atm",
+            "cash machine"
+          ]
+        ]
+      ],
+      "scenes": [
+        {
+          "headline": "Cash after closing time",
+          "narration": "The cash machine changed what closing time meant. In 1972, Lloyds Bank and IBM introduced a terminal that dispensed cash using bank cards.",
+          "visual_kind": "video",
+          "visual_note": "Show ATM cash machine. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
+          "visual_queries": [
+            [
+              "ATM cash machine",
+              [
+                "atm",
+                "cash machine"
+              ]
+            ],
+            [
+              "using ATM",
+              [
+                "atm",
+                "cash machine"
+              ]
+            ],
+            [
+              "cash machine close up",
+              [
+                "atm",
+                "cash machine"
+              ]
+            ]
+          ],
+          "visual_contract": {
+            "context": "illustrative",
+            "must_show": "A prominent recognizable ATM cash machine. Modern illustrative footage is allowed; the exact historical model or event is not required.",
+            "reject": [
+              "unrelated buildings or offices",
+              "still photos or generated animation",
+              "subject hidden or too small"
+            ]
+          }
+        },
+        {
+          "headline": "The bank checked remotely",
+          "narration": "Customers entered a PIN. Information from the card went to a bank computer, which checked whether the transaction was valid.",
+          "visual_kind": "video",
+          "visual_note": "Show ATM keypad or ATM terminal. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
+          "visual_queries": [
+            [
+              "ATM keypad",
+              [
+                "atm"
+              ]
+            ],
+            [
+              "using ATM machine",
+              [
+                "atm"
+              ]
+            ],
+            [
+              "ATM card slot",
+              [
+                "atm"
+              ]
+            ]
+          ],
+          "visual_contract": {
+            "context": "illustrative",
+            "must_show": "A prominent recognizable ATM keypad or ATM terminal. Modern illustrative footage is allowed; the exact historical model or event is not required.",
+            "reject": [
+              "unrelated buildings or offices",
+              "still photos or generated animation",
+              "subject hidden or too small"
+            ]
+          }
+        },
+        {
+          "headline": "The counter could close",
+          "narration": "Customers could get cash without waiting for a teller. The branch could close while a useful part of banking stayed available.",
+          "visual_kind": "video",
+          "visual_note": "Show ATM cash machine. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
+          "visual_queries": [
+            [
+              "withdrawing cash ATM",
+              [
+                "atm",
+                "cash machine"
+              ]
+            ],
+            [
+              "ATM cash withdrawal",
+              [
+                "atm",
+                "cash machine"
+              ]
+            ],
+            [
+              "cash machine",
+              [
+                "atm",
+                "cash machine"
+              ]
+            ]
+          ],
+          "visual_contract": {
+            "context": "illustrative",
+            "must_show": "A prominent recognizable ATM cash machine. Modern illustrative footage is allowed; the exact historical model or event is not required.",
+            "reject": [
+              "unrelated buildings or offices",
+              "still photos or generated animation",
+              "subject hidden or too small"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

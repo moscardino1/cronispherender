@@ -5,7 +5,7 @@ Cronisphere's **flagship Instagram Reel**, scheduled for **15:30 America/New_Yor
 starts rendering at 15:30; publication follows rendering/Meta processing. GitHub
 Actions does not guarantee exact-to-the-minute starts.
 
-The reviewed queue runs **28 September–17 October 2026**, one different
+The reviewed queue runs **28 September–24 October 2026**, one different
 episode per day. Sources, original narration, editorial caveats and visual subjects
 are in `tech_history.json`. This is evergreen history, **not “on this day”** and
 never an input to the current-day news recap.
@@ -23,8 +23,8 @@ finished, hash-checked video/cover/cards/caption to Render. Render validates and
 without running the expensive compositor. This removes long renders from the
 restart-prone free web process. Before rendering, the runner waits for the server
 to expose the same reviewed catalog digest, including the scene footage plans.
-Catch-up checks at 16:12, 17:12 and 18:12 Eastern
-skip an already-published date before rendering. They reduce missed-slot risk but
+A catch-up check at 20:15 Eastern
+skips an already-published date before rendering. It reduces missed-slot risk but
 cannot make GitHub's delayed/dropped schedules an exact-time guarantee.
 For a manually reviewed preview, `reuse_run_id` downloads that run's artifact,
 revalidates its hashes, date, script, footage provenance and decoded cards, then
@@ -105,13 +105,13 @@ publication can use the existing `GITHUB_CONTENT_LOG_TOKEN` instead.
 
 The runner also needs **owner-approved** `PEXELS_API_KEY` and optionally
 `PIXABAY_API_KEY` in encrypted Actions secrets. Do not copy credentials to a new
-store without approval. Instagram credentials stay only on Render. Finished
-files are retained as a private Actions artifact for seven days for review and
+store without approval. Scheduled Instagram credentials stay on Render. Finished
+files are retained as a private Actions artifact for two days for review and
 recovery; the legacy preview endpoint remains available for local diagnostics.
 
 Authenticated `/api/tech-history-capabilities` reports upload support. POST
 `/api/tech-history-artifact?date=YYYY-MM-DD&publish=true` accepts seven fixed fields
-under upload protocol 2: `video`, `cover`, `follow_card`, `credits_card`, `script`,
+under upload protocol 3: `video`, `cover`, `follow_card`, `credits_card`, `script`,
 `quality`, `caption`. Each has a size limit; supplied
 filenames are ignored. It verifies the catalog script/date and all media digests,
 then independently checks duration, dimensions and audible sound. Publication
@@ -147,10 +147,10 @@ choose concrete visual subjects, run the full audio check and inspect a video.
 Do not turn a famous anecdote into an unsupported “first ever” claim. Dates in the
 source are historical dates; the queue date is the publication date.
 
-The job warns when three or fewer future episodes remain. When the 20-story queue
+The job warns when three or fewer future episodes remain. When the 27-story queue
 ends it fails visibly in Actions and publishes nothing. It does not recycle the
 season or ask a free model to invent more history. Add the next reviewed batch
-before **18 October 2026** for uninterrupted daily publication.
+before **25 October 2026** for uninterrupted daily publication.
 
 ## Direction after the first week
 
@@ -179,3 +179,28 @@ screenshot shows 407 views, two shares and one repost. This is encouraging early
 feedback, not proof of a fixed distribution rule. Automated analytics is off;
 use the owner's voluntary feedback to guide editorial choices. Preserve the
 daily volume while testing the weekly Scandals substitution.
+
+The October 18–24 extension covers Wi-Fi, USB, Bose headphones, the optical mouse,
+compact discs, instant photography and ATMs. Primary institutional/company sources
+are linked per episode. Modern stock is explicitly illustrative; fixed scene subjects
+prevent searches drifting into unrelated buildings or impossible historical reenactments.
+
+## Direct upload recovery
+
+When Render cannot deploy or serve media, an authorized local recovery can set
+`IG_VIDEO_UPLOAD_MODE=resumable` and call `run_tech_history` with `publish=True`,
+`prepared_dir` pointing to the validated artifact, and the existing state token.
+This uses locally configured Instagram credentials; it does not copy them into
+GitHub Actions. Meta accepts the video bytes directly. If a custom cover is
+provided, its match to frame zero is checked before upload, and that frame becomes
+the thumbnail. The opening three-second cover, quality checks, date guard, durable
+intent and separate Story state all still apply. A missing processing status or
+ambiguous publication response cannot trigger a second publish attempt.
+
+On October 14, the latest Actions retries stopped at the deployment/catalog
+check during Render's reported platform-wide deployment outage. Earlier failures
+also exposed malformed visual-review responses, padded review frames and overly
+specific footage plans. Native-aspect review, explicit coordinate units, a bounded
+malformed-response retry and fixed illustrative subjects address those failures.
+The corrected Walkman export passed locally at 29.616 seconds, including decoded
+opening/follow/credits frames and final scene review, then published via direct upload.
