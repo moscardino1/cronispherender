@@ -530,3 +530,13 @@ def test_wrong_numeric_source_feedback_repairs_evidence_not_immutable_speech(dra
     draft["scenes"][1]["narration"] = "Shares fell 5.1% at the close. Investors watched borrowing costs closely."
     errors = draft_errors(draft, reports)
     assert any("Select evidence from source_id ['s0']" in e for e in errors)
+
+
+def test_ai_focus_retains_abbreviated_mechanism_after_market_lead(reports):
+    from tools.evening_script import focus_reports
+    mechanism = 'Higher borrowing costs can make funding data centers and AI chips more expensive.'
+    sources = [{**r, 'text': 'Artificial intelligence stocks fell. Nvidia fell. Semiconductor shares weakened. ' + mechanism}
+               for r in reports]
+    topic, focused = focus_reports(sources)
+    assert topic == 'AI computing and chips'
+    assert all(mechanism in r['text'] for r in focused)

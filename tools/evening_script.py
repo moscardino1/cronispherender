@@ -274,7 +274,7 @@ def focus_reports(sources):
     """Narrow writing to a shared reported subject; full reports remain for QA."""
     topics = [
         ("memory chips and competition", r"\b(?:CXMT|memory chips?|memory chipmaker)\b"),
-        ("AI computing and chips", r"\b(?:Nvidia|semiconductors?|artificial.intelligence)\b"),
+        ("AI computing and chips", r"\b(?:AI|Nvidia|semiconductors?|artificial.intelligence|data centers?)\b"),
         ("borrowing costs", r"\b(?:bond yields?|Treasury yields?|interest rates?)\b"),
         ("energy costs", r"\b(?:oil prices?|crude oil)\b"),
     ]
@@ -286,8 +286,11 @@ def focus_reports(sources):
             if not hits:
                 continue
             # Preserve related qualification, not an adjacent index-price list.
-            indexes = set(hits[:3])
-            for i in hits[:3]:
+            # AI is commonly abbreviated in the later explanatory paragraphs.
+            # Retain that mechanism, not only the opening performance list.
+            selected_hits = hits[:6] if topic == "AI computing and chips" else hits[:3]
+            indexes = set(selected_hits)
+            for i in selected_hits:
                 if i + 1 >= len(sentences):
                     continue
                 following = sentences[i + 1]
@@ -383,9 +386,13 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         print("Recap narration: " + json.dumps(report), flush=True)
         if not issues:
             break
-        narrative_user = json.dumps({**narrative_input, "previous_narration": narration, "previous_response": candidate,
+        numeric_repair = any("numerical" in issue or "financial quantities" in issue for issue in issues)
+        numeric_instruction = ("Use ZERO numerical quantities, whether digits or spelled out. Describe the reported direction and mechanism without percentages, levels, dates or forecasts. "
+                               if numeric_repair else "Keep at most two essential figures. ")
+        narrative_user = json.dumps({**narrative_input, "maximum_numerical_facts": 0 if numeric_repair else 2,
+                                    "previous_narration": narration, "previous_response": candidate,
                                     "fix_all": issues,
-                                    "revision_instruction": "Rebuild one explanation within the TOTAL word budget. Remove numerical performance lists; keep at most two essential figures. Count all returned words before submitting."})
+                                    "revision_instruction": "Rebuild one explanation within the TOTAL word budget. " + numeric_instruction + "Count all returned words before submitting."})
     else:
         raise RuntimeError("Original narration failed before packaging: " + " | ".join(issues))
     def relevant_evidence(source):
