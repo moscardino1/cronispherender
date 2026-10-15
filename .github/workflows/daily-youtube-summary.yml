@@ -93,3 +93,6 @@ jobs:
             output/evening_briefing/speech_timing.json
             output/evening_briefing/writing/**/*.json
             output/evening_briefing/duration-revision/**/*.json
+            output/evening_briefing/visual_review/**/*.json
+            output/evening_briefing/visual_review/**/*.jpg
+            output/evening_briefing/final_review/*

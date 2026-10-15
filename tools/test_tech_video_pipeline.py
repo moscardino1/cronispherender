@@ -113,6 +113,26 @@ def test_catalog_shot_contract_cannot_be_replaced_by_an_unfilmable_editor_plan(e
         require_prepared_episode(original, result, approval)
 
 
+def test_ipod_plan_survives_placeholder_and_impossible_transfer_drafts(tmp_path):
+    original = next(e for e in load_catalog()["episodes"] if e["id"] == "ipod-hard-drive")
+    draft = {"scenes": deepcopy(original["scenes"]), "_review_model": "writer/free"}
+    draft["scenes"][0]["visual_contract"]["must_show"] = "one observable object/action; plausible licensed stock"
+    draft["scenes"][2]["visual_contract"]["must_show"] = "iPod connected to computer with visible FireWire cable"
+    verdict = {"supported": True, "clear": True, "specific_hook": True, "concrete_payoff": True,
+        "filmable": True, "issues": [], "_review_model": "review/free",
+        "scene_evidence": [{"scene": i, "quotes": [s["narration"]]} for i, s in enumerate(original["scenes"])]}
+    with patch("tools.openrouter_client.review_json", side_effect=[draft, verdict]) as model:
+        result, approval = prepare_episode(original, tmp_path)
+    assert approval["attempt"] == 1
+    assert model.call_count == 2
+    require_prepared_episode(original, result, approval)
+    for scene, source in zip(result["scenes"], original["scenes"]):
+        for key in ("visual_contract", "visual_queries", "visual_note"):
+            assert scene[key] == source[key]
+    reviewed = json.loads(model.call_args.kwargs["user"])["proposed_scenes"]
+    assert "hard disk drive" in reviewed[1]["visual_contract"]["must_show"]
+
+
 @pytest.mark.parametrize("case", ["animation", "broadening", "speech_symbol", "montage"])
 def test_editor_blocks_unfilmable_or_unspoken_plans(edited, case):
     scenes = edited[1]["scenes"]
@@ -258,7 +278,8 @@ def test_invalid_ready_artifact_is_never_copied_to_publish_folder(tmp_path, monk
     assert not (tmp_path / "publish").exists()
 
 
-def test_visual_selector_retries_wrong_subject_and_keeps_approved_file(edited, tmp_path):
+@pytest.mark.parametrize("alternate_provider", [False, True])
+def test_visual_selector_retries_wrong_subject_and_keeps_approved_file(edited, tmp_path, alternate_provider):
     from tools.tech_video_review import select_reviewed_clip
     from tools.youtube_daily import DailyStory
     episode = edited[1]
@@ -270,7 +291,11 @@ def test_visual_selector_retries_wrong_subject_and_keeps_approved_file(edited, t
             "license": "Pexels License", "license_url": "https://www.pexels.com/license/", "author": "Camera operator"}
     def download(url, target):
         target.write_bytes(url.encode())
-    with patch("tools.youtube_daily._search_stock_video_candidates", return_value=[candidate(1), candidate(2)]), \
+    candidates = [candidate(1), candidate(2)]
+    if alternate_provider:
+        candidates = [{**candidate(1), "provider": "Wikimedia Commons"},
+                      {**candidate(3), "provider": "Wikimedia Commons"}, candidate(2)]
+    with patch("tools.youtube_daily._search_stock_video_candidates", return_value=candidates), \
          patch("tools.youtube_daily._download_stock_video", side_effect=download), \
          patch("tools.youtube_daily._media_duration", return_value=12), \
          patch("tools.youtube_daily._recent_stock_video_keys", return_value=set()), \
@@ -281,6 +306,23 @@ def test_visual_selector_retries_wrong_subject_and_keeps_approved_file(edited, t
     assert inspect.call_count == 2
     assert kind == "video" and path.read_bytes() == b"https://videos.pexels.com/2.mp4"
     assert meta["stock_remote_id"] == "2"
+    assert json.loads((tmp_path / "visual_review/scene_0/searches.json").read_text())[0]["eligible"] == len(candidates)
+
+
+def test_empty_visual_searches_leave_diagnostics_without_model_calls(edited, tmp_path):
+    from tools.tech_video_review import select_reviewed_clip
+    from tools.youtube_daily import DailyStory
+    scene = edited[1]["scenes"][0]
+    story = DailyStory("tech_history", "coffee", scene["narration"], [], "2026-10-15", visual_queries=scene["visual_queries"])
+    with patch("tools.youtube_daily._search_stock_video_candidates", return_value=[]), \
+         patch("tools.youtube_daily._recent_stock_video_keys", return_value=set()), \
+         patch("tools.tech_video_review.review_frames") as review:
+        with pytest.raises(VisualPlanRejected):
+            select_reviewed_clip(story, scene, tmp_path, tmp_path / "stock", 0, 8, set())
+    review.assert_not_called()
+    searches = json.loads((tmp_path / "visual_review/scene_0/searches.json").read_text())
+    assert len(searches) == 3
+    assert all(s["returned"] == s["eligible"] == 0 for s in searches)
 
 
 def test_vision_provider_uses_only_free_image_capable_models(monkeypatch):

@@ -17,6 +17,10 @@ because a computer, scientist, building or phone is present. Emoji must visibly
 show emoji; a cassette must not be confused with a reel-to-reel recorder.
 Reject cartoons, generated scenes, still-photo pans, and misleading archival
 identity. Modern illustrative footage is allowed when the contract says so.
+Computer-rendered product rotations are synthetic too, even if they accurately
+resemble the required device. An untextured object floating in empty space is not
+evidence of a filmed physical product. Inspect surfaces, lighting and contact
+with the real environment; do not approve merely because the silhouette matches.
 Do not require the actual historical person/device unless explicitly archival.
 Each attached image is ONE frame, in the same order as the supplied timestamps.
 The caller has checked visual change across the video sequence separately. One

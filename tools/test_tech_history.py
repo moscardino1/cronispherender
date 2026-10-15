@@ -319,6 +319,32 @@ def test_schedule_is_additional_eastern_and_dst_aware():
     assert datetime(2026, 11, 5, 15, 30, tzinfo=history.TZ).utcoffset() == timedelta(hours=-5)
 
 
+@pytest.mark.parametrize("stamp,event,skip", [
+    ("2026-10-15T00:41:00-04:00", "schedule", True),
+    ("2026-10-15T15:29:59-04:00", "schedule", True),
+    ("2026-11-05T00:41:00-05:00", "schedule", True),
+    ("2026-10-15T15:30:00-04:00", "schedule", False),
+    ("2026-10-15T20:15:00-04:00", "schedule", False),
+    ("2026-10-15T00:41:00-04:00", "workflow_dispatch", False),
+])
+def test_delayed_origin_schedule_does_not_start_tomorrows_episode(stamp, event, skip, monkeypatch, capsys):
+    from tools.run_tech_history_job import main
+    monkeypatch.setenv("GITHUB_EVENT_NAME", event)
+    monkeypatch.delenv("CRONISPHERE_PUBLIC_URL", raising=False)
+    with patch("tools.run_tech_history_job.datetime") as clock, \
+         patch("tools.tech_history_state.HistoryLedger") as ledger, \
+         patch("tools.tech_history.render_episode") as render:
+        clock.now.return_value = datetime.fromisoformat(stamp)
+        if skip:
+            main()
+            assert "skipping before rendering" in capsys.readouterr().out
+        else:
+            with pytest.raises(KeyError, match="CRONISPHERE_PUBLIC_URL"):
+                main()  # An on-time or manual job proceeds to configuration.
+    ledger.assert_not_called()
+    render.assert_not_called()
+
+
 @pytest.mark.parametrize("offset,recovery,allowed", [(0,False,True),(-1,False,False),(-1,True,True),(1,True,False)])
 def test_recovery_is_explicit_and_never_publishes_future(offset, recovery, allowed):
     from datetime import date, timedelta

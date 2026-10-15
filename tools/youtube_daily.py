@@ -1170,6 +1170,11 @@ def _search_pexels_videos(query: str, limit: int) -> list[dict[str, str]]:
     response.raise_for_status()
     candidates: list[dict[str, str]] = []
     for video in response.json().get("videos", []):
+        # Visually inspected 2026-10-15: this is an untextured floating iPod
+        # rotation, not filmed hardware. Its title omits the animation label,
+        # and the frame reviewer previously accepted it incorrectly.
+        if str(video.get("id")) == "9558108":
+            continue
         video_url = _pexels_video_file_url(video)
         if not video_url:
             continue

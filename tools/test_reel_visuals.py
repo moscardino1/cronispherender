@@ -27,6 +27,17 @@ def test_known_misidentified_landmark_is_excluded_from_licensed_search():
         assert [p["remote_id"] for p in _pexels_photos("Federal Reserve building")] == ["32688415"]
 
 
+def test_known_synthetic_ipod_is_excluded_even_when_title_omits_animation():
+    from tools.youtube_daily import _search_pexels_videos
+    response = Mock(json=Mock(return_value={"videos": [
+        {"id": 9558108, "url": "https://www.pexels.com/video/an-ipod-rotating-9558108/"},
+        {"id": 3289546, "url": "https://www.pexels.com/video/a-computer-hard-drive-part-spinning-in-operation-3289546/"}]}))
+    with patch.dict("os.environ", {"PEXELS_API_KEY": "test-only"}), \
+         patch("tools.youtube_daily.requests.get", return_value=response), \
+         patch("tools.youtube_daily._pexels_video_file_url", return_value="https://videos.pexels.com/clip.mp4"):
+        assert [p["remote_id"] for p in _search_pexels_videos("Apple iPod", 12)] == ["3289546"]
+
+
 def test_cached_misidentified_photo_cannot_bypass_the_exclusion(tmp_path):
     import hashlib
     import json

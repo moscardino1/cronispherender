@@ -2419,50 +2419,72 @@
               ]
             ],
             [
-              "Apple iPod close up",
+              "iPod classic close up",
               [
                 "ipod"
               ]
             ],
             [
-              "Apple iPod in use",
+              "iPod music player",
               [
                 "ipod"
               ]
             ]
           ],
-          "visual_note": "Show Apple iPod. Licensed illustrative footage; do not claim it records the historical event.",
-          "visual_kind": "video"
+          "visual_note": "Show the familiar iPod body and circular controls. Illustrative product footage, not the original 2001 device.",
+          "visual_kind": "video",
+          "visual_contract": {
+            "must_show": "A prominent recognizable Apple iPod music player with its screen and circular controls visible. Illustrative footage of a later wheel-based iPod is allowed; the original 2001 model is not required.",
+            "context": "illustrative",
+            "reject": [
+              "smartphones",
+              "touchscreen-only players",
+              "headphones without the player"
+            ]
+          }
         },
         {
-          "headline": "A library with a wheel",
+          "headline": "Songs on a spinning disk",
           "narration": "Its five-gigabyte drive stored songs, and a scroll wheel helped you find them. FireWire moved music from the computer to the player.",
           "visual_queries": [
             [
-              "iPod scroll wheel",
+              "open hard disk drive",
               [
-                "ipod"
+                "hard drive",
+                "hard disk"
               ]
             ],
             [
-              "iPod scroll wheel close up",
+              "hard drive spinning platter",
               [
-                "ipod"
+                "hard drive",
+                "hard disk"
               ]
             ],
             [
-              "iPod scroll wheel in use",
+              "hard disk close up",
               [
-                "ipod"
+                "hard drive",
+                "hard disk"
               ]
             ]
           ],
-          "visual_note": "Show iPod scroll wheel. Licensed illustrative footage; do not claim it records the historical event.",
-          "visual_kind": "video"
+          "visual_note": "Show an exposed hard disk to explain the spinning storage. The caption describes the iPod; this is an illustrative storage mechanism, not an iPod teardown.",
+          "visual_kind": "video",
+          "visual_contract": {
+            "must_show": "A prominent exposed hard disk drive with its circular metal platter and read arm visible. This illustrates mechanical storage, not the exact miniature drive inside the 2001 iPod.",
+            "context": "illustrative",
+            "reject": [
+              "solid state drives",
+              "closed computer cases",
+              "vinyl records",
+              "compact discs"
+            ]
+          }
         },
         {
-          "headline": "Several pieces worked together",
-          "narration": "The storage, controls and connection worked together. Carrying computer files became a simple way to carry your music.",
+          "headline": "Your music copied automatically",
+          "narration": "Connecting the iPod to a computer let iTunes automatically copy your music onto the player.",
           "visual_queries": [
             [
               "iPod music player",
@@ -2471,20 +2493,29 @@
               ]
             ],
             [
-              "iPod music player close up",
+              "Apple iPod close up",
               [
                 "ipod"
               ]
             ],
             [
-              "iPod music player in use",
+              "iPod classic controls",
               [
                 "ipod"
               ]
             ]
           ],
-          "visual_note": "Show iPod music player. Licensed illustrative footage; do not claim it records the historical event.",
-          "visual_kind": "video"
+          "visual_note": "Return to the iPod and its controls to connect physical storage with a portable music collection. Do not claim the footage depicts a FireWire transfer.",
+          "visual_kind": "video",
+          "visual_contract": {
+            "must_show": "A prominent recognizable Apple iPod with its circular controls visible. Illustrative footage of a later wheel-based iPod is allowed. A readable menu, finger gesture or cable connection is not required.",
+            "context": "illustrative",
+            "reject": [
+              "smartphones",
+              "touchscreen-only players",
+              "unrelated audio equipment"
+            ]
+          }
         }
       ],
       "share_reason": "Nostalgia plus the surprising mechanical storage detail gives music lovers a specific fact to pass along."

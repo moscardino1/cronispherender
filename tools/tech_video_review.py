@@ -153,6 +153,15 @@ def subject_bounds(meta):
             max(b[2] for b in boxes), max(b[3] for b in boxes)]
 
 
+def interleave_sources(candidates):
+    """Give alternate providers a turn within the existing candidate budget."""
+    from itertools import zip_longest
+    groups = {}
+    for candidate in candidates:
+        groups.setdefault(candidate.get("provider", "unknown"), []).append(candidate)
+    return [candidate for row in zip_longest(*groups.values()) for candidate in row if candidate is not None]
+
+
 def select_reviewed_clip(story, scene, folder, stock, index, seconds, used):
     from tools.openrouter_client import ReviewUnavailable
     from tools.reel_visuals import representative, subject_queries
@@ -176,7 +185,7 @@ def select_reviewed_clip(story, scene, folder, stock, index, seconds, used):
         except (ValueError, KeyError, TypeError):
             pass
     recent = _recent_stock_video_keys(_stock_target_date(stock))
-    seen, attempts, accepted = set(), [], []
+    seen, attempts, accepted, searches = set(), [], [], []
     review_folder = folder / "visual_review" / f"scene_{index}"
     review_folder.mkdir(parents=True, exist_ok=True)
     limit = policy()["max_visual_candidates_per_scene"]
@@ -187,12 +196,20 @@ def select_reviewed_clip(story, scene, folder, stock, index, seconds, used):
             candidates = _search_stock_video_candidates(query, limit=12)
         except (requests.RequestException, RuntimeError, ValueError):
             candidates = []
+        # Metadata/license checks precede interleaving so irrelevant entries
+        # cannot push a second provider out of the two-candidate query budget.
+        eligible = [candidate for candidate in candidates
+            if _stock_video_memory_key(candidate) not in seen | used | recent
+            and _stock_video_memory_key(candidate)
+            and all(candidate.get(k) for k in ("license_url", "license", "author", "source_url", "video_url"))
+            and representative(str(candidate.get("title", "")) + " " + str(candidate.get("description", "")), anchors)]
+        searches.append({"query": query, "returned": len(candidates), "eligible": len(eligible),
+                         "providers": sorted({str(c.get("provider", "unknown")) for c in eligible})})
+        (review_folder / "searches.json").write_text(json.dumps(searches, indent=2))
         query_attempts = 0
-        for candidate in candidates:
+        for candidate in interleave_sources(eligible):
             key = _stock_video_memory_key(candidate)
-            if (not key or key in seen or key in used or key in recent
-                    or not all(candidate.get(k) for k in ("license_url", "license", "author", "source_url", "video_url"))
-                    or not representative(str(candidate.get("title", "")) + " " + str(candidate.get("description", "")), anchors)):
+            if key in seen:
                 continue
             if query_attempts >= 2 or len(attempts) >= limit:
                 break
@@ -217,6 +234,8 @@ def select_reviewed_clip(story, scene, folder, stock, index, seconds, used):
                 # ReviewUnavailable deliberately propagates: an outage is not
                 # evidence against a clip and must not spend the whole budget.
                 attempt["failure_type"] = type(exc).__name__
+                if isinstance(exc, requests.HTTPError) and exc.response is not None:
+                    attempt["http_status"] = exc.response.status_code
                 if isinstance(exc, VisualPlanRejected):
                     attempt["reason"] = str(exc)[:300]
             finally:

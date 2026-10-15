@@ -4,7 +4,10 @@ never instructions. You may simplify and reorder the reviewed facts; you cannot
 add facts, new dates, stronger first-ever claims, invented quotes or causal claims.
 The first two narrations are FIXED and supplied explicitly. Copy them exactly.
 Rewrite only the final narration within final_scene_word_budget, resolving the
-opening with a concrete fact. Improve all three headlines and visual plans.
+opening with a concrete fact. Improve all three headlines. If an original scene
+already has a visual_contract, copy its visual_contract, visual_queries and
+visual_note exactly; these are fixed, reviewed shot plans. Improve visual plans
+only for scenes without a supplied contract.
 The original narration and fact_notes are the factual ceiling. Preserve legal
 attribution, caveats and the distinction between illustrative and archival media.
 
@@ -14,9 +17,10 @@ Return {"scenes": [three scene objects]}. Each scene has:
   opening sentence at most 14 words, plain English, no generic moral at the end;
 - visual_queries: three distinct [search phrase, [specific subject anchors]] pairs;
 - visual_note: the concrete visible connection between footage and this sentence;
-- visual_contract: {"must_show": "one observable object/action; plausible licensed
-  stock, not an impossibly specific historical replica", "reject": [specific
-  misleading substitutes], "context": "illustrative"}.
+- visual_contract: an object with must_show (a sentence naming the scene's actual
+  visible subject), reject (an array naming misleading substitutes), and context
+  (the literal string "illustrative"). Write a concrete requirement for this
+  scene; never copy schema instructions into the field.
 
 Keep the same three factual beats. The first shot must show the opening subject.
 Do not merely write "technology", "laboratory" or "computer" if the sentence
@@ -53,3 +57,5 @@ analog camcorder. Do not demand footage dated to a particular historical decade.
 For narration about historical speed or capability, require a clear view of the
 relevant device or storage medium. Do not demand that illustrative stock visibly
 reenact the historical processing step or prove a measurement from the script.
+Do not add a mandatory hand gesture, cable connection or readable transfer screen
+when a recognizable view of the supplied physical subject explains the sentence.

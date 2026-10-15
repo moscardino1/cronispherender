@@ -18,6 +18,24 @@ from tools.evening_render import build_caption, dump, digest, query_plan
 DAY = "2026-09-29"
 
 
+def test_wafer_search_retries_same_physical_subject_without_production_action():
+    from tools.reel_visuals import representative
+    plan = query_plan("Semiconductor wafer on production line")
+    assert [q for q, _ in plan] == ["Semiconductor wafer on production line", "semiconductor wafer", "silicon wafer"]
+    assert all(representative("Close up of silicon wafers", anchors) for _, anchors in plan)
+    assert not any(representative("Computer circuit board", anchors) or
+                   representative("Stock market trading screen", anchors) for _, anchors in plan)
+    assert len(query_plan("semiconductor wafer")) == 2
+
+
+def test_nvidia_narration_does_not_require_unavailable_wafer_factory_footage():
+    plan = query_plan("Semiconductor wafer on production line", "Nvidia’s AI chip shares slid sharply as bond yields rose.")
+    assert [q for q, _ in plan] == ["Nvidia graphics card", "Nvidia GPU"]
+    assert all("nvidia" in anchors for _, anchors in plan)
+    # A story about physical wafer production must retain its actual subject.
+    assert query_plan("semiconductor wafer", "A wafer moves through production.")[0][0] == "semiconductor wafer"
+
+
 def test_nvidia_scene_can_source_identifiable_products_when_headquarters_is_unavailable():
     from tools.reel_visuals import representative
     plan = query_plan("Nvidia headquarters")

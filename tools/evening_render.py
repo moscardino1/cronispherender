@@ -19,8 +19,13 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def query_plan(query):
+def query_plan(query, narration=""):
     lower = query.lower()
+    if "wafer" in lower and re.search(r"\bnvidia\b", narration, re.I):
+        # The writer may request factory footage although the sentence is
+        # about Nvidia's chips/shares. Its identifiable products explain that
+        # subject without inventing access to a semiconductor production line.
+        return query_plan("Nvidia graphics card")
     if re.search(r"\b(?:micron|cxmt|hynix)\b", lower):
         # The story concerns their memory business. Show the physical product,
         # never pretend generic stock depicts a named company's private lab.
@@ -30,7 +35,9 @@ def query_plan(query):
     if re.search(r"\bnvidia\b", lower):
         # Headquarters footage is scarce. Nvidia's identifiable products are
         # relevant illustrative b-roll, with their own provenance and captions.
-        anchors = ("nvidia", "geforce", "rtx")
+        # Stock titles often omit the manufacturer. Let a graphics-card shot
+        # reach the actual frame review; an office/computer case still fails.
+        anchors = ("nvidia", "geforce", "rtx", "graphics card", "gpu")
         return list(dict.fromkeys((q, anchors) for q in
             (query, "Nvidia graphics card", "Nvidia GPU")))
     dollars = ("US dollar banknotes", ("us dollar", "u.s. dollar", "american dollar",
@@ -42,6 +49,13 @@ def query_plan(query):
                 ("Federal Reserve seal", ("federal reserve",)), dollars]
     if "treasury" in lower:
         return [("US Treasury building", ("treasury",)), dollars]
+    if "wafer" in lower:
+        # A detailed production action can have no search results. Keep the
+        # physical subject while trying short synonyms, never unrelated chips
+        # or a stock chart merely because the story concerns semiconductors.
+        anchors = ("semiconductor wafer", "silicon wafer", "silicon wafers", "semiconductor wafers")
+        return list(dict.fromkeys((q, anchors) for q in
+            (query, "semiconductor wafer", "silicon wafer")))
     for subject, anchors in [("oil", ("oil", "tanker", "refinery")), ("stock", ("stock exchange", "stock market", "trading floor")),
             ("server", ("server", "data center")), ("semiconductor", ("semiconductor", "chip", "circuit"))]:
         if subject in lower:
@@ -113,13 +127,13 @@ def render(script, folder, *, pilot=False, recent_assets=()):
                        for w in words if scene["start"] <= w["start"] < scene["end"]]
         write_captions(scene_words, captions, post_style=True, story_layout=True)
         story = DailyStory("evening_briefing", f"{script['title']} / {i}", scene["narration"], [], day,
-                           visual_queries=query_plan(scene["visual_query"]))
+                           visual_queries=query_plan(scene["visual_query"], scene["narration"]))
         destination = folder / f"scene_{i}.mp4"
         kwargs = dict(ffmpeg=ffmpeg, audio=segment_audio, subtitles=captions, destination=destination,
                       duration=seconds, label=label, headline=scene["headline"], date_label="", story_layout=True)
         visual_scene = {**scene, "visual_contract": {
             "context": "illustrative", "must_show": "A prominent recognizable illustrative subject from these alternatives: " +
-                "; ".join(query for query, _ in query_plan(scene["visual_query"])) +
+                "; ".join(query for query, _ in story.visual_queries) +
                 ". This illustrates the product or mechanism; do not require a named company logo, facility, or today's actual event.",
             "reject": ["unrelated stock", "generated or animated scenes", "still photographs"]}}
         kind, media, meta = select_reviewed_clip(story, visual_scene, folder, stock, i, seconds, used_clips)

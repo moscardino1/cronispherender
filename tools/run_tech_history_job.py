@@ -57,6 +57,10 @@ def wait_for_publication(base, headers, job_id):
 
 
 def main():
+    now = datetime.now(ZoneInfo("America/New_York"))
+    if os.getenv("GITHUB_EVENT_NAME") == "schedule" and (now.hour, now.minute) < (15, 30):
+        print("Delayed scheduled trigger arrived before today's 15:30 slot; skipping before rendering.", flush=True)
+        return
     from tools.tech_history import load_catalog, select_episode, render_episode
     from tools.tech_history_state import HistoryLedger
     from tools.tech_history_artifact import FILES
@@ -67,7 +71,7 @@ def main():
     headers = {"X-Scheduled-Post-Secret": secret}
     publish = os.getenv("PUBLISH_HISTORY", "false").lower() == "true"
     recovery = os.getenv("RECOVER_HISTORY", "false").lower() == "true"
-    today = datetime.now(ZoneInfo("America/New_York")).date()
+    today = now.date()
     day = date.fromisoformat(os.environ["EDITORIAL_DATE"]) if os.getenv("EDITORIAL_DATE") else today
     if publish and day != today and not recovery:
         print(f"Ignoring preview date {day}: live publication selects today ({today}).", flush=True)
