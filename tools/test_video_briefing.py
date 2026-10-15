@@ -260,3 +260,37 @@ def test_appended_credits_duration_gate(tmp_path, start, total, passes):
         else:
             with pytest.raises(RuntimeError, match="Credits must follow"):
                 verify_media(video,"ffmpeg","ffprobe",end_card=report)
+
+
+def test_speech_throttle_restarts_audio_and_timestamps(tmp_path):
+    from aiohttp import WSServerHandshakeError
+    from unittest.mock import MagicMock, AsyncMock
+    async def partial():
+        yield {'type': 'audio', 'data': b'partial'}
+        yield {'type': 'WordBoundary', 'text': 'Wrong', 'offset': 0, 'duration': 1}
+        raise WSServerHandshakeError(None, (), status=429, headers={'Retry-After': '2'})
+    async def complete():
+        yield {'type': 'audio', 'data': b'a' * 2048}
+        yield {'type': 'WordBoundary', 'text': 'Hello', 'offset': 0, 'duration': 1000000}
+    path = tmp_path / 'speech.mp3'
+    with patch('edge_tts.Communicate', side_effect=[MagicMock(stream=partial), MagicMock(stream=complete)]), \
+         patch('tools.video_briefing.asyncio.sleep', new_callable=AsyncMock) as sleep:
+        words = asyncio.run(synthesize('Hello.', path))
+    assert path.read_bytes() == b'a' * 2048
+    assert [w['text'] for w in words] == ['Hello']
+    sleep.assert_awaited_once_with(2)
+
+
+def test_speech_throttle_is_bounded_and_leaves_no_partial_file(tmp_path):
+    from aiohttp import WSServerHandshakeError
+    from unittest.mock import MagicMock, AsyncMock
+    async def throttled():
+        yield {'type': 'audio', 'data': b'partial'}
+        raise WSServerHandshakeError(None, (), status=429)
+    path = tmp_path / 'speech.mp3'
+    with patch('edge_tts.Communicate', return_value=MagicMock(stream=throttled)) as client, \
+         patch('tools.video_briefing.asyncio.sleep', new_callable=AsyncMock):
+        with pytest.raises(RuntimeError, match='three attempts'):
+            asyncio.run(synthesize('Hello.', path))
+    assert client.call_count == 3
+    assert not path.exists()

@@ -163,17 +163,36 @@ async def synthesize(text: str, path: Path, *, voice: str | None = None, rate: s
     voice = voice or os.getenv("YOUTUBE_TTS_VOICE", "en-US-AndrewNeural")
     if not voice.startswith("en-"):
         voice = "en-US-AndrewNeural"
-    words = []
-    # One synthesis call, fixed conversational speed, no platform-dependent voice.
-    communicate = edge_tts.Communicate(text, voice, rate=rate or os.getenv("YOUTUBE_TTS_RATE", "+4%"),
-                                     pitch=pitch or os.getenv("YOUTUBE_TTS_PITCH", "+0Hz"), boundary="WordBoundary")
-    with path.open("wb") as audio:
-        async for chunk in communicate.stream():
-            if chunk["type"] == "audio":
-                audio.write(chunk["data"])
-            elif chunk["type"] == "WordBoundary":
-                words.append({"text": chunk["text"], "start": chunk["offset"] / 1e7,
-                              "end": (chunk["offset"] + chunk["duration"]) / 1e7})
+    from aiohttp import ClientResponseError
+    # One complete voice track. A transient throttle restarts from zero, so
+    # partial audio/timestamps can never leak into the eventual export.
+    for attempt in range(3):
+        words = []
+        communicate = edge_tts.Communicate(text, voice, rate=rate or os.getenv("YOUTUBE_TTS_RATE", "+4%"),
+                                         pitch=pitch or os.getenv("YOUTUBE_TTS_PITCH", "+0Hz"), boundary="WordBoundary")
+        try:
+            with path.open("wb") as audio:
+                async for chunk in communicate.stream():
+                    if chunk["type"] == "audio":
+                        audio.write(chunk["data"])
+                    elif chunk["type"] == "WordBoundary":
+                        words.append({"text": chunk["text"], "start": chunk["offset"] / 1e7,
+                                      "end": (chunk["offset"] + chunk["duration"]) / 1e7})
+            break
+        except ClientResponseError as exc:
+            path.unlink(missing_ok=True)
+            if exc.status != 429:
+                raise
+            if attempt == 2:
+                raise RuntimeError("Speech service rate limited after three attempts; no narration produced") from None
+            try:
+                delay = float((exc.headers or {}).get("Retry-After", 30 * (attempt + 1)))
+            except (TypeError, ValueError):
+                delay = 30 * (attempt + 1)
+            if not 0 < delay <= 60:
+                raise RuntimeError("Speech throttle exceeds the bounded retry window") from None
+            print(f"Speech service rate limited; retrying in {delay:g}s", flush=True)
+            await asyncio.sleep(delay)
     if path.stat().st_size < 1024 or not words:
         raise RuntimeError("Narration failed: audio and speech timestamps are required")
     return words
