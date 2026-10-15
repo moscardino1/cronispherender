@@ -118,6 +118,10 @@ def expand_short_narration(narration, sources, model, *, word_target=70):
                     for part in [sentence, *inserted.get(i, [])])
 
 
+class UnchangedNarrationError(ValueError):
+    """Formatting changes are not a correction of a rejected spoken claim."""
+
+
 def repair_narration(narration, sources, issues, model):
     """Replace disputed sentences while keeping the rest of the reviewed copy."""
     from tools.openrouter_client import generate_json
@@ -148,8 +152,8 @@ def repair_narration(narration, sources, issues, model):
         sentences[index - 1] = text
         used.add(index)
     revised = " ".join(sentences)
-    if revised == narration:
-        raise ValueError("Editorial repair repeated the rejected narration")
+    if re.findall(r"\w+", revised.casefold()) == re.findall(r"\w+", narration.casefold()):
+        raise UnchangedNarrationError("Editorial repair repeated the rejected narration")
     return revised
 
 
@@ -439,8 +443,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 "Each image query must illustrate its passage. A source quote alone isn't proof. "
                 "Only scenes[].narration is spoken. Titles/headlines are silent overlays: do not confuse them with the opening sentence. "
                 "Check full reports, not just the selected quote chunks. AP's final opening update supersedes its labelled earlier intraday version. "
-                "Illustrative stock photos need to show the discussed subject, not prove a financial outcome. "
-                "Return exactly {supported:bool,natural_spoken:bool,coherent:bool,visuals_relevant:bool,issues:[]}. "
+                "Illustrative stock video needs to show the discussed subject, not prove a financial outcome. "
+                "Return exactly {supported:bool,natural_spoken:bool,coherent:bool,visuals_relevant:bool,issues:[],narration_issues:[]}. "
                 "Issues must contain ONLY specific actual defects, never praise, acceptable claims or checks that passed. "
                 "If narration itself needs revision add narration_issues:[specific defects in spoken passages]; otherwise narration_issues:[]. "
                 "This is consistency review, not independent verification of reporting."),
@@ -458,6 +462,13 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             if review.get("narration_issues") and _narrative_revision < 2:
                 try:
                     revised = repair_narration(narration, writing_sources, review["narration_issues"], model)
+                except UnchangedNarrationError:
+                    # Do not spend another packaging/review round on a cosmetic
+                    # edit. Regenerate within the same two-revision budget.
+                    return build_script(sources, day, folder / "narration-revision",
+                        correction=correction + "\nWrite a fresh explanation. Avoid these rejected claims and defects: " +
+                        json.dumps(review["narration_issues"]), word_target=word_target,
+                        _narrative_revision=_narrative_revision + 1)
                 except (ValueError, TypeError, KeyError) as exc:
                     raise RuntimeError("Rejected narration was not repaired; refusing to repackage the same claims") from exc
                 (folder / "narration_repair.json").write_text(json.dumps({"narration": revised}, indent=2))

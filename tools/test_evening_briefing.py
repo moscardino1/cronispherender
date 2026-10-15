@@ -242,7 +242,8 @@ def test_writer_preserves_approved_narration_and_uses_ranked_free_model(draft, r
 
 
 @pytest.mark.parametrize("explicit_narration_issues", [True, False, "hook"])
-def test_failed_fact_review_repairs_spoken_claim_before_repackaging(draft, reports, tmp_path, monkeypatch, explicit_narration_issues):
+@pytest.mark.parametrize("no_op", [False, True])
+def test_failed_fact_review_repairs_spoken_claim_before_repackaging(draft, reports, tmp_path, monkeypatch, explicit_narration_issues, no_op):
     monkeypatch.delenv("EVENING_SCRIPT_MODEL", raising=False)
     narration = " ".join(scene["narration"] for scene in draft["scenes"])
     first, remainder = narration.split(". ", 1)
@@ -260,14 +261,17 @@ def test_failed_fact_review_repairs_spoken_claim_before_repackaging(draft, repor
         rejected["supported"] = True
         rejected["issues"] = ["Improve the opening hook narration"]
     responses = [{"narration": narration}, metadata, rejected,
-                 {"replacements": [{"sentence": 1, "text": corrected}]}, copy.deepcopy(metadata), good]
+                 {"replacements": [{"sentence": 1, "text": first + "." if no_op else corrected}]}]
+    if no_op:
+        responses.append({"narration": corrected + " " + remainder})
+    responses.extend([copy.deepcopy(metadata), good])
     with patch("tools.openrouter_client.get_available_free_models", return_value=["capable/writer:free"]), \
          patch("tools.openrouter_client.generate_json", side_effect=responses) as generate:
         script = build_script(reports, DAY, tmp_path)
     assert script["narration"] == corrected + " " + remainder
     assert first not in script["narration"]
-    assert generate.call_count == 6
-    repackaged = json.loads(generate.call_args_list[4].kwargs["user"])
+    assert generate.call_count == (7 if no_op else 6)
+    repackaged = json.loads(generate.call_args_list[5 if no_op else 4].kwargs["user"])
     assert repackaged["approved_scenes"][0]["narration"].startswith(corrected)
 
 
@@ -540,3 +544,12 @@ def test_ai_focus_retains_abbreviated_mechanism_after_market_lead(reports):
     topic, focused = focus_reports(sources)
     assert topic == 'AI computing and chips'
     assert all(mechanism in r['text'] for r in focused)
+
+
+def test_typographic_changes_do_not_count_as_factual_repair(reports):
+    from tools.evening_script import UnchangedNarrationError
+    original = 'AI\u2011focused stocks fell as investors\u2019 worries grew. Oil prices provided relief.'
+    with patch('tools.openrouter_client.generate_json', return_value={'replacements': [
+            {'sentence': 1, 'text': "AI-focused stocks fell as investors' worries grew."}]}):
+        with pytest.raises(UnchangedNarrationError):
+            repair_narration(original, reports, ['Unsupported causal claim'], 'test:free')

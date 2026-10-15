@@ -63,3 +63,10 @@ Distinguish chip STOCK valuations from the prices charged for chips. Never add
 technical density, production costs, achieved performance, analyst attribution,
 or forecasts when the reports only describe competitive concerns. Explain the
 reported concern without inventing the missing mechanism or predicting prices.
+
+A reported sector-wide financing risk does not prove why each company's stock
+fell. State the risk as a possibility, attributed to its source, and report an
+individual stock move separately unless the report explicitly connects them.
+Do not add "analysts say" or change a company's outlook without an actual sourced
+statement. A final takeaway must explain the reported constraint; it must not
+predict that a technology will stall, fail or succeed.
