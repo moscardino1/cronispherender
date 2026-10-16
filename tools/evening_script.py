@@ -425,6 +425,11 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 raise ValueError("Provide metadata for exactly the four supplied scenes")
             for scene, approved in zip(draft["scenes"], approved_scenes):
                 scene.update(approved)
+                # Review the obtainable physical subject that the renderer
+                # will actually search, not a model-invented private facility.
+                if isinstance(scene.get("visual_query"), str):
+                    from tools.evening_render import query_plan
+                    scene["visual_query"] = query_plan(scene["visual_query"], scene["narration"])[0][0]
             draft = resolve_evidence(draft, sources)
             mechanical = draft_errors(draft, sources)
             if mechanical:

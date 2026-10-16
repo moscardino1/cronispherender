@@ -21,6 +21,13 @@ def digest(path):
 
 def query_plan(query, narration=""):
     lower = query.lower()
+    if (re.search(r"\b(?:cpu|processors?)\b", lower) or
+            (re.search(r"\b(?:servers?|data[ -]?centers?)\b", lower)
+             and re.search(r"\b(?:compute|computing capacity|processing)\b", narration, re.I))):
+        # Explain the mechanism with its hardware, instead of requiring a
+        # second distinct server-room clip for an adjacent capacity sentence.
+        return [(q, ("processor", "cpu", "microchip", "chip")) for q in
+                ("computer processor", "CPU close up", "processor motherboard")]
     if "wafer" in lower and re.search(r"\bnvidia\b", narration, re.I):
         # The writer may request factory footage although the sentence is
         # about Nvidia's chips/shares. Its identifiable products explain that
@@ -56,11 +63,27 @@ def query_plan(query, narration=""):
         anchors = ("semiconductor wafer", "silicon wafer", "silicon wafers", "semiconductor wafers")
         return list(dict.fromkeys((q, anchors) for q in
             (query, "semiconductor wafer", "silicon wafer")))
-    for subject, anchors in [("oil", ("oil", "tanker", "refinery")), ("stock", ("stock exchange", "stock market", "trading floor")),
-            ("server", ("server", "data center")), ("semiconductor", ("semiconductor", "chip", "circuit"))]:
-        if subject in lower:
-            return [(query, anchors)]
-    generic = {"building", "room", "photo", "photograph", "portrait", "close", "people", "real"}
+    # Resolve business/facility names to the physical subject. The old generic
+    # token fallback treated "fab" and "plant" as sufficient subject matches,
+    # then demanded footage inside a named company's private factory.
+    families = [
+        (r"\b(?:tsmc|taiwan semiconductor|semiconductors?|microchips?|chips?|processors?)\b",
+         ("electronic chip close up", "computer processor", "semiconductor chip"),
+         ("chip", "microchip", "processor", "cpu", "semiconductor")),
+        (r"\b(?:coreweave|servers?|data[ -]?centers?|cloud computing)\b",
+         ("data center servers", "server racks", "server room"),
+         ("server", "servers", "data center", "datacenter")),
+        (r"\b(?:wall street|stocks?|stock exchange|trading floor|nyse|nasdaq)\b",
+         ("stock exchange", "stock market trading", "New York Stock Exchange"),
+         ("stock exchange", "stock market", "trading floor", "nyse", "nasdaq")),
+        (r"\boil\b", ("oil refinery", "oil tanker", "oil pump"),
+         ("oil", "tanker", "refinery")),
+    ]
+    for pattern, alternatives, anchors in families:
+        if re.search(pattern, lower):
+            return [(q, anchors) for q in alternatives]
+    generic = {"building", "room", "photo", "photograph", "portrait", "close", "people", "real",
+               "fab", "plant", "factory", "facility", "headquarters"}
     anchors = tuple(w.lower() for w in re.findall(r"[A-Za-z]{3,}", query) if w.lower() not in generic)
     if not anchors:
         raise ValueError("Visual query has no concrete subject")

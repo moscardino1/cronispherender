@@ -325,6 +325,37 @@ def test_empty_visual_searches_leave_diagnostics_without_model_calls(edited, tmp
     assert all(s["returned"] == s["eligible"] == 0 for s in searches)
 
 
+@pytest.mark.parametrize("review_available", [True, False])
+def test_revised_scene_rereviews_own_cached_clip_instead_of_excluding_it(edited, tmp_path, review_available):
+    from tools.tech_video_review import select_reviewed_clip, file_digest
+    from tools.openrouter_client import ReviewUnavailable
+    from tools.youtube_daily import DailyStory
+    stock = tmp_path / "stock"
+    stock.mkdir()
+    clip = stock / "clip_00.mp4"
+    clip.write_bytes(b"fixture video")
+    clip.with_suffix(".json").write_text(json.dumps({"stock_provider": "pexels", "stock_remote_id": "42"}))
+    report = {"media_sha256": file_digest(clip), "scene_sha256": "old-headline",
+              "policy_sha256": policy_digest(), "frames": [{"at_seconds": t} for t in (1, 4, 7)],
+              "verdict": frame_verdict(), "model": "fixture/free"}
+    (stock / "clip_00.review.json").write_text(json.dumps(report))
+    scene = edited[1]["scenes"][0]
+    story = DailyStory("tech_history", "coffee", scene["narration"], [], "2026-10-15", visual_queries=scene["visual_queries"])
+    with patch("tools.youtube_daily._media_duration", return_value=12), \
+         patch("tools.youtube_daily._recent_stock_video_keys", return_value={"pexels:42"}), \
+         patch("tools.youtube_daily._search_stock_video_candidates") as search, \
+         patch("tools.tech_video_review.review_frames", side_effect=None if review_available else ReviewUnavailable("offline"),
+               return_value={**report, "scene_sha256": digest(scene)}) as review:
+        if review_available:
+            kind, path, _ = select_reviewed_clip(story, scene, tmp_path, stock, 0, 8, set())
+            assert kind == "video" and path == clip
+        else:
+            with pytest.raises(ReviewUnavailable):
+                select_reviewed_clip(story, scene, tmp_path, stock, 0, 8, set())
+    review.assert_called_once()
+    search.assert_not_called()
+
+
 def test_vision_provider_uses_only_free_image_capable_models(monkeypatch):
     from tools import openrouter_client as client
     monkeypatch.setenv("OPENROUTER_API_KEY", "fake")

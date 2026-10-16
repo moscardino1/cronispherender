@@ -176,13 +176,20 @@ def select_reviewed_clip(story, scene, folder, stock, index, seconds, used):
         try:
             meta, report = json.loads(sidecar.read_text()), json.loads(cached_review.read_text())
             key = _stock_video_memory_key(meta)
-            if (report["media_sha256"] == file_digest(final) and report["scene_sha256"] == digest(scene)
-                    and report["policy_sha256"] == policy_digest() and key not in used
+            if (report["media_sha256"] == file_digest(final) and key not in used
                     and _media_duration(final, shutil.which("ffprobe")) + .05 >= seconds):
+                if report["scene_sha256"] != digest(scene) or report["policy_sha256"] != policy_digest():
+                    # A revised headline/plan invalidates approval, not the
+                    # downloaded file. Re-review it before the usage history
+                    # excludes our own unposted preview from new searches.
+                    report = review_frames(final, scene, index,
+                        [seconds * fraction for fraction in (.12, .5, .88)],
+                        folder / "visual_review" / f"scene_{index}" / "cached", stage="source")
+                    cached_review.write_text(json.dumps(report, indent=2))
                 require_frame_verdict(report["verdict"], [f["at_seconds"] for f in report["frames"]], index, stage="source")
                 used.add(key)
                 return "video", final, {**meta, "visual_review": report}
-        except (ValueError, KeyError, TypeError):
+        except (VisualPlanRejected, ValueError, KeyError, TypeError):
             pass
     recent = _recent_stock_video_keys(_stock_target_date(stock))
     seen, attempts, accepted, searches = set(), [], [], []

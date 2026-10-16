@@ -48,3 +48,30 @@ The script fix does not solve that asset shortage. Do not bypass the video-only
 gate or spend repeated rendering attempts on the same unavailable footage.
 No new reel was published as part of this investigation, and yesterday's news
 was used only as a regression fixture, never republished.
+
+## Later news failure and follow-up
+
+[Run 38834459363](https://github.com/moscardino1/cronispherender/actions/runs/38834459363)
+started at 21:19 EDT on Oct 15, using the first fixes. Its first scene searched
+only for `TSMC fab plant`. The word `fab` admitted a metalworking workshop, which
+the visual reviewer correctly rejected. No alternate search was planned. The
+previous Nvidia-specific correction had not addressed this general failure.
+
+The follow-up normalizes chipmakers, cloud facilities, computing capacity and
+market activity to physical subjects with three alternatives. Normalization now
+happens before editorial review, so the reviewed plan matches the renderer's
+searches. Generic words such as `fab`, `plant` and `factory` no longer qualify a
+clip on their own. A processor shot explains compute capacity after the adjacent
+cloud scene, avoiding a requirement for two scarce distinct server-room clips.
+
+A full render of the failed episode completed and passed artifact validation:
+29.33 seconds of narration, 35.331 seconds including ending cards. Its four shots
+show an electronic chip, server hardware, a physical CPU and stock-market
+screens. The visual gate rejected a protest blimp and two synthetic chip clips.
+Headlines were subsequently clarified to distinguish sales growth from stock
+gains, and the corrected script passed independent editorial review.
+
+Recovery also exposed a cache bug: a revised headline invalidated a clip's
+approval, while usage history then excluded the same unposted clip from new
+searches. The selector now re-reviews the unchanged cached file against the new
+scene; review outages still fail closed. Relevant regression suite: 169 passed.

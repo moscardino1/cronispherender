@@ -23,6 +23,8 @@ ellipsis, clipped headline, generic 'stories that matter', or date. Name the
 specific subject or tension; do not write a bundle of market headlines. Each scene's
 headline: 2–6 complete words, <=48 characters. Caption: 1–2 original sentences
 about the actual explanation, without citation URLs (credits appear on the video).
+Distinguish revenue/profit growth from share-price gains in headlines. If sales
+rose while shares fell, name sales explicitly; 'Company gains' is misleading.
 question: an honest, specific question someone can answer about this story;
 no generic portfolio question, requests to share/tag, or engagement bait.
 
@@ -58,6 +60,12 @@ story can show RAM modules or semiconductor wafers; do not demand footage of a
 named company's private laboratory or headquarters. Do not imply illustrative
 stock depicts that company's facility or today's event. Keep this product visible
 across the explanation instead of ending on unrelated trading-floor filler.
+Use short physical-subject searches with obtainable alternatives: semiconductor
+companies -> 'electronic chip'; cloud providers -> 'data center servers'; memory
+companies -> 'RAM memory modules'; stock-market activity -> 'stock exchange'.
+Never request 'TSMC fab plant', 'CoreWeave data center', or a named private
+facility merely because the narration mentions that company's results. Illustrate
+the business with its physical product; the headline supplies the company name.
 
 Respect evidence_constraints for each immutable narrated passage. If a passage
 contains a number, choose a supporting excerpt from an eligible_source_id; never
