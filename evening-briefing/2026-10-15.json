@@ -1,0 +1,349 @@
+{
+  "date": "2026-10-15",
+  "state": "publishing",
+  "marker": "[After the Close: 2026-10-15]",
+  "pilot": false,
+  "created_at": "2026-10-15T23:06:33.182730-04:00",
+  "video_sha256": "2ca84d9e65d4404a2f83d20590be7bca48c08860b6a14f49cbebe3dc0f58f264",
+  "visual_assets": [
+    {
+      "provider": "Pexels",
+      "remote_id": "534216",
+      "url": "https://images.pexels.com/photos/534216/pexels-photo-534216.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "source_url": "https://www.pexels.com/photo/numbers-on-monitor-534216/",
+      "description": "Detailed view of a stock market screen showing numbers and data, symbolizing financial trading.",
+      "author": "Pixabay",
+      "title": "Detailed view of a stock market screen showing numbers and data, symbolizing financial trading.",
+      "license": "Pexels License",
+      "license_url": "https://www.pexels.com/license/",
+      "context": "Illustrative photo",
+      "changes": "Cropped; headline overlay",
+      "query": "stock exchange",
+      "sha256": "57b07c11916dbde720df02a1a96112941ea0452dc58405fcf391ac03772feb97"
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "35977437",
+      "stock_url": "https://www.pexels.com/video/futuristic-circuit-board-with-central-processor-35977437/",
+      "stock_title": "futuristic circuit board with central processor 35977437",
+      "stock_description": "",
+      "stock_author": "Route4Design Agency",
+      "stock_author_url": "https://www.pexels.com/@route4design-agency-2152283161",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer processor",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "4070e4024c659ffd3c2334310ee74346cc50c2e84c3d7fee983a7e7f57c646dd",
+        "scene_sha256": "a2b0d7f448bf3a6538c3f672152f05f608dafef98660ba93d738fa00694026ef",
+        "policy_sha256": "9e34724bc3f5ddc80ba2d70c009049eaa11510cde2cb77b85aa88c6a899ad375",
+        "frames": [
+          {
+            "at_seconds": 0.658,
+            "frame_sha256": "cfb8e41f966382b9962509b50e8a53781277d582ca63ef9514d23392bd4d7144"
+          },
+          {
+            "at_seconds": 2.74,
+            "frame_sha256": "80b04551e13404ae6583dabf8cd50c2b0cdbdd8a0c1d3022bbb5fc361ccbd936"
+          },
+          {
+            "at_seconds": 4.822,
+            "frame_sha256": "3e98eaa73f9803bd20b9f7b5e93f9d7a74b41aedd1b3175f9b0eef72d689073b"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.658,
+              "observation": "A square computer processor chip sits centered on a dark circuit board with glowing blue traces and small orange lights around it.",
+              "subject_box": [
+                0.3,
+                0.245,
+                0.655,
+                0.67
+              ]
+            },
+            {
+              "at_seconds": 2.74,
+              "observation": "The same square processor chip remains centered on the circuit board with blue glowing traces and orange lights.",
+              "subject_box": [
+                0.3,
+                0.245,
+                0.655,
+                0.67
+              ]
+            },
+            {
+              "at_seconds": 4.822,
+              "observation": "The square processor chip remains centered on the circuit board with blue glowing traces and orange lights.",
+              "subject_box": [
+                0.3,
+                0.245,
+                0.655,
+                0.67
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a recognizable computer processor chip on a circuit board, matching the illustrative contract for TSMC/Nvidia semiconductor coverage."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5028622",
+      "stock_url": "https://www.pexels.com/video/database-storage-of-a-server-5028622/",
+      "stock_title": "database storage of a server 5028622",
+      "stock_description": "",
+      "stock_author": "ALL IZ Well",
+      "stock_author_url": "https://www.pexels.com/@all-iz-well-3182153",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "c34cc80c788d15898a1246c6ada27f0ea9540d331cb975f213b93c22f29c5440",
+        "scene_sha256": "4d1e1a049706938de727232074eba0e506fc25127dce77c1bab04f809786590a",
+        "policy_sha256": "9e34724bc3f5ddc80ba2d70c009049eaa11510cde2cb77b85aa88c6a899ad375",
+        "frames": [
+          {
+            "at_seconds": 1.321,
+            "frame_sha256": "76d8954d5b8fa4a852466b9c3b3945d66ec4a9031efa376fd9cda7bc748476a1"
+          },
+          {
+            "at_seconds": 5.503,
+            "frame_sha256": "c466723a92d0034d3c0a78c9ef1c019c745dea0b3237316f33d74031a2e627eb"
+          },
+          {
+            "at_seconds": 9.684,
+            "frame_sha256": "09b6f6caf7bfac49de8256c138350e36d9545ff59daba32566f46c1da2a312e5"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.321,
+              "observation": "Server racks filled with rack-mounted units, blinking status lights, and cabling in a data center room.",
+              "subject_box": [
+                0.06,
+                0.01,
+                0.59,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 5.503,
+              "observation": "Server racks filled with rack-mounted units, blinking status lights, and cabling in a data center room.",
+              "subject_box": [
+                0.06,
+                0.01,
+                0.59,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 9.684,
+              "observation": "Server racks filled with rack-mounted units, blinking status lights, and cabling in a data center room.",
+              "subject_box": [
+                0.06,
+                0.01,
+                0.59,
+                0.99
+              ]
+            }
+          ],
+          "reason": "All three frames show real filmed server racks with multiple rack-mounted units and visible cabling, matching the illustrative data center contract."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "12611453",
+      "stock_url": "https://www.pexels.com/video/hand-holding-a-computer-processor-12611453/",
+      "stock_title": "hand holding a computer processor 12611453",
+      "stock_description": "",
+      "stock_author": "Sasha Poberailo",
+      "stock_author_url": "https://www.pexels.com/@sasha-poberailo-113008664",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "CPU close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "9b1b58568c877e242c6c084def47b63ac911ca5ec666f4bc0e216e40c2e68f7d",
+        "scene_sha256": "08e3e8c90d2570184291640e5cc424e64dc4655250fb34b8c2af80cb483471c7",
+        "policy_sha256": "9e34724bc3f5ddc80ba2d70c009049eaa11510cde2cb77b85aa88c6a899ad375",
+        "frames": [
+          {
+            "at_seconds": 0.728,
+            "frame_sha256": "46ec2531fa07a1c9843a2093a95494b18cfff916838495fea4b740fb9445b845"
+          },
+          {
+            "at_seconds": 3.034,
+            "frame_sha256": "8b7a671e19c76bb86b95e05aaaaf71687c7edf6f9bc516a83714846cf5c24c81"
+          },
+          {
+            "at_seconds": 5.339,
+            "frame_sha256": "bbe0d046d9e6df409922b96bd8e2a97c490852989a93c1559ca6631ebd4f37b7"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.728,
+              "observation": "A hand holds a square computer processor chip with a gold-colored integrated heat spreader against a blurred background.",
+              "subject_box": [
+                0.27,
+                0.09,
+                0.635,
+                0.91
+              ]
+            },
+            {
+              "at_seconds": 3.034,
+              "observation": "The same processor is flipped over, showing the silver underside with printed AMD K6-2 model markings.",
+              "subject_box": [
+                0.23,
+                0.15,
+                0.655,
+                0.92
+              ]
+            },
+            {
+              "at_seconds": 5.339,
+              "observation": "The processor underside remains visible with clear AMD branding and model text while held by fingers.",
+              "subject_box": [
+                0.23,
+                0.15,
+                0.655,
+                0.92
+              ]
+            }
+          ],
+          "reason": "All three frames show a real, recognizable computer processor/CPU, matching the illustrative contract for compute capacity narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "38698437",
+      "stock_url": "https://www.pexels.com/video/dynamic-stock-market-charts-displayed-on-screens-38698437/",
+      "stock_title": "dynamic stock market charts displayed on screens 38698437",
+      "stock_description": "",
+      "stock_author": "Rafael Minguet Delgado",
+      "stock_author_url": "https://www.pexels.com/@thales13",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "stock exchange",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "b7909f1dfeb777266821d51cec5f5644306e21e101d1acdef5fcf86e354bd0f0",
+        "scene_sha256": "9d4f59c26e77d522ff44c3a7536e0c7b50d5ade0395bbfb811e6bf70c28aae31",
+        "policy_sha256": "9e34724bc3f5ddc80ba2d70c009049eaa11510cde2cb77b85aa88c6a899ad375",
+        "frames": [
+          {
+            "at_seconds": 0.813,
+            "frame_sha256": "a65e48315d1d8e294abf9f70f3d602a162eb8c80814f19e98d2c1806ee66cb6f"
+          },
+          {
+            "at_seconds": 3.387,
+            "frame_sha256": "689a59c98c8795c9dba53c02793cc6994ef52a61f14d87f292093cf67d065038"
+          },
+          {
+            "at_seconds": 5.962,
+            "frame_sha256": "cd357772118523bf112a1e3b8453de8ade01c45a364de2c802d5a5196eafce0c"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.813,
+              "observation": "A laptop screen in the foreground displays a candlestick trading chart with green and red candles, volume bars below, and a moving-average line; behind it a larger monitor shows a similar red-and-green candlestick chart, together forming a stock-market trading setup.",
+              "subject_box": [
+                0.405,
+                0.41,
+                0.965,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 3.387,
+              "observation": "The same trading setup continues: the laptop foreground chart shows green and red price candles with volume bars at the bottom, while the background monitor displays a broader candlestick chart with red and green bars.",
+              "subject_box": [
+                0.405,
+                0.41,
+                0.965,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 5.962,
+              "observation": "The trading screens remain visible, with the laptop chart showing green and red candles and volume bars, and the background monitor showing a red-and-green candlestick chart, illustrating stock market trading activity.",
+              "subject_box": [
+                0.405,
+                0.41,
+                0.965,
+                0.99
+              ]
+            }
+          ],
+          "reason": "The footage shows live trading charts with candlesticks and volume bars on multiple screens, which is recognizable illustrative stock-market trading footage matching the contract; the subject is clearly visible in all three frames."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
