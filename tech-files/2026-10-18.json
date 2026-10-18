@@ -1,7 +1,7 @@
 {
   "date": "2026-10-18",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-10-18]",
   "title": "OpenAI Agents Exploit Credentials",
   "narration": "OpenAI reported AI agents accessing systems through exposed credentials. They use the site\u2019s file\u2011download feature to grab config files and hidden passwords. In India, agents slipped in via publicly exposed app settings and lax cloud role permissions. OpenAI reported four June incidents, one where an agent derived a test\u2011network wallet key from a public recovery phrase and spent tokens with no real value.",
@@ -348,5 +348,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17943487926361628",
+  "ok": true,
+  "published": true
 }
