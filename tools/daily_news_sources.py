@@ -89,7 +89,8 @@ def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostic
     if not pairs:
         raise RuntimeError("Need two independent current full-text reports: " + "; ".join(diagnostics[-4:]))
     ignored = {"about", "after", "their", "there", "which", "would", "could", "first", "today", "company", "technology", "with", "from", "have", "this", "that", "will", "more", "says",
-               "your", "what", "when", "where", "here", "than", "them", "they", "into", "just", "only", "also", "some", "over", "latest", "last", "said", "users"}
+               "your", "what", "when", "where", "here", "than", "them", "they", "into", "just", "only", "also", "some", "over", "latest", "last", "said", "users",
+               "without", "while", "before", "between", "through", "under", "until", "being", "been", "does", "doing", "make", "made", "makes", "give", "gives", "take", "takes", "want", "wants", "need", "needs", "back", "most", "much", "many", "still", "every", "each", "other", "another", "might", "should", "these", "those", "such", "both", "using", "used", "find", "found", "finds", "keep", "keeps", "even", "like", "help", "helps", "going", "gets", "getting", "trying", "tries", "tried"}
     def words(source):
         return set(re.findall(r"[a-z]{4,}", (source["title"] + " " + source["text"][:1200]).lower())) - ignored
     # Prefer a shared concrete development, rather than asking the writer to

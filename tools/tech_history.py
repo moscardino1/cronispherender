@@ -159,8 +159,6 @@ def build_caption(episode, day):
 def render_episode(episode, day: str, folder: Path) -> dict:
     from tools.openrouter_client import review_request_budget
     from tools.tech_video_editor import prepare_episode
-    from tools.tech_video_review import VisualPlanRejected
-    correction = ""
     if (folder / "video_quality.json").exists():
         try:
             from tools.tech_history_artifact import validate_artifact
@@ -169,13 +167,7 @@ def render_episode(episode, day: str, folder: Path) -> dict:
             pass
     with review_request_budget():
         prepared, editorial = prepare_episode(episode, folder)
-        for attempt in range(2):
-            try:
-                return _render_episode(prepared, day, folder, editorial)
-            except VisualPlanRejected as exc:
-                correction = str(exc)
-                print(f"Trying new footage without rewriting approved speech (attempt {attempt + 1}/2): {correction}", flush=True)
-    raise RuntimeError("Automatic visual-plan revisions exhausted; episode is not ready")
+        return _render_episode(prepared, day, folder, editorial)
 
 
 def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:

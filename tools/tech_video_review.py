@@ -174,6 +174,16 @@ def known_subject_mismatch(scene, candidate):
 
 
 def select_reviewed_clip(story, scene, folder, stock, index, seconds, used):
+    for attempt in range(2):
+        try:
+            return _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used)
+        except VisualPlanRejected:
+            if attempt:
+                raise
+            print(f"Scene {index}: trying a fresh set of footage candidates.", flush=True)
+
+
+def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used):
     from tools.openrouter_client import ReviewUnavailable
     from tools.reel_visuals import representative, subject_queries, safe_footage_description
     from tools.youtube_daily import (_search_stock_video_candidates, _download_stock_video,
@@ -220,7 +230,8 @@ def select_reviewed_clip(story, scene, folder, stock, index, seconds, used):
                      and a.get("failure_type") == "VisualPlanRejected"}
     limit = policy()["max_visual_candidates_per_scene"]
     # Reserve attempts for alternative queries; a noisy first search cannot use
-    # the whole budget. Review two candidates per query, max six per scene.
+    # the whole budget. Review two candidates per query, max six per pass.
+    # The episode-wide model request cap still applies across all scenes.
     for query, anchors in subject_queries(story):
         try:
             candidates = _search_stock_video_candidates(query, limit=12)
