@@ -1,0 +1,356 @@
+{
+  "date": "2026-10-19",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-10-19]",
+  "title": "Apple Teases Pro and Tell Event",
+  "narration": "Apple is hosting a second October event in Los Angeles. The company named this specific showcase \"Pro and Tell.\" Reporters expect a new MacBook Pro with an OLED touchscreen. This laptop is also described as significantly lighter than current models. Apple's marketing executive teased the upcoming reveal on social media.",
+  "editorial_sources": [
+    "https://www.theverge.com/tech/1013028/apple-second-october-product-launch-announcement",
+    "https://www.engadget.com/2290401/apple-pro-and-tell-event-october-28-announcement/"
+  ],
+  "pilot": false,
+  "created_at": "2026-10-19T17:19:04.365188-04:00",
+  "video_sha256": "c49d786249f7e188a7832352cf90964313d8b6ad25c54c69b1f64b33c6d8c82c",
+  "visual_assets": [
+    {
+      "provider": "Pexels",
+      "remote_id": "8068269",
+      "url": "https://images.pexels.com/photos/8068269/pexels-photo-8068269.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "source_url": "https://www.pexels.com/photo/close-up-of-a-laptop-8068269/",
+      "description": "A detailed close-up of a MacBook Pro keyboard, highlighting keys and reflection.",
+      "author": "\u041a\u0438\u0440\u0438\u043b\u043b \u0410\u0431\u0440\u0430\u043c\u043e\u0432",
+      "title": "A detailed close-up of a MacBook Pro keyboard, highlighting keys and reflection.",
+      "license": "Pexels License",
+      "license_url": "https://www.pexels.com/license/",
+      "context": "Illustrative photo",
+      "changes": "Cropped; headline overlay",
+      "query": "Apple MacBook Pro OLED",
+      "sha256": "6f61dfe2fa2c372082131f7eaa6807d0bb3d5a14bba590424ec9619cb9ddc881"
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "16446616",
+      "stock_url": "https://www.pexels.com/video/working-with-a-laptop-apple-16446616/",
+      "stock_title": "working with a laptop apple 16446616",
+      "stock_description": "",
+      "stock_author": "TREEDEO.ST",
+      "stock_author_url": "https://www.pexels.com/@treedeo",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Apple MacBook Pro laptop",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "0183e16177bb7297bfccb7472887c6e10b1e9acfe865c2b1c1a21010b7bc967a",
+        "scene_sha256": "84cda673179d1830c3b2beb3172963163de90ea105658be7e441e840391a1427",
+        "policy_sha256": "4a2341d4193d55bbbd52e7a8827a89e858f5d2ead8e241a674a252bc544d7ec5",
+        "frames": [
+          {
+            "at_seconds": 0.457,
+            "frame_sha256": "b09fbc15582ee1f692cc25023e779c2572922d5eafad5793702e0af6c748f8de"
+          },
+          {
+            "at_seconds": 1.903,
+            "frame_sha256": "7628257319d37c6e7d2a19faa6a8727e3220f34254be0e7ad599ebdae7d2bc2a"
+          },
+          {
+            "at_seconds": 3.348,
+            "frame_sha256": "a60bda5a382f6c9dae34b753b5de295f4e4afcd9f723eac99987d999ffd5e544"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.457,
+              "observation": "A person's hands type on a silver Apple MacBook Pro laptop with the glowing Apple logo visible on the lid.",
+              "subject_box": [
+                0.125,
+                0.0,
+                1.0,
+                0.875
+              ]
+            },
+            {
+              "at_seconds": 1.903,
+              "observation": "The same Apple MacBook Pro remains open with hands on the keyboard and the glowing logo clearly visible.",
+              "subject_box": [
+                0.125,
+                0.0,
+                1.0,
+                0.875
+              ]
+            },
+            {
+              "at_seconds": 3.348,
+              "observation": "The Apple MacBook Pro is still shown with hands typing and the glowing Apple logo on the lid.",
+              "subject_box": [
+                0.125,
+                0.0,
+                1.0,
+                0.875
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a recognizable Apple MacBook Pro laptop being used, matching the illustrative contract for the Apple event narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7191381",
+      "stock_url": "https://www.pexels.com/video/close-up-footage-of-a-person-browsing-the-internet-using-a-laptop-7191381/",
+      "stock_title": "close up footage of a person browsing the internet using a laptop 7191381",
+      "stock_description": "",
+      "stock_author": "Pavel Danilyuk",
+      "stock_author_url": "https://www.pexels.com/@pavel-danilyuk",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "MacBook Pro OLED touchscreen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "499a5cdc1ca26789a5503308d22a3fb1c9916e4e87aa0b5a2f9a91124f3ef9b8",
+        "scene_sha256": "31f2084fd0899fc235479f8ed97ef48f8b04e746e8ada713e3134895b56a3cc4",
+        "policy_sha256": "4a2341d4193d55bbbd52e7a8827a89e858f5d2ead8e241a674a252bc544d7ec5",
+        "frames": [
+          {
+            "at_seconds": 0.952,
+            "frame_sha256": "304ab3486ad675ff0f5f94bc8bcbd866655504cddb8c15431edb143b0097b786"
+          },
+          {
+            "at_seconds": 3.965,
+            "frame_sha256": "7af6a48c2e341dd6d8049d6feb69305488909e763065799970644906feaaa72b"
+          },
+          {
+            "at_seconds": 6.978,
+            "frame_sha256": "15be05172b25944c2c2217acf2f9fa94b6c1092d112b0c45dff1d430881c8289"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.952,
+              "observation": "A silver MacBook Pro laptop sits open on a dark surface with hands resting on the keyboard; the screen displays \"Book Pro\" and \"Which notebook is\" text.",
+              "subject_box": [
+                0.19,
+                0.0,
+                0.72,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 3.965,
+              "observation": "The same MacBook Pro remains open with hands on the keyboard; the screen now shows \"Which notebook is right for you?\" with three notebook thumbnails below.",
+              "subject_box": [
+                0.19,
+                0.0,
+                0.72,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 6.978,
+              "observation": "The MacBook Pro is still open with hands on the keyboard; the screen displays three notebook options with text beneath each thumbnail.",
+              "subject_box": [
+                0.19,
+                0.0,
+                0.72,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a MacBook Pro, matching the required illustrative subject for the Pro and Tell event narration; the screen text references notebook selection, reinforcing relevance."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5083056",
+      "stock_url": "https://www.pexels.com/video/a-laptop-computer-is-shown-on-a-white-surface-5083056/",
+      "stock_title": "a laptop computer is shown on a white surface 5083056",
+      "stock_description": "",
+      "stock_author": "cottonbro studio",
+      "stock_author_url": "https://www.pexels.com/@cottonbro",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "thin lightweight laptop computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "5709c68d018bb5e9a5da24663563c2c744fa2f4a59be2e08ce5435d9631d19d2",
+        "scene_sha256": "974b23d81d6b543cb1342122786f58dc37c509a6d651b8af909642403720be39",
+        "policy_sha256": "4a2341d4193d55bbbd52e7a8827a89e858f5d2ead8e241a674a252bc544d7ec5",
+        "frames": [
+          {
+            "at_seconds": 0.559,
+            "frame_sha256": "46101aed7636921e7509e620417a91143252e134222bd7d2edc6a5d0384238f1"
+          },
+          {
+            "at_seconds": 2.327,
+            "frame_sha256": "2cb90b6a5adb845369320459eeae401730ef1968fb51f9369979459832d200f6"
+          },
+          {
+            "at_seconds": 4.096,
+            "frame_sha256": "520fc89bc9e58d46173747a8f4148602deb4ecc250f83a56897762b62d050758"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.559,
+              "observation": "A silver laptop with black keyboard and trackpad sits open on a white surface, lid angled back.",
+              "subject_box": [
+                0.137,
+                0.058,
+                0.79,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 2.327,
+              "observation": "The same silver laptop remains open on the white surface with slight camera angle shift.",
+              "subject_box": [
+                0.147,
+                0.07,
+                0.79,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 4.096,
+              "observation": "The silver laptop is still open on the white surface, viewed from a slightly higher angle.",
+              "subject_box": [
+                0.205,
+                0.1,
+                0.83,
+                0.998
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent thin lightweight laptop, matching the illustrative contract for the lighter MacBook Pro narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "4318554",
+      "stock_url": "https://www.pexels.com/video/coffee-smartphone-laptop-lunch-4318554/",
+      "stock_title": "coffee smartphone laptop lunch 4318554",
+      "stock_description": "",
+      "stock_author": "Pavel Danilyuk",
+      "stock_author_url": "https://www.pexels.com/@pavel-danilyuk",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "person using smartphone social media",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "b3159fabb653e584b6a4375ed96ddeb3da35df20b606759c03ca16b2e1d0e49e",
+        "scene_sha256": "548e19ca4afb8c5ba2fdc1ea3969124428295f9457eca91a6be900b151673a70",
+        "policy_sha256": "4a2341d4193d55bbbd52e7a8827a89e858f5d2ead8e241a674a252bc544d7ec5",
+        "frames": [
+          {
+            "at_seconds": 0.527,
+            "frame_sha256": "cf4e2511c311a63ff60ac0993f23280f1c913af4299f08d0dca7e8ae77ceb867"
+          },
+          {
+            "at_seconds": 2.196,
+            "frame_sha256": "24d1d62c40973933583ef4ad5e80393b6b8ebf018ebb143b3770466bcee567c4"
+          },
+          {
+            "at_seconds": 3.865,
+            "frame_sha256": "883d8c592d54a8ec4df7426cf132526b384c0c33d26c1c8654d274e226d73590"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.527,
+              "observation": "A person holds a black smartphone horizontally with both hands, scrolling through a social-media-style grid of images on the screen.",
+              "subject_box": [
+                0.48,
+                0.325,
+                0.97,
+                0.66
+              ]
+            },
+            {
+              "at_seconds": 2.196,
+              "observation": "The same person continues to hold the smartphone and tap or scroll through image posts on the screen.",
+              "subject_box": [
+                0.48,
+                0.35,
+                0.98,
+                0.665
+              ]
+            },
+            {
+              "at_seconds": 3.865,
+              "observation": "The person still holds the smartphone and interacts with the social-media feed displayed on its screen.",
+              "subject_box": [
+                0.5,
+                0.365,
+                0.99,
+                0.68
+              ]
+            }
+          ],
+          "reason": "All three frames show a real person using a smartphone for social media, matching the illustrative contract for a marketing executive teasing a reveal."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
