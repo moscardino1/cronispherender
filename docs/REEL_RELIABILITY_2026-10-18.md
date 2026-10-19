@@ -21,6 +21,7 @@ scheduled job that skipped before its slot was not evidence of publication.
 | [38974070399](https://github.com/moscardino1/cronispherender/actions/runs/38974070399) | 16 Oct, 18:09 | Kindle episode exhausted eligible stock footage. One real Kindle clip failed the prominent-subject frame gate. | Broader literal queries, metadata ranks rather than discards candidates, unchanged frame gate; reviewed alternate story when footage remains unsuitable. |
 | [38990263795](https://github.com/moscardino1/cronispherender/actions/runs/38990263795) | 16 Oct, 21:18 | A valid AP article used “AP Business Writer”; the parser required plural “Writers”. | Accept both forms; source, author, full-body and session checks remain. Live source collection recovered AP and Kiplinger. |
 | [39071700976](https://github.com/moscardino1/cronispherender/actions/runs/39071700976) | 17 Oct, 17:37 | All Volkswagen editorial drafts failed a generated visual-contract/subject mismatch. | Compile literal shot contracts from the catalog, review the existing short script first, and prevent models from inventing required props. |
+| [39168858356](https://github.com/moscardino1/cronispherender/actions/runs/39168858356) | 18 Oct, 17:40 | The old Wi-Fi draft repeatedly restated the radio-echo problem instead of adding a supported payoff. | Revised the catalog's short explanation; independently reviewed production can choose another tech story if the script or footage remains unsuitable. |
 
 Instagram and durable publication records showed no delivered Reels on 16–17
 October at audit time. Runner recovery was handling allocation errors only;
@@ -103,6 +104,9 @@ GitHub invoice.
 Validation includes focused automated tests, Python compilation, workflow YAML
 parsing, an actual complete render, artifact validation, inspection of the
 opening/follow/final frames, and direct Instagram publication verification.
+The new [Tech Files workflow smoke test](https://github.com/moscardino1/cronispherender/actions/runs/39197070231)
+completed successfully on revision `94ef5c6`; focused automated validation passed
+306 tests.
 The recovered morning Tech Files was confirmed as media **17943487926361628**:
 [OpenAI Agents Exploit Credentials](https://www.instagram.com/reel/DepLoCVEjTr/),
 published 18 October at 13:07 Eastern. Afternoon and evening delivery remain
