@@ -206,6 +206,18 @@ def select_reviewed_clip(story, scene, folder, stock, index, seconds, used):
     seen, attempts, accepted, searches = set(), [], [], []
     review_folder = folder / "visual_review" / f"scene_{index}"
     review_folder.mkdir(parents=True, exist_ok=True)
+    try:
+        previous_attempts = json.loads((review_folder / "attempts.json").read_text())
+    except (OSError, ValueError, TypeError):
+        previous_attempts = []
+    if not isinstance(previous_attempts, list):
+        previous_attempts = []
+    previous_attempts = [a for a in previous_attempts if isinstance(a, dict)
+                         and a.get("scene_sha256") == digest(scene)
+                         and a.get("policy_sha256") == policy_digest()
+                         and a.get("required_seconds") == round(seconds, 3)]
+    rejected_urls = {a.get("source_url") for a in previous_attempts if not a.get("accepted")
+                     and a.get("failure_type") == "VisualPlanRejected"}
     limit = policy()["max_visual_candidates_per_scene"]
     # Reserve attempts for alternative queries; a noisy first search cannot use
     # the whole budget. Review two candidates per query, max six per scene.
@@ -219,6 +231,7 @@ def select_reviewed_clip(story, scene, folder, stock, index, seconds, used):
         eligible = [candidate for candidate in candidates
             if _stock_video_memory_key(candidate) not in seen | used | recent
             and _stock_video_memory_key(candidate)
+            and candidate.get("source_url") not in rejected_urls
             and not known_subject_mismatch(scene, candidate)
             and all(candidate.get(k) for k in ("license_url", "license", "author", "source_url", "video_url"))
             and safe_footage_description(str(candidate.get("title", "")) + " " + str(candidate.get("description", "")))]
@@ -238,7 +251,8 @@ def select_reviewed_clip(story, scene, folder, stock, index, seconds, used):
                 break
             seen.add(key)
             query_attempts += 1
-            attempt = {"query": query, "source_url": candidate["source_url"], "accepted": False}
+            attempt = {"query": query, "source_url": candidate["source_url"], "accepted": False,
+                       "scene_sha256": digest(scene), "policy_sha256": policy_digest(), "required_seconds": round(seconds, 3)}
             attempts.append(attempt)
             trial = review_folder / f"candidate_{len(attempts)}"
             trial.mkdir(exist_ok=True)
@@ -262,7 +276,7 @@ def select_reviewed_clip(story, scene, folder, stock, index, seconds, used):
                 if isinstance(exc, VisualPlanRejected):
                     attempt["reason"] = str(exc)[:300]
             finally:
-                (review_folder / "attempts.json").write_text(json.dumps(attempts, indent=2))
+                (review_folder / "attempts.json").write_text(json.dumps((previous_attempts + attempts)[-24:], indent=2))
             if accepted:
                 break
         if accepted:

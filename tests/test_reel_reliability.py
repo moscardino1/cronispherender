@@ -276,6 +276,58 @@ def test_weak_stock_title_can_reach_the_frame_gate_but_never_bypass_it(tmp_path)
     review.assert_called_once()
 
 
+def test_footage_retry_uses_new_candidates_instead_of_repeating_rejected_ones(tmp_path):
+    from tools.tech_video_review import select_reviewed_clip, VisualPlanRejected
+    from tools.youtube_daily import DailyStory
+    base = {"provider": "pexels", "title": "USB cable connector", "author": "Camera operator",
+            "license": "Pexels License", "license_url": "https://www.pexels.com/license/"}
+    first = {**base, "remote_id": "1", "source_url": "https://www.pexels.com/video/1/", "video_url": "https://videos.pexels.com/1.mp4"}
+    second = {**base, "remote_id": "2", "source_url": "https://www.pexels.com/video/2/", "video_url": "https://videos.pexels.com/2.mp4"}
+    story = DailyStory("tech_history", "USB cable", "A USB cable.", [], "2026-10-19", visual_queries=[("USB cable", ("usb",))])
+    scene = {"headline": "A USB cable"}
+    def download(url, target):
+        target.write_bytes(b"fixture video")
+    with patch("tools.youtube_daily._search_stock_video_candidates", return_value=[first]) as search, \
+         patch("tools.youtube_daily._download_stock_video", side_effect=download) as downloaded, \
+         patch("tools.youtube_daily._media_duration", return_value=10), \
+         patch("tools.youtube_daily._recent_stock_video_keys", return_value=set()), \
+         patch("tools.youtube_daily._record_stock_video_use"), \
+         patch("tools.tech_video_review.review_frames", side_effect=VisualPlanRejected("Wrong object")) as review:
+        with pytest.raises(VisualPlanRejected):
+            select_reviewed_clip(story, scene, tmp_path, tmp_path / "stock", 0, 6, set())
+        search.return_value = [first, second]
+        review.side_effect = None
+        review.return_value = {"verdict": {"score": 4}}
+        _, _, meta = select_reviewed_clip(story, scene, tmp_path, tmp_path / "stock", 0, 6, set())
+    assert meta["stock_remote_id"] == "2"
+    assert [call.args[0] for call in downloaded.call_args_list] == [first["video_url"], second["video_url"]]
+
+
+def test_short_clip_covers_the_visible_scene_after_three_second_opening(tmp_path):
+    import shutil
+    import subprocess
+    from PIL import ImageChops, ImageStat
+    from tools.youtube_daily import _render_daily_stock_segment, _media_duration
+    from tools.video_briefing import write_captions
+    from tools.reel_credits import decoded_frame
+    ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
+    if not ffmpeg or not ffprobe:
+        pytest.skip("FFmpeg required for actual timing verification")
+    clip, audio = tmp_path / "six-seconds.mp4", tmp_path / "nine-seconds.wav"
+    subprocess.run([ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=25:duration=6",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(clip)], check=True, capture_output=True)
+    subprocess.run([ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=9", str(audio)], check=True, capture_output=True)
+    captions, output = tmp_path / "captions.ass", tmp_path / "scene.mp4"
+    write_captions([{"text": "USB", "start": 0, "end": 9}], captions, post_style=True, story_layout=True)
+    _render_daily_stock_segment(ffmpeg=ffmpeg, clip=clip, audio=audio, subtitles=captions, destination=output,
+        duration=9, label="TEST", headline="A visible moving subject", date_label="", story_layout=True, hidden_lead_in=3)
+    assert 8.9 <= _media_duration(output, ffprobe) <= 9.1
+    # The final visible seconds must still move; appending frozen padding would
+    # have the right duration but fail this check.
+    difference = ImageChops.difference(decoded_frame(output, ffmpeg, 6.5), decoded_frame(output, ffmpeg, 8.5))
+    assert sum(ImageStat.Stat(difference).mean) / 3 > .5
+
+
 def test_independent_reports_of_one_event_outrank_unrelated_ai_vocabulary():
     from tools.daily_news_sources import select_reports
     candidates = [

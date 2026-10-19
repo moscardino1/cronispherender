@@ -856,10 +856,13 @@ def _render_daily_stock_segment(
     source_credit: str = "Illustrative footage",
     story_layout: bool = False,
     subject_box=None,
+    hidden_lead_in: float = 0.0,
 ) -> None:
     safe_duration = float(duration)
     if not 0 < safe_duration < 600:
         raise ValueError("Scene duration must be positive and bounded")
+    if not 0 <= hidden_lead_in <= 3 or hidden_lead_in >= safe_duration:
+        raise ValueError("Hidden video lead-in must fit the three-second opening cover")
     from tools.reel_visuals import render_editorial_overlay, story_media_filter
     overlay = render_editorial_overlay(headline, label, source_credit, destination.with_suffix(".overlay.png"), story_layout=story_layout)
     background = story_media_filter(subject_box) if story_layout else (
@@ -868,6 +871,11 @@ def _render_daily_stock_segment(
         "[mainsrc]scale=1080:1320:force_original_aspect_ratio=decrease[main];"
         "[wash][main]overlay=(W-w)/2:(H-h)/2,pad=1080:1920:0:0:black,setsar=1[bg];"
     )
+    if hidden_lead_in:
+        # The opening card covers these frames. Start the actual source clip
+        # when that card ends, so no loop or frozen footage is visible.
+        background = (f"[0:v]tpad=start_mode=clone:start_duration={hidden_lead_in:.3f}[footage];"
+                      + background.replace("[0:v]", "[footage]"))
     filter_complex = background + (
         "[bg][2:v]overlay=0:0:shortest=1,"
         f"{_subtitles_filter(subtitles)},fps=25,format=yuv420p[vout]"

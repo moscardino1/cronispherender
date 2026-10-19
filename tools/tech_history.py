@@ -168,13 +168,13 @@ def render_episode(episode, day: str, folder: Path) -> dict:
         except (ValueError, RuntimeError, OSError, KeyError, TypeError):
             pass
     with review_request_budget():
+        prepared, editorial = prepare_episode(episode, folder)
         for attempt in range(2):
-            prepared, editorial = prepare_episode(episode, folder, correction=correction)
             try:
                 return _render_episode(prepared, day, folder, editorial)
             except VisualPlanRejected as exc:
                 correction = str(exc)
-                print(f"Visual review requires a revised plan (attempt {attempt + 1}/2): {correction}", flush=True)
+                print(f"Trying new footage without rewriting approved speech (attempt {attempt + 1}/2): {correction}", flush=True)
     raise RuntimeError("Automatic visual-plan revisions exhausted; episode is not ready")
 
 
@@ -224,18 +224,22 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
                       duration=seconds, label=f"{series_name(episode).upper()} / {episode['year']}",
                       headline=scene["headline"],
                       date_label="", story_layout=True)
-        kind, media, meta = select_reviewed_clip(story, scene, folder, stock, i, seconds, used_clips)
+        hidden = OPENING_SECONDS if i == 0 else 0.0
+        visible_seconds = seconds - hidden
+        if visible_seconds <= 0:
+            raise RuntimeError("Narrated scene needs visible footage after the opening cover")
+        kind, media, meta = select_reviewed_clip(story, scene, folder, stock, i, visible_seconds, used_clips)
         if kind != "video":
             raise RuntimeError("Tech Files requires moving footage for every narrated scene")
         sources.append({**meta, "scene": i, "kind": kind})
         if i == 0:
             # Sample into the opening shot, beyond an empty lead-in, for the
             # subject cover and matching card background.
-            cover_time = min(OPENING_SECONDS, seconds / 2)
+            cover_time = min(OPENING_SECONDS, visible_seconds / 2)
             subprocess.run([ffmpeg, "-y", "-ss", str(cover_time), "-i", str(media), "-frames:v", "1", str(cover_photo)],
                            check=True, capture_output=True)
         _render_daily_stock_segment(clip=media, source_credit="Illustrative footage",
-                                    subject_box=subject_bounds(meta), **kwargs)
+                                    subject_box=subject_bounds(meta), hidden_lead_in=hidden, **kwargs)
         parts.append(destination)
     cover = render_photo_cover(cover_photo, cover_spec["title"], {}, folder / "reel_cover.jpg",
                                label=cover_spec["series"].upper(),
