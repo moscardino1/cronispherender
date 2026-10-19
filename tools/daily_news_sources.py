@@ -88,7 +88,8 @@ def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostic
              if owners.get(a["newsroom"], a["newsroom"]) != owners.get(b["newsroom"], b["newsroom"])]
     if not pairs:
         raise RuntimeError("Need two independent current full-text reports: " + "; ".join(diagnostics[-4:]))
-    ignored = {"about", "after", "their", "there", "which", "would", "could", "first", "today", "company", "technology", "with", "from", "have", "this", "that", "will", "more", "says"}
+    ignored = {"about", "after", "their", "there", "which", "would", "could", "first", "today", "company", "technology", "with", "from", "have", "this", "that", "will", "more", "says",
+               "your", "what", "when", "where", "here", "than", "them", "they", "into", "just", "only", "also", "some", "over", "latest", "last", "said", "users"}
     def words(source):
         return set(re.findall(r"[a-z]{4,}", (source["title"] + " " + source["text"][:1200]).lower())) - ignored
     # Prefer a shared concrete development, rather than asking the writer to
@@ -104,8 +105,10 @@ def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostic
         overlap = len(words(a) & words(b)) + 20 * len(themes_for(a) & themes_for(b))
         # Shared body vocabulary ("AI", access, security) can join unrelated
         # events. Prefer independent coverage naming the same headline subject.
-        headline_a = set(re.findall(r"[a-z]{4,}", a["title"].lower())) - ignored
-        headline_b = set(re.findall(r"[a-z]{4,}", b["title"].lower())) - ignored
+        def headline_words(source):
+            return {word[:-1] if word.endswith("s") and not word.endswith("ss") else word
+                    for word in re.findall(r"[a-z]{4,}", source["title"].lower()) if word not in ignored}
+        headline_a, headline_b = headline_words(a), headline_words(b)
         overlap += 50 * len(headline_a & headline_b)
         used = set(re.findall(r"[a-z]{4,}", previous_reel.lower())) - ignored
         repeated = len((words(a) | words(b)) & used)

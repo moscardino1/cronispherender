@@ -13,6 +13,10 @@ PROMPTS = ROOT / "editorial/prompts"
 VERSION = "tech_video_editor_v1"
 
 
+class InvalidEditorialReview(ValueError):
+    """A malformed or ungrounded verdict cannot approve or rewrite a script."""
+
+
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
@@ -90,22 +94,43 @@ def validate_scenes(scenes):
             raise ValueError("Each scene needs one obtainable illustrative shot, not a montage or historical reconstruction")
 
 
-def require_editor_verdict(verdict, original):
+def require_editor_verdict(verdict, original, scenes=None):
     if not isinstance(verdict, dict):
-        raise ValueError("Missing editorial verdict")
+        raise InvalidEditorialReview("Missing editorial verdict")
     flags = ("supported", "clear", "specific_hook", "concrete_payoff", "filmable")
-    if (not isinstance(verdict, dict) or any(verdict.get(f) is not True for f in flags)
-            or verdict.get("issues") != [] or not verdict.get("_review_model")):
+    if any(type(verdict.get(f)) is not bool for f in flags) or not verdict.get("_review_model"):
+        raise InvalidEditorialReview("Editorial verdict needs explicit flags and reviewer identity")
+    if any(verdict[f] is False for f in flags) or verdict.get("issues") != []:
+        issues = verdict.get("issues")
+        if not isinstance(issues, list) or not issues:
+            raise InvalidEditorialReview("A rejection needs a specific quoted scene defect")
+        proposed = scenes if scenes is not None else original["scenes"]
+        for issue in issues:
+            if (not isinstance(issue, dict) or type(issue.get("scene")) is not int
+                    or issue["scene"] not in range(len(proposed)) or not isinstance(issue.get("defect"), str)
+                    or len(issue["defect"].strip()) < 8):
+                raise InvalidEditorialReview("A rejection needs a scene, field, exact quote and defect")
+            field = issue.get("field")
+            scene = proposed[issue["scene"]]
+            if field == "visual_contract.must_show":
+                text = scene.get("visual_contract", {}).get("must_show", "")
+            elif isinstance(field, str) and field in {"narration", "headline", "visual_note"}:
+                text = scene.get(field, "")
+            else:
+                text = ""
+            quote = issue.get("quote")
+            if not isinstance(quote, str) or len(quote.strip()) < 8 or quote not in text:
+                raise InvalidEditorialReview("Reviewer criticized text absent from the identified scene field")
         raise ValueError("Editorial review rejected: " + str(verdict.get("issues", "incomplete verdict"))[:500])
     evidence = verdict.get("scene_evidence")
     if not isinstance(evidence, list) or [e.get("scene") for e in evidence if isinstance(e, dict)] != [0, 1, 2]:
-        raise ValueError("Editorial review needs evidence for every scene")
+        raise InvalidEditorialReview("Editorial review needs evidence for every scene")
     facts = reviewed_facts(original)
     for item in evidence:
         quotes = item.get("quotes")
         if (not isinstance(quotes, list) or not quotes
                 or any(not isinstance(q, str) or len(q.strip()) < 12 or q not in facts for q in quotes)):
-            raise ValueError("Editorial evidence must quote the supplied reviewed facts exactly")
+            raise InvalidEditorialReview("Editorial evidence must quote the supplied reviewed facts exactly")
 
 
 def require_factual_ceiling(episode, original):
@@ -142,6 +167,7 @@ def prepare_episode(original, folder: Path, *, correction=""):
         except (ValueError, KeyError, TypeError):
             pass
     failures = [correction] if correction else []
+    review_only, invalid_reviewers = False, []
     for attempt in range(policy()["max_script_attempts"]):
         request = {"policy": policy(), "reviewed_facts": reviewed_facts(original),
                    "source": original["source"], "original_scenes": original["scenes"],
@@ -153,7 +179,7 @@ def prepare_episode(original, folder: Path, *, correction=""):
             # The catalog already supplies reviewed facts and a short script.
             # Review it first; spend a writer request only on a concrete defect.
             draft = {"scenes": deepcopy(original["scenes"]), "_review_model": "source-reviewed-catalog"}
-        else:
+        elif not review_only:
             draft = review_json(system=(PROMPTS / "tech_video_editor.md").read_text(),
                                 user=json.dumps(request), max_tokens=3000)
         (folder / f"editorial_draft_{attempt + 1}.json").write_text(json.dumps(draft, indent=2))
@@ -174,9 +200,9 @@ def prepare_episode(original, folder: Path, *, correction=""):
             verdict = review_json(system=(PROMPTS / "tech_video_review.md").read_text(),
                 user=json.dumps({"policy": policy(), "reviewed_facts": reviewed_facts(original),
                                  "proposed_scenes": scenes}), max_tokens=2500,
-                                 exclude_models=[draft["_review_model"]])
+                                 exclude_models=list(dict.fromkeys([draft["_review_model"], *invalid_reviewers])))
             (folder / f"editorial_verdict_{attempt + 1}.json").write_text(json.dumps(verdict, indent=2))
-            require_editor_verdict(verdict, original)
+            require_editor_verdict(verdict, original, scenes)
             episode = deepcopy(original)
             episode["scenes"] = [{**s, "visual_kind": "video"} for s in scenes]
             episode["visual_queries"] = episode["scenes"][0]["visual_queries"]
@@ -186,7 +212,17 @@ def prepare_episode(original, folder: Path, *, correction=""):
                       "verdict": verdict, "attempt": attempt + 1}
             cache.write_text(json.dumps({"episode": episode, "review": report}, indent=2))
             return episode, report
+        except InvalidEditorialReview as exc:
+            # Re-review the same protected script with another free model.
+            # A critic inventing words is not evidence that the writer should
+            # replace already reviewed facts with a new story.
+            review_only = True
+            if verdict.get("_review_model"):
+                invalid_reviewers.append(verdict["_review_model"])
+            failures.append(str(exc)[:600])
+            (folder / "editorial_failures.json").write_text(json.dumps(failures, indent=2))
         except (ValueError, KeyError, TypeError) as exc:
+            review_only = False
             failures.append(str(exc)[:600])
             (folder / "editorial_failures.json").write_text(json.dumps(failures, indent=2))
     raise RuntimeError("Automatic editorial revision exhausted: " + failures[-1])

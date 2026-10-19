@@ -291,6 +291,21 @@ def test_independent_reports_of_one_event_outrank_unrelated_ai_vocabulary():
     assert {s["newsroom"] for s in select_reports(candidates)} == {"The Verge", "Engadget"}
 
 
+def test_your_is_not_a_shared_subject_and_hacker_plural_forms_match():
+    from tools.daily_news_sources import select_reports
+    candidates = [
+        source(title="A plug tracks your car without selling your data", newsroom="The Verge",
+               text="New technology devices users report tests software product. " * 30),
+        source(title="Why your USB device keeps disconnecting", newsroom="Engadget",
+               text="New technology devices users report tests software product. " * 30),
+        source(title="A hacker broke into websites with AI agents", newsroom="Ars Technica",
+               text="Security researchers investigated software attacks against several sites. " * 30),
+        source(title="Hackers hit AI coding tool accounts", newsroom="TechCrunch",
+               text="A breach exposed access credentials to criminals. " * 30),
+    ]
+    assert {s["newsroom"] for s in select_reports(candidates)} == {"Ars Technica", "TechCrunch"}
+
+
 def test_software_findings_keep_story_context_instead_of_stock_exchange():
     from tools.evening_render import query_plan
     context = "Defensive AI agents stopped during a breach. Safety filters blocked malicious code analysis."

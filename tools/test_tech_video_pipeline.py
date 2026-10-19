@@ -85,7 +85,9 @@ def test_rejected_editor_draft_is_revised_and_cached_only_after_review(edited, t
     for scene in original["scenes"]:
         scene["headline"] = "Checking the coffee pot"
     draft = {"scenes": episode["scenes"], "_review_model": "writer/free"}
-    bad = {**deepcopy(report["verdict"]), "concrete_payoff": False, "issues": ["Final sentence needs a concrete payoff"]}
+    bad = {**deepcopy(report["verdict"]), "concrete_payoff": False, "issues": [{
+        "scene": 2, "field": "narration", "quote": original["scenes"][2]["narration"],
+        "defect": "Final sentence needs a concrete payoff"}]}
     with patch("tools.openrouter_client.review_json", side_effect=[bad, draft, report["verdict"]]) as model:
         result, approval = prepare_episode(original, tmp_path)
     assert approval["attempt"] == 2
@@ -94,6 +96,36 @@ def test_rejected_editor_draft_is_revised_and_cached_only_after_review(edited, t
     with patch("tools.openrouter_client.review_json") as unused:
         assert prepare_episode(original, tmp_path)[0] == result
     unused.assert_not_called()
+
+
+@pytest.mark.parametrize("issue", [
+    "Opening has no familiar object",
+    {"scene": 0, "field": "narration", "quote": "Seven firms", "defect": "Opening lacks an object"},
+    {"scene": 0, "field": "narration", "quote": "Checking the coffee pot", "defect": "Headline mistaken for spoken text"},
+])
+def test_ungrounded_critic_retries_another_reviewer_without_rewriting_the_catalog(edited, tmp_path, issue):
+    original, _, report = edited
+    for scene in original["scenes"]:
+        scene["headline"] = "Checking the coffee pot"
+    bad = {**deepcopy(report["verdict"]), "specific_hook": False, "issues": [issue], "_review_model": "unreliable/free"}
+    with patch("tools.openrouter_client.review_json", side_effect=[bad, report["verdict"]]) as model:
+        result, approval = prepare_episode(original, tmp_path)
+    assert model.call_count == 2
+    assert model.call_args_list[1].kwargs["exclude_models"] == ["source-reviewed-catalog", "unreliable/free"]
+    assert all(a["narration"] == b["narration"] for a, b in zip(result["scenes"], original["scenes"]))
+    assert approval["writer_model"] == "source-reviewed-catalog"
+
+
+def test_repeated_invalid_reviews_never_become_approval(edited, tmp_path):
+    original, _, report = edited
+    for scene in original["scenes"]:
+        scene["headline"] = "Checking the coffee pot"
+    invalid = {**report["verdict"], "clear": False, "issues": [], "_review_model": "unreliable/free"}
+    with patch("tools.openrouter_client.review_json", return_value=invalid) as model:
+        with pytest.raises(RuntimeError, match="editorial revision exhausted"):
+            prepare_episode(original, tmp_path)
+    assert model.call_count == 3
+    assert not (tmp_path / "editorial_plan.json").exists()
 
 
 def test_catalog_shot_contract_cannot_be_replaced_by_an_unfilmable_editor_plan(edited, tmp_path):

@@ -20,11 +20,19 @@ storage without claiming the cassette player itself caused the processing delay.
 Consider the full narration before saying a fact/name is absent. Do not repeat
 one issue in multiple ways. Use issues ONLY for material factual errors, confusing
 or redundant speech, an empty moral, or an unobtainable/mismatched shot plan.
+Only narration is spoken; headlines are silent overlays. Never criticize words
+that do not occur in the proposed scene. Every negative issue must identify its
+scene and field and copy an exact quote from that field. If no concrete defect
+can be quoted, do not invent one. General preferences are not material defects.
 
 Return {"supported": bool, "clear": bool, "specific_hook": bool,
-"concrete_payoff": bool, "filmable": bool, "issues": [specific defects],
+"concrete_payoff": bool, "filmable": bool,
+"issues": [{"scene": 0, "field": "narration", "quote": "exact proposed text",
+"defect": "the specific material error"}],
 "scene_evidence": [{"scene": 0, "quotes": [exact excerpts from the supplied
 reviewed facts supporting this scene]}, ... for all three scenes]}.
+Issue fields are narration, headline, visual_note or visual_contract.must_show.
+For approval return issues:[] and all five flags true.
 Approve only if all five booleans are true and issues is empty. Each sentence
 must be supported; quotations must be copied exactly, not paraphrased. A source
 URL by itself is not evidence. This is a constrained rewrite review of previously
