@@ -389,6 +389,8 @@ def artifact(tmp_path, draft, reports):
     dump(tmp_path / "script.json", script)
     (tmp_path / "evening-briefing.mp4").write_bytes(b"test-video")
     Image.new("RGB", (1080, 1920), "white").save(tmp_path / "reel_cover.jpg")
+    Image.new("RGB", (1080, 1920), "white").save(tmp_path / "source_end_card.png")
+    Image.new("RGB", (1080, 1920), "black").save(tmp_path / "series_end_card.png")
     (tmp_path / "caption.txt").write_text(build_caption(script))
     from tools.evening_script import VERSION
     quality = {"passed": True, "version": VERSION, "duration": 30,
@@ -399,6 +401,8 @@ def artifact(tmp_path, draft, reports):
                "cover_sha256": digest(tmp_path / "reel_cover.jpg"),
                "caption_sha256": digest(tmp_path / "caption.txt")}
     quality["source_end_card"] = {"version": "source_end_card_v1", "font_size": 36,
+        "card_sha256": digest(tmp_path / "source_end_card.png"),
+        "series_card": {"card_sha256": digest(tmp_path / "series_end_card.png")},
         "duration_seconds": 4, "video_sha256": quality["sha256"],
         "sources": [s["url"] for s in reports], "entries": ["Source and licence credits"]}
     dump(tmp_path / "video_quality.json", quality)
@@ -412,6 +416,29 @@ def test_receiver_rechecks_final_media_and_exact_pilot_label(artifact):
         assert "PILOT — 2026-09-29" in result["caption"]
     with pytest.raises(ValueError, match="pilot mismatch"):
         validate_artifact(artifact, DAY, pilot=False)
+
+
+def test_upload_to_clean_receiver_carries_both_cards_for_actual_frame_rechecks(artifact, tmp_path):
+    receiver = tmp_path / "receiver"
+    receiver.mkdir()
+    uploads = MultiDict([(key, Mock(stream=io.BytesIO((artifact / name).read_bytes()))) for key, (name, _) in FILES.items()])
+    save_upload(uploads, receiver)
+    def recheck(video, ffmpeg, ffprobe, *, end_card):
+        # The original five-file upload failed here on Render: these reference
+        # images existed on the worker but were absent from its fresh directory.
+        assert digest(video.parent / "source_end_card.png") == end_card["card_sha256"]
+        assert digest(video.parent / "series_end_card.png") == end_card["series_card"]["card_sha256"]
+        return {"duration": 30}
+    with patch("tools.video_briefing.verify_media", side_effect=recheck) as verify:
+        assert validate_artifact(receiver, DAY, pilot=True)["script"]["date"] == DAY
+        verify.assert_called_once()
+
+
+@pytest.mark.parametrize("filename", ["source_end_card.png", "series_end_card.png"])
+def test_uploaded_cards_cannot_be_replaced_without_invalidating_the_review(artifact, filename):
+    (artifact / filename).write_bytes(b"replacement")
+    with pytest.raises(ValueError, match="card digest mismatch"):
+        validate_artifact(artifact, DAY, pilot=True)
 
 
 @pytest.mark.parametrize("field", ["video", "cover", "caption", "script"])

@@ -120,6 +120,8 @@ jobs:
             output/tech_history/*/final_review/*
             output/tech_backup/evening-briefing.mp4
             output/tech_backup/reel_cover.jpg
+            output/tech_backup/source_end_card.png
+            output/tech_backup/series_end_card.png
             output/tech_backup/script.json
             output/tech_backup/video_quality.json
             output/tech_backup/publication.json

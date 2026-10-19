@@ -95,6 +95,8 @@ jobs:
           path: |
             output/evening_briefing/evening-briefing.mp4
             output/evening_briefing/reel_cover.jpg
+            output/evening_briefing/source_end_card.png
+            output/evening_briefing/series_end_card.png
             output/evening_briefing/script.json
             output/evening_briefing/video_quality.json
             output/evening_briefing/caption.txt

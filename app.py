@@ -356,7 +356,8 @@ def evening_briefing_capabilities():
     if not _scheduled_authorized(_scheduled_token()):
         return jsonify({"ok": False}), 404
     from tools.evening_script import VERSION
-    return jsonify({"ok": True, "artifact_upload": 1, "script_version": VERSION,
+    from tools.evening_publish import ARTIFACT_VERSION
+    return jsonify({"ok": True, "artifact_upload": ARTIFACT_VERSION, "script_version": VERSION,
                     "editions": ["after_close", "daily_news", "tech_files", "tech_backup"]})
 
 

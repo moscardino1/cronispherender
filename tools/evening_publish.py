@@ -12,7 +12,9 @@ from tools.evening_script import VERSION, validate_draft
 from tools.evening_render import digest, build_caption
 from tools.tech_history_state import HistoryLedger, find_published
 
+ARTIFACT_VERSION = 2
 FILES = {"video": ("evening-briefing.mp4", 80_000_000), "cover": ("reel_cover.jpg", 5_000_000),
+         "follow_card": ("series_end_card.png", 5_000_000), "credits_card": ("source_end_card.png", 5_000_000),
          "script": ("script.json", 150_000), "quality": ("video_quality.json", 150_000),
          "caption": ("caption.txt", 20_000)}
 MAX_UPLOAD = sum(limit for _, limit in FILES.values()) + 1_000_000
@@ -125,6 +127,16 @@ def validate_artifact(folder, day, *, pilot=False, edition=None):
     require_end_card(video, quality.get("source_end_card"))
     if any(not any(s["url"] in line for line in quality["source_end_card"]["sources"]) for s in sources):
         raise ValueError("End card missing an editorial source")
+    end_card = quality["source_end_card"]
+    for filename, expected in [("source_end_card.png", end_card.get("card_sha256")),
+                               ("series_end_card.png", end_card.get("series_card", {}).get("card_sha256"))]:
+        card = folder / filename
+        if digest(card) != expected:
+            raise ValueError("Artifact card digest mismatch: " + filename)
+        with Image.open(card) as image:
+            if image.format != "PNG" or image.size != (1080, 1920):
+                raise ValueError("Cards must be 1080x1920 PNGs")
+            image.verify()
     with Image.open(cover) as image:
         if image.format != "JPEG" or image.size != (1080, 1920):
             raise ValueError("Invalid portrait photo cover")
