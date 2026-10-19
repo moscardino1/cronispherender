@@ -15,6 +15,8 @@ OPENING_VERSION = "spoken_cover_hold_v1"
 OPENING_SECONDS = 3.0
 HANDLE = "@cronispherenews"
 TAGLINES = {
+    "Tech Files": "one idea. clearly explained.",
+    "Daily Brief": "one story. the bigger picture.",
     "After the Close": "one story. the bigger picture.",
     "Tech Origins": "new story every day.",
     "Tech Scandals": "The promises. The evidence. The fallout.",

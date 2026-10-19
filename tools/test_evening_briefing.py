@@ -18,6 +18,13 @@ from tools.evening_render import build_caption, dump, digest, query_plan
 DAY = "2026-09-29"
 
 
+def test_singular_ap_business_writer_byline_is_verified(reports):
+    report = {**reports[1], "text": reports[1]["text"].replace("AP Business Writers.", "By ALEX VEIGA AP Business Writer")}
+    assert validate_source(report, DAY)["newsroom"] == "AP"
+    with pytest.raises(ValueError, match="byline"):
+        validate_source({**report, "text": report["text"].replace("AP Business Writer", "Business Writer")}, DAY)
+
+
 @pytest.mark.parametrize("query,good,bad", [
     ("TSMC fab plant", "Close-up shot of electronic chip", "Metalworking fab shops"),
     ("CoreWeave data center", "Rows of computer servers", "Corporate office building"),
@@ -182,7 +189,7 @@ def test_backup_requires_original_publisher_final_close_and_exact_session(report
             validate_source({**source, **update}, DAY, now=now)
 
 
-@pytest.mark.parametrize("stamp", ["2026-10-03T01:20:00-04:00", "2026-10-03T19:00:00-04:00",
+@pytest.mark.parametrize("stamp", ["2026-10-03T01:20:00-04:00",
                                    "2026-10-05T10:00:00-04:00"])
 def test_delayed_schedule_skips_before_secrets_or_external_requests(stamp, monkeypatch, capsys):
     from tools.run_evening_briefing_job import main
@@ -383,7 +390,10 @@ def artifact(tmp_path, draft, reports):
     (tmp_path / "evening-briefing.mp4").write_bytes(b"test-video")
     Image.new("RGB", (1080, 1920), "white").save(tmp_path / "reel_cover.jpg")
     (tmp_path / "caption.txt").write_text(build_caption(script))
-    quality = {"passed": True, "version": "after_close_v2", "duration": 30,
+    from tools.evening_script import VERSION
+    quality = {"passed": True, "version": VERSION, "duration": 30,
+               "scene_visuals": [{"scene": i, "kind": "video", "stock_url": f"https://www.pexels.com/video/{i}",
+                   "stock_author": "Camera operator", "stock_license": "Pexels License", "stock_license_url": "https://www.pexels.com/license/"} for i in range(4)],
                "sha256": digest(tmp_path / "evening-briefing.mp4"),
                "script_sha256": digest(tmp_path / "script.json"),
                "cover_sha256": digest(tmp_path / "reel_cover.jpg"),

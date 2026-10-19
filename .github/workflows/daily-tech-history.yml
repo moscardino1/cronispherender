@@ -36,14 +36,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     concurrency:
-      group: cronisphere-render-pipeline
+      group: cronisphere-tech-origins
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: python -m pip install -r requirements-video.txt
+      - run: python -m pip install -r requirements-evening.txt
       - name: Install video tooling
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Reuse the exact reviewed preview, when requested
@@ -66,15 +66,40 @@ jobs:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          VIDEO_PROVIDERS: commons,pexels,pixabay
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          REVIEW_PRIMARY_PROVIDER: groq
+          JSON_PRIMARY_PROVIDER: groq
+          VIDEO_PROVIDERS: pexels,pixabay,commons
           YOUTUBE_FFMPEG_THREADS: "2"
         run: python -m tools.run_tech_history_job
+      - name: Save resumable stages after a failure
+        if: always()
+        id: checkpoint
+        run: python -m tools.reel_checkpoint origins --folder output/tech_history
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.checkpoint.outputs.created == 'true'
+        with:
+          name: ${{ steps.checkpoint.outputs.name }}
+          path: ${{ steps.checkpoint.outputs.path }}
+          retention-days: 1
+          if-no-files-found: ignore
+      - name: Save alternative-story stages when needed
+        if: always()
+        id: backup_checkpoint
+        run: python -m tools.reel_checkpoint tech_backup --folder output/tech_backup
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.backup_checkpoint.outputs.created == 'true'
+        with:
+          name: ${{ steps.backup_checkpoint.outputs.name }}
+          path: ${{ steps.backup_checkpoint.outputs.path }}
+          retention-days: 1
+          if-no-files-found: ignore
       - name: Keep the finished video for review/recovery
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: tech-history-${{ github.run_id }}
-          retention-days: 2
+          retention-days: 1
           if-no-files-found: ignore
           path: |
             output/tech_history/*/tech-history.mp4
@@ -93,3 +118,8 @@ jobs:
             output/tech_history/*/visual_review/**/*.json
             output/tech_history/*/visual_review/**/*.jpg
             output/tech_history/*/final_review/*
+            output/tech_backup/evening-briefing.mp4
+            output/tech_backup/reel_cover.jpg
+            output/tech_backup/script.json
+            output/tech_backup/video_quality.json
+            output/tech_backup/publication.json

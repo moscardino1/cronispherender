@@ -313,7 +313,7 @@ def test_schedule_is_additional_eastern_and_dst_aware():
     workflow = Path(".github/workflows/daily-tech-history.yml").read_text()
     assert 'cron: "30 15 * * *"' in workflow
     assert 'timezone: "America/New_York"' in workflow
-    assert "group: cronisphere-render-pipeline" in workflow
+    assert "group: cronisphere-tech-origins" in workflow
     assert Path(".github/workflows/daily-youtube-summary.yml").exists()
     assert datetime(2026, 9, 28, 15, 30, tzinfo=history.TZ).utcoffset() == timedelta(hours=-4)
     assert datetime(2026, 11, 5, 15, 30, tzinfo=history.TZ).utcoffset() == timedelta(hours=-5)

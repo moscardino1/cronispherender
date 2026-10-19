@@ -7,7 +7,7 @@ import json
 import re
 import shutil
 import subprocess
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 
@@ -19,8 +19,21 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def source_credits(sources):
+    from tools.evening_sources import TZ
+    return [f"{source['newsroom']} / {datetime.fromisoformat(source['published_at']).astimezone(TZ).date().isoformat()}\n{source['url']}"
+            for source in sources]
+
+
 def query_plan(query, narration=""):
     lower = query.lower()
+    if re.search(r"\b(?:crypto(?:currency)?|bitcoin|wallet|recovery phrase)\b", narration, re.I):
+        return [(q, ("cryptocurrency", "crypto", "bitcoin", "wallet")) for q in
+                ("cryptocurrency smartphone", "bitcoin phone", "crypto wallet")]
+    if (re.search(r"\b(?:agent|agents|permissions?|credentials?|passwords?|config(?:uration)?|cybersecurity|software|websites?)\b", narration, re.I)
+            and not re.search(r"\b(?:chips?|processor|hardware|manufactur|memory|storage|ssd|hard drive)\b", narration, re.I)):
+        return [(q, ("computer", "laptop", "keyboard")) for q in
+                ("typing on computer", "laptop keyboard", "computer screen")]
     if (re.search(r"\b(?:cpu|processors?)\b", lower) or
             (re.search(r"\b(?:servers?|data[ -]?centers?)\b", lower)
              and re.search(r"\b(?:compute|computing capacity|processing)\b", narration, re.I))):
@@ -91,6 +104,8 @@ def query_plan(query, narration=""):
 
 
 def render(script, folder, *, pilot=False, recent_assets=()):
+    from tools.reel_formats import series_for
+    series = series_for(script)
     from tools.evening_script import build_script
     from tools.youtube_daily import (DailyStory, _media_duration,
         _render_daily_stock_segment, _render_daily_image_segment)
@@ -105,13 +120,21 @@ def render(script, folder, *, pilot=False, recent_assets=()):
     folder.mkdir(parents=True, exist_ok=True)
     source_audio = folder / "narration.mp3"
     audio = folder / "narration.wav"
+    from tools.reel_speech import load, save
+    import os
+    voice_key = os.getenv("YOUTUBE_TTS_VOICE", "en-US-AndrewNeural") + "/+0%/+0Hz/tail0.2"
     for attempt in range(2):
-        words = asyncio.run(synthesize(script["narration"], source_audio, rate="+0%", pitch="+0Hz"))
-        words = punctuated_words(script["narration"], words, script["scenes"])
-        # Give the final thought time to land on the source card. This extends
-        # only trailing silence; every spoken word keeps its original timing.
-        words[-1]["pause_after"] = 1.2
-        words = apply_syntax_pauses(source_audio, words, audio, ffmpeg)
+        cached = load(folder, script["narration"], voice_key)
+        if cached:
+            audio, words = cached
+        else:
+            words = asyncio.run(synthesize(script["narration"], source_audio, rate="+0%", pitch="+0Hz"))
+            words = punctuated_words(script["narration"], words, script["scenes"])
+            # The follow card already supplies a pause. A long artificial tail
+            # made otherwise sufficient ten-second clips fail the scene gate.
+            words[-1]["pause_after"] = .2
+            words = apply_syntax_pauses(source_audio, words, audio, ffmpeg)
+            save(folder, script["narration"], voice_key, audio, words)
         duration = _media_duration(audio, ffprobe)
         print(f"Measured narration: {duration:.2f}s / {len(script['narration'].split())} words", flush=True)
         if 20 <= duration <= 35:
@@ -125,7 +148,7 @@ def render(script, folder, *, pilot=False, recent_assets=()):
     script["pilot"] = pilot
     day = script["date"]
     dated_label = date.fromisoformat(day).strftime("%d %b %Y").upper()
-    label = ("PILOT / " if pilot else "AFTER THE CLOSE / ") + dated_label
+    label = ("PILOT / " if pilot else series.upper() + " / ") + dated_label
     scenes = align_scenes(script, words, duration)
     dump(folder / "speech_timing.json", words)
     dump(folder / "script.json", script)
@@ -137,7 +160,7 @@ def render(script, folder, *, pilot=False, recent_assets=()):
     from tools.youtube_daily import _stock_video_memory_key
     used_photos = excluded_urls | {cover_meta["source_url"]}
     used_clips = {_stock_video_memory_key(m) for m in recent_assets}
-    sources, parts, photos = [], [], [cover_meta]
+    sources, parts, photos, scene_assets = [], [], [cover_meta], []
     stock = folder / "stock"
     stock.mkdir(exist_ok=True)
     for i, scene in enumerate(scenes):
@@ -157,15 +180,15 @@ def render(script, folder, *, pilot=False, recent_assets=()):
         visual_scene = {**scene, "visual_contract": {
             "context": "illustrative", "must_show": "A prominent recognizable illustrative subject from these alternatives: " +
                 "; ".join(query for query, _ in story.visual_queries) +
-                ". This illustrates the product or mechanism; do not require a named company logo, facility, or today's actual event.",
+                ". This illustrates the physical context; headlines explain the invisible software or financial mechanism. "
+                "Do not require a named company logo, private facility, AI reasoning, a real breach, key recovery or today's actual event.",
             "reject": ["unrelated stock", "generated or animated scenes", "still photographs"]}}
         kind, media, meta = select_reviewed_clip(story, visual_scene, folder, stock, i, seconds, used_clips)
-        if kind == "photo":
-            photos.append(meta)
-            _render_daily_image_segment(image=media, source_credit="Editorial text frame" if meta.get("generated_neutral") else "Illustrative photo / Credits on final frame", **kwargs)
-        else:
-            sources.append(meta)
-            _render_daily_stock_segment(clip=media, source_credit="Illustrative footage / Credits on final frame", subject_box=subject_bounds(meta), **kwargs)
+        if kind != "video":
+            raise RuntimeError("A narrated scene requires real licensed moving video")
+        sources.append(meta)
+        scene_assets.append({"scene": i, "kind": kind, **meta})
+        _render_daily_stock_segment(clip=media, source_credit="Illustrative footage / Credits on final frame", subject_box=subject_bounds(meta), **kwargs)
         parts.append(destination)
     dump(folder / "video_sources.json", sources)
     listing = folder / "scenes.txt"
@@ -178,8 +201,8 @@ def render(script, folder, *, pilot=False, recent_assets=()):
         "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-t", str(duration), "-movflags", "+faststart", str(video)],
         check=True, capture_output=True)
     end_card = apply_end_card(video, folder,
-        [f"{s['newsroom']} / {day}\n{s['url']}" for s in script["sources"]], ffmpeg, ffprobe,
-        series="After the Close", background_photo=cover_photo, opening_cover=cover)
+        source_credits(script["sources"]), ffmpeg, ffprobe,
+        series=series, background_photo=cover_photo, opening_cover=cover)
     caption = build_caption(script)
     (folder / "caption.txt").write_text(caption, encoding="utf-8")
     quality = verify_media(video, ffmpeg, ffprobe, end_card=end_card)
@@ -187,18 +210,19 @@ def render(script, folder, *, pilot=False, recent_assets=()):
         cover_sha256=digest(cover), caption_sha256=digest(folder / "caption.txt"),
         source_end_card=end_card, fact_review=script["fact_review"],
         caption_timing="speech_word_boundaries", narration_pacing="syntax_pauses_v1", human_video_review="not_automated",
-        visual_assets=photos + sources)
+        visual_assets=photos + sources, scene_visuals=scene_assets)
     dump(folder / "video_quality.json", quality)
     return quality
 
 
 def build_caption(script):
     from tools.instagram_tags import prepare_instagram_caption
+    from tools.reel_formats import series_for, marker_for
     pilot = "PILOT — " if script.get("pilot") else ""
     paragraphs = [scene["narration"] for scene in script["scenes"]]
     caption = prepare_instagram_caption("\n\n".join([
-        f"{pilot}{script['date']} market close — {script['title']}", *paragraphs, script["question"],
-        f"[After the Close: {script['date']}]", "#Cronisphere #Markets #Finance"]))
+        f"{pilot}{script['date']} {series_for(script)} — {script['title']}", *paragraphs, script["question"],
+        marker_for(script['date'], script.get('edition', 'after_close')), "#Cronisphere #Technology #Finance"]))
     if len(caption) > 2200:
         raise ValueError("Complete briefing caption exceeds Instagram's limit")
     return caption

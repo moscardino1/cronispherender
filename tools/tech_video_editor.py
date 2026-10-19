@@ -30,6 +30,19 @@ def reviewed_facts(original):
     return "\n".join([original["fact_notes"], *(s["narration"] for s in original["scenes"])])
 
 
+def catalog_shot_plan(scene):
+    """Compile a literal subject contract; models never invent required props."""
+    keys = ("visual_queries", "visual_note", "visual_contract")
+    if scene.get("visual_contract"):
+        return {key: deepcopy(scene[key]) for key in keys}
+    subject = scene["visual_queries"][0][1][0]
+    return {"visual_queries": deepcopy(scene["visual_queries"]),
+            "visual_note": scene["visual_note"], "visual_contract": {
+                "must_show": f"A prominent recognizable {scene['visual_queries'][0][0]} ({subject}). {scene['visual_note']} "
+                    "A modern illustrative example is allowed; no exact historical model, tiny readable text or reenacted historical action is required.",
+                "context": "illustrative", "reject": ["unrelated objects or facilities", "synthetic or animated footage", "still photographs"]}}
+
+
 def validate_scenes(scenes):
     rules = policy()
     if not isinstance(scenes, list) or len(scenes) != 3 or not all(isinstance(s, dict) for s in scenes):
@@ -136,8 +149,13 @@ def prepare_episode(original, folder: Path, *, correction=""):
                    "final_scene_word_budget": [max(8, 45 - sum(len(s["narration"].split()) for s in original["scenes"][:2])),
                                                65 - sum(len(s["narration"].split()) for s in original["scenes"][:2])],
                    "corrections": failures[-2:]}
-        draft = review_json(system=(PROMPTS / "tech_video_editor.md").read_text(),
-                            user=json.dumps(request), max_tokens=3000)
+        if attempt == 0 and not correction:
+            # The catalog already supplies reviewed facts and a short script.
+            # Review it first; spend a writer request only on a concrete defect.
+            draft = {"scenes": deepcopy(original["scenes"]), "_review_model": "source-reviewed-catalog"}
+        else:
+            draft = review_json(system=(PROMPTS / "tech_video_editor.md").read_text(),
+                                user=json.dumps(request), max_tokens=3000)
         (folder / f"editorial_draft_{attempt + 1}.json").write_text(json.dumps(draft, indent=2))
         try:
             scenes = draft.get("scenes")
@@ -148,9 +166,7 @@ def prepare_episode(original, folder: Path, *, correction=""):
                 for i in (0, 1):
                     scenes[i]["narration"] = original["scenes"][i]["narration"]
                 for scene, source in zip(scenes, original["scenes"]):
-                    if source.get("visual_contract"):
-                        for key in ("visual_contract", "visual_queries", "visual_note"):
-                            scene[key] = deepcopy(source[key])
+                    scene.update(catalog_shot_plan(source))
             (folder / f"editorial_draft_{attempt + 1}.json").write_text(json.dumps(draft, indent=2))
             validate_scenes(scenes)
             require_visual_subjects(scenes, original)

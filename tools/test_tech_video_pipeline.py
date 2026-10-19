@@ -82,9 +82,10 @@ def test_editor_needs_real_evidence_and_explicit_approval(edited, mutation):
 
 def test_rejected_editor_draft_is_revised_and_cached_only_after_review(edited, tmp_path):
     original, episode, report = edited
+    for scene in original["scenes"]:
+        scene["headline"] = "Checking the coffee pot"
     draft = {"scenes": episode["scenes"], "_review_model": "writer/free"}
-    bad = deepcopy(draft)
-    bad["scenes"][0]["headline"] = "This changed everything"
+    bad = {**deepcopy(report["verdict"]), "concrete_payoff": False, "issues": ["Final sentence needs a concrete payoff"]}
     with patch("tools.openrouter_client.review_json", side_effect=[bad, draft, report["verdict"]]) as model:
         result, approval = prepare_episode(original, tmp_path)
     assert approval["attempt"] == 2
@@ -103,7 +104,7 @@ def test_catalog_shot_contract_cannot_be_replaced_by_an_unfilmable_editor_plan(e
     draft["scenes"][0]["visual_queries"] = [[f"camera {v}", ["camera"]]
                                             for v in ("in hand", "close up", "on table")]
     with patch("tools.openrouter_client.review_json", side_effect=[draft, report["verdict"]]):
-        result, approval = prepare_episode(original, tmp_path)
+        result, approval = prepare_episode(original, tmp_path, correction="An earlier shot plan copied placeholders")
     for key in ("visual_contract", "visual_queries", "visual_note"):
         assert result["scenes"][0][key] == original["scenes"][0][key]
     require_prepared_episode(original, result, approval)
@@ -122,7 +123,7 @@ def test_ipod_plan_survives_placeholder_and_impossible_transfer_drafts(tmp_path)
         "filmable": True, "issues": [], "_review_model": "review/free",
         "scene_evidence": [{"scene": i, "quotes": [s["narration"]]} for i, s in enumerate(original["scenes"])]}
     with patch("tools.openrouter_client.review_json", side_effect=[draft, verdict]) as model:
-        result, approval = prepare_episode(original, tmp_path)
+        result, approval = prepare_episode(original, tmp_path, correction="An earlier shot plan copied placeholders")
     assert approval["attempt"] == 1
     assert model.call_count == 2
     require_prepared_episode(original, result, approval)

@@ -33,13 +33,39 @@ class EveningLedger(HistoryLedger):
         return records
 
 
-def publication_guard(day, pilot=False, *, now=None):
+class TechFilesLedger(EveningLedger):
+    @staticmethod
+    def _path(day):
+        return "/contents/tech-files/" + date.fromisoformat(day).isoformat() + ".json"
+
+
+class TechBackupLedger(EveningLedger):
+    @staticmethod
+    def _path(day):
+        # A fallback fills the Origins slot, not an additional fourth post.
+        return HistoryLedger._path(day)
+
+
+def ledger_for(edition, token):
+    from tools.reel_formats import EDITIONS
+    if edition not in EDITIONS:
+        raise ValueError("Unknown reel edition")
+    if edition == "tech_backup":
+        return TechBackupLedger(token)
+    return TechFilesLedger(token) if edition == "tech_files" else EveningLedger(token)
+
+
+def publication_guard(day, pilot=False, *, now=None, edition="after_close"):
+    from tools.reel_formats import EDITIONS
+    if edition not in EDITIONS:
+        raise ValueError("Unknown reel edition")
     now = now or datetime.now(TZ)
     if pilot:
         if day != APPROVED_PILOT_DAY:
             raise ValueError("Only the explicitly approved September 29 pilot may use an archived session")
         return
-    if date.fromisoformat(day) != now.astimezone(TZ).date() or now.astimezone(TZ).time() < time(16):
+    earliest = time(11, 30) if edition == "tech_files" else time(15, 30) if edition == "tech_backup" else time(16)
+    if date.fromisoformat(day) != now.astimezone(TZ).date() or now.astimezone(TZ).time() < earliest:
         raise ValueError("Live briefings require today's completed Eastern session")
 
 
@@ -58,7 +84,7 @@ def save_upload(files, folder):
             raise ValueError("Empty artifact")
 
 
-def validate_artifact(folder, day, *, pilot=False):
+def validate_artifact(folder, day, *, pilot=False, edition=None):
     from PIL import Image
     from tools.video_briefing import verify_media
     from tools.reel_credits import require_end_card
@@ -73,6 +99,8 @@ def validate_artifact(folder, day, *, pilot=False):
     for source in sources:
         validate_source(source, day)
     validated = validate_draft(script, sources, day)
+    if edition is not None and validated["edition"] != edition:
+        raise ValueError("Artifact belongs to another daily reel slot")
     if validated["narration"] != script.get("narration"):
         raise ValueError("Script narration differs from approved scenes")
     review = script.get("fact_review", {})
@@ -81,6 +109,11 @@ def validate_artifact(folder, day, *, pilot=False):
     quality = json.loads((folder / "video_quality.json").read_text())
     if quality.get("version") != VERSION or quality.get("passed") is not True:
         raise ValueError("Missing successful quality report")
+    visuals = quality.get("scene_visuals", [])
+    if (not isinstance(visuals, list) or len(visuals) != 4 or any(
+            item.get("scene") != i or item.get("kind") != "video" or not all(item.get(k) for k in
+                ("stock_url", "stock_author", "stock_license", "stock_license_url")) for i, item in enumerate(visuals))):
+        raise ValueError("Every narrated scene requires licensed moving video")
     for field, filename in [("sha256", "evening-briefing.mp4"), ("script_sha256", "script.json"),
                             ("cover_sha256", "reel_cover.jpg"), ("caption_sha256", "caption.txt")]:
         if quality.get(field) != digest(folder / filename):
@@ -102,8 +135,8 @@ def validate_artifact(folder, day, *, pilot=False):
     return {"video": str(video), "cover": str(cover), "caption": caption, "script": script, "quality": quality}
 
 
-def reconcile(day, token):
-    ledger = EveningLedger(token)
+def reconcile(day, token, *, edition="after_close"):
+    ledger = ledger_for(edition, token)
     previous, sha = ledger.read(day)
     if not previous:
         return None
@@ -117,16 +150,20 @@ def reconcile(day, token):
 
 
 def publish(folder, day, token, *, pilot=False, youtube=False):
-    publication_guard(day, pilot)
-    existing = reconcile(day, token)
+    edition = json.loads((folder / "script.json").read_text()).get("edition", "after_close")
+    publication_guard(day, pilot, edition=edition)
+    existing = reconcile(day, token, edition=edition)
     if existing:
         return existing
     if not os.getenv("IG_GRAPH_ACCESS_TOKEN") or not os.getenv("IG_GRAPH_USER_ID"):
         raise RuntimeError("Instagram credentials missing")
     artifact = validate_artifact(folder, day, pilot=pilot)
-    publication_guard(day, pilot)
-    ledger = EveningLedger(token)
-    intent = {"date": day, "state": "publishing", "marker": f"[After the Close: {day}]",
+    publication_guard(day, pilot, edition=edition)
+    ledger = ledger_for(edition, token)
+    from tools.reel_formats import marker_for
+    intent = {"date": day, "edition": edition, "state": "publishing", "marker": marker_for(day, edition),
+              "title": artifact["script"]["title"], "narration": artifact["script"]["narration"],
+              "editorial_sources": [source["url"] for source in artifact["script"]["sources"]],
               "pilot": pilot, "created_at": datetime.now(TZ).isoformat(),
               "video_sha256": artifact["quality"]["sha256"],
               "visual_assets": artifact["quality"].get("visual_assets", [])}

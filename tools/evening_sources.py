@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TZ = ZoneInfo("America/New_York")
 CONFIG = ROOT / "editorial/evening_briefing.json"
 HEADERS = {"User-Agent": "CronisphereNews/1.0 (editorial source checking)"}
-HOSTS = {"wtaq.com", "www.wptf.com", "www.kiplinger.com"}
+HOSTS = {"wtaq.com", "www.wptf.com", "www.kiplinger.com", "arstechnica.com", "www.theverge.com", "www.engadget.com", "techcrunch.com", "www.zdnet.com"}
 CLOSE = re.compile(r"\b(closed|(?:at|by) the close|closing bell|ended|finished|trading day)\b", re.I)
 MARKETS = re.compile(r"\b(stocks?|wall st(?:reet)?|markets?|equities|s&p|nasdaq|bonds?)\b", re.I)
 US_MARKETS = re.compile(r"\b(wall st(?:reet)?|u\.?s\.? stocks?)\b", re.I)
@@ -69,6 +69,9 @@ def article_body(raw):
 
 
 def validate_source(source, day, *, now=None):
+    if source.get("edition") in {"daily_news", "tech_files", "tech_backup"}:
+        from tools.daily_news_sources import validate_report
+        return validate_report(source, day, now=now)
     now = now or datetime.now(timezone.utc)
     stamp = datetime.fromisoformat(source["published_at"])
     target = date.fromisoformat(day)
@@ -88,7 +91,7 @@ def validate_source(source, day, *, now=None):
         if not re.search(r"\(Reuters\)", body):
             raise ValueError("Reuters byline could not be verified")
     elif source["newsroom"] == "AP":
-        if not re.search(r"\bAssociated Press\b|\bAP Business Writers\b|\(AP\)", body):
+        if not re.search(r"\bAssociated Press\b|\bAP Business Writers?\b|\(AP\)", body):
             raise ValueError("AP byline could not be verified")
     elif source["newsroom"] == "Kiplinger":
         if (urlparse(source["url"]).hostname != "www.kiplinger.com"

@@ -55,7 +55,7 @@ def subject_queries(story) -> list[tuple[str, tuple[str, ...]]]:
     return list(dict.fromkeys(subjects))[:5]
 
 
-def representative(description: str, anchors: tuple[str, ...]) -> bool:
+def safe_footage_description(description: str) -> bool:
     text = plain(description).lower().replace("-", "_").replace("_", " ")
     # Commons searches can return adult webcam material or talking-head title
     # cards that happen to mention the subject. Neither is suitable b-roll.
@@ -66,7 +66,13 @@ def representative(description: str, anchors: tuple[str, ...]) -> bool:
     if (re.search(r"\b(?:emoji|emoticon)s?\b", text)
             and re.search(r"\b(?:green screen|black background|green background|3d|vfx)\b", text)):
         return False
-    return any(re.search(r"\b" + re.escape(term) + r"\b", text) for term in anchors)
+    return True
+
+
+def representative(description: str, anchors: tuple[str, ...]) -> bool:
+    text = plain(description).lower().replace("-", " ").replace("_", " ")
+    return safe_footage_description(description) and any(
+        re.search(r"\b" + re.escape(term) + r"\b", text) for term in anchors)
 
 
 def reusable_license(url: str) -> bool:

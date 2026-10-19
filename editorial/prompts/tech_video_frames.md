@@ -48,3 +48,8 @@ extension and highlighted typography are intentional. Judge the sharp main image
 At the source stage, relevance and subject visibility depend on the required
 object, not small brand labels or control-button text. A required email address
 or emoji must still be visibly identifiable to receive a relevance score of 4–5.
+A wired Ethernet switch or patch panel is not a Wi-Fi router. Rows of Ethernet
+ports do not establish a wireless radio. When a wireless router is required,
+look for a recognizable wireless-router design, antennas or other clear wireless
+identification; reject an ordinary multiport wired switch, even if its brand also
+makes routers. Do not infer the requested device merely from a box and cables.

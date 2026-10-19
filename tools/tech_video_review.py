@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 
@@ -162,9 +163,19 @@ def interleave_sources(candidates):
     return [candidate for row in zip_longest(*groups.values()) for candidate in row if candidate is not None]
 
 
+def known_subject_mismatch(scene, candidate):
+    # Inspected 2026-10-18: Pexels 7140937 is a wired multiport switch,
+    # incorrectly classified as Wi-Fi by a free reviewer. It is valid network
+    # footage, so reject it only for the incompatible wireless-router subject.
+    text = scene.get("visual_contract", {}).get("must_show", "").lower()
+    return (str(candidate.get("remote_id") or candidate.get("stock_remote_id")) == "7140937"
+            and str(candidate.get("provider") or candidate.get("stock_provider")).lower() == "pexels"
+            and bool(re.search(r"(?:wi\W*fi|wireless).*router", text)))
+
+
 def select_reviewed_clip(story, scene, folder, stock, index, seconds, used):
     from tools.openrouter_client import ReviewUnavailable
-    from tools.reel_visuals import representative, subject_queries
+    from tools.reel_visuals import representative, subject_queries, safe_footage_description
     from tools.youtube_daily import (_search_stock_video_candidates, _download_stock_video,
         _media_duration, _stock_video_memory_key, _recent_stock_video_keys, _stock_target_date,
         _record_stock_video_use)
@@ -176,7 +187,7 @@ def select_reviewed_clip(story, scene, folder, stock, index, seconds, used):
         try:
             meta, report = json.loads(sidecar.read_text()), json.loads(cached_review.read_text())
             key = _stock_video_memory_key(meta)
-            if (report["media_sha256"] == file_digest(final) and key not in used
+            if (report["media_sha256"] == file_digest(final) and key not in used and not known_subject_mismatch(scene, meta)
                     and _media_duration(final, shutil.which("ffprobe")) + .05 >= seconds):
                 if report["scene_sha256"] != digest(scene) or report["policy_sha256"] != policy_digest():
                     # A revised headline/plan invalidates approval, not the
@@ -203,13 +214,18 @@ def select_reviewed_clip(story, scene, folder, stock, index, seconds, used):
             candidates = _search_stock_video_candidates(query, limit=12)
         except (requests.RequestException, RuntimeError, ValueError):
             candidates = []
-        # Metadata/license checks precede interleaving so irrelevant entries
-        # cannot push a second provider out of the two-candidate query budget.
+        # Remove disallowed titles and missing licenses before interleaving.
+        # Actual frames decide relevance; titles only rank the candidates.
         eligible = [candidate for candidate in candidates
             if _stock_video_memory_key(candidate) not in seen | used | recent
             and _stock_video_memory_key(candidate)
+            and not known_subject_mismatch(scene, candidate)
             and all(candidate.get(k) for k in ("license_url", "license", "author", "source_url", "video_url"))
-            and representative(str(candidate.get("title", "")) + " " + str(candidate.get("description", "")), anchors)]
+            and safe_footage_description(str(candidate.get("title", "")) + " " + str(candidate.get("description", "")))]
+        # Search titles omit visible products surprisingly often. Exact labels
+        # rank first, but weak metadata may reach the unchanged frame gate.
+        # An unlabelled real e-reader must not be discarded before inspection.
+        eligible.sort(key=lambda c: not representative(str(c.get("title", "")) + " " + str(c.get("description", "")), anchors))
         searches.append({"query": query, "returned": len(candidates), "eligible": len(eligible),
                          "providers": sorted({str(c.get("provider", "unknown")) for c in eligible})})
         (review_folder / "searches.json").write_text(json.dumps(searches, indent=2))

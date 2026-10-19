@@ -69,6 +69,18 @@ def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, ex
     """
     import base64
     from decimal import Decimal, InvalidOperation
+    if not images and os.getenv("REVIEW_PRIMARY_PROVIDER") == "groq" and os.getenv("GROQ_API_KEY"):
+        if _REVIEW_REQUESTS.get() >= _REVIEW_REQUEST_LIMIT:
+            raise ReviewUnavailable("Free review request budget exhausted; retry on a later run")
+        _REVIEW_REQUESTS.set(_REVIEW_REQUESTS.get() + 1)
+        try:
+            from tools.groq_client import generate_json as groq_json
+            return groq_json(system=system, user=user, max_tokens=max_tokens,
+                             exclude_models=exclude_models, include_model=True)
+        except RuntimeError:
+            # An independent free model is still required. Never route to a
+            # paid model or silently re-use an excluded writer.
+            pass
     key = (os.getenv("OPENROUTER_API_KEY") or os.getenv("OPENROUTERKEY", "")).strip()
     if not key or _DAILY_QUOTA_RESET > time.time():
         raise ReviewUnavailable("Free review credentials/quota unavailable")

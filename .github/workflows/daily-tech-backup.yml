@@ -1,0 +1,71 @@
+name: Tech Files — reviewed afternoon fallback
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the reviewed explainer
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: cronisphere-tech-backup
+  cancel-in-progress: false
+
+jobs:
+  explainer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r requirements-evening.txt
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Source, explain, render and publish once
+        env:
+          CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
+          SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
+          GITHUB_TOKEN: ${{ github.token }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          JSON_PRIMARY_PROVIDER: groq
+          REVIEW_PRIMARY_PROVIDER: groq
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          PUBLISH_EVENING: ${{ github.event_name == 'schedule' || inputs.publish }}
+          REEL_EDITION: tech_backup
+          VIDEO_PROVIDERS: pexels,pixabay,commons
+          YOUTUBE_FFMPEG_THREADS: "2"
+          YOUTUBE_TTS_VOICE: en-US-AndrewNeural
+        run: python -m tools.run_evening_briefing_job
+      - name: Save resumable stages after a failure
+        if: always()
+        id: checkpoint
+        run: python -m tools.reel_checkpoint tech_backup --folder output/tech_backup
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.checkpoint.outputs.created == 'true'
+        with:
+          name: ${{ steps.checkpoint.outputs.name }}
+          path: ${{ steps.checkpoint.outputs.path }}
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tech-backup-${{ github.run_id }}
+          retention-days: 1
+          if-no-files-found: ignore
+          path: |
+            output/tech_backup/evening-briefing.mp4
+            output/tech_backup/reel_cover.jpg
+            output/tech_backup/script.json
+            output/tech_backup/video_quality.json
+            output/tech_backup/publication.json
+            output/tech_backup/visual_review/**/*.json
+            output/tech_backup/final_rendered_frame.png

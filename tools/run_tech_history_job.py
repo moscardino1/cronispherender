@@ -10,6 +10,23 @@ from zoneinfo import ZoneInfo
 import requests
 
 
+def run_tech_backup(stamp, publish):
+    """Choose another reviewed story before any Instagram intent exists."""
+    from tools.run_evening_briefing_job import main as run_explainer
+    values = {"REEL_EDITION": "tech_backup", "PUBLISH_EVENING": str(publish).lower(), "EDITORIAL_DATE": stamp}
+    previous = {key: os.environ.get(key) for key in values}
+    try:
+        os.environ.update(values)
+        print("Origins unavailable; preparing a separately reviewed Tech Files for the afternoon slot.", flush=True)
+        return run_explainer()
+    finally:
+        for key, value in previous.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+
 def wait_for_deployment(base, headers, recovery=False):
     from tools.tech_history import catalog_sha256
     from tools.tech_history_artifact import ARTIFACT_VERSION
@@ -52,7 +69,7 @@ def wait_for_publication(base, headers, job_id):
             print(json.dumps(result), flush=True)
             if result.get("warning"):
                 print("::warning::" + result["warning"])
-            return
+            return result
     raise RuntimeError("Publisher timed out; durable state prevents a blind repeat")
 
 
@@ -79,13 +96,25 @@ def main():
     if publish:
         from tools.tech_history import publication_day_guard
         publication_day_guard(day, today, recovery)
-    episode, _ = select_episode(day, load_catalog())
     stamp = day.isoformat()
     ledger = HistoryLedger(token) if publish else None
     previous, _ = ledger.read(stamp) if ledger else (None, None)
     if previous and previous["state"] == "published":
         print("Already published; catch-up skipped before rendering.", flush=True)
         return
+    if previous and previous.get("edition") == "tech_backup":
+        return run_tech_backup(stamp, publish)
+    folder = Path("output/tech_history") / stamp
+    from tools.reel_checkpoint import restore
+    restore("origins", stamp, folder)
+    if publish and not recovery and not previous and (folder / "production_failure.json").exists():
+        return run_tech_backup(stamp, publish)
+    try:
+        episode, _ = select_episode(day, load_catalog())
+    except RuntimeError:
+        if recovery or not publish:
+            raise
+        return run_tech_backup(stamp, publish)
     wait_for_deployment(base, headers, recovery=recovery)
     if previous:
         # Reconcile using the server's Instagram credentials. This record is
@@ -98,7 +127,6 @@ def main():
         return
     reuse = os.getenv("REUSE_HISTORY_ARTIFACT", "false").lower() == "true"
     # Actions retains the publication-date directory inside the artifact.
-    folder = Path("output/tech_history") / stamp
     if not reuse:
         from tools.tech_video_queue import restore_ready
         reuse = restore_ready(day, folder)
@@ -110,7 +138,15 @@ def main():
         if not os.getenv("PEXELS_API_KEY", "").strip():
             raise RuntimeError("Missing Actions secret PEXELS_API_KEY")
         print(f"Rendering {episode['id']} on the GitHub runner; publish={publish}", flush=True)
-        render_episode(episode, stamp, folder)
+        try:
+            render_episode(episode, stamp, folder)
+        except (RuntimeError, ValueError) as exc:
+            if recovery or not publish:
+                raise
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / "production_failure.json").write_text(json.dumps({
+                "episode_id": episode["id"], "failure_type": type(exc).__name__, "fallback": "tech_backup"}))
+            return run_tech_backup(stamp, publish)
         from tools.tech_history_artifact import validate_artifact
         validate_artifact(folder, stamp)
     if publish and datetime.now(ZoneInfo("America/New_York")).date() != today:
@@ -133,7 +169,8 @@ def main():
         return
     if response.status_code != 202:
         raise RuntimeError(f"Artifact upload HTTP {response.status_code}: {response.text[:600]}")
-    wait_for_publication(base, headers, response.json()["job_id"])
+    result = wait_for_publication(base, headers, response.json()["job_id"])
+    (folder / "publication.json").write_text(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":

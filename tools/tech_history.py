@@ -107,11 +107,17 @@ def synthesize_episode(episode: dict, folder: Path, *, stem: str = "narration"):
     from tools.video_briefing import synthesize
     from tools.narration_pacing import punctuated_words, apply_syntax_pauses
     narration = " ".join(scene["narration"] for scene in episode["scenes"])
+    from tools.reel_speech import load, save
+    cached = load(folder, narration, "en-US-AndrewNeural/+0%/+0Hz", stem=stem)
+    if cached:
+        return cached
     source = folder / f"{stem}.mp3"
     audio = folder / f"{stem}.wav"
     words = asyncio.run(synthesize(narration, source, voice="en-US-AndrewNeural", rate="+0%", pitch="+0Hz"))
     words = punctuated_words(narration, words, episode["scenes"])
-    return audio, apply_syntax_pauses(source, words, audio, shutil.which("ffmpeg"))
+    words = apply_syntax_pauses(source, words, audio, shutil.which("ffmpeg"))
+    save(folder, narration, "en-US-AndrewNeural/+0%/+0Hz", audio, words, stem=stem)
+    return audio, words
 
 
 def check_queue_audio(folder: Path) -> list[dict]:
@@ -155,6 +161,12 @@ def render_episode(episode, day: str, folder: Path) -> dict:
     from tools.tech_video_editor import prepare_episode
     from tools.tech_video_review import VisualPlanRejected
     correction = ""
+    if (folder / "video_quality.json").exists():
+        try:
+            from tools.tech_history_artifact import validate_artifact
+            return validate_artifact(folder, day)
+        except (ValueError, RuntimeError, OSError, KeyError, TypeError):
+            pass
     with review_request_budget():
         for attempt in range(2):
             prepared, editorial = prepare_episode(episode, folder, correction=correction)
@@ -276,7 +288,6 @@ def run_tech_history(date_value=None, *, publish=False, output_dir=None, state_t
     if publish:
         publication_day_guard(day, now.date(), recovery)
     catalog = load_catalog()
-    episode, remaining = select_episode(day, catalog)
     stamp = day.isoformat()
     ledger = HistoryLedger(state_token) if publish else None
     previous, sha = ledger.read(stamp) if ledger else (None, None)
@@ -291,6 +302,7 @@ def run_tech_history(date_value=None, *, publish=False, output_dir=None, state_t
         if previous.get("story_state") == "publishing":
             result["warning"] = "Reel already published; Story outcome is unconfirmed. Review before retrying the Story."
         return result
+    episode, remaining = select_episode(day, catalog)
     if publish and recovery:
         existing = find_published(marker_for(stamp, episode))
         if existing:

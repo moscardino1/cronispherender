@@ -1,0 +1,33 @@
+{
+  "feeds": [
+    {
+      "url": "https://arstechnica.com/feed/",
+      "newsroom": "Ars Technica",
+      "host": "arstechnica.com"
+    },
+    {
+      "url": "https://www.theverge.com/rss/index.xml",
+      "newsroom": "The Verge",
+      "host": "www.theverge.com"
+    },
+    {
+      "url": "https://www.engadget.com/rss.xml",
+      "newsroom": "Engadget",
+      "host": "www.engadget.com"
+    },
+    {
+      "url": "https://techcrunch.com/feed/",
+      "newsroom": "TechCrunch",
+      "host": "techcrunch.com"
+    },
+    {
+      "url": "https://www.zdnet.com/news/rss.xml",
+      "newsroom": "ZDNET",
+      "host": "www.zdnet.com"
+    }
+  ],
+  "news_max_age_hours": 24,
+  "explainer_max_age_hours": 48,
+  "max_articles_per_feed": 5,
+  "weekend_news_max_age_hours": 48
+}

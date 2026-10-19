@@ -1,0 +1,105 @@
+"""Public full-text current reporting for daily news and practical explainers."""
+from datetime import date, datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+from itertools import combinations
+import json
+import re
+from urllib.parse import urlparse
+
+import feedparser
+import requests
+
+from tools.evening_sources import ROOT, TZ, article_body, plain, read_public
+
+CONFIG = ROOT / "editorial/daily_news.json"
+TOPICS = re.compile(r"\b(?:ai|artificial intelligence|chips?|semiconductors?|nvidia|openai|anthropic|privacy|security|data|computing|software|crypto|bitcoin|finance|payments?|technology|robots?|robotaxis|cloud|storage|drives?|ssd|ethernet|cables?|routers?|phones?|smartphones?|devices?|smart glasses|smart tv|google|apple|microsoft|tiktok)\b", re.I)
+
+
+def validate_report(source, day, *, now=None):
+    now = now or datetime.now(timezone.utc)
+    target = date.fromisoformat(day)
+    edition = source.get("edition")
+    if edition not in {"daily_news", "tech_files", "tech_backup"}:
+        raise ValueError("Unsupported current-report edition")
+    stamp = datetime.fromisoformat(source["published_at"])
+    hours = 48 if edition in {"tech_files", "tech_backup"} or target.weekday() >= 5 else 24
+    if stamp.tzinfo is None or stamp > now or not timedelta(0) <= now - stamp <= timedelta(hours=hours):
+        raise ValueError("Current report is stale or from the future")
+    if target != now.astimezone(TZ).date() or stamp.astimezone(TZ).date() > target:
+        raise ValueError("Current reports require today's publication date")
+    feeds = json.loads(CONFIG.read_text())["feeds"]
+    approved = next((f for f in feeds if f["newsroom"] == source.get("newsroom")
+                     and f["host"] == urlparse(source["url"]).hostname), None)
+    if (not approved or source.get("publisher") != approved["newsroom"]
+            or not source.get("author") or len(source.get("text", "")) < 800
+            or not TOPICS.search(source["title"] + " " + source["text"][:1500])):
+        raise ValueError("Need an attributed full-text report from an approved technology newsroom")
+    return source
+
+
+def _stamp(entry):
+    raw = entry.get("published") or entry.get("updated") or ""
+    try:
+        return datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return parsedate_to_datetime(raw)
+
+
+def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_urls=()):
+    now = now or datetime.now(timezone.utc)
+    config = json.loads(CONFIG.read_text())
+    candidates, diagnostics = [], []
+    for feed in config["feeds"]:
+        try:
+            entries = feedparser.parse(read_public(feed["url"])).entries
+        except (requests.RequestException, ValueError) as exc:
+            diagnostics.append(feed["newsroom"] + ": " + type(exc).__name__)
+            continue
+        attempted = 0
+        for entry in entries[:30]:
+            try:
+                stamp = _stamp(entry)
+                hours = 48 if edition in {"tech_files", "tech_backup"} or date.fromisoformat(day).weekday() >= 5 else 24
+                if stamp.tzinfo is None or not timedelta(0) <= now - stamp <= timedelta(hours=hours):
+                    continue
+                if not TOPICS.search(entry.get("title", "")) or urlparse(entry.get("link", "")).hostname != feed["host"]:
+                    continue
+                if attempted >= config["max_articles_per_feed"]:
+                    break
+                attempted += 1
+                # A long RSS excerpt is still an excerpt (Ars appends "Read
+                # full article"). Always verify the public article body.
+                body = article_body(read_public(entry["link"]))
+                source = {"title": plain(entry["title"]), "url": entry["link"], "newsroom": feed["newsroom"],
+                          "publisher": feed["newsroom"], "author": plain(entry.get("author", "")),
+                          "published_at": stamp.isoformat(), "retrieved_at": now.isoformat(), "text": body,
+                          "edition": edition}
+                candidates.append(validate_report(source, day, now=now))
+            except (ValueError, TypeError, KeyError, requests.RequestException) as exc:
+                diagnostics.append(feed["newsroom"] + ": " + type(exc).__name__)
+    # Keep publisher identity explicit; TechCrunch moved from Yahoo to Regent
+    # in March 2025. Reprints from one newsroom never count twice.
+    owners = {"Engadget": "yahoo", "TechCrunch": "regent"}
+    pairs = [(a, b) for a, b in combinations(candidates, 2)
+             if owners.get(a["newsroom"], a["newsroom"]) != owners.get(b["newsroom"], b["newsroom"])]
+    if not pairs:
+        raise RuntimeError("Need two independent current full-text reports: " + "; ".join(diagnostics[-4:]))
+    ignored = {"about", "after", "their", "there", "which", "would", "could", "first", "today", "company", "technology", "with", "from", "have", "this", "that", "will", "more", "says"}
+    def words(source):
+        return set(re.findall(r"[a-z]{4,}", (source["title"] + " " + source["text"][:1200]).lower())) - ignored
+    # Prefer a shared concrete development, rather than asking the writer to
+    # manufacture a link between two unrelated headlines.
+    themes = [r"privacy|tracking|microphone|consent|surveillance", r"cyber|hack|breach|vulnerabilit",
+              r"chip|semiconductor|processor|gpu", r"router|ethernet|network|wi-fi",
+              r"robot|autonomous|self-driving", r"storage|hard drive|ssd", r"payment|bitcoin|crypto"]
+    def themes_for(source):
+        text = source["title"] + " " + source["text"][:900]
+        return {i for i, pattern in enumerate(themes) if re.search(pattern, text, re.I)}
+    def score(pair):
+        a, b = pair
+        overlap = len(words(a) & words(b)) + 20 * len(themes_for(a) & themes_for(b))
+        used = set(re.findall(r"[a-z]{4,}", previous_reel.lower())) - ignored
+        repeated = len((words(a) | words(b)) & used)
+        return overlap - 3 * repeated - 100 * sum(s["url"] in excluded_urls for s in pair)
+    pair = max(pairs, key=score)
+    return [{**source, "id": f"s{i}"} for i, source in enumerate(pair)]

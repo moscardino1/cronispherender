@@ -356,7 +356,8 @@ def evening_briefing_capabilities():
     if not _scheduled_authorized(_scheduled_token()):
         return jsonify({"ok": False}), 404
     from tools.evening_script import VERSION
-    return jsonify({"ok": True, "artifact_upload": 1, "script_version": VERSION})
+    return jsonify({"ok": True, "artifact_upload": 1, "script_version": VERSION,
+                    "editions": ["after_close", "daily_news", "tech_files", "tech_backup"]})
 
 
 @app.route('/api/evening-briefing-status')
@@ -372,7 +373,8 @@ def evening_briefing_reconcile():
         return jsonify({"ok": False}), 404
     from tools.evening_publish import reconcile
     try:
-        result = reconcile(request.args.get("date", ""), request.headers.get("X-Content-History-Token", ""))
+        result = reconcile(request.args.get("date", ""), request.headers.get("X-Content-History-Token", ""),
+                           edition=request.args.get("edition", "after_close"))
         return jsonify(result or {"ok": False, "error": "No existing publication intent"}), 200 if result else 404
     except (ValueError, RuntimeError) as exc:
         return jsonify({"ok": False, "error": str(exc)}), 409
@@ -389,6 +391,7 @@ def evening_briefing_artifact():
     if request.content_length is None or request.content_length > MAX_UPLOAD:
         return jsonify({"ok": False, "error": "Missing/excessive upload size"}), 413
     day = request.args.get("date", "")
+    edition = request.args.get("edition", "after_close")
     publish = _request_bool("publish", {}, default=False)
     pilot = _request_bool("pilot", {}, default=False)
     youtube = _request_bool("youtube", {}, default=False)
@@ -396,7 +399,7 @@ def evening_briefing_artifact():
     try:
         date.fromisoformat(day)
         if publish:
-            publication_guard(day, pilot)
+            publication_guard(day, pilot, edition=edition)
             if not token:
                 raise ValueError("Durable-state token required for publishing")
     except ValueError as exc:
@@ -410,7 +413,7 @@ def evening_briefing_artifact():
         folder.mkdir(parents=True, exist_ok=False)
         created = True
         save_upload(request.files, folder)
-        artifact = validate_artifact(folder, day, pilot=pilot)
+        artifact = validate_artifact(folder, day, pilot=pilot, edition=edition)
         if not publish:
             return jsonify({"ok": True, "published": False, "quality": artifact["quality"]})
         _update_job_status(evening_briefing_status, "evening_briefing", {

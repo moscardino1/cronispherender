@@ -2,9 +2,9 @@ name: After the Close — evening news Reel
 
 on:
   schedule:
-    - cron: "15 19 * * 1-5"
+    - cron: "15 19 * * *"
       timezone: America/New_York
-    - cron: "15 20-21 * * 1-5"
+    - cron: "15 20-21 * * *"
       timezone: America/New_York
   workflow_dispatch:
     inputs:
@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     concurrency:
-      group: cronisphere-render-pipeline
+      group: cronisphere-news-reel
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
@@ -60,6 +60,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           JSON_PRIMARY_PROVIDER: groq
+          REVIEW_PRIMARY_PROVIDER: groq
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
@@ -68,17 +69,28 @@ jobs:
           EVENING_PILOT: ${{ github.event_name == 'workflow_dispatch' && inputs.pilot }}
           UPLOAD_YOUTUBE: ${{ github.event_name == 'workflow_dispatch' && inputs.upload }}
           REUSE_EVENING_ARTIFACT: ${{ inputs.reuse_run_id != '' }}
-          VIDEO_PROVIDERS: commons,pexels,pixabay
+          VIDEO_PROVIDERS: pexels,pixabay,commons
           YOUTUBE_FFMPEG_THREADS: "2"
           YOUTUBE_TTS_VOICE: en-US-AndrewNeural
           YOUTUBE_TTS_RATE: +0%
         run: python -m tools.run_evening_briefing_job
+      - name: Save resumable stages after a failure
+        if: always()
+        id: checkpoint
+        run: python -m tools.reel_checkpoint news --folder output/evening_briefing
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.checkpoint.outputs.created == 'true'
+        with:
+          name: ${{ steps.checkpoint.outputs.name }}
+          path: ${{ steps.checkpoint.outputs.path }}
+          retention-days: 1
+          if-no-files-found: ignore
       - name: Preserve preview and review evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: evening-briefing-${{ github.run_id }}
-          retention-days: 2
+          retention-days: 1
           if-no-files-found: ignore
           path: |
             output/evening_briefing/evening-briefing.mp4

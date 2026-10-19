@@ -11,7 +11,7 @@ URL = "https://api.groq.com/openai/v1/chat/completions"
 FREE_MODELS = ("openai/gpt-oss-120b", "qwen/qwen3.8-27b")
 
 
-def generate_json(*, system: str, user: str, max_tokens: int = 6000) -> dict:
+def generate_json(*, system: str, user: str, max_tokens: int = 6000, exclude_models=(), include_model=False) -> dict:
     key = os.getenv("GROQ_API_KEY", "").strip()
     if not key:
         raise RuntimeError("Groq fallback needs GROQ_API_KEY from a Free-plan account")
@@ -19,6 +19,8 @@ def generate_json(*, system: str, user: str, max_tokens: int = 6000) -> dict:
     if preferred not in FREE_MODELS:
         raise RuntimeError("Groq fallback model must be in the supported Free-plan model list")
     models = [preferred, *[m for m in FREE_MODELS if m != preferred]]
+    excluded = {str(model).removeprefix("groq/") for model in exclude_models}
+    models = [model for model in models if model not in excluded]
     deadline, failures = time.monotonic() + 150, []
     for model in models:
         for attempt in range(2):
@@ -58,7 +60,7 @@ def generate_json(*, system: str, user: str, max_tokens: int = 6000) -> dict:
                     result = json.loads(choice["message"]["content"])
                     if not isinstance(result, dict):
                         raise ValueError("Groq JSON is not an object")
-                    return result
+                    return {**result, "_review_model": "groq/" + model} if include_model else result
             except (requests.RequestException, ValueError, KeyError, IndexError, TypeError):
                 failures.append(f"{model}: unusable JSON response")
                 break

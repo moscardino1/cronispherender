@@ -178,28 +178,31 @@
             "narration": "Some Volkswagen diesel cars recognised emissions tests. Their software changed how the pollution controls worked in a laboratory and on the road.",
             "visual_queries": [
               [
-                "Volkswagen diesel car",
+                "Volkswagen car",
                 [
                   "volkswagen",
-                  "vw"
+                  "vw",
+                  "golf"
                 ]
               ],
               [
-                "Volkswagen diesel car close up",
+                "Volkswagen Golf",
                 [
                   "volkswagen",
-                  "vw"
+                  "vw",
+                  "golf"
                 ]
               ],
               [
-                "Volkswagen diesel car in use",
+                "VW car",
                 [
                   "volkswagen",
-                  "vw"
+                  "vw",
+                  "golf"
                 ]
               ]
             ],
-            "visual_note": "Show Volkswagen diesel car. Licensed illustrative footage; do not claim it records the historical event.",
+            "visual_note": "Show a prominent Volkswagen car as modern illustrative footage. Do not claim this is an affected vehicle, the historical event, or that its fuel type can be identified by appearance.",
             "visual_kind": "video"
           },
           {
@@ -207,31 +210,28 @@
             "narration": "The EPA said full controls operated during testing, but worked less effectively in normal driving. The cars released excess nitrogen oxides.",
             "visual_queries": [
               [
-                "vehicle emissions testing",
+                "car exhaust pipe",
                 [
-                  "emissions test",
-                  "emission test",
-                  "exhaust gas"
+                  "exhaust",
+                  "tailpipe"
                 ]
               ],
               [
-                "vehicle emissions testing close up",
+                "vehicle tailpipe",
                 [
-                  "emissions test",
-                  "emission test",
-                  "exhaust gas"
+                  "exhaust",
+                  "tailpipe"
                 ]
               ],
               [
-                "vehicle emissions testing in use",
+                "automobile exhaust outlet",
                 [
-                  "emissions test",
-                  "emission test",
-                  "exhaust gas"
+                  "exhaust",
+                  "tailpipe"
                 ]
               ]
             ],
-            "visual_note": "Show vehicle emissions testing. Licensed illustrative footage; do not claim it records the historical event.",
+            "visual_note": "Show a clearly visible car exhaust outlet as an illustration of emissions. Nitrogen oxides need not be visible; do not misidentify smoke as proof of the reported pollutant or recreate a laboratory test.",
             "visual_kind": "video"
           },
           {
@@ -239,28 +239,31 @@
             "narration": "The 2015 case led to settlements and vehicle remedies. Passing a test was not proof of how the cars behaved outside it.",
             "visual_queries": [
               [
-                "Volkswagen road driving",
+                "Volkswagen driving",
                 [
                   "volkswagen",
-                  "vw"
+                  "vw",
+                  "golf"
                 ]
               ],
               [
-                "Volkswagen road driving close up",
+                "VW road",
                 [
                   "volkswagen",
-                  "vw"
+                  "vw",
+                  "golf"
                 ]
               ],
               [
-                "Volkswagen road driving in use",
+                "Volkswagen highway",
                 [
                   "volkswagen",
-                  "vw"
+                  "vw",
+                  "golf"
                 ]
               ]
             ],
-            "visual_note": "Show Volkswagen road driving. Licensed illustrative footage; do not claim it records the historical event.",
+            "visual_note": "Show a prominent Volkswagen car as modern illustrative footage. Do not claim this is an affected vehicle, the historical event, or that its fuel type can be identified by appearance.",
             "visual_kind": "video"
           }
         ]
@@ -2565,31 +2568,34 @@
           "narration": "The first Kindle put a bookshop inside a reading device. Amazon introduced it in 2007 with an electronic paper screen.",
           "visual_queries": [
             [
-              "Kindle ebook reader",
+              "ebook reader",
               [
                 "kindle",
                 "ebook",
-                "e reader"
+                "e reader",
+                "e book"
               ]
             ],
             [
-              "Kindle ebook reader close up",
+              "reading Kindle",
               [
                 "kindle",
                 "ebook",
-                "e reader"
+                "e reader",
+                "e book"
               ]
             ],
             [
-              "Kindle ebook reader in use",
+              "electronic book reader",
               [
                 "kindle",
                 "ebook",
-                "e reader"
+                "e reader",
+                "e book"
               ]
             ]
           ],
-          "visual_note": "Show Kindle ebook reader. Licensed illustrative footage; do not claim it records the historical event.",
+          "visual_note": "Show a clearly visible electronic book reader. Modern illustrative e-reader footage is allowed; no 2007 device, download screen or readable book text is required.",
           "visual_kind": "video"
         },
         {
@@ -2597,31 +2603,34 @@
           "narration": "Its wireless connection let readers buy and download books without loading them through a computer. Amazon offered ninety thousand titles.",
           "visual_queries": [
             [
-              "Kindle ebook download",
+              "ebook reader",
               [
                 "kindle",
                 "ebook",
-                "e reader"
+                "e reader",
+                "e book"
               ]
             ],
             [
-              "Kindle ebook download close up",
+              "reading Kindle",
               [
                 "kindle",
                 "ebook",
-                "e reader"
+                "e reader",
+                "e book"
               ]
             ],
             [
-              "Kindle ebook download in use",
+              "electronic book reader",
               [
                 "kindle",
                 "ebook",
-                "e reader"
+                "e reader",
+                "e book"
               ]
             ]
           ],
-          "visual_note": "Show Kindle ebook download. Licensed illustrative footage; do not claim it records the historical event.",
+          "visual_note": "Show a clearly visible electronic book reader. Modern illustrative e-reader footage is allowed; no 2007 device, download screen or readable book text is required.",
           "visual_kind": "video"
         },
         {
@@ -2629,31 +2638,34 @@
           "narration": "Kindle was not the first electronic reader. Its built-in bookshop removed a step: the next book arrived where you would read it.",
           "visual_queries": [
             [
-              "reading Kindle ebook",
+              "ebook reader",
               [
                 "kindle",
                 "ebook",
-                "e reader"
+                "e reader",
+                "e book"
               ]
             ],
             [
-              "reading Kindle ebook close up",
+              "reading Kindle",
               [
                 "kindle",
                 "ebook",
-                "e reader"
+                "e reader",
+                "e book"
               ]
             ],
             [
-              "reading Kindle ebook in use",
+              "electronic book reader",
               [
                 "kindle",
                 "ebook",
-                "e reader"
+                "e reader",
+                "e book"
               ]
             ]
           ],
-          "visual_note": "Show reading Kindle ebook. Licensed illustrative footage; do not claim it records the historical event.",
+          "visual_note": "Show a clearly visible electronic book reader. Modern illustrative e-reader footage is allowed; no 2007 device, download screen or readable book text is required.",
           "visual_kind": "video"
         }
       ],
@@ -2696,7 +2708,7 @@
       "scenes": [
         {
           "headline": "An echo inside the room",
-          "narration": "Your Wi-Fi had an echo problem. Radio signals bounce off walls and furniture, making fast indoor connections difficult.",
+          "narration": "Your Wi-Fi router has to handle radio echoes. Walls and furniture bounce signals around a room.",
           "visual_kind": "video",
           "visual_note": "Show Wi-Fi router. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
           "visual_queries": [
@@ -2731,7 +2743,7 @@
         },
         {
           "headline": "Astronomy helped solve it",
-          "narration": "At CSIRO in Australia, researchers used knowledge from radio astronomy and engineering to untangle those reflections. Their work helped enable faster wireless networks.",
+          "narration": "CSIRO researchers used radio astronomy and engineering to untangle those reflections. It was one contribution to modern Wi-Fi, not its entire invention.",
           "visual_kind": "video",
           "visual_note": "Show wireless router with antennas. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
           "visual_queries": [
@@ -2766,7 +2778,7 @@
         },
         {
           "headline": "The room was the obstacle",
-          "narration": "Part of the breakthrough was handling signals bouncing around the room, so your computer could connect without a cable.",
+          "narration": "A receiver can get the same signal by several reflected paths. Untangling them helped data travel quickly across a room.",
           "visual_kind": "video",
           "visual_note": "Show laptop computer in use. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
           "visual_queries": [

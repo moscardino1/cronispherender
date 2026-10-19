@@ -1,0 +1,349 @@
+import base64
+from copy import deepcopy
+from datetime import datetime
+import importlib.util
+from io import BytesIO
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+import zipfile
+
+import pytest
+
+from tools.reel_checkpoint import pack, unpack, key
+from tools.reel_speech import load, save
+from tools.reel_formats import edition_for
+from tools.evening_publish import TechFilesLedger, TechBackupLedger, EveningLedger, publication_guard
+from tools.tech_history_state import HistoryLedger
+from tools.daily_news_sources import validate_report
+from tools.test_evening_briefing import reports, draft, artifact
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("delivery_recovery", ROOT / ".github/scripts/dispatch_due_reels.py")
+delivery = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(delivery)
+NOW = datetime.fromisoformat("2026-10-18T20:00:00+00:00")
+
+
+def source(**changes):
+    return {"edition": "daily_news", "newsroom": "Ars Technica", "publisher": "Ars Technica",
+            "author": "Reporter", "title": "AI chip security explained", "url": "https://arstechnica.com/security/story/",
+            "published_at": "2026-10-17T22:00:00+00:00", "text": "Reporting on AI chip security and its implications. " * 30, **changes}
+
+
+def test_weekend_sources_are_current_attributed_and_full_text():
+    assert validate_report(source(), "2026-10-18", now=NOW)
+    for change in [{"author": ""}, {"text": "A headline and excerpt"}, {"url": "https://unknown.example/story"},
+                   {"published_at": "2026-10-18T21:00:00+00:00"}, {"published_at": "2026-10-15T20:00:00+00:00"}]:
+        with pytest.raises(ValueError):
+            validate_report(source(**change), "2026-10-18", now=NOW)
+
+
+def test_weekday_news_window_does_not_expand_to_weekend_window():
+    monday = datetime.fromisoformat("2026-10-19T20:00:00+00:00")
+    with pytest.raises(ValueError, match="stale"):
+        validate_report(source(), "2026-10-19", now=monday)
+    assert validate_report(source(edition="tech_files"), "2026-10-19", now=monday)
+
+
+def test_later_reel_prefers_a_coherent_pair_not_already_used_in_morning(tmp_path, monkeypatch):
+    import tools.daily_news_sources as collector
+    feeds = [{"newsroom": f"Newsroom {i}", "host": f"news{i}.example", "url": f"https://news{i}.example/feed"} for i in range(4)]
+    config_path = tmp_path / "feeds.json"
+    config_path.write_text(json.dumps({"feeds": feeds, "max_articles_per_feed": 1}))
+    monkeypatch.setattr(collector, "CONFIG", config_path)
+    titles = ["New semiconductor chip processor", "AI semiconductor chip production", "SSD storage capacity increases", "New hard drive storage capacity"]
+    urls = [f"https://news{i}.example/story" for i in range(4)]
+    entries = [SimpleNamespace(entries=[{"title": title, "link": url, "author": "Reporter", "published": "2026-10-18T12:00:00+00:00"}])
+               for title, url in zip(titles, urls)]
+    text = {url: (title + ". More original reporting describes this technology. ") * 25 for title, url in zip(titles, urls)}
+    with patch.object(collector, "read_public", side_effect=lambda url: text.get(url, "feed")), \
+         patch.object(collector.feedparser, "parse", side_effect=entries), \
+         patch.object(collector, "article_body", side_effect=lambda html: html):
+        reports = collector.collect_fresh_reports("2026-10-18", "daily_news", now=NOW,
+                    previous_reel="The semiconductor chip processor explained.", excluded_urls=urls[:2])
+    assert {report["url"] for report in reports} == set(urls[2:])
+
+
+def test_all_three_slots_have_separate_publication_records_and_fallback_is_not_a_fourth():
+    day = "2026-10-18"
+    assert len({HistoryLedger._path(day), TechFilesLedger._path(day), EveningLedger._path(day)}) == 3
+    assert TechBackupLedger._path(day) == HistoryLedger._path(day)
+    with pytest.raises(ValueError):
+        edition_for([source(), source(edition="tech_files")])
+
+
+def test_morning_explainer_and_weekend_news_have_valid_time_guards():
+    publication_guard("2026-10-18", edition="tech_files", now=datetime.fromisoformat("2026-10-18T11:30:00-04:00"))
+    publication_guard("2026-10-18", edition="daily_news", now=NOW)
+    with pytest.raises(ValueError):
+        publication_guard("2026-10-18", edition="tech_files", now=datetime.fromisoformat("2026-10-18T11:29:59-04:00"))
+    with pytest.raises(ValueError):
+        publication_guard("2026-10-18", edition="tech_backup", now=datetime.fromisoformat("2026-10-18T15:29:59-04:00"))
+
+
+def test_receiver_rejects_artifact_for_another_slot(artifact):
+    from tools.evening_publish import validate_artifact
+    with pytest.raises(ValueError, match="another daily reel slot"):
+        validate_artifact(artifact, "2026-09-29", pilot=True, edition="tech_files")
+
+
+def test_resume_uses_only_the_same_approved_script(draft, reports, tmp_path):
+    from tools.evening_script import validate_draft
+    from tools.run_evening_briefing_job import resume_script
+    script = validate_draft(draft, reports, "2026-09-29")
+    script["fact_review"] = {k: True for k in ("supported", "natural_spoken", "coherent", "visuals_relevant")}
+    path = tmp_path / "script.json"
+    path.write_text(json.dumps(script))
+    assert resume_script(tmp_path, "2026-09-29", "after_close")["narration"] == script["narration"]
+    assert resume_script(tmp_path, "2026-09-30", "after_close") is None
+    assert resume_script(tmp_path, "2026-09-29", "tech_files") is None
+    script["fact_review"]["supported"] = False
+    path.write_text(json.dumps(script))
+    assert resume_script(tmp_path, "2026-09-29", "after_close") is None
+
+
+def test_exact_speech_cache_survives_retry_but_rejects_changed_words_voice_or_audio(tmp_path):
+    audio = tmp_path / "narration.wav"
+    audio.write_bytes(b"verified audio")
+    words = [{"text": "Hello", "start": .1, "end": .4}]
+    save(tmp_path, "Hello", "Andrew", audio, words)
+    assert load(tmp_path, "Hello", "Andrew") == (audio, words)
+    assert load(tmp_path, "Different words", "Andrew") is None
+    assert load(tmp_path, "Hello", "Different voice") is None
+    audio.write_bytes(b"partial replacement")
+    assert load(tmp_path, "Hello", "Andrew") is None
+
+
+def test_checkpoint_restores_stages_and_excludes_secrets_and_candidate_downloads(tmp_path):
+    folder = tmp_path / "job"
+    folder.mkdir()
+    (folder / "script.json").write_text('{"approved":true}')
+    (folder / ".env").write_text("secret fixture")
+    (folder / "visual_review").mkdir()
+    (folder / "visual_review/candidate.mp4").write_bytes(b"unapproved candidate")
+    (folder / "stock").mkdir()
+    (folder / "stock/clip_00.mp4").write_bytes(b"accepted video")
+    archive = tmp_path / "checkpoint.zip"
+    assert pack(folder, archive, "fixture")
+    restored = tmp_path / "restored"
+    unpack(archive.read_bytes(), restored, "fixture")
+    assert (restored / "script.json").read_text() == '{"approved":true}'
+    assert (restored / "stock/clip_00.mp4").read_bytes() == b"accepted video"
+    assert not (restored / ".env").exists()
+    assert not (restored / "visual_review/candidate.mp4").exists()
+    with pytest.raises(ValueError, match="fingerprint"):
+        unpack(archive.read_bytes(), restored, "another-version")
+
+
+@pytest.mark.parametrize("name", ["../escape.json", "/tmp/escape.json", "stock/../../.env"])
+def test_checkpoint_never_extracts_paths_outside_its_working_directory(tmp_path, name):
+    payload = BytesIO()
+    with zipfile.ZipFile(payload, "w") as archive:
+        archive.writestr(name, b"x")
+        archive.writestr("checkpoint.json", json.dumps({"key": "fixture", "files": {name: {"bytes": 1, "sha256": "wrong"}}}))
+    with pytest.raises(ValueError, match="Unsafe"):
+        unpack(payload.getvalue(), tmp_path / "restored", "fixture")
+    assert not (tmp_path / "escape.json").exists()
+
+
+def test_checkpoint_fingerprints_are_isolated_by_day_and_slot():
+    assert len({key("news", "2026-10-18"), key("tech_files", "2026-10-18"), key("news", "2026-10-19")}) == 3
+
+
+def config():
+    c = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
+    c["slots"] = [c["slots"][1]]
+    return c
+
+
+def api_for(runs=(), record=None, backups=()):
+    api = Mock()
+    def request(path, **kwargs):
+        if "/contents/" in path:
+            return {"content": base64.b64encode(json.dumps(record).encode()).decode()} if record else None
+        if path.endswith("/runs"):
+            return {"workflow_runs": list(backups if "backup" in path else runs)}
+        if path.endswith("/dispatches"):
+            return {}
+        raise AssertionError(path)
+    api.request.side_effect = request
+    return api
+
+
+def run(**changes):
+    return {"head_branch": "main", "status": "completed", "conclusion": "failure",
+            "created_at": "2026-10-18T19:31:00Z", "updated_at": "2026-10-18T19:32:00Z", **changes}
+
+
+def test_green_skip_does_not_count_as_confirmed_delivery():
+    api = api_for([run(conclusion="success")])
+    now = datetime.fromisoformat("2026-10-18T21:00:00+00:00")
+    statuses = delivery.recover(api, now, config())
+    assert statuses[0]["status"] == "recovery_dispatched"
+    assert any(call.kwargs.get("method") == "POST" for call in api.request.call_args_list)
+
+
+def test_published_slot_is_never_dispatched_again():
+    api = api_for(record={"date": "2026-10-18", "state": "published", "instagram_reel_media_id": "42"})
+    assert delivery.recover(api, NOW, config())[0]["status"] == "published"
+    assert not any(call.kwargs.get("method") == "POST" for call in api.request.call_args_list)
+
+
+def test_unfilmable_history_slot_gets_one_reviewed_explainer_fallback():
+    api = api_for([run(), run(created_at="2026-10-18T20:00:00Z")])
+    now = datetime.fromisoformat("2026-10-18T22:00:00+00:00")
+    status = delivery.recover(api, now, config())[0]
+    assert status["workflow"] == "daily-tech-backup.yml" and status["attempt"] == 3
+
+
+@pytest.mark.parametrize("runs,backups,status", [
+    ([run(status="queued")], [], "already_running"),
+    ([run()], [], "cooldown"),
+    ([run(), run()], [run()], "attempt_budget_reached"),
+    ([run(), run()], [run(status="in_progress")], "fallback_running"),
+])
+def test_recovery_respects_active_jobs_cooldown_and_daily_budget(runs, backups, status):
+    api = api_for(runs, backups=backups)
+    assert delivery.recover(api, NOW, config())[0]["status"] == status
+    assert not any(call.kwargs.get("method") == "POST" for call in api.request.call_args_list)
+
+
+def test_schedule_has_three_daily_slots_and_no_48_times_daily_watchdog():
+    c = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
+    assert [s["id"] for s in c["slots"]] == ["tech_files", "origins", "news"]
+    news = (ROOT / ".github/workflows/daily-youtube-summary.yml").read_text()
+    assert 'cron: "15 19 * * *"' in news
+    watchdog = (ROOT / ".github/workflows/retry-runner-failures.yml").read_text()
+    assert "11,41 * * * *" not in watchdog
+    assert "dispatch_due_reels.py" in watchdog
+
+
+def test_text_review_uses_existing_free_groq_with_actual_model_and_exclusions(monkeypatch):
+    from tools.openrouter_client import review_json, review_request_budget
+    monkeypatch.setenv("REVIEW_PRIMARY_PROVIDER", "groq")
+    monkeypatch.setenv("GROQ_API_KEY", "fixture-key")
+    with patch("tools.groq_client.generate_json", return_value={"supported": True, "_review_model": "groq/qwen/qwen3.8-27b"}) as groq, \
+         patch("tools.openrouter_client.requests.get") as discovery:
+        with review_request_budget():
+            result = review_json(system="Review", user="Evidence", exclude_models=["groq/openai/gpt-oss-120b"])
+    assert result["_review_model"] == "groq/qwen/qwen3.8-27b"
+    assert groq.call_args.kwargs["exclude_models"] == ["groq/openai/gpt-oss-120b"]
+    assert groq.call_args.kwargs["include_model"] is True
+    discovery.assert_not_called()
+
+
+def test_grounded_sentences_bind_real_source_ids_before_packaging(reports):
+    from tools.evening_script import grounded_narration
+    candidate = {"sentences": [
+        {"text": text, "evidence": [{"source_id": "s1" if i == 1 else "s0", "evidence_id": "0"}]}
+        for i, text in enumerate(["Bond yields weighed on stocks.", "Oil prices fell during the session.",
+                                  "Markets faced borrowing pressure.", "Investors followed the close."])]}
+    narration, claims = grounded_narration(candidate, reports)
+    assert narration.startswith("Bond yields")
+    assert claims[1]["evidence"][0]["quote"] in reports[1]["text"]
+    candidate["sentences"][0]["evidence"][0]["source_id"] = "invented-source"
+    with pytest.raises(ValueError, match="supplied"):
+        grounded_narration(candidate, reports)
+
+
+def test_software_security_plan_cannot_silently_turn_into_chip_footage():
+    from tools.evening_render import query_plan
+    plan = query_plan("electronic chip close up", "An AI agent accessed websites with private credentials.")
+    assert plan[0][0] == "typing on computer"
+    assert not any("chip" in query or "RAM" in query for query, _ in plan)
+    assert query_plan("computer processor", "The processor handles data.")[0][0] == "computer processor"
+
+
+def test_weak_stock_title_can_reach_the_frame_gate_but_never_bypass_it(tmp_path):
+    from tools.tech_video_review import select_reviewed_clip, VisualPlanRejected
+    from tools.youtube_daily import DailyStory
+    candidate = {"provider": "pexels", "remote_id": "42", "title": "A person at home",
+                 "source_url": "https://www.pexels.com/video/42/", "video_url": "https://videos.pexels.com/42.mp4",
+                 "author": "Camera operator", "license": "Pexels License", "license_url": "https://www.pexels.com/license/"}
+    story = DailyStory("tech_history", "e-reader", "An e-reader.", [], "2026-10-18",
+                       visual_queries=[("ebook reader", ("ebook",))])
+    def download(url, target):
+        target.write_bytes(b"candidate")
+    with patch("tools.youtube_daily._search_stock_video_candidates", return_value=[candidate]), \
+         patch("tools.youtube_daily._download_stock_video", side_effect=download), \
+         patch("tools.youtube_daily._media_duration", return_value=20), \
+         patch("tools.youtube_daily._recent_stock_video_keys", return_value=set()), \
+         patch("tools.tech_video_review.review_frames", side_effect=VisualPlanRejected("Wrong object")) as review:
+        with pytest.raises(VisualPlanRejected):
+            select_reviewed_clip(story, {"headline": "An e-reader"}, tmp_path, tmp_path / "stock", 0, 8, set())
+    review.assert_called_once()
+
+
+def test_receiver_cannot_accept_stills_as_narrated_scenes(artifact):
+    from tools.evening_publish import validate_artifact
+    path = artifact / "video_quality.json"
+    quality = json.loads(path.read_text())
+    quality["scene_visuals"][0]["kind"] = "photo"
+    path.write_text(json.dumps(quality))
+    with pytest.raises(ValueError, match="moving video"):
+        validate_artifact(artifact, "2026-09-29", pilot=True)
+
+
+def test_unfilmable_origins_checkpoint_retains_only_the_fallback_decision(tmp_path):
+    folder = tmp_path / "job"
+    folder.mkdir()
+    (folder / "production_failure.json").write_text('{"fallback":"tech_backup"}')
+    (folder / "script.json").write_text('{"unfilmable":true}')
+    archive = tmp_path / "checkpoint.zip"
+    assert pack(folder, archive, "fixture")
+    restored = tmp_path / "restored"
+    unpack(archive.read_bytes(), restored, "fixture")
+    assert (restored / "production_failure.json").exists()
+    assert not (restored / "script.json").exists()
+
+
+def test_afternoon_fallback_uses_its_slot_and_restores_worker_environment(monkeypatch):
+    import os
+    from tools.run_tech_history_job import run_tech_backup
+    monkeypatch.setenv("REEL_EDITION", "after_close")
+    monkeypatch.delenv("PUBLISH_EVENING", raising=False)
+    def explainer():
+        assert os.environ["REEL_EDITION"] == "tech_backup"
+        assert os.environ["PUBLISH_EVENING"] == "true"
+        assert os.environ["EDITORIAL_DATE"] == "2026-10-18"
+        raise RuntimeError("fixture failure")
+    with patch("tools.run_evening_briefing_job.main", side_effect=explainer):
+        with pytest.raises(RuntimeError, match="fixture failure"):
+            run_tech_backup("2026-10-18", True)
+    assert os.environ["REEL_EDITION"] == "after_close"
+    assert "PUBLISH_EVENING" not in os.environ
+
+
+def test_known_wired_switch_is_not_reused_as_a_wireless_router():
+    from tools.tech_video_review import known_subject_mismatch
+    candidate = {"stock_provider": "pexels", "stock_remote_id": "7140937"}
+    assert known_subject_mismatch({"visual_contract": {"must_show": "A recognizable Wi-Fi router"}}, candidate)
+    assert not known_subject_mismatch({"visual_contract": {"must_show": "A wired network switch"}}, candidate)
+    assert not known_subject_mismatch({"visual_contract": {"must_show": "A wireless router"}},
+                                     {"provider": "pexels", "remote_id": "another-clip"})
+
+
+def test_source_credits_keep_actual_report_date_instead_of_reel_date():
+    from tools.evening_render import source_credits
+    assert source_credits([source()])[0].startswith("Ars Technica / 2026-10-17\n")
+
+
+@pytest.mark.parametrize("published", [True, False])
+def test_shared_publisher_status_cannot_hide_a_confirmed_post_or_allow_a_duplicate(tmp_path, published):
+    from tools.run_evening_briefing_job import wait_for_publication
+    ledger = Mock()
+    ledger.read.return_value = ({"state": "published", "instagram_reel_media_id": "42"} if published
+                               else {"state": "publishing"}, "sha")
+    response = Mock()
+    response.json.return_value = {"job_id": "another-edition", "state": "running"}
+    with patch("tools.run_evening_briefing_job.requests.get", return_value=response), \
+         patch("tools.run_evening_briefing_job.time.sleep"):
+        if published:
+            assert wait_for_publication("https://publisher.example", {}, "our-job", ledger, "2026-10-18", tmp_path)["instagram_reel_media_id"] == "42"
+            assert json.loads((tmp_path / "publication.json").read_text())["state"] == "published"
+        else:
+            with pytest.raises(RuntimeError, match="never republish blindly"):
+                wait_for_publication("https://publisher.example", {}, "our-job", ledger, "2026-10-18", tmp_path)
+            assert not (tmp_path / "publication.json").exists()
