@@ -12,7 +12,7 @@ from tools.spoken_text import complete_sentences
 from tools.video_briefing import numbers, normalized
 
 PROMPT = Path(__file__).resolve().parents[1] / "editorial/prompts/evening_briefing.md"
-VERSION = "daily_reels_v3"
+VERSION = "daily_reels_v4"
 
 
 class NarrationResponse(BaseModel):

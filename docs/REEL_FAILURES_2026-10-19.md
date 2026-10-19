@@ -17,6 +17,7 @@
 6. Corrected production retries selected the proper source pair, then rejected 58- and 54-word narrations solely for missing arbitrary minimum word counts. Technology/current-news scripts now use recorded audio duration as the length gate, while still requiring complete sentences, at most 80 words, evidence, editorial approval and an actual 20–35 second voice track. Short useful scripts do not need filler to reach a word threshold. Regression tests confirm a short script can reach review and that a 19.5-second recording still fails the audio gate.
 
 The existing factual, provenance, actual-frame and publication-deduplication gates remain. No paid service or additional scheduled workflow was added. Yesterday's live GitHub check proved duplicate prevention only; it did not prove a new story could pass all generation stages.
+The artifact version is now `daily_reels_v4`, so a worker waits for the receiver's updated validation contract before sending a short-script artifact.
 
 ## Verification
 
