@@ -1,7 +1,7 @@
 {
   "date": "2026-10-19",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-10-19]",
   "title": "Apple Teases Pro and Tell Event",
   "narration": "Apple is hosting a second October event in Los Angeles. The company named this specific showcase \"Pro and Tell.\" Reporters expect a new MacBook Pro with an OLED touchscreen. This laptop is also described as significantly lighter than current models. Apple's marketing executive teased the upcoming reveal on social media.",
@@ -352,5 +352,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18110701004579049",
+  "ok": true,
+  "published": true
 }
