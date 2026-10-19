@@ -317,7 +317,8 @@ def test_usb_catalog_reserves_its_supported_hot_plug_detail_for_the_ending():
     assert "while" not in episode["scenes"][1]["narration"]
 
 
-def test_clear_short_tech_script_is_not_padded_to_an_arbitrary_sixty_word_floor(draft, reports):
+@pytest.mark.parametrize("shorten", [False, True])
+def test_clear_short_tech_script_uses_audio_duration_instead_of_a_word_floor(draft, reports, shorten):
     from tools.evening_script import validate_draft
     for report in reports:
         report["edition"] = "tech_files"
@@ -331,8 +332,39 @@ def test_clear_short_tech_script_is_not_padded_to_an_arbitrary_sixty_word_floor(
     ]
     for scene, passage in zip(draft["scenes"], passages):
         scene["narration"] = passage
+    if shorten:
+        draft["scenes"][2]["narration"] = "Cheaper oil offered relief, but borrowing costs still worried investors."
     script = validate_draft(draft, reports, "2026-09-29")
-    assert len(script["narration"].split()) == 58
+    assert len(script["narration"].split()) == (53 if shorten else 58)
+
+
+def test_short_word_count_tolerance_does_not_remove_actual_audio_duration_gate(artifact):
+    from tools.evening_publish import validate_artifact
+    with patch("tools.video_briefing.verify_media", return_value={"duration": 25.5, "narration_duration": 19.5}):
+        with pytest.raises(ValueError, match="20–35 seconds"):
+            validate_artifact(artifact, "2026-09-29", pilot=True)
+
+
+def test_short_grounded_writer_reaches_review_without_a_word_padding_retry(draft, reports, tmp_path, monkeypatch):
+    from tools.evening_script import build_script
+    monkeypatch.setenv("EVENING_SCRIPT_MODEL", "fixture/writer:free")
+    for report in reports:
+        report["edition"] = "tech_files"
+    passages = [
+        "Borrowing costs rose as cheaper oil offered investors some relief across the stock market.",
+        "Investors watched bond yields because they affect borrowing costs for companies across the wider economy.",
+        "Cheaper oil offered relief, but borrowing costs still worried investors.",
+        "The next report could show whether borrowing costs change as investors assess the market.",
+    ]
+    writer = {"sentences": [{"text": text, "evidence": [{"source_id": f"s{i % 2}", "evidence_id": "0"}]}
+                            for i, text in enumerate(passages)]}
+    review = {k: True for k in ("supported", "natural_spoken", "coherent", "visuals_relevant")}
+    review.update(issues=[], narration_issues=[])
+    with patch("tools.openrouter_client.generate_json", side_effect=[writer, draft, review]) as model:
+        script = build_script(reports, "2026-09-29", tmp_path)
+    assert len(script["narration"].split()) == 53
+    assert model.call_count == 3
+    assert script["fact_review"] == review
 
 
 def test_receiver_cannot_accept_stills_as_narrated_scenes(artifact):

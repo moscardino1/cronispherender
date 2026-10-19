@@ -196,6 +196,7 @@ def repair_narration(narration, sources, issues, model):
 
 def draft_errors(draft, sources):
     """Report all mechanical issues together, not one defect per model retry."""
+    from tools.reel_formats import edition_for
     errors = []
     for label, text, minimum in [("title", draft.get("title"), 3)] + [
             (f"scenes[{i}].headline", s.get("headline"), 2) for i, s in enumerate(draft.get("scenes", []))]:
@@ -205,7 +206,7 @@ def draft_errors(draft, sources):
             errors.append(f"{label}: replace {text!r} with a complete {minimum}–6 word title, <=48 characters")
     all_text = " ".join(s.get("narration", "") for s in draft.get("scenes", []))
     count = len(all_text.split())
-    if not 60 <= count <= 80:
+    if count > 80 or (edition_for(sources) == "after_close" and count < 60):
         errors.append(f"Total spoken words={count}; target 70. Allocate about 14,20,20,16 words to the four scenes")
     catalog = {s["id"]: s for s in sources}
     for i, scene in enumerate(draft.get("scenes", [])):
@@ -301,9 +302,8 @@ def validate_draft(draft, sources, day):
     if len(sentences[0].split()) > 14:
         raise ValueError(f"First sentence has {len(sentences[0].split())} words; rewrite to at most 14: {sentences[0]}")
     speech = " ".join(s["narration"] for s in scenes)
-    minimum = 60 if edition == "after_close" else 55
-    if not minimum <= len(speech.split()) <= 80:
-        raise ValueError(f"Use {minimum}–80 spoken words, received {len(speech.split())}")
+    if len(speech.split()) > 80 or (edition == "after_close" and len(speech.split()) < 60):
+        raise ValueError(f"Use {'60–80' if edition == 'after_close' else 'at most 80'} spoken words, received {len(speech.split())}")
     caption, question = str(draft.get("caption", "")).strip(), str(draft.get("question", "")).strip()
     if not caption or len(caption) > 500 or not question.endswith("?") or len(question) > 160:
         raise ValueError("Provide a short factual caption and a specific complete question")
@@ -367,14 +367,14 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
     # Give the writer one job first. Requiring footage, evidence quotations and
     # four JSON scene objects at once produced headline lists, not spoken copy.
     target = min(76, max(64, word_target)) if word_target is not None else 70
-    floor = 60 if edition == "after_close" else 55
-    minimum, maximum = (max(floor, target - 6), min(80, target + 6)) if word_target is not None else (floor, 80)
+    minimum, maximum = (max(60, target - 6), min(80, target + 6)) if word_target is not None else (60, 80)
     story_focus, writing_sources = focus_reports(sources)
     narrative_input = {"session_date": day, "edition": edition, "previous_reel": previous_reel, "reports": writing_sources, "story_focus": story_focus, "correction": correction,
                        "word_target": target, "minimum_words": minimum, "maximum_words": maximum,
                        "maximum_numerical_facts": 2, "response_schema": NarrationResponse.model_json_schema(),
                        "instruction": "Write one story with a concrete hook, context, mechanism and payoff, as roughly 4–6 sentence strings. First sentence <=14 words; later sentences <=28 words with varied natural lengths. Meet the TOTAL word target. Explain only story_focus. Use the supplied excerpts, retaining uncertainty and attribution. Do not add background claims from memory. Exclude unrelated stories and lists of performances."}
     if edition != "after_close":
+        narrative_input.pop("minimum_words")
         narrative_input["response_schema"] = GroundedNarrationResponse.model_json_schema()
         narrative_input["source_evidence"] = [{"source_id": s["id"], "newsroom": s["newsroom"],
                                                 "excerpts": evidence_catalog(s)} for s in sources]
@@ -419,8 +419,9 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 pass
         sentences = complete_sentences(narration)
         issues = list(schema_issues)
-        if not minimum <= len(narration.split()) <= maximum:
-            issues.append(f"There are {len(narration.split())} words; target {target}, required range {minimum}–{maximum}. Remove unrelated developments instead of compressing every headline.")
+        if len(narration.split()) > maximum or (edition == "after_close" and len(narration.split()) < minimum):
+            requirement = f"required range {minimum}–{maximum}" if edition == "after_close" else f"maximum {maximum}"
+            issues.append(f"There are {len(narration.split())} words; target {target}, {requirement}. Remove unrelated developments instead of compressing every headline.")
         if not sentences or " ".join(sentences) != narration:
             issues.append("Use complete sentences, with no cut-off ending")
         if sentences and len(sentences[0].split()) > 14:
