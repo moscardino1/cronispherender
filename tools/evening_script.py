@@ -301,8 +301,9 @@ def validate_draft(draft, sources, day):
     if len(sentences[0].split()) > 14:
         raise ValueError(f"First sentence has {len(sentences[0].split())} words; rewrite to at most 14: {sentences[0]}")
     speech = " ".join(s["narration"] for s in scenes)
-    if not 60 <= len(speech.split()) <= 80:
-        raise ValueError(f"Use 60–80 spoken words, received {len(speech.split())}")
+    minimum = 60 if edition == "after_close" else 55
+    if not minimum <= len(speech.split()) <= 80:
+        raise ValueError(f"Use {minimum}–80 spoken words, received {len(speech.split())}")
     caption, question = str(draft.get("caption", "")).strip(), str(draft.get("question", "")).strip()
     if not caption or len(caption) > 500 or not question.endswith("?") or len(question) > 160:
         raise ValueError("Provide a short factual caption and a specific complete question")
@@ -366,7 +367,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
     # Give the writer one job first. Requiring footage, evidence quotations and
     # four JSON scene objects at once produced headline lists, not spoken copy.
     target = min(76, max(64, word_target)) if word_target is not None else 70
-    minimum, maximum = (max(60, target - 6), min(80, target + 6)) if word_target is not None else (60, 80)
+    floor = 60 if edition == "after_close" else 55
+    minimum, maximum = (max(floor, target - 6), min(80, target + 6)) if word_target is not None else (floor, 80)
     story_focus, writing_sources = focus_reports(sources)
     narrative_input = {"session_date": day, "edition": edition, "previous_reel": previous_reel, "reports": writing_sources, "story_focus": story_focus, "correction": correction,
                        "word_target": target, "minimum_words": minimum, "maximum_words": maximum,

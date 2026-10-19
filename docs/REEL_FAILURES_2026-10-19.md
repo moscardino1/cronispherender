@@ -14,6 +14,7 @@
 3. A single concrete subject such as `laptop` is normalized into a valid search before review, including on the cover. No writer call is needed merely to add a second query word.
 4. The USB catalog now uses its existing seven-company fact in the hook and reserves supported hot-plugging for the ending. Shot plans and factual limits remain fixed.
 5. A live fresh-story test exposed a separate sentence-boundary defect: valid speech ending in a closing quotation mark was rejected as incomplete. Sentence parsing now preserves closing quotes and still rejects fragments. The saved failed response passes the corrected schema without a new writer request.
+6. The first corrected production retry selected the proper source pair, then rejected a 58-word narration solely for missing its arbitrary 60-word minimum. Technology/current-news scripts now allow 55–80 words, while still requiring complete sentences, evidence, editorial approval and an actual 20–35 second voice track. Short useful scripts do not need filler to reach 60 words.
 
 The existing factual, provenance, actual-frame and publication-deduplication gates remain. No paid service or additional scheduled workflow was added. Yesterday's live GitHub check proved duplicate prevention only; it did not prove a new story could pass all generation stages.
 

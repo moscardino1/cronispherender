@@ -317,6 +317,24 @@ def test_usb_catalog_reserves_its_supported_hot_plug_detail_for_the_ending():
     assert "while" not in episode["scenes"][1]["narration"]
 
 
+def test_clear_short_tech_script_is_not_padded_to_an_arbitrary_sixty_word_floor(draft, reports):
+    from tools.evening_script import validate_draft
+    for report in reports:
+        report["edition"] = "tech_files"
+    # A 58-word script still undergoes the same evidence, editorial and actual
+    # 20–35 second audio checks. This is a length tolerance, not an approval.
+    passages = [
+        "Borrowing costs rose as cheaper oil offered investors some relief across the stock market.",
+        "Investors watched bond yields because they affect borrowing costs for companies across the wider economy.",
+        "Cheaper oil offered relief, but borrowing costs remained a concern for investors during the session.",
+        "The next report could show whether borrowing costs change as investors assess the market.",
+    ]
+    for scene, passage in zip(draft["scenes"], passages):
+        scene["narration"] = passage
+    script = validate_draft(draft, reports, "2026-09-29")
+    assert len(script["narration"].split()) == 58
+
+
 def test_receiver_cannot_accept_stills_as_narrated_scenes(artifact):
     from tools.evening_publish import validate_artifact
     path = artifact / "video_quality.json"
