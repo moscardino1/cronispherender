@@ -10,6 +10,13 @@ from tools.youtube_daily import _fit_daily_video_narration, _daily_briefing_poin
     ("Dr. Smith works at A.I. Labs. Costs rose 3.5 percent.", ["Dr. Smith works at A.I. Labs.", "Costs rose 3.5 percent."]),
     ("Exports reach the U.S. The currency matters.", ["Exports reach the U.S.", "The currency matters."]),
     ("Will the upcoming U.S.", []),
+    ('The company named the event "Pro and Tell." It starts next week.',
+     ['The company named the event "Pro and Tell."', 'It starts next week.']),
+    ('They asked “Will the display change?” The date is confirmed.',
+     ['They asked “Will the display change?”', 'The date is confirmed.']),
+    ('It launched in the U.S.” The price is unchanged.',
+     ['It launched in the U.S.”', 'The price is unchanged.']),
+    ('The company called it "the next thing will."', []),
 ])
 def test_abbreviations_do_not_create_fake_sentences(text, expected):
     assert complete_sentences(text) == expected

@@ -495,7 +495,10 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 # will actually search, not a model-invented private facility.
                 if isinstance(scene.get("visual_query"), str):
                     from tools.evening_render import query_plan
-                    scene["visual_query"] = query_plan(scene["visual_query"], scene["narration"])[0][0]
+                    scene["visual_query"] = query_plan(scene["visual_query"], scene["narration"], context=narration)[0][0]
+            if isinstance(draft.get("cover_query"), str):
+                from tools.evening_render import query_plan
+                draft["cover_query"] = query_plan(draft["cover_query"], context=narration)[0][0]
             draft = resolve_evidence(draft, sources)
             mechanical = draft_errors(draft, sources)
             if mechanical:

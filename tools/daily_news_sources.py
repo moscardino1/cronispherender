@@ -77,6 +77,10 @@ def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_
                 candidates.append(validate_report(source, day, now=now))
             except (ValueError, TypeError, KeyError, requests.RequestException) as exc:
                 diagnostics.append(feed["newsroom"] + ": " + type(exc).__name__)
+    return select_reports(candidates, previous_reel=previous_reel, excluded_urls=excluded_urls, diagnostics=diagnostics)
+
+
+def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostics=()):
     # Keep publisher identity explicit; TechCrunch moved from Yahoo to Regent
     # in March 2025. Reprints from one newsroom never count twice.
     owners = {"Engadget": "yahoo", "TechCrunch": "regent"}
@@ -98,6 +102,11 @@ def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_
     def score(pair):
         a, b = pair
         overlap = len(words(a) & words(b)) + 20 * len(themes_for(a) & themes_for(b))
+        # Shared body vocabulary ("AI", access, security) can join unrelated
+        # events. Prefer independent coverage naming the same headline subject.
+        headline_a = set(re.findall(r"[a-z]{4,}", a["title"].lower())) - ignored
+        headline_b = set(re.findall(r"[a-z]{4,}", b["title"].lower())) - ignored
+        overlap += 50 * len(headline_a & headline_b)
         used = set(re.findall(r"[a-z]{4,}", previous_reel.lower())) - ignored
         repeated = len((words(a) | words(b)) & used)
         return overlap - 3 * repeated - 100 * sum(s["url"] in excluded_urls for s in pair)

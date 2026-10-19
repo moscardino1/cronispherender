@@ -13,6 +13,10 @@ When approved_scenes already contain evidence, preserve it: those references
 were bound to each spoken sentence before packaging and code will restore them.
 Respect evidence_constraints and preserve attribution, uncertainty and timing.
 Name revenue or profit explicitly instead of implying share-price gains.
+Write one clear title about the chosen story, never a comma-separated list of
+headlines. Use the full narration to interpret short final passages about
+reports, findings or approval: they retain the same software or device context.
+Do not choose stock-exchange screens or banknotes for publishing research.
 
 Choose one concrete physical subject per scene that explains its spoken passage:
 'electronic chip', 'data center servers', 'computer processor', 'RAM memory

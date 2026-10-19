@@ -25,13 +25,17 @@ def source_credits(sources):
             for source in sources]
 
 
-def query_plan(query, narration=""):
+def query_plan(query, narration="", *, context=""):
     lower = query.lower()
     if re.search(r"\b(?:crypto(?:currency)?|bitcoin|wallet|recovery phrase)\b", narration, re.I):
         return [(q, ("cryptocurrency", "crypto", "bitcoin", "wallet")) for q in
                 ("cryptocurrency smartphone", "bitcoin phone", "crypto wallet")]
-    if (re.search(r"\b(?:agent|agents|permissions?|credentials?|passwords?|config(?:uration)?|cybersecurity|software|websites?)\b", narration, re.I)
-            and not re.search(r"\b(?:chips?|processor|hardware|manufactur|memory|storage|ssd|hard drive)\b", narration, re.I)):
+    software = r"\b(?:agents?|permissions?|credentials?|passwords?|config(?:uration)?|cybersecurity|software|websites?|breach|malicious code|safety filters?|AI models?|coding tools?)\b"
+    physical = r"\b(?:chips?|processors?|manufactur\w*|memory|storage|ssd|hard drive|robots?|routers?|cables?|banknotes?|stock exchange|oil)\b"
+    if ((re.search(software, narration, re.I) or re.search(software, context, re.I))
+            and not re.search(physical, narration, re.I)):
+        # Later sentences can refer only to "findings" or "approval". Keep
+        # their software context instead of trusting an invented stock query.
         return [(q, ("computer", "laptop", "keyboard")) for q in
                 ("typing on computer", "laptop keyboard", "computer screen")]
     if (re.search(r"\b(?:cpu|processors?)\b", lower) or
@@ -95,6 +99,11 @@ def query_plan(query, narration=""):
     for pattern, alternatives, anchors in families:
         if re.search(pattern, lower):
             return [(q, anchors) for q in alternatives]
+    single_subjects = {"laptop": "laptop screen", "computer": "computer keyboard",
+                       "keyboard": "keyboard typing", "smartphone": "smartphone screen",
+                       "phone": "smartphone screen", "router": "Wi-Fi router"}
+    if lower.strip() in single_subjects:
+        return query_plan(single_subjects[lower.strip()])
     generic = {"building", "room", "photo", "photograph", "portrait", "close", "people", "real",
                "fab", "plant", "factory", "facility", "headquarters"}
     anchors = tuple(w.lower() for w in re.findall(r"[A-Za-z]{3,}", query) if w.lower() not in generic)
@@ -153,7 +162,7 @@ def render(script, folder, *, pilot=False, recent_assets=()):
     dump(folder / "speech_timing.json", words)
     dump(folder / "script.json", script)
     cover_story = DailyStory("evening_briefing", script["title"], script["narration"], [], day,
-                             visual_queries=query_plan(script["cover_query"]))
+                             visual_queries=query_plan(script["cover_query"], context=script["narration"]))
     excluded_urls = {m.get("source_url") or m.get("stock_url") for m in recent_assets}
     cover_photo, cover_meta = ensure_cover_visual(cover_story, folder, exclude_urls=excluded_urls)
     cover = render_photo_cover(cover_photo, script["title"], cover_meta, folder / "reel_cover.jpg", label=label, credit_on_end_card=True, story_layout=True)
@@ -173,7 +182,7 @@ def render(script, folder, *, pilot=False, recent_assets=()):
                        for w in words if scene["start"] <= w["start"] < scene["end"]]
         write_captions(scene_words, captions, post_style=True, story_layout=True)
         story = DailyStory("evening_briefing", f"{script['title']} / {i}", scene["narration"], [], day,
-                           visual_queries=query_plan(scene["visual_query"], scene["narration"]))
+                           visual_queries=query_plan(scene["visual_query"], scene["narration"], context=script["narration"]))
         destination = folder / f"scene_{i}.mp4"
         kwargs = dict(ffmpeg=ffmpeg, audio=segment_audio, subtitles=captions, destination=destination,
                       duration=seconds, label=label, headline=scene["headline"], date_label="", story_layout=True)

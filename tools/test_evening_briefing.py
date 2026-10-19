@@ -462,6 +462,7 @@ def test_editor_reviews_normalized_footage_subject_before_rendering(draft, repor
     monkeypatch.setenv("EVENING_SCRIPT_MODEL", "capable/writer:free")
     narration = " ".join(scene["narration"] for scene in draft["scenes"])
     metadata = copy.deepcopy(draft)
+    metadata["cover_query"] = "laptop"
     metadata["scenes"][0]["visual_query"] = "oil refinery plant"
     for i, scene in enumerate(metadata["scenes"]):
         scene["evidence"] = [{"source_id": "s1" if i == 1 else "s0", "evidence_id": "0"}]
@@ -472,6 +473,7 @@ def test_editor_reviews_normalized_footage_subject_before_rendering(draft, repor
     reviewed = json.loads(generate.call_args.kwargs["user"])["script"]
     assert reviewed["scenes"][0]["visual_query"] == "oil refinery"
     assert script["scenes"][0]["visual_query"] == "oil refinery"
+    assert reviewed["cover_query"] == script["cover_query"] == "laptop screen"
 
 
 def test_oversized_number_heavy_recap_is_rewritten_before_packaging(draft, reports, tmp_path, monkeypatch):

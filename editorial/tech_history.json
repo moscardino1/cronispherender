@@ -2850,7 +2850,7 @@
       "scenes": [
         {
           "headline": "A mess of different plugs",
-          "narration": "USB began with a frustrating problem: connecting things to a computer. Printers, mice and other devices used different connections.",
+          "narration": "USB came from seven companies trying to simplify a mess of plugs. Printers, mice and other devices used different connections.",
           "visual_kind": "video",
           "visual_note": "Show USB cable connector. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
           "visual_queries": [
@@ -2885,7 +2885,7 @@
         },
         {
           "headline": "A shared connection",
-          "narration": "In 1996, seven companies released the first USB specification. It gave devices a shared connection and supported plugging them in while the computer stayed on.",
+          "narration": "Their first USB specification arrived in 1996. It gave devices a shared connection, designed to make adding them less technical.",
           "visual_kind": "video",
           "visual_note": "Show USB port or USB connector. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
           "visual_queries": [
@@ -2919,8 +2919,8 @@
           }
         },
         {
-          "headline": "Less work to get started",
-          "narration": "The point was simple: adding a device should take less technical knowledge. Connecting it should be the easy part.",
+          "headline": "Plug in while it runs",
+          "narration": "It also supported plugging devices in while the computer kept running.",
           "visual_kind": "video",
           "visual_note": "Show USB cable or USB connector. Modern licensed illustrative footage is allowed; do not claim this is the historical artifact or event.",
           "visual_queries": [

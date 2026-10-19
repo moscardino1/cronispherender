@@ -12,18 +12,23 @@ def complete_sentences(text: str) -> list[str]:
         value = match[0].replace(".", _DOT)
         # Acronyms can also end a sentence; be conservative at an ambiguous
         # capital ("U.S. Treasury" is not two sentences).
-        if match.end() == len(text) or _NEW_SENTENCE.match(text[match.end():]):
+        following = text[match.end():].lstrip('\"”’»)]')
+        if not following or _NEW_SENTENCE.match(following):
             value = value[:-1] + "."
         return value
     protected = _ABBREVIATIONS.sub(protect, text)
     sentences = []
-    for raw in re.split(r"(?<=[.!?])\s+", protected):
+    # Closing quotation marks belong to the sentence. Splitting only after
+    # punctuation rejected complete lines such as: It is called "Pro and Tell."
+    for match in re.finditer(r'\S.*?[.!?]["”’»)\]]*(?=\s|$)', protected):
+        raw = match.group()
         part = raw.replace(_DOT, ".").strip()
-        if not part.endswith((".", "!", "?")) or "…" in part or "..." in part:
+        terminal = part.rstrip('\"”’»)]')
+        if not terminal.endswith((".", "!", "?")) or "…" in part or "..." in part:
             continue
-        if re.search(r"\b(wil|will|would|could|should|the|and|or|to|with|of)\s*[.!?]+$", part, re.I):
+        if re.search(r"\b(wil|will|would|could|should|the|and|or|to|with|of)\s*[.!?]+$", terminal, re.I):
             continue
-        if re.match(r"(?:will|would|could|should)\s+(?:the|this|that|these|those|an?|upcoming)\b", part, re.I) and not part.endswith("?"):
+        if re.match(r"(?:will|would|could|should)\s+(?:the|this|that|these|those|an?|upcoming)\b", part, re.I) and not terminal.endswith("?"):
             continue
         sentences.append(part)
     return sentences

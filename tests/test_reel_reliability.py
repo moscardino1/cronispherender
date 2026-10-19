@@ -276,6 +276,47 @@ def test_weak_stock_title_can_reach_the_frame_gate_but_never_bypass_it(tmp_path)
     review.assert_called_once()
 
 
+def test_independent_reports_of_one_event_outrank_unrelated_ai_vocabulary():
+    from tools.daily_news_sources import select_reports
+    candidates = [
+        source(title="Anthropic gives outside AI watchdog employee-like access", newsroom="Ars Technica",
+               text="AI models security access incident teams testing tools risks. " * 30),
+        source(title="Hackers hit AI coding tool OpenCode", newsroom="TechCrunch",
+               text="AI models security access incident teams testing tools risks. " * 30),
+        source(title="Apple teases MacBook Pro event next week", newsroom="The Verge",
+               text="The company announced a forthcoming launch for its computers. " * 30),
+        source(title="Apple set to hold another product event", newsroom="Engadget",
+               text="An invitation names the date of the next hardware presentation. " * 30),
+    ]
+    assert {s["newsroom"] for s in select_reports(candidates)} == {"The Verge", "Engadget"}
+
+
+def test_software_findings_keep_story_context_instead_of_stock_exchange():
+    from tools.evening_render import query_plan
+    context = "Defensive AI agents stopped during a breach. Safety filters blocked malicious code analysis."
+    plan = query_plan("stock exchange", "METR can publish findings without approval.", context=context)
+    assert plan[0][0] == "typing on computer"
+    assert all("stock" not in query for query, _ in plan)
+    assert query_plan("electronic chip", "Safety filters blocked the models from analyzing malicious code.")[0][0] == "typing on computer"
+    assert query_plan("computer processor", "The processor handles data.", context=context)[0][0] == "computer processor"
+    assert query_plan("cryptocurrency phone", "The agent accessed a cryptocurrency wallet.", context=context)[0][0] == "cryptocurrency smartphone"
+
+
+@pytest.mark.parametrize("subject", ["laptop", "computer", "keyboard", "smartphone", "router"])
+def test_single_physical_subject_becomes_a_valid_search_without_an_llm_retry(subject):
+    from tools.evening_render import query_plan
+    assert 2 <= len(query_plan(subject)[0][0].split()) <= 6
+
+
+def test_usb_catalog_reserves_its_supported_hot_plug_detail_for_the_ending():
+    from tools.tech_history import load_catalog
+    from tools.tech_video_editor import validate_scenes
+    episode = next(e for e in load_catalog()["episodes"] if e["id"] == "usb-many-connectors")
+    validate_scenes(episode["scenes"])
+    assert "kept running" in episode["scenes"][2]["narration"]
+    assert "while" not in episode["scenes"][1]["narration"]
+
+
 def test_receiver_cannot_accept_stills_as_narrated_scenes(artifact):
     from tools.evening_publish import validate_artifact
     path = artifact / "video_quality.json"
