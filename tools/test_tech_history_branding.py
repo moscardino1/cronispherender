@@ -18,10 +18,10 @@ def photo(tmp_path):
     return path
 
 
-def test_mouse_title_names_subject_and_question_is_only_subtitle():
+def test_mouse_cover_has_one_factual_title_without_a_teaser_subtitle():
     episode = next(e for e in load_catalog()["episodes"] if e["id"] == "engelbarts-demo")
-    assert cover_contract(episode) == {"version": "subject_first_v1",
-        "title": "The Origin of the Mouse", "subtitle": "How far ahead was this?", "series": "Tech Origins"}
+    assert cover_contract(episode) == {"version": "subject_first_v2",
+        "title": "The Origin of the Mouse", "subtitle": "", "series": "Tech Origins"}
     # Packaging must not convert the public debut into an invention-date claim.
     assert "public debut" in episode["scenes"][0]["narration"]
 
@@ -38,7 +38,16 @@ def test_title_alone_is_valid_but_subtitle_alone_is_not():
         cover_contract({"cover_subtitle": "Who sent the first text?"})
 
 
-def test_entire_catalog_renders_with_larger_subject_and_one_line_hook(tmp_path):
+@pytest.mark.parametrize("series", ["Tech Origins", "Tech Scandals", "Tech Files", "Daily Brief", "After the Close"])
+def test_every_series_uses_the_same_cover_layout_without_teasers(tmp_path, photo, series):
+    from tools.tech_history_branding import render_reel_cover
+    with patch("tools.reel_visuals.render_photo_cover") as render:
+        render_reel_cover(photo, "The USB Connector", tmp_path / "cover.jpg", series=series)
+    assert render.call_args.kwargs == {"label": series.upper(), "credit_on_end_card": True,
+                                       "story_layout": True, "profile_title": True, "factual_title": True}
+
+
+def test_entire_catalog_renders_with_one_large_subject_title(tmp_path):
     from tools import compositor, reel_visuals
     original = compositor._draw_highlighted_lines
     for episode in all_episodes(load_catalog()):
@@ -47,15 +56,13 @@ def test_entire_catalog_renders_with_larger_subject_and_one_line_hook(tmp_path):
             image = reel_visuals.render_editorial_overlay(spec["title"], spec["series"].upper(), "",
                 tmp_path / f"{episode['id']}.png", cover=True, story_layout=True,
                 profile_title=True, factual_title=True, subtitle=spec["subtitle"])
-        title_call, subtitle_call = draw.call_args_list
+        assert draw.call_count == 1
+        title_call = draw.call_args
         assert " ".join(title_call.args[1].split()) == spec["title"]
         assert len(title_call.args[1].splitlines()) <= 2
         assert title_call.args[2].size >= 88
         assert title_call.kwargs["y"] >= 420  # Square centre crop safe.
-        assert subtitle_call.args[1] == spec["subtitle"]
-        assert len(subtitle_call.args[1].splitlines()) == 1
-        assert 36 <= subtitle_call.args[2].size < title_call.args[2].size
-        assert subtitle_call.kwargs["y"] < 980
+        assert spec["subtitle"] == ""
         assert Image.open(image).size == (1080, 1920)
 
 
@@ -149,7 +156,8 @@ def test_episode_wires_video_only_with_three_second_cover_hold(tmp_path, photo):
     assert selection.call_count == 3
     frame_review.assert_called_once()
     assert result["quality"]["automated_review"]["passed"]
-    assert all(c.kwargs["source_credit"] == "Illustrative footage" for c in scene_render.call_args_list)
+    assert all(c.kwargs["source_credit"] == c.kwargs["headline"] == c.kwargs["label"] == ""
+               for c in scene_render.call_args_list)
     assert card.call_args.kwargs["series"] == "Tech Origins"
     assert card.call_args.kwargs["opening_cover"] == tmp_path / "reel_cover.jpg"
     require_video_sequence(result["quality"]["source_end_card"], episode["scenes"])

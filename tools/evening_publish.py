@@ -109,6 +109,9 @@ def validate_artifact(folder, day, *, pilot=False, edition=None):
     if not all(review.get(k) is True for k in ("supported", "natural_spoken", "coherent", "visuals_relevant")) or review.get("issues"):
         raise ValueError("Missing successful editorial review")
     quality = json.loads((folder / "video_quality.json").read_text())
+    from tools.tech_history_branding import BODY_LAYOUT
+    if quality.get("body_layout") != BODY_LAYOUT:
+        raise ValueError("Artifact must use the shared captions-only Reel layout")
     if quality.get("version") != VERSION or quality.get("passed") is not True:
         raise ValueError("Missing successful quality report")
     visuals = quality.get("scene_visuals", [])

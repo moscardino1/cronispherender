@@ -18,10 +18,12 @@ Never round or transform source numbers; either retain the exact value or omit i
 Quotes belong ONLY in evidence fields. Write the narration in fresh phrasing;
 even a factually accurate ten-word copy must be rewritten for this format.
 
-title: 3–6 complete words, <=48 characters, a specific accurate promise. No
+title: 3–6 complete words, <=48 characters, a factual subject-first statement.
+No question or How/Why teaser. It is displayed only on the opening cover. No
 ellipsis, clipped headline, generic 'stories that matter', or date. Name the
 specific subject or tension; do not write a bundle of market headlines. Each scene's
-headline: 2–6 complete words, <=48 characters. Caption: 1–2 original sentences
+headline: 2–6 complete words, <=48 characters, internal planning metadata only;
+never display it over the footage. Caption: 1–2 original sentences
 about the actual explanation, without citation URLs (credits appear on the video).
 Distinguish revenue/profit growth from share-price gains in headlines. If sales
 rose while shares fell, name sales explicitly; 'Company gains' is misleading.

@@ -10,14 +10,15 @@ same length or return a short headline summary.
 Aim for 95–115 words in total (hard maximum 125). Supplied word_target and
 maximum_words override that target for a measured-audio rewrite. Use the extra
 room to explain the reported mechanism clearly, not to add unrelated headlines.
-The first sentence is a specific tension that makes a viewer curious, MAXIMUM
+The first sentence names the subject and states the actual development, MAXIMUM
 14 words. Each later sentence must be <=28 words. No intro, date, recap label,
 greeting, call to follow, or list of index percentages. Write conversationally.
 
 Use the storytelling discipline of Tech Origins for today's news: a concrete
-surprise, enough context to understand it, the mechanism, and a memorable payoff.
-Open with a supported contrast about a recognizable company, product, cost or
-market outcome. Name the subject immediately; avoid vague "this changes everything"
+fact, enough context to understand it, the mechanism, and a useful consequence.
+Open directly with the reported development about a recognizable company,
+product, cost or market outcome. Use a contrast only when it explains the facts.
+Name the subject immediately; avoid vague "this changes everything"
 hooks. Reveal the actual news by the second sentence; do not withhold it as bait.
 Choose ONE central story from the reports' main developments. Prefer a material
 tech/AI business angle when the reports support it. Include another development

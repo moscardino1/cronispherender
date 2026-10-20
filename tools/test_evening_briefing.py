@@ -114,7 +114,7 @@ def draft():
         "Cheaper oil offered businesses some relief. But rising bond yields left shares facing pressure from another direction.",
         "Higher bond returns give investors an alternative to stocks. Shares then face tougher competition for their money.",
         "Cheaper energy alone could not lift the market. The close showed that borrowing costs still mattered to investors."]
-    return {"title": "Why stocks fell anyway", "caption": "Oil offered relief while borrowing costs weighed on shares.",
+    return {"title": "Stocks Fell Despite Cheaper Oil", "caption": "Oil offered relief while borrowing costs weighed on shares.",
             "question": "Which pressure are you watching?", "cover_query": "Federal Reserve building",
             "scenes": [{"role": role, "headline": "Borrowing costs matter", "narration": speech,
                         "visual_query": "Federal Reserve building", "evidence": [{"source_id": "s1" if i == 1 else "s0",
@@ -257,10 +257,67 @@ def test_pilot_exception_is_explicit_and_narrow():
 def test_valid_original_script_and_independent_evidence(draft, reports):
     script = validate_draft(draft, reports, DAY)
     assert 60 <= len(script["narration"].split()) <= 80
-    assert script["title"] == "Why stocks fell anyway"
+    assert script["title"] == "Stocks Fell Despite Cheaper Oil"
     reports[1]["newsroom"] = "Reuters"
     with pytest.raises(ValueError, match="independent"):
         validate_draft(draft, reports, DAY)
+
+
+def test_cover_questions_are_rejected_before_media_downloads(draft, reports):
+    from tools.evening_script import draft_errors
+    draft["title"] = "Why stocks fell anyway"
+    assert any("title" in error for error in draft_errors(draft, reports))
+    with pytest.raises(ValueError, match="Cover title"):
+        validate_draft(draft, reports, DAY)
+
+
+def test_old_mid_story_headline_layout_cannot_be_republished(artifact):
+    path = artifact / "video_quality.json"
+    quality = json.loads(path.read_text())
+    quality.pop("body_layout")
+    path.write_text(json.dumps(quality))
+    with pytest.raises(ValueError, match="captions-only Reel layout"):
+        validate_artifact(artifact, DAY, pilot=True)
+
+
+def test_tech_files_cover_comes_from_opening_footage_and_uses_origins_layout(draft, reports, tmp_path):
+    from pathlib import Path
+    from tools.evening_render import render
+    from tools.tech_history_branding import render_reel_cover, BODY_LAYOUT
+    for report in reports:
+        report["edition"] = "tech_files"
+    script = validate_draft(draft, reports, DAY)
+    script["fact_review"] = {key: True for key in ("supported", "natural_spoken", "coherent", "visuals_relevant")}
+    scenes = [{**scene, "start": i * 11, "end": (i + 1) * 11} for i, scene in enumerate(script["scenes"])]
+    def export(command, **kwargs):
+        path = Path(command[-1])
+        if path.suffix == ".jpg":
+            Image.new("RGB", (1280, 720), (40, 80, 120)).save(path)
+        else:
+            path.write_bytes(b"test media")
+    def select(story, scene, folder, stock, i, seconds, used):
+        return "video", tmp_path / f"clip_{i}.mp4", {"stock_url": f"https://pexels.com/video/{i}",
+            "stock_author": "Camera operator", "stock_license": "Pexels License",
+            "stock_license_url": "https://pexels.com/license/"}
+    with patch("tools.reel_speech.load", return_value=(tmp_path / "narration.wav", [])), \
+         patch("tools.youtube_daily._media_duration", return_value=44), \
+         patch("tools.video_briefing.align_scenes", return_value=scenes), \
+         patch("tools.tech_video_review.select_reviewed_clip", side_effect=select) as select_clip, \
+         patch("tools.tech_video_review.subject_bounds", return_value=None), \
+         patch("tools.youtube_daily._render_daily_stock_segment", side_effect=lambda **kw: kw["destination"].write_bytes(b"scene")), \
+         patch("tools.evening_render.subprocess.run", side_effect=export), \
+         patch("tools.reel_visuals.ensure_cover_visual") as photo_search, \
+         patch("tools.tech_history_branding.render_reel_cover", wraps=render_reel_cover) as cover, \
+         patch("tools.reel_credits.apply_end_card", return_value={}), \
+         patch("tools.video_briefing.verify_media", return_value={"passed": True}):
+        quality = render(script, tmp_path)
+    photo_search.assert_not_called()
+    assert select_clip.call_args_list[0].args[5] == 8  # Three seconds hidden by the spoken cover.
+    assert cover.call_args.args[0] == tmp_path / "cover_footage_frame.jpg"
+    assert cover.call_args.kwargs == {"series": "Tech Files"}
+    assert (tmp_path / "reel_cover.jpg").is_file()
+    assert quality["body_layout"] == BODY_LAYOUT
+    assert len(quality["scene_visuals"]) == 4
 
 
 def test_unsupported_numbers_and_fabricated_evidence_block(draft, reports):
@@ -393,7 +450,8 @@ def artifact(tmp_path, draft, reports):
     Image.new("RGB", (1080, 1920), "black").save(tmp_path / "series_end_card.png")
     (tmp_path / "caption.txt").write_text(build_caption(script))
     from tools.evening_script import VERSION
-    quality = {"passed": True, "version": VERSION, "duration": 30,
+    from tools.tech_history_branding import BODY_LAYOUT
+    quality = {"passed": True, "version": VERSION, "duration": 30, "body_layout": BODY_LAYOUT,
                "scene_visuals": [{"scene": i, "kind": "video", "stock_url": f"https://www.pexels.com/video/{i}",
                    "stock_author": "Camera operator", "stock_license": "Pexels License", "stock_license_url": "https://www.pexels.com/license/"} for i in range(4)],
                "sha256": digest(tmp_path / "evening-briefing.mp4"),

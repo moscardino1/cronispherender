@@ -29,7 +29,8 @@ def artifact(tmp_path):
         Image.new("RGB", (1080, 1920), "white").save(tmp_path / name)
     caption = build_caption(episode, "2026-09-28")
     (tmp_path / "caption.txt").write_text(caption)
-    quality = {"sha256": hashlib.sha256(b"fake-video").hexdigest(),
+    from tools.tech_history_branding import BODY_LAYOUT
+    quality = {"body_layout": BODY_LAYOUT, "sha256": hashlib.sha256(b"fake-video").hexdigest(),
         "script_sha256": hashlib.sha256(narration.encode()).hexdigest(),
         "caption_sha256": hashlib.sha256(caption.encode()).hexdigest(),
         "cover_sha256": hashlib.sha256((tmp_path / "reel_cover.jpg").read_bytes()).hexdigest(),

@@ -14,7 +14,12 @@ were bound to each spoken sentence before packaging and code will restore them.
 Respect evidence_constraints and preserve attribution, uncertainty and timing.
 Name revenue or profit explicitly instead of implying share-price gains.
 Write one clear title about the chosen story, never a comma-separated list of
-headlines. Use the full narration to interpret short final passages about
+headlines. Use a factual subject-first statement, not a question or 'How/Why'
+teaser. Only this cover title is displayed; scene headlines are internal planning
+labels, never visible overlays. Timed spoken captions carry the explanation.
+Keep each company's capabilities and attribution separate in the caption;
+never transfer a feature from one company's product to another.
+Use the full narration to interpret short final passages about
 reports, findings or approval: they retain the same software or device context.
 Do not choose stock-exchange screens or banknotes for publishing research.
 
@@ -24,7 +29,7 @@ modules', 'Wi-Fi router', 'stock exchange', 'US dollar banknotes', 'smartphone
 screen'. Use only subjects discussed in the passage. These are real licensed
 illustrative video searches; never request a named private lab, exact historical
 device, invented chart, simulated interface, still photo or unrelated filler.
-Keep the subject prominent. Headline and captions explain the mechanism; footage
+Keep the subject prominent. Narration and captions explain the mechanism; footage
 does not need to reenact a financial result. Use the same format in all four scenes.
 For software security and AI agents, show real computers, keyboards or a relevant
 visible software interface. Do not substitute microchips, RAM or processors for

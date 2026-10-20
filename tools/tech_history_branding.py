@@ -8,7 +8,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 from tools.reel_runtime import FOLLOW_SECONDS, OPENING_SECONDS
 
-COVER_VERSION = "subject_first_v1"
+COVER_VERSION = "subject_first_v2"
+BODY_LAYOUT = "timed_captions_only_v1"
 OUTRO_VERSION = "tech_series_outro_v4"
 OUTRO_SECONDS = FOLLOW_SECONDS
 CARD_STYLE = "cover_photo_highlights_v1"
@@ -44,7 +45,17 @@ def cover_contract(episode):
     series = episode.get("series", "Tech Origins")
     if series not in TAGLINES:
         raise ValueError("Unrecognised tech-history series")
-    return {"version": COVER_VERSION, "title": title, "subtitle": subtitle, "series": series}
+    return {"version": COVER_VERSION, "title": title, "subtitle": "", "series": series}
+
+
+def render_reel_cover(photo: Path, title: str, destination: Path, *, series: str):
+    """One cover layout for Origins, Scandals, Tech Files and daily news."""
+    from tools.reel_visuals import render_photo_cover
+    if series not in TAGLINES:
+        raise ValueError("Unrecognised Reel series")
+    return render_photo_cover(photo, title, {}, destination, label=series.upper(),
+                              credit_on_end_card=True, story_layout=True,
+                              profile_title=True, factual_title=True)
 
 
 def outro_copy(series):

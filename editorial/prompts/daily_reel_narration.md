@@ -14,7 +14,7 @@ short explanation. First sentence <=14 words; later
 sentences <=28 words. No greeting, date, recap label or call to follow in speech.
 
 For edition tech_files or tech_backup, explain ONE useful mechanism behind the reported story:
-a familiar object, one concrete surprise, how it works, and a specific limitation
+a familiar object, a concrete reported fact, how it works, and a specific limitation
 or consequence. Explain only mechanisms supported by the supplied reports; do
 not supply textbook background from memory. Avoid a list of announcements.
 For tech_backup, choose a different practical detail from previous_reel when
@@ -33,3 +33,7 @@ customers, causes, future outcomes or a generic moral. No ten-word copied runs.
 The ending must add a concrete supported detail. Spoken language should sound
 like a person explaining something useful to a friend, without compressed jargon.
 For a rewrite, fix every supplied correction within the same total word budget.
+Retain the existing supported story and evidence. If the draft is too long,
+remove secondary details and repeated context; make the next draft shorter.
+When correcting figures, edit those sentences rather than replacing the whole
+story. Never add another topic or extra background to compensate for a cut.

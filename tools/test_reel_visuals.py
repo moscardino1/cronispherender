@@ -153,14 +153,13 @@ def test_scene_visual_missing_every_subject_uses_neutral_frame(tmp_path):
     assert not list(tmp_path.glob("visuals/*/source.json"))
 
 
-def test_story_overlay_keeps_lower_picture_visible(tmp_path):
+def test_story_overlay_is_transparent_even_when_old_callers_supply_headlines_and_badges(tmp_path):
     from PIL import Image
     from tools.reel_visuals import render_editorial_overlay
     path = render_editorial_overlay("The machine behind the promise", "TECH SCANDALS / 2018", "Illustrative photo", tmp_path / "overlay.png", story_layout=True)
     with Image.open(path) as frame:
         assert frame.size == (1080, 1920)
-        assert frame.getpixel((1000, 1350))[3] < 100
-        assert frame.getpixel((1000, 1800))[3] < 255
+        assert frame.getchannel("A").getbbox() is None
 
 
 def test_apollo_broadens_before_neutral(tmp_path):

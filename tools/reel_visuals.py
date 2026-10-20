@@ -347,8 +347,8 @@ def story_media_filter(subject_box=None) -> str:
             "[0:v]split=2[washsrc][mainsrc];"
             "[washsrc]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=24:2[wash];"
             f"[mainsrc]crop=iw*{right-left:.6f}:ih*{bottom-top:.6f}:iw*{left:.6f}:ih*{top:.6f},"
-            "scale=1080:1050:force_original_aspect_ratio=decrease[main];"
-            "[wash][main]overlay=(W-w)/2:600+(1050-h)/2,setsar=1[bg];"
+            "scale=1080:1440:force_original_aspect_ratio=decrease[main];"
+            "[wash][main]overlay=(W-w)/2:180+(1440-h)/2,setsar=1[bg];"
         )
     return (
         "[0:v]split=2[washsrc][mainsrc];"
@@ -361,6 +361,13 @@ def story_media_filter(subject_box=None) -> str:
 def render_editorial_overlay(headline: str, label: str, credit: str, destination: Path, *, cover: bool = False, story_layout: bool = False, profile_title: bool = False, subtitle: str = "", factual_title: bool = False) -> Path:
     from tools.compositor import FONT_BODY, _load_font, _fit_highlight_font_for_box, _wrap_text_to_pixels, _draw_highlighted_lines
     canvas = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
+    if story_layout and not cover:
+        # The spoken ASS captions supply the only text during a daily Reel.
+        # Keep this shared layer transparent for every series, even if older
+        # callers still supply their internal headlines, badges or credits.
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        canvas.save(destination)
+        return destination
     draw = ImageDraw.Draw(canvas)
     if story_layout:
         # A translucent lower scrim keeps text legible without a separate black panel.

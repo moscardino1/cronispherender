@@ -13,7 +13,7 @@ from tools.video_briefing import numbers, normalized
 from tools.reel_runtime import TARGET_WORDS, MAX_WORDS
 
 PROMPT = Path(__file__).resolve().parents[1] / "editorial/prompts/evening_briefing.md"
-VERSION = "daily_reels_v5"
+VERSION = "daily_reels_v6"
 
 
 class NarrationResponse(BaseModel):
@@ -203,8 +203,15 @@ def draft_errors(draft, sources):
             (f"scenes[{i}].headline", s.get("headline"), 2) for i, s in enumerate(draft.get("scenes", []))]:
         try:
             short_title(text, minimum=minimum)
-        except ValueError:
-            errors.append(f"{label}: replace {text!r} with a complete {minimum}–6 word title, <=48 characters")
+            if label == "title":
+                from tools.tech_history_branding import validate_cover_title
+                validate_cover_title(text)
+        except ValueError as exc:
+            if label == "title":
+                errors.append(f"title: {exc}. Replace {text!r} with a factual subject-first statement, "
+                              "3–6 words and <=48 characters, never a How/Why teaser or question")
+            else:
+                errors.append(f"{label}: replace {text!r} with a complete {minimum}–6 word title, <=48 characters")
     all_text = " ".join(s.get("narration", "") for s in draft.get("scenes", []))
     count = len(all_text.split())
     if count > MAX_WORDS or (edition_for(sources) == "after_close" and count < 60):
@@ -259,6 +266,8 @@ def validate_draft(draft, sources, day):
     if draft.get("edition", edition) != edition:
         raise ValueError("Script edition does not match its sources")
     title = short_title(draft.get("title"), minimum=3)
+    from tools.tech_history_branding import validate_cover_title
+    validate_cover_title(title)
     scenes = draft.get("scenes")
     if not isinstance(scenes, list) or len(scenes) != 4:
         raise ValueError("Exactly four scenes are required")
@@ -520,13 +529,13 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 "Check EVERY spoken claim, title, caption, next-day catalyst and implied cause. "
                 "Reject unsupported numbers, exaggerated mechanisms, conflated intraday and closing prices, "
                 "stale stories, speculation presented as fact, and a headline read aloud as an opening. "
-                "The hook must give a specific reason to keep watching, not format filler. "
+                "The opening must name its subject and give a concrete fact or development. A clear direct explanation needs no suspense or attention-gap trick. "
                 "Each image query must illustrate its passage. A source quote alone isn't proof. "
-                "Only scenes[].narration is spoken. Titles/headlines are silent overlays: do not confuse them with the opening sentence. "
+                "Only scenes[].narration is spoken. The factual title appears only on the opening cover. Scene headlines are internal planning labels, never visible overlays; do not confuse them with spoken words. "
                 "Check full reports, not just the selected quote chunks. AP's final opening update supersedes its labelled earlier intraday version. "
                 "Illustrative stock video needs to show the discussed subject, not prove a financial outcome. "
                 "For software and security, relevant computers, a cryptocurrency phone interface or a real browser establish physical context; "
-                "the composited headline explains the invisible mechanism. Do not require footage of AI reasoning, an actual breach, "
+                "the narration and its timed captions explain the invisible mechanism. Do not require footage of AI reasoning, an actual breach, "
                 "key derivation, private files or the reported live event. Reject unrelated objects or an invented named prototype. "
                 "Return exactly {supported:bool,natural_spoken:bool,coherent:bool,visuals_relevant:bool,issues:[],narration_issues:[]}. "
                 "Issues must contain ONLY specific actual defects, never praise, acceptable claims or checks that passed. "

@@ -92,7 +92,10 @@ the two-second follow card and four-second credits follow the full narration.
 Normal-speed audio and the final rendered duration are measured before upload.
 Sparse stories may finish sooner; scripts must never add filler or new claims
 just to reach the target. Rendering keeps the highlighted Roboto style and
-licensed moving footage for every narrated scene after the cover.
+licensed moving footage for every narrated scene after the cover. All series
+share the Origins cover layout with one factual title, sampled from the opening
+video. The story displays timed spoken captions only: no scene headlines, series
+badges or source labels. The follow card and credits retain the same typography.
 
 GitHub Actions checks Render every 15 minutes and publishes the earliest due,
 unpublished slot. These are the target Eastern times:

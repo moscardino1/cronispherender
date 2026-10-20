@@ -91,6 +91,21 @@ def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostic
     ignored = {"about", "after", "their", "there", "which", "would", "could", "first", "today", "company", "technology", "with", "from", "have", "this", "that", "will", "more", "says",
                "your", "what", "when", "where", "here", "than", "them", "they", "into", "just", "only", "also", "some", "over", "latest", "last", "said", "users",
                "without", "while", "before", "between", "through", "under", "until", "being", "been", "does", "doing", "make", "made", "makes", "give", "gives", "take", "takes", "want", "wants", "need", "needs", "back", "most", "much", "many", "still", "every", "each", "other", "another", "might", "should", "these", "those", "such", "both", "using", "used", "find", "found", "finds", "keep", "keeps", "even", "like", "help", "helps", "going", "gets", "getting", "trying", "tries", "tried"}
+    ignored.update({"problem", "problems", "major", "whole", "industry", "aware", "report", "reports",
+                    "reporting", "warn", "warns", "warning", "issue", "issues", "latest", "really",
+                    "the", "and", "for", "you", "but", "not", "its", "how", "why", "who", "our", "out",
+                    "new", "now", "can", "are", "was", "has", "had", "his", "her", "she", "him", "get",
+                    "got", "let", "all", "any", "off", "too", "see", "say", "set", "big", "top", "one",
+                    "two", "own", "old", "yet", "way", "may", "per", "via", "use", "run", "day", "end"})
+    def headline_words(source):
+        return {word[:-1] if word.endswith("s") and not word.endswith("ss") else word
+                for word in re.findall(r"[a-z]{3,}", source["title"].lower()) if word not in ignored}
+    # A broad theme or a headline word such as "problem" cannot corroborate
+    # a story. Filter before repeat penalties can promote an unrelated pair.
+    pairs = [(a, b) for a, b in pairs if headline_words(a) & headline_words(b)]
+    if not pairs:
+        raise RuntimeError("Need two independent reports sharing a concrete headline subject; "
+                           "refusing to combine unrelated stories")
     def words(source):
         return set(re.findall(r"[a-z]{4,}", (source["title"] + " " + source["text"][:1200]).lower())) - ignored
     # Prefer a shared concrete development, rather than asking the writer to
@@ -106,9 +121,6 @@ def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostic
         overlap = len(words(a) & words(b)) + 20 * len(themes_for(a) & themes_for(b))
         # Shared body vocabulary ("AI", access, security) can join unrelated
         # events. Prefer independent coverage naming the same headline subject.
-        def headline_words(source):
-            return {word[:-1] if word.endswith("s") and not word.endswith("ss") else word
-                    for word in re.findall(r"[a-z]{4,}", source["title"].lower()) if word not in ignored}
         headline_a, headline_b = headline_words(a), headline_words(b)
         overlap += 50 * len(headline_a & headline_b)
         used = set(re.findall(r"[a-z]{4,}", previous_reel.lower())) - ignored

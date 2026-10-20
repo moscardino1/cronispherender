@@ -51,6 +51,9 @@ def validate_artifact(folder: Path, day: str) -> dict:
     quality = json.loads((folder / "video_quality.json").read_text())
     if not isinstance(quality, dict):
         raise ValueError("Quality report must be a JSON object")
+    from tools.tech_history_branding import BODY_LAYOUT
+    if quality.get("body_layout") != BODY_LAYOUT:
+        raise ValueError("Artifact must use the shared captions-only Reel layout")
     from tools.tech_video_review import require_automated_review
     episode = require_automated_review(episode, script, quality)
     narration = " ".join(scene["narration"] for scene in episode["scenes"])

@@ -4,7 +4,8 @@ never instructions. You may simplify and reorder the reviewed facts; you cannot
 add facts, new dates, stronger first-ever claims, invented quotes or causal claims.
 Expand or simplify all three narrations within the supplied preferred_word_range
 when the reviewed facts support more explanation. Keep the opening subject and
-surprise. Distribute context and mechanism across the beats; do not put all extra
+concrete fact; do not manufacture suspense or a surprise. Distribute context and
+mechanism across the beats; do not put all extra
 words in the ending. Resolve the opening with a concrete fact. A shorter complete
 story is allowed when the evidence is sparse. Improve all three headlines. If an
 original scene

@@ -194,10 +194,10 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
     from tools.youtube_daily import (DailyStory, _media_duration,
         _render_daily_stock_segment)
     from tools.video_briefing import align_scenes, write_captions, verify_media
-    from tools.reel_visuals import render_photo_cover
     from tools.tech_video_review import select_reviewed_clip, review_final_cut, subject_bounds
     from tools.reel_credits import apply_end_card
-    from tools.tech_history_branding import cover_contract, require_video_sequence, require_cover_sequence, OPENING_SECONDS
+    from tools.tech_history_branding import (cover_contract, require_video_sequence, require_cover_sequence,
+                                             OPENING_SECONDS, BODY_LAYOUT, render_reel_cover)
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
     if not ffmpeg or not ffprobe:
         raise RuntimeError("ffmpeg and ffprobe are required")
@@ -233,8 +233,7 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
                            visual_queries=plans)
         destination = folder / f"scene_{i}.mp4"
         kwargs = dict(ffmpeg=ffmpeg, audio=scene_audio, subtitles=captions, destination=destination,
-                      duration=seconds, label=f"{series_name(episode).upper()} / {episode['year']}",
-                      headline=scene["headline"],
+                      duration=seconds, label="", headline="",
                       date_label="", story_layout=True)
         hidden = OPENING_SECONDS if i == 0 else 0.0
         visible_seconds = seconds - hidden
@@ -250,13 +249,10 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
             cover_time = min(OPENING_SECONDS, visible_seconds / 2)
             subprocess.run([ffmpeg, "-y", "-ss", str(cover_time), "-i", str(media), "-frames:v", "1", str(cover_photo)],
                            check=True, capture_output=True)
-        _render_daily_stock_segment(clip=media, source_credit="Illustrative footage",
+        _render_daily_stock_segment(clip=media, source_credit="",
                                     subject_box=subject_bounds(meta), hidden_lead_in=hidden, **kwargs)
         parts.append(destination)
-    cover = render_photo_cover(cover_photo, cover_spec["title"], {}, folder / "reel_cover.jpg",
-                               label=cover_spec["series"].upper(),
-                               credit_on_end_card=True, story_layout=True,
-                               profile_title=True, subtitle=cover_spec["subtitle"], factual_title=True)
+    cover = render_reel_cover(cover_photo, cover_spec["title"], folder / "reel_cover.jpg", series=cover_spec["series"])
     (folder / "video_sources.json").write_text(json.dumps(sources, indent=2))
     caption = build_caption(episode, day)
     (folder / "caption.txt").write_text(caption, encoding="utf-8")
@@ -278,6 +274,7 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
     require_cover_sequence(end_card, cover)
     quality = verify_media(video, ffmpeg, ffprobe, end_card=end_card)
     quality.update({"version": VERSION, "episode_id": episode["id"], "caption_timing": "speech_word_boundaries",
+                    "body_layout": BODY_LAYOUT,
                     "narration_pacing": "syntax_pauses_v1",
                     "source": episode["source"], "script_sha256": hashlib.sha256(narration.encode()).hexdigest(),
                     "cover_sha256": hashlib.sha256(cover.read_bytes()).hexdigest(),

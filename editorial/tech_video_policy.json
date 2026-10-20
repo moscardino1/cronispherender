@@ -12,13 +12,13 @@
   "prepare_days": 1,
   "banned_phrases": ["changed everything", "the future is here", "game changer", "game-changer", "the lesson is simple", "that's why this matters", "more than just", "small problem. useful invention", "useful beats spectacular", "a strange beginning for a familiar habit", "remained a challenge", "remained tough", "remained a problem", "proof yet", "lasting impact"],
   "requirements": [
-    "Name a familiar object in the opening and reveal one specific surprise.",
+    "Name a familiar object in the opening and state a concrete reviewed fact. Never manufacture suspense or a surprise.",
     "Every sentence adds a supported fact, mechanism or consequence. End with a concrete payoff, not a moral.",
     "Aim for 45–55 seconds overall when the reviewed facts support it. The entire export, including follow card and credits, must fit 60 seconds. Never pad a sparse story.",
     "Use only the supplied source-reviewed facts. Preserve attribution, uncertainty and historical caveats.",
     "Each scene must specify what is visibly required, what would be misleading, and three distinct same-subject video searches.",
     "Use real licensed moving footage. Never fill a narrated scene with a photo, generated scene or unrelated stock.",
     "Illustrative footage must never be identified as the actual historical person, device or event.",
-    "Keep the three-second subject cover, immediate natural-speed narration, highlighted Roboto typography, follow card then credits."
+    "Use the shared cover with one factual subject title and no teaser subtitle; then show moving footage with highlighted Roboto spoken captions only, no scene headlines or badges. Keep the three-second cover, immediate natural-speed narration, follow card then credits."
   ]
 }

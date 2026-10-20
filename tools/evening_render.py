@@ -7,7 +7,7 @@ import json
 import re
 import shutil
 import subprocess
-from datetime import date, datetime
+from datetime import datetime
 from pathlib import Path
 from tools.reel_runtime import MIN_NARRATION_SECONDS, MAX_NARRATION_SECONDS, TARGET_NARRATION_SECONDS
 
@@ -117,10 +117,9 @@ def render(script, folder, *, pilot=False, recent_assets=()):
     from tools.reel_formats import series_for
     series = series_for(script)
     from tools.evening_script import build_script
-    from tools.youtube_daily import (DailyStory, _media_duration,
-        _render_daily_stock_segment, _render_daily_image_segment)
+    from tools.youtube_daily import DailyStory, _media_duration, _render_daily_stock_segment
     from tools.video_briefing import synthesize, align_scenes, write_captions, verify_media
-    from tools.reel_visuals import ensure_cover_visual, render_photo_cover
+    from tools.tech_history_branding import render_reel_cover, OPENING_SECONDS, BODY_LAYOUT
     from tools.tech_video_review import select_reviewed_clip, subject_bounds
     from tools.reel_credits import apply_end_card
     from tools.narration_pacing import punctuated_words, apply_syntax_pauses
@@ -158,20 +157,13 @@ def render(script, folder, *, pilot=False, recent_assets=()):
             f"Aim for {target_words} words. Previous text: " + script["narration"])
     script["pilot"] = pilot
     day = script["date"]
-    dated_label = date.fromisoformat(day).strftime("%d %b %Y").upper()
-    label = ("PILOT / " if pilot else series.upper() + " / ") + dated_label
     scenes = align_scenes(script, words, duration)
     dump(folder / "speech_timing.json", words)
     dump(folder / "script.json", script)
-    cover_story = DailyStory("evening_briefing", script["title"], script["narration"], [], day,
-                             visual_queries=query_plan(script["cover_query"], context=script["narration"]))
-    excluded_urls = {m.get("source_url") or m.get("stock_url") for m in recent_assets}
-    cover_photo, cover_meta = ensure_cover_visual(cover_story, folder, exclude_urls=excluded_urls)
-    cover = render_photo_cover(cover_photo, script["title"], cover_meta, folder / "reel_cover.jpg", label=label, credit_on_end_card=True, story_layout=True)
+    cover_photo = folder / "cover_footage_frame.jpg"
     from tools.youtube_daily import _stock_video_memory_key
-    used_photos = excluded_urls | {cover_meta["source_url"]}
     used_clips = {_stock_video_memory_key(m) for m in recent_assets}
-    sources, parts, photos, scene_assets = [], [], [cover_meta], []
+    sources, parts, scene_assets = [], [], []
     stock = folder / "stock"
     stock.mkdir(exist_ok=True)
     for i, scene in enumerate(scenes):
@@ -187,14 +179,13 @@ def render(script, folder, *, pilot=False, recent_assets=()):
                            visual_queries=query_plan(scene["visual_query"], scene["narration"], context=script["narration"]))
         destination = folder / f"scene_{i}.mp4"
         kwargs = dict(ffmpeg=ffmpeg, audio=segment_audio, subtitles=captions, destination=destination,
-                      duration=seconds, label=label, headline=scene["headline"], date_label="", story_layout=True)
+                      duration=seconds, label="", headline="", date_label="", story_layout=True)
         visual_scene = {**scene, "visual_contract": {
             "context": "illustrative", "must_show": "A prominent recognizable illustrative subject from these alternatives: " +
                 "; ".join(query for query, _ in story.visual_queries) +
-                ". This illustrates the physical context; headlines explain the invisible software or financial mechanism. "
+                ". This illustrates the physical context; narration and captions explain the invisible software or financial mechanism. "
                 "Do not require a named company logo, private facility, AI reasoning, a real breach, key recovery or today's actual event.",
             "reject": ["unrelated stock", "generated or animated scenes", "still photographs"]}}
-        from tools.tech_history_branding import OPENING_SECONDS
         hidden = OPENING_SECONDS if i == 0 else 0.0
         visible_seconds = seconds - hidden
         if visible_seconds <= 0:
@@ -204,9 +195,13 @@ def render(script, folder, *, pilot=False, recent_assets=()):
             raise RuntimeError("A narrated scene requires real licensed moving video")
         sources.append(meta)
         scene_assets.append({"scene": i, "kind": kind, **meta})
-        _render_daily_stock_segment(clip=media, source_credit="Illustrative footage / Credits on final frame",
+        if i == 0:
+            subprocess.run([ffmpeg, "-y", "-ss", str(min(OPENING_SECONDS, visible_seconds / 2)),
+                            "-i", str(media), "-frames:v", "1", str(cover_photo)], check=True, capture_output=True)
+        _render_daily_stock_segment(clip=media, source_credit="",
                                     subject_box=subject_bounds(meta), hidden_lead_in=hidden, **kwargs)
         parts.append(destination)
+    cover = render_reel_cover(cover_photo, script["title"], folder / "reel_cover.jpg", series=series)
     dump(folder / "video_sources.json", sources)
     listing = folder / "scenes.txt"
     if "'" in str(folder.resolve()):
@@ -227,7 +222,7 @@ def render(script, folder, *, pilot=False, recent_assets=()):
         cover_sha256=digest(cover), caption_sha256=digest(folder / "caption.txt"),
         source_end_card=end_card, fact_review=script["fact_review"],
         caption_timing="speech_word_boundaries", narration_pacing="syntax_pauses_v1", human_video_review="not_automated",
-        visual_assets=photos + sources, scene_visuals=scene_assets)
+        body_layout=BODY_LAYOUT, visual_assets=sources, scene_visuals=scene_assets)
     dump(folder / "video_quality.json", quality)
     return quality
 

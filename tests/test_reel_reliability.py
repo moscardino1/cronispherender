@@ -341,6 +341,30 @@ def test_independent_reports_of_one_event_outrank_unrelated_ai_vocabulary():
     assert {s["newsroom"] for s in select_reports(candidates)} == {"The Verge", "Engadget"}
 
 
+def test_problem_is_not_corroboration_for_coreweave_debt_and_robot_vacuums():
+    from tools.daily_news_sources import select_reports
+    candidates = [
+        source(title="CoreWeave’s debt is becoming the whole AI industry’s problem", newsroom="The Verge"),
+        source(title="Robot vacuums have a major privacy problem you should be aware of", newsroom="Engadget"),
+    ]
+    with pytest.raises(RuntimeError, match="refusing to combine unrelated stories"):
+        select_reports(candidates)
+    candidates += [
+        source(title="Apple teases MacBook Pro event next week", newsroom="Ars Technica", url="https://apple-a.example/story"),
+        source(title="Apple set to hold another product event", newsroom="TechCrunch", url="https://apple-b.example/story"),
+    ]
+    pair = select_reports(candidates, excluded_urls=[s["url"] for s in candidates[2:]])
+    assert {s["newsroom"] for s in pair} == {"Ars Technica", "TechCrunch"}
+
+
+@pytest.mark.parametrize("prefix", ["The", "New"])
+def test_common_short_title_words_cannot_join_unrelated_sources(prefix):
+    from tools.daily_news_sources import select_reports
+    with pytest.raises(RuntimeError, match="refusing to combine unrelated stories"):
+        select_reports([source(title=f"{prefix} CoreWeave debt problem", newsroom="The Verge"),
+                        source(title=f"{prefix} robot vacuum privacy issue", newsroom="Engadget")])
+
+
 def test_your_is_not_a_shared_subject_and_hacker_plural_forms_match():
     from tools.daily_news_sources import select_reports
     candidates = [
