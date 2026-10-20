@@ -329,8 +329,9 @@ def verify_media(path: Path, ffmpeg: str, ffprobe: str, *, end_card=None) -> dic
             raise RuntimeError("Credits must follow the complete narration for the exact card/series hold duration")
     timing_ok = 45 <= content_duration <= 60.1
     if series_card:
-        from tools.tech_history import MAX_NARRATION
-        timing_ok = 3 <= content_duration <= MAX_NARRATION
+        from tools.reel_runtime import require_reel_runtime
+        require_reel_runtime(duration, content_duration)
+        timing_ok = True
     if not timing_ok or not videos or (videos[0]["width"], videos[0]["height"]) != (1080, 1920):
         raise RuntimeError("Final video failed duration or vertical-resolution checks")
     if not any(s["codec_type"] == "audio" for s in info["streams"]):

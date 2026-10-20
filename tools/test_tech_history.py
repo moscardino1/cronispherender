@@ -126,6 +126,23 @@ def test_preview_never_constructs_remote_ledger_or_publishes(tmp_path):
     publish.assert_not_called()
 
 
+@pytest.mark.parametrize("persistent", [False, True])
+def test_long_origin_is_rewritten_once_before_any_footage_work(tmp_path, persistent):
+    episode = history.load_catalog()["episodes"][0]
+    result = fake_render(tmp_path)
+    effects = [history.NarrationDurationError(58), history.NarrationDurationError(57) if persistent else result]
+    with patch("tools.tech_video_editor.prepare_episode", return_value=(episode, {})) as prepare, \
+         patch.object(history, "_render_episode", side_effect=effects) as render:
+        if persistent:
+            with pytest.raises(history.NarrationDurationError):
+                history.render_episode(episode, "2026-09-28", tmp_path)
+        else:
+            assert history.render_episode(episode, "2026-09-28", tmp_path) == result
+    assert render.call_count == prepare.call_count == 2
+    correction = prepare.call_args.kwargs["correction"]
+    assert "58.00s" in correction and "44s at normal speech speed" in correction
+
+
 def test_old_or_future_date_cannot_publish(today):
     for day in ["2026-09-27", "2026-09-29"]:
         with pytest.raises(ValueError, match="today"):

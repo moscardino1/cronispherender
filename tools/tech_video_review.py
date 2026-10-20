@@ -322,6 +322,7 @@ def review_final_cut(video, scenes, folder):
 
 def require_automated_review(original, script, quality):
     from tools.tech_video_editor import require_prepared_episode
+    from tools.reel_runtime import MAX_NARRATION_SECONDS
     # Runtime fields are outside the immutable editorial episode.
     episode = {k: v for k, v in script.items() if k not in {"version", "date", "narration", "scene_timing"}}
     review = quality.get("automated_review")
@@ -338,7 +339,8 @@ def require_automated_review(original, script, quality):
     for item in timing:
         if (not isinstance(item, dict) or set(item) != {"start", "end"}
                 or any(type(item.get(k)) not in (float, int) for k in ("start", "end"))
-                or abs(item["start"] - previous) > .05 or not 0 <= item["start"] < item["end"] <= 30):
+                or abs(item["start"] - previous) > .05
+                or not 0 <= item["start"] < item["end"] <= MAX_NARRATION_SECONDS):
             raise ValueError("Invalid narrated scene timing")
         previous = item["end"]
     duration = (quality.get("source_end_card") or {}).get("narration_duration")

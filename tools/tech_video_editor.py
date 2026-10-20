@@ -171,13 +171,10 @@ def prepare_episode(original, folder: Path, *, correction=""):
     for attempt in range(policy()["max_script_attempts"]):
         request = {"policy": policy(), "reviewed_facts": reviewed_facts(original),
                    "source": original["source"], "original_scenes": original["scenes"],
-                   "fixed_narration": [s["narration"] for s in original["scenes"][:2]],
-                   "final_scene_word_budget": [max(8, 45 - sum(len(s["narration"].split()) for s in original["scenes"][:2])),
-                                               65 - sum(len(s["narration"].split()) for s in original["scenes"][:2])],
                    "corrections": failures[-2:]}
-        if attempt == 0 and not correction:
-            # The catalog already supplies reviewed facts and a short script.
-            # Review it first; spend a writer request only on a concrete defect.
+        original_words = sum(len(s["narration"].split()) for s in original["scenes"])
+        if attempt == 0 and not correction and original_words >= policy()["preferred_word_range"][0]:
+            # A catalog script already at the new target needs no expansion.
             draft = {"scenes": deepcopy(original["scenes"]), "_review_model": "source-reviewed-catalog"}
         elif not review_only:
             draft = review_json(system=(PROMPTS / "tech_video_editor.md").read_text(),
@@ -186,11 +183,8 @@ def prepare_episode(original, folder: Path, *, correction=""):
         try:
             scenes = draft.get("scenes")
             if isinstance(scenes, list) and len(scenes) == 3 and all(isinstance(s, dict) for s in scenes):
-                # Preserve the already reviewed hook and factual explanation.
-                # Automated edits concentrate on the weak payoff and shot plan;
-                # rewriting good passages adds factual and speech-timing risk.
-                for i in (0, 1):
-                    scenes[i]["narration"] = original["scenes"][i]["narration"]
+                # Narration may explain the reviewed facts more fully, but the
+                # physical subjects remain fixed to their reviewed shot plans.
                 for scene, source in zip(scenes, original["scenes"]):
                     scene.update(catalog_shot_plan(source))
             (folder / f"editorial_draft_{attempt + 1}.json").write_text(json.dumps(draft, indent=2))

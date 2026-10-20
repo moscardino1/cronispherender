@@ -388,7 +388,7 @@ def test_clear_short_tech_script_uses_audio_duration_instead_of_a_word_floor(dra
     for report in reports:
         report["edition"] = "tech_files"
     # A 58-word script still undergoes the same evidence, editorial and actual
-    # 20–35 second audio checks. This is a length tolerance, not an approval.
+    # Measured audio and full-export checks. This is a length tolerance, not an approval.
     passages = [
         "Borrowing costs rose as cheaper oil offered investors some relief across the stock market.",
         "Investors watched bond yields because they affect borrowing costs for companies across the wider economy.",
@@ -406,8 +406,20 @@ def test_clear_short_tech_script_uses_audio_duration_instead_of_a_word_floor(dra
 def test_short_word_count_tolerance_does_not_remove_actual_audio_duration_gate(artifact):
     from tools.evening_publish import validate_artifact
     with patch("tools.video_briefing.verify_media", return_value={"duration": 25.5, "narration_duration": 19.5}):
-        with pytest.raises(ValueError, match="20–35 seconds"):
+        with pytest.raises(ValueError, match="20–53.8 seconds"):
             validate_artifact(artifact, "2026-09-29", pilot=True)
+
+
+@pytest.mark.parametrize("total,narration,passes", [(50, 44, True), (59.8, 53.8, True), (60.1, 54.1, False)])
+def test_upload_checks_measured_long_reel_including_the_ending(artifact, total, narration, passes):
+    from tools.evening_publish import validate_artifact
+    # The sender's quality duration is 30s. The receiver must use its measurement.
+    with patch("tools.video_briefing.verify_media", return_value={"duration": total, "narration_duration": narration}):
+        if passes:
+            assert validate_artifact(artifact, "2026-09-29", pilot=True)["video"]
+        else:
+            with pytest.raises(ValueError, match="at most 60 seconds"):
+                validate_artifact(artifact, "2026-09-29", pilot=True)
 
 
 def test_short_grounded_writer_reaches_review_without_a_word_padding_retry(draft, reports, tmp_path, monkeypatch):

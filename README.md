@@ -84,6 +84,16 @@ without posting.
 
 ## Daily Scheduled Posts
 
+Daily Tech Origins/Scandals, Tech Files and news reels have a **60-second total
+export limit**, including the opening cover, follow card and credits. Writers
+aim for roughly 95–115 spoken words and 45–55 seconds overall when the source
+material supports it. The cover holds for three seconds while narration starts;
+the two-second follow card and four-second credits follow the full narration.
+Normal-speed audio and the final rendered duration are measured before upload.
+Sparse stories may finish sooner; scripts must never add filler or new claims
+just to reach the target. Rendering keeps the highlighted Roboto style and
+licensed moving footage for every narrated scene after the cover.
+
 GitHub Actions checks Render every 15 minutes and publishes the earliest due,
 unpublished slot. These are the target Eastern times:
 

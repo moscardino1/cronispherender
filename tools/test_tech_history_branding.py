@@ -175,8 +175,9 @@ def test_duration_gate_includes_exactly_two_seconds_after_credits(tmp_path, star
 
 
 @pytest.mark.parametrize('narration,total,passes', [(24,30,True), (27.8,33.8,True),
-    (30,36,True), (30.1,36.1,False), (24,26,False), (24,31,False)])
-def test_short_narration_gate_allows_follow_and_credits_over_thirty(tmp_path, narration, total, passes):
+    (30,36,True), (44,50,True), (53.8,59.8,True), (54.1,60.1,False),
+    (24,26,False), (24,31,False)])
+def test_reel_gate_reserves_follow_and_credits_inside_sixty(tmp_path, narration, total, passes):
     from tools.video_briefing import verify_media
     video = tmp_path / 'video.mp4'; video.write_bytes(b'fixture')
     report = {'placement': 'after_narration', 'narration_duration': narration,
@@ -195,11 +196,12 @@ def test_short_narration_gate_allows_follow_and_credits_over_thirty(tmp_path, na
         if passes:
             assert verify_media(video, 'ffmpeg', 'ffprobe', end_card=report)['duration'] == total
         else:
-            with pytest.raises(RuntimeError):
+            with pytest.raises((ValueError, RuntimeError)):
                 verify_media(video, 'ffmpeg', 'ffprobe', end_card=report)
 
 
-def test_real_export_holds_cover_then_follow_card_then_final_credits(tmp_path, photo):
+@pytest.mark.parametrize('narration_seconds', [4, 44])
+def test_real_export_holds_cover_then_follow_card_then_final_credits(tmp_path, photo, narration_seconds):
     import shutil, subprocess
     from tools.reel_credits import apply_end_card, require_final_frame, decoded_final_frame, decoded_frame
     from tools.reel_visuals import render_photo_cover
@@ -208,15 +210,15 @@ def test_real_export_holds_cover_then_follow_card_then_final_credits(tmp_path, p
         pytest.skip('ffmpeg required for actual MP4 verification')
     video = tmp_path / 'actual.mp4'
     subprocess.run([ffmpeg, '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=1080x1920:rate=30',
-        '-f', 'lavfi', '-i', 'sine=frequency=500:sample_rate=48000', '-t', '4', '-c:v', 'libx264',
+        '-f', 'lavfi', '-i', 'sine=frequency=500:sample_rate=48000', '-t', str(narration_seconds), '-c:v', 'libx264',
         '-preset', 'ultrafast', '-threads', '1', '-pix_fmt', 'yuv420p', '-c:a', 'aac', str(video)], check=True)
     cover = render_photo_cover(photo, 'The First Emoji', {}, tmp_path / 'reel_cover.jpg',
         credit_on_end_card=True, story_layout=True, profile_title=True, factual_title=True)
     report = apply_end_card(video, tmp_path, ['Historical source: Cambridge University'], ffmpeg, ffprobe,
                             series='Tech Origins', background_photo=photo, opening_cover=cover)
     assert report['series_card']['tagline'] == 'new story every day.'
-    assert report['series_card']['start_seconds'] == 4
-    assert report['start_seconds'] == 6
+    assert report['series_card']['start_seconds'] == narration_seconds
+    assert report['start_seconds'] == narration_seconds + 2
     assert report['opening_frame']['passed'] and report['series_frame']['passed']
     # Verify the hold ends: footage must be visible again before narration ends.
     from PIL import ImageChops, ImageStat
@@ -226,7 +228,7 @@ def test_real_export_holds_cover_then_follow_card_then_final_credits(tmp_path, p
     require_final_frame(video, report, ffmpeg)
     require_cover_sequence(report, cover)
     from tools.video_briefing import verify_media
-    assert verify_media(video, ffmpeg, ffprobe, end_card=report)['duration'] == pytest.approx(10, abs=.1)
+    assert verify_media(video, ffmpeg, ffprobe, end_card=report)['duration'] == pytest.approx(narration_seconds + 6, abs=.1)
     assert decoded_final_frame(video, ffmpeg).size == (1080,1920)
     # Decoders can differ by a few RGB values across platforms; compare to the
     # uploaded card instead of requiring the runner's pixel-identical decode.

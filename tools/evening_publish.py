@@ -142,8 +142,9 @@ def validate_artifact(folder, day, *, pilot=False, edition=None):
             raise ValueError("Invalid portrait photo cover")
         image.verify()
     measured = verify_media(video, shutil.which("ffmpeg"), shutil.which("ffprobe"), end_card=quality.get("source_end_card"))
-    if not 20 <= measured.get("narration_duration", measured["duration"]) <= 35:
-        raise ValueError("Evening briefing must last 20–35 seconds")
+    from tools.reel_runtime import MIN_NARRATION_SECONDS, require_reel_runtime
+    require_reel_runtime(measured["duration"], measured.get("narration_duration", measured["duration"]),
+                         minimum_narration=MIN_NARRATION_SECONDS)
     return {"video": str(video), "cover": str(cover), "caption": caption, "script": script, "quality": quality}
 
 

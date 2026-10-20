@@ -346,7 +346,7 @@ def test_measured_duration_rewrite_cannot_accept_same_short_word_count(draft, re
     narration = " ".join(scene["narration"] for scene in draft["scenes"])
     assert len(narration.split()) == 68
     with patch("tools.openrouter_client.generate_json", return_value={"narration": narration}) as generate:
-        with pytest.raises(RuntimeError, match="required range 70–80"):
+        with pytest.raises(RuntimeError, match="required range 70–82"):
             build_script(reports, DAY, tmp_path, word_target=76)
     narratives = [json.loads(call.kwargs["user"]) for call in generate.call_args_list
                   if "minimum_words" in json.loads(call.kwargs["user"])]
@@ -507,8 +507,8 @@ def test_oversized_number_heavy_recap_is_rewritten_before_packaging(draft, repor
     monkeypatch.setenv("EVENING_SCRIPT_MODEL", "capable/writer:free")
     approved = " ".join(scene["narration"] for scene in draft["scenes"])
     rejected = approved + " Markets briefly recorded 1%, 2%, 3%, 4%, and 5%." + (
-        " Investors followed several unrelated developments across the wider market that day." * 3)
-    assert len(rejected.split()) == 110
+        " Investors followed several unrelated developments across the wider market that day." * 5)
+    assert len(rejected.split()) == 132
     metadata = copy.deepcopy(draft)
     for i, scene in enumerate(metadata["scenes"]):
         scene["evidence"] = [{"source_id": "s1" if i == 1 else "s0", "evidence_id": "0"}]
@@ -521,7 +521,7 @@ def test_oversized_number_heavy_recap_is_rewritten_before_packaging(draft, repor
     assert "Edit the supplied rejected narration" in rewrite["system"]
     feedback = json.loads(rewrite["user"])
     assert feedback["previous_narration"] == rejected
-    assert any("110 words" in issue for issue in feedback["fix_all"])
+    assert any("132 words" in issue for issue in feedback["fix_all"])
     assert any("5 numerical facts" in issue for issue in feedback["fix_all"])
     assert script["narration"] == approved
     audit = json.loads((tmp_path / "narration_quality.json").read_text())
@@ -532,7 +532,7 @@ def test_oversized_number_heavy_recap_is_rewritten_before_packaging(draft, repor
 def test_persistent_rewrite_failure_switches_auto_selected_free_writer(draft, reports, tmp_path, monkeypatch):
     monkeypatch.delenv("EVENING_SCRIPT_MODEL", raising=False)
     approved = " ".join(scene["narration"] for scene in draft["scenes"])
-    rejected = approved + " Investors followed several unrelated developments across the wider market that day." * 4
+    rejected = approved + " Investors followed several unrelated developments across the wider market that day." * 6
     metadata = copy.deepcopy(draft)
     for i, scene in enumerate(metadata["scenes"]):
         scene["evidence"] = [{"source_id": "s1" if i == 1 else "s0", "evidence_id": "0"}]

@@ -1,0 +1,26 @@
+"""Shared runtime budget for the three daily portrait Reel formats."""
+from __future__ import annotations
+
+import math
+
+OPENING_SECONDS = 3.0  # Inside the narration; speech starts immediately.
+FOLLOW_SECONDS = 2.0
+CREDITS_SECONDS = 4.0
+MAX_TOTAL_SECONDS = 60.0
+# Leave room for AAC/frame rounding when the final cards are appended.
+MAX_NARRATION_SECONDS = MAX_TOTAL_SECONDS - FOLLOW_SECONDS - CREDITS_SECONDS - .2
+MIN_NARRATION_SECONDS = 20.0
+TARGET_NARRATION_SECONDS = 44.0  # About 50 seconds including the ending.
+TARGET_WORDS = 105
+MAX_WORDS = 125
+
+
+def require_reel_runtime(duration, narration_duration, *, minimum_narration=3.0):
+    """Check measured media, never a word estimate or the claimed quality flag."""
+    if (any(type(value) not in (int, float) or not math.isfinite(value)
+            for value in (duration, narration_duration))
+            or not minimum_narration <= narration_duration <= MAX_NARRATION_SECONDS
+            or not narration_duration <= duration <= MAX_TOTAL_SECONDS):
+        raise ValueError(
+            f"Reel must be at most {MAX_TOTAL_SECONDS:g} seconds including cover, follow card and credits; "
+            f"narration must last {minimum_narration:g}–{MAX_NARRATION_SECONDS:g} seconds")

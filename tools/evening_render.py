@@ -9,6 +9,7 @@ import shutil
 import subprocess
 from datetime import date, datetime
 from pathlib import Path
+from tools.reel_runtime import MIN_NARRATION_SECONDS, MAX_NARRATION_SECONDS, TARGET_NARRATION_SECONDS
 
 
 def dump(path, value):
@@ -146,13 +147,14 @@ def render(script, folder, *, pilot=False, recent_assets=()):
             save(folder, script["narration"], voice_key, audio, words)
         duration = _media_duration(audio, ffprobe)
         print(f"Measured narration: {duration:.2f}s / {len(script['narration'].split())} words", flush=True)
-        if 20 <= duration <= 35:
+        if MIN_NARRATION_SECONDS <= duration <= MAX_NARRATION_SECONDS:
             break
         if attempt:
-            raise RuntimeError(f"Voice lasts {duration:.2f}s; requires 20–35s without cutting/speeding up")
-        target_words = round(len(script["narration"].split()) * 28 / duration)
+            raise RuntimeError(f"Voice lasts {duration:.2f}s; requires {MIN_NARRATION_SECONDS:g}–{MAX_NARRATION_SECONDS:g}s "
+                               "to fit the complete ending inside 60s without cutting/speeding up")
+        target_words = round(len(script["narration"].split()) * TARGET_NARRATION_SECONDS / duration)
         script = build_script(script["sources"], script["date"], folder / "duration-revision", word_target=target_words,
-            correction=f"Previous recording was {duration:.2f}s. Rewrite for 28s at normal speech speed. "
+            correction=f"Previous recording was {duration:.2f}s. Rewrite for {TARGET_NARRATION_SECONDS:g}s at normal speech speed. "
             f"Aim for {target_words} words. Previous text: " + script["narration"])
     script["pilot"] = pilot
     day = script["date"]
@@ -192,12 +194,18 @@ def render(script, folder, *, pilot=False, recent_assets=()):
                 ". This illustrates the physical context; headlines explain the invisible software or financial mechanism. "
                 "Do not require a named company logo, private facility, AI reasoning, a real breach, key recovery or today's actual event.",
             "reject": ["unrelated stock", "generated or animated scenes", "still photographs"]}}
-        kind, media, meta = select_reviewed_clip(story, visual_scene, folder, stock, i, seconds, used_clips)
+        from tools.tech_history_branding import OPENING_SECONDS
+        hidden = OPENING_SECONDS if i == 0 else 0.0
+        visible_seconds = seconds - hidden
+        if visible_seconds <= 0:
+            raise RuntimeError("Narrated scene needs visible footage after the opening cover")
+        kind, media, meta = select_reviewed_clip(story, visual_scene, folder, stock, i, visible_seconds, used_clips)
         if kind != "video":
             raise RuntimeError("A narrated scene requires real licensed moving video")
         sources.append(meta)
         scene_assets.append({"scene": i, "kind": kind, **meta})
-        _render_daily_stock_segment(clip=media, source_credit="Illustrative footage / Credits on final frame", subject_box=subject_bounds(meta), **kwargs)
+        _render_daily_stock_segment(clip=media, source_credit="Illustrative footage / Credits on final frame",
+                                    subject_box=subject_bounds(meta), hidden_lead_in=hidden, **kwargs)
         parts.append(destination)
     dump(folder / "video_sources.json", sources)
     listing = folder / "scenes.txt"

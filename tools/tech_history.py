@@ -16,11 +16,19 @@ import subprocess
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
+from tools.reel_runtime import MAX_NARRATION_SECONDS, MAX_WORDS, TARGET_NARRATION_SECONDS
 
 CATALOG = Path(__file__).resolve().parents[1] / "editorial/tech_history.json"
 TZ = ZoneInfo("America/New_York")
 VERSION = "tech_history_v2"
-MAX_NARRATION = 30.0  # Keep the story short; silent follow/credits cards are additional.
+MAX_NARRATION = MAX_NARRATION_SECONDS  # Reserve the full ending inside the 60s export.
+
+
+class NarrationDurationError(RuntimeError):
+    def __init__(self, duration):
+        self.duration = duration
+        super().__init__(f"History narration lasts {duration:.1f}s; revise the script to fit the complete ending "
+                         "inside 60s, never cut off or accelerate speech")
 
 
 def catalog_sha256():
@@ -64,8 +72,8 @@ def load_catalog(path: Path = CATALOG) -> dict:
         scenes = episode["scenes"]
         narration = " ".join(scene["narration"] for scene in scenes)
         hook = re.split(r"[.!?]", scenes[0]["narration"])[0]
-        if len(scenes) != 3 or not 45 <= len(narration.split()) <= 65 or len(hook.split()) > 14:
-            raise ValueError(f"{episode['id']}: needs three scenes, 45–65 words and a hook of at most 14 words")
+        if len(scenes) != 3 or not 45 <= len(narration.split()) <= MAX_WORDS or len(hook.split()) > 14:
+            raise ValueError(f"{episode['id']}: needs three scenes, 45–{MAX_WORDS} words and a hook of at most 14 words")
         if re.search(r"\b(on this day|daily recap|today's briefing|welcome back)\b", narration, re.I):
             raise ValueError("History episodes cannot imply an anniversary or use recap filler")
         for scene in scenes:
@@ -166,8 +174,20 @@ def render_episode(episode, day: str, folder: Path) -> dict:
         except (ValueError, RuntimeError, OSError, KeyError, TypeError):
             pass
     with review_request_budget():
-        prepared, editorial = prepare_episode(episode, folder)
-        return _render_episode(prepared, day, folder, editorial)
+        correction = ""
+        for attempt in range(2):
+            prepared, editorial = prepare_episode(episode, folder, correction=correction)
+            try:
+                return _render_episode(prepared, day, folder, editorial)
+            except NarrationDurationError as exc:
+                if attempt or exc.duration <= 0:
+                    raise
+                target = round(sum(len(s["narration"].split()) for s in prepared["scenes"])
+                               * TARGET_NARRATION_SECONDS / exc.duration)
+                correction = (f"Previous recording lasted {exc.duration:.2f}s. Rewrite for "
+                              f"{TARGET_NARRATION_SECONDS:g}s at normal speech speed, about {target} words total. "
+                              "Keep the same reviewed facts, hook and three subjects. No padding or new claims. "
+                              "Previous narration: " + " ".join(s["narration"] for s in prepared["scenes"]))
 
 
 def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
@@ -187,7 +207,7 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
     audio, words = synthesize_episode(episode, folder)
     duration = _media_duration(audio, ffprobe)
     if not 0 < duration <= MAX_NARRATION:
-        raise RuntimeError(f"History narration lasts {duration:.1f}s; revise the script, never cut off or accelerate speech")
+        raise NarrationDurationError(duration)
     scenes = align_scenes(script, words, duration)
     script["scene_timing"] = [{"start": s["start"], "end": s["end"]} for s in scenes]
     (folder / "speech_timing.json").write_text(json.dumps(words, indent=2))

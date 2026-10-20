@@ -11,9 +11,10 @@ import subprocess
 from pathlib import Path
 
 from PIL import Image, ImageDraw
+from tools.reel_runtime import CREDITS_SECONDS
 
 VERSION = "source_end_card_v1"
-HOLD_SECONDS = 4.0
+HOLD_SECONDS = CREDITS_SECONDS
 MIN_FONT_SIZE = 32
 
 

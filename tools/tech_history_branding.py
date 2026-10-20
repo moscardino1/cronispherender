@@ -6,13 +6,13 @@ import re
 from pathlib import Path
 
 from PIL import Image, ImageDraw
+from tools.reel_runtime import FOLLOW_SECONDS, OPENING_SECONDS
 
 COVER_VERSION = "subject_first_v1"
 OUTRO_VERSION = "tech_series_outro_v4"
-OUTRO_SECONDS = 2.0
+OUTRO_SECONDS = FOLLOW_SECONDS
 CARD_STYLE = "cover_photo_highlights_v1"
 OPENING_VERSION = "spoken_cover_hold_v1"
-OPENING_SECONDS = 3.0
 HANDLE = "@cronispherenews"
 TAGLINES = {
     "Tech Files": "one idea. clearly explained.",

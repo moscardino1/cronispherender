@@ -76,6 +76,22 @@ def test_valid_artifact_is_remeasured_on_receiver(artifact):
     verify.assert_called_once()
 
 
+def test_longer_origins_scene_reviews_pass_the_receiver_timing_gate(artifact):
+    from tools.tech_video_editor import digest
+    from tools.tech_video_review import require_automated_review
+    script = json.loads((artifact / "script.json").read_text())
+    quality = json.loads((artifact / "video_quality.json").read_text())
+    timing = [{"start": 0, "end": 14}, {"start": 14, "end": 29}, {"start": 29, "end": 44}]
+    script["scene_timing"] = timing
+    quality["source_end_card"]["narration_duration"] = 44
+    for scene, clock, record in zip(script["scenes"], timing, quality["automated_review"]["final_scenes"]):
+        stamps = [clock["start"] + (clock["end"] - clock["start"]) * f for f in (.3, .5, .8)]
+        record["scene_sha256"] = digest({**scene, **clock})
+        for frame, evidence, stamp in zip(record["frames"], record["verdict"]["evidence"], stamps):
+            frame["at_seconds"] = evidence["at_seconds"] = stamp
+    assert require_automated_review(load_catalog()["episodes"][0], script, quality)["id"] == script["id"]
+
+
 @pytest.mark.parametrize("filename", ["tech-history.mp4", "reel_cover.jpg", "caption.txt", "series_end_card.png", "source_end_card.png"])
 def test_modified_artifact_blocked_before_publishing(artifact, filename):
     with (artifact / filename).open("ab") as f:

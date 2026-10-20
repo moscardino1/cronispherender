@@ -1,5 +1,5 @@
 {
-  "version": "daily_reels_v4",
+  "version": "daily_reels_v5",
   "timezone": "America/New_York",
   "publication_time": "19:15",
   "catchup_times": [
@@ -9,8 +9,10 @@
   "minimum_source_time": "16:00",
   "duration_seconds": [
     20,
-    35
+    53.8
   ],
+  "max_total_seconds": 60,
+  "target_narration_seconds": 44,
   "free_only": true,
   "feeds": [
     {
