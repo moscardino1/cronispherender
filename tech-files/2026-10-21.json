@@ -1,7 +1,7 @@
 {
   "date": "2026-10-21",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-10-21]",
   "title": "Xbox Cloud Gaming Launches Pay\u2011as\u2011You\u2011Go",
   "narration": "Xbox Cloud Gaming is now offering a pay\u2011as\u2011you\u2011go option. Players can buy a 10\u2011hour pack for $3.99, with larger bundles priced higher. Once purchased, the hours stay in the account until they\u2019re spent, not a monthly subscription. The playtime grants ad\u2011free streaming, shorter load times, and higher\u2011quality video. These bundles are only for Xbox Insiders without a Game Pass and won\u2019t work on PC browsers for titles like Grand Theft Auto VI. Insiders can start buying the introductory bundles today, ahead of the wider November rollout.",
@@ -339,5 +339,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17864646453692059",
+  "ok": true,
+  "published": true
 }
