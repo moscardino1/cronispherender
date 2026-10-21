@@ -14,20 +14,24 @@ from tools.evening_render import dump, render
 from tools.evening_publish import ARTIFACT_VERSION, FILES, EveningLedger, publication_guard, validate_artifact
 
 
-def resume_script(folder, day, edition):
+def resume_script(folder, day, edition, *, replay=False):
     from tools.evening_script import validate_draft
     from tools.evening_sources import validate_source
     try:
         script = json.loads((folder / "script.json").read_text())
         saved = script.get("edition", "after_close")
-        if (script.get("date") != day or script.get("version") != VERSION
+        if (script.get("date") != day or script.get("version") != VERSION or script.get("replay", False) is not replay
                 or (saved != edition and {saved, edition} != {"after_close", "daily_news"})):
             return None
         review = script.get("fact_review", {})
         if not all(review.get(k) is True for k in ("supported", "natural_spoken", "coherent", "visuals_relevant")) or review.get("issues") or review.get("narration_issues"):
             return None
         for source in script["sources"]:
-            validate_source(source, day)
+            if replay:
+                from tools.reel_replay import validate_replay_source
+                validate_replay_source(source, day)
+            else:
+                validate_source(source, day)
         validated = validate_draft(script, script["sources"], day)
         if validated["narration"] != script["narration"]:
             return None
@@ -81,9 +85,10 @@ def main():
     day = os.getenv("EDITORIAL_DATE") or now.date().isoformat()
     publish = os.getenv("PUBLISH_EVENING", "false").lower() == "true"
     pilot = os.getenv("EVENING_PILOT", "false").lower() == "true"
+    replay = os.getenv("REPLAY_EVENING", "false").lower() == "true"
     youtube = os.getenv("UPLOAD_YOUTUBE", "false").lower() == "true"
     if publish:
-        publication_guard(day, pilot, edition=edition)
+        publication_guard(day, pilot, edition=edition, replay=replay)
     headers = {"X-Scheduled-Post-Secret": secret, "X-Content-History-Token": token}
     from tools.evening_publish import ledger_for
     ledger = ledger_for(edition, token)
@@ -95,7 +100,8 @@ def main():
         try:
             response = requests.get(base + "/api/evening-briefing-capabilities", headers=headers, timeout=(10, 30))
             if (response.status_code == 200 and response.json().get("artifact_upload") == ARTIFACT_VERSION
-                    and response.json().get("script_version") == VERSION):
+                    and response.json().get("script_version") == VERSION
+                    and (not replay or response.json().get("archived_replay") == 1)):
                 break
         except (requests.RequestException, ValueError):
             pass
@@ -112,15 +118,20 @@ def main():
         return
     folder = Path("output/" + edition if edition in {"tech_files", "tech_backup"} else "output/evening_briefing")
     folder.mkdir(parents=True, exist_ok=True)
+    if not replay and os.getenv("REPLAY_SOURCE_RUN"):
+        from tools.reel_replay import archived_sources
+        archived_sources(os.environ["REPLAY_SOURCE_RUN"], "tech_files" if edition == "tech_files" else "news",
+                         day, token, os.environ.get("GITHUB_REPOSITORY", ""), restore_folder=folder)
     from tools.reel_checkpoint import restore
-    restore(edition if edition in {"tech_files", "tech_backup"} else "news", day, folder)
-    script = resume_script(folder, day, edition)
+    if not os.getenv("REPLAY_SOURCE_RUN"):
+        restore(edition if edition in {"tech_files", "tech_backup"} else "news", day, folder)
+    script = resume_script(folder, day, edition, replay=replay)
     if script:
         edition = script.get("edition", "after_close")
     reuse = os.getenv("REUSE_EVENING_ARTIFACT", "false").lower() == "true"
     if not reuse and script and (folder / "video_quality.json").exists():
         try:
-            validate_artifact(folder, day, pilot=pilot, edition=edition)
+            validate_artifact(folder, day, pilot=pilot, edition=edition, replay=replay)
             reuse = True
         except (ValueError, RuntimeError, OSError, KeyError, TypeError):
             pass
@@ -137,7 +148,14 @@ def main():
                 published = [record for record in earlier if record and record.get("state") == "published"]
                 previous_reel = " ".join(record.get("narration", "") for record in published)
                 excluded_urls = [url for record in published for url in record.get("editorial_sources", [])]
-            if edition == "after_close":
+            if replay:
+                from tools.reel_replay import archived_sources
+                from tools.reel_formats import edition_for
+                sources = archived_sources(os.getenv("REPLAY_SOURCE_RUN", ""),
+                    "tech_files" if edition == "tech_files" else "news", day, token,
+                    os.environ.get("GITHUB_REPOSITORY", ""))
+                edition = edition_for(sources)
+            elif edition == "after_close":
                 try:
                     sources = collect_reports(day)
                 except RuntimeError as exc:
@@ -151,17 +169,20 @@ def main():
             dump(folder / "sources.json", sources)
             for source in sources:
                 print(f"Verified {source['newsroom']}: {source['title']} ({source['published_at']})", flush=True)
-            script = build_script(sources, day, folder / "writing", previous_reel=previous_reel)
+            script = build_script(sources, day, folder / "writing", previous_reel=previous_reel, replay=replay)
+            if replay:
+                script["replay_source_run"] = os.getenv("REPLAY_SOURCE_RUN", "")
             dump(folder / "script.json", script)
         render(script, folder, pilot=pilot, recent_assets=ledger.recent_assets(day))
-    validate_artifact(folder, day, pilot=pilot)
+    validate_artifact(folder, day, pilot=pilot, replay=replay)
     if publish:
-        publication_guard(day, pilot, edition=edition)
+        publication_guard(day, pilot, edition=edition, replay=replay)
     for _ in range(6):
         with ExitStack() as stack:
             files = {key: (name, stack.enter_context((folder / name).open("rb"))) for key, (name, _) in FILES.items()}
             response = requests.post(base + "/api/evening-briefing-artifact", headers=headers,
-                params={"date": day, "edition": edition, "publish": str(publish).lower(), "pilot": str(pilot).lower(), "youtube": str(youtube).lower()},
+                params={"date": day, "edition": edition, "publish": str(publish).lower(), "pilot": str(pilot).lower(),
+                        "replay": str(replay).lower(), "youtube": str(youtube).lower()},
                 files=files, timeout=(10, 180))
         if response.status_code != 409:
             break

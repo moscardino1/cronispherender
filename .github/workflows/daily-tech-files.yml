@@ -6,6 +6,16 @@ on:
       timezone: America/New_York
   workflow_dispatch:
     inputs:
+      date:
+        description: Original editorial date for an explicit dated catch-up
+        type: string
+      replay:
+        description: Publish an explicitly dated catch-up from the previous two days
+        type: boolean
+        default: false
+      source_run_id:
+        description: Failed original workflow run containing archived reporting
+        type: string
       publish:
         description: Publish the reviewed explainer
         type: boolean
@@ -43,6 +53,9 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PUBLISH_EVENING: ${{ github.event_name == 'schedule' || inputs.publish }}
           REEL_EDITION: tech_files
+          EDITORIAL_DATE: ${{ inputs.date }}
+          REPLAY_EVENING: ${{ inputs.replay || false }}
+          REPLAY_SOURCE_RUN: ${{ inputs.source_run_id }}
           VIDEO_PROVIDERS: pexels,pixabay,commons
           YOUTUBE_FFMPEG_THREADS: "2"
           YOUTUBE_TTS_VOICE: en-US-AndrewNeural

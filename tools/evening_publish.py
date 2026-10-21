@@ -57,11 +57,16 @@ def ledger_for(edition, token):
     return TechFilesLedger(token) if edition == "tech_files" else EveningLedger(token)
 
 
-def publication_guard(day, pilot=False, *, now=None, edition="after_close"):
+def publication_guard(day, pilot=False, *, now=None, edition="after_close", replay=False):
     from tools.reel_formats import EDITIONS
     if edition not in EDITIONS:
         raise ValueError("Unknown reel edition")
     now = now or datetime.now(TZ)
+    if replay:
+        age = (now.astimezone(TZ).date() - date.fromisoformat(day)).days
+        if pilot or not 1 <= age <= 2 or edition == "tech_backup":
+            raise ValueError("Explicit catch-ups require an original date from the previous two days")
+        return
     if pilot:
         if day != APPROVED_PILOT_DAY:
             raise ValueError("Only the explicitly approved September 29 pilot may use an archived session")
@@ -86,7 +91,7 @@ def save_upload(files, folder):
             raise ValueError("Empty artifact")
 
 
-def validate_artifact(folder, day, *, pilot=False, edition=None):
+def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False):
     from PIL import Image
     from tools.video_briefing import verify_media
     from tools.reel_credits import require_end_card
@@ -97,9 +102,15 @@ def validate_artifact(folder, day, *, pilot=False, edition=None):
     script = json.loads((folder / "script.json").read_text())
     if script.get("date") != day or script.get("version") != VERSION or script.get("pilot") is not pilot:
         raise ValueError("Script session/version/pilot mismatch")
+    if script.get("replay", False) is not replay:
+        raise ValueError("Catch-up must be explicitly requested and match the artifact")
     sources = script.get("sources", [])
     for source in sources:
-        validate_source(source, day)
+        if replay:
+            from tools.reel_replay import validate_replay_source
+            validate_replay_source(source, day)
+        else:
+            validate_source(source, day)
     validated = validate_draft(script, sources, day)
     if edition is not None and validated["edition"] != edition:
         raise ValueError("Artifact belongs to another daily reel slot")
@@ -112,6 +123,8 @@ def validate_artifact(folder, day, *, pilot=False, edition=None):
     from tools.tech_history_branding import BODY_LAYOUT
     if quality.get("body_layout") != BODY_LAYOUT:
         raise ValueError("Artifact must use the shared captions-only Reel layout")
+    if replay and quality.get("cover_date") != day:
+        raise ValueError("Catch-up cover must display the original editorial date")
     if quality.get("version") != VERSION or quality.get("passed") is not True:
         raise ValueError("Missing successful quality report")
     visuals = quality.get("scene_visuals", [])
@@ -166,21 +179,23 @@ def reconcile(day, token, *, edition="after_close"):
 
 
 def publish(folder, day, token, *, pilot=False, youtube=False):
-    edition = json.loads((folder / "script.json").read_text()).get("edition", "after_close")
-    publication_guard(day, pilot, edition=edition)
+    saved = json.loads((folder / "script.json").read_text())
+    edition, replay = saved.get("edition", "after_close"), saved.get("replay", False)
+    publication_guard(day, pilot, edition=edition, replay=replay)
     existing = reconcile(day, token, edition=edition)
     if existing:
         return existing
     if not os.getenv("IG_GRAPH_ACCESS_TOKEN") or not os.getenv("IG_GRAPH_USER_ID"):
         raise RuntimeError("Instagram credentials missing")
-    artifact = validate_artifact(folder, day, pilot=pilot)
-    publication_guard(day, pilot, edition=edition)
+    artifact = validate_artifact(folder, day, pilot=pilot, replay=replay)
+    publication_guard(day, pilot, edition=edition, replay=replay)
     ledger = ledger_for(edition, token)
     from tools.reel_formats import marker_for
     intent = {"date": day, "edition": edition, "state": "publishing", "marker": marker_for(day, edition),
               "title": artifact["script"]["title"], "narration": artifact["script"]["narration"],
               "editorial_sources": [source["url"] for source in artifact["script"]["sources"]],
-              "pilot": pilot, "created_at": datetime.now(TZ).isoformat(),
+              "pilot": pilot, "replay": replay, "created_at": datetime.now(TZ).isoformat(),
+              "replay_source_run": artifact["script"].get("replay_source_run"),
               "video_sha256": artifact["quality"]["sha256"],
               "visual_assets": artifact["quality"].get("visual_assets", [])}
     sha = ledger.write(intent)

@@ -97,6 +97,15 @@ share the Origins cover layout with one factual title, sampled from the opening
 video. The story displays timed spoken captions only: no scene headlines, series
 badges or source labels. The follow card and credits retain the same typography.
 
+Missed posts can be explicitly replayed through the Tech Files/news workflows:
+set `date` to the original editorial date, `replay=true`, `source_run_id` to the
+failed original run and `publish=true`. Catch-ups are limited to the preceding
+two days, use checksum-verified archived reporting, display the original date on
+the cover and caption, and retain the original day's duplicate-protected ledger.
+Ordinary scheduled runs still require today's sources. For a same-day retry,
+`source_run_id` with `replay=false` restores validated script/audio/footage stages
+from the selected run before the normal validation and publishing checks.
+
 GitHub Actions checks Render every 15 minutes and publishes the earliest due,
 unpublished slot. These are the target Eastern times:
 

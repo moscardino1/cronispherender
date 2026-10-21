@@ -358,6 +358,7 @@ def evening_briefing_capabilities():
     from tools.evening_script import VERSION
     from tools.evening_publish import ARTIFACT_VERSION
     return jsonify({"ok": True, "artifact_upload": ARTIFACT_VERSION, "script_version": VERSION,
+                    "archived_replay": 1,
                     "editions": ["after_close", "daily_news", "tech_files", "tech_backup"]})
 
 
@@ -395,12 +396,13 @@ def evening_briefing_artifact():
     edition = request.args.get("edition", "after_close")
     publish = _request_bool("publish", {}, default=False)
     pilot = _request_bool("pilot", {}, default=False)
+    replay = _request_bool("replay", {}, default=False)
     youtube = _request_bool("youtube", {}, default=False)
     token = request.headers.get("X-Content-History-Token", "").strip()
     try:
         date.fromisoformat(day)
         if publish:
-            publication_guard(day, pilot, edition=edition)
+            publication_guard(day, pilot, edition=edition, replay=replay)
             if not token:
                 raise ValueError("Durable-state token required for publishing")
     except ValueError as exc:
@@ -414,7 +416,7 @@ def evening_briefing_artifact():
         folder.mkdir(parents=True, exist_ok=False)
         created = True
         save_upload(request.files, folder)
-        artifact = validate_artifact(folder, day, pilot=pilot, edition=edition)
+        artifact = validate_artifact(folder, day, pilot=pilot, edition=edition, replay=replay)
         if not publish:
             return jsonify({"ok": True, "published": False, "quality": artifact["quality"]})
         _update_job_status(evening_briefing_status, "evening_briefing", {

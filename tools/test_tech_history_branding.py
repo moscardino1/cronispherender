@@ -66,6 +66,18 @@ def test_entire_catalog_renders_with_one_large_subject_title(tmp_path):
         assert Image.open(image).size == (1080, 1920)
 
 
+def test_hyphenated_cover_title_can_use_three_readable_lines(tmp_path):
+    from tools import compositor, reel_visuals
+    original = compositor._draw_highlighted_lines
+    with patch.object(compositor, "_draw_highlighted_lines", wraps=original) as draw:
+        reel_visuals.render_editorial_overlay("Xbox Cloud Gaming Launches Pay‑as‑You‑Go", "TECH FILES", "",
+            tmp_path / "cover.png", cover=True, story_layout=True, profile_title=True, factual_title=True)
+    call = draw.call_args
+    assert len(call.args[1].splitlines()) == 3
+    assert call.args[2].size >= 88
+    assert " ".join(call.args[1].split()) == "Xbox Cloud Gaming Launches Pay‑as‑You‑Go"
+
+
 def test_overwide_subtitle_is_rejected_not_wrapped_or_clipped(tmp_path):
     from tools.reel_visuals import render_editorial_overlay
     with pytest.raises(ValueError, match="one readable line"):

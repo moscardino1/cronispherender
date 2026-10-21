@@ -48,12 +48,16 @@ def cover_contract(episode):
     return {"version": COVER_VERSION, "title": title, "subtitle": "", "series": series}
 
 
-def render_reel_cover(photo: Path, title: str, destination: Path, *, series: str):
+def render_reel_cover(photo: Path, title: str, destination: Path, *, series: str, original_day=None):
     """One cover layout for Origins, Scandals, Tech Files and daily news."""
     from tools.reel_visuals import render_photo_cover
     if series not in TAGLINES:
         raise ValueError("Unrecognised Reel series")
-    return render_photo_cover(photo, title, {}, destination, label=series.upper(),
+    label = series.upper()
+    if original_day:
+        from datetime import date
+        label += " / " + date.fromisoformat(original_day).strftime("%d %b %Y").upper()
+    return render_photo_cover(photo, title, {}, destination, label=label,
                               credit_on_end_card=True, story_layout=True,
                               profile_title=True, factual_title=True)
 

@@ -11,6 +11,13 @@ on:
       date:
         description: "Session YYYY-MM-DD; live publishing requires today's ET close"
         type: string
+      replay:
+        description: Publish an explicitly dated catch-up from the previous two days
+        type: boolean
+        default: false
+      source_run_id:
+        description: Failed original workflow run containing archived reporting
+        type: string
       publish:
         description: "Publish to Instagram after all quality checks"
         type: boolean
@@ -65,6 +72,8 @@ jobs:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           EDITORIAL_DATE: ${{ inputs.date }}
+          REPLAY_EVENING: ${{ inputs.replay || false }}
+          REPLAY_SOURCE_RUN: ${{ inputs.source_run_id }}
           PUBLISH_EVENING: ${{ github.event_name == 'schedule' || inputs.publish }}
           EVENING_PILOT: ${{ github.event_name == 'workflow_dispatch' && inputs.pilot }}
           UPLOAD_YOUTUBE: ${{ github.event_name == 'workflow_dispatch' && inputs.upload }}

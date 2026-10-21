@@ -162,6 +162,7 @@ def render(script, folder, *, pilot=False, recent_assets=()):
                                "to fit the complete ending inside 60s without cutting/speeding up")
         target_words = round(len(script["narration"].split()) * TARGET_NARRATION_SECONDS / duration)
         script = build_script(script["sources"], script["date"], folder / "duration-revision", word_target=target_words,
+            replay=script.get("replay", False),
             correction=f"Previous recording was {duration:.2f}s. Rewrite for {TARGET_NARRATION_SECONDS:g}s at normal speech speed. "
             f"Aim for {target_words} words. Previous text: " + script["narration"])
     script["pilot"] = pilot
@@ -210,7 +211,8 @@ def render(script, folder, *, pilot=False, recent_assets=()):
         _render_daily_stock_segment(clip=media, source_credit="",
                                     subject_box=subject_bounds(meta), hidden_lead_in=hidden, **kwargs)
         parts.append(destination)
-    cover = render_reel_cover(cover_photo, script["title"], folder / "reel_cover.jpg", series=series)
+    dating = {"original_day": day} if script.get("replay") else {}
+    cover = render_reel_cover(cover_photo, script["title"], folder / "reel_cover.jpg", series=series, **dating)
     dump(folder / "video_sources.json", sources)
     listing = folder / "scenes.txt"
     if "'" in str(folder.resolve()):
@@ -231,7 +233,8 @@ def render(script, folder, *, pilot=False, recent_assets=()):
         cover_sha256=digest(cover), caption_sha256=digest(folder / "caption.txt"),
         source_end_card=end_card, fact_review=script["fact_review"],
         caption_timing="speech_word_boundaries", narration_pacing="syntax_pauses_v1", human_video_review="not_automated",
-        body_layout=BODY_LAYOUT, visual_assets=sources, scene_visuals=scene_assets)
+        body_layout=BODY_LAYOUT, cover_date=day if script.get("replay") else None,
+        visual_assets=sources, scene_visuals=scene_assets)
     dump(folder / "video_quality.json", quality)
     return quality
 
@@ -239,7 +242,7 @@ def render(script, folder, *, pilot=False, recent_assets=()):
 def build_caption(script):
     from tools.instagram_tags import prepare_instagram_caption
     from tools.reel_formats import series_for, marker_for
-    pilot = "PILOT — " if script.get("pilot") else ""
+    pilot = "PILOT — " if script.get("pilot") else "CATCH-UP — " if script.get("replay") else ""
     paragraphs = [scene["narration"] for scene in script["scenes"]]
     caption = prepare_instagram_caption("\n\n".join([
         f"{pilot}{script['date']} {series_for(script)} — {script['title']}", *paragraphs, script["question"],

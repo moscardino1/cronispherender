@@ -395,13 +395,18 @@ def render_editorial_overlay(headline: str, label: str, credit: str, destination
             from tools.reel_hook import validate_cover_hook
             headline = validate_cover_hook(headline)
         title_height = 360 if factual_title else 410
-        for size in (range(160, 87, -2) if factual_title else range(192, 119, -2)):
-            font = _load_font(FONT_BODY, size)
-            wrapped = _wrap_text_to_pixels(draw, headline, font, 918)
-            if len(wrapped.splitlines()) <= 2 and _highlighted_block_height(draw, wrapped, font, spacing=1, pad_y=6) <= title_height:
+        fitted = False
+        for limit in ((2, 3) if factual_title else (2,)):
+            for size in (range(160, 87, -2) if factual_title else range(192, 119, -2)):
+                font = _load_font(FONT_BODY, size)
+                wrapped = _wrap_text_to_pixels(draw, headline, font, 918)
+                if len(wrapped.splitlines()) <= limit and _highlighted_block_height(draw, wrapped, font, spacing=1, pad_y=6) <= title_height:
+                    fitted = True
+                    break
+            if fitted:
                 break
-        else:
-            raise ValueError("Cover title cannot fit two large lines; rewrite it")
+        if not fitted:
+            raise ValueError("Cover title cannot fit readable lines; rewrite it")
     if (_highlighted_block_height(draw, wrapped, font, spacing=1, pad_y=6) > title_height
             or any(draw.textlength(line, font=font) > 918 for line in wrapped.splitlines())):
         raise ValueError("Headline does not fit the video safe area; rewrite it, never clip it")

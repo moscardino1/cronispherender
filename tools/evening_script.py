@@ -364,10 +364,13 @@ def focus_reports(sources):
     return "one reported market development", sources
 
 
-def build_script(sources, day, folder, *, correction="", word_target=None, _narrative_revision=0, _revised_narration="", previous_reel=""):
+def build_script(sources, day, folder, *, correction="", word_target=None, _narrative_revision=0, _revised_narration="", previous_reel="", replay=False):
     from tools.openrouter_client import generate_json, get_available_free_models
     from tools.reel_formats import edition_for
     edition = edition_for(sources)
+    if replay:
+        correction = (f"Explicitly authorised archived catch-up for {day}, not current news. "
+                      "Use only the original reports. Do not say today, tonight, breaking or just announced. " + correction)
     model = os.getenv("EVENING_SCRIPT_MODEL", "").strip()
     available = []
     if not model:
@@ -431,6 +434,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 pass
         sentences = complete_sentences(narration)
         issues = list(schema_issues)
+        if replay and re.search(r"\b(?:today|tonight|breaking|just announced)\b", narration, re.I):
+            issues.append("Use the original editorial date; this archived catch-up must not claim to be today's news")
         if len(narration.split()) > maximum or (edition == "after_close" and len(narration.split()) < minimum):
             requirement = f"required range {minimum}–{maximum}" if edition == "after_close" else f"maximum {maximum}"
             issues.append(f"There are {len(narration.split())} words; target {target}, {requirement}. Remove unrelated developments instead of compressing every headline.")
@@ -511,6 +516,10 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 if isinstance(scene.get("visual_query"), str):
                     from tools.evening_render import query_plan
                     scene["visual_query"] = query_plan(scene["visual_query"], scene["narration"], context=narration)[0][0]
+            draft["replay"] = replay
+            if replay:
+                if re.search(r"\b(?:today|tonight|breaking|just announced)\b", narration, re.I):
+                    raise ValueError("An archived catch-up cannot claim to be today's news")
             # The cover is sampled from the opening approved video, rather
             # than a separate model-supplied search. Do not let an unused
             # descriptive cover query reject an otherwise complete story.
@@ -529,7 +538,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 "supported,natural_spoken,coherent,visuals_relevant and an issues array. "
                 "Check EVERY spoken claim, title, caption, next-day catalyst and implied cause. "
                 "Reject unsupported numbers, exaggerated mechanisms, conflated intraday and closing prices, "
-                "stale stories, speculation presented as fact, and a headline read aloud as an opening. "
+                "stale stories presented as current, speculation presented as fact, and a headline read aloud as an opening. "
+                "When script.replay is true, review the explicitly dated original story as of its supplied editorial date, not as today's news. "
                 "The opening must name its subject and give a concrete fact or development. A clear direct explanation needs no suspense or attention-gap trick. "
                 "Each image query must illustrate its passage. A source quote alone isn't proof. "
                 "Only scenes[].narration is spoken. The factual title appears only on the opening cover. Scene headlines are internal planning labels, never visible overlays; do not confuse them with spoken words. "
@@ -557,7 +567,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 if edition != "after_close":
                     return build_script(sources, day, folder / "narration-revision",
                         correction="Rebuild the disputed sentences AND their evidence bindings: " + json.dumps(review["narration_issues"]),
-                        word_target=word_target, _narrative_revision=_narrative_revision + 1, previous_reel=previous_reel)
+                        word_target=word_target, _narrative_revision=_narrative_revision + 1, previous_reel=previous_reel, replay=replay)
                 try:
                     revised = repair_narration(narration, writing_sources, review["narration_issues"], model)
                 except UnchangedNarrationError:
@@ -566,14 +576,14 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                     return build_script(sources, day, folder / "narration-revision",
                         correction=correction + "\nWrite a fresh explanation. Avoid these rejected claims and defects: " +
                         json.dumps(review["narration_issues"]), word_target=word_target,
-                        _narrative_revision=_narrative_revision + 1, previous_reel=previous_reel)
+                        _narrative_revision=_narrative_revision + 1, previous_reel=previous_reel, replay=replay)
                 except (ValueError, TypeError, KeyError) as exc:
                     raise RuntimeError("Rejected narration was not repaired; refusing to repackage the same claims") from exc
                 (folder / "narration_repair.json").write_text(json.dumps({"narration": revised}, indent=2))
                 return build_script(sources, day, folder / "narration-revision",
                     correction=correction + "\nRevise the previous narration: " + narration + "\nFix: " +
                     json.dumps(review["narration_issues"]), word_target=word_target,
-                    _narrative_revision=_narrative_revision + 1, _revised_narration=revised, previous_reel=previous_reel)
+                    _narrative_revision=_narrative_revision + 1, _revised_narration=revised, previous_reel=previous_reel, replay=replay)
             if review.get("narration_issues"):
                 raise RuntimeError("Narration still fails editorial review after targeted repairs: " + json.dumps(review))
             if not all(review.get(k) is True for k in ("supported", "natural_spoken", "coherent", "visuals_relevant")) or review.get("issues"):
