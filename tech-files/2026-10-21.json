@@ -1,0 +1,343 @@
+{
+  "date": "2026-10-21",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-10-21]",
+  "title": "Xbox Cloud Gaming Launches Pay\u2011as\u2011You\u2011Go",
+  "narration": "Xbox Cloud Gaming is now offering a pay\u2011as\u2011you\u2011go option. Players can buy a 10\u2011hour pack for $3.99, with larger bundles priced higher. Once purchased, the hours stay in the account until they\u2019re spent, not a monthly subscription. The playtime grants ad\u2011free streaming, shorter load times, and higher\u2011quality video. These bundles are only for Xbox Insiders without a Game Pass and won\u2019t work on PC browsers for titles like Grand Theft Auto VI. Insiders can start buying the introductory bundles today, ahead of the wider November rollout.",
+  "editorial_sources": [
+    "https://www.theverge.com/news/1015321/xbox-cloud-gaming-pay-as-you-go-cloud-hours-pricing",
+    "https://www.engadget.com/2293519/xbox-is-previewing-paid-cloud-gaming-for-players-without-game-pass/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-10-21T16:21:30.362186-04:00",
+  "replay_source_run": null,
+  "video_sha256": "7b1bee8f977f3101e0f44c20abc1682051fe85c49f96c976b889b45ecc0eaebc",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "4061343",
+      "stock_url": "https://www.pexels.com/video/an-xbox-one-console-blinking-light-4061343/",
+      "stock_title": "an xbox one console blinking light 4061343",
+      "stock_description": "",
+      "stock_author": "thiago japyassu",
+      "stock_author_url": "https://www.pexels.com/@japy",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Xbox console screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "91798fcb04d2dce46edcde583da9c51d801c2d416188f80bf8d5bfbbb20873bc",
+        "scene_sha256": "b5d96f26abd98101e4a1675587194707e3805a9f6c1c78b6e1d286534d489026",
+        "policy_sha256": "ae282258c97f253c951a32e72b4f6fb5792ef0a0925b6cdd03881baf885d5fa4",
+        "frames": [
+          {
+            "at_seconds": 0.886,
+            "frame_sha256": "d7e036c4dbc7a678c8806c62b822d182f0c8326ec9b4500eb2c8f1e6681eb3c5"
+          },
+          {
+            "at_seconds": 3.69,
+            "frame_sha256": "1aa7617270b9e6e9b387e57c67a44431bddf69b9db2ac38fa0ec00693c5520b1"
+          },
+          {
+            "at_seconds": 6.494,
+            "frame_sha256": "07f9a7109080d5d5d4a9b4065e61dcb93f3ef9953b780f355f1633051921f0d7"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.886,
+              "observation": "White Xbox Series S console with perforated side panel and glowing circular Xbox logo, sitting on a surface",
+              "subject_box": [
+                0.0,
+                0.0,
+                0.498,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 3.69,
+              "observation": "Same white Xbox Series S console with perforated side panel and glowing circular Xbox logo",
+              "subject_box": [
+                0.0,
+                0.0,
+                0.498,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 6.494,
+              "observation": "Same white Xbox Series S console with perforated side panel and glowing circular Xbox logo",
+              "subject_box": [
+                0.0,
+                0.0,
+                0.498,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a real, prominent Xbox Series S console, satisfying the illustrative physical context for Xbox Cloud Gaming narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6611948",
+      "stock_url": "https://www.pexels.com/video/person-touching-mobile-screen-6611948/",
+      "stock_title": "person touching mobile screen 6611948",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "11c14d07b43f92ae0738f31a6a65595eb17d67df426e9ec567a76ab41726ac80",
+        "scene_sha256": "129923272ca56e3b81b80e9727c3e53bd4d21670473021e2638c5e2930e73729",
+        "policy_sha256": "ae282258c97f253c951a32e72b4f6fb5792ef0a0925b6cdd03881baf885d5fa4",
+        "frames": [
+          {
+            "at_seconds": 1.273,
+            "frame_sha256": "842e6e614fb4b1eb47fd4db7fe5cfba24260b9a2007818750441285115e423f7"
+          },
+          {
+            "at_seconds": 5.303,
+            "frame_sha256": "795e2c9fbf18758bdae3b5f1dbbe3290bf7810fbf022c423c4764aba5b618523"
+          },
+          {
+            "at_seconds": 9.332,
+            "frame_sha256": "bc56e54f6de352ec964c0fd68f5f810ef58848e50d6f97fd8c71348cb4ceef99"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.273,
+              "observation": "A person holds a bright smartphone screen in front of their face, hands visible around the device.",
+              "subject_box": [
+                0.35,
+                0.28,
+                0.7,
+                0.62
+              ]
+            },
+            {
+              "at_seconds": 5.303,
+              "observation": "The same person continues holding the bright smartphone screen, with a thumb touching the display.",
+              "subject_box": [
+                0.36,
+                0.28,
+                0.7,
+                0.62
+              ]
+            },
+            {
+              "at_seconds": 9.332,
+              "observation": "Two hands hold a bright smartphone screen over a wooden surface, fingers touching the display.",
+              "subject_box": [
+                0.37,
+                0.32,
+                0.69,
+                0.66
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable smartphone screen being held and touched, matching the illustrative contract for phone touchscreen footage."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "12715396",
+      "stock_url": "https://www.pexels.com/video/close-up-of-a-wireless-joystick-on-a-video-game-console-12715396/",
+      "stock_title": "close up of a wireless joystick on a video game console 12715396",
+      "stock_description": "",
+      "stock_author": "ROMAN ODINTSOV",
+      "stock_author_url": "https://www.pexels.com/@roman-odintsov",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Xbox controller beside console",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "d3d60fc8f70f97f84a17d8567231ec353be5c556a802c709f41dd3af060aa7d7",
+        "scene_sha256": "d01ff7abf9d46152fc199dcbf8a8cce5d846b9d30141ac7c7140ccf2bf8f52c3",
+        "policy_sha256": "ae282258c97f253c951a32e72b4f6fb5792ef0a0925b6cdd03881baf885d5fa4",
+        "frames": [
+          {
+            "at_seconds": 0.967,
+            "frame_sha256": "d3198977a60e2ae75d26844d912a6845461e75f72f72c6c4d3ba902e9d984895"
+          },
+          {
+            "at_seconds": 4.027,
+            "frame_sha256": "c30b9f482c46ecfb3e756a378b20d60f2e238ea00015b27227c8e9106090006f"
+          },
+          {
+            "at_seconds": 7.088,
+            "frame_sha256": "60818891880e674585e20a74b27d5605f22e9473fca23a136762b37641e9aa15"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.967,
+              "observation": "A white Xbox Series S console lies on a textured mat with a white Xbox controller resting on top; black cables plug into the rear ports and a person sits nearby on a blanket.",
+              "subject_box": [
+                0.0,
+                0.43,
+                0.98,
+                0.91
+              ]
+            },
+            {
+              "at_seconds": 4.027,
+              "observation": "The same white Xbox console and controller remain on the mat with cables connected; slight camera shift changes framing but the subject is unchanged.",
+              "subject_box": [
+                0.0,
+                0.465,
+                0.965,
+                0.96
+              ]
+            },
+            {
+              "at_seconds": 7.088,
+              "observation": "The white Xbox console and controller are still visible on the mat from a slightly different angle, with cables plugged into the back.",
+              "subject_box": [
+                0.0,
+                0.355,
+                0.95,
+                0.955
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show the required Xbox controller beside console illustrative subject, satisfying the visual contract for the narration about Xbox Insider bundles."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "36036732",
+      "stock_url": "https://www.pexels.com/video/nighttime-laptop-browsing-with-hand-interaction-36036732/",
+      "stock_title": "nighttime laptop browsing with hand interaction 36036732",
+      "stock_description": "",
+      "stock_author": "Nothing Ahead",
+      "stock_author_url": "https://www.pexels.com/@ian-panelo",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Xbox Insider program webpage on laptop",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "06cc02ee4c18c10269e1434a0a8bdcd2d50e316746dbe0de613e3f6c1eac9e8c",
+        "scene_sha256": "f026fdf897c546806308f9b31e6d159f1716cfbd25979f0b7c19b557e416f102",
+        "policy_sha256": "ae282258c97f253c951a32e72b4f6fb5792ef0a0925b6cdd03881baf885d5fa4",
+        "frames": [
+          {
+            "at_seconds": 0.672,
+            "frame_sha256": "633f6fe7bc30c46cd2d5f770cf4ed8d947587c79cbe6777513470cc37aa04efd"
+          },
+          {
+            "at_seconds": 2.801,
+            "frame_sha256": "b68becce93fbd35fd3cecdcaad9860088d3996090a28cb0cd5966fe11f9f813a"
+          },
+          {
+            "at_seconds": 4.93,
+            "frame_sha256": "9cbb0fc1631fcd24e548f7377fcc8cb87bfcf080f865c5c0ac79988f9dc97a4b"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 0.672,
+              "observation": "A black laptop sits open on a surface in a dark room, its screen displaying a desktop with many icons and a beach wallpaper; a cable runs to the left side.",
+              "subject_box": [
+                0.16,
+                0.3,
+                0.86,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 2.801,
+              "observation": "The same laptop remains open with the desktop visible; a hand enters from the bottom right and rests near the keyboard.",
+              "subject_box": [
+                0.16,
+                0.3,
+                0.86,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 4.93,
+              "observation": "The laptop screen still shows the desktop icons and wallpaper; a hand is now positioned over the keyboard area.",
+              "subject_box": [
+                0.16,
+                0.3,
+                0.86,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows a real laptop with a desktop interface, serving as illustrative physical context for the Xbox Insider program webpage narration; no specific webpage content is legible, but the required subject category is present and clearly visible across all three frames."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
