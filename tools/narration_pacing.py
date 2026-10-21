@@ -20,7 +20,11 @@ def punctuated_words(text: str, words: list[dict], scenes: list[dict]) -> list[d
     for word in words:
         length = len(normalized(word["text"]))
         if not length:
-            raise ValueError("Speech metadata contains an empty word")
+            # Providers also emit standalone punctuation/whitespace markers.
+            # Punctuation is restored from the script below, and the complete
+            # normalized transcript was checked above. Keep the audio intact;
+            # these markers carry no spoken letters or digits to align.
+            continue
         end = offset + length
         stop = positions[end] if end < len(positions) else len(text)
         display = text[positions[offset]:stop].strip()

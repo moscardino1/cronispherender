@@ -511,9 +511,10 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 if isinstance(scene.get("visual_query"), str):
                     from tools.evening_render import query_plan
                     scene["visual_query"] = query_plan(scene["visual_query"], scene["narration"], context=narration)[0][0]
-            if isinstance(draft.get("cover_query"), str):
-                from tools.evening_render import query_plan
-                draft["cover_query"] = query_plan(draft["cover_query"], context=narration)[0][0]
+            # The cover is sampled from the opening approved video, rather
+            # than a separate model-supplied search. Do not let an unused
+            # descriptive cover query reject an otherwise complete story.
+            draft["cover_query"] = draft["scenes"][0].get("visual_query")
             draft = resolve_evidence(draft, sources)
             mechanical = draft_errors(draft, sources)
             if mechanical:

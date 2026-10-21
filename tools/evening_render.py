@@ -31,6 +31,9 @@ def query_plan(query, narration="", *, context=""):
     if re.search(r"\b(?:crypto(?:currency)?|bitcoin|wallet|recovery phrase)\b", narration, re.I):
         return [(q, ("cryptocurrency", "crypto", "bitcoin", "wallet")) for q in
                 ("cryptocurrency smartphone", "bitcoin phone", "crypto wallet")]
+    if re.search(r"\b(?:android auto|apple carplay|car infotainment|car touchscreen|dashboard screen)\b", lower, re.I):
+        return [(q, ("infotainment", "dashboard", "touchscreen", "car screen")) for q in
+                ("car infotainment screen", "car touchscreen", "dashboard display")]
     software = r"\b(?:agents?|permissions?|credentials?|passwords?|config(?:uration)?|cybersecurity|software|websites?|breach|malicious code|safety filters?|AI models?|coding tools?)\b"
     physical = r"\b(?:chips?|processors?|manufactur\w*|memory|storage|ssd|hard drive|robots?|routers?|cables?|banknotes?|stock exchange|oil)\b"
     if ((re.search(software, narration, re.I) or re.search(software, context, re.I))
@@ -39,6 +42,12 @@ def query_plan(query, narration="", *, context=""):
         # their software context instead of trusting an invented stock query.
         return [(q, ("computer", "laptop", "keyboard")) for q in
                 ("typing on computer", "laptop keyboard", "computer screen")]
+    if re.search(r"\b(?:smartphone|phone|mobile)\b", lower):
+        if re.search(r"\b(?:email|mail)\b", lower):
+            return [(q, ("email", "mail", "smartphone", "phone")) for q in
+                    ("smartphone email", "email phone screen", "phone email application")]
+        return [(q, ("smartphone", "phone", "mobile")) for q in
+                ("smartphone screen", "using smartphone", "phone touchscreen")]
     if (re.search(r"\b(?:cpu|processors?)\b", lower) or
             (re.search(r"\b(?:servers?|data[ -]?centers?)\b", lower)
              and re.search(r"\b(?:compute|computing capacity|processing)\b", narration, re.I))):

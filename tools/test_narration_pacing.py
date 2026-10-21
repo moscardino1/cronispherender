@@ -37,6 +37,20 @@ def test_decimal_and_split_hyphen_are_not_sentence_breaks():
         punctuated_words(text, [{"text": "Just"}], [])
 
 
+def test_punctuation_only_speech_markers_do_not_reject_complete_narration():
+    text = "GPT-6.1 agents stopped."
+    tokens = ["", "GPT", "-", "6", ".", "1", " ", "agents", "stopped", "."]
+    raw = [{"text": token, "start": i * .2, "end": i * .2 + .1} for i, token in enumerate(tokens)]
+    result = punctuated_words(text, raw, [{"narration": text}])
+    assert [w["text"] for w in result] == ["GPT-6.1", "agents", "stopped."]
+    assert result[0]["start"] == raw[1]["start"]
+    assert result[0]["end"] == raw[5]["end"]
+    assert result[1]["start"] == raw[7]["start"]
+    assert result[-1]["end"] == raw[8]["end"]
+    with pytest.raises(ValueError, match="complete script"):
+        punctuated_words(text, [raw[0], raw[1], raw[-1]], [{"narration": text}])
+
+
 def test_pauses_preserve_samples_and_shift_timestamps_without_acceleration(tmp_path):
     audio, target = tmp_path / "speech.mp3", tmp_path / "paced.wav"
     samples = b"\x01\x02" * 1000

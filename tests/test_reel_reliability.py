@@ -200,7 +200,7 @@ def test_unfilmable_history_slot_gets_one_reviewed_explainer_fallback():
 
 @pytest.mark.parametrize("runs,backups,status", [
     ([run(status="queued")], [], "already_running"),
-    ([run()], [], "cooldown"),
+    ([run(updated_at="2026-10-18T19:50:00Z")], [], "cooldown"),
     ([run(), run()], [run()], "attempt_budget_reached"),
     ([run(), run()], [run(status="in_progress")], "fallback_running"),
 ])
@@ -208,6 +208,15 @@ def test_recovery_respects_active_jobs_cooldown_and_daily_budget(runs, backups, 
     api = api_for(runs, backups=backups)
     assert delivery.recover(api, NOW, config())[0]["status"] == status
     assert not any(call.kwargs.get("method") == "POST" for call in api.request.call_args_list)
+
+
+def test_sixteen_ten_recovery_can_retry_the_fifteen_twenty_eight_failure():
+    c = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
+    c["slots"] = c["slots"][:1]
+    api = api_for([run(created_at="2026-10-21T19:25:00Z", updated_at="2026-10-21T19:28:00Z")])
+    status = delivery.recover(api, datetime.fromisoformat("2026-10-21T20:10:00+00:00"), c)[0]
+    assert status["status"] == "recovery_dispatched"
+    assert status["attempt"] == 2
 
 
 def test_schedule_has_three_daily_slots_and_no_48_times_daily_watchdog():

@@ -17,6 +17,10 @@ Write one clear title about the chosen story, never a comma-separated list of
 headlines. Use a factual subject-first statement, not a question or 'How/Why'
 teaser. Only this cover title is displayed; scene headlines are internal planning
 labels, never visible overlays. Timed spoken captions carry the explanation.
+The cover is sampled from the first approved video; cover_query is copied from
+that first scene by code. Keep scene searches to short physical subjects, such
+as 'car infotainment screen', 'smartphone screen' or 'smartphone email'. Do not
+describe a specific unreadable email, a made-up branded interface or private data.
 Keep each company's capabilities and attribution separate in the caption;
 never transfer a feature from one company's product to another.
 Use the full narration to interpret short final passages about

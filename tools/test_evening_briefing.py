@@ -558,7 +558,20 @@ def test_editor_reviews_normalized_footage_subject_before_rendering(draft, repor
     reviewed = json.loads(generate.call_args.kwargs["user"])["script"]
     assert reviewed["scenes"][0]["visual_query"] == "oil refinery"
     assert script["scenes"][0]["visual_query"] == "oil refinery"
-    assert reviewed["cover_query"] == script["cover_query"] == "laptop screen"
+    assert reviewed["cover_query"] == script["cover_query"] == "oil refinery"
+
+
+@pytest.mark.parametrize("query,subject", [
+    ("smartphone screen showing Android Auto interface", "car infotainment screen"),
+    ("smartphone screen connected to car infotainment system", "car infotainment screen"),
+    ("smartphone screen displaying flight confirmation email", "smartphone email"),
+    ("smartphone screen with a calendar application open", "smartphone screen"),
+])
+def test_descriptive_phone_queries_become_short_obtainable_video_subjects(query, subject):
+    plan = query_plan(query)
+    assert plan[0][0] == subject
+    assert all(2 <= len(search.split()) <= 6 for search, _ in plan)
+    assert query_plan(plan[0][0]) == plan
 
 
 def test_oversized_number_heavy_recap_is_rewritten_before_packaging(draft, reports, tmp_path, monkeypatch):

@@ -37,7 +37,9 @@ reprints count as one). Evidence quotes are internal only, never read aloud.
 Paraphrase the reporting; do not copy ten-word runs or an author's distinctive
 metaphors. Do not mimic another host's wording or voice.
 
-Choose one concrete visual subject per scene and one for the cover. These are
+Choose one concrete visual subject per scene.
+The cover uses the first approved scene's query and video frame; no separate
+cover search is needed. Use short physical subjects for scenes. These are
 licensed illustrative media searches, NOT a claim that stock records today's
 event. For example: 'Federal Reserve building', 'container port cargo', 'server
 racks'. Prefer the actual product, hardware or institution named in the passage
