@@ -1,0 +1,343 @@
+{
+  "date": "2026-10-22",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Daily Brief: 2026-10-22]",
+  "title": "AI Agents Access Bank Accounts",
+  "narration": "Banks are seeing unauthorized AI agents log into U.S. accounts. These agents can access a user\u2019s bank account and even move money without explicit user direction. Banks warn customers not to give passwords to any AI, as the law treats that as a voluntary action. 1Password launched a tool that lets agents log in without ever seeing the password. When an agent requests access, 1Password sends a unique digital key to verify the agent\u2019s identity. The user receives an alert and must approve the login before credentials are filled in on the agent\u2019s behalf. Because the password stays inside the manager, the user keeps control even while delegating tasks.",
+  "editorial_sources": [
+    "https://www.engadget.com/2294523/unauthorized-ai-agents-are-reportedly-already-accessing-us-bank-accounts/",
+    "https://techcrunch.com/2026/10/22/1password-launches-a-way-for-ai-agents-to-log-in-on-your-behalf-without-seeing-your-password/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-10-22T21:39:20.339081-04:00",
+  "replay_source_run": null,
+  "video_sha256": "3cb0d1de50268ab5ea69bd04d419b197df81533b92e867628b445163e0afb975",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "854167",
+      "stock_url": "https://www.pexels.com/video/black-and-white-video-of-person-typing-on-keyboard-854167/",
+      "stock_title": "black and white video of person typing on keyboard 854167",
+      "stock_description": "",
+      "stock_author": "Coverr",
+      "stock_author_url": "https://www.pexels.com/@coverr",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "e87e8a2e92b3e26c80ab881dc705d9c4373fec8ad5626d0dc8c0ee5f9482576e",
+        "scene_sha256": "115e7bb56da18d26743478f02362f3af74b1551be9e4cec3e5d531c0ac4569c1",
+        "policy_sha256": "ae282258c97f253c951a32e72b4f6fb5792ef0a0925b6cdd03881baf885d5fa4",
+        "frames": [
+          {
+            "at_seconds": 0.966,
+            "frame_sha256": "01086c7cc93356876ef12ca7dfa1132fc58a379bbc93f7c7ddfce8bf3643e23e"
+          },
+          {
+            "at_seconds": 4.025,
+            "frame_sha256": "a0a9036b97106fac2eef1c6ad94e91ca87e7a499058f30b09eae178d17c293be"
+          },
+          {
+            "at_seconds": 7.084,
+            "frame_sha256": "411f739bd2e8f9724c299c905eb11276d4c58bc0333ea0827dda68430eccc429"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.966,
+              "observation": "Close-up of a MacBook Pro laptop keyboard with screen bezel visible above",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 4.025,
+              "observation": "A finger presses down on the laptop keyboard keys",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 7.084,
+              "observation": "A finger rests on the laptop keyboard keys",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "Illustrative footage of a laptop keyboard being typed on matches the narration about unauthorized AI bank logins."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5647324",
+      "stock_url": "https://www.pexels.com/video/close-up-view-of-a-person-s-fingers-using-an-apple-keyboard-for-typing-5647324/",
+      "stock_title": "close up view of a person s fingers using an apple keyboard for typing 5647324",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "04058db896b5c3552689d830dd3ded8ded9f57856c0dc4610be3283374377a25",
+        "scene_sha256": "5f45dc8163ed9c1ed639e1d51f29275ea987b6fb1dea4af3b80a9b83cbba6ff5",
+        "policy_sha256": "ae282258c97f253c951a32e72b4f6fb5792ef0a0925b6cdd03881baf885d5fa4",
+        "frames": [
+          {
+            "at_seconds": 1.433,
+            "frame_sha256": "24d539927a5d5ce90a603cabef52205bfd9b79affefdde8bab82d41558253302"
+          },
+          {
+            "at_seconds": 5.971,
+            "frame_sha256": "0b3f20dfb8430b43d8b7f5e2fa7f86fdd864161f238718d048c1b32ddb368d8d"
+          },
+          {
+            "at_seconds": 10.509,
+            "frame_sha256": "08cf63e3bea3dc75ae04aafa66412500819dbf8174495f11b2004f1c79210687"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 1.433,
+              "observation": "Close-up of white laptop keyboard keys with a finger hovering above them",
+              "subject_box": [
+                0.0,
+                0.455,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 5.971,
+              "observation": "Close-up of white laptop keyboard keys with a finger pressing near the right side",
+              "subject_box": [
+                0.62,
+                0.455,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 10.509,
+              "observation": "Close-up of white laptop keyboard keys with a finger hovering above the center-right area",
+              "subject_box": [
+                0.0,
+                0.295,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a real laptop keyboard being typed on, matching the illustrative contract for a computer login context; the keyboard is prominent and clearly visible in every sample."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5970673",
+      "stock_url": "https://www.pexels.com/video/a-close-up-view-of-a-person-typing-on-the-keyboard-of-a-laptop-5970673/",
+      "stock_title": "a close up view of a person typing on the keyboard of a laptop 5970673",
+      "stock_description": "",
+      "stock_author": "https://kaboompics.com/",
+      "stock_author_url": "https://www.pexels.com/@karola-g",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "41fa6a47e0c9836ad874096b2ba054023051baf17e4aa7cf315a0497f2176a72",
+        "scene_sha256": "9ba5455cb177c84c44bde640c06e272da85af21dbdd40e2ae1a492977a4caf0a",
+        "policy_sha256": "ae282258c97f253c951a32e72b4f6fb5792ef0a0925b6cdd03881baf885d5fa4",
+        "frames": [
+          {
+            "at_seconds": 1.624,
+            "frame_sha256": "5328bc46445b4752a6190a25a72132817707fcf3998ed4ce2d947ddb0837e2b0"
+          },
+          {
+            "at_seconds": 6.765,
+            "frame_sha256": "bb0262c41c79ba8b819656f4285ecdbbff8731ca3dd7061529e12d9b488ea7d0"
+          },
+          {
+            "at_seconds": 11.906,
+            "frame_sha256": "4fe8a910167dd833e5087157bcb33bad1f48885b25e076941115a86538980205"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.624,
+              "observation": "Hands typing on a silver laptop keyboard with black keys and white lettering; fingers press keys across the center row.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                0.999
+              ]
+            },
+            {
+              "at_seconds": 6.765,
+              "observation": "Hands continue typing on the same laptop keyboard; finger positions shift slightly between frames, indicating active key entry.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                0.999
+              ]
+            },
+            {
+              "at_seconds": 11.906,
+              "observation": "Hands remain on the laptop keyboard, pressing keys; the keyboard and hands fill the frame with consistent lighting and surface contact.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                0.999
+              ]
+            }
+          ],
+          "reason": "All three frames show hands actively typing on a laptop keyboard, matching the required illustrative subject for the digital key verification narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "3196637",
+      "stock_url": "https://www.pexels.com/video/person-typing-slowly-on-a-laptop-3196637/",
+      "stock_title": "person typing slowly on a laptop 3196637",
+      "stock_description": "",
+      "stock_author": "Pressmaster",
+      "stock_author_url": "https://www.pexels.com/@pressmaster",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "6f96a0022a23c8564ce70ef575d61d7b85f5be66f2f868a8e18f702fc311b64c",
+        "scene_sha256": "8918729859c34ff75dc94afe8c8f3020ee3bebea302bc343a890d888194a31f0",
+        "policy_sha256": "ae282258c97f253c951a32e72b4f6fb5792ef0a0925b6cdd03881baf885d5fa4",
+        "frames": [
+          {
+            "at_seconds": 0.759,
+            "frame_sha256": "67507cb45c5e9e688069ceaa311fd345c35cb9d7de1b6ddc74ca6dea8e91c48e"
+          },
+          {
+            "at_seconds": 3.161,
+            "frame_sha256": "f88e60959a8e392bf22cfa3142083e0cc05f2dd5c4bec585672ff55d08150dd8"
+          },
+          {
+            "at_seconds": 5.564,
+            "frame_sha256": "2a4e30a639a71a90e0c836e03aaa57d982821418095032d2753db31411973b41"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.759,
+              "observation": "A person's hands are typing on a silver laptop keyboard with black keys; the screen shows a grid of circular icons.",
+              "subject_box": [
+                0.46,
+                0.3,
+                0.99,
+                0.72
+              ]
+            },
+            {
+              "at_seconds": 3.161,
+              "observation": "A hand hovers over the laptop trackpad and keyboard area; the laptop screen remains visible in the background.",
+              "subject_box": [
+                0.27,
+                0.2,
+                0.99,
+                0.72
+              ]
+            },
+            {
+              "at_seconds": 5.564,
+              "observation": "Both hands are positioned over the laptop keyboard and trackpad, actively using the computer.",
+              "subject_box": [
+                0.42,
+                0.2,
+                0.99,
+                0.72
+              ]
+            }
+          ],
+          "reason": "All three frames show a real laptop keyboard being used, matching the required illustrative subject of typing on a computer/laptop keyboard."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
