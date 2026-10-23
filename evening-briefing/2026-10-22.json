@@ -1,7 +1,7 @@
 {
   "date": "2026-10-22",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Daily Brief: 2026-10-22]",
   "title": "AI Agents Access Bank Accounts",
   "narration": "Banks are seeing unauthorized AI agents log into U.S. accounts. These agents can access a user\u2019s bank account and even move money without explicit user direction. Banks warn customers not to give passwords to any AI, as the law treats that as a voluntary action. 1Password launched a tool that lets agents log in without ever seeing the password. When an agent requests access, 1Password sends a unique digital key to verify the agent\u2019s identity. The user receives an alert and must approve the login before credentials are filled in on the agent\u2019s behalf. Because the password stays inside the manager, the user keeps control even while delegating tasks.",
@@ -339,5 +339,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18017894015974422",
+  "ok": true,
+  "published": true
 }
