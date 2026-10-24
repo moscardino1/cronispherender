@@ -103,3 +103,27 @@ def test_receiver_requires_explicit_replay_and_original_date_on_cover(artifact):
     (artifact / "video_quality.json").write_text(json.dumps(quality))
     with patch("tools.video_briefing.verify_media", return_value={"duration": 30}):
         assert validate_artifact(artifact, "2026-09-29", replay=True)["script"]["replay"] is True
+
+
+def test_only_verified_date_neutral_approved_archive_can_become_a_dated_replay(artifact):
+    from tools.run_evening_briefing_job import resume_script
+    path = artifact / "script.json"
+    script = json.loads(path.read_text())
+    sources = deepcopy(script["sources"])
+    assert resume_script(artifact, script["date"], "after_close", replay=True) is None
+    converted = resume_script(artifact, script["date"], "after_close", replay=True, original_sources=sources)
+    assert converted["replay"] is True
+    assert converted["narration"] == script["narration"]
+    assert converted["fact_review"] == script["fact_review"]
+    assert json.loads(path.read_text()) == script  # The reader cannot silently mutate a saved export.
+    assert resume_script(artifact, "2026-09-28", "after_close", replay=True, original_sources=sources) is None
+    mismatched = deepcopy(sources)
+    mismatched[0]["text"] += " Different original report."
+    assert resume_script(artifact, script["date"], "after_close", replay=True, original_sources=mismatched) is None
+    for field in ["title", "narration", "caption", "question"]:
+        changed = {**script, field: script[field] + " Today."}
+        path.write_text(json.dumps(changed))
+        assert resume_script(artifact, script["date"], "after_close", replay=True, original_sources=sources) is None
+    script["fact_review"]["supported"] = False
+    path.write_text(json.dumps(script))
+    assert resume_script(artifact, script["date"], "after_close", replay=True, original_sources=sources) is None

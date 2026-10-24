@@ -64,8 +64,17 @@ October 24's first slot is not due until 11:30.
 - Dated checkpoint steps retain the requested original editorial date instead of
   accidentally labeling replay checkpoints with the current runner date.
 
-Validation: 294 relevant tests passed; changed Python files compile. Regression
+Validation: 294 relevant tests passed for the production fixes, plus 63 focused
+recovery tests after adding archive resume; changed Python files compile. Regression
 cases reproduce the HTTP-200 speech failure, partial audio/timestamp reset,
 bounded retries, repeated copied passages and the short instant-camera story.
 No paid provider or additional scheduled workflow was introduced. Live recovery
 results must be confirmed separately; a code push alone does not establish delivery.
+
+Explicit dated replay now restores the selected verified checkpoint before writing.
+An already approved, date-neutral script with exactly the archived sources can
+retain its narration and evidence. Relative-current wording, failed reviews,
+changed source sets, dates and versions still force rejection/regeneration.
+Dated cover/caption and actual media quality are rendered and checked again.
+The preserved October 23 Tech Files script passed this resume check unchanged
+(79 words), avoiding another full rewrite of already approved reporting.

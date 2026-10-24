@@ -1,6 +1,7 @@
 """CI orchestration: collect, review, render, validate on Render, publish once."""
 import json
 import os
+import re
 import time
 from contextlib import ExitStack
 from datetime import datetime
@@ -14,11 +15,21 @@ from tools.evening_render import dump, render
 from tools.evening_publish import ARTIFACT_VERSION, FILES, EveningLedger, publication_guard, validate_artifact
 
 
-def resume_script(folder, day, edition, *, replay=False):
+def resume_script(folder, day, edition, *, replay=False, original_sources=None):
     from tools.evening_script import validate_draft
     from tools.evening_sources import validate_source
     try:
         script = json.loads((folder / "script.json").read_text())
+        if original_sources is not None and script.get("sources") != original_sources:
+            return None
+        if replay and original_sources is not None and script.get("replay", False) is False:
+            # An explicitly selected, checksummed archive can retain its
+            # approved speech. Only date-neutral copy is reusable as a catch-up;
+            # the dated cover, caption and export are rendered/validated again.
+            wording = " ".join(str(script.get(k, "")) for k in ("title", "narration", "caption", "question"))
+            if re.search(r"\b(?:today|tonight|breaking|just announced)\b", wording, re.I):
+                return None
+            script = {**script, "replay": True}
         saved = script.get("edition", "after_close")
         if (script.get("date") != day or script.get("version") != VERSION or script.get("replay", False) is not replay
                 or (saved != edition and {saved, edition} != {"after_close", "daily_news"})):
@@ -118,16 +129,20 @@ def main():
         return
     folder = Path("output/" + edition if edition in {"tech_files", "tech_backup"} else "output/evening_briefing")
     folder.mkdir(parents=True, exist_ok=True)
-    if not replay and os.getenv("REPLAY_SOURCE_RUN"):
+    original_sources = None
+    if os.getenv("REPLAY_SOURCE_RUN"):
         from tools.reel_replay import archived_sources
-        archived_sources(os.environ["REPLAY_SOURCE_RUN"], "tech_files" if edition == "tech_files" else "news",
-                         day, token, os.environ.get("GITHUB_REPOSITORY", ""), restore_folder=folder)
+        original_sources = archived_sources(os.environ["REPLAY_SOURCE_RUN"], "tech_files" if edition == "tech_files" else "news",
+                                            day, token, os.environ.get("GITHUB_REPOSITORY", ""), restore_folder=folder)
     from tools.reel_checkpoint import restore
     if not os.getenv("REPLAY_SOURCE_RUN"):
         restore(edition if edition in {"tech_files", "tech_backup"} else "news", day, folder)
-    script = resume_script(folder, day, edition, replay=replay)
+    script = resume_script(folder, day, edition, replay=replay, original_sources=original_sources)
     if script:
         edition = script.get("edition", "after_close")
+        if replay:
+            script["replay_source_run"] = os.getenv("REPLAY_SOURCE_RUN", "")
+            dump(folder / "script.json", script)
     reuse = os.getenv("REUSE_EVENING_ARTIFACT", "false").lower() == "true"
     if not reuse and script and (folder / "video_quality.json").exists():
         try:
@@ -151,7 +166,7 @@ def main():
             if replay:
                 from tools.reel_replay import archived_sources
                 from tools.reel_formats import edition_for
-                sources = archived_sources(os.getenv("REPLAY_SOURCE_RUN", ""),
+                sources = original_sources or archived_sources(os.getenv("REPLAY_SOURCE_RUN", ""),
                     "tech_files" if edition == "tech_files" else "news", day, token,
                     os.environ.get("GITHUB_REPOSITORY", ""))
                 edition = edition_for(sources)
