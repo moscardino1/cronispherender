@@ -1,0 +1,343 @@
+{
+  "date": "2026-10-23",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-10-23]",
+  "title": "NHTSA Proposes Cyan Marker Lights",
+  "narration": "NHTSA proposes cyan marker lights for driverless cars. The color fills a visual gap left by existing red and amber signals. These lights would be optional but standardized for consistency. Meanwhile, inDrive plans robotaxi tests in Astana in 2027. Pony.ai will provide the vehicles for these initial trials. Astana\u2019s harsh winters pose specific challenges for autonomous driving systems. The tests will initially include a safety operator in the car. This approach allows evaluation of the technology in challenging conditions.",
+  "editorial_sources": [
+    "https://www.theverge.com/transportation/1017435/nhtsa-autonomous-vehicle-cyan-lighting-fmvss",
+    "https://techcrunch.com/2026/10/22/uber-rival-indrive-eyes-2027-robotaxi-tests-in-central-asia-with-pony-ai-and-nvidia/"
+  ],
+  "pilot": false,
+  "replay": true,
+  "created_at": "2026-10-24T09:32:14.614705-04:00",
+  "replay_source_run": "40097951728",
+  "video_sha256": "9c58000f7a32fa011628d29949b8745a1ae8886890f22ef4d4941203799d5b18",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6312478",
+      "stock_url": "https://www.pexels.com/video/headlights-of-a-car-6312478/",
+      "stock_title": "headlights of a car 6312478",
+      "stock_description": "",
+      "stock_author": "CESAR CASANOVA",
+      "stock_author_url": "https://www.pexels.com/@sagimedia",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "car headlight close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "d2ec307a31169a8a98560dae36463e903188c2ea08243c1cc18ad5c36e009dbc",
+        "scene_sha256": "82c7063fd0c22f5a2abf03fa82e072939e328d8e52f1278edcb4dd3828b3c8cb",
+        "policy_sha256": "3def14b314a9d813d130a8a376f8359fdec9c908f630f4dc565ca7948d87c86e",
+        "frames": [
+          {
+            "at_seconds": 0.667,
+            "frame_sha256": "07eced8e4f28a2866498f3ed5f70cb9c81228b09e0ad89d346d5017c7d854356"
+          },
+          {
+            "at_seconds": 2.777,
+            "frame_sha256": "f7f28aa5d65d828e3802bfe5fc01e89e1bf698f2d302d10ba47e9e9422ce3055"
+          },
+          {
+            "at_seconds": 4.888,
+            "frame_sha256": "9d6aed7ccbd98d3f7d963837336afd791915b2310b26a6beb6d587bcefa6ac10"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.667,
+              "observation": "Close-up of a car headlight assembly with bright illuminated lamps and clear lens housing.",
+              "subject_box": [
+                0.0,
+                0.1,
+                1.0,
+                0.76
+              ]
+            },
+            {
+              "at_seconds": 2.777,
+              "observation": "Same car headlight assembly shown with lamps illuminated, maintaining clear view of the light unit.",
+              "subject_box": [
+                0.0,
+                0.1,
+                1.0,
+                0.76
+              ]
+            },
+            {
+              "at_seconds": 4.888,
+              "observation": "Car headlight assembly remains visible with bright lamps and detailed lens structure.",
+              "subject_box": [
+                0.0,
+                0.1,
+                1.0,
+                0.76
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable car headlight close-up, matching the required illustrative subject for the NHTSA marker light narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "31220596",
+      "stock_url": "https://www.pexels.com/video/vintage-car-headlights-close-up-in-garage-31220596/",
+      "stock_title": "vintage car headlights close up in garage 31220596",
+      "stock_description": "",
+      "stock_author": "K",
+      "stock_author_url": "https://www.pexels.com/@kelly",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "car headlight close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "9752be20edb7fd248da8deab5148a1b1e6f6d9ac05f0c3c53c1ccf5b551130b8",
+        "scene_sha256": "afd6d1e693215188f1cfebbc6c5bc9d05ac25b893011271c260837618da8ece4",
+        "policy_sha256": "3def14b314a9d813d130a8a376f8359fdec9c908f630f4dc565ca7948d87c86e",
+        "frames": [
+          {
+            "at_seconds": 1.063,
+            "frame_sha256": "eb5bb0e96eb7c0a9618ca599e8af453a4fbab756fd0a13dcd917c675f9c30206"
+          },
+          {
+            "at_seconds": 4.428,
+            "frame_sha256": "6c385c575ac557ee1ab08b77600c8fc89fd12ad65e05e6c8ce5d29cb1ee2ff6c"
+          },
+          {
+            "at_seconds": 7.792,
+            "frame_sha256": "aa89b6fd8da0093ab437b0d6eedf65ef9694bc16df9e328149e2e0f8674fd1b8"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.063,
+              "observation": "Close-up of a yellow car's front end showing two round headlights set in black bezels beside a black grille, with another vehicle blurred in the background.",
+              "subject_box": [
+                0.36,
+                0.34,
+                0.54,
+                0.84
+              ]
+            },
+            {
+              "at_seconds": 4.428,
+              "observation": "Same yellow car front with two round headlights clearly visible; slight camera shift changes background vehicle position.",
+              "subject_box": [
+                0.27,
+                0.39,
+                0.47,
+                0.87
+              ]
+            },
+            {
+              "at_seconds": 7.792,
+              "observation": "Yellow car front with two round headlights; background vehicle wheel and bumper remain out of focus.",
+              "subject_box": [
+                0.19,
+                0.39,
+                0.39,
+                0.89
+              ]
+            }
+          ],
+          "reason": "All three frames show prominent recognizable car headlights, matching the illustrative contract for optional standardized lighting rules."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "32024439",
+      "stock_url": "https://www.pexels.com/video/tesla-self-driving-car-interior-view-32024439/",
+      "stock_title": "tesla self driving car interior view 32024439",
+      "stock_description": "",
+      "stock_author": "mygiguser",
+      "stock_author_url": "https://www.pexels.com/@mygiguser-1030579068",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "self driving car",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "5bde9fb1a99671f9c1469dc25371ce8bd211c630d6ecbd0aa8ab101e78d7767e",
+        "scene_sha256": "1d1108c02e7cb3da8451cb0a65e9cbf281b29c93b19e20fc0c67fc8ce203f571",
+        "policy_sha256": "3def14b314a9d813d130a8a376f8359fdec9c908f630f4dc565ca7948d87c86e",
+        "frames": [
+          {
+            "at_seconds": 1.054,
+            "frame_sha256": "49980673b9f08a8987b9f980767a73ecad92fd07ef96aed58aed5cee32e7aa2a"
+          },
+          {
+            "at_seconds": 4.39,
+            "frame_sha256": "defa824e653950dd0247021969b01a34208e53c7c79c6dd9eba3c7e3bb9b23d1"
+          },
+          {
+            "at_seconds": 7.726,
+            "frame_sha256": "69282d73ddc1abc16b5026dd5732327fce2002a236412638416522281ba4f993"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.054,
+              "observation": "Interior view of a Tesla vehicle showing the steering wheel and a center screen displaying an autonomous driving visualization of surrounding traffic.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 4.39,
+              "observation": "Interior view of a Tesla vehicle showing the steering wheel and a center screen displaying an autonomous driving visualization of surrounding traffic.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 7.726,
+              "observation": "Interior view of a Tesla vehicle showing the steering wheel and a center screen displaying an autonomous driving visualization of surrounding traffic.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows the interior of an autonomous-capable vehicle (Tesla) with the active self-driving visualization on the screen, which serves as a perfect illustrative subject for autonomous vehicles/robotaxis as requested."
+        },
+        "model": "google/gemma-4-31b-it:free",
+        "frame_models": [
+          "google/gemma-4-31b-it:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "31220616",
+      "stock_url": "https://www.pexels.com/video/classic-car-interior-with-vintage-steering-wheel-31220616/",
+      "stock_title": "classic car interior with vintage steering wheel 31220616",
+      "stock_description": "",
+      "stock_author": "K",
+      "stock_author_url": "https://www.pexels.com/@kelly",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "car interior steering wheel",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "b254ca97585bfe07d2a3ad84f545d70596d6241453ea464d47377aab6172fc83",
+        "scene_sha256": "6353b4ba516fc3648de4386212808963e36213cdf63a6a2658da6c168fde7352",
+        "policy_sha256": "3def14b314a9d813d130a8a376f8359fdec9c908f630f4dc565ca7948d87c86e",
+        "frames": [
+          {
+            "at_seconds": 1.001,
+            "frame_sha256": "b63d06f4ae4b0b8e43ca44816a13f538a917212c626b7530d56a1073a9782476"
+          },
+          {
+            "at_seconds": 4.172,
+            "frame_sha256": "3fef054c3b4aa9f39cb68b43e9a443862f158e63eef5a67f1658ff07630b236e"
+          },
+          {
+            "at_seconds": 7.342,
+            "frame_sha256": "29f1ae71020a842d547cd4f145286e817b36170d3b2ae0d92bcc01127efd8796"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.001,
+              "observation": "A wooden-rimmed three-spoke steering wheel dominates the car interior, with dashboard gauges and ignition visible behind it.",
+              "subject_box": [
+                0.3,
+                0.12,
+                0.67,
+                0.995
+              ]
+            },
+            {
+              "at_seconds": 4.172,
+              "observation": "The same steering wheel and dashboard remain clearly visible in the car interior, confirming the driver-seat context.",
+              "subject_box": [
+                0.28,
+                0.11,
+                0.65,
+                0.995
+              ]
+            },
+            {
+              "at_seconds": 7.342,
+              "observation": "The steering wheel and instrument cluster are still prominently shown inside the vehicle cabin.",
+              "subject_box": [
+                0.26,
+                0.06,
+                0.6,
+                0.96
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable car interior steering wheel and driver-seat context, matching the visual contract for safety-operator winter-test illustration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
