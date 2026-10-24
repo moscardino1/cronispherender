@@ -41,6 +41,13 @@ def query_plan(query, narration="", *, context=""):
         # that a cyan autonomous-driving signal already exists.
         return [(q, ("headlight", "headlights", "indicator", "taillight", "tail light", "car light")) for q in
                 ("car headlight close up", "car indicator light", "vehicle tail light")]
+    if re.search(r"\b(?:autonomous|self[ -]driving|driverless|robotaxis?|waymo|pony\.ai)\b", lower):
+        return [(q, ("autonomous", "self driving", "driverless", "robotaxi", "lidar")) for q in
+                ("self driving car", "autonomous vehicle", "robotaxi")]
+    if (re.search(r"\b(?:car|vehicle)\b", lower)
+            and re.search(r"\b(?:interior|driver seat|steering wheel)\b", lower)):
+        return [(q, ("driver", "steering wheel", "car interior", "car seat")) for q in
+                ("car driver seat", "car interior steering wheel", "driver behind steering wheel")]
     software = r"\b(?:agents?|permissions?|credentials?|passwords?|config(?:uration)?|cybersecurity|software|websites?|breach|malicious code|safety filters?|AI models?|coding tools?)\b"
     physical = r"\b(?:chips?|processors?|manufactur\w*|memory|storage|ssd|hard drive|robots?|routers?|cables?|banknotes?|stock exchange|oil)\b"
     if ((re.search(software, narration, re.I) or re.search(software, context, re.I))

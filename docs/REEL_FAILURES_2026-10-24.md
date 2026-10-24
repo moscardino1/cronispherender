@@ -64,8 +64,9 @@ October 24's first slot is not due until 11:30.
 - Dated checkpoint steps retain the requested original editorial date instead of
   accidentally labeling replay checkpoints with the current runner date.
 
-Validation: 294 relevant tests passed for the production fixes, plus 63 focused
-recovery tests after adding archive resume; changed Python files compile. Regression
+Validation: 295 relevant tests passed after the speech and archive-resume fixes.
+The additional vehicle-query changes passed 142 relevant tests. Changed Python
+files compile and workflow/catalog files parse. Regression
 cases reproduce the HTTP-200 speech failure, partial audio/timestamp reset,
 bounded retries, repeated copied passages and the short instant-camera story.
 No paid provider or additional scheduled workflow was introduced. Live recovery
@@ -78,3 +79,17 @@ changed source sets, dates and versions still force rejection/regeneration.
 Dated cover/caption and actual media quality are rendered and checked again.
 The preserved October 23 Tech Files script passed this resume check unchanged
 (79 words), avoiding another full rewrite of already approved reporting.
+
+## Confirmed live recoveries
+
+- October 23 news: [published October 24 at 09:14:30](https://www.instagram.com/reel/De4NtIMAY-U/),
+  Reel `18149608807560571`, workflow `40096834173`. Measured export 50.251 seconds;
+  dated cover, captions-only body, follow card and final credits inspected after posting.
+- October 23 Origins: [published October 24 at 09:16:20](https://www.instagram.com/reel/De4N87RlbYL/),
+  Reel `17988197669881461`, workflow `40096832126`; Story also confirmed. Measured
+  export 28.803 seconds. Opening, follow card and final decoded frame inspected.
+- Tech Files resumed its approved 79-word script and generated 34.53 seconds of
+  narration in `40097506352`. Two scenes passed; scene 2 exhausted its single
+  autonomous-vehicle query. Robotaxi and driver-interior subjects now have three
+  distinct same-subject searches. The verified checkpoint retains the audio and
+  approved clips for another bounded recovery; no unrelated traffic fallback.

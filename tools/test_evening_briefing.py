@@ -58,6 +58,19 @@ def test_proposed_vehicle_lamps_search_real_lighting_hardware_not_an_unbuilt_pro
     assert query_plan("car infotainment screen")[0][0] == "car infotainment screen"
 
 
+@pytest.mark.parametrize("query,good,bad", [
+    ("autonomous robotaxi vehicle", "Waymo autonomous vehicle driving", "Ordinary city traffic"),
+    ("car interior driver seat", "Driver holding a steering wheel", "Cars parked outside a shop"),
+])
+def test_robotaxi_and_driver_scenes_have_three_same_subject_searches(query, good, bad):
+    from tools.reel_visuals import representative
+    plan = query_plan(query)
+    assert len(plan) == 3
+    assert all(representative(good, anchors) for _, anchors in plan)
+    assert not any(representative(bad, anchors) for _, anchors in plan)
+    assert query_plan(plan[0][0]) == plan
+
+
 def test_compute_capacity_scene_shows_processors_after_cloud_infrastructure_scene():
     infrastructure = query_plan("CoreWeave data center", "CoreWeave's AI cloud stock recovered.")
     mechanism = query_plan("AI server racks", "Uncertainty remains over how much new compute capacity AI will need.")
