@@ -1,8 +1,10 @@
 {
   "date": "2026-10-24",
   "episode_id": "atm-after-hours",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Origins: 2026-10-24 / atm-after-hours]",
   "created_at": "2026-10-24T17:49:11.697242-04:00",
-  "video_sha256": "24a4963460a76a21013723b2ecd8a8e813e15ece10f2a0c51ad5046958fbda4f"
+  "video_sha256": "24a4963460a76a21013723b2ecd8a8e813e15ece10f2a0c51ad5046958fbda4f",
+  "reel_posted": true,
+  "instagram_reel_media_id": "18013547645764273"
 }
