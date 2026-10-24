@@ -1,7 +1,7 @@
 {
   "date": "2026-10-23",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-10-23]",
   "title": "NHTSA Proposes Cyan Marker Lights",
   "narration": "NHTSA proposes cyan marker lights for driverless cars. The color fills a visual gap left by existing red and amber signals. These lights would be optional but standardized for consistency. Meanwhile, inDrive plans robotaxi tests in Astana in 2027. Pony.ai will provide the vehicles for these initial trials. Astana\u2019s harsh winters pose specific challenges for autonomous driving systems. The tests will initially include a safety operator in the car. This approach allows evaluation of the technology in challenging conditions.",
@@ -339,5 +339,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17962702902251499",
+  "ok": true,
+  "published": true
 }
