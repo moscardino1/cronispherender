@@ -3,6 +3,9 @@ name: Tech Files — reviewed afternoon fallback
 on:
   workflow_dispatch:
     inputs:
+      source_run_id:
+        description: Failed fallback run whose verified stages should be resumed
+        type: string
       publish:
         description: Publish the reviewed explainer
         type: boolean
@@ -40,6 +43,7 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PUBLISH_EVENING: ${{ github.event_name == 'schedule' || inputs.publish }}
           REEL_EDITION: tech_backup
+          REPLAY_SOURCE_RUN: ${{ inputs.source_run_id }}
           VIDEO_PROVIDERS: pexels,pixabay,commons
           YOUTUBE_FFMPEG_THREADS: "2"
           YOUTUBE_TTS_VOICE: en-US-AndrewNeural

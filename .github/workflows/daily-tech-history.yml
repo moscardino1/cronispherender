@@ -18,6 +18,9 @@ on:
         description: "Recover the past evergreen episode selected by date (duplicate protected)"
         type: boolean
         default: false
+      source_run_id:
+        description: Failed run whose verified stages should be resumed
+        type: string
       publish:
         description: "Publish to Instagram after quality checks"
         type: boolean
@@ -60,6 +63,7 @@ jobs:
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
           GITHUB_TOKEN: ${{ github.token }}
           RECOVER_HISTORY: ${{ inputs.recovery || false }}
+          RESTORE_REEL_RUN: ${{ inputs.source_run_id }}
           EDITORIAL_DATE: ${{ inputs.date }}
           PUBLISH_HISTORY: ${{ github.event_name == 'schedule' || inputs.publish }}
           REUSE_HISTORY_ARTIFACT: ${{ inputs.reuse_run_id != '' }}

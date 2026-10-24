@@ -476,6 +476,7 @@ def test_request_cap_counts_failed_requests_and_resets_for_next_episode(monkeypa
     response = Mock(status_code=503)
     post = Mock(__enter__=Mock(return_value=response), __exit__=Mock(return_value=False))
     with patch.object(client, "_filter_rate_limited_models", side_effect=lambda models: models), \
+         patch.object(client.time, "sleep"), \
          patch.object(client.requests, "post", return_value=post) as send:
         for episode in range(2):
             with client.review_request_budget():
@@ -529,9 +530,61 @@ def test_unavailable_visual_review_reports_the_actual_failure_without_private_pa
     with client.review_request_budget(), \
          patch.object(client, "_filter_rate_limited_models", side_effect=lambda models: models), \
          patch.object(client, "_check_daily_quota"), \
+         patch.object(client, "_remember_rate_limited_model"), \
+         patch.object(client.time, "sleep"), \
          patch.object(client.requests, "post", return_value=post) as send:
         with pytest.raises(client.ReviewUnavailable, match=detail) as error:
             client.review_json(system="private-prompt-must-not-leak", user="private-facts-must-not-leak", images=[b"private-image"])
     assert "vision:free" in str(error.value)
     assert "private-" not in str(error.value)
-    assert send.call_count == 1
+    assert send.call_count == (2 if status in {429, 503} else 1)
+
+
+@pytest.mark.parametrize("daily_exhausted", [False, True])
+def test_review_recovers_through_real_http_after_throttling_but_never_retries_daily_exhaustion(monkeypatch, daily_exhausted):
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from threading import Thread
+    from tools import openrouter_client as client
+    received = []
+    class Provider(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+        def do_POST(self):
+            received.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            if len(received) == 1:
+                metadata = {"limit_source": "openrouter_free_tier_daily"} if daily_exhausted else {"provider_name": "temporary-test-provider"}
+                status, payload = 429, {"error": {"metadata": metadata}}
+            else:
+                status, payload = 200, {"model": "vision:free", "choices": [
+                    {"finish_reason": "stop", "message": {"content": '{"supported":true}'}}]}
+            body = json.dumps(payload).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Retry-After", "0.01")
+            self.end_headers()
+            self.wfile.write(body)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Provider)
+    worker = Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    monkeypatch.setenv("OPENROUTER_API_KEY", "local-test-only")
+    monkeypatch.setattr(client, "_BASE_URL", f"http://127.0.0.1:{server.server_port}/completions")
+    monkeypatch.setattr(client, "_CACHED_REVIEW_MODELS", {True: ["vision:free"]})
+    monkeypatch.setattr(client, "_DAILY_QUOTA_RESET", 0)
+    monkeypatch.setattr(client, "_filter_rate_limited_models", lambda models: models)
+    monkeypatch.setattr(client, "_REVIEW_REQUEST_LIMIT", 2)
+    try:
+        with client.review_request_budget():
+            if daily_exhausted:
+                with pytest.raises(client.ReviewUnavailable, match="Daily free review quota exhausted"):
+                    client.review_json(system="Review", user="Evidence", images=[b"test-image"])
+                assert len(received) == 1
+            else:
+                assert client.review_json(system="Review", user="Evidence", images=[b"test-image"])["supported"] is True
+                assert len(received) == 2 and received[0] == received[1]
+            assert all(payload["provider"]["max_price"] == {"prompt": 0, "completion": 0, "image": 0, "request": 0}
+                       for payload in received)
+    finally:
+        server.shutdown()
+        server.server_close()
+        worker.join(timeout=2)

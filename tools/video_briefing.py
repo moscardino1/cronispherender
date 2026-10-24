@@ -17,6 +17,10 @@ PROMPT = Path(__file__).resolve().parents[1] / "editorial/prompts/video_briefing
 VERSION = "continuous_v2"
 
 
+class SpeechUnavailable(RuntimeError):
+    """A temporary provider failure; preserve approved work for another attempt."""
+
+
 def normalized(text: str) -> str:
     return re.sub(r"[^\w]", "", text.casefold())
 
@@ -186,14 +190,14 @@ async def synthesize(text: str, path: Path, *, voice: str | None = None, rate: s
                 raise
             if attempt == 2:
                 reason = "rate limited" if status == 429 else "unavailable"
-                raise RuntimeError(f"Speech service {reason} after three attempts; no narration produced") from None
+                raise SpeechUnavailable(f"Speech service {reason} after three attempts; no narration produced") from None
             default_delay = 30 * (attempt + 1) if status == 429 else 8 * (attempt + 1)
             try:
                 delay = float((getattr(exc, "headers", None) or {}).get("Retry-After", default_delay))
             except (TypeError, ValueError):
                 delay = default_delay
             if not 0 < delay <= 60:
-                raise RuntimeError("Speech throttle exceeds the bounded retry window") from None
+                raise SpeechUnavailable("Speech throttle exceeds the bounded retry window") from None
             print(f"Speech service temporary failure ({status or type(exc).__name__}); retrying in {delay:g}s", flush=True)
             await asyncio.sleep(delay)
     if path.stat().st_size < 1024 or not words:

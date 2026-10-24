@@ -61,6 +61,44 @@ def review_request_budget():
         _REVIEW_REQUESTS.reset(token)
 
 
+def _review_request(key, payload, deadline):
+    """Retry a temporary transport failure once within the existing episode cap."""
+    for attempt in range(2):
+        if _REVIEW_REQUESTS.get() >= _REVIEW_REQUEST_LIMIT:
+            raise ReviewUnavailable("Free review request budget exhausted; retry on a later run")
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise ReviewUnavailable("Free review deadline reached")
+        _REVIEW_REQUESTS.set(_REVIEW_REQUESTS.get() + 1)
+        try:
+            with requests.post(_BASE_URL, headers={"Authorization": f"Bearer {key}"}, json=payload,
+                               timeout=(min(10, remaining), min(45, remaining)), stream=True) as response:
+                status = response.status_code
+                if status == 429:
+                    _check_daily_quota(response)  # Daily exhaustion must never be retried.
+                if status == 200:
+                    chunks, size = [], 0
+                    for chunk in response.iter_content(chunk_size=None):
+                        size += len(chunk)
+                        if time.monotonic() >= deadline or size > 1_000_000:
+                            raise ValueError("Review response exceeded bounds")
+                        chunks.append(chunk)
+                    return status, json.loads(b"".join(chunks))
+                try:
+                    delay = float(response.headers.get("Retry-After", "8"))
+                except (ValueError, TypeError):
+                    delay = 8
+                if (attempt or status not in {408, 425, 429, 500, 502, 503, 504}
+                        or not 0 < delay <= 30 or deadline - time.monotonic() < delay + 5):
+                    return status, None
+        except (requests.ConnectionError, requests.Timeout):
+            delay = 8
+            if attempt or deadline - time.monotonic() < delay + 5:
+                raise
+        print(f"Free review temporary failure; retrying the same stage in {delay:g}s.", flush=True)
+        time.sleep(delay)
+
+
 def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, exclude_models=()) -> dict:
     """Generic bounded JSON/image review. Only discovered zero-price models.
 
@@ -129,38 +167,28 @@ def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, ex
             break
         if _REVIEW_REQUESTS.get() >= _REVIEW_REQUEST_LIMIT:
             raise ReviewUnavailable("Free review request budget exhausted; retry on a later run")
-        _REVIEW_REQUESTS.set(_REVIEW_REQUESTS.get() + 1)
         try:
-            with requests.post(_BASE_URL, headers={"Authorization": f"Bearer {key}"},
-                    json={"model": model, "messages": [{"role": "system", "content": system},
+            status, data = _review_request(key,
+                    {"model": model, "messages": [{"role": "system", "content": system},
                           {"role": "user", "content": content if vision else user}],
                           "temperature": 0.1, "max_tokens": max_tokens,
                           "provider": {"max_price": {"prompt": 0, "completion": 0, "image": 0, "request": 0}},
-                          "reasoning": {"enabled": False}, "response_format": {"type": "json_object"}},
-                    timeout=(10, 45), stream=True) as response:
-                if response.status_code == 429:
-                    _check_daily_quota(response)
-                    _remember_rate_limited_model(model)
-                if response.status_code != 200:
-                    failures.append(f"{model}: HTTP {response.status_code}")
-                    continue
-                chunks, size = [], 0
-                for chunk in response.iter_content(chunk_size=None):
-                    size += len(chunk)
-                    if time.monotonic() >= deadline or size > 1_000_000:
-                        raise ValueError("Review response exceeded bounds")
-                    chunks.append(chunk)
-                data = json.loads(b"".join(chunks))
-                choice = data["choices"][0]
-                if choice.get("finish_reason") == "length":
-                    failures.append(f"{model}: truncated JSON response")
-                    continue
-                raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", choice["message"]["content"].strip())
-                result = json.loads(raw)
-                actual_model = data.get("model") or model
-                if isinstance(result, dict) and str(actual_model).removesuffix(":free") not in excluded:
-                    return {**result, "_review_model": actual_model}
-                failures.append(f"{model}: non-object or excluded-model response")
+                          "reasoning": {"enabled": False}, "response_format": {"type": "json_object"}}, deadline)
+            if status == 429:
+                _remember_rate_limited_model(model)
+            if status != 200:
+                failures.append(f"{model}: HTTP {status}")
+                continue
+            choice = data["choices"][0]
+            if choice.get("finish_reason") == "length":
+                failures.append(f"{model}: truncated JSON response")
+                continue
+            raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", choice["message"]["content"].strip())
+            result = json.loads(raw)
+            actual_model = data.get("model") or model
+            if isinstance(result, dict) and str(actual_model).removesuffix(":free") not in excluded:
+                return {**result, "_review_model": actual_model}
+            failures.append(f"{model}: non-object or excluded-model response")
         except DailyFreeQuotaExhausted as exc:
             raise ReviewUnavailable("Daily free review quota exhausted") from exc
         except (requests.RequestException, ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:

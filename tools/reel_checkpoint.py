@@ -109,6 +109,46 @@ def unpack(payload, folder, name):
                     target.write_bytes(path.read_bytes())
 
 
+def _restore_artifact(item, base, headers, folder):
+    with requests.get(base + f"/actions/artifacts/{item['id']}/zip", headers=headers, stream=True, timeout=(5, 45)) as download:
+        download.raise_for_status()
+        payload = bytearray()
+        for chunk in download.iter_content(262144):
+            payload.extend(chunk)
+            if len(payload) > LIMIT + 1_000_000:
+                raise ValueError("Checkpoint download too large")
+    with zipfile.ZipFile(BytesIO(payload)) as outer:
+        if outer.namelist() != ["checkpoint.zip"] or outer.infolist()[0].file_size > LIMIT + 1_000_000:
+            raise ValueError("Unexpected checkpoint wrapper")
+        unpack(outer.read("checkpoint.zip"), folder, item["name"])
+
+
+def restore_run(kind, day, folder, run_id):
+    """Resume a selected failed run; current callers validate every restored stage."""
+    if kind not in KINDS or not str(run_id).isdigit():
+        raise ValueError("A supported slot and numeric source run are required")
+    date.fromisoformat(day)
+    token, repo = os.getenv("GITHUB_TOKEN"), os.getenv("GITHUB_REPOSITORY", "")
+    if not token or not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
+        return False
+    base = f"https://api.github.com/repos/{repo}"
+    headers = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json"}
+    expected = re.compile(rf"reel-work-{re.escape(kind)}-{re.escape(day)}-[a-f0-9]{{16}}")
+    try:
+        response = requests.get(base + f"/actions/runs/{run_id}/artifacts", headers=headers, timeout=(5, 20))
+        response.raise_for_status()
+        candidates = [item for item in response.json().get("artifacts", [])
+                      if not item.get("expired") and expected.fullmatch(item.get("name", ""))]
+        for item in sorted(candidates, key=lambda item: item["id"], reverse=True)[:2]:
+            _restore_artifact(item, base, headers, folder)
+            print(f"Resumed verified {kind} stages from failed run {run_id}; current validation still applies.", flush=True)
+            return True
+    except (requests.RequestException, ValueError, KeyError, TypeError, OSError, zipfile.BadZipFile):
+        pass
+    print("Selected checkpoint missing/expired/rejected; preparing a fresh reviewed reel.", flush=True)
+    return False
+
+
 def restore(kind, day, folder):
     token, repo = os.getenv("GITHUB_TOKEN"), os.getenv("GITHUB_REPOSITORY", "")
     if not token or not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
@@ -122,23 +162,48 @@ def restore(kind, day, folder):
         for item in sorted(response.json().get("artifacts", []), key=lambda a: a["id"], reverse=True)[:2]:
             if item.get("expired") or item.get("name") != name:
                 continue
-            with requests.get(base + f"/actions/artifacts/{item['id']}/zip", headers=headers, stream=True, timeout=(5, 45)) as download:
-                download.raise_for_status()
-                payload = bytearray()
-                for chunk in download.iter_content(262144):
-                    payload.extend(chunk)
-                    if len(payload) > LIMIT + 1_000_000:
-                        raise ValueError("Checkpoint download too large")
-            # upload-artifact wraps the checkpoint ZIP in its own ZIP.
-            with zipfile.ZipFile(BytesIO(payload)) as outer:
-                if outer.namelist() != ["checkpoint.zip"] or outer.infolist()[0].file_size > LIMIT + 1_000_000:
-                    raise ValueError("Unexpected checkpoint wrapper")
-                unpack(outer.read("checkpoint.zip"), folder, name)
+            _restore_artifact(item, base, headers, folder)
             print(f"Resumed verified {kind} stages from artifact {item['id']}.", flush=True)
             return True
     except (requests.RequestException, ValueError, KeyError, TypeError, OSError, zipfile.BadZipFile):
         print("Checkpoint unavailable/rejected; preparing a fresh reviewed reel.", flush=True)
     return False
+
+
+def checkpoint_target(kind, folder, requested_day):
+    """A late job must archive its actual work day, not the clock after midnight."""
+    if kind == "origins":
+        selected = folder / requested_day
+        if not selected.exists() and folder.exists():
+            candidates = []
+            for path in folder.iterdir():
+                try:
+                    date.fromisoformat(path.name)
+                except ValueError:
+                    continue
+                if path.is_dir() and not path.is_symlink():
+                    candidates.append(path)
+            if len(candidates) == 1:
+                selected = candidates[0]
+                return selected.name, selected
+        return requested_day, selected
+    try:
+        actual = json.loads((folder / "script.json").read_text())["date"]
+        return date.fromisoformat(actual).isoformat(), folder
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    try:
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        sources = json.loads((folder / "sources.json").read_text())
+        stamps = [datetime.fromisoformat(source.get("retrieved_at") or source["published_at"]) for source in sources]
+        if stamps and all(stamp.tzinfo is not None for stamp in stamps):
+            days = {stamp.astimezone(ZoneInfo("America/New_York")).date().isoformat() for stamp in stamps}
+            if len(days) == 1:
+                return days.pop(), folder
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass
+    return requested_day, folder
 
 
 def main():
@@ -149,8 +214,8 @@ def main():
     from datetime import datetime
     from zoneinfo import ZoneInfo
     day = os.getenv("EDITORIAL_DATE") or datetime.now(ZoneInfo("America/New_York")).date().isoformat()
+    day, folder = checkpoint_target(args.kind, args.folder, day)
     name = key(args.kind, day)
-    folder = args.folder / day if args.kind == "origins" else args.folder
     destination = Path("output/checkpoints") / args.kind / "checkpoint.zip"
     created = pack(folder, destination, name)
     if os.getenv("GITHUB_OUTPUT"):

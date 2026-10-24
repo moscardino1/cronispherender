@@ -32,7 +32,7 @@ class GitHub:
             raise RuntimeError(f"Delivery-state API HTTP {exc.code}") from None
 
 
-def recover(api, now, config):
+def recover(api, now, config, *, trigger_id=None):
     local = now.astimezone(ZoneInfo(config["timezone"]))
     day, statuses = local.date().isoformat(), []
     for slot in config["slots"]:
@@ -60,24 +60,16 @@ def recover(api, now, config):
             continue
         attempts = [r for r in runs if datetime.fromisoformat(r["created_at"].replace("Z", "+00:00")) >= earliest]
         workflow = slot["workflow"]
-        if slot.get("fallback_workflow") and len(attempts) >= slot["fallback_after_attempts"]:
-            workflow = slot["fallback_workflow"]
-            fallback = api.request(f"/actions/workflows/{workflow}/runs", per_page=100,
-                                   created=">=" + earliest.astimezone(timezone.utc).isoformat())
-            if fallback is None:
-                statuses.append({**status, "status": "fallback_not_deployed"})
-                continue
-            backups = [r for r in fallback.get("workflow_runs", []) if r.get("head_branch") == "main"]
-            if any(r.get("status") != "completed" for r in backups):
-                statuses.append({**status, "status": "fallback_running"})
-                continue
-            attempts += backups
+        source_runs = attempts
         if len(attempts) >= config["max_attempts_per_slot_per_day"]:
             statuses.append({**status, "status": "attempt_budget_reached"})
             continue
         if attempts:
-            latest = max(datetime.fromisoformat(r["updated_at"].replace("Z", "+00:00")) for r in attempts)
-            if now - latest < timedelta(minutes=config["retry_cooldown_minutes"]):
+            latest_run = max(attempts, key=lambda r: r["updated_at"])
+            latest = datetime.fromisoformat(latest_run["updated_at"].replace("Z", "+00:00"))
+            completion_retry = (len(attempts) == 1 and trigger_id is not None and str(latest_run.get("id")) == str(trigger_id)
+                                and latest_run.get("conclusion") == "failure")
+            if not completion_retry and now - latest < timedelta(minutes=config["retry_cooldown_minutes"]):
                 statuses.append({**status, "status": "cooldown"})
                 continue
         # Re-read publication state immediately before dispatch. The worker
@@ -86,16 +78,29 @@ def recover(api, now, config):
         if current and json.loads(base64.b64decode(current["content"])).get("state") == "published":
             statuses.append({**status, "status": "published"})
             continue
+        inputs = {slot["publish_input"]: "true"}
+        failed = [r for r in source_runs if r.get("conclusion") == "failure" and str(r.get("id", "")).isdigit()]
+        if failed:
+            # Restore this slot's verified stages, even after a code fix changes
+            # the checkpoint fingerprint. Workers revalidate with current code.
+            inputs["source_run_id"] = str(max(failed, key=lambda r: r["updated_at"])["id"])
         api.request(f"/actions/workflows/{workflow}/dispatches", method="POST",
-                    body={"ref": "main", "inputs": {slot["publish_input"]: "true"}})
-        statuses.append({**status, "status": "recovery_dispatched", "workflow": workflow, "attempt": len(attempts) + 1})
+                    body={"ref": "main", "inputs": inputs})
+        statuses.append({**status, "status": "recovery_dispatched", "workflow": workflow,
+                         "attempt": len(attempts) + 1, "source_run_id": inputs.get("source_run_id")})
     return statuses
 
 
 def main():
     config = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
     api = GitHub(os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_TOKEN"])
-    statuses = recover(api, datetime.now(timezone.utc), config)
+    trigger_id = None
+    if os.getenv("GITHUB_EVENT_NAME") == "workflow_run":
+        event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+        run = event.get("workflow_run", {})
+        if run.get("head_branch") == "main" and run.get("conclusion") == "failure":
+            trigger_id = run.get("id")
+    statuses = recover(api, datetime.now(timezone.utc), config, trigger_id=trigger_id)
     for status in statuses:
         print(json.dumps(status))
     if os.getenv("GITHUB_STEP_SUMMARY"):

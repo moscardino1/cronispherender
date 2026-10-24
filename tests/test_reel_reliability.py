@@ -191,18 +191,18 @@ def test_published_slot_is_never_dispatched_again():
     assert not any(call.kwargs.get("method") == "POST" for call in api.request.call_args_list)
 
 
-def test_unfilmable_history_slot_gets_one_reviewed_explainer_fallback():
-    api = api_for([run(), run(created_at="2026-10-18T20:00:00Z")])
+def test_third_history_attempt_resumes_the_worker_that_knows_why_production_failed():
+    api = api_for([run(id=41), run(id=42, created_at="2026-10-18T20:00:00Z", updated_at="2026-10-18T20:02:00Z")])
     now = datetime.fromisoformat("2026-10-18T22:00:00+00:00")
     status = delivery.recover(api, now, config())[0]
-    assert status["workflow"] == "daily-tech-backup.yml" and status["attempt"] == 3
+    assert status["workflow"] == "daily-tech-history.yml" and status["attempt"] == 3
+    assert status["source_run_id"] == "42"
 
 
 @pytest.mark.parametrize("runs,backups,status", [
     ([run(status="queued")], [], "already_running"),
     ([run(updated_at="2026-10-18T19:50:00Z")], [], "cooldown"),
-    ([run(), run()], [run()], "attempt_budget_reached"),
-    ([run(), run()], [run(status="in_progress")], "fallback_running"),
+    ([run(), run(), run()], [], "attempt_budget_reached"),
 ])
 def test_recovery_respects_active_jobs_cooldown_and_daily_budget(runs, backups, status):
     api = api_for(runs, backups=backups)
@@ -548,3 +548,129 @@ def test_shared_publisher_status_cannot_hide_a_confirmed_post_or_allow_a_duplica
             with pytest.raises(RuntimeError, match="never republish blindly"):
                 wait_for_publication("https://publisher.example", {}, "our-job", ledger, "2026-10-18", tmp_path)
             assert not (tmp_path / "publication.json").exists()
+
+
+def test_real_failure_completion_resumes_its_checkpoint_instead_of_disappearing_in_cooldown():
+    c = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
+    c["slots"] = c["slots"][:1]
+    failed = run(id=40010851361, created_at="2026-10-23T19:22:05Z", updated_at="2026-10-23T19:25:30Z")
+    now = datetime.fromisoformat("2026-10-23T19:25:40+00:00")
+    assert delivery.recover(api_for([failed]), now, c)[0]["status"] == "cooldown"
+    api = api_for([failed])
+    status = delivery.recover(api, now, c, trigger_id=failed["id"])[0]
+    assert status["status"] == "recovery_dispatched"
+    sent = next(call.kwargs["body"] for call in api.request.call_args_list if call.kwargs.get("method") == "POST")
+    assert sent["inputs"] == {"publish": "true", "source_run_id": "40010851361"}
+    # A duplicate/old notification cannot interrupt a newer run or reopen a delivered slot.
+    active = api_for([failed, run(id=40015239068, status="in_progress")])
+    assert delivery.recover(active, now, c, trigger_id=failed["id"])[0]["status"] == "already_running"
+    done = api_for(record={"date": "2026-10-23", "state": "published", "instagram_reel_media_id": "17962702902251499"})
+    assert delivery.recover(done, now, c, trigger_id=failed["id"])[0]["status"] == "published"
+    assert not any(call.kwargs.get("method") == "POST" for call in done.request.call_args_list)
+    assert delivery.recover(api_for([failed]), now, c, trigger_id=123)[0]["status"] == "cooldown"
+    retried = run(id=40015239068, created_at="2026-10-23T19:25:35Z", updated_at="2026-10-23T19:25:39Z")
+    assert delivery.recover(api_for([failed, retried]), now, c, trigger_id=retried["id"])[0]["status"] == "cooldown"
+
+
+@pytest.mark.parametrize("kind", ["origins", "news", "tech_files", "tech_backup"])
+def test_selected_failure_restores_only_checksummed_stages_for_the_same_slot_and_day(tmp_path, monkeypatch, kind):
+    from unittest.mock import MagicMock
+    from tools.reel_checkpoint import restore_run
+    monkeypatch.setenv("GITHUB_TOKEN", "fixture")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    folder = tmp_path / "partial"
+    folder.mkdir()
+    (folder / "script.json").write_text('{"date":"2026-10-23","approved":true}')
+    (folder / "narration.wav").write_bytes(b"saved audio bytes")
+    (folder / "stock").mkdir()
+    (folder / "stock/clip_00.mp4").write_bytes(b"accepted clip bytes")
+    old_name = f"reel-work-{kind}-2026-10-23-" + "0" * 16
+    archive = tmp_path / "checkpoint.zip"
+    pack(folder, archive, old_name)
+    wrapper = BytesIO()
+    with zipfile.ZipFile(wrapper, "w") as outer:
+        outer.writestr("checkpoint.zip", archive.read_bytes())
+    listing = Mock(json=Mock(return_value={"artifacts": [
+        {"id": 77, "name": old_name, "expired": False},
+        {"id": 88, "name": old_name.replace("2026-10-23", "2026-10-22"), "expired": False}]}))
+    download = MagicMock()
+    download.__enter__.return_value = download
+    download.iter_content.return_value = [wrapper.getvalue()]
+    with patch("tools.reel_checkpoint.requests.get", side_effect=[listing, download]):
+        assert restore_run(kind, "2026-10-23", tmp_path / "resumed", 123)
+    for name in ["script.json", "narration.wav", "stock/clip_00.mp4"]:
+        assert (tmp_path / "resumed" / name).read_bytes() == (folder / name).read_bytes()
+    empty = Mock(json=Mock(return_value={"artifacts": []}))
+    with patch("tools.reel_checkpoint.requests.get", return_value=empty):
+        assert not restore_run(kind, "2026-10-23", tmp_path / "cold", 123)
+    assert not (tmp_path / "cold").exists()
+
+
+@pytest.mark.parametrize("temporary", ["speech", "review", "rejected_story"])
+def test_origins_keeps_completed_stages_on_provider_outage_and_falls_back_only_for_rejected_content(tmp_path, monkeypatch, temporary):
+    from tools import run_tech_history_job as runner
+    from tools.openrouter_client import ReviewUnavailable
+    from tools.video_briefing import SpeechUnavailable
+    from tools.tech_video_review import VisualPlanRejected
+    errors = {"speech": SpeechUnavailable("Speech temporarily unavailable"),
+              "review": ReviewUnavailable("Review temporarily unavailable"),
+              "rejected_story": VisualPlanRejected("No suitable footage for this story")}
+    monkeypatch.chdir(tmp_path)
+    for name, value in {"CRONISPHERE_PUBLIC_URL": "https://example.com", "SCHEDULED_POST_SECRET": "fake",
+                        "GITHUB_TOKEN": "fake", "PUBLISH_HISTORY": "true", "RECOVER_HISTORY": "false",
+                        "EDITORIAL_DATE": "2026-10-23", "PEXELS_API_KEY": "fake"}.items():
+        monkeypatch.setenv(name, value)
+    for name in ["RESTORE_REEL_RUN", "REUSE_HISTORY_ARTIFACT", "GITHUB_EVENT_NAME"]:
+        monkeypatch.delenv(name, raising=False)
+    def failed_render(episode, day, folder):
+        folder.mkdir(parents=True)
+        (folder / "narration.wav").write_bytes(b"completed recording")
+        raise errors[temporary]
+    with patch.object(runner, "datetime", Mock(now=Mock(return_value=datetime.fromisoformat("2026-10-23T17:00:00-04:00")))), \
+         patch("tools.tech_history_state.HistoryLedger", return_value=Mock(read=Mock(return_value=(None, None)))), \
+         patch("tools.reel_checkpoint.restore", return_value=False), \
+         patch("tools.tech_video_queue.restore_ready", return_value=False), \
+         patch.object(runner, "wait_for_deployment"), \
+         patch("tools.tech_history.render_episode", side_effect=failed_render), \
+         patch.object(runner, "run_tech_backup") as fallback, \
+         patch.object(runner.requests, "post") as publish:
+        if temporary == "rejected_story":
+            runner.main()
+            fallback.assert_called_once_with("2026-10-23", True)
+        else:
+            with pytest.raises(type(errors[temporary])):
+                runner.main()
+            fallback.assert_not_called()
+        publish.assert_not_called()
+    saved = tmp_path / "output/tech_history/2026-10-23"
+    assert (saved / "narration.wav").read_bytes() == b"completed recording"
+    assert (saved / "production_failure.json").exists() == (temporary == "rejected_story")
+
+
+def test_provider_code_update_does_not_invalidate_an_unchanged_recording(tmp_path, monkeypatch):
+    audio = tmp_path / "narration.wav"
+    audio.write_bytes(b"verified saved recording")
+    words = [{"text": "Hello", "start": .1, "end": .4}]
+    save(tmp_path, "Hello", "Andrew/+0%/+0Hz", audio, words)
+    original_read = Path.read_bytes
+    def changed_provider_code(path):
+        return b"new transport retry implementation" if path.name == "video_briefing.py" else original_read(path)
+    monkeypatch.setattr(Path, "read_bytes", changed_provider_code)
+    assert load(tmp_path, "Hello", "Andrew/+0%/+0Hz") == (audio, words)
+    assert load(tmp_path, "Hello", "Another voice/+0%/+0Hz") is None
+    audio.write_bytes(b"damaged saved recording")
+    assert load(tmp_path, "Hello", "Andrew/+0%/+0Hz") is None
+
+
+def test_work_saved_after_midnight_keeps_its_original_editorial_date(tmp_path):
+    from tools.reel_checkpoint import checkpoint_target
+    files = tmp_path / "files"
+    files.mkdir()
+    (files / "script.json").write_text('{"date":"2026-10-23"}')
+    assert checkpoint_target("tech_files", files, "2026-10-24") == ("2026-10-23", files)
+    (files / "script.json").unlink()
+    (files / "sources.json").write_text(json.dumps([{"retrieved_at":"2026-10-24T00:30:00+00:00"}]))
+    assert checkpoint_target("news", files, "2026-10-24") == ("2026-10-23", files)
+    origins = tmp_path / "origins"
+    (origins / "2026-10-23").mkdir(parents=True)
+    assert checkpoint_target("origins", origins, "2026-10-24") == ("2026-10-23", origins / "2026-10-23")

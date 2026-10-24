@@ -13,7 +13,8 @@ import requests
 def run_tech_backup(stamp, publish):
     """Choose another reviewed story before any Instagram intent exists."""
     from tools.run_evening_briefing_job import main as run_explainer
-    values = {"REEL_EDITION": "tech_backup", "PUBLISH_EVENING": str(publish).lower(), "EDITORIAL_DATE": stamp}
+    values = {"REEL_EDITION": "tech_backup", "PUBLISH_EVENING": str(publish).lower(), "EDITORIAL_DATE": stamp,
+              "REPLAY_SOURCE_RUN": os.getenv("RESTORE_REEL_RUN", "")}
     previous = {key: os.environ.get(key) for key in values}
     try:
         os.environ.update(values)
@@ -105,8 +106,14 @@ def main():
     if previous and previous.get("edition") == "tech_backup":
         return run_tech_backup(stamp, publish)
     folder = Path("output/tech_history") / stamp
-    from tools.reel_checkpoint import restore
-    restore("origins", stamp, folder)
+    reuse = os.getenv("REUSE_HISTORY_ARTIFACT", "false").lower() == "true"
+    from tools.reel_checkpoint import restore, restore_run
+    if reuse:
+        pass  # Keep the exact ready artifact downloaded by the workflow.
+    elif os.getenv("RESTORE_REEL_RUN"):
+        restore_run("origins", stamp, folder, os.environ["RESTORE_REEL_RUN"])
+    else:
+        restore("origins", stamp, folder)
     if publish and not recovery and not previous and (folder / "production_failure.json").exists():
         return run_tech_backup(stamp, publish)
     try:
@@ -125,7 +132,6 @@ def main():
             raise RuntimeError(f"Reconciliation HTTP {response.status_code}")
         wait_for_publication(base, headers, response.json()["job_id"])
         return
-    reuse = os.getenv("REUSE_HISTORY_ARTIFACT", "false").lower() == "true"
     # Actions retains the publication-date directory inside the artifact.
     if not reuse:
         from tools.tech_video_queue import restore_ready
@@ -138,8 +144,14 @@ def main():
         if not os.getenv("PEXELS_API_KEY", "").strip():
             raise RuntimeError("Missing Actions secret PEXELS_API_KEY")
         print(f"Rendering {episode['id']} on the GitHub runner; publish={publish}", flush=True)
+        from tools.openrouter_client import ReviewUnavailable
+        from tools.video_briefing import SpeechUnavailable
         try:
             render_episode(episode, stamp, folder)
+        except (ReviewUnavailable, SpeechUnavailable):
+            # An outage says nothing about the story. Retain editorial approval,
+            # audio and accepted clips; the completion watchdog resumes them.
+            raise
         except (RuntimeError, ValueError) as exc:
             if recovery or not publish:
                 raise

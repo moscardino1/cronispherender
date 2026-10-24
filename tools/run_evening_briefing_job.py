@@ -130,20 +130,25 @@ def main():
     folder = Path("output/" + edition if edition in {"tech_files", "tech_backup"} else "output/evening_briefing")
     folder.mkdir(parents=True, exist_ok=True)
     original_sources = None
-    if os.getenv("REPLAY_SOURCE_RUN"):
+    reuse = os.getenv("REUSE_EVENING_ARTIFACT", "false").lower() == "true"
+    from tools.reel_checkpoint import restore, restore_run
+    checkpoint_kind = edition if edition in {"tech_files", "tech_backup"} else "news"
+    if reuse:
+        pass  # Validate/publish the exact selected export, without overwriting it.
+    elif replay and os.getenv("REPLAY_SOURCE_RUN"):
         from tools.reel_replay import archived_sources
         original_sources = archived_sources(os.environ["REPLAY_SOURCE_RUN"], "tech_files" if edition == "tech_files" else "news",
                                             day, token, os.environ.get("GITHUB_REPOSITORY", ""), restore_folder=folder)
-    from tools.reel_checkpoint import restore
-    if not os.getenv("REPLAY_SOURCE_RUN"):
-        restore(edition if edition in {"tech_files", "tech_backup"} else "news", day, folder)
+    elif os.getenv("REPLAY_SOURCE_RUN"):
+        restore_run(checkpoint_kind, day, folder, os.environ["REPLAY_SOURCE_RUN"])
+    else:
+        restore(checkpoint_kind, day, folder)
     script = resume_script(folder, day, edition, replay=replay, original_sources=original_sources)
     if script:
         edition = script.get("edition", "after_close")
         if replay:
             script["replay_source_run"] = os.getenv("REPLAY_SOURCE_RUN", "")
             dump(folder / "script.json", script)
-    reuse = os.getenv("REUSE_EVENING_ARTIFACT", "false").lower() == "true"
     if not reuse and script and (folder / "video_quality.json").exists():
         try:
             validate_artifact(folder, day, pilot=pilot, edition=edition, replay=replay)

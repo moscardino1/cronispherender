@@ -106,22 +106,24 @@ Ordinary scheduled runs still require today's sources. For a same-day retry,
 `source_run_id` with `replay=false` restores validated script/audio/footage stages
 from the selected run before the normal validation and publishing checks.
 
-GitHub Actions checks Render every 15 minutes and publishes the earliest due,
-unpublished slot. These are the target Eastern times:
+GitHub Actions targets three daily Instagram Reels at these Eastern times:
 
-- `market_open`: `07:45 ET`, fast finance/market signal.
-- `ai_lunch`: `11:45 ET`, concise AI business brief.
-- Tech Files: `15:30 ET`, Origins with Saturday Scandals from October 10; Reel + Story.
-- After the Close: weekdays `19:15 ET`, one sourced tech/finance story from that session, on Instagram and YouTube.
+- Tech Files: `11:30 ET`, one practical explainer.
+- Tech Origins: `15:30 ET`, with reviewed Scandals when available; Reel + Story.
+- News: `19:15 ET`, including weekends. YouTube upload is an explicit manual option.
 
-Runner recovery: `.github/workflows/retry-runner-failures.yml` reacts to failed
-publication workflows and checks again at minutes 11 and 41 each hour. It allows
-two reruns (three attempts total) only for same-Eastern-day runs with explicit
-runner-allocation errors, no assigned runner and no started steps. It skips runs
-already superseded by a successful scheduled run or another active run. Content,
-credential, quality and uncertain-publication failures are not blindly retried.
-The watchdog still depends on GitHub availability; a platform-wide outage can
-delay recovery. No new service or credentials are required.
+Recovery reacts to failed production runs and checks missing slots at `12:10`,
+`16:10`, `20:10` and `22:10 ET`. The first failure's completion event can immediately
+resume its stages; later attempts retain the cooldown to avoid exhausting the
+daily budget in a short outage. Production stays
+within three runs per slot/day. Retries receive the failed run's checkpoint,
+then validate restored stages with current code. Temporary speech/review outages
+retain completed work. Origins changes to a reviewed alternative only when its
+worker rejects the story or exhausts the catalog, rather than because the
+scheduler counted two failures. Confirmed publications and active runs are skipped;
+uncertain publication intents are reconciled before any new upload. The separate
+runner-allocation recovery still permits at most two infrastructure reruns.
+See [delivery recovery](docs/REEL_DELIVERY_RECOVERY.md) for validation and limits.
 
 The other carousel formats remain available for manual use but are not part of
 the automatic cadence. This is the September 2026 growth experiment.

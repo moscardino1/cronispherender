@@ -3,11 +3,13 @@ import hashlib
 import json
 from pathlib import Path
 
+CACHE_VERSION = 2
+
 
 def _key(text, voice):
     root = Path(__file__).parent
-    return hashlib.sha256((text + "\n" + voice).encode() +
-        (root / "narration_pacing.py").read_bytes() + (root / "video_briefing.py").read_bytes()).hexdigest()
+    contract = f"speech_word_boundaries_v1/cache{CACHE_VERSION}\n{text}\n{voice}"
+    return hashlib.sha256(contract.encode() + (root / "narration_pacing.py").read_bytes()).hexdigest()
 
 
 def load(folder, text, voice, *, stem="narration"):
@@ -28,7 +30,8 @@ def load(folder, text, voice, *, stem="narration"):
 
 
 def save(folder, text, voice, audio, words, *, stem="narration"):
-    record = {"key": _key(text, voice), "audio_sha256": hashlib.sha256(audio.read_bytes()).hexdigest(), "words": words}
+    record = {"version": CACHE_VERSION, "key": _key(text, voice),
+              "audio_sha256": hashlib.sha256(audio.read_bytes()).hexdigest(), "words": words}
     path = folder / f"{stem}_cache.json"
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps(record))

@@ -1,0 +1,62 @@
+# Reel delivery recovery
+
+The objective is confirmed delivery of the three scheduled slots. Passing a unit
+test or completing a watchdog run is not evidence that a reel was published.
+
+## Failure handling
+
+| Failure | Recovery |
+|---|---|
+| Temporary review HTTP 429/5xx or connection interruption | Retry the same request once, respecting a bounded Retry-After and the existing 24-request/150-second review limits. |
+| Daily free review quota exhausted | Stop immediately; never route to a paid model or attempt to bypass the daily limit. |
+| Origins speech/review service unavailable | Preserve approved editorial work, audio and accepted clips. Do not mark the story unfilmable or start an unrelated replacement. |
+| Story/footage rejected or Origins catalog exhausted | The Origins worker owns selection of the separately reviewed alternative. Its checkpoint is retained in the same run. |
+| First daily production run fails | Its completion event can dispatch one retry immediately, passing source_run_id. Later attempts retain the cooldown, preserving the last attempt through short outages. |
+| Current code fingerprint differs from the failed run | Restore only the selected slot/day's checksummed, size-limited, allowlisted data. Current script, media and publication validation still runs. No archived code executes. |
+| Explicit ready preview selected | Validate that export without overwriting it with a partial checkpoint. |
+| Job crosses midnight | Name its checkpoint using the actual script/source/work directory date, preserving original-day recovery data. |
+| Publication intent already exists | Reconcile it using durable state. Never clear it or blindly upload another copy. |
+
+The scheduler no longer chooses a fresh fallback merely because Origins failed
+twice. That duplicated the worker's fallback decision and treated provider
+outages as editorial rejection. Automatic recovery now returns to the same
+worker, which can restore its original or alternative-story checkpoint.
+
+## Scope and cost controls
+
+- Three production workflow runs per slot/day remain the limit. No new periodic
+  workflow, provider, credentials or human approval gate was added.
+- Every HTTP retry counts toward the existing per-episode review request cap.
+- The source_run_id must come from that slot's listed failed workflow run. A
+  missing, expired or rejected normal retry checkpoint allows a fresh run; it
+  does not approve stale or unverified content.
+- Explicit historical news catch-ups retain their stricter original-report and
+  date-label validation. Ordinary retries continue to use ordinary date guards.
+- Voice cache v2 keys include text, voice/rate/pitch settings and the timing
+  contract/pacing implementation. Unrelated speech-client edits no longer
+  invalidate recordings. Old v1 metadata refreshes once; changed voice, narration,
+  pacing or audio bytes still invalidates the cache.
+- The Origins catalog is still finite. This change fixes delivery/recovery;
+  it does not introduce automatic historical research or a new content pipeline.
+
+## Verification
+
+- Replayed the real October 23 Tech Files failure-completion timestamps: the
+  periodic check still reports cooldown, while the matching failed-run event
+  dispatches the same slot with its source_run_id. Active jobs, stale events,
+  delivered slots and the daily attempt limit remain protected.
+- Downloaded real failed run 40097506352 through the new restore path. Its script
+  passes current replay validation; script, saved audio and two accepted clips
+  match the original checkpoint byte for byte. No model or publish request was
+  made during this check. Its old audio-cache metadata requires the one-time v2
+  refresh described above.
+- Used a real local HTTP server for fault injection: a provider HTTP 429 followed
+  by HTTP 200 completes successfully with the same payload. Daily quota
+  exhaustion stops after the first request. Both cases preserve zero-price
+  routing and the request cap.
+- Verified that transient speech/review exceptions retain Origins work and do
+  not enter the replacement-story path. Actual story rejection still can.
+
+These checks establish the corrected recovery behavior. Sustained reliability
+must be evaluated from subsequent scheduled publication receipts; free-provider
+or GitHub outages can still prevent delivery.
