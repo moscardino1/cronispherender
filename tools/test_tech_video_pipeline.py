@@ -512,3 +512,26 @@ def test_editor_cannot_copy_a_schema_placeholder_into_shot_contract(edited):
     scenes[0]["visual_contract"]["must_show"] = "one observable object/action; plausible licensed stock"
     with pytest.raises(ValueError, match="placeholder"):
         validate_scenes(scenes)
+
+
+@pytest.mark.parametrize("status,finish,detail", [
+    (429, "stop", "HTTP 429"), (503, "stop", "HTTP 503"), (200, "length", "truncated JSON response"),
+])
+def test_unavailable_visual_review_reports_the_actual_failure_without_private_payloads(monkeypatch, status, finish, detail):
+    from tools import openrouter_client as client
+    monkeypatch.setenv("OPENROUTER_API_KEY", "private-key-must-not-leak")
+    monkeypatch.setattr(client, "_CACHED_REVIEW_MODELS", {True: ["vision:free"]})
+    monkeypatch.setattr(client, "_DAILY_QUOTA_RESET", 0)
+    response = Mock(status_code=status)
+    response.iter_content.return_value = [json.dumps({"choices": [
+        {"finish_reason": finish, "message": {"content": "private-response-must-not-leak"}}]}).encode()]
+    post = Mock(__enter__=Mock(return_value=response), __exit__=Mock(return_value=False))
+    with client.review_request_budget(), \
+         patch.object(client, "_filter_rate_limited_models", side_effect=lambda models: models), \
+         patch.object(client, "_check_daily_quota"), \
+         patch.object(client.requests, "post", return_value=post) as send:
+        with pytest.raises(client.ReviewUnavailable, match=detail) as error:
+            client.review_json(system="private-prompt-must-not-leak", user="private-facts-must-not-leak", images=[b"private-image"])
+    assert "vision:free" in str(error.value)
+    assert "private-" not in str(error.value)
+    assert send.call_count == 1

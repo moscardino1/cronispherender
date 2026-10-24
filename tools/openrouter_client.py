@@ -122,8 +122,10 @@ def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, ex
     deadline = time.monotonic() + 150
     excluded = {str(m).removesuffix(":free") for m in exclude_models}
     choices = [m for m in _filter_rate_limited_models(models) if m.removesuffix(":free") not in excluded]
+    failures = []
     for model in choices[:3]:
         if time.monotonic() >= deadline:
+            failures.append("review deadline reached")
             break
         if _REVIEW_REQUESTS.get() >= _REVIEW_REQUEST_LIMIT:
             raise ReviewUnavailable("Free review request budget exhausted; retry on a later run")
@@ -140,6 +142,7 @@ def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, ex
                     _check_daily_quota(response)
                     _remember_rate_limited_model(model)
                 if response.status_code != 200:
+                    failures.append(f"{model}: HTTP {response.status_code}")
                     continue
                 chunks, size = [], 0
                 for chunk in response.iter_content(chunk_size=None):
@@ -150,17 +153,23 @@ def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, ex
                 data = json.loads(b"".join(chunks))
                 choice = data["choices"][0]
                 if choice.get("finish_reason") == "length":
+                    failures.append(f"{model}: truncated JSON response")
                     continue
                 raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", choice["message"]["content"].strip())
                 result = json.loads(raw)
                 actual_model = data.get("model") or model
                 if isinstance(result, dict) and str(actual_model).removesuffix(":free") not in excluded:
                     return {**result, "_review_model": actual_model}
+                failures.append(f"{model}: non-object or excluded-model response")
         except DailyFreeQuotaExhausted as exc:
             raise ReviewUnavailable("Daily free review quota exhausted") from exc
-        except (requests.RequestException, ValueError, KeyError, IndexError, TypeError, AttributeError):
+        except (requests.RequestException, ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
+            # Report status/type only: response bodies, prompts and image bytes
+            # can contain private data and are not needed to diagnose an outage.
+            failures.append(f"{model}: {type(exc).__name__}")
             continue
-    raise ReviewUnavailable("Free review providers unavailable; no approval issued")
+    reason = "; ".join(failures) or "no eligible free models outside cooldown/exclusions"
+    raise ReviewUnavailable("Free review providers unavailable; no approval issued: " + reason)
 
 
 def _check_daily_quota(response):

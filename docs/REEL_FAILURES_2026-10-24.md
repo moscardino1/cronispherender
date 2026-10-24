@@ -64,9 +64,9 @@ October 24's first slot is not due until 11:30.
 - Dated checkpoint steps retain the requested original editorial date instead of
   accidentally labeling replay checkpoints with the current runner date.
 
-Validation: 295 relevant tests passed after the speech and archive-resume fixes.
-The additional vehicle-query changes passed 142 relevant tests. Changed Python
-files compile and workflow/catalog files parse. Regression
+Validation: 315 relevant tests passed across writing, speech, visual review,
+rendering, dated recovery and both free model clients. Changed Python files
+compile and workflow/catalog files parse. Regression
 cases reproduce the HTTP-200 speech failure, partial audio/timestamp reset,
 bounded retries, repeated copied passages and the short instant-camera story.
 No paid provider or additional scheduled workflow was introduced. Live recovery
@@ -93,3 +93,15 @@ The preserved October 23 Tech Files script passed this resume check unchanged
   autonomous-vehicle query. Robotaxi and driver-interior subjects now have three
   distinct same-subject searches. The verified checkpoint retains the audio and
   approved clips for another bounded recovery; no unrelated traffic fallback.
+
+The next Tech Files attempt (`40097951728`) resumed the saved 34.53-second audio
+but received no approval from the available free visual-review providers. This
+is distinct from a clip being reviewed and rejected; no unreviewed footage was
+published. Provider failures now retain their HTTP status or parsing/truncation
+reason in the GitHub exception instead of hiding everything behind the generic
+`providers unavailable` message. Request caps and zero-price routing are unchanged.
+
+Final Tech Files recovery: [published October 24 at 09:33:10](https://www.instagram.com/reel/De4P1fYkqIa/),
+Reel `17962702902251499`, workflow `40098247182` (success). Instagram media API
+confirmed all three October 23 catch-ups live. The two missing October 22 slots
+have not been replayed in this recovery. Routine October 24 slots remain scheduled.
