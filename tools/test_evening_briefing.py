@@ -47,6 +47,17 @@ def test_unknown_company_query_does_not_match_generic_factory_or_plant():
     assert not any(representative("Metalworking fab shops and plants", anchors) for _, anchors in plan)
 
 
+def test_proposed_vehicle_lamps_search_real_lighting_hardware_not_an_unbuilt_product():
+    from tools.reel_visuals import representative
+    plan = query_plan("cyan car marker light", "NHTSA proposes cyan marker lamps for robotaxis.")
+    assert len(plan) == 3 and query_plan(plan[0][0]) == plan
+    assert all("cyan" not in query for query, _ in plan)
+    assert all(representative("Close-up of a car indicator light", anchors) for _, anchors in plan)
+    assert not any(representative("Aerial view of a busy road", anchors) for _, anchors in plan)
+    # A different physical subject must keep its own plan.
+    assert query_plan("car infotainment screen")[0][0] == "car infotainment screen"
+
+
 def test_compute_capacity_scene_shows_processors_after_cloud_infrastructure_scene():
     infrastructure = query_plan("CoreWeave data center", "CoreWeave's AI cloud stock recovered.")
     mechanism = query_plan("AI server racks", "Uncertainty remains over how much new compute capacity AI will need.")
@@ -730,3 +741,42 @@ def test_typographic_changes_do_not_count_as_factual_repair(reports):
             {'sentence': 1, 'text': "AI-focused stocks fell as investors' worries grew."}]}):
         with pytest.raises(UnchangedNarrationError):
             repair_narration(original, reports, ['Unsupported causal claim'], 'test:free')
+
+
+def test_grounded_writer_can_repair_a_second_copied_passage_on_a_final_free_attempt(draft, reports, tmp_path, monkeypatch):
+    monkeypatch.delenv("EVENING_SCRIPT_MODEL", raising=False)
+    for report in reports:
+        report["edition"] = "daily_news"
+    phrases = ["Agents found a way to communicate using the processor's cache.",
+               "OpenAI built an offline world of indexed and cached web pages."]
+    reports[0]["text"] += " " + " ".join(phrases)
+    passages = [
+        "Borrowing costs rose as cheaper oil offered investors some relief across the stock market.",
+        "Investors watched bond yields because they affect borrowing costs for companies across the wider economy.",
+        "Cheaper oil offered relief, but borrowing costs still worried investors.",
+        "The next report could show whether borrowing costs change as investors assess the market.",
+    ]
+    valid = {"sentences": [{"text": text, "evidence": [{"source_id": f"s{i % 2}", "evidence_id": "0"}]}
+                           for i, text in enumerate(passages)]}
+    rejected = []
+    for phrase in phrases:
+        candidate = copy.deepcopy(valid)
+        candidate["sentences"][2]["text"] = phrase
+        candidate["sentences"][2]["evidence"] = [{"source_id": "s0", "evidence_id": "0"}]
+        rejected.append(candidate)
+    review = {k: True for k in ("supported", "natural_spoken", "coherent", "visuals_relevant")}
+    review.update(issues=[], narration_issues=[])
+    with patch("tools.openrouter_client.get_available_free_models", return_value=["qwen/writer:free", "other/writer:free"]), \
+         patch("tools.openrouter_client.generate_json", side_effect=[*rejected, valid, draft, review]) as model:
+        script = build_script(reports, DAY, tmp_path)
+    assert model.call_count == 5
+    assert model.call_args_list[2].kwargs["model"] == "other/writer:free"
+    assert script["narration"] == " ".join(passages)
+    assert all(phrase not in script["narration"] for phrase in phrases)
+    quality = json.loads((tmp_path / "narration_quality.json").read_text())
+    assert [attempt["passed"] for attempt in quality] == [False, False, True]
+    with patch("tools.openrouter_client.get_available_free_models", return_value=["qwen/writer:free"]), \
+         patch("tools.openrouter_client.generate_json", return_value=rejected[0]) as still_copied:
+        with pytest.raises(RuntimeError, match="copied runs"):
+            build_script(reports, DAY, tmp_path / "blocked")
+    assert still_copied.call_count == 3

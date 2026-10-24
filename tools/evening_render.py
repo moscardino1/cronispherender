@@ -34,6 +34,13 @@ def query_plan(query, narration="", *, context=""):
     if re.search(r"\b(?:android auto|apple carplay|car infotainment|car touchscreen|dashboard screen)\b", lower, re.I):
         return [(q, ("infotainment", "dashboard", "touchscreen", "car screen")) for q in
                 ("car infotainment screen", "car touchscreen", "dashboard display")]
+    if (re.search(r"\b(?:car|vehicle|robotaxi|robotaxis)\b", lower)
+            and re.search(r"\b(?:lights?|lamps?|headlights?|taillights?|indicators?)\b", lower)):
+        # A proposed lamp/color is not yet a filmable deployed product. Show
+        # the actual lighting hardware discussed, never imply stock proves
+        # that a cyan autonomous-driving signal already exists.
+        return [(q, ("headlight", "headlights", "indicator", "taillight", "tail light", "car light")) for q in
+                ("car headlight close up", "car indicator light", "vehicle tail light")]
     software = r"\b(?:agents?|permissions?|credentials?|passwords?|config(?:uration)?|cybersecurity|software|websites?|breach|malicious code|safety filters?|AI models?|coding tools?)\b"
     physical = r"\b(?:chips?|processors?|manufactur\w*|memory|storage|ssd|hard drive|robots?|routers?|cables?|banknotes?|stock exchange|oil)\b"
     if ((re.search(software, narration, re.I) or re.search(software, context, re.I))

@@ -406,7 +406,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         packaging_system = PROMPT.with_name("daily_reel_packaging.md").read_text()
     attempt_reports = []
     claims = []
-    for attempt in range(2 if edition != "after_close" else 4):
+    for attempt in range(3 if edition != "after_close" else 4):
         # Switch only the automatically selected model, never an explicit override.
         if attempt >= 2 and available:
             tried = {report["model"] for report in attempt_reports}
@@ -478,7 +478,10 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         narrative_user = json.dumps({**narrative_input, "maximum_numerical_facts": 0 if numeric_repair else 2,
                                     "previous_narration": narration, "previous_response": candidate,
                                     "fix_all": issues,
-                                    "revision_instruction": "Rebuild one explanation within the TOTAL word budget. " + numeric_instruction + "Count all returned words before submitting."})
+                                    "revision_instruction": "Repair the failed sentences and keep the valid supported sentences and their evidence references. "
+                                    "For a copied passage, explain the whole idea in different words; do not replace it with another quotation from the reports. "
+                                    "For a long opening, split its context into the next sentence and aim for 8–12 words in the first. "
+                                    + numeric_instruction + "Recheck every returned sentence, including newly introduced wording, within the TOTAL word budget."})
     else:
         raise RuntimeError("Original narration failed before packaging: " + " | ".join(issues))
     def relevant_evidence(source):
@@ -501,7 +504,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         for i, scene in enumerate(approved_scenes)]
     base = {"session_date": day, "reports": packaging_sources, "correction": correction,
             "approved_scenes": approved_scenes, "evidence_constraints": evidence_constraints,
-            "packaging_instruction": "Add metadata to these four immutable passages. Supply short titles, relevant real-photo queries and supporting source_id/evidence_id selections. Never rewrite narration or write quotations."}
+            "packaging_instruction": "Add metadata to these four immutable passages. Supply short titles, relevant real-video queries and supporting source_id/evidence_id selections. Never rewrite narration or write quotations."}
     user, errors = json.dumps(base, ensure_ascii=False), []
     for attempt in range(2 if edition != "after_close" else 4):
         draft = generate_json(system=packaging_system, user=user, model=model, max_tokens=1800)

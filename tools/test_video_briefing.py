@@ -294,3 +294,44 @@ def test_speech_throttle_is_bounded_and_leaves_no_partial_file(tmp_path):
             asyncio.run(synthesize('Hello.', path))
     assert client.call_count == 3
     assert not path.exists()
+
+
+@pytest.mark.parametrize("failure", ["handshake", "disconnect", "timeout", "no_audio"])
+def test_transient_speech_errors_restart_the_complete_recording(tmp_path, failure):
+    from aiohttp import ClientConnectionError, WSServerHandshakeError
+    from edge_tts.exceptions import NoAudioReceived
+    from unittest.mock import MagicMock, AsyncMock
+    error = {"handshake": WSServerHandshakeError(None, (), status=200),
+             "disconnect": ClientConnectionError("Connection closed"),
+             "timeout": asyncio.TimeoutError(), "no_audio": NoAudioReceived("No audio")}[failure]
+    async def partial():
+        yield {"type": "audio", "data": b"partial"}
+        yield {"type": "WordBoundary", "text": "Wrong", "offset": 0, "duration": 1}
+        raise error
+    async def complete():
+        yield {"type": "audio", "data": b"a" * 2048}
+        yield {"type": "WordBoundary", "text": "Hello", "offset": 0, "duration": 1000000}
+    path = tmp_path / "speech.mp3"
+    with patch("edge_tts.Communicate", side_effect=[MagicMock(stream=partial), MagicMock(stream=complete)]), \
+         patch("tools.video_briefing.asyncio.sleep", new_callable=AsyncMock) as sleep:
+        words = asyncio.run(synthesize("Hello.", path))
+    assert path.read_bytes() == b"a" * 2048
+    assert [word["text"] for word in words] == ["Hello"]
+    sleep.assert_awaited_once_with(8)
+
+
+@pytest.mark.parametrize("status,retries", [(200, 3), (503, 3), (400, 1), (401, 1)])
+def test_speech_connection_retries_are_bounded_and_do_not_hide_bad_requests(tmp_path, status, retries):
+    from aiohttp import WSServerHandshakeError
+    from unittest.mock import MagicMock, AsyncMock
+    async def failed():
+        yield {"type": "audio", "data": b"partial"}
+        raise WSServerHandshakeError(None, (), status=status)
+    path = tmp_path / "speech.mp3"
+    expected = RuntimeError if retries == 3 else WSServerHandshakeError
+    with patch("edge_tts.Communicate", return_value=MagicMock(stream=failed)) as client, \
+         patch("tools.video_briefing.asyncio.sleep", new_callable=AsyncMock):
+        with pytest.raises(expected):
+            asyncio.run(synthesize("Hello.", path))
+    assert client.call_count == retries
+    assert not path.exists()

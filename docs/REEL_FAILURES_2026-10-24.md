@@ -1,0 +1,60 @@
+# Reel delivery audit — October 22–24, 2026
+
+Times use America/Toronto. Checked October 24 at approximately 09:00.
+GitHub run history, durable publication receipts and Instagram's media API agree:
+
+| Editorial day | Tech Files | Origins slot | News |
+|---|---|---|---|
+| October 22 | Missing | Missing | [Published at 21:40](https://www.instagram.com/reel/De0ZdHHDrJk/) |
+| October 23 | Missing | Missing | Missing |
+
+Five of six daily slots were missed across these two completed days. There were
+14 failed production/recovery runs, seven per editorial day. Green recovery jobs
+and after-midnight schedule skips did not represent additional publications.
+October 24's first slot is not due until 11:30.
+
+## Causes established from logs and saved checkpoints
+
+- [October 23 Tech Files](https://github.com/moscardino1/cronispherender/actions/runs/40010851361)
+  and both retries stopped in speech synthesis: `WSServerHandshakeError`, HTTP 200
+  instead of a WebSocket upgrade. The code retried only HTTP 429. A short live
+  speech probe succeeded on October 24, so this is intermittent service failure,
+  not evidence of an Instagram publishing rejection.
+- [October 23 Origins](https://github.com/moscardino1/cronispherender/actions/runs/40015244244)
+  unnecessarily expanded the complete 62-word instant-camera catalog story.
+  Generated wording added the unsupported qualifier `first` and exhausted the
+  editorial revision budget. The original source-reviewed catalog script can
+  pass through the same independent editorial review without forced expansion.
+- [The Origins fallback](https://github.com/moscardino1/cronispherender/actions/runs/40034051557)
+  and [its retry](https://github.com/moscardino1/cronispherender/actions/runs/40037556133)
+  kept the same `cyan car marker light` search. The story described a proposed
+  autonomous-driving light; returned stock was unrelated traffic, too short, or
+  did not show the required signal. Rejected footage was correctly kept out.
+- [October 23 news](https://github.com/moscardino1/cronispherender/actions/runs/40050246618)
+  replaced one copied source passage with a different copied passage on its sole
+  rewrite. Neither draft reached rendering. Other October 22 failures involved
+  long openings, excess figures and evidence/packaging checks.
+- Recovery is bounded to three attempts per slot per day. The watchdog correctly
+  reported `attempt_budget_reached` for the tech slots, but its green status did
+  not mean those slots were delivered. Delayed after-midnight schedules also
+  skipped before the next day's due window.
+
+## Corrections
+
+- The existing three speech attempts now also cover temporary connection errors,
+  HTTP-200 handshake failures, selected service errors and timeouts. Every retry
+  clears partial audio and timestamps; persistent failures still block export.
+- Daily grounded writing has one final bounded free-model attempt, with targeted
+  sentence repair and a different automatically selected free model when available.
+  Copying, evidence, factual review, word budgets and runtime checks stay in place.
+- Vehicle-light searches try three real lighting-hardware alternatives. Generic
+  traffic is not a valid substitute, and footage must not imply that a proposed
+  cyan autonomous-driving signal is already deployed.
+- Complete catalog Origins stories receive editorial review before any expansion.
+  The preferred length no longer forces a rewrite of a sufficient short story.
+
+Validation: 294 relevant tests passed; changed Python files compile. Regression
+cases reproduce the HTTP-200 speech failure, partial audio/timestamp reset,
+bounded retries, repeated copied passages and the short instant-camera story.
+No paid provider or additional scheduled workflow was introduced. Live recovery
+results must be confirmed separately; a code push alone does not establish delivery.

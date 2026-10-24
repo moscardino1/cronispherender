@@ -10,7 +10,7 @@ word_target and maximum_words override this target on a measured-audio rewrite.
 Use the additional space to explain context and the mechanism in ordinary words,
 then resolve the hook with a supported consequence or limitation. There is no
 minimum word count: code checks the actual recorded duration. Do not pad a clear
-short explanation. First sentence <=14 words; later
+short explanation. Aim for 8–12 words in the first sentence, never more than 14; later
 sentences <=28 words. No greeting, date, recap label or call to follow in speech.
 
 For edition tech_files or tech_backup, explain ONE useful mechanism behind the reported story:
@@ -37,3 +37,7 @@ Retain the existing supported story and evidence. If the draft is too long,
 remove secondary details and repeated context; make the next draft shorter.
 When correcting figures, edit those sentences rather than replacing the whole
 story. Never add another topic or extra background to compensate for a cut.
+When a copied passage is flagged, paraphrase the entire idea in ordinary spoken
+language. Do not substitute another verbatim sentence from a different report.
+Keep valid sentence objects and their evidence references when repairing only
+the opening or one copied sentence. Recheck all new wording before returning.

@@ -173,8 +173,9 @@ def prepare_episode(original, folder: Path, *, correction=""):
                    "source": original["source"], "original_scenes": original["scenes"],
                    "corrections": failures[-2:]}
         original_words = sum(len(s["narration"].split()) for s in original["scenes"])
-        if attempt == 0 and not correction and original_words >= policy()["preferred_word_range"][0]:
-            # A catalog script already at the new target needs no expansion.
+        if attempt == 0 and not correction and original_words >= policy()["word_range"][0]:
+            # Review an already complete catalog story before asking a model
+            # to expand it. The preferred length must not force new claims.
             draft = {"scenes": deepcopy(original["scenes"]), "_review_model": "source-reviewed-catalog"}
         elif not review_only:
             draft = review_json(system=(PROMPTS / "tech_video_editor.md").read_text(),

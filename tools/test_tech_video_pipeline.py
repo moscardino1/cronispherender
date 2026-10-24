@@ -89,7 +89,7 @@ def test_rejected_editor_draft_is_revised_and_cached_only_after_review(edited, t
         "scene": 2, "field": "narration", "quote": original["scenes"][2]["narration"],
         "defect": "Final sentence needs a concrete payoff"}]}
     with patch("tools.openrouter_client.review_json", side_effect=[draft, bad, draft, report["verdict"]]) as model:
-        result, approval = prepare_episode(original, tmp_path)
+        result, approval = prepare_episode(original, tmp_path, correction="Improve the concrete payoff")
     assert approval["attempt"] == 2
     assert "corrections" in model.call_args_list[2].kwargs["user"]
     assert model.call_args_list[3].kwargs["exclude_models"] == ["writer/free"]
@@ -109,13 +109,26 @@ def test_longer_origin_can_explain_all_beats_without_overwriting_the_reviewed_su
         scene["narration"] = passage
     draft = {"scenes": episode["scenes"], "_review_model": "writer/free"}
     with patch("tools.openrouter_client.review_json", side_effect=[draft, report["verdict"]]) as model:
-        result, approval = prepare_episode(original, tmp_path)
+        result, approval = prepare_episode(original, tmp_path, correction="Explain the reviewed mechanism more fully")
     assert 90 <= sum(len(s["narration"].split()) for s in result["scenes"]) <= 115
     assert [s["narration"] for s in result["scenes"]] == passages
     assert model.call_count == 2
     require_prepared_episode(original, result, approval)
     for scene, source in zip(result["scenes"], original["scenes"]):
         assert scene["visual_queries"] == source["visual_queries"]
+
+
+def test_short_complete_instant_camera_catalog_story_is_reviewed_before_any_expansion(tmp_path):
+    original = next(e for e in load_catalog()["episodes"] if e["id"] == "instant-camera-question")
+    verdict = {"supported": True, "clear": True, "specific_hook": True, "concrete_payoff": True,
+        "filmable": True, "issues": [], "_review_model": "reviewer/free",
+        "scene_evidence": [{"scene": i, "quotes": [s["narration"]]} for i, s in enumerate(original["scenes"])]}
+    with patch("tools.openrouter_client.review_json", return_value=verdict) as review:
+        result, approval = prepare_episode(original, tmp_path)
+    assert review.call_count == 1
+    assert result["scenes"] == original["scenes"]
+    assert approval["writer_model"] == "source-reviewed-catalog"
+    require_prepared_episode(original, result, approval)
 
 
 @pytest.mark.parametrize("issue", [
@@ -128,13 +141,12 @@ def test_ungrounded_critic_retries_another_reviewer_without_rewriting_the_catalo
     for scene in original["scenes"]:
         scene["headline"] = "Checking the coffee pot"
     bad = {**deepcopy(report["verdict"]), "specific_hook": False, "issues": [issue], "_review_model": "unreliable/free"}
-    draft = {"scenes": deepcopy(original["scenes"]), "_review_model": "writer/free"}
-    with patch("tools.openrouter_client.review_json", side_effect=[draft, bad, report["verdict"]]) as model:
+    with patch("tools.openrouter_client.review_json", side_effect=[bad, report["verdict"]]) as model:
         result, approval = prepare_episode(original, tmp_path)
-    assert model.call_count == 3
-    assert model.call_args_list[2].kwargs["exclude_models"] == ["writer/free", "unreliable/free"]
+    assert model.call_count == 2
+    assert model.call_args_list[1].kwargs["exclude_models"] == ["source-reviewed-catalog", "unreliable/free"]
     assert all(a["narration"] == b["narration"] for a, b in zip(result["scenes"], original["scenes"]))
-    assert approval["writer_model"] == "writer/free"
+    assert approval["writer_model"] == "source-reviewed-catalog"
 
 
 def test_repeated_invalid_reviews_never_become_approval(edited, tmp_path):
@@ -142,11 +154,10 @@ def test_repeated_invalid_reviews_never_become_approval(edited, tmp_path):
     for scene in original["scenes"]:
         scene["headline"] = "Checking the coffee pot"
     invalid = {**report["verdict"], "clear": False, "issues": [], "_review_model": "unreliable/free"}
-    draft = {"scenes": deepcopy(original["scenes"]), "_review_model": "writer/free"}
-    with patch("tools.openrouter_client.review_json", side_effect=[draft, invalid, invalid, invalid]) as model:
+    with patch("tools.openrouter_client.review_json", side_effect=[invalid, invalid, invalid]) as model:
         with pytest.raises(RuntimeError, match="editorial revision exhausted"):
             prepare_episode(original, tmp_path)
-    assert model.call_count == 4
+    assert model.call_count == 3
     assert not (tmp_path / "editorial_plan.json").exists()
 
 
