@@ -152,14 +152,9 @@ def build_script(stories: list, date_value: str, *, max_words: int = 130, correc
 
 async def synthesize(text: str, path: Path, *, voice: str | None = None, rate: str | None = None, pitch: str | None = None) -> list[dict]:
     import edge_tts
-    import edge_tts.communicate as speech_client
-    from edge_tts.constants import TRUSTED_CLIENT_TOKEN
-    # edge-tts 7.2.8 still uses the endpoint retired in October 2026.
-    # Apply the narrow upstream fix until a release ships it; leave newer
-    # endpoints untouched. https://github.com/rany2/edge-tts/pull/491
-    if speech_client.WSS_URL.startswith("wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/"):
-        speech_client.WSS_URL = ("wss://api.msedgeservices.com/tts/cognitiveservices/websocket/v1"
-                                 f"?Ocp-Apim-Subscription-Key={TRUSTED_CLIENT_TOKEN}")
+    # edge-tts 7.3.1 supplies the v2 token for its own supported endpoint.
+    # The old 7.2.8 host override breaks this pairing (HTTP 200, no upgrade).
+    # https://github.com/rany2/edge-tts/pull/492
     voice = voice or os.getenv("YOUTUBE_TTS_VOICE", "en-US-AndrewNeural")
     if not voice.startswith("en-"):
         voice = "en-US-AndrewNeural"

@@ -17,14 +17,20 @@ October 24's first slot is not due until 11:30.
 
 - [October 23 Tech Files](https://github.com/moscardino1/cronispherender/actions/runs/40010851361)
   and both retries stopped in speech synthesis: `WSServerHandshakeError`, HTTP 200
-  instead of a WebSocket upgrade. The code retried only HTTP 429. A short live
-  speech probe succeeded on October 24, so this is intermittent service failure,
-  not evidence of an Instagram publishing rejection.
+  instead of a WebSocket upgrade. GitHub installed `edge-tts 7.3.1`, whose v2
+  authentication was incompatible with our old 7.2.8 host override. Local tests
+  had used 7.2.8, hiding that dependency mismatch. The upstream fix is
+  [Sec-MS-GEC v2 support](https://github.com/rany2/edge-tts/pull/492), released in
+  7.3.0; the supported library endpoint must remain paired with its v2 token.
+  The code also retried only HTTP 429. These errors occurred before Instagram.
 - [October 23 Origins](https://github.com/moscardino1/cronispherender/actions/runs/40015244244)
   unnecessarily expanded the complete 62-word instant-camera catalog story.
   Generated wording added the unsupported qualifier `first` and exhausted the
   editorial revision budget. The original source-reviewed catalog script can
   pass through the same independent editorial review without forced expansion.
+  A subsequent catalog review requested the explicit object name `instant camera`
+  in the opening. The catalog wording now supplies it while preserving Land's
+  attribution and the original historical facts from the Harvard archive.
 - [The Origins fallback](https://github.com/moscardino1/cronispherender/actions/runs/40034051557)
   and [its retry](https://github.com/moscardino1/cronispherender/actions/runs/40037556133)
   kept the same `cyan car marker light` search. The story described a proposed
@@ -44,6 +50,9 @@ October 24's first slot is not due until 11:30.
 - The existing three speech attempts now also cover temporary connection errors,
   HTTP-200 handshake failures, selected service errors and timeouts. Every retry
   clears partial audio and timestamps; persistent failures still block export.
+- Runner, Render and general requirements pin `edge-tts==7.3.1`; the obsolete
+  endpoint mutation is removed. Regression checks preserve the library's
+  endpoint/authentication pair, including its original host with a v2 token.
 - Daily grounded writing has one final bounded free-model attempt, with targeted
   sentence repair and a different automatically selected free model when available.
   Copying, evidence, factual review, word budgets and runtime checks stay in place.
@@ -52,6 +61,8 @@ October 24's first slot is not due until 11:30.
   cyan autonomous-driving signal is already deployed.
 - Complete catalog Origins stories receive editorial review before any expansion.
   The preferred length no longer forces a rewrite of a sufficient short story.
+- Dated checkpoint steps retain the requested original editorial date instead of
+  accidentally labeling replay checkpoints with the current runner date.
 
 Validation: 294 relevant tests passed; changed Python files compile. Regression
 cases reproduce the HTTP-200 speech failure, partial audio/timestamp reset,

@@ -75,6 +75,8 @@ jobs:
       - name: Save resumable stages after a failure
         if: always()
         id: checkpoint
+        env:
+          EDITORIAL_DATE: ${{ inputs.date }}
         run: python -m tools.reel_checkpoint origins --folder output/tech_history
       - uses: actions/upload-artifact@v4
         if: always() && steps.checkpoint.outputs.created == 'true'
