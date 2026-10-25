@@ -76,3 +76,14 @@ returned currency. The second run did restore its approved script, audio and
 accepted opening clip. The last watchdog (40162176643) arrived at 00:31 Eastern
 on October 25 and only checked the new day, leaving the last recovery attempt
 unused. Regression checks replay these timestamps and candidate durations.
+
+The fixed retry 40203738735 published the dated catch-up on October 25 at 10:54
+Eastern (Instagram media 18113144657272636). Instagram independently confirms
+the post. The export is 41.405 seconds, with the three-second narrated cover,
+follow card and final credits verified. Post-publication visual inspection found
+that Pexels 19428465 is a currency quarter despite a positive free-vision verdict.
+Battery scenes now reject coin-only metadata before cached approvals or model
+review, and artifact validation enforces the same rule before uploading even an
+older ready export. The frame instructions also explicitly distinguish mint dates and
+currency portraits from battery markings. The published catch-up still contains
+that incorrect shot; its publication record is retained to prevent duplicates.

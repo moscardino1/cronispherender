@@ -171,8 +171,8 @@ def known_subject_mismatch(scene, candidate):
     description = " ".join(str(candidate.get(key, "")) for key in
                            ("title", "description", "stock_title", "stock_description")).lower()
     if (re.search(r"\b(?:batter(?:y|ies)|cr2032)\b", text)
-            and re.search(r"\b(?:euro|dollar|currency|coin sorting|coins on a conveyor)\b", description)
-            and not re.search(r"\b(?:batter(?:y|ies)|cr2032)\b", description)):
+            and re.search(r"\b(?:euro|dollar|currency|coins?)\b", description)
+            and not re.search(r"\b(?:batter(?:y|ies)|cr2032|coin cell|button cell)\b", description)):
         return True
     return (str(candidate.get("remote_id") or candidate.get("stock_remote_id")) == "7140937"
             and str(candidate.get("provider") or candidate.get("stock_provider")).lower() == "pexels"

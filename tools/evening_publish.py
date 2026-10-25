@@ -132,6 +132,13 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False):
             item.get("scene") != i or item.get("kind") != "video" or not all(item.get(k) for k in
                 ("stock_url", "stock_author", "stock_license", "stock_license_url")) for i, item in enumerate(visuals))):
         raise ValueError("Every narrated scene requires licensed moving video")
+    from tools.evening_render import query_plan
+    from tools.tech_video_review import known_subject_mismatch
+    for scene, asset in zip(script["scenes"], visuals):
+        subjects = query_plan(scene["visual_query"], scene["narration"], context=script["narration"])
+        contract = {"visual_contract": {"must_show": "; ".join(query for query, _ in subjects)}}
+        if known_subject_mismatch(contract, asset):
+            raise ValueError("Known wrong footage cannot satisfy the narrated subject")
     for field, filename in [("sha256", "evening-briefing.mp4"), ("script_sha256", "script.json"),
                             ("cover_sha256", "reel_cover.jpg"), ("caption_sha256", "caption.txt")]:
         if quality.get(field) != digest(folder / filename):

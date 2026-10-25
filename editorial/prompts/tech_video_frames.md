@@ -53,3 +53,9 @@ ports do not establish a wireless radio. When a wireless router is required,
 look for a recognizable wireless-router design, antennas or other clear wireless
 identification; reject an ordinary multiport wired switch, even if its brand also
 makes routers. Do not infer the requested device merely from a box and cables.
+A currency coin is not a button or coin-cell battery. Portraits, currency
+symbols, denominations and mint dates identify money. A circular silver shape
+alone does not establish a battery. When a coin-cell battery is required, reject
+currency coins and ambiguous metal discs; look for a recognizable cell casing,
+battery markings or clear battery/device context. Never interpret a mint date
+such as 2023 as the battery model CR2032.

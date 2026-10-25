@@ -713,6 +713,19 @@ def test_shared_brand_does_not_join_macbook_rumour_and_airtag_battery_guide():
     assert {s["newsroom"] for s in select_reports(candidates)} == {"The Verge", "ZDNET"}
 
 
+def test_posted_quarter_cannot_be_reused_as_a_coin_cell_even_if_vision_approved_it():
+    from tools.tech_video_review import known_subject_mismatch
+    scene = {"visual_contract": {"must_show": "A CR2032 button battery or lithium coin battery"}}
+    # Inspected after publication: 19428465 shows a US quarter with a portrait
+    # and mint date; its free-model verdict incorrectly called it a battery.
+    coin = {"stock_provider": "pexels", "stock_remote_id": "19428465",
+            "stock_title": "a coin on a table with a wooden surface 19428465"}
+    assert known_subject_mismatch(scene, coin)
+    assert known_subject_mismatch(scene, {"title": "A coin on a wooden table"})
+    assert not known_subject_mismatch(scene, {"title": "Close up of a CR2032 coin cell battery"})
+    assert not known_subject_mismatch({"visual_contract": {"must_show": "US dollar coins"}}, coin)
+
+
 def test_short_clips_do_not_consume_the_long_stylus_scenes_candidate_budget(tmp_path):
     from tools.tech_video_review import select_reviewed_clip, VisualPlanRejected
     from tools.youtube_daily import DailyStory

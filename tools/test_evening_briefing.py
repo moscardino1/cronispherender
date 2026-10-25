@@ -84,6 +84,21 @@ def test_october_24_failed_subjects_get_distinct_precise_searches(query, good, b
     assert query_plan(plan[0][0]) == plan
 
 
+def test_ready_artifact_rejects_currency_footage_for_a_battery_scene(artifact):
+    script_path = artifact / "script.json"
+    script = json.loads(script_path.read_text())
+    script["scenes"][2]["visual_query"] = "coin cell battery"
+    script_path.write_text(json.dumps(script))
+    quality_path = artifact / "video_quality.json"
+    quality = json.loads(quality_path.read_text())
+    quality["script_sha256"] = digest(script_path)
+    quality["scene_visuals"][2].update(stock_title="a coin on a table with a wooden surface 19428465",
+                                       stock_remote_id="19428465")
+    quality_path.write_text(json.dumps(quality))
+    with pytest.raises(ValueError, match="Known wrong footage"):
+        validate_artifact(artifact, DAY, pilot=True)
+
+
 def test_compute_capacity_scene_shows_processors_after_cloud_infrastructure_scene():
     infrastructure = query_plan("CoreWeave data center", "CoreWeave's AI cloud stock recovered.")
     mechanism = query_plan("AI server racks", "Uncertainty remains over how much new compute capacity AI will need.")
