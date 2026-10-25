@@ -1,7 +1,7 @@
 {
   "date": "2026-10-24",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Daily Brief: 2026-10-24]",
   "title": "Apple Touchscreen MacBook and AirTag Battery",
   "narration": "Apple might announce a touchscreen MacBook next week. The writer does not believe Apple will actually make a convertible laptop. The Lenovo Yoga 9n stylus magnetically attaches to its lid, alone or inside its case. The writer hopes Apple Pencil support would also work on a MacBook trackpad, but that is only a hope. Apple AirTags run on a CR2032 coin cell that Apple says lasts more than a year. Repeated sound alerts and Precision Finding drain the battery faster. When power runs low, the tag disables Precision Finding and sound playback.",
@@ -339,5 +339,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18113144657272636",
+  "ok": true,
+  "published": true
 }
