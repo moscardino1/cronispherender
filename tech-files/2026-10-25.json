@@ -1,0 +1,343 @@
+{
+  "date": "2026-10-25",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-10-25]",
+  "title": "Google AI Data Sharing Fuels Ads",
+  "narration": "Google's Personal Intelligence connects your apps to Gemini. This feature lets you share data from Gmail and other services with AI tools. When enabled, summaries from your data can help target ads in AI search. Google states ads won't be based directly on your inbox content itself. Ray-Ban Meta glasses can upload photos to the cloud if you enable that setting. Disabling Cloud media stops automatic server copies, but images stay on the device. However, asking the assistant a visual question still sends images to Meta's servers.",
+  "editorial_sources": [
+    "https://arstechnica.com/gadgets/2026/10/updated-google-privacy-policy-says-your-gmail-might-be-used-for-advertising/",
+    "https://www.engadget.com/2293112/meta-ray-ban-settings-change-before-wearing/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-10-25T14:34:10.126547-04:00",
+  "replay_source_run": null,
+  "video_sha256": "3fd9ca650295187fc1ea8dbb5ae913cce94a93226f49a2dd76f9c300d5c4d363",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "12611453",
+      "stock_url": "https://www.pexels.com/video/hand-holding-a-computer-processor-12611453/",
+      "stock_title": "hand holding a computer processor 12611453",
+      "stock_description": "",
+      "stock_author": "Sasha Poberailo",
+      "stock_author_url": "https://www.pexels.com/@sasha-poberailo-113008664",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "CPU close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "9b1b58568c877e242c6c084def47b63ac911ca5ec666f4bc0e216e40c2e68f7d",
+        "scene_sha256": "fe90da6e2e236b114e19a9aa29b1183ac4fc1c1c930d1d48821b7f069dad6069",
+        "policy_sha256": "a01ae80b2cddd7604572a3fd092b74fd2851abcce8e6e9c0d56eb11b6300e313",
+        "frames": [
+          {
+            "at_seconds": 0.689,
+            "frame_sha256": "594f0c0683f8381fd1642515e6f5a0d30892dc0ff77f9b2552d2d9afcb459621"
+          },
+          {
+            "at_seconds": 2.871,
+            "frame_sha256": "b22fb976bb59c38a5245f2aa4d19b106263f2c8edd93978921cd4e204de7c0a7"
+          },
+          {
+            "at_seconds": 5.053,
+            "frame_sha256": "18e0ec4d62346131cd36e4b87eecc59eb5fd3017f8ef234e44529e0a869c005b"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.689,
+              "observation": "A hand holds a square computer processor with a gold-colored integrated heat spreader against a blurred background.",
+              "subject_box": [
+                0.27,
+                0.1,
+                0.635,
+                0.91
+              ]
+            },
+            {
+              "at_seconds": 2.871,
+              "observation": "The same processor is shown from the top with AMD branding and model markings clearly visible on the metal lid.",
+              "subject_box": [
+                0.235,
+                0.18,
+                0.655,
+                0.92
+              ]
+            },
+            {
+              "at_seconds": 5.053,
+              "observation": "The processor remains held in hand with the AMD logo and part number legible on the surface.",
+              "subject_box": [
+                0.235,
+                0.18,
+                0.655,
+                0.92
+              ]
+            }
+          ],
+          "reason": "All three frames show a real, recognizable CPU processor held in hand, matching the required illustrative subject for the Google Personal Intelligence narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5028622",
+      "stock_url": "https://www.pexels.com/video/database-storage-of-a-server-5028622/",
+      "stock_title": "database storage of a server 5028622",
+      "stock_description": "",
+      "stock_author": "ALL IZ Well",
+      "stock_author_url": "https://www.pexels.com/@all-iz-well-3182153",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "c34cc80c788d15898a1246c6ada27f0ea9540d331cb975f213b93c22f29c5440",
+        "scene_sha256": "8e4e7b211e4fd7662c0d24722e061ebbe8d1fbc5883d3622316ab373e8db617d",
+        "policy_sha256": "a01ae80b2cddd7604572a3fd092b74fd2851abcce8e6e9c0d56eb11b6300e313",
+        "frames": [
+          {
+            "at_seconds": 1.078,
+            "frame_sha256": "f586527012d384a9c4bd6b34fb623f12fa7caba6ce98316151d01177676c0fc1"
+          },
+          {
+            "at_seconds": 4.49,
+            "frame_sha256": "b9062474a16b143bc1cd15d5fbbfdfab77ccc07c871943db24096ac5a8dd4fbd"
+          },
+          {
+            "at_seconds": 7.902,
+            "frame_sha256": "bd2606ffcaca582dd7fc18fc7535513d0daef7f044cebeb5fcf2b8bb98ac8ae0"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.078,
+              "observation": "Server racks filled with rack-mounted units, blinking indicator lights, and cabling inside a data center room.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.59,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 4.49,
+              "observation": "Server racks filled with rack-mounted units, blinking indicator lights, and cabling inside a data center room.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.59,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 7.902,
+              "observation": "Server racks filled with rack-mounted units, blinking indicator lights, and cabling inside a data center room.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.59,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show prominent server racks in a data center, matching the illustrative contract for physical data-center context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6611954",
+      "stock_url": "https://www.pexels.com/video/man-scrolling-on-mobile-phone-screen-6611954/",
+      "stock_title": "man scrolling on mobile phone screen 6611954",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "ef7d57c4a9c606da36fa2fa5bfad3995babdea97d6183acdfbbc5de946a25fae",
+        "scene_sha256": "fdd4eb0db7e359bdfe9d4e2991312198a791df29c1266ddee2b8c32345d8661a",
+        "policy_sha256": "a01ae80b2cddd7604572a3fd092b74fd2851abcce8e6e9c0d56eb11b6300e313",
+        "frames": [
+          {
+            "at_seconds": 1.243,
+            "frame_sha256": "1b8171bba31af28a41e69d0e7ee8cedc3b826025513e4eae72c3a187926d845f"
+          },
+          {
+            "at_seconds": 5.177,
+            "frame_sha256": "15a6db3ada858c0c4c711919cef497d504c30e0645d5316204afc1d5030dbc1f"
+          },
+          {
+            "at_seconds": 9.112,
+            "frame_sha256": "2677fdc1a6909d683b409ed3ffedb3f8b1d7be41e9a4ceb670ff882da325757e"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.243,
+              "observation": "A person holds a black smartphone with a bright white screen while another hand taps the touchscreen over a wooden table.",
+              "subject_box": [
+                0.285,
+                0.255,
+                0.49,
+                0.7
+              ]
+            },
+            {
+              "at_seconds": 5.177,
+              "observation": "The same smartphone remains held and tapped on the touchscreen, showing continued physical interaction with the device.",
+              "subject_box": [
+                0.285,
+                0.255,
+                0.49,
+                0.7
+              ]
+            },
+            {
+              "at_seconds": 9.112,
+              "observation": "The smartphone screen stays bright white as the finger continues to touch the screen, maintaining the illustrative phone-use context.",
+              "subject_box": [
+                0.285,
+                0.255,
+                0.49,
+                0.7
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a smartphone being held and touched on its screen, matching the required illustrative subject for the cloud-media setting narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "35612190",
+      "stock_url": "https://www.pexels.com/video/professional-videographer-operating-camera-setup-35612190/",
+      "stock_title": "professional videographer operating camera setup 35612190",
+      "stock_description": "",
+      "stock_author": "Wes Nascimento",
+      "stock_author_url": "https://www.pexels.com/@wes-nascimento-412107580",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "glasses camera",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "5548bbb2d9c5b6166821253051bda405253ed1030481327dc576b1a5dffdb5ad",
+        "scene_sha256": "ffeaa670f70e9c9340f79e59431b1eee6cd38985b39558a7dad2bfcdc4500477",
+        "policy_sha256": "a01ae80b2cddd7604572a3fd092b74fd2851abcce8e6e9c0d56eb11b6300e313",
+        "frames": [
+          {
+            "at_seconds": 0.678,
+            "frame_sha256": "54b69fa663461afa7d563415ebd7e03288381b37291aab846ded1084e7814731"
+          },
+          {
+            "at_seconds": 2.826,
+            "frame_sha256": "ce9574a7b90da82e1cab6865b8c4a214a9b96b7c906060ae970e65c2e6ead953"
+          },
+          {
+            "at_seconds": 4.974,
+            "frame_sha256": "ac10da7969e0eda12f7894f493a1271a207ba59980f89ac1f80ee7055be96c5c"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.678,
+              "observation": "A man wearing glasses holds a professional camera with a large lens and an external monitor mounted on top; the camera is the prominent illustrative subject.",
+              "subject_box": [
+                0.15,
+                0.18,
+                0.58,
+                0.9
+              ]
+            },
+            {
+              "at_seconds": 2.826,
+              "observation": "The same man and camera rig appear with minimal movement; the camera remains clearly visible and central to the frame.",
+              "subject_box": [
+                0.14,
+                0.19,
+                0.57,
+                0.89
+              ]
+            },
+            {
+              "at_seconds": 4.974,
+              "observation": "The man continues holding the camera rig, with the lens and monitor still visible; the camera subject remains prominent.",
+              "subject_box": [
+                0.14,
+                0.2,
+                0.56,
+                0.88
+              ]
+            }
+          ],
+          "reason": "The footage shows a recognizable camera with glasses-wearing operator, matching the illustrative contract for visual queries; it is live-action footage, not generated or still."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
