@@ -1,7 +1,7 @@
 {
   "date": "2026-10-25",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-10-25]",
   "title": "Google AI Data Sharing Fuels Ads",
   "narration": "Google's Personal Intelligence connects your apps to Gemini. This feature lets you share data from Gmail and other services with AI tools. When enabled, summaries from your data can help target ads in AI search. Google states ads won't be based directly on your inbox content itself. Ray-Ban Meta glasses can upload photos to the cloud if you enable that setting. Disabling Cloud media stops automatic server copies, but images stay on the device. However, asking the assistant a visual question still sends images to Meta's servers.",
@@ -339,5 +339,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18138406438643991",
+  "ok": true,
+  "published": true
 }
