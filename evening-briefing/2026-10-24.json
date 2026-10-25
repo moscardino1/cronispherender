@@ -1,0 +1,343 @@
+{
+  "date": "2026-10-24",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Daily Brief: 2026-10-24]",
+  "title": "Apple Touchscreen MacBook and AirTag Battery",
+  "narration": "Apple might announce a touchscreen MacBook next week. The writer does not believe Apple will actually make a convertible laptop. The Lenovo Yoga 9n stylus magnetically attaches to its lid, alone or inside its case. The writer hopes Apple Pencil support would also work on a MacBook trackpad, but that is only a hope. Apple AirTags run on a CR2032 coin cell that Apple says lasts more than a year. Repeated sound alerts and Precision Finding drain the battery faster. When power runs low, the tag disables Precision Finding and sound playback.",
+  "editorial_sources": [
+    "https://www.theverge.com/report/1018131/apple-macbook-touchscreen-stylus-pencil-lenovo-laptop-analysis",
+    "https://www.engadget.com/2292921/how-to-extend-battery-life-apple-airtags/"
+  ],
+  "pilot": false,
+  "replay": true,
+  "created_at": "2026-10-25T10:53:35.527689-04:00",
+  "replay_source_run": "40149636119",
+  "video_sha256": "81b15c0c1bfcc1865a920ce0d9acea999c635b672b28bede1993775bf8e8737c",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "13441360",
+      "stock_url": "https://www.pexels.com/video/a-person-choosing-food-from-a-menu-on-a-laptop-computer-13441360/",
+      "stock_title": "a person choosing food from a menu on a laptop computer 13441360",
+      "stock_description": "",
+      "stock_author": "Mizuno K",
+      "stock_author_url": "https://www.pexels.com/@mizunokozuki",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "laptop touchscreen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "4c9d5b5522a237e3dc5bab039b5f97647991c49507b22385af969d9ce06347a8",
+        "scene_sha256": "ec08e1a5f1b75e15b89eb0c14c6b149d77332d7fad19be72b0c6fa4110150c8e",
+        "policy_sha256": "3def14b314a9d813d130a8a376f8359fdec9c908f630f4dc565ca7948d87c86e",
+        "frames": [
+          {
+            "at_seconds": 0.478,
+            "frame_sha256": "943e933edcdae530648a8eea9d8e379154d48f032c2c34b19b658ed62fd713e6"
+          },
+          {
+            "at_seconds": 1.99,
+            "frame_sha256": "f45d2628ba3e6a3cc438b8a1b5aafdb16b8339b0a4664a868e54e4dabd6b044c"
+          },
+          {
+            "at_seconds": 3.502,
+            "frame_sha256": "9ed618023a924c0fd6c0a42cf1ad74b71232f8b309daaa45b67a4c472babf6e6"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.478,
+              "observation": "A laptop displays a food menu on its screen while a hand points at the touchscreen area below the display.",
+              "subject_box": [
+                0.045,
+                0.18,
+                0.998,
+                0.7
+              ]
+            },
+            {
+              "at_seconds": 1.99,
+              "observation": "The same laptop shows the food menu screen with no hand visible, confirming the touchscreen laptop remains in frame.",
+              "subject_box": [
+                0.01,
+                0.18,
+                0.998,
+                0.7
+              ]
+            },
+            {
+              "at_seconds": 3.502,
+              "observation": "The laptop screen still shows the food menu while a hand reaches toward the lower screen area, illustrating touchscreen interaction.",
+              "subject_box": [
+                0.01,
+                0.18,
+                0.998,
+                0.7
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a laptop with a touchscreen being touched, matching the required illustrative subject for the touchscreen MacBook rumor narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "29237633",
+      "stock_url": "https://www.pexels.com/video/digital-artist-using-stylus-on-graphics-tablet-29237633/",
+      "stock_title": "digital artist using stylus on graphics tablet 29237633",
+      "stock_description": "",
+      "stock_author": "Jakub Zerdzicki",
+      "stock_author_url": "https://www.pexels.com/@jakubzerdzicki",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "laptop stylus",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "f94228fbecc758956a09933712f319ed9cc54c5bb45a8221cb5908495914f342",
+        "scene_sha256": "e55fd4491796f54a5725371243a1e1e525ce314864469861f3ab055576510485",
+        "policy_sha256": "3def14b314a9d813d130a8a376f8359fdec9c908f630f4dc565ca7948d87c86e",
+        "frames": [
+          {
+            "at_seconds": 1.505,
+            "frame_sha256": "db3a5b30be41b712b29f07d049e69fdd5b41f75290a93f5bea3b4e1212478c4f"
+          },
+          {
+            "at_seconds": 6.271,
+            "frame_sha256": "1533353d2470511d0b89ff055350db0b0cc07053f8e2593996a20ce9d076a599"
+          },
+          {
+            "at_seconds": 11.037,
+            "frame_sha256": "6c5c997c00690713ddabdabac5d8ca2012cafa4a54f9b970eb1cfa7074fc1dbf"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.505,
+              "observation": "A hand holds a black stylus and draws on a dark graphics tablet, with a white keyboard and laptop visible in the background.",
+              "subject_box": [
+                0.65,
+                0.125,
+                0.84,
+                0.62
+              ]
+            },
+            {
+              "at_seconds": 6.271,
+              "observation": "The same hand continues to hold the black stylus against the graphics tablet surface, maintaining the drawing posture.",
+              "subject_box": [
+                0.61,
+                0.08,
+                0.77,
+                0.62
+              ]
+            },
+            {
+              "at_seconds": 11.037,
+              "observation": "The hand still grips the black stylus on the graphics tablet, with the tablet surface reflecting ambient light.",
+              "subject_box": [
+                0.62,
+                0.1,
+                0.76,
+                0.64
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a digital artist stylus being used on a drawing tablet, matching the required illustrative subject for stylus attachment context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "19428465",
+      "stock_url": "https://www.pexels.com/video/a-coin-on-a-table-with-a-wooden-surface-19428465/",
+      "stock_title": "a coin on a table with a wooden surface 19428465",
+      "stock_description": "",
+      "stock_author": "K",
+      "stock_author_url": "https://www.pexels.com/@kelly",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "lithium coin battery",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "7c4d8bd4bca24d89fc4fdfa67c77a893cda22b5ca4862ffbee9764d3b507d7e3",
+        "scene_sha256": "eabeb7a5652617891bf555c84d59df24000948fd578d8c5bb9931ee2a33f9466",
+        "policy_sha256": "3def14b314a9d813d130a8a376f8359fdec9c908f630f4dc565ca7948d87c86e",
+        "frames": [
+          {
+            "at_seconds": 0.743,
+            "frame_sha256": "fc96444a39d7d4a0056e7c33519f78f07ce27b382e4576e69f898e5f180c1da4"
+          },
+          {
+            "at_seconds": 3.096,
+            "frame_sha256": "97ece97675e6660f1222d27edbd91f335cab2f23307cab4a108a30359cc679ef"
+          },
+          {
+            "at_seconds": 5.449,
+            "frame_sha256": "8b84a34ac94cef5884c76209135a8f6cea929ff28766eb6c8f80f59b8ee5b99e"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 0.743,
+              "observation": "A close-up of a round metallic coin cell battery resting on a wooden surface, with its edge and top visible.",
+              "subject_box": [
+                0.39,
+                0.27,
+                1.0,
+                0.85
+              ]
+            },
+            {
+              "at_seconds": 3.096,
+              "observation": "A close-up of a coin cell battery lying flat on wood, showing its metallic rim and face.",
+              "subject_box": [
+                0.33,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 5.449,
+              "observation": "A coin cell battery lying on its side on a wooden surface, appearing as a dark oval shape.",
+              "subject_box": [
+                0.0,
+                0.46,
+                0.85,
+                0.8
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable CR2032-style coin cell battery on wood, matching the required illustrative subject for AirTag battery context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "10374917",
+      "stock_url": "https://www.pexels.com/video/close-up-on-man-scrolling-pictures-on-phone-10374917/",
+      "stock_title": "close up on man scrolling pictures on phone 10374917",
+      "stock_description": "",
+      "stock_author": "RDNE Stock project",
+      "stock_author_url": "https://www.pexels.com/@rdne",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "phone touchscreen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "8a063b87024229a682a2bd20c75adea1f5263cb89be8cd0a07ea0cccb6fe1540",
+        "scene_sha256": "9f6a02f52936d75d16e945f7fe1a992e757b9099651f5e68d0c5fb90f8a7f7ff",
+        "policy_sha256": "3def14b314a9d813d130a8a376f8359fdec9c908f630f4dc565ca7948d87c86e",
+        "frames": [
+          {
+            "at_seconds": 1.162,
+            "frame_sha256": "63b1f0764e707f5f3da63b8464b2e406e3b61fcf0172715871a48447cdee9b2d"
+          },
+          {
+            "at_seconds": 4.842,
+            "frame_sha256": "11500b1f8f866201bf9ed4ae3144f6aa74dcca78d0c2deb5d0ea7c2efe202ca2"
+          },
+          {
+            "at_seconds": 8.521,
+            "frame_sha256": "79c743d8646e6476b3dc271fc4e071bfff9c265712db2681c5333c97260ed0ad"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.162,
+              "observation": "A person holds a smartphone displaying a grid of photo thumbnails on its screen while seated on a couch.",
+              "subject_box": [
+                0.21,
+                0.24,
+                0.64,
+                0.89
+              ]
+            },
+            {
+              "at_seconds": 4.842,
+              "observation": "The same smartphone screen remains visible with the photo grid and a blue button as the person's thumb touches the display.",
+              "subject_box": [
+                0.19,
+                0.26,
+                0.6,
+                0.87
+              ]
+            },
+            {
+              "at_seconds": 8.521,
+              "observation": "The smartphone is tilted slightly but still shows the photo grid interface on its screen in the person's hand.",
+              "subject_box": [
+                0.01,
+                0.22,
+                0.46,
+                0.7
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a smartphone screen being used, matching the required illustrative subject for the AirTag power-drain narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
