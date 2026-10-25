@@ -51,6 +51,50 @@ def resume_script(folder, day, edition, *, replay=False, original_sources=None):
         return None
 
 
+def render_with_visual_recovery(script, folder, *, pilot=False, recent_assets=()):
+    """Revise an unfilmable plan once; provider outages retain the approved edit."""
+    from tools.tech_video_editor import digest
+    from tools.tech_video_review import VisualPlanRejected
+    marker = folder / "visual_revision.json"
+    try:
+        revision = json.loads(marker.read_text())
+        if not isinstance(revision, dict) or revision.get("date") != script["date"]:
+            revision = None
+    except (OSError, ValueError, TypeError):
+        revision = None
+
+    def revise(record):
+        print("Footage plan exhausted; making one source-grounded, reviewed revision.", flush=True)
+        revised = build_script(script["sources"], script["date"], folder / "writing" / "visual-revision",
+            replay=script.get("replay", False), correction=(
+                "The previous real-video plan failed after alternate searches. Revise the explanation to use "
+                "filmable physical subjects supported by these SAME reports. Keep uncertainty and attribution. "
+                "Leave out the failed scene's unfilmable detail and use other supported material from the reports. "
+                "Omit a detail if showing it requires an unavailable product/accessory, a private event or an "
+                "unreleased feature. Never replace its footage with an unrelated object, a still or animation. "
+                "Choose a concrete useful angle, not filler or a list of headlines. All evidence and factual "
+                "review requirements still apply. Previous plan and failure: " + json.dumps(record["failed_plan"])))
+        for field in ("replay_source_run",):
+            if field in script:
+                revised[field] = script[field]
+        dump(folder / "script.json", revised)
+        dump(marker, {**record, "state": "revised"})
+        return render(revised, folder, pilot=pilot, recent_assets=recent_assets)
+
+    if (revision and revision.get("state") == "pending"
+            and revision.get("sources_sha256") == digest(script["sources"])):
+        return revise(revision)
+    try:
+        return render(script, folder, pilot=pilot, recent_assets=recent_assets)
+    except VisualPlanRejected as exc:
+        if revision:
+            raise  # One editorial repair per slot/day, including later runs.
+        revision = {"date": script["date"], "state": "pending", "sources_sha256": digest(script["sources"]),
+                    "failed_plan": {"reason": str(exc)[:500], "scenes": script["scenes"]}}
+        dump(marker, revision)
+        return revise(revision)
+
+
 def wait_for_publication(base, headers, job_id, ledger, day, folder):
     for _ in range(36):
         time.sleep(15)
@@ -193,7 +237,7 @@ def main():
             if replay:
                 script["replay_source_run"] = os.getenv("REPLAY_SOURCE_RUN", "")
             dump(folder / "script.json", script)
-        render(script, folder, pilot=pilot, recent_assets=ledger.recent_assets(day))
+        render_with_visual_recovery(script, folder, pilot=pilot, recent_assets=ledger.recent_assets(day))
     validate_artifact(folder, day, pilot=pilot, replay=replay)
     if publish:
         publication_guard(day, pilot, edition=edition, replay=replay)

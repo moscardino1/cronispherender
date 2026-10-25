@@ -97,6 +97,10 @@ def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostic
                     "new", "now", "can", "are", "was", "has", "had", "his", "her", "she", "him", "get",
                     "got", "let", "all", "any", "off", "too", "see", "say", "set", "big", "top", "one",
                     "two", "own", "old", "yet", "way", "may", "per", "via", "use", "run", "day", "end"})
+    # A manufacturer alone does not join two developments (for example a
+    # touchscreen MacBook rumour and an AirTag battery guide). Retain product
+    # names and event/mechanism words as the corroborating headline subject.
+    ignored.update({"apple", "google", "microsoft", "amazon", "meta", "samsung"})
     def headline_words(source):
         return {word[:-1] if word.endswith("s") and not word.endswith("ss") else word
                 for word in re.findall(r"[a-z]{3,}", source["title"].lower()) if word not in ignored}

@@ -674,3 +674,111 @@ def test_work_saved_after_midnight_keeps_its_original_editorial_date(tmp_path):
     origins = tmp_path / "origins"
     (origins / "2026-10-23").mkdir(parents=True)
     assert checkpoint_target("origins", origins, "2026-10-24") == ("2026-10-23", origins / "2026-10-23")
+
+
+def test_delayed_last_watchdog_resumes_yesterdays_news_with_original_date():
+    c = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
+    c["slots"] = [c["slots"][2]]
+    failed = [run(id=40149238908, created_at="2026-10-25T01:05:14Z", updated_at="2026-10-25T01:11:03Z"),
+              run(id=40149636119, created_at="2026-10-25T01:11:14Z", updated_at="2026-10-25T01:13:00Z")]
+    now = datetime.fromisoformat("2026-10-25T04:31:24+00:00")
+    api = api_for(failed)
+    status = delivery.recover(api, now, c, editorial_day="2026-10-24")[0]
+    assert status["date"] == "2026-10-24" and status["attempt"] == 3
+    dispatched = next(call.kwargs["body"]["inputs"] for call in api.request.call_args_list
+                      if call.kwargs.get("method") == "POST")
+    assert dispatched == {"publish": "true", "source_run_id": "40149636119", "date": "2026-10-24", "replay": "true"}
+    stale_schedule = run(id=40162420220, event="schedule", conclusion="success",
+                         created_at="2026-10-25T04:35:10Z", updated_at="2026-10-25T04:35:50Z")
+    assert delivery.recover(api_for(failed + [stale_schedule]), datetime.fromisoformat("2026-10-25T05:00:00+00:00"),
+                            c, editorial_day="2026-10-24")[0]["attempt"] == 3
+    for runs, record, expected in [([], None, "no_failed_run_to_resume"),
+                                  (failed + [run(id=43, created_at="2026-10-25T02:00:00Z", updated_at="2026-10-25T02:05:00Z")],
+                                   None, "attempt_budget_reached"),
+                                  (failed, {"date": "2026-10-24", "state": "published"}, "published")]:
+        blocked = api_for(runs, record=record)
+        assert delivery.recover(blocked, now, c, editorial_day="2026-10-24")[0]["status"] == expected
+        assert not any(call.kwargs.get("method") == "POST" for call in blocked.request.call_args_list)
+    with pytest.raises(ValueError, match="before 06:00"):
+        delivery.recover(api, datetime.fromisoformat("2026-10-25T14:00:00+00:00"), c, editorial_day="2026-10-24")
+
+
+def test_shared_brand_does_not_join_macbook_rumour_and_airtag_battery_guide():
+    from tools.daily_news_sources import select_reports
+    candidates = [source(title="I hope Apple’s touchscreen MacBook takes some lessons from this Lenovo laptop", newsroom="The Verge"),
+                  source(title="How to extend the battery life of your Apple AirTags", newsroom="Engadget")]
+    with pytest.raises(RuntimeError, match="refusing to combine unrelated stories"):
+        select_reports(candidates)
+    candidates.append(source(title="Apple touchscreen MacBook rumours raise questions about stylus support", newsroom="ZDNET"))
+    assert {s["newsroom"] for s in select_reports(candidates)} == {"The Verge", "ZDNET"}
+
+
+def test_short_clips_do_not_consume_the_long_stylus_scenes_candidate_budget(tmp_path):
+    from tools.tech_video_review import select_reviewed_clip, VisualPlanRejected
+    from tools.youtube_daily import DailyStory
+    story = DailyStory("evening_briefing", "Stylus", "The pen works on the tablet.", [], "2026-10-24",
+                       visual_queries=[("laptop stylus", ("stylus",))])
+    candidates = [{"provider": "pexels", "remote_id": str(i), "source_url": f"https://www.pexels.com/video/{i}/",
+                   "video_url": f"https://videos.pexels.com/{i}.mp4", "title": "Using a stylus tablet",
+                   "license": "Pexels License", "license_url": "https://www.pexels.com/license/", "author": "Operator",
+                   "duration": seconds} for i, seconds in enumerate([10, 8, 12, 15])]
+    def download(url, target):
+        target.write_bytes(url.encode())
+    with patch("tools.youtube_daily._search_stock_video_candidates", return_value=candidates), \
+         patch("tools.youtube_daily._download_stock_video", side_effect=download) as downloaded, \
+         patch("tools.youtube_daily._media_duration", return_value=15), \
+         patch("tools.youtube_daily._recent_stock_video_keys", return_value=set()), \
+         patch("tools.youtube_daily._record_stock_video_use"), \
+         patch("tools.tech_video_review.review_frames", return_value={"verdict": {"score": 4}}) as reviewed:
+        _, _, meta = select_reviewed_clip(story, {"headline": "Stylus"}, tmp_path, tmp_path / "stock", 1, 12.542, set())
+    assert meta["stock_remote_id"] == "3"
+    downloaded.assert_called_once()
+    reviewed.assert_called_once()
+    search = json.loads((tmp_path / "visual_review/scene_1/searches.json").read_text())[0]
+    assert search["too_short"] == 3 and search["eligible"] == 1
+
+
+@pytest.mark.parametrize("failure", ["footage", "provider"])
+def test_only_real_footage_rejection_gets_one_reviewed_revision(tmp_path, failure):
+    from tools import run_evening_briefing_job as runner
+    from tools.tech_video_review import VisualPlanRejected
+    from tools.openrouter_client import ReviewUnavailable
+    script = {"date": "2026-10-24", "sources": [{"id": "s0"}], "scenes": [{"visual_query": "coin cell battery"}]}
+    revised = {**script, "scenes": [{"visual_query": "smartphone screen"}]}
+    error = VisualPlanRejected("Scene 2: no visually relevant licensed clip") if failure == "footage" else ReviewUnavailable("Temporary outage")
+    with patch.object(runner, "render", side_effect=[error, {"passed": True}]) as render, \
+         patch.object(runner, "build_script", return_value=revised) as writer:
+        if failure == "footage":
+            assert runner.render_with_visual_recovery(script, tmp_path) == {"passed": True}
+            assert writer.call_args.args[:2] == (script["sources"], script["date"])
+            assert render.call_args_list[-1].args[0] == revised
+        else:
+            with pytest.raises(ReviewUnavailable):
+                runner.render_with_visual_recovery(script, tmp_path)
+            writer.assert_not_called()
+    marker = tmp_path / "visual_revision.json"
+    assert marker.exists() == (failure == "footage")
+    if failure == "footage":
+        with patch.object(runner, "render", side_effect=error), patch.object(runner, "build_script") as writer:
+            with pytest.raises(VisualPlanRejected):
+                runner.render_with_visual_recovery(revised, tmp_path)
+            writer.assert_not_called()
+
+
+def test_interrupted_editorial_repair_resumes_without_repeating_failed_footage(tmp_path):
+    from tools import run_evening_briefing_job as runner
+    from tools.tech_video_review import VisualPlanRejected
+    script = {"date": "2026-10-24", "sources": [{"id": "s0"}], "scenes": []}
+    with patch.object(runner, "render", side_effect=VisualPlanRejected("Scene 2: no footage")), \
+         patch.object(runner, "build_script", side_effect=RuntimeError("Writer temporarily unavailable")):
+        with pytest.raises(RuntimeError, match="Writer temporarily"):
+            runner.render_with_visual_recovery(script, tmp_path)
+    assert json.loads((tmp_path / "visual_revision.json").read_text())["state"] == "pending"
+    archive = tmp_path / "checkpoint.zip"
+    assert pack(tmp_path, archive, "fixture")
+    restored = tmp_path / "restored"
+    unpack(archive.read_bytes(), restored, "fixture")
+    with patch.object(runner, "build_script", return_value=script), \
+         patch.object(runner, "render", return_value={"passed": True}) as render:
+        assert runner.render_with_visual_recovery(script, restored) == {"passed": True}
+        render.assert_called_once()

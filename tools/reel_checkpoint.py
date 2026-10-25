@@ -17,7 +17,8 @@ LIMIT = 40_000_000
 KINDS = {"origins", "news", "tech_files", "tech_backup"}
 FILES = {"tech-history.mp4", "evening-briefing.mp4", "reel_cover.jpg", "script.json", "sources.json",
          "video_quality.json", "caption.txt", "editorial_plan.json", "speech_timing.json", "narration.mp3",
-         "narration.wav", "narration_cache.json", "source_end_card.png", "source_end_card.json", "series_end_card.png", "production_failure.json"}
+         "narration.wav", "narration_cache.json", "source_end_card.png", "source_end_card.json", "series_end_card.png", "production_failure.json",
+         "visual_revision.json"}
 
 
 def allowed(name):

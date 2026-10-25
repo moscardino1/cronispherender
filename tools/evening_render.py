@@ -28,6 +28,12 @@ def source_credits(sources):
 
 def query_plan(query, narration="", *, context=""):
     lower = query.lower()
+    if re.search(r"\b(?:coin[ -]?cell|button[ -]?(?:cell|battery)|cr2032)\b", lower):
+        anchors = ("coin cell", "button cell", "button battery", "cr2032")
+        return [(q, anchors) for q in ("CR2032 battery", "button battery", "lithium coin battery")]
+    if re.search(r"\b(?:stylus|drawing tablet|graphics? tablet|digital pen)\b", lower):
+        anchors = ("stylus", "drawing tablet", "graphic tablet", "graphics tablet", "digital pen")
+        return [(q, anchors) for q in ("drawing tablet pen", "stylus tablet", "digital artist stylus")]
     if re.search(r"\b(?:crypto(?:currency)?|bitcoin|wallet|recovery phrase)\b", narration, re.I):
         return [(q, ("cryptocurrency", "crypto", "bitcoin", "wallet")) for q in
                 ("cryptocurrency smartphone", "bitcoin phone", "crypto wallet")]

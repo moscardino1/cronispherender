@@ -1,6 +1,6 @@
 """Recover missing daily slots from publication state, not green workflow badges."""
 import base64
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 import json
 import os
 from pathlib import Path
@@ -32,11 +32,15 @@ class GitHub:
             raise RuntimeError(f"Delivery-state API HTTP {exc.code}") from None
 
 
-def recover(api, now, config, *, trigger_id=None):
+def recover(api, now, config, *, trigger_id=None, editorial_day=None):
     local = now.astimezone(ZoneInfo(config["timezone"]))
-    day, statuses = local.date().isoformat(), []
+    target = date.fromisoformat(editorial_day) if editorial_day else local.date()
+    overnight = target != local.date()
+    if overnight and (target != local.date() - timedelta(days=1) or local.hour >= 6):
+        raise ValueError("Automatic overnight recovery is limited to the previous day before 06:00")
+    day, statuses = target.isoformat(), []
     for slot in config["slots"]:
-        earliest = datetime.combine(local.date(), time.fromisoformat(slot["time"]), tzinfo=local.tzinfo)
+        earliest = datetime.combine(target, time.fromisoformat(slot["time"]), tzinfo=local.tzinfo)
         status = {"slot": slot["id"], "date": day, "status": "not_due"}
         if local < earliest:
             statuses.append(status)
@@ -55,12 +59,17 @@ def recover(api, now, config, *, trigger_id=None):
             statuses.append({**status, "status": "workflow_not_deployed"})
             continue
         runs = [r for r in response.get("workflow_runs", []) if r.get("head_branch") == "main"]
+        if overnight:
+            # Normal scheduled workers arriving after midnight skip before
+            # generation. They belong to the new clock day and cannot consume
+            # yesterday's attempt budget or hide its missing publication.
+            runs = [r for r in runs if not (r.get("event") == "schedule" and
+                    datetime.fromisoformat(r["created_at"].replace("Z", "+00:00")).astimezone(local.tzinfo).date() == local.date())]
         if any(r.get("status") != "completed" for r in runs):
             statuses.append({**status, "status": "already_running"})
             continue
         attempts = [r for r in runs if datetime.fromisoformat(r["created_at"].replace("Z", "+00:00")) >= earliest]
         workflow = slot["workflow"]
-        source_runs = attempts
         if len(attempts) >= config["max_attempts_per_slot_per_day"]:
             statuses.append({**status, "status": "attempt_budget_reached"})
             continue
@@ -79,11 +88,19 @@ def recover(api, now, config, *, trigger_id=None):
             statuses.append({**status, "status": "published"})
             continue
         inputs = {slot["publish_input"]: "true"}
-        failed = [r for r in source_runs if r.get("conclusion") == "failure" and str(r.get("id", "")).isdigit()]
+        failed = [r for r in attempts if r.get("conclusion") == "failure" and str(r.get("id", "")).isdigit()]
+        if overnight and not failed:
+            statuses.append({**status, "status": "no_failed_run_to_resume"})
+            continue
         if failed:
             # Restore this slot's verified stages, even after a code fix changes
             # the checkpoint fingerprint. Workers revalidate with current code.
             inputs["source_run_id"] = str(max(failed, key=lambda r: r["updated_at"])["id"])
+        if overnight:
+            # A delayed watchdog must retain yesterday's slot and reporting,
+            # with the original date visibly labelled by existing replay guards.
+            inputs.update(date=day)
+            inputs["recovery" if slot["id"] == "origins" else "replay"] = "true"
         api.request(f"/actions/workflows/{workflow}/dispatches", method="POST",
                     body={"ref": "main", "inputs": inputs})
         statuses.append({**status, "status": "recovery_dispatched", "workflow": workflow,
@@ -100,7 +117,13 @@ def main():
         run = event.get("workflow_run", {})
         if run.get("head_branch") == "main" and run.get("conclusion") == "failure":
             trigger_id = run.get("id")
-    statuses = recover(api, datetime.now(timezone.utc), config, trigger_id=trigger_id)
+    now = datetime.now(timezone.utc)
+    local = now.astimezone(ZoneInfo(config["timezone"]))
+    statuses = []
+    if local.hour < 6:
+        statuses.extend(recover(api, now, config, trigger_id=trigger_id,
+                                editorial_day=(local.date() - timedelta(days=1)).isoformat()))
+    statuses.extend(recover(api, now, config, trigger_id=trigger_id))
     for status in statuses:
         print(json.dumps(status))
     if os.getenv("GITHUB_STEP_SUMMARY"):

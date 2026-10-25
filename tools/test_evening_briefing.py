@@ -71,6 +71,19 @@ def test_robotaxi_and_driver_scenes_have_three_same_subject_searches(query, good
     assert query_plan(plan[0][0]) == plan
 
 
+@pytest.mark.parametrize("query,good,bad", [
+    ("coin cell battery", "CR2032 button battery", "A euro coin spinning on a table"),
+    ("laptop stylus", "Artist using a stylus on a drawing tablet", "Person typing on a laptop keyboard"),
+])
+def test_october_24_failed_subjects_get_distinct_precise_searches(query, good, bad):
+    from tools.reel_visuals import representative
+    plan = query_plan(query)
+    assert len({q for q, _ in plan}) == 3
+    assert all(representative(good, anchors) for _, anchors in plan)
+    assert not any(representative(bad, anchors) for _, anchors in plan)
+    assert query_plan(plan[0][0]) == plan
+
+
 def test_compute_capacity_scene_shows_processors_after_cloud_infrastructure_scene():
     infrastructure = query_plan("CoreWeave data center", "CoreWeave's AI cloud stock recovered.")
     mechanism = query_plan("AI server racks", "Uncertainty remains over how much new compute capacity AI will need.")

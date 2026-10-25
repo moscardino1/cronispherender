@@ -15,6 +15,9 @@ test or completing a watchdog run is not evidence that a reel was published.
 | Current code fingerprint differs from the failed run | Restore only the selected slot/day's checksummed, size-limited, allowlisted data. Current script, media and publication validation still runs. No archived code executes. |
 | Explicit ready preview selected | Validate that export without overwriting it with a partial checkpoint. |
 | Job crosses midnight | Name its checkpoint using the actual script/source/work directory date, preserving original-day recovery data. |
+| Last watchdog arrives after midnight | Before 06:00 Eastern, also check yesterday's slots. Resume only a listed failed run, within the same attempt cap, using explicitly dated catch-up inputs and original-source validation. |
+| A news/explainer scene exhausts footage searches | Make one source-grounded editorial revision to omit the unfilmable detail, with all factual, voice and footage checks retained. Its pending/completed state is checkpointed; provider outages do not trigger this revision. |
+| Search returns clips shorter than the scene | Use provider duration metadata to exclude them before consuming candidate/model attempts; still measure downloaded video with ffprobe. |
 | Publication intent already exists | Reconcile it using durable state. Never clear it or blindly upload another copy. |
 
 The scheduler no longer chooses a fresh fallback merely because Origins failed
@@ -38,6 +41,9 @@ worker, which can restore its original or alternative-story checkpoint.
   pacing or audio bytes still invalidates the cache.
 - The Origins catalog is still finite. This change fixes delivery/recovery;
   it does not introduce automatic historical research or a new content pipeline.
+- Search synonyms retain the same physical subject. Currency footage cannot
+  stand in for a coin-cell battery. A shared manufacturer alone cannot join
+  unrelated news reports, such as a MacBook rumour and an AirTag battery guide.
 
 ## Verification
 
@@ -60,3 +66,13 @@ worker, which can restore its original or alternative-story checkpoint.
 These checks establish the corrected recovery behavior. Sustained reliability
 must be evaluated from subsequent scheduled publication receipts; free-provider
 or GitHub outages can still prevent delivery.
+
+## October 24 follow-up
+
+Tech Files and Origins have durable publication receipts. News runs 40149238908
+and 40149636119 failed on footage: the 12.542-second stylus scene spent attempts
+on shorter clips; the later battery scene searched only “coin cell battery” and
+returned currency. The second run did restore its approved script, audio and
+accepted opening clip. The last watchdog (40162176643) arrived at 00:31 Eastern
+on October 25 and only checked the new day, leaving the last recovery attempt
+unused. Regression checks replay these timestamps and candidate durations.

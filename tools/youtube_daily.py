@@ -1192,6 +1192,7 @@ def _search_pexels_videos(query: str, limit: int) -> list[dict[str, str]]:
                 "remote_id": str(video.get("id") or ""),
                 "source_url": str(video.get("url") or ""),
                 "video_url": video_url,
+                "duration": video.get("duration"),
                 "title": str(video.get("url") or "").rstrip("/").rsplit("/", 1)[-1].replace("-", " "),
                 "author": str((video.get("user") or {}).get("name") or ""),
                 "author_url": str((video.get("user") or {}).get("url") or ""),
@@ -1259,6 +1260,7 @@ def _search_pixabay_videos(query: str, limit: int) -> list[dict[str, str]]:
                 "remote_id": str(hit.get("id") or ""),
                 "source_url": str(hit.get("pageURL") or ""),
                 "video_url": video_url,
+                "duration": hit.get("duration"),
                 # The search query is not evidence of what the returned clip shows.
                 "title": str(hit.get("tags") or ""),
                 "author": user,

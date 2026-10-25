@@ -168,6 +168,12 @@ def known_subject_mismatch(scene, candidate):
     # incorrectly classified as Wi-Fi by a free reviewer. It is valid network
     # footage, so reject it only for the incompatible wireless-router subject.
     text = scene.get("visual_contract", {}).get("must_show", "").lower()
+    description = " ".join(str(candidate.get(key, "")) for key in
+                           ("title", "description", "stock_title", "stock_description")).lower()
+    if (re.search(r"\b(?:batter(?:y|ies)|cr2032)\b", text)
+            and re.search(r"\b(?:euro|dollar|currency|coin sorting|coins on a conveyor)\b", description)
+            and not re.search(r"\b(?:batter(?:y|ies)|cr2032)\b", description)):
+        return True
     return (str(candidate.get("remote_id") or candidate.get("stock_remote_id")) == "7140937"
             and str(candidate.get("provider") or candidate.get("stock_provider")).lower() == "pexels"
             and bool(re.search(r"(?:wi\W*fi|wireless).*router", text)))
@@ -239,11 +245,18 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
             candidates = []
         # Remove disallowed titles and missing licenses before interleaving.
         # Actual frames decide relevance; titles only rank the candidates.
+        def long_enough(candidate):
+            try:
+                advertised = float(candidate.get("duration") or 0)
+                return advertised <= 0 or advertised + .05 >= seconds
+            except (ValueError, TypeError):
+                return True  # Missing/bad metadata still requires ffprobe below.
         eligible = [candidate for candidate in candidates
             if _stock_video_memory_key(candidate) not in seen | used | recent
             and _stock_video_memory_key(candidate)
             and candidate.get("source_url") not in rejected_urls
             and not known_subject_mismatch(scene, candidate)
+            and long_enough(candidate)
             and all(candidate.get(k) for k in ("license_url", "license", "author", "source_url", "video_url"))
             and safe_footage_description(str(candidate.get("title", "")) + " " + str(candidate.get("description", "")))]
         # Search titles omit visible products surprisingly often. Exact labels
@@ -251,6 +264,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
         # An unlabelled real e-reader must not be discarded before inspection.
         eligible.sort(key=lambda c: not representative(str(c.get("title", "")) + " " + str(c.get("description", "")), anchors))
         searches.append({"query": query, "returned": len(candidates), "eligible": len(eligible),
+                         "too_short": sum(not long_enough(candidate) for candidate in candidates),
                          "providers": sorted({str(c.get("provider", "unknown")) for c in eligible})})
         (review_folder / "searches.json").write_text(json.dumps(searches, indent=2))
         query_attempts = 0
