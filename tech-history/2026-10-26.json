@@ -1,7 +1,7 @@
 {
   "date": "2026-10-26",
   "edition": "tech_backup",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-10-26 / afternoon]",
   "title": "Microsoft offers voluntary buyouts to staff",
   "narration": "Microsoft is proposing voluntary buyouts to roughly 60,000 staff. The move helps the firm trim headcount as it pivots toward AI-driven work. Employees at VP level or lower in groups such as Copilot, Windows, Xbox and Finance may apply. Workers in marketing, data\u2011center, sales and some other units are left out. The package mirrors standard severance, adding career\u2011planning resources and financial support. Because it avoids large\u2011scale layoffs, Microsoft\u2019s total staff stays near its 223,000 baseline.",
@@ -339,5 +339,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18117774050324025",
+  "ok": true,
+  "published": true
 }
