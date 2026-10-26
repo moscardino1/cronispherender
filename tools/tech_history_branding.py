@@ -10,7 +10,7 @@ from tools.reel_runtime import FOLLOW_SECONDS, OPENING_SECONDS
 
 COVER_VERSION = "subject_first_v2"
 BODY_LAYOUT = "timed_captions_only_v1"
-OUTRO_VERSION = "tech_series_outro_v5_amber"
+OUTRO_VERSION = "tech_series_outro_v6_blue_glass"
 OUTRO_SECONDS = FOLLOW_SECONDS
 OPENING_VERSION = "spoken_cover_hold_v2"
 HANDLE = "@cronispherenews"

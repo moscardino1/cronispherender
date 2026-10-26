@@ -239,12 +239,8 @@ def write_captions(words: list[dict], path: Path, *, post_style: bool = False, s
     if post_style:
         lines[6] = "Style: Speech,Roboto,58,&H00000000,&H00000000,&H00FFFFFF,&H00FFFFFF,1,0,0,0,100,100,0,0,3,9,0,2,82,82,340,1"
     if story_layout:
-        from tools.brand import ACCENT, BACKGROUND
-        def ass_color(value):
-            value = value.lstrip("#")
-            return "&H00" + value[4:6] + value[2:4] + value[0:2]
-        ink, amber = ass_color(BACKGROUND), ass_color(ACCENT)
-        lines[6] = f"Style: Speech,Roboto,58,{ink},{ink},{amber},{amber},1,0,0,0,100,100,0,0,3,9,0,2,82,140,440,1"
+        from tools.brand import caption_style
+        lines[6] = caption_style()
     from tools.brand import font as brand_font
     from PIL import ImageDraw
     measure = ImageDraw.Draw(Image.new("RGB", (1, 1)))

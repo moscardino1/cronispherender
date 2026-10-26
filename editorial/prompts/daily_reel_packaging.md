@@ -49,4 +49,4 @@ Use a factual full-sentence cover headline supported by a stored source passage.
 Caption fields: a concrete hook, 3–4 short factual paragraphs, one why_it_matters
 line, one direct question. Publisher attribution comes from verified source data;
 never invent it. The final caption must end with the viewer question and Source line.
-The shared amber template owns all graphics; no per-format palette or layout.
+The shared black, white and translucent-blue template owns all graphics; no per-format palette or layout.

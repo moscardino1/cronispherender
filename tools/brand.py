@@ -10,12 +10,15 @@ import json
 import re
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageFilter
 
-VERSION = "cronisphere_amber_v1"
-BACKGROUND = "#0B0B10"
-ACCENT = "#FFB020"  # Change the accent here only.
+VERSION = "cronisphere_blue_glass_v2"
+BACKGROUND = "#07090D"
+ACCENT = "#65A9FF"  # Change the accent here only.
 FOREGROUND = "#FFFFFF"
+MUTED = "#B8C6D9"
+HIGHLIGHT_OPACITY = 56
+CAPTION_OPACITY = 225
 FONT_FILE = Path(__file__).resolve().parents[1] / "assets/Roboto-Bold.ttf"
 HEADLINE_WEIGHT, BODY_WEIGHT = 900, 300
 CHIP_POSITION = (64, 72)
@@ -32,7 +35,8 @@ def sha(path):
 
 def tokens():
     return dict(version=VERSION, background=BACKGROUND, accent=ACCENT,
-                foreground=FOREGROUND, font_sha256=sha(FONT_FILE),
+                foreground=FOREGROUND, muted=MUTED, highlight_opacity=HIGHLIGHT_OPACITY,
+                caption_opacity=CAPTION_OPACITY, font_sha256=sha(FONT_FILE),
                 headline_weight=HEADLINE_WEIGHT, body_weight=BODY_WEIGHT,
                 chip_position=list(CHIP_POSITION), chip_square=list(CHIP_SQUARE), chip_font_size=CHIP_FONT_SIZE)
 
@@ -51,6 +55,31 @@ def contrast(a, b):
         return sum(v * w for v, w in zip(values, (.2126, .7152, .0722)))
     light, dark = sorted((luminance(a), luminance(b)), reverse=True)
     return (light + .05) / (dark + .05)
+
+
+def rgb(color):
+    return Image.new("RGB", (1, 1), color).getpixel((0, 0))
+
+
+def highlight_surface():
+    pixel = Image.alpha_composite(Image.new("RGBA", (1, 1), BACKGROUND),
+                                   Image.new("RGBA", (1, 1), (*rgb(ACCENT), HIGHLIGHT_OPACITY)))
+    return "#" + "".join(f"{v:02X}" for v in pixel.getpixel((0, 0))[:3])
+
+
+def caption_style():
+    """White type on translucent navy, readable even over bright footage."""
+    surface = highlight_surface()
+    brightest = Image.alpha_composite(Image.new("RGBA", (1, 1), FOREGROUND),
+                Image.new("RGBA", (1, 1), (*rgb(surface), CAPTION_OPACITY)))
+    worst = "#" + "".join(f"{v:02X}" for v in brightest.getpixel((0, 0))[:3])
+    if contrast(FOREGROUND, worst) < MIN_CONTRAST:
+        raise ValueError("Translucent captions fail contrast over bright footage")
+    def ass(color, opacity=255):
+        r, g, b = rgb(color)
+        return f"&H{255-opacity:02X}{b:02X}{g:02X}{r:02X}"
+    ink, plate = ass(FOREGROUND), ass(surface, CAPTION_OPACITY)
+    return f"Style: Speech,Roboto,58,{ink},{ink},{plate},{plate},1,0,0,0,100,100,0,0,3,9,0,2,82,140,440,1"
 
 
 def first_sentence(text):
@@ -91,38 +120,52 @@ def wrap(draw, text, face, width):
 
 
 class Card:
-    def __init__(self, size, kind):
-        self.image = Image.new("RGB", size, BACKGROUND)
+    def __init__(self, size, kind, *, background=None):
+        self.image = background if background is not None else Image.new("RGB", size, BACKGROUND)
         self.draw = ImageDraw.Draw(self.image)
         self.report = {"tokens": tokens(), "kind": kind, "size": list(size), "text": [], "photo": None}
         self.draw.rectangle(CHIP_SQUARE, fill=ACCENT)
         self.text("CRONISPHERE", (98, 68, 440, 115), size=CHIP_FONT_SIZE, minimum=CHIP_FONT_SIZE, heavy=True)
 
-    def text(self, text, box, *, size=80, minimum=32, heavy=False, highlight=False, fill=FOREGROUND):
+    def text(self, text, box, *, size=80, minimum=32, heavy=False, highlight=False, fill=FOREGROUND, align="left"):
         x, y, right, bottom = box
         pad = 14 if highlight else 0
         for point in range(size, minimum - 1, -2):
             face = font(point, heavy=heavy)
-            lines = wrap(self.draw, text, face, right - x - 2 * pad)
+            try:
+                lines = wrap(self.draw, text, face, right - x - 2 * pad)
+            except ValueError:
+                continue
             height = (point + 16) * len(lines)
             if lines and y + height <= bottom:
                 break
         else:
             raise ValueError(f"Text overflows its box: {str(text)[:90]}")
-        color, back = (BACKGROUND, ACCENT) if highlight else (fill, BACKGROUND)
+        color, back = (FOREGROUND, highlight_surface()) if highlight else (fill, BACKGROUND)
         if contrast(color, back) < MIN_CONTRAST:
             raise ValueError("Headline/text contrast is below the brand threshold")
         for line in lines:
             width = self.draw.textlength(line, font=face)
+            line_x = x + pad + ((right - x - 2 * pad - width) / 2 if align == "center" else 0)
+            strip = None
             if highlight:
-                self.draw.rectangle((x, y, x + width + 2 * pad, y + point + 10), fill=ACCENT)
-            self.draw.text((x + pad, y), line, font=face, fill=color, anchor="lt")
-            bounds = self.draw.textbbox((x + pad, y), line, font=face, anchor="lt")
+                strip = [line_x - pad, y, line_x + width + pad, y + point + 10]
+                self.draw.rectangle(strip, fill=back)
+            else:
+                # Check the brightest background under the glyphs, including
+                # the closing card's translucent surface and soft blue light.
+                region = self.image.crop((int(line_x), int(y), int(line_x + width + 1), int(y + point + 10)))
+                back = "#" + "".join(f"{maximum:02X}" for _, maximum in region.getextrema())
+                if contrast(color, back) < MIN_CONTRAST:
+                    raise ValueError("Text contrast against its rendered surface is below threshold")
+            self.draw.text((line_x, y), line, font=face, fill=color, anchor="lt")
+            bounds = self.draw.textbbox((line_x, y), line, font=face, anchor="lt")
             if not (x <= bounds[0] <= bounds[2] <= right and box[1] <= bounds[1] <= bounds[3] <= bottom):
                 raise ValueError("Rendered glyphs clip their text box")
             self.report["text"].append(dict(text=line, box=list(box), bounds=list(bounds),
                 size=point, weight=HEADLINE_WEIGHT if heavy else BODY_WEIGHT,
-                foreground=color, background=back, contrast=contrast(color, back), highlight=highlight))
+                foreground=color, background=back, contrast=contrast(color, back), highlight=highlight,
+                highlight_box=strip, align=align))
             y += point + 16
         return y
 
@@ -180,12 +223,29 @@ def render_end(destination, lane, footer):
     lane = "DAILY BRIEF" if lane.upper() == "AFTER THE CLOSE" else lane.upper()
     if lane not in LANES:
         raise ValueError("Unknown series lane")
-    card = Card((1080, 1920), "series_end")
-    card.text(lane, (64, 560, 1016, 940), size=136, minimum=96, heavy=True, highlight=True)
-    card.text("new story every day", (64, 1030, 1016, 1140), size=58, minimum=54)
-    card.text("follow @cronispherenews", (64, 1180, 1016, 1280), size=54, minimum=46, fill=ACCENT)
-    card.text(footer, (64, 1640, 1016, 1690), size=24, minimum=18)
-    card.report.update(lane=lane, footer=footer)
+    # A single centred composition: the lane, cadence and follow line form one
+    # compact group. Translucent blue surfaces supply depth without extra copy.
+    background = Image.new("RGBA", (1080, 1920), BACKGROUND)
+    glow = Image.new("RGBA", background.size)
+    ImageDraw.Draw(glow).ellipse((170, 480, 910, 1220), fill=(*rgb(ACCENT), 38))
+    background = Image.alpha_composite(background, glow.filter(ImageFilter.GaussianBlur(130)))
+    glass = Image.new("RGBA", background.size)
+    drawing = ImageDraw.Draw(glass)
+    drawing.rounded_rectangle((80, 460, 1000, 1330), radius=36,
+                             fill=(*rgb(ACCENT), 14), outline=(*rgb(ACCENT), 64), width=2)
+    drawing.rounded_rectangle((152, 1120, 928, 1236), radius=18,
+                             fill=(*rgb(ACCENT), 30), outline=(*rgb(ACCENT), 80), width=2)
+    drawing.rectangle((508, 956, 572, 959), fill=(*rgb(ACCENT), 255))
+    drawing.line((184, 1468, 896, 1468), fill=(*rgb(ACCENT), 48), width=1)
+    background = Image.alpha_composite(background, glass).convert("RGB")
+    card = Card((1080, 1920), "series_end", background=background)
+    prefix, subject = lane.split(" ", 1)
+    card.text(prefix, (144, 594, 936, 694), size=72, minimum=72, heavy=True, fill=ACCENT, align="center")
+    card.text(subject, (144, 724, 936, 934), size=188, minimum=132, heavy=True, align="center")
+    card.text("new story every day", (144, 1012, 936, 1086), size=42, minimum=42, fill=MUTED, align="center")
+    card.text("follow @cronispherenews", (184, 1157, 896, 1220), size=42, minimum=38, heavy=True, fill=ACCENT, align="center")
+    card.text(footer, (64, 1512, 1016, 1560), size=22, minimum=18, fill=MUTED, align="center")
+    card.report.update(lane=lane, footer=footer, layout="centred_series_v2")
     return card.save(destination)
 
 
@@ -201,9 +261,9 @@ def validate_card(path, report):
             raise ValueError("Missing or changed fixed brand chip")
         for text in report.get("text", []):
             if text.get("highlight"):
-                x, y = text["box"][0] + 2, text["bounds"][1] + 2
+                x, y = int(text["highlight_box"][0]) + 2, int(text["highlight_box"][1]) + 2
                 actual = source.convert("RGB").getpixel((x, y))
-                if max(abs(a - b) for a, b in zip(actual, expected)) > 12:
+                if text["background"] != highlight_surface() or max(abs(a - b) for a, b in zip(actual, rgb(highlight_surface()))) > 12:
                     raise ValueError("Headline does not use the shared accent strip")
     if not report.get("text"):
         raise ValueError("Missing measured text layout")

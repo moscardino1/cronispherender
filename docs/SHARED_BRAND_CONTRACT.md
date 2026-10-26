@@ -1,21 +1,24 @@
 # Cronisphere shared brand and publication contract
 
-`tools/brand.py` owns the production reel and carousel template: `#0B0B10`,
-`#FFB020`, variable Roboto at weight 900 for headlines and 300 for body copy.
+`tools/brand.py` owns the production reel and carousel template: `#07090D`,
+`#65A9FF`, variable Roboto at weight 900 for headlines and 300 for body copy.
 Change `ACCENT` in that module to change the accent everywhere. Old cached exports
 then fail the token check and must be regenerated. The fixed top-left square and
 CRONISPHERE chip have identical pixel coordinates and size in both formats.
 
-Carousel covers use a source-supported complete opening sentence, highlight
-strips and licensed topic photography. Internal slides use the same measured
+Carousel covers use a source-supported complete opening sentence, translucent blue highlight
+strips with white type and licensed topic photography. Internal slides use the same measured
 text primitives. The former selectable carousel styles and still-card reel
 renderer are retired. Carousel **publishing remains paused** by the existing
 reels-only policy; rendering a preview does not resume it.
 
 All four lanes share the cover, spoken captions and series ending. The opening
 cover replaces the first 1.5 seconds of visuals while narration starts immediately.
-The final six seconds hold the series identity, daily-story line, amber follow
-line and a small source/footage footer. Both historically named ending PNGs now
+The final six seconds hold the series identity, daily-story line, blue follow
+line and a small source/footage footer. The closing composition is centred, with
+a softly lit translucent panel, two-level lane typography and a separate follow
+row. Captions use white type over a translucent navy surface; contrast is checked
+against its worst-case bright background. Both historically named ending PNGs now
 contain the same series card: there is no credits-only final screen. Full source
 and licence records remain stored; required attribution goes into the caption.
 
@@ -78,6 +81,11 @@ restart carousel publication.
   duplicate protection, queue retention and upload-boundary tests also run.
 - Shared contract CI runs `tests/test_shared_brand.py`; relevant integration tests
   and real MP4 exports were also checked locally. Samples were not published.
+- The blue revision was checked in a complete local visual preview, all three
+  carousel slides and four encoded lane endings, reusing the already reviewed
+  footage and narration without provider calls. It also checks centred text,
+  spacing and translucent-caption contrast. Preview files are marked separately
+  and do not carry a publishable artifact manifest.
 
 Reproduce lane export checks with:
 

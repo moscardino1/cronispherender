@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import pytest
 from PIL import Image
+from tools import brand
 
 from tools.reel_credits import apply_end_card, render_end_card, require_end_card, visual_credit_lines
 
@@ -34,8 +35,8 @@ def test_card_preserves_required_cc_attribution_and_readable_layout(tmp_path, ph
     assert report["font_size"] >= 18 and report["body_bottom"] <= 1690
     assert Image.open(path).size == (1080, 1920)
     if photographic:
-        assert report["style"] == "cronisphere_amber_v1"
-        assert Image.open(path).getpixel((0, 0)) == (11, 11, 16)
+        assert report["style"] == brand.VERSION
+        assert Image.open(path).getpixel((0, 0)) == brand.rgb(brand.BACKGROUND)
 
 
 def test_stock_credits_are_compact_but_do_not_lose_creator_names(tmp_path):

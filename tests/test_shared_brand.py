@@ -187,3 +187,26 @@ def test_encoded_still_is_blocked_even_when_it_is_an_mp4(tmp_path):
                     'libx264', '-threads', '1', '-pix_fmt', 'yuv420p', str(video)], check=True)
     with pytest.raises(VisualPlanRejected, match='no detectable visual change'):
         require_moving_scenes(video, [{'start':0,'end':3}], tmp_path)
+
+
+@pytest.mark.parametrize('lane', brand.LANES)
+def test_closing_card_has_a_centred_readable_composition(tmp_path, lane):
+    card = brand.render_end(tmp_path / 'ending.png', lane, 'Source: Archive · Footage: Pexels')
+    report = brand.manifest(card)
+    body = [item for item in report['text'] if item['text'] != 'CRONISPHERE']
+    for item in body:
+        left, top, right, bottom = item['bounds']
+        assert abs((left + right) / 2 - 540) < 3
+        assert 144 <= left < right <= 936 or item is body[-1]
+        assert item['contrast'] >= brand.MIN_CONTRAST
+    assert ' '.join(item['text'] for item in body[:2]) == lane
+    for previous, following in zip(body, body[1:]):
+        assert previous['bounds'][3] + 24 < following['bounds'][1]
+    assert body[-1]['bounds'][3] <= 1560  # Credits stay above Instagram's lower UI.
+
+
+def test_translucent_caption_contrast_is_enforced_for_bright_footage(monkeypatch):
+    assert brand.caption_style().startswith('Style: Speech,Roboto,58,&H00FFFFFF')
+    monkeypatch.setattr(brand, 'CAPTION_OPACITY', 20)
+    with pytest.raises(ValueError, match='contrast'):
+        brand.caption_style()
