@@ -1,0 +1,343 @@
+{
+  "date": "2026-10-26",
+  "edition": "tech_backup",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-10-26 / afternoon]",
+  "title": "Microsoft offers voluntary buyouts to staff",
+  "narration": "Microsoft is proposing voluntary buyouts to roughly 60,000 staff. The move helps the firm trim headcount as it pivots toward AI-driven work. Employees at VP level or lower in groups such as Copilot, Windows, Xbox and Finance may apply. Workers in marketing, data\u2011center, sales and some other units are left out. The package mirrors standard severance, adding career\u2011planning resources and financial support. Because it avoids large\u2011scale layoffs, Microsoft\u2019s total staff stays near its 223,000 baseline.",
+  "editorial_sources": [
+    "https://www.theverge.com/tech/1018666/microsoft-expands-buyouts-60000-employees-eligible",
+    "https://techcrunch.com/2026/10/26/microsoft-offers-buyouts-to-around-60000-employees-reports-say/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-10-26T17:05:11.056697-04:00",
+  "replay_source_run": null,
+  "video_sha256": "62c2f268e4ca935c94777d020f80e9a9ed7c4a9a3f4f4aa112968c2f711feb8a",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8996268",
+      "stock_url": "https://www.pexels.com/video/exterior-of-a-building-8996268/",
+      "stock_title": "exterior of a building 8996268",
+      "stock_description": "",
+      "stock_author": "Kindel Media",
+      "stock_author_url": "https://www.pexels.com/@kindelmedia",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Microsoft office building exterior",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "d22e2c15931cfbb2424a15f1cae463f51b18d94d9a4f81c24f6f5935da313c2b",
+        "scene_sha256": "d0d28c1d818b753bcaabce1301eae26ca20912a6f3264404331f276316682d51",
+        "policy_sha256": "a01ae80b2cddd7604572a3fd092b74fd2851abcce8e6e9c0d56eb11b6300e313",
+        "frames": [
+          {
+            "at_seconds": 0.821,
+            "frame_sha256": "71f8ba738365803614cdd3e53590ade1d59d3f74a7ef97d7f1151f29e11c5f7e"
+          },
+          {
+            "at_seconds": 3.421,
+            "frame_sha256": "0034eebf49c17dc395f558c19604284de9474cfc5d6222dca03d5f10afec95ba"
+          },
+          {
+            "at_seconds": 6.021,
+            "frame_sha256": "c35ad0df2bd7c1532763117f493d38f9c6e1e19e412ba41e9a416f6338823f7a"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.821,
+              "observation": "A tall modern glass office building with a dark reflective facade rises against a clear blue sky, with green bushes at its base and another glass tower partially visible on the left.",
+              "subject_box": [
+                0.13,
+                0.0,
+                0.9,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 3.421,
+              "observation": "The same glass office building is shown from a slightly different angle, with its reflective windows catching the sky and surrounding structures, and a white lower building visible at bottom left.",
+              "subject_box": [
+                0.22,
+                0.0,
+                1.0,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 6.021,
+              "observation": "A low-angle view of the glass office building framed by white structural beams in the foreground, showing its dark window grid against the blue sky.",
+              "subject_box": [
+                0.29,
+                0.0,
+                1.0,
+                0.998
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable Microsoft-style office building exterior, matching the illustrative contract for the buyout narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "12909006",
+      "stock_url": "https://www.pexels.com/video/frustrated-woman-browsing-through-documents-in-an-office-12909006/",
+      "stock_title": "frustrated woman browsing through documents in an office 12909006",
+      "stock_description": "",
+      "stock_author": "Mizuno K",
+      "stock_author_url": "https://www.pexels.com/@mizunokozuki",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "corporate office workers at desks",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "8e9fa06e1894d9f01b6af91b7f7b7a313342a3228467c714458465e5f1dc387c",
+        "scene_sha256": "06c87cc14d1325d262f65f7b98d5f52e384b72e43e5e7ee6a6ca1d615bcebe45",
+        "policy_sha256": "a01ae80b2cddd7604572a3fd092b74fd2851abcce8e6e9c0d56eb11b6300e313",
+        "frames": [
+          {
+            "at_seconds": 0.857,
+            "frame_sha256": "8e9129aaaf4182bf4ad067b7257c95281144413b9bc36da11ca63c9e3b963c46"
+          },
+          {
+            "at_seconds": 3.571,
+            "frame_sha256": "60232520416bbf197b745824d79044f707d7a2c2198f59daccf1c36ac71be3b8"
+          },
+          {
+            "at_seconds": 6.285,
+            "frame_sha256": "fb7641dfab5b64dbd4d0b747755e9fd55f8214ff46f12a974f20bab98b463b27"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.857,
+              "observation": "A person with curly hair sits at a desk in an office, holding a white sheet of paper up to their face, with two computer monitors visible behind them.",
+              "subject_box": [
+                0.17,
+                0.35,
+                0.55,
+                0.64
+              ]
+            },
+            {
+              "at_seconds": 3.571,
+              "observation": "The same office worker remains seated at the desk, lowering the paper slightly while looking toward it, with monitors and office clutter in the background.",
+              "subject_box": [
+                0.17,
+                0.35,
+                0.55,
+                0.64
+              ]
+            },
+            {
+              "at_seconds": 6.285,
+              "observation": "The worker is now looking down at papers on the desk, still seated in the office environment with two monitors behind them.",
+              "subject_box": [
+                0.17,
+                0.35,
+                0.55,
+                0.64
+              ]
+            }
+          ],
+          "reason": "The footage shows a real office worker at a desk with computers, matching the illustrative contract for corporate office workers; the subject is clearly visible in all three frames and the scene is not synthetic or still."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7989704",
+      "stock_url": "https://www.pexels.com/video/a-man-using-laptop-7989704/",
+      "stock_title": "a man using laptop 7989704",
+      "stock_description": "",
+      "stock_author": "Mikhail Nilov",
+      "stock_author_url": "https://www.pexels.com/@mikhail-nilov",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "human resources meeting room",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "b717dfee4c82baf98c6366b4f02751f875d3de7b13424be546f152cda1332b5c",
+        "scene_sha256": "ece55414d3a249e9db776ef6c75c5826ddeaee5cbda22f4013937956bdf7ec8e",
+        "policy_sha256": "a01ae80b2cddd7604572a3fd092b74fd2851abcce8e6e9c0d56eb11b6300e313",
+        "frames": [
+          {
+            "at_seconds": 1.279,
+            "frame_sha256": "bf3db865d7656ff4d0f9bf703de2c39ff44b8e781c06e4794a651511849cc96c"
+          },
+          {
+            "at_seconds": 5.328,
+            "frame_sha256": "58cf26330001e9bfb670c246c2d06af5debf17893d06f378bda5724c639b593f"
+          },
+          {
+            "at_seconds": 9.376,
+            "frame_sha256": "019f680453242d01ec838ac8dbb11e9bf6f18d5e341e0cdcaf1bd99cbeaf8fd4"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.279,
+              "observation": "A person sits at a long white conference table using a silver laptop, surrounded by white office chairs and a wall-mounted screen, depicting a human resources meeting room setting.",
+              "subject_box": [
+                0.448,
+                0.312,
+                0.712,
+                0.672
+              ]
+            },
+            {
+              "at_seconds": 5.328,
+              "observation": "The same person remains seated at the conference table with the laptop open, chairs and screen visible in the background, continuing the meeting room illustration.",
+              "subject_box": [
+                0.452,
+                0.336,
+                0.708,
+                0.664
+              ]
+            },
+            {
+              "at_seconds": 9.376,
+              "observation": "The person continues working on the laptop at the white conference table, with chairs and wall screen framing the human resources meeting room context.",
+              "subject_box": [
+                0.44,
+                0.32,
+                0.696,
+                0.68
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable illustrative human resources meeting room with a person at a conference table and laptop, matching the visual contract; no contradictions or synthetic artifacts are visible."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "33932067",
+      "stock_url": "https://www.pexels.com/video/modern-law-firm-office-with-team-members-33932067/",
+      "stock_title": "modern law firm office with team members 33932067",
+      "stock_description": "",
+      "stock_author": "\u05d7\u05d2\u05d9 \u05d3\u05e8\u05d3\u05d9\u05e7",
+      "stock_author_url": "https://www.pexels.com/@2155858731",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "large corporate office lobby",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "1f69e59e6f4715362585695e874adb48e6c989db846c7dba508629d00f5541f3",
+        "scene_sha256": "fb5ae04517084e5d1c860cb7e8960a310952e45d45ec784f78df8ad256b73f02",
+        "policy_sha256": "a01ae80b2cddd7604572a3fd092b74fd2851abcce8e6e9c0d56eb11b6300e313",
+        "frames": [
+          {
+            "at_seconds": 0.87,
+            "frame_sha256": "256b462e3a21a9b2fc4858602968c140f34455a8e4f60c74a87fe3f7aab996fe"
+          },
+          {
+            "at_seconds": 3.627,
+            "frame_sha256": "977a7fe20e47333435c6254c67d42c29db487f33117df972b9bbb776aca145ff"
+          },
+          {
+            "at_seconds": 6.384,
+            "frame_sha256": "bc4bf0381e2cf2cb518310a305bd57b678676c0500d1b7a57b1fe64b50e927f6"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.87,
+              "observation": "A corporate office lobby with reception desk, yellow sofa, wall art, and D|G Dardik Gross & Co. Law Firm signage on the right wall.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 3.627,
+              "observation": "Two people walk through the same corporate lobby past the reception desk and yellow sofa, confirming it is filmed footage rather than a still.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 6.384,
+              "observation": "Several people walk through the lobby in motion blur, with the reception desk, yellow sofa, and law firm signage still visible.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The three frames show a recognizable large corporate office lobby with reception area, seating, artwork, and firm signage, matching the illustrative contract; visible movement across frames confirms filmed footage rather than a still photograph."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
