@@ -74,7 +74,7 @@ def render_with_visual_recovery(script, folder, *, pilot=False, recent_assets=()
                 "unreleased feature. Never replace its footage with an unrelated object, a still or animation. "
                 "Choose a concrete useful angle, not filler or a list of headlines. All evidence and factual "
                 "review requirements still apply. Previous plan and failure: " + json.dumps(record["failed_plan"])))
-        for field in ("replay_source_run",):
+        for field in ("replay_source_run", "delivery_queue_id"):
             if field in script:
                 revised[field] = script[field]
         dump(folder / "script.json", revised)
@@ -117,6 +117,9 @@ def wait_for_publication(base, headers, job_id, ledger, day, folder):
             raise RuntimeError(status.get("error"))
         if status.get("state") == "completed":
             result = status.get("result") or {}
+            if result.get("queued"):
+                dump(folder / "delivery_queue.json", result)
+                return result
             if not result.get("published") or not result.get("instagram_reel_media_id"):
                 raise RuntimeError("Publisher completed without an Instagram media ID")
             dump(folder / "publication.json", result)
@@ -129,7 +132,7 @@ def main():
     edition = os.getenv("REEL_EDITION", "after_close")
     if edition == "after_close" and now.weekday() >= 5:
         edition = "daily_news"
-    earliest = (11, 30) if edition == "tech_files" else (15, 30) if edition == "tech_backup" else (16, 0)
+    earliest = (12, 0) if edition == "tech_files" else (15, 30) if edition == "tech_backup" else (16, 0)
     if os.getenv("GITHUB_EVENT_NAME") == "schedule" and (now.hour, now.minute) < earliest:
         print("Scheduled trigger arrived outside a completed weekday session; skipping stale news.", flush=True)
         return
@@ -137,17 +140,23 @@ def main():
     secret, token = os.environ["SCHEDULED_POST_SECRET"], os.environ["GITHUB_TOKEN"]
     if not base.startswith("https://") or not secret or not token:
         raise RuntimeError("Missing Render URL, scheduled secret or GitHub state token")
-    day = os.getenv("EDITORIAL_DATE") or now.date().isoformat()
+    from tools.delivery_queue import request as queued_request
+    queued = queued_request(token)
+    day = queued["date"] if queued else os.getenv("EDITORIAL_DATE") or now.date().isoformat()
+    if queued:
+        edition = queued["script"].get("edition", edition)
     publish = os.getenv("PUBLISH_EVENING", "false").lower() == "true"
     pilot = os.getenv("EVENING_PILOT", "false").lower() == "true"
-    replay = os.getenv("REPLAY_EVENING", "false").lower() == "true"
+    replay = (queued is not None and day != now.date().isoformat()) or os.getenv("REPLAY_EVENING", "false").lower() == "true"
     youtube = os.getenv("UPLOAD_YOUTUBE", "false").lower() == "true"
     if publish:
-        publication_guard(day, pilot, edition=edition, replay=replay)
+        publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued)
     headers = {"X-Scheduled-Post-Secret": secret, "X-Content-History-Token": token}
     from tools.evening_publish import ledger_for
     ledger = ledger_for(edition, token)
     previous, _ = ledger.read(day)
+    if previous and previous["state"] == "deferred":
+        previous = None
     if previous and previous["state"] == "published":
         print("Already published; skipping before source/model/media requests.", flush=True)
         return
@@ -173,11 +182,14 @@ def main():
         return
     folder = Path("output/" + edition if edition in {"tech_files", "tech_backup"} else "output/evening_briefing")
     folder.mkdir(parents=True, exist_ok=True)
-    original_sources = None
+    original_sources = queued["script"]["sources"] if queued else None
     reuse = os.getenv("REUSE_EVENING_ARTIFACT", "false").lower() == "true"
     from tools.reel_checkpoint import restore, restore_run
     checkpoint_kind = edition if edition in {"tech_files", "tech_backup"} else "news"
-    if reuse:
+    if queued:
+        restore_run(checkpoint_kind, day, folder, queued["source_run_id"]) if queued.get("source_run_id") else None
+        dump(folder / "script.json", {**queued["script"], "delivery_queue_id": queued["id"]})
+    elif reuse:
         pass  # Validate/publish the exact selected export, without overwriting it.
     elif replay and os.getenv("REPLAY_SOURCE_RUN"):
         from tools.reel_replay import archived_sources
@@ -237,16 +249,22 @@ def main():
             if replay:
                 script["replay_source_run"] = os.getenv("REPLAY_SOURCE_RUN", "")
             dump(folder / "script.json", script)
+        if queued:
+            script["delivery_queue_id"] = queued["id"]
         render_with_visual_recovery(script, folder, pilot=pilot, recent_assets=ledger.recent_assets(day))
     validate_artifact(folder, day, pilot=pilot, replay=replay)
     if publish:
-        publication_guard(day, pilot, edition=edition, replay=replay)
+        from tools.delivery_queue import defer
+        deferred = defer(folder, "tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news", day, token)
+        if deferred:
+            return deferred
+        publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued)
     for _ in range(6):
         with ExitStack() as stack:
             files = {key: (name, stack.enter_context((folder / name).open("rb"))) for key, (name, _) in FILES.items()}
             response = requests.post(base + "/api/evening-briefing-artifact", headers=headers,
                 params={"date": day, "edition": edition, "publish": str(publish).lower(), "pilot": str(pilot).lower(),
-                        "replay": str(replay).lower(), "youtube": str(youtube).lower()},
+                        "replay": str(replay).lower(), "youtube": str(youtube).lower(), "queue_id": queued["id"] if queued else ""},
                 files=files, timeout=(10, 180))
         if response.status_code != 409:
             break

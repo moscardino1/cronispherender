@@ -1,0 +1,100 @@
+"""Durable deferred episodes on the existing, non-deployed history branch.
+
+Only JSON editorial/source data is kept in Git. Media uses the existing bounded
+one-day Actions checkpoints; if expired, the same saved episode is rendered again.
+Queue entries are acknowledged only after a durable Instagram receipt exists.
+"""
+from __future__ import annotations
+
+import base64
+from datetime import datetime
+import json
+import os
+import re
+
+from tools.tech_history_state import HistoryLedger
+from tools.publishing_window import TZ, in_window, next_window
+
+
+class DeliveryQueue(HistoryLedger):
+    @staticmethod
+    def _path(key):
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}-(?:origins|tech_files|news|carousel)", key):
+            raise ValueError("Invalid delivery queue identity")
+        return "/contents/reel-delivery-queue/" + key + ".json"
+
+    def read(self, key):
+        response = self._request("GET", self._path(key), allowed=(200, 404), params={"ref": self.branch})
+        if response.status_code == 404:
+            return None, None
+        data = response.json()
+        record = json.loads(base64.b64decode(data["content"]))
+        if record.get("id") != key or record.get("state") not in {"queued", "published"}:
+            raise ValueError("Invalid durable delivery queue record")
+        return record, data["sha"]
+
+    def write(self, record, sha=None):
+        self._ensure_branch()
+        payload = {"message": f"Delivery queue {record['id']}: {record['state']}", "branch": self.branch,
+                   "content": base64.b64encode(json.dumps(record, ensure_ascii=False).encode()).decode()}
+        if sha:
+            payload["sha"] = sha
+        response = self._request("PUT", self._path(record["id"]), allowed=(200, 201), json=payload)
+        return response.json()["content"]["sha"]
+
+
+def defer(folder, slot, day, token, *, now=None):
+    if in_window(now):
+        return None
+    from pathlib import Path
+    folder = Path(folder)
+    script = json.loads((folder / ("content.json" if slot == "carousel" else "script.json")).read_text())
+    key = f"{day}-{slot}"
+    queue = DeliveryQueue(token)
+    previous, _ = queue.read(key)
+    if previous:
+        record = previous
+        if record["state"] == "queued" and datetime.fromisoformat(record["not_before"]) < next_window(now):
+            _, previous_sha = queue.read(key)
+            record = {**record, "not_before": next_window(now).isoformat()}
+            queue.write(record, previous_sha)
+    else:
+        quality_path = folder / "video_quality.json"
+        quality = json.loads(quality_path.read_text()) if quality_path.exists() else {}
+        record = {"id": key, "slot": slot, "date": day, "state": "queued",
+            "reason": "outside_12_21_America_Toronto", "not_before": next_window(now).isoformat(),
+            "created_at": (now or datetime.now(TZ)).isoformat(), "script": script,
+            "source_run_id": quality.get("render_run_id") or os.getenv("GITHUB_RUN_ID", ""),
+            "dispatches": []}
+        queue.write(record)
+    result = {"ok": True, "published": record["state"] == "published", "queued": record["state"] == "queued",
+              "queue_id": key, "not_before": record.get("not_before"), "state": record["state"]}
+    (folder / "delivery_queue.json").write_text(json.dumps(result, indent=2))
+    print("DELIVERY_QUEUED " + json.dumps(result), flush=True)
+    summary = os.getenv("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a") as stream:
+            stream.write(f"\nEpisode `{key}` retained for {record['not_before']} (Toronto).\n")
+    return result
+
+
+def request(token, key=None):
+    key = key or os.getenv("DELIVERY_QUEUE_ID", "")
+    if not key:
+        return None
+    record, _ = DeliveryQueue(token).read(key)
+    if not record or record["state"] != "queued":
+        raise ValueError("Deferred episode missing or already acknowledged")
+    if datetime.fromisoformat(record["not_before"]) > datetime.now(TZ):
+        raise ValueError("Deferred episode is not due yet")
+    return record
+
+
+def acknowledge(token, key, media_id):
+    if not key or not media_id:
+        return
+    queue = DeliveryQueue(token)
+    record, sha = queue.read(key)
+    if record and record["state"] == "queued":
+        queue.write({**record, "state": "published", "instagram_reel_media_id": media_id,
+                     "delivered_at": datetime.now(TZ).isoformat()}, sha)

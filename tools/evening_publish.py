@@ -12,7 +12,7 @@ from tools.evening_script import VERSION, validate_draft
 from tools.evening_render import digest, build_caption
 from tools.tech_history_state import HistoryLedger, find_published
 
-ARTIFACT_VERSION = 2
+ARTIFACT_VERSION = 3
 FILES = {"video": ("evening-briefing.mp4", 80_000_000), "cover": ("reel_cover.jpg", 5_000_000),
          "follow_card": ("series_end_card.png", 5_000_000), "credits_card": ("source_end_card.png", 5_000_000),
          "script": ("script.json", 150_000), "quality": ("video_quality.json", 150_000),
@@ -57,21 +57,21 @@ def ledger_for(edition, token):
     return TechFilesLedger(token) if edition == "tech_files" else EveningLedger(token)
 
 
-def publication_guard(day, pilot=False, *, now=None, edition="after_close", replay=False):
+def publication_guard(day, pilot=False, *, now=None, edition="after_close", replay=False, queue_record=None):
     from tools.reel_formats import EDITIONS
     if edition not in EDITIONS:
         raise ValueError("Unknown reel edition")
     now = now or datetime.now(TZ)
     if replay:
         age = (now.astimezone(TZ).date() - date.fromisoformat(day)).days
-        if pilot or not 1 <= age <= 2 or edition == "tech_backup":
+        if pilot or not (1 <= age <= 2 or queue_record and queue_record.get("date") == day and age >= 1):
             raise ValueError("Explicit catch-ups require an original date from the previous two days")
         return
     if pilot:
         if day != APPROVED_PILOT_DAY:
             raise ValueError("Only the explicitly approved September 29 pilot may use an archived session")
         return
-    earliest = time(11, 30) if edition == "tech_files" else time(15, 30) if edition == "tech_backup" else time(16)
+    earliest = time(12, 0) if edition == "tech_files" else time(15, 30) if edition == "tech_backup" else time(16)
     if date.fromisoformat(day) != now.astimezone(TZ).date() or now.astimezone(TZ).time() < earliest:
         raise ValueError("Live briefings require today's completed Eastern session")
 
@@ -164,6 +164,8 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False):
         if image.format != "JPEG" or image.size != (1080, 1920):
             raise ValueError("Invalid portrait photo cover")
         image.verify()
+    from tools.prepublish_qa import check_reel
+    check_reel(folder, quality=quality, script=script)
     measured = verify_media(video, shutil.which("ffmpeg"), shutil.which("ffprobe"), end_card=quality.get("source_end_card"))
     from tools.reel_runtime import MIN_NARRATION_SECONDS, require_reel_runtime
     require_reel_runtime(measured["duration"], measured.get("narration_duration", measured["duration"]),
@@ -175,6 +177,8 @@ def reconcile(day, token, *, edition="after_close"):
     ledger = ledger_for(edition, token)
     previous, sha = ledger.read(day)
     if not previous:
+        return None
+    if previous["state"] == "deferred":
         return None
     if previous["state"] == "publishing":
         media_id = find_published(previous["marker"])
@@ -188,14 +192,21 @@ def reconcile(day, token, *, edition="after_close"):
 def publish(folder, day, token, *, pilot=False, youtube=False):
     saved = json.loads((folder / "script.json").read_text())
     edition, replay = saved.get("edition", "after_close"), saved.get("replay", False)
-    publication_guard(day, pilot, edition=edition, replay=replay)
+    from tools.delivery_queue import request as queued_request, defer, acknowledge
+    queued = queued_request(token, saved.get("delivery_queue_id")) if saved.get("delivery_queue_id") else None
+    if queued and (queued["date"] != day or queued["script"].get("sources") != saved.get("sources")):
+        raise ValueError("Queued episode reporting/date mismatch")
+    publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued)
     existing = reconcile(day, token, edition=edition)
     if existing:
         return existing
     if not os.getenv("IG_GRAPH_ACCESS_TOKEN") or not os.getenv("IG_GRAPH_USER_ID"):
         raise RuntimeError("Instagram credentials missing")
     artifact = validate_artifact(folder, day, pilot=pilot, replay=replay)
-    publication_guard(day, pilot, edition=edition, replay=replay)
+    deferred = defer(folder, "tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news", day, token)
+    if deferred:
+        return deferred
+    publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued)
     ledger = ledger_for(edition, token)
     from tools.reel_formats import marker_for
     intent = {"date": day, "edition": edition, "state": "publishing", "marker": marker_for(day, edition),
@@ -205,14 +216,22 @@ def publish(folder, day, token, *, pilot=False, youtube=False):
               "replay_source_run": artifact["script"].get("replay_source_run"),
               "video_sha256": artifact["quality"]["sha256"],
               "visual_assets": artifact["quality"].get("visual_assets", [])}
-    sha = ledger.write(intent)
+    prior_intent, prior_sha = ledger.read(day)
+    sha = ledger.write(intent, prior_sha if prior_intent and prior_intent["state"] == "deferred" else None)
     from tools.instagram_graph import publish_reel
-    posted = publish_reel(artifact["video"], artifact["caption"], str(folder), cover_path=artifact["cover"])
+    from tools.publishing_window import WindowClosedBeforePublish
+    try:
+        posted = publish_reel(artifact["video"], artifact["caption"], str(folder), cover_path=artifact["cover"])
+    except WindowClosedBeforePublish:
+        deferred = defer(folder, "tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news", day, token)
+        ledger.write({**intent, "state": "deferred", "queue_id": deferred["queue_id"]}, sha)
+        return deferred
     media_id = posted.get("instagram_reel_media_id")
     if not media_id:
         raise RuntimeError("No Instagram media ID returned; durable intent retained")
     result = {**intent, **posted, "state": "published", "ok": True, "published": True}
     sha = ledger.write(result, sha)
+    acknowledge(token, saved.get("delivery_queue_id"), media_id)
     if youtube:
         from tools.youtube_daily import youtube_credentials_configured, upload_youtube_video
         if youtube_credentials_configured():

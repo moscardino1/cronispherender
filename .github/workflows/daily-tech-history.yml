@@ -3,13 +3,16 @@ name: Tech Files — daily Origins and weekly Scandals
 on:
   schedule:
     - cron: "30 15 * * *"
-      timezone: "America/New_York"
+      timezone: "America/Toronto"
     # Catch up if a schedule event is delayed/dropped. The durable ledger skips
     # an already-published day before rendering or media searches.
     - cron: "15 20 * * *"
-      timezone: "America/New_York"
+      timezone: "America/Toronto"
   workflow_dispatch:
     inputs:
+      queue_id:
+        description: Durable deferred episode to resume
+        type: string
       date:
         description: "Preview/recovery date YYYY-MM-DD (ordinary live runs use today)"
         required: false
@@ -62,6 +65,7 @@ jobs:
           CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
           GITHUB_TOKEN: ${{ github.token }}
+          DELIVERY_QUEUE_ID: ${{ inputs.queue_id }}
           RECOVER_HISTORY: ${{ inputs.recovery || false }}
           RESTORE_REEL_RUN: ${{ inputs.source_run_id }}
           EDITORIAL_DATE: ${{ inputs.date }}
@@ -108,6 +112,8 @@ jobs:
           retention-days: 1
           if-no-files-found: ignore
           path: |
+            output/tech_history/*/prepublish_qa.json
+            output/tech_history/*/delivery_queue.json
             output/tech_history/*/tech-history.mp4
             output/tech_history/*/reel_cover.jpg
             output/tech_history/*/script.json

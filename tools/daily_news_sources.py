@@ -12,7 +12,7 @@ import requests
 from tools.evening_sources import ROOT, TZ, article_body, plain, read_public
 
 CONFIG = ROOT / "editorial/daily_news.json"
-TOPICS = re.compile(r"\b(?:ai|artificial intelligence|chips?|semiconductors?|nvidia|openai|anthropic|privacy|security|data|computing|software|crypto|bitcoin|finance|payments?|technology|robots?|robotaxis|cloud|storage|drives?|ssd|ethernet|cables?|routers?|phones?|smartphones?|devices?|smart glasses|smart tv|google|apple|microsoft|tiktok)\b", re.I)
+TOPICS = re.compile(r"\b(?:ai|artificial intelligence|chips?|semiconductors?|nvidia|openai|anthropic|privacy|security|data|computing|software|crypto|bitcoin|finance|payments?|technology|robots?|robotaxis|cloud|storage|drives?|ssd|ethernet|cables?|routers?|phones?|smartphones?|devices?|smart glasses|smart tv|google|apple|microsoft|tiktok|gaming|games?|nintendo|playstation|xbox|cameras?|batter(?:y|ies)|wearables?|science|quantum|space|internet|laptops?|computers?|displays?)\b", re.I)
 
 
 def validate_report(source, day, *, now=None):

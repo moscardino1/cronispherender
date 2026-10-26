@@ -22,6 +22,22 @@ def file_digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def extract_reviewed_cover(video, review, destination):
+    """Use a frame the vision reviewer actually approved, without another model call."""
+    from tools.reel_credits import decoded_frame
+    if file_digest(video) != review.get("media_sha256"):
+        raise ValueError("Opening footage changed after its visual review")
+    proof = review["frames"][len(review["frames"]) // 2]
+    frame = decoded_frame(video, shutil.which("ffmpeg"), proof["at_seconds"])
+    measured = frame.copy()
+    measured.thumbnail((640, 640))
+    if hashlib.sha256(measured.tobytes()).hexdigest() != proof["frame_sha256"]:
+        raise ValueError("Cover frame differs from the reviewed source frame")
+    frame.save(destination, "JPEG", quality=96)
+    return {"reviewed": True, "photo_sha256": file_digest(destination),
+            "media_sha256": review["media_sha256"], **proof}
+
+
 def sample_sheet(video: Path, times, destination: Path):
     from tools.reel_credits import decoded_frame
     frames, evidence = [], []
@@ -325,7 +341,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
 def review_final_cut(video, scenes, folder):
     reports = []
     for index, scene in enumerate(scenes):
-        start = max(scene["start"], 3.1) if index == 0 else scene["start"] + .1
+        start = max(scene["start"], 1.6) if index == 0 else scene["start"] + .1
         end = scene["end"] - .15
         if end <= start:
             raise VisualPlanRejected("Narrated scene has no visible footage after the opening cover")
@@ -336,9 +352,9 @@ def review_final_cut(video, scenes, folder):
 
 def require_automated_review(original, script, quality):
     from tools.tech_video_editor import require_prepared_episode
-    from tools.reel_runtime import MAX_NARRATION_SECONDS
+    from tools.reel_runtime import MAX_NARRATION_SECONDS, OPENING_SECONDS
     # Runtime fields are outside the immutable editorial episode.
-    episode = {k: v for k, v in script.items() if k not in {"version", "date", "narration", "scene_timing"}}
+    episode = {k: v for k, v in script.items() if k not in {"version", "date", "narration", "scene_timing", "headline_claim", "visual_credits", "delivery_queue_id"}}
     review = quality.get("automated_review")
     if not isinstance(review, dict) or review.get("passed") is not True:
         raise ValueError("Missing automated editorial and visual review")
@@ -368,7 +384,7 @@ def require_automated_review(original, script, quality):
             raise ValueError("Stale final scene review digest")
         frames = record.get("frames", [])
         if (len(frames) != 3 or any(not scene["start"] <= f.get("at_seconds", -1) < scene["end"] for f in frames)
-                or (i == 0 and any(f["at_seconds"] < 3 for f in frames))):
+                or (i == 0 and any(f["at_seconds"] < OPENING_SECONDS for f in frames))):
             raise ValueError("Final review must inspect footage inside each scene")
         require_frame_verdict(record["verdict"], [f["at_seconds"] for f in frames], i)
     return episode

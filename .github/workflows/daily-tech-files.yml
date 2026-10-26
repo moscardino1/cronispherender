@@ -2,10 +2,13 @@ name: Tech Files — daily practical explainer Reel
 
 on:
   schedule:
-    - cron: "30 11 * * *"
-      timezone: America/New_York
+    - cron: "15 12 * * *"
+      timezone: America/Toronto
   workflow_dispatch:
     inputs:
+      queue_id:
+        description: Durable deferred episode to resume
+        type: string
       date:
         description: Original editorial date for an explicit dated catch-up
         type: string
@@ -45,6 +48,7 @@ jobs:
           CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
           GITHUB_TOKEN: ${{ github.token }}
+          DELIVERY_QUEUE_ID: ${{ inputs.queue_id }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           JSON_PRIMARY_PROVIDER: groq
@@ -80,6 +84,8 @@ jobs:
           retention-days: 1
           if-no-files-found: ignore
           path: |
+            output/tech_files/prepublish_qa.json
+            output/tech_files/delivery_queue.json
             output/tech_files/evening-briefing.mp4
             output/tech_files/reel_cover.jpg
             output/tech_files/source_end_card.png

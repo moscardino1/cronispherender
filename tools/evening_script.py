@@ -13,7 +13,7 @@ from tools.video_briefing import numbers, normalized
 from tools.reel_runtime import TARGET_WORDS, MAX_WORDS
 
 PROMPT = Path(__file__).resolve().parents[1] / "editorial/prompts/evening_briefing.md"
-VERSION = "daily_reels_v6"
+VERSION = "daily_reels_v7_amber"
 
 
 class NarrationResponse(BaseModel):
@@ -361,7 +361,7 @@ def focus_reports(sources):
             narrowed.append({**source, "text": " ".join(sentences[i] for i in indexes)})
         if len({s["newsroom"] for s in narrowed}) >= 2:
             return topic, narrowed
-    return "one reported market development", sources
+    return "one reported technology development", sources
 
 
 def build_script(sources, day, folder, *, correction="", word_target=None, _narrative_revision=0, _revised_narration="", previous_reel="", replay=False):

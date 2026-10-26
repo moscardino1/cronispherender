@@ -31,6 +31,7 @@ Every slide must use this exact form:
 
 slides[0] - THE FACT (60-80 words):
   Short title, max 9 words. Explain what happened, who the main actors are, and why the story matters now. Use dates, numbers, or concrete entities from the context when present. This is not just a hook: the reader must understand the basic story without opening the article.
+  The body's first sentence becomes the visible cover headline: a concrete factual statement in 3–24 words, ending with a period, supported by the source passage. Keep the remaining detail for the caption.
 
 slides[1] - THE MECHANISM (40-60 words):
   Short title, max 6 words. Explain how the mechanism works: incentives, pricing, distribution, liquidity, compute, regulation, margins, or bargaining power. This is the most important slide. It should feel like a compact paragraph from a serious financial column.
@@ -48,8 +49,9 @@ COPY RULES:
 
 --- OTHER FIELDS ---
 
-"caption" -> exactly 180-220 characters. Narrative text only, zero hashtags.
-Open with the story's concrete consequence and end with one short, specific question about its trade-off. Keep both sentences complete. Do not add a brand sign-off, generic "Thoughts?", or requests to like, follow, or tag friends.
+"caption" -> a concise factual summary with zero hashtags.
+"why_it_matters" -> one concrete consequence supported by the context.
+"question" -> one short, specific question about the story's trade-off. Keep sentences complete. Do not add a brand sign-off, generic "Thoughts?", or requests to like, follow, or tag friends.
 
 "hashtags" -> 3-5 unique tags with #, including #Cronisphere once.
 Order the most specific tags first: named companies/entities actually discussed,
@@ -58,8 +60,8 @@ Do not pad the list, use unrelated trending tags, or use #viral, #fyp,
 #explorepage, #like4like, or follow-for-follow tags. Tags categorize the post;
 they are not a promise of reach.
 
-"image_prompts" -> 3 English prompts for Stable Diffusion XL.
-Cronisphere visual style: dark editorial, financial data visualization, cinematic lighting, Bloomberg terminal aesthetic, abstract tech architecture.
+"image_prompts" -> 3 short English search descriptions for real licensed topic photography.
+Name a physical subject that explains the story. Never request generated art, fake charts or unrelated scenery.
 
 --- JSON TO RETURN ---
 {{
@@ -68,8 +70,20 @@ Cronisphere visual style: dark editorial, financial data visualization, cinemati
     "Slide title 2: informative body",
     "Slide title 3: informative body"
   ],
-  "caption": "A complete, specific takeaway followed by one answerable question, 180-220 characters, zero hashtags.",
+  "caption": "A concise factual summary with zero hashtags.",
+  "why_it_matters": "One concrete source-supported consequence.",
+  "question": "Which specific trade-off would you choose?",
   "hashtags": ["#RelevantEntity", "#SpecificTopic", "#Cronisphere"],
   "image_prompts": ["English prompt 1", "English prompt 2", "English prompt 3"]
 }}
 /no_think
+
+
+SHARED CRONISPHERE CONTRACT: cover general technology: consumer devices, software,
+internet, security, chips, gaming, science, robotics, infrastructure and AI.
+AI is one subject, never an eligibility requirement or the page identity.
+Use a factual full-sentence cover headline supported by a stored source passage.
+Caption fields: a concrete hook, 3–4 short factual paragraphs, one why_it_matters
+line, one direct question. Publisher attribution comes from verified source data;
+never invent it. The final caption must end with the viewer question and Source line.
+The shared amber template owns all graphics; no per-format palette or layout.

@@ -18,6 +18,12 @@ class InstagramGraphError(RuntimeError):
     pass
 
 
+def _publish_request(url, **kwargs):
+    from tools.publishing_window import require_window
+    require_window()  # Immediately before the irreversible publish, not upload.
+    return requests.post(url, **kwargs)
+
+
 def check_graph_credentials() -> dict:
     """Validate that the Instagram Graph token can access the configured IG user."""
     token = os.getenv("IG_GRAPH_ACCESS_TOKEN", "").strip()
@@ -67,6 +73,14 @@ def publish_carousel(image_paths: list[str], caption: str, output_dir: str) -> d
     from tools.publishing_policy import carousels_enabled
     if not carousels_enabled():
         raise InstagramGraphError("Carousel publishing is paused by the reels-only policy")
+    from tools.prepublish_qa import check_carousel
+    check_carousel(output_dir, image_paths, caption)
+    from tools.delivery_queue import defer, TZ
+    from datetime import datetime
+    deferred = defer(output_dir, "carousel", datetime.now(TZ).date().isoformat(),
+                     os.getenv("GITHUB_TOKEN") or os.getenv("GITHUB_CONTENT_LOG_TOKEN", ""))
+    if deferred:
+        return {**deferred, "posted": False}
     token = os.getenv("IG_GRAPH_ACCESS_TOKEN", "").strip()
     ig_user_id = os.getenv("IG_GRAPH_USER_ID", "").strip()
     api_version = os.getenv("IG_GRAPH_API_VERSION", "v23.0").strip()
@@ -89,7 +103,7 @@ def publish_carousel(image_paths: list[str], caption: str, output_dir: str) -> d
             },
         )
         _wait_until_ready(media_id, token, api_version)
-        resp = requests.post(
+        resp = _publish_request(
             f"{base_url}/media_publish",
             data={"creation_id": media_id, "access_token": token},
             timeout=(5, 30),
@@ -123,7 +137,7 @@ def publish_carousel(image_paths: list[str], caption: str, output_dir: str) -> d
     )
     _wait_until_ready(carousel_id, token, api_version)
 
-    resp = requests.post(
+    resp = _publish_request(
         f"{base_url}/media_publish",
         data={"creation_id": carousel_id, "access_token": token},
         timeout=(5, 30),
@@ -156,7 +170,7 @@ def publish_story(image_path: str, output_dir: str, prepare: bool = True) -> dic
         token,
         {"image_url": story_url, "media_type": "STORIES"},
     )
-    resp = requests.post(
+    resp = _publish_request(
         f"{base_url}/media_publish",
         data={"creation_id": container_id, "access_token": token},
         timeout=(5, 30),
@@ -176,6 +190,8 @@ def publish_story(image_path: str, output_dir: str, prepare: bool = True) -> dic
 
 def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: str | None = None) -> dict:
     """Publish a vertical MP4 as an Instagram Reel."""
+    from tools.prepublish_qa import check_reel
+    check_reel(output_dir, video_path=video_path, caption=caption, cover_path=cover_path)
     token = os.getenv("IG_GRAPH_ACCESS_TOKEN", "").strip()
     ig_user_id = os.getenv("IG_GRAPH_USER_ID", "").strip()
     api_version = os.getenv("IG_GRAPH_API_VERSION", "v23.0").strip()
@@ -210,7 +226,7 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
             **cover_fields,
         },
     )
-    resp = requests.post(
+    resp = _publish_request(
         f"{base_url}/media_publish",
         data={"creation_id": container_id, "access_token": token},
         timeout=(5, 30),
@@ -269,7 +285,7 @@ def _publish_video_file(video_path: str, media_type: str, *, caption="") -> str:
     if uploaded.get("success") is not True:
         raise InstagramGraphError("Meta did not acknowledge the video upload")
     _wait_until_ready(container, token, version, attempts=120, delay_seconds=5)
-    published = _json_or_error(requests.post(base + "/media_publish",
+    published = _json_or_error(_publish_request(base + "/media_publish",
         data={"creation_id": container, "access_token": token}, timeout=(5, 30)))
     if not published.get("id"):
         raise InstagramGraphError("Publish response has no media ID; reconcile before retrying")
@@ -295,7 +311,7 @@ def publish_video_story_url(video_url: str) -> dict:
         token,
         {"media_type": "STORIES", "video_url": video_url},
     )
-    resp = requests.post(
+    resp = _publish_request(
         f"{base_url}/media_publish",
         data={"creation_id": container_id, "access_token": token},
         timeout=(5, 30),

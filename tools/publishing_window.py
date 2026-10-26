@@ -1,0 +1,26 @@
+"""The single Eastern publishing-window definition (stdlib only)."""
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+TZ = ZoneInfo("America/Toronto")
+START, CUTOFF = time(12), time(21)
+
+
+class WindowClosedBeforePublish(RuntimeError):
+    """No media_publish request was sent; safe to retain a deferred intent."""
+
+
+def require_window():
+    if not in_window():
+        raise WindowClosedBeforePublish("Publishing window closed before media_publish; queue this episode")
+
+
+def in_window(now=None):
+    local = (now or datetime.now(TZ)).astimezone(TZ)
+    return START <= local.time().replace(tzinfo=None) < CUTOFF
+
+
+def next_window(now=None):
+    local = (now or datetime.now(TZ)).astimezone(TZ)
+    day = local.date() if local.time().replace(tzinfo=None) < START else local.date() + timedelta(days=1)
+    return datetime.combine(day, START, tzinfo=TZ)

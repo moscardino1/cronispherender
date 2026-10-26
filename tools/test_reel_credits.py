@@ -31,11 +31,11 @@ def test_card_preserves_required_cc_attribution_and_readable_layout(tmp_path, ph
                      "https://creativecommons.org/licenses/by/3.0/", "original audio replaced"]:
         assert expected in text
     assert report["sources"] == [source]
-    assert report["font_size"] >= 32 and report["body_bottom"] <= 1510
+    assert report["font_size"] >= 18 and report["body_bottom"] <= 1690
     assert Image.open(path).size == (1080, 1920)
     if photographic:
-        assert report["style"] == "cover_photo_highlights_v1"
-        assert Image.open(path).getpixel((0, 0)) == Image.open(background).getpixel((0, 0))
+        assert report["style"] == "cronisphere_amber_v1"
+        assert Image.open(path).getpixel((0, 0)) == (11, 11, 16)
 
 
 def test_stock_credits_are_compact_but_do_not_lose_creator_names(tmp_path):
@@ -59,7 +59,7 @@ def test_video_and_cover_credits_deduplicate(tmp_path):
 
 def test_overfull_card_fails_without_truncating_credits(tmp_path):
     put_photo(tmp_path, "cover", author="Very long credit " * 500)
-    with pytest.raises(ValueError, match="readable end card"):
+    with pytest.raises(ValueError, match="caption"):
         render_end_card(tmp_path, ["A factual source"])
 
 

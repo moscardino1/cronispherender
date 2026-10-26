@@ -6,6 +6,7 @@ import pytest
 from PIL import Image
 
 from tools.tech_history import load_catalog, all_episodes
+from tools import brand
 from tools.tech_history_branding import (
     cover_contract, outro_copy, render_series_outro, require_series_outro, require_cover_sequence,
 )
@@ -21,7 +22,7 @@ def photo(tmp_path):
 def test_mouse_cover_has_one_factual_title_without_a_teaser_subtitle():
     episode = next(e for e in load_catalog()["episodes"] if e["id"] == "engelbarts-demo")
     assert cover_contract(episode) == {"version": "subject_first_v2",
-        "title": "The Origin of the Mouse", "subtitle": "", "series": "Tech Origins"}
+        "title": "The computer mouse made its public debut in a 1968 demo.", "subtitle": "", "series": "Tech Origins"}
     # Packaging must not convert the public debut into an invention-date claim.
     assert "public debut" in episode["scenes"][0]["narration"]
 
@@ -29,11 +30,11 @@ def test_mouse_cover_has_one_factual_title_without_a_teaser_subtitle():
 @pytest.mark.parametrize("title", [None, "How far ahead was this?", "The Origin of the", "The Mouse…"])
 def test_hook_only_missing_or_truncated_title_is_rejected(title):
     with pytest.raises(ValueError, match="[Cc]over title"):
-        cover_contract({"cover_title": title, "cover_subtitle": "An optional question?"})
+        cover_contract({"scenes": [{"narration": title or ""}]})
 
 
 def test_title_alone_is_valid_but_subtitle_alone_is_not():
-    assert cover_contract({"cover_title": "The First Text Message"})["subtitle"] == ""
+    assert cover_contract({"scenes": [{"narration": "The first text message greeted its recipient."}]})["subtitle"] == ""
     with pytest.raises(ValueError):
         cover_contract({"cover_subtitle": "Who sent the first text?"})
 
@@ -47,42 +48,26 @@ def test_every_series_uses_the_same_cover_layout_without_teasers(tmp_path, photo
                                        "story_layout": True, "profile_title": True, "factual_title": True}
 
 
-def test_entire_catalog_renders_with_one_large_subject_title(tmp_path):
-    from tools import compositor, reel_visuals
-    original = compositor._draw_highlighted_lines
+def test_entire_catalog_renders_source_first_sentences_in_shared_template(tmp_path, photo):
+    from tools.tech_history_branding import render_reel_cover
     for episode in all_episodes(load_catalog()):
         spec = cover_contract(episode)
-        with patch.object(compositor, "_draw_highlighted_lines", wraps=original) as draw:
-            image = reel_visuals.render_editorial_overlay(spec["title"], spec["series"].upper(), "",
-                tmp_path / f"{episode['id']}.png", cover=True, story_layout=True,
-                profile_title=True, factual_title=True, subtitle=spec["subtitle"])
-        assert draw.call_count == 1
-        title_call = draw.call_args
-        assert " ".join(title_call.args[1].split()) == spec["title"]
-        assert len(title_call.args[1].splitlines()) <= 2
-        assert title_call.args[2].size >= 88
-        assert title_call.kwargs["y"] >= 420  # Square centre crop safe.
+        image = render_reel_cover(photo, spec["title"], tmp_path / f"{episode['id']}.jpg", series=spec["series"])
+        report = brand.manifest(image)
+        brand.validate_card(image, report)
+        assert " ".join(t["text"] for t in report["text"] if t.get("highlight")) == spec["title"]
         assert spec["subtitle"] == ""
-        assert Image.open(image).size == (1080, 1920)
 
 
-def test_hyphenated_cover_title_can_use_three_readable_lines(tmp_path):
-    from tools import compositor, reel_visuals
-    original = compositor._draw_highlighted_lines
-    with patch.object(compositor, "_draw_highlighted_lines", wraps=original) as draw:
-        reel_visuals.render_editorial_overlay("Xbox Cloud Gaming Launches Pay‑as‑You‑Go", "TECH FILES", "",
-            tmp_path / "cover.png", cover=True, story_layout=True, profile_title=True, factual_title=True)
-    call = draw.call_args
-    assert len(call.args[1].splitlines()) == 3
-    assert call.args[2].size >= 88
-    assert " ".join(call.args[1].split()) == "Xbox Cloud Gaming Launches Pay‑as‑You‑Go"
+def test_hyphenated_title_fits_without_clipping(tmp_path, photo):
+    image = brand.render_cover(photo, "Xbox Cloud Gaming launches a pay-as-you-go plan.", tmp_path / "cover.jpg")
+    brand.validate_card(image, brand.manifest(image))
 
 
-def test_overwide_subtitle_is_rejected_not_wrapped_or_clipped(tmp_path):
+def test_legacy_cover_overlay_cannot_bypass_the_shared_template(tmp_path):
     from tools.reel_visuals import render_editorial_overlay
-    with pytest.raises(ValueError, match="one readable line"):
-        render_editorial_overlay("The First Text Message", "TECH ORIGINS", "", tmp_path / "cover.png",
-            cover=True, profile_title=True, factual_title=True, subtitle="W" * 60)
+    with pytest.raises(ValueError, match="retired"):
+        render_editorial_overlay("The first text message.", "TECH ORIGINS", "", tmp_path / "old.png", cover=True)
 
 
 @pytest.mark.parametrize("series", ["Tech Origins", "Tech Scandals"])
@@ -93,9 +78,9 @@ def test_series_ending_is_consistent_readable_and_separate(series, tmp_path, pho
     assert report["duration_seconds"] == 2
     with Image.open(card) as image:
         assert image.size == (1080, 1920)
-        assert image.getpixel((0, 0)) == Image.open(photo).getpixel((0, 0))
-        assert len(image.getcolors(maxcolors=1000)) > 2  # Text, not a blank frame.
-    assert report["style"] == "cover_photo_highlights_v1"
+        assert image.getpixel((0, 0)) == Image.new("RGB", (1, 1), brand.BACKGROUND).getpixel((0, 0))
+        assert len(image.getcolors(maxcolors=100000)) > 2  # Text, not a blank frame.
+    assert report["style"] == brand.VERSION
 
 
 def test_export_preserves_narration_then_credits_then_series_message(tmp_path, photo):
@@ -115,7 +100,7 @@ def test_export_preserves_narration_then_credits_then_series_message(tmp_path, p
     filters = command[command.index("-filter_complex") + 1]
     assert "gte(t,56.000000)" in filters
     assert "gte(t,60.000000)" in filters
-    assert "lt(t,3.000000)" in filters
+    assert "lt(t,1.500000)" in filters
     assert "adelay" not in filters  # Narration starts immediately under the cover.
     assert "apad=pad_dur=6.0" in filters
     assert command[command.index("-t") + 1] == "62.0"
@@ -124,11 +109,11 @@ def test_export_preserves_narration_then_credits_then_series_message(tmp_path, p
     require_end_card(video, report)
     require_cover_sequence(report, cover)
     report["opening_cover"]["duration_seconds"] = 2
-    with pytest.raises(ValueError, match="three-second"):
+    with pytest.raises(ValueError, match="1.5-second"):
         require_cover_sequence(report, cover)
 
 
-def test_episode_wires_video_only_with_three_second_cover_hold(tmp_path, photo):
+def test_episode_wires_video_only_with_opening_cover_hold(tmp_path, photo):
     from tools.tech_history import render_episode
     from tools.tech_history_branding import require_video_sequence
     episode = load_catalog()["episodes"][0]
@@ -139,22 +124,30 @@ def test_episode_wires_video_only_with_three_second_cover_hold(tmp_path, photo):
             "stock_url": f"https://www.pexels.com/video/{i}/", "stock_author": "Camera operator",
             "stock_license": "Pexels License", "stock_license_url": "https://www.pexels.com/license/",
             "stock_query": scene["visual_queries"][0][0],
-            "visual_review": {"verdict": {"evidence": [{"subject_box": [.2, .2, .8, .8]}]}}}
+            "visual_review": {"media_sha256": "0"*64, "verdict": {"evidence": [{"subject_box": [.2, .2, .8, .8]}]}}}
     def export(command, **kwargs):
         if command[-1].endswith(".jpg"):
             Image.open(photo).save(command[-1])
         else:
             Path(command[-1]).write_bytes(b"render fixture")
+    def extract(media, review, destination):
+        Image.open(photo).save(destination)
+        return {"reviewed": True}
     def cards(video, folder, sources, ffmpeg, ffprobe, **kwargs):
         import hashlib
         from tools.tech_history_branding import opening_cover_report, CARD_STYLE
         background = hashlib.sha256(kwargs["background_photo"].read_bytes()).hexdigest()
+        brand.render_end(folder / "source_end_card.png", "TECH ORIGINS", "Source: Archive")
         return {"opening_cover": opening_cover_report(kwargs["opening_cover"]),
             "style": CARD_STYLE, "background_sha256": background,
             "series_card": {"background_sha256": background}}
     with patch("tools.tech_history.shutil.which", side_effect=lambda name: name), \
          patch("tools.tech_video_editor.prepare_episode", return_value=(episode, {"passed": True})), \
          patch("tools.tech_video_review.review_final_cut", return_value=[{"passed": True}]) as frame_review, \
+         patch("tools.tech_video_review.extract_reviewed_cover", side_effect=extract), \
+         patch("tools.post_evidence.historical_source", return_value={"text": "Fixture primary document"}), \
+         patch("tools.post_evidence.bind_headline", return_value={"reviewed": True}), \
+         patch("tools.prepublish_qa.check_reel"), \
          patch("tools.tech_history.synthesize_episode", return_value=(tmp_path / "voice.wav", [])), \
          patch("tools.video_briefing.align_scenes", return_value=scenes), \
          patch("tools.video_briefing.write_captions"), \
@@ -203,7 +196,7 @@ def test_reel_gate_reserves_follow_and_credits_inside_sixty(tmp_path, narration,
     report = {'placement': 'after_narration', 'narration_duration': narration,
         'start_seconds': narration + 2, 'series_card': {**outro_copy('Tech Origins'),
         'card_sha256': '0'*64, 'start_seconds': narration},
-        'opening_cover': {'version': 'spoken_cover_hold_v1', 'duration_seconds': 3,
+        'opening_cover': {'version': 'spoken_cover_hold_v2', 'duration_seconds': 1.5,
             'start_seconds': 0, 'narration_starts_at': 0, 'cover_sha256': '1'*64},
         'opening_frame': {'card_sha256': '1'*64}, 'series_frame': {'card_sha256': '0'*64},
         'card_sha256': '2'*64, 'final_frame': {'card_sha256': '2'*64}}
@@ -221,7 +214,7 @@ def test_reel_gate_reserves_follow_and_credits_inside_sixty(tmp_path, narration,
 
 
 @pytest.mark.parametrize('narration_seconds', [4, 44])
-def test_real_export_holds_cover_then_follow_card_then_final_credits(tmp_path, photo, narration_seconds):
+def test_real_export_holds_opening_and_ends_on_series_card(tmp_path, photo, narration_seconds):
     import shutil, subprocess
     from tools.reel_credits import apply_end_card, require_final_frame, decoded_final_frame, decoded_frame
     from tools.reel_visuals import render_photo_cover
@@ -232,11 +225,11 @@ def test_real_export_holds_cover_then_follow_card_then_final_credits(tmp_path, p
     subprocess.run([ffmpeg, '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=1080x1920:rate=30',
         '-f', 'lavfi', '-i', 'sine=frequency=500:sample_rate=48000', '-t', str(narration_seconds), '-c:v', 'libx264',
         '-preset', 'ultrafast', '-threads', '1', '-pix_fmt', 'yuv420p', '-c:a', 'aac', str(video)], check=True)
-    cover = render_photo_cover(photo, 'The First Emoji', {}, tmp_path / 'reel_cover.jpg',
+    cover = render_photo_cover(photo, 'The first emoji brought pictures into messages.', {}, tmp_path / 'reel_cover.jpg',
         credit_on_end_card=True, story_layout=True, profile_title=True, factual_title=True)
     report = apply_end_card(video, tmp_path, ['Historical source: Cambridge University'], ffmpeg, ffprobe,
                             series='Tech Origins', background_photo=photo, opening_cover=cover)
-    assert report['series_card']['tagline'] == 'new story every day.'
+    assert report['series_card']['tagline'] == 'new story every day'
     assert report['series_card']['start_seconds'] == narration_seconds
     assert report['start_seconds'] == narration_seconds + 2
     assert report['opening_frame']['passed'] and report['series_frame']['passed']
@@ -245,6 +238,7 @@ def test_real_export_holds_cover_then_follow_card_then_final_credits(tmp_path, p
     assert sum(ImageStat.Stat(ImageChops.difference(decoded_frame(video, ffmpeg, 3.2),
         Image.open(cover).convert('RGB'))).mean) / 3 > 8
     assert report['final_frame']['passed']
+    assert (tmp_path / 'source_end_card.png').read_bytes() == (tmp_path / 'series_end_card.png').read_bytes()
     require_final_frame(video, report, ffmpeg)
     require_cover_sequence(report, cover)
     from tools.video_briefing import verify_media

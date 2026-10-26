@@ -239,15 +239,26 @@ def write_captions(words: list[dict], path: Path, *, post_style: bool = False, s
     if post_style:
         lines[6] = "Style: Speech,Roboto,58,&H00000000,&H00000000,&H00FFFFFF,&H00FFFFFF,1,0,0,0,100,100,0,0,3,9,0,2,82,82,340,1"
     if story_layout:
-        lines[6] = "Style: Speech,Roboto,58,&H00000000,&H00000000,&H00FFFFFF,&H00FFFFFF,1,0,0,0,100,100,0,0,3,9,0,2,82,140,440,1"
+        from tools.brand import ACCENT, BACKGROUND
+        def ass_color(value):
+            value = value.lstrip("#")
+            return "&H00" + value[4:6] + value[2:4] + value[0:2]
+        ink, amber = ass_color(BACKGROUND), ass_color(ACCENT)
+        lines[6] = f"Style: Speech,Roboto,58,{ink},{ink},{amber},{amber},1,0,0,0,100,100,0,0,3,9,0,2,82,140,440,1"
+    from tools.brand import font as brand_font
+    from PIL import ImageDraw
+    measure = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    speech_font = brand_font(58, heavy=True)
     chunks, chunk = [], []
     for word in words:
         if post_style and chunk and word["start"] - chunk[-1]["end"] >= 0.28:
             chunks.append(chunk)
             chunk = []
-        if post_style and chunk and len(" ".join(w["text"] for w in [*chunk, word])) > 34:
+        if post_style and chunk and (len(" ".join(w["text"] for w in [*chunk, word])) > 34 or measure.textlength(" ".join(w["text"] for w in [*chunk, word]), font=speech_font) > 858):
             chunks.append(chunk)
             chunk = []
+        if story_layout and measure.textlength(word["text"], font=speech_font) > 858:
+            raise ValueError("Caption word overflows the measured safe box")
         chunk.append(word)
         if len(chunk) >= 5 or re.search(r"[.!?]$", word["text"]) or (post_style and word.get("pause_after", 0)):
             chunks.append(chunk)
@@ -260,31 +271,7 @@ def write_captions(words: list[dict], path: Path, *, post_style: bool = False, s
 
 
 def render_card(scene: dict, story, path: Path, index: int, total: int) -> None:
-    from tools.youtube_daily import _font, _fit_font, _wrap
-    palette = [("#f6eee0", "#ec6747"), ("#d9eee7", "#217468"), ("#e8e1ff", "#6750b6")]
-    paper, accent = palette[index % len(palette)]
-    ink = "#162a32"
-    canvas = Image.new("RGB", (1080, 1920), paper)
-    draw = ImageDraw.Draw(canvas)
-    draw.rounded_rectangle((72, 165, 300, 177), radius=6, fill=accent)
-    draw.text((76, 110), "CRONISPHERE", font=_font("Roboto-Bold.ttf", 28), fill=ink)
-    draw.text((76, 260), {"hook": "HERE'S THE CATCH", "fact": "WHAT CHANGED", "mechanism": "HOW IT WORKS", "consequence": "WHY IT MATTERS", "watch": "WATCH THIS"}[scene["role"]], font=_font("Roboto-Bold.ttf", 30), fill=accent)
-    title = scene["visual_text"]
-    font = _fit_font(draw, title, "Roboto-Bold.ttf", 120, 56, 880, 500)
-    draw.multiline_text((76, 350), _wrap(draw, title, font, 880), font=font, fill=ink, spacing=18)
-    # Verbatim source text is the visual evidence, not unrelated stock footage.
-    quote = scene["evidence_quote"]
-    quote_font = _fit_font(draw, quote, "Roboto-Regular.ttf", 38, 24, 812, 310)
-    draw.rounded_rectangle((76, 900, 1004, 1340), radius=28, fill="#ffffff")
-    draw.rounded_rectangle((76, 900, 88, 1340), radius=6, fill=accent)
-    draw.text((116, 935), "THE CONTEXT", font=_font("Roboto-Bold.ttf", 25), fill=accent)
-    draw.multiline_text((116, 995), _wrap(draw, quote, quote_font, 800), font=quote_font, fill=ink, spacing=10)
-    source = story.source_label or "Cronisphere published post"
-    source_font = _fit_font(draw, source, "Roboto-Regular.ttf", 23, 18, 900, 75)
-    draw.multiline_text((76, 1700), _wrap(draw, source, source_font, 900), font=source_font, fill="#51656b", spacing=6)
-    draw.rectangle((76, 1780, 1004, 1786), fill="#c3c9c4")
-    draw.rectangle((76, 1780, 76 + int(928 * (index+1) / total), 1786), fill=accent)
-    canvas.save(path)
+    raise RuntimeError("The legacy still-card reel template is retired; use the licensed-video renderer")
 
 
 def assert_audible(path: Path, ffmpeg: str) -> None:
@@ -320,8 +307,8 @@ def verify_media(path: Path, ffmpeg: str, ffprobe: str, *, end_card=None) -> dic
             if (end_card.get("outro") or opening.get("version") != OPENING_VERSION
                     or opening.get("duration_seconds") != OPENING_SECONDS
                     or opening.get("start_seconds") != 0 or opening.get("narration_starts_at") != 0):
-                raise RuntimeError("Tech Files requires a three-second opening cover and a follow card before credits")
-            require_card_frame(path, end_card.get("opening_frame", {}), ffmpeg, at_seconds=2.9,
+                raise RuntimeError("Tech Files requires a 1.5-second opening title and final series card")
+            require_card_frame(path, end_card.get("opening_frame", {}), ffmpeg, at_seconds=1.4,
                 expected=path.parent / "reel_cover.jpg")
             require_card_frame(path, end_card.get("series_frame", {}), ffmpeg,
                 at_seconds=content_duration + OUTRO_SECONDS / 2, expected=path.parent / "series_end_card.png")
@@ -350,46 +337,7 @@ def verify_media(path: Path, ffmpeg: str, ffprobe: str, *, end_card=None) -> dic
 
 
 def render(stories: list, script: dict, output_dir: Path, ffmpeg: str, ffprobe: str) -> Path:
-    from tools.youtube_daily import _media_duration, _subtitles_filter
-    output_dir.mkdir(parents=True, exist_ok=True)
-    audio = output_dir / "narration.mp3"
-    for attempt in range(3):
-        words = asyncio.run(synthesize(script["narration"], audio))
-        duration = _media_duration(audio, ffprobe) + 0.2
-        assert_audible(audio, ffmpeg)
-        if 45 <= duration <= 60:
-            break
-        if attempt == 2:
-            raise RuntimeError("Narration cannot fit 45–60 seconds naturally; publication blocked")
-        budget = min(130, max(95, int(len(script["narration"].split()) * 55 / duration)))
-        revised = build_script(stories, script["date"], max_words=budget,
-                               correction=f"The previous narration lasted {duration:.1f}s. Rewrite to fit 50–58 seconds, without adding facts. Aim for {budget} words.")
-        script.clear()
-        script.update(revised)
-    scenes = align_scenes(script, words, duration)
-    (output_dir / "speech_timing.json").write_text(json.dumps(words, indent=2))
-    (output_dir / "script.json").write_text(json.dumps(script, ensure_ascii=False, indent=2))
-    subtitles = output_dir / "captions.ass"
-    write_captions(words, subtitles)
-    entries = []
-    for i, scene in enumerate(scenes):
-        path = output_dir / f"scene_{i:02d}.png"
-        render_card(scene, stories[scene["story_index"]], path, i, len(scenes))
-        entries.append(f"file '{path.resolve()}'\nduration {scene['end'] - scene['start']:.6f}\n")
-    entries.append(f"file '{path.resolve()}'\n")
-    listing = output_dir / "scenes.txt"
-    listing.write_text("".join(entries))
-    final = output_dir / "cronisphere-daily.mp4"
-    subprocess.run([ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(listing), "-i", str(audio),
-                    "-vf", f"fps=25,{_subtitles_filter(subtitles)},format=yuv420p", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,apad=pad_dur=0.2",
-                    "-t", f"{duration:.3f}", "-c:v", "libx264", "-preset", os.getenv("YOUTUBE_FFMPEG_PRESET", "ultrafast"),
-                    "-crf", "23", "-threads", os.getenv("YOUTUBE_FFMPEG_THREADS", "1"), "-c:a", "aac", "-b:a", "160k",
-                    "-movflags", "+faststart", str(final)], check=True, capture_output=True)
-    quality = verify_media(final, ffmpeg, ffprobe)
-    quality.update({"caption_timing": "speech_word_boundaries", "fact_review": script["fact_review"],
-                    "human_review": "not_automated", "sources": script["source_posts"]})
-    (output_dir / "video_quality.json").write_text(json.dumps(quality, ensure_ascii=False, indent=2))
-    return final
+    raise RuntimeError("The legacy still-photo reel pipeline is retired; use tools.evening_render")
 
 
 def require_quality(path: Path) -> None:

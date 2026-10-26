@@ -75,10 +75,10 @@ def test_all_three_slots_have_separate_publication_records_and_fallback_is_not_a
 
 
 def test_morning_explainer_and_weekend_news_have_valid_time_guards():
-    publication_guard("2026-10-18", edition="tech_files", now=datetime.fromisoformat("2026-10-18T11:30:00-04:00"))
+    publication_guard("2026-10-18", edition="tech_files", now=datetime.fromisoformat("2026-10-18T12:15:00-04:00"))
     publication_guard("2026-10-18", edition="daily_news", now=NOW)
     with pytest.raises(ValueError):
-        publication_guard("2026-10-18", edition="tech_files", now=datetime.fromisoformat("2026-10-18T11:29:59-04:00"))
+        publication_guard("2026-10-18", edition="tech_files", now=datetime.fromisoformat("2026-10-18T11:59:59-04:00"))
     with pytest.raises(ValueError):
         publication_guard("2026-10-18", edition="tech_backup", now=datetime.fromisoformat("2026-10-18T15:29:59-04:00"))
 

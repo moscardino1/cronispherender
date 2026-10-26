@@ -11,6 +11,7 @@ def response(data, status=200):
 
 @pytest.fixture
 def video(tmp_path, monkeypatch):
+    monkeypatch.setattr("tools.publishing_window.in_window", lambda *a, **k: True)
     monkeypatch.setenv("IG_GRAPH_ACCESS_TOKEN", "test-token")
     monkeypatch.setenv("IG_GRAPH_USER_ID", "123")
     monkeypatch.setenv("IG_GRAPH_API_VERSION", "v23.0")
@@ -64,7 +65,9 @@ def test_unknown_or_terminal_container_status_is_not_ready(status):
 
 def test_bad_cover_cannot_start_direct_upload(video, monkeypatch):
     monkeypatch.setenv("IG_VIDEO_UPLOAD_MODE", "resumable")
-    with patch("tools.reel_credits.verify_card_frame", side_effect=RuntimeError("cover mismatch")), \
+    # Isolate the final upload-boundary check after the shared QA gate.
+    with patch("tools.prepublish_qa.check_reel"), \
+         patch("tools.reel_credits.verify_card_frame", side_effect=RuntimeError("cover mismatch")), \
          patch.object(graph, "_publish_video_file") as upload:
         with pytest.raises(RuntimeError, match="cover mismatch"):
             graph.publish_reel(str(video), "A story", str(video.parent), cover_path="cover.jpg")

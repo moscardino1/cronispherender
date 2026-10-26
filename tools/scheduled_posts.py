@@ -35,7 +35,7 @@ from tools.title_quality import terminal_fragment_error, title_quality_error
 
 load_dotenv()
 
-ScheduledKind = Literal["finance", "ai"]
+ScheduledKind = Literal["finance", "ai", "tech"]
 CLEAN_EDITORIAL_MIN_BODY_WORDS = 34
 ScheduledSlot = Literal[
     "catch_up",
@@ -53,98 +53,24 @@ SCHEDULED_SLOT_TIMES: tuple[tuple[ScheduledSlot, tuple[int, int]], ...] = (
     ("ai_lunch", (11, 45)),
 )
 
-SLOT_CONFIG: dict[ScheduledSlot, dict[str, str]] = {
-    "market_open": {
-        "kind": "finance",
-        "label": "Market Open",
-        "visual_style": "hipster_tabloid",
-        "editorial_format": "market_open",
-        "query": "Fed OR ECB OR stocks OR Wall Street OR bitcoin OR markets OR earnings when:1d",
-    },
-    "ai_lunch": {
-        "kind": "ai",
-        "label": "AI Lunch Brief",
-        "visual_style": "hipster_field_report",
-        "cover_treatment": "full_image",
-        "editorial_format": "reader_explainer",
-        "market_tape": "false",
-        "query": "OpenAI OR Anthropic OR Claude OR ChatGPT OR Nvidia OR \"Sam Altman\" OR LLM when:2d",
-    },
-    "tech_signal": {
-        "kind": "ai",
-        "label": "Tech Signal",
-        "visual_style": "studio_magazine",
-        "cover_treatment": "full_image",
-        "editorial_format": "tech_signal",
-        "query": "AI product OR AI model OR AI chips OR robotics OR cybersecurity OR data center when:2d",
-    },
-    "power_close": {
-        "kind": "finance",
-        "label": "Capital & Power",
-        "visual_style": "hipster_tabloid",
-        "editorial_format": "power_shift",
-        "query": "IPO OR M&A OR earnings OR banks OR private equity OR tariffs OR markets when:1d",
-    },
-    "night_dossier": {
-        "kind": "ai",
-        "label": "Night Dossier",
-        "visual_style": "hipster_field_report",
-        "editorial_format": "night_dossier",
-        "query": "AI funding OR AI IPO OR OpenAI OR Anthropic OR Nvidia OR AI chips OR data center when:2d",
-    },
-    "daily_editorial": {
-        "kind": "ai",
-        "label": "Daily Editorial",
-        "visual_style": "hipster_field_report",
-        "editorial_format": "daily_editorial",
-        "query": "",
-        "market_tape": "false",
-    },
-    "schedule_announcement": {
-        "kind": "ai",
-        "label": "Schedule Announcement",
-        "visual_style": "hipster_tabloid",
-        "editorial_format": "schedule_announcement",
-        "query": "",
-        "market_tape": "false",
-    },
-}
-SLOT_CONFIG.update(editorial_slots())
+# Configuration is authoritative; no hidden fallback can revive retired styles
+# or turn the technology desk back into an AI-only selector.
+SLOT_CONFIG: dict[ScheduledSlot, dict[str, str]] = editorial_slots()
+
 
 TOPIC_QUERIES: dict[ScheduledKind, str] = {
     "finance": "markets OR stocks OR Wall Street OR ECB OR Fed OR bitcoin OR banks when:1d",
-    "ai": "OpenAI OR Anthropic OR Claude OR ChatGPT OR Nvidia OR \"Sam Altman\" OR LLM when:2d",
 }
 
 EXTRA_GOOGLE_QUERIES: dict[ScheduledKind, list[tuple[str, str, str, str]]] = {
     "finance": [
         ("Fed OR ECB OR Wall Street OR stocks OR bitcoin OR markets when:1d", "Google News US Finance", "en-US", "US"),
     ],
-    "ai": [
-        (
-            "OpenAI OR Anthropic OR Claude OR ChatGPT OR \"Sam Altman\" OR \"Google DeepMind\" when:2d",
-            "Google News US AI",
-            "en-US",
-            "US",
-        ),
-        (
-            "Nvidia OR \"AI chip\" OR \"data center\" OR \"artificial intelligence\" when:2d",
-            "Google News US AI Chips",
-            "en-US",
-            "US",
-        ),
-        (
-            "\"AI startup\" OR \"AI IPO\" OR \"LLM\" OR \"AI funding\" when:2d",
-            "Google News US AI Deals",
-            "en-US",
-            "US",
-        ),
-    ],
+
 }
 
 TOPIC_PREFIX: dict[ScheduledKind, str] = {
     "finance": "Finance, story of the day",
-    "ai": "Artificial intelligence, story of the day",
 }
 
 
@@ -358,6 +284,16 @@ KIND_KEYWORDS: dict[ScheduledKind, set[str]] = {
         "acquisition",
     },
 }
+
+
+TOPIC_QUERIES["tech"] = "technology OR software OR devices OR chips OR security OR robotics OR gaming when:2d"
+EXTRA_GOOGLE_QUERIES["tech"] = [(TOPIC_QUERIES["tech"], "Google News Technology", "en-US", "US")]
+TOPIC_PREFIX["tech"] = "Technology, story of the day"
+KIND_KEYWORDS["tech"] = {"technology", "software", "device", "devices", "chip", "chips", "security", "robotics", "gaming", "internet", "smartphone", "phone", "ai", "science", "computer", "computing"}
+TOPIC_QUERIES["ai"] = TOPIC_QUERIES["tech"]  # Legacy kind key, general-tech selection.
+EXTRA_GOOGLE_QUERIES["ai"] = EXTRA_GOOGLE_QUERIES["tech"]
+TOPIC_PREFIX["ai"] = TOPIC_PREFIX["tech"]
+KIND_KEYWORDS["ai"] = KIND_KEYWORDS["tech"]
 
 
 def choose_daily_topic(
@@ -603,7 +539,7 @@ def _collect_candidate_articles(kind: ScheduledKind, query: str) -> list[dict]:
             _log_to_file(f"SCHEDULED_GOOGLE_NEWS_ERROR source={source} error={exc}")
 
     try:
-        language = "en" if kind == "ai" else "it"
+        language = "en" if kind in {"ai", "tech"} else "it"
         newsapi_articles = fetch_newsapi_articles(
             _newsapi_query(kind),
             max_results=20,
@@ -679,8 +615,8 @@ def _fetch_google_news_articles(
 
 
 def _newsapi_query(kind: ScheduledKind) -> str:
-    if kind == "ai":
-        return 'OpenAI OR Anthropic OR Claude OR ChatGPT OR Nvidia OR "artificial intelligence" OR LLM'
+    if kind in {"ai", "tech"}:
+        return 'technology OR software OR devices OR chips OR security OR robotics OR gaming OR AI'
     return "markets OR stocks OR Wall Street OR ECB OR Fed OR bitcoin OR banks"
 
 
@@ -1424,27 +1360,6 @@ def _topic_relevance(kind: ScheduledKind, article: dict) -> int:
                 score += 1
         elif keyword in tokens:
             score += 1
-    if kind == "ai":
-        strong_markers = {
-            "ai",
-            "openai",
-            "anthropic",
-            "chatgpt",
-            "nvidia",
-            "deepmind",
-            "llm",
-            "artificial intelligence",
-            "machine learning",
-            "data center",
-            "robotics",
-            "cybersecurity",
-        }
-        has_strong_marker = any(
-            marker in tokens if " " not in marker else marker in normalized
-            for marker in strong_markers
-        )
-        if not has_strong_marker:
-            return 0
     return score
 
 
@@ -1635,7 +1550,7 @@ def run_scheduled_post(
         env.setdefault("IG_PUBLISH_MODE", "graph")
         env["CRONISPHERE_SCHEDULED_SLOT"] = slot
         env["CRONISPHERE_EDITORIAL_FORMAT"] = slot_config.get("editorial_format", "schedule_announcement") if slot_config else "schedule_announcement"
-        env["CRONISPHERE_VISUAL_STYLE"] = slot_config.get("visual_style", "news_cut") if slot_config else "news_cut"
+        env["CRONISPHERE_VISUAL_STYLE"] = slot_config.get("visual_style", "cronisphere") if slot_config else "cronisphere"
         env["CRONISPHERE_MARKET_TAPE"] = slot_config.get("market_tape", "false") if slot_config else "false"
 
         _log_to_file("SCHEDULED_GENERATE_START deterministic_schedule=true")

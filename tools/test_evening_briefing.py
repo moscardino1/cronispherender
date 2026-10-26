@@ -292,7 +292,9 @@ def test_caption_contains_complete_finance_and_tech_explanation(draft, reports):
     script = validate_draft(draft, reports, DAY)
     caption = build_caption(script)
     assert len(caption) <= 2200
-    assert all(scene["narration"] in caption for scene in script["scenes"])
+    import re
+    joined = re.sub(r"\s+", " ", caption)
+    assert all(scene["narration"] in joined for scene in script["scenes"])
 
 
 def test_pilot_exception_is_explicit_and_narrow():
@@ -350,21 +352,27 @@ def test_tech_files_cover_comes_from_opening_footage_and_uses_origins_layout(dra
     def select(story, scene, folder, stock, i, seconds, used):
         return "video", tmp_path / f"clip_{i}.mp4", {"stock_url": f"https://pexels.com/video/{i}",
             "stock_author": "Camera operator", "stock_license": "Pexels License",
-            "stock_license_url": "https://pexels.com/license/"}
+            "stock_license_url": "https://pexels.com/license/", "visual_review": {"media_sha256": "fixture"}}
+    def extract(media, review, destination):
+        Image.new("RGB", (1280, 720), (40, 80, 120)).save(destination)
+        return {"reviewed": True}
     with patch("tools.reel_speech.load", return_value=(tmp_path / "narration.wav", [])), \
          patch("tools.youtube_daily._media_duration", return_value=44), \
          patch("tools.video_briefing.align_scenes", return_value=scenes), \
          patch("tools.tech_video_review.select_reviewed_clip", side_effect=select) as select_clip, \
+         patch("tools.tech_video_review.extract_reviewed_cover", side_effect=extract), \
          patch("tools.tech_video_review.subject_bounds", return_value=None), \
          patch("tools.youtube_daily._render_daily_stock_segment", side_effect=lambda **kw: kw["destination"].write_bytes(b"scene")), \
          patch("tools.evening_render.subprocess.run", side_effect=export), \
          patch("tools.reel_visuals.ensure_cover_visual") as photo_search, \
          patch("tools.tech_history_branding.render_reel_cover", wraps=render_reel_cover) as cover, \
          patch("tools.reel_credits.apply_end_card", return_value={}), \
+         patch("tools.brand.manifest", return_value={}), \
+         patch("tools.prepublish_qa.check_reel"), \
          patch("tools.video_briefing.verify_media", return_value={"passed": True}):
         quality = render(script, tmp_path)
     photo_search.assert_not_called()
-    assert select_clip.call_args_list[0].args[5] == 8  # Three seconds hidden by the spoken cover.
+    assert select_clip.call_args_list[0].args[5] == 9.5  # 1.5 seconds hidden by the narrated opening title.
     assert cover.call_args.args[0] == tmp_path / "cover_footage_frame.jpg"
     assert cover.call_args.kwargs == {"series": "Tech Files"}
     assert (tmp_path / "reel_cover.jpg").is_file()
@@ -492,7 +500,10 @@ def test_state_namespace_is_separate_from_tech_origins():
 
 
 @pytest.fixture
-def artifact(tmp_path, draft, reports):
+def artifact(tmp_path, draft, reports, monkeypatch):
+    monkeypatch.setattr("tools.publishing_window.in_window", lambda *a, **k: True)
+    # Fake-media unit fixture: full shared QA is covered by real renders and test_shared_brand.
+    monkeypatch.setattr("tools.prepublish_qa.check_reel", lambda *a, **k: {"passed": True})
     script = validate_draft(draft, reports, DAY)
     script.update(pilot=True, fact_review={k: True for k in ["supported", "natural_spoken", "coherent", "visuals_relevant"]})
     dump(tmp_path / "script.json", script)
@@ -510,7 +521,7 @@ def artifact(tmp_path, draft, reports):
                "script_sha256": digest(tmp_path / "script.json"),
                "cover_sha256": digest(tmp_path / "reel_cover.jpg"),
                "caption_sha256": digest(tmp_path / "caption.txt")}
-    quality["source_end_card"] = {"version": "source_end_card_v1", "font_size": 36,
+    quality["source_end_card"] = {"version": __import__("tools.reel_credits", fromlist=["VERSION"]).VERSION, "font_size": 36,
         "card_sha256": digest(tmp_path / "source_end_card.png"),
         "series_card": {"card_sha256": digest(tmp_path / "series_end_card.png")},
         "duration_seconds": 4, "video_sha256": quality["sha256"],
@@ -728,7 +739,7 @@ def test_writer_focus_keeps_shared_tech_reporting_and_original_sources():
     assert "not verified performance" in focused[0]["text"]
     assert reports == original
     topic, same = focus_reports([reports[0], {**reports[1], "newsroom": "AP"}])
-    assert topic == "one reported market development"  # Syndication is not corroboration.
+    assert topic == "one reported technology development"  # Syndication is not corroboration.
 
 
 def test_unsupported_narration_number_is_rejected_before_packaging(draft, reports, tmp_path, monkeypatch):

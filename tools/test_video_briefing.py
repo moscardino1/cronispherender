@@ -101,24 +101,14 @@ def test_audio_failure_and_missing_quality_block():
             raise AssertionError("Publishing without quality report")
 
 
-def test_overlong_recording_rewrites_then_blocks_without_speedup():
+def test_legacy_still_card_renderer_is_blocked_before_voice_or_provider_calls(tmp_path):
     stories, raw = fixture()
     script = validate_script(raw, stories)
-    script["date"] = "2026-09-15"
-    with TemporaryDirectory() as tmp, \
-         patch("tools.video_briefing.synthesize", new_callable=AsyncMock, return_value=[]) as voice, \
-         patch("tools.youtube_daily._media_duration", return_value=70), \
-         patch("tools.video_briefing.assert_audible"), \
-         patch("tools.video_briefing.build_script", side_effect=lambda *a, **k: deepcopy({**validate_script(raw, stories), "date": "2026-09-15"})) as writer:
-        try:
-            render(stories, script, Path(tmp), "ffmpeg", "ffprobe")
-        except RuntimeError as exc:
-            assert "cannot fit" in str(exc)
-        else:
-            raise AssertionError("Overlong recording must not be cut or accelerated")
-        assert voice.call_count == 3
-        assert writer.call_count == 2
-        assert not (Path(tmp) / "video_quality.json").exists()
+    with patch("tools.video_briefing.synthesize", new_callable=AsyncMock) as voice:
+        with pytest.raises(RuntimeError, match="retired"):
+            render(stories, script, tmp_path, "ffmpeg", "ffprobe")
+        voice.assert_not_called()
+    assert not (tmp_path / "video_quality.json").exists()
 
 
 def test_hook_is_short_and_does_not_read_show_titles():

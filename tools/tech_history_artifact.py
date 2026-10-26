@@ -10,7 +10,7 @@ import shutil
 from datetime import date
 from pathlib import Path
 
-ARTIFACT_VERSION = 3
+ARTIFACT_VERSION = 4
 FILES = {"video": ("tech-history.mp4", 80_000_000), "cover": ("reel_cover.jpg", 5_000_000),
          "follow_card": ("series_end_card.png", 5_000_000), "credits_card": ("source_end_card.png", 5_000_000),
          "script": ("script.json", 100_000), "quality": ("video_quality.json", 100_000),
@@ -74,7 +74,7 @@ def validate_artifact(folder: Path, day: str) -> dict:
         raise ValueError("Artifact caption digest mismatch")
     if not 1 <= len(caption) <= 2200 or marker_for(day, episode) not in caption:
         raise ValueError("Caption is incomplete or exceeds Instagram's limit")
-    if caption != build_caption(episode, day):
+    if caption != build_caption(episode, day, credits=script.get("visual_credits", [])):
         raise ValueError("Caption must contain the complete reviewed story")
     from tools.reel_credits import require_end_card
     end_card = quality.get("source_end_card")
@@ -99,6 +99,8 @@ def validate_artifact(folder: Path, day: str) -> dict:
         if photo.format != "JPEG" or photo.size != (1080, 1920):
             raise ValueError("Cover must be a 1080x1920 JPEG")
         photo.verify()
+    from tools.prepublish_qa import check_reel
+    check_reel(folder, quality=quality, script=script)
     measured = verify_media(video, shutil.which("ffmpeg"), shutil.which("ffprobe"), end_card=quality.get("source_end_card"))
     return {"video": str(video), "cover": str(cover), "caption": caption,
             "quality": {**quality, **measured, "version": "tech_history_v2"}}

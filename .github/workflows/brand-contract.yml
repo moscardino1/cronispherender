@@ -1,0 +1,25 @@
+name: Shared brand and pre-publish contract
+on:
+  push:
+    branches: [main]
+    paths: ['tools/**', 'agent/nodes/**', 'editorial/**', 'app.py', 'assets/*.ttf', 'requirements*.txt', 'tests/test_shared_brand.py', '.github/**']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install Pillow requests rich pytest
+      - name: Ensure actual MP4 checks can run
+        run: |
+          if ! command -v ffmpeg; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+      - run: python -m pytest -q tests/test_shared_brand.py

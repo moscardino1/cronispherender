@@ -359,113 +359,18 @@ def story_media_filter(subject_box=None) -> str:
 
 
 def render_editorial_overlay(headline: str, label: str, credit: str, destination: Path, *, cover: bool = False, story_layout: bool = False, profile_title: bool = False, subtitle: str = "", factual_title: bool = False) -> Path:
-    from tools.compositor import FONT_BODY, _load_font, _fit_highlight_font_for_box, _wrap_text_to_pixels, _draw_highlighted_lines
-    canvas = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
-    if story_layout and not cover:
-        # The spoken ASS captions supply the only text during a daily Reel.
-        # Keep this shared layer transparent for every series, even if older
-        # callers still supply their internal headlines, badges or credits.
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        canvas.save(destination)
-        return destination
-    draw = ImageDraw.Draw(canvas)
-    if story_layout:
-        # A translucent lower scrim keeps text legible without a separate black panel.
-        for y in range(1320, 1920):
-            draw.line((0, y, 1080, y), fill=(0, 0, 0, int(205 * (y - 1320) / 600)))
-    else:
-        draw.rectangle((0, 1320, 1080, 1920), fill=(0, 0, 0, 255))
-    label_font = _load_font(FONT_BODY, 25)
-    label_width = min(800, int(draw.textlength(label, font=label_font)) + 36)
-    # Keep the whole title inside both portrait and square centre-crop previews.
-    profile_title = cover and profile_title
-    label_y = 420 if profile_title else 180
-    draw.rectangle((52, label_y, 52 + label_width, label_y + 52), fill="black" if profile_title else "white")
-    draw.text((70, label_y + 11), label, font=label_font, fill="white" if profile_title else "black")
-    title_height = 300 if profile_title else (340 if cover else 228)
-    font = _fit_highlight_font_for_box(draw, headline, FONT_BODY, 112 if profile_title else (96 if cover else 68), 38,
-                                      918, title_height, spacing=1, pad_y=6)
-    wrapped = _wrap_text_to_pixels(draw, headline, font, 918)
-    from tools.compositor import _highlighted_block_height
-    if profile_title:
-        if factual_title:
-            from tools.tech_history_branding import validate_cover_title
-            headline = validate_cover_title(headline)
-        else:
-            from tools.reel_hook import validate_cover_hook
-            headline = validate_cover_hook(headline)
-        title_height = 360 if factual_title else 410
-        fitted = False
-        for limit in ((2, 3) if factual_title else (2,)):
-            for size in (range(160, 87, -2) if factual_title else range(192, 119, -2)):
-                font = _load_font(FONT_BODY, size)
-                wrapped = _wrap_text_to_pixels(draw, headline, font, 918)
-                if len(wrapped.splitlines()) <= limit and _highlighted_block_height(draw, wrapped, font, spacing=1, pad_y=6) <= title_height:
-                    fitted = True
-                    break
-            if fitted:
-                break
-        if not fitted:
-            raise ValueError("Cover title cannot fit readable lines; rewrite it")
-    if (_highlighted_block_height(draw, wrapped, font, spacing=1, pad_y=6) > title_height
-            or any(draw.textlength(line, font=font) > 918 for line in wrapped.splitlines())):
-        raise ValueError("Headline does not fit the video safe area; rewrite it, never clip it")
-    title_y = (1120 if cover else 270) if story_layout else (1050 if cover else 1080)
-    if profile_title:
-        title_y = 495
-    _draw_highlighted_lines(draw, wrapped, font, x=52, y=title_y,
-                            max_width=976, text_fill=(255, 255, 255, 255) if profile_title else (0, 0, 0, 255),
-                            highlight_fill=(0, 0, 0, 255) if profile_title else (255, 255, 255, 255),
-                            spacing=1, pad_x=18, pad_y=6)
-    if profile_title and subtitle:
-        subtitle_y = title_y + _highlighted_block_height(draw, wrapped, font, spacing=1, pad_y=6) + 24
-        if factual_title:
-            # The hook is subordinate and must occupy one line, not compete
-            # with the subject title. Never clip or silently remove words.
-            for size in range(48, 35, -2):
-                sub_font = _load_font(FONT_BODY, size)
-                if "\n" not in subtitle and draw.textlength(subtitle, font=sub_font) <= 918:
-                    break
-            else:
-                raise ValueError("Cover subtitle must fit one readable line; rewrite it")
-        else:
-            sub_font = _fit_highlight_font_for_box(draw, subtitle, FONT_BODY, 54, 42, 918, 145, spacing=1, pad_y=6)
-        sub_lines = _wrap_text_to_pixels(draw, subtitle, sub_font, 918)
-        if len(sub_lines.splitlines()) > 2 or _highlighted_block_height(draw, sub_lines, sub_font, spacing=1, pad_y=6) > 145:
-            raise ValueError("Cover subtitle must fit two readable lines")
-        _draw_highlighted_lines(draw, sub_lines, sub_font, x=52, y=subtitle_y, max_width=976,
-                                text_fill=(255, 255, 255, 255), highlight_fill=(0, 0, 0, 255),
-                                spacing=1, pad_x=18, pad_y=6)
-    credit_font = _load_font(FONT_BODY, 23)
-    credit = _wrap_text_to_pixels(draw, credit, credit_font, 900)
-    draw.multiline_text((60, 1670), credit, font=credit_font, fill=(220, 220, 220, 255), spacing=6)
-    draw.text((60, 1775), "CRONISPHERE", font=_load_font(FONT_BODY, 25), fill="white")
+    if cover:
+        raise ValueError("Legacy cover overlays are retired; use the shared photo-cover template")
+    # All four lanes use spoken captions only while footage plays.
     destination.parent.mkdir(parents=True, exist_ok=True)
-    canvas.save(destination)
+    Image.new("RGBA", (1080, 1920), (0, 0, 0, 0)).save(destination)
     return destination
 
 
-def render_photo_cover(photo: Path, headline: str, meta: dict, destination: Path, *, label: str = "CRONISPHERE / THE STORY", credit_on_end_card: bool = False, story_layout: bool = False, profile_title: bool = False, subtitle: str = "", factual_title: bool = False) -> Path:
-    from tools.youtube_daily import _cover_resize
-    with Image.open(photo) as source:
-        if story_layout:
-            if profile_title:
-                full = cover_photo_canvas(photo)
-            else:
-                full = ImageOps.fit(source.convert("RGB"), (1080, 1920)).filter(ImageFilter.GaussianBlur(24)).convert("RGBA")
-                canvas = ImageOps.contain(source.convert("RGBA"), (1080, 1440))
-                full.alpha_composite(canvas, ((1080 - canvas.width) // 2, 180 + (1440 - canvas.height) // 2))
-        else:
-            canvas = _cover_resize(source.convert("RGB"), (1080, 1320)).convert("RGBA")
-            full = Image.new("RGBA", (1080, 1920), "black")
-            full.alpha_composite(canvas)
-    credit = "" if credit_on_end_card else photo_credit(meta)
-    overlay = render_editorial_overlay(headline, label, credit,
-                                        destination.with_suffix(".overlay.png"), cover=True, story_layout=story_layout, profile_title=profile_title, subtitle=subtitle, factual_title=factual_title)
-    with Image.open(overlay) as layer:
-        full.alpha_composite(layer.convert("RGBA"))
-    full.convert("RGB").save(destination, "JPEG", quality=95)
-    return destination
+def render_photo_cover(photo: Path, headline: str, meta: dict, destination: Path, *, label="TECH ORIGINS", **kwargs) -> Path:
+    from tools.brand import render_cover
+    lane, _, date_label = label.partition(" / ")
+    return render_cover(photo, headline, destination, lane=lane, date_label=date_label)
 
 
 def visual_credits(output_dir: Path) -> list[str]:

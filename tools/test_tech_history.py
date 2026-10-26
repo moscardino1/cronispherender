@@ -44,7 +44,7 @@ def test_scandals_caption_and_marker_identify_the_correct_series():
     caption = history.build_caption(episode, "2026-10-10")
     assert "[Tech Scandals: 2026-10-10 / theranos-hidden-machines]" in caption
     assert "Tech Origins" not in caption
-    assert all(s["narration"] in caption for s in episode["scenes"])
+    assert all(s["narration"] in " ".join(caption.split()) for s in episode["scenes"])
 
 
 @pytest.mark.parametrize("start", ["2026-10-11", "2026-11-07"])
@@ -85,9 +85,9 @@ def test_history_caption_is_clean_and_preserves_duplicate_marker():
     assert "Historical source" not in caption and "https://" not in caption
     assert episode["question"] in caption
     for scene in episode["scenes"]:
-        assert scene["narration"] in caption
+        assert scene["narration"] in " ".join(caption.split())
     with pytest.raises(ValueError, match="caption"):
-        history.build_caption({**episode, "title": "x" * 2200}, "2026-09-28")
+        history.build_caption({**episode, "question": "x" * 2200 + "?"}, "2026-09-28")
 
 
 def test_every_complete_story_fits_instagram_caption_limit():
@@ -96,7 +96,7 @@ def test_every_complete_story_fits_instagram_caption_limit():
         day = date.fromisoformat(catalog["launch_date"]) + timedelta(days=index)
         caption = history.build_caption(episode, day.isoformat())
         assert len(caption) <= 2200
-        assert all(scene["narration"] in caption for scene in episode["scenes"])
+        assert all(scene["narration"] in " ".join(caption.split()) for scene in episode["scenes"])
 
 
 @pytest.fixture
@@ -106,6 +106,7 @@ def today(monkeypatch):
         def now(cls, tz=None):
             return datetime(2026, 9, 28, 15, 30, tzinfo=history.TZ)
     monkeypatch.setattr(history, "datetime", Clock)
+    monkeypatch.setattr("tools.publishing_window.in_window", lambda *a, **k: True)
     monkeypatch.setenv("IG_GRAPH_ACCESS_TOKEN", "fake-token")
     monkeypatch.setenv("IG_GRAPH_USER_ID", "fake-id")
     return "2026-09-28"
@@ -329,7 +330,7 @@ def test_schedule_is_additional_eastern_and_dst_aware():
     from pathlib import Path
     workflow = Path(".github/workflows/daily-tech-history.yml").read_text()
     assert 'cron: "30 15 * * *"' in workflow
-    assert 'timezone: "America/New_York"' in workflow
+    assert 'timezone: "America/Toronto"' in workflow
     assert "group: cronisphere-tech-origins" in workflow
     assert Path(".github/workflows/daily-youtube-summary.yml").exists()
     assert datetime(2026, 9, 28, 15, 30, tzinfo=history.TZ).utcoffset() == timedelta(hours=-4)

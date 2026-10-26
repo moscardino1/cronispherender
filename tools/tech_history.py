@@ -150,18 +150,12 @@ def check_queue_audio(folder: Path) -> list[dict]:
     return reports
 
 
-def build_caption(episode, day):
-    from tools.instagram_tags import prepare_instagram_caption
-    caption = "\n\n".join([episode["title"],
-        *(scene["narration"].strip() for scene in episode["scenes"]), episode["question"],
-        ("Tech Scandals — the gap between the promise and the evidence."
-         if series_name(episode) == "Tech Scandals" else
-         "Tech Origins — true stories behind everyday technology."),
-        marker_for(day, episode), "#TechHistory #Technology #Cronisphere"])
-    caption = prepare_instagram_caption(caption)
-    if len(caption) > 2200:
-        raise ValueError("History caption exceeds Instagram's limit")
-    return caption
+def build_caption(episode, day, *, credits=()):
+    from tools.post_contract import caption
+    from tools.brand import first_sentence
+    return caption(first_sentence(episode["scenes"][0]["narration"]),
+        [scene["narration"] for scene in episode["scenes"]], episode.get("share_reason") or first_sentence(episode["scenes"][-1]["narration"]),
+        episode["question"], [episode["source"]["name"]], marker=marker_for(day, episode), credits=credits)
 
 
 def render_episode(episode, day: str, folder: Path) -> dict:
@@ -204,6 +198,16 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
     folder.mkdir(parents=True, exist_ok=True)
     narration = " ".join(scene["narration"] for scene in episode["scenes"])
     script = {**episode, "version": VERSION, "date": day, "narration": narration}
+    from tools.post_evidence import bind_headline
+    from tools.brand import first_sentence
+    evidence_path = folder / "source_evidence.json"
+    if evidence_path.exists():
+        source_record = json.loads(evidence_path.read_text())
+    else:
+        from tools.post_evidence import historical_source
+        source_record = historical_source(episode["source"])
+        evidence_path.write_text(json.dumps(source_record))
+    script["headline_claim"] = bind_headline(first_sentence(episode["scenes"][0]["narration"]), [source_record], folder)
     audio, words = synthesize_episode(episode, folder)
     duration = _media_duration(audio, ffprobe)
     if not 0 < duration <= MAX_NARRATION:
@@ -244,18 +248,13 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
             raise RuntimeError("Tech Files requires moving footage for every narrated scene")
         sources.append({**meta, "scene": i, "kind": kind})
         if i == 0:
-            # Sample into the opening shot, beyond an empty lead-in, for the
-            # subject cover and matching card background.
-            cover_time = min(OPENING_SECONDS, visible_seconds / 2)
-            subprocess.run([ffmpeg, "-y", "-ss", str(cover_time), "-i", str(media), "-frames:v", "1", str(cover_photo)],
-                           check=True, capture_output=True)
+            from tools.tech_video_review import extract_reviewed_cover
+            cover_relevance = extract_reviewed_cover(media, meta["visual_review"], cover_photo)
         _render_daily_stock_segment(clip=media, source_credit="",
                                     subject_box=subject_bounds(meta), hidden_lead_in=hidden, **kwargs)
         parts.append(destination)
     cover = render_reel_cover(cover_photo, cover_spec["title"], folder / "reel_cover.jpg", series=cover_spec["series"])
     (folder / "video_sources.json").write_text(json.dumps(sources, indent=2))
-    caption = build_caption(episode, day)
-    (folder / "caption.txt").write_text(caption, encoding="utf-8")
     listing = folder / "scenes.txt"
     if "'" in str(folder.resolve()):
         raise ValueError("Video output paths cannot contain an apostrophe")
@@ -269,6 +268,10 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
         [f"Historical source: {episode['source']['name']}\n{episode['source']['url']}"], ffmpeg, ffprobe,
         series=series_name(episode), background_photo=cover_photo, opening_cover=cover)
     end_card["scene_visuals"] = sources
+    script["visual_credits"] = end_card.get("caption_credits", [])
+    (folder / "script.json").write_text(json.dumps(script, indent=2))
+    caption = build_caption(episode, day, credits=script["visual_credits"])
+    (folder / "caption.txt").write_text(caption, encoding="utf-8")
     (folder / "source_end_card.json").write_text(json.dumps(end_card, indent=2))
     require_video_sequence(end_card, episode["scenes"])
     require_cover_sequence(end_card, cover)
@@ -284,11 +287,17 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
                     "editorial_review": episode["reviewed_at"], "human_video_review": "not_performed",
                     "automated_review": {"passed": True, "editorial": editorial,
                         "final_scenes": review_final_cut(video, scenes, folder)}})
+    from tools import brand
+    quality["render_run_id"] = os.getenv("GITHUB_RUN_ID", "")
+    quality["brand"] = {"caption_tokens": brand.tokens(), "cover": brand.manifest(cover), "end": brand.manifest(folder / "source_end_card.png"),
+        "cover_relevance": cover_relevance}
     (folder / "video_quality.json").write_text(json.dumps(quality, indent=2))
+    from tools.prepublish_qa import check_reel
+    check_reel(folder)
     return {"video": str(video), "cover": str(cover), "caption": caption, "quality": quality}
 
 
-def publication_day_guard(day, today, recovery=False):
+def publication_day_guard(day, today, recovery=False, queued=False):
     # Recovery is explicit and applies only to this reviewed evergreen catalog.
     if day != today and not (recovery and day < today):
         raise ValueError("Only today's Eastern date can be published; past episodes require explicit recovery")
@@ -298,12 +307,21 @@ def run_tech_history(date_value=None, *, publish=False, output_dir=None, state_t
     from tools.tech_history_state import HistoryLedger, find_published
     now = datetime.now(TZ)
     day = date.fromisoformat(date_value) if date_value else now.date()
+    from tools.delivery_queue import request as queued_request, defer, acknowledge
+    queue_key = ""
+    if prepared_dir:
+        queue_key = json.loads((Path(prepared_dir) / "script.json").read_text()).get("delivery_queue_id", "")
+    queued = queued_request(state_token, queue_key) if queue_key else None
+    if queued and (queued["date"] != day.isoformat() or queued["script"].get("id") != json.loads((Path(prepared_dir) / "script.json").read_text()).get("id")):
+        raise ValueError("Queued Origins identity/date mismatch")
     if publish:
-        publication_day_guard(day, now.date(), recovery)
+        publication_day_guard(day, now.date(), recovery, queued=queued is not None)
     catalog = load_catalog()
     stamp = day.isoformat()
     ledger = HistoryLedger(state_token) if publish else None
     previous, sha = ledger.read(stamp) if ledger else (None, None)
+    if previous and previous["state"] == "deferred":
+        previous = None
     if previous:
         if previous["state"] == "publishing":
             media_id = find_published(previous["marker"])
@@ -335,19 +353,27 @@ def run_tech_history(date_value=None, *, publish=False, output_dir=None, state_t
     if remaining <= 3:
         result["warning"] = f"Only {remaining} reviewed episodes remain after this one. Add more before the queue runs out."
     if publish:
-        # Recheck the date after rendering: a delayed process must not post an old slot.
-        if datetime.now(TZ).date() != now.date():
-            raise RuntimeError("Eastern date changed during rendering; publication blocked")
+        deferred = defer(folder, "origins", stamp, state_token)
+        if deferred:
+            return deferred
+        publication_day_guard(day, datetime.now(TZ).date(), recovery, queued=queued is not None)
         from tools.instagram_graph import publish_reel
         intent = {"date": stamp, "episode_id": episode["id"], "state": "publishing", "marker": marker_for(stamp, episode),
                   "created_at": datetime.now(TZ).isoformat(), "video_sha256": rendered["quality"]["sha256"]}
-        sha = ledger.write(intent)  # Atomic create: a competing attempt cannot overwrite it.
-        posted = publish_reel(rendered["video"], rendered["caption"], str(folder), cover_path=rendered["cover"])
+        sha = ledger.write(intent, sha)  # Atomic create/replace of this known-unpublished deferred intent.
+        from tools.publishing_window import WindowClosedBeforePublish
+        try:
+            posted = publish_reel(rendered["video"], rendered["caption"], str(folder), cover_path=rendered["cover"])
+        except WindowClosedBeforePublish:
+            deferred = defer(folder, "origins", stamp, state_token)
+            ledger.write({**intent, "state": "deferred", "queue_id": deferred["queue_id"]}, sha)
+            return deferred
         if not posted.get("instagram_reel_media_id"):
             raise RuntimeError("Instagram returned no media ID; durable intent retained for reconciliation")
         record = {**intent, **posted, "state": "published"}
         sha = ledger.write(record, sha)
         result.update(posted, published=True)
+        acknowledge(state_token, queue_key, posted["instagram_reel_media_id"])
         # A separate durable intent prevents a Story error from retrying the Reel
         # or blindly repeating a Story whose publish response was lost.
         from tools.instagram_graph import publish_video_story

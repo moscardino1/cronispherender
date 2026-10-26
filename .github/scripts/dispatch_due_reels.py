@@ -3,6 +3,7 @@ import base64
 from datetime import date, datetime, time, timedelta, timezone
 import json
 import os
+import sys
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlencode
@@ -10,6 +11,8 @@ from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from tools.publishing_window import in_window
 
 
 class GitHub:
@@ -45,10 +48,14 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None):
         if local < earliest:
             statuses.append(status)
             continue
+        queued = api.request(f"/contents/reel-delivery-queue/{day}-{slot['id']}.json", ref="cronisphere-history-state")
+        if queued and json.loads(base64.b64decode(queued["content"])).get("state") == "queued":
+            statuses.append({**status, "status": "queued_for_window"})
+            continue
         record = api.request(f"/contents/{slot['ledger']}/{day}.json", ref="cronisphere-history-state")
         if record:
             data = json.loads(base64.b64decode(record["content"]))
-            if data.get("date") != day or data.get("state") not in {"published", "publishing"}:
+            if data.get("date") != day or data.get("state") not in {"published", "publishing", "deferred"}:
                 raise RuntimeError("Invalid durable publication state; dispatch blocked")
             if data["state"] == "published":
                 statuses.append({**status, "status": "published", "media_id": data.get("instagram_reel_media_id")})
@@ -108,6 +115,60 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None):
     return statuses
 
 
+def recover_queue(api, now, config):
+    """Oldest due saved episode first; cap attempts, retain every pending item."""
+    if not in_window(now):
+        return [{"slot": "queue", "date": now.date().isoformat(), "status": "outside_publishing_window"}]
+    listing = api.request("/contents/reel-delivery-queue", ref="cronisphere-history-state") or []
+    statuses, dispatched = [], set()
+    for item in sorted(listing, key=lambda item: item["name"]):
+        if not item["name"].endswith(".json"):
+            continue
+        file = api.request("/contents/reel-delivery-queue/" + item["name"], ref="cronisphere-history-state")
+        record = json.loads(base64.b64decode(file["content"]))
+        if record.get("state") != "queued":
+            continue
+        slot = next((s for s in config["slots"] if s["id"] == record.get("slot")), None)
+        if not slot:
+            continue  # Paused carousel entries remain retained.
+        status = {"slot": slot["id"], "date": record["date"], "queue_id": record["id"]}
+        receipt = api.request(f"/contents/{slot['ledger']}/{record['date']}.json", ref="cronisphere-history-state")
+        delivered = json.loads(base64.b64decode(receipt["content"])) if receipt else {}
+        if delivered.get("state") == "published" and delivered.get("instagram_reel_media_id"):
+            record.update(state="published", instagram_reel_media_id=delivered["instagram_reel_media_id"], delivered_at=now.isoformat())
+        elif (slot["id"] in dispatched or datetime.fromisoformat(record["not_before"]) > now
+              or record.get("lease_until") and datetime.fromisoformat(record["lease_until"]) > now):
+            statuses.append({**status, "status": "queued_waiting"})
+            continue
+        else:
+            runs = api.request(f"/actions/workflows/{slot['workflow']}/runs", per_page=30)
+            if not runs or any(r.get("status") != "completed" for r in runs.get("workflow_runs", []) if r.get("head_branch") == "main"):
+                statuses.append({**status, "status": "already_running"})
+                continue
+            day = now.astimezone(ZoneInfo(config["timezone"])).date()
+            today_runs = [run for run in runs.get("workflow_runs", [])
+                          if run.get("head_branch") == "main" and datetime.fromisoformat(run["created_at"].replace("Z", "+00:00")).astimezone(ZoneInfo(config["timezone"])).date() == day]
+            if len(today_runs) >= config["max_attempts_per_slot_per_day"]:
+                statuses.append({**status, "status": "queued_daily_budget_retained"})
+                continue
+            attempts = [stamp for stamp in record.get("dispatches", [])
+                        if datetime.fromisoformat(stamp).astimezone(ZoneInfo(config["timezone"])).date() == day]
+            if len(attempts) >= config["max_attempts_per_slot_per_day"]:
+                statuses.append({**status, "status": "queued_daily_budget_retained"})
+                continue
+            record["dispatches"] = record.get("dispatches", []) + [now.isoformat()]
+            record["lease_until"] = (now + timedelta(minutes=50)).isoformat()
+        api.request("/contents/reel-delivery-queue/" + item["name"], method="PUT", body={
+            "message": "Delivery queue " + record["id"] + ": " + record["state"], "branch": "cronisphere-history-state",
+            "sha": file["sha"], "content": base64.b64encode(json.dumps(record).encode()).decode()})
+        if record["state"] == "queued":
+            api.request(f"/actions/workflows/{slot['workflow']}/dispatches", method="POST",
+                body={"ref": "main", "inputs": {slot["publish_input"]: "true", "queue_id": record["id"]}})
+            dispatched.add(slot["id"])
+        statuses.append({**status, "status": "queued_episode_dispatched" if record["state"] == "queued" else "published"})
+    return statuses
+
+
 def main():
     config = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
     api = GitHub(os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_TOKEN"])
@@ -119,7 +180,7 @@ def main():
             trigger_id = run.get("id")
     now = datetime.now(timezone.utc)
     local = now.astimezone(ZoneInfo(config["timezone"]))
-    statuses = []
+    statuses = recover_queue(api, now, config)
     if local.hour < 6:
         statuses.extend(recover(api, now, config, trigger_id=trigger_id,
                                 editorial_day=(local.date() - timedelta(days=1)).isoformat()))

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 
-OPENING_SECONDS = 3.0  # Inside the narration; speech starts immediately.
+OPENING_SECONDS = 1.5  # Inside the narration; speech starts immediately.
 FOLLOW_SECONDS = 2.0
 CREDITS_SECONDS = 4.0
 MAX_TOTAL_SECONDS = 60.0

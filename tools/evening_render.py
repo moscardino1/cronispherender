@@ -187,7 +187,10 @@ def render(script, folder, *, pilot=False, recent_assets=()):
             f"Aim for {target_words} words. Previous text: " + script["narration"])
     script["pilot"] = pilot
     day = script["date"]
+    from tools.post_contract import news_headline, require_headline
+    script["headline_claim"] = require_headline(news_headline(script))
     scenes = align_scenes(script, words, duration)
+    script["scene_timing"] = [{"start": scene["start"], "end": scene["end"]} for scene in scenes]
     dump(folder / "speech_timing.json", words)
     dump(folder / "script.json", script)
     cover_photo = folder / "cover_footage_frame.jpg"
@@ -226,13 +229,13 @@ def render(script, folder, *, pilot=False, recent_assets=()):
         sources.append(meta)
         scene_assets.append({"scene": i, "kind": kind, **meta})
         if i == 0:
-            subprocess.run([ffmpeg, "-y", "-ss", str(min(OPENING_SECONDS, visible_seconds / 2)),
-                            "-i", str(media), "-frames:v", "1", str(cover_photo)], check=True, capture_output=True)
+            from tools.tech_video_review import extract_reviewed_cover
+            cover_relevance = extract_reviewed_cover(media, meta["visual_review"], cover_photo)
         _render_daily_stock_segment(clip=media, source_credit="",
                                     subject_box=subject_bounds(meta), hidden_lead_in=hidden, **kwargs)
         parts.append(destination)
     dating = {"original_day": day} if script.get("replay") else {}
-    cover = render_reel_cover(cover_photo, script["title"], folder / "reel_cover.jpg", series=series, **dating)
+    cover = render_reel_cover(cover_photo, script["headline_claim"]["text"], folder / "reel_cover.jpg", series=series, **dating)
     dump(folder / "video_sources.json", sources)
     listing = folder / "scenes.txt"
     if "'" in str(folder.resolve()):
@@ -246,6 +249,8 @@ def render(script, folder, *, pilot=False, recent_assets=()):
     end_card = apply_end_card(video, folder,
         source_credits(script["sources"]), ffmpeg, ffprobe,
         series=series, background_photo=cover_photo, opening_cover=cover)
+    script["visual_credits"] = end_card.get("caption_credits", [])
+    dump(folder / "script.json", script)
     caption = build_caption(script)
     (folder / "caption.txt").write_text(caption, encoding="utf-8")
     quality = verify_media(video, ffmpeg, ffprobe, end_card=end_card)
@@ -255,18 +260,26 @@ def render(script, folder, *, pilot=False, recent_assets=()):
         caption_timing="speech_word_boundaries", narration_pacing="syntax_pauses_v1", human_video_review="not_automated",
         body_layout=BODY_LAYOUT, cover_date=day if script.get("replay") else None,
         visual_assets=sources, scene_visuals=scene_assets)
+    from tools import brand
+    quality["render_run_id"] = os.getenv("GITHUB_RUN_ID", "")
+    quality["brand"] = {"caption_tokens": brand.tokens(), "cover": brand.manifest(cover), "end": brand.manifest(folder / "source_end_card.png"),
+        "cover_relevance": cover_relevance}
     dump(folder / "video_quality.json", quality)
+    from tools.prepublish_qa import check_reel
+    check_reel(folder)
     return quality
 
 
 def build_caption(script):
-    from tools.instagram_tags import prepare_instagram_caption
-    from tools.reel_formats import series_for, marker_for
-    pilot = "PILOT — " if script.get("pilot") else "CATCH-UP — " if script.get("replay") else ""
-    paragraphs = [scene["narration"] for scene in script["scenes"]]
-    caption = prepare_instagram_caption("\n\n".join([
-        f"{pilot}{script['date']} {series_for(script)} — {script['title']}", *paragraphs, script["question"],
-        marker_for(script['date'], script.get('edition', 'after_close')), "#Cronisphere #Technology #Finance"]))
-    if len(caption) > 2200:
-        raise ValueError("Complete briefing caption exceeds Instagram's limit")
-    return caption
+    from tools.post_contract import caption
+    from tools.reel_formats import marker_for
+    from tools.brand import first_sentence
+    hook = first_sentence(script["scenes"][0]["narration"])
+    if script.get("pilot"):
+        hook = f"PILOT — {script['date']}\n" + hook
+    elif script.get("replay"):
+        hook = f"CATCH-UP — {script['date']}\n" + hook
+    return caption(hook, [scene["narration"] for scene in script["scenes"]],
+        script.get("why_it_matters") or script["caption"], script["question"],
+        [source["newsroom"] for source in script["sources"]],
+        marker=marker_for(script["date"], script.get("edition", "after_close")), credits=script.get("visual_credits", []))

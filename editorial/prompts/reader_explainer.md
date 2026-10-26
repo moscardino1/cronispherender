@@ -1,6 +1,6 @@
 FORMAT CONTRACT: READER EXPLAINER v1 — "What this means for you".
 This replaces the default THE FACT / THE MECHANISM / WHAT TO WATCH structure.
-Make one sourced AI story useful to someone using a tool or making a work decision.
+Make one sourced technology story useful to someone using a tool or making a work decision.
 Write like a knowledgeable colleague, not an investor presentation. No forced jokes.
 Do not assume every announcement affects everyone's wallet or job.
 

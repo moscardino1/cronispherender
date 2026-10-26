@@ -5,15 +5,14 @@ import hashlib
 import re
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from tools.brand import VERSION as CARD_STYLE
 from tools.reel_runtime import FOLLOW_SECONDS, OPENING_SECONDS
 
 COVER_VERSION = "subject_first_v2"
 BODY_LAYOUT = "timed_captions_only_v1"
-OUTRO_VERSION = "tech_series_outro_v4"
+OUTRO_VERSION = "tech_series_outro_v5_amber"
 OUTRO_SECONDS = FOLLOW_SECONDS
-CARD_STYLE = "cover_photo_highlights_v1"
-OPENING_VERSION = "spoken_cover_hold_v1"
+OPENING_VERSION = "spoken_cover_hold_v2"
 HANDLE = "@cronispherenews"
 TAGLINES = {
     "Tech Files": "one idea. clearly explained.",
@@ -26,10 +25,10 @@ TAGLINES = {
 
 def validate_cover_title(value):
     title = re.sub(r"\s+", " ", str(value or "")).strip()
-    if (not 2 <= len(title.split()) <= 7 or len(title) > 48
+    if (not 3 <= len(title.split()) <= 24 or len(title) > 180
             or any(mark in title for mark in ("?", "…", "..."))
             or re.match(r"^(how|why|who|what|when|where|which)\b", title, re.I)):
-        raise ValueError("Cover title must name the subject in 2–7 words, not a curiosity question")
+        raise ValueError("Cover title must be a factual complete sentence in 3–24 words")
     from tools.title_quality import terminal_fragment_error
     if terminal_fragment_error(title, field="cover title"):
         raise ValueError("Cover title must be complete, never truncated")
@@ -37,7 +36,14 @@ def validate_cover_title(value):
 
 
 def cover_contract(episode):
-    title = validate_cover_title(episode.get("cover_title"))
+    from tools.brand import first_sentence
+    scenes = episode.get("scenes") or []
+    if not scenes or not scenes[0].get("narration"):
+        raise ValueError("Cover title requires the reviewed opening narration")
+    try:
+        title = validate_cover_title(first_sentence(scenes[0]["narration"]))
+    except ValueError as exc:
+        raise ValueError("Cover title requires a factual complete opening sentence") from exc
     subtitle = str(episode.get("cover_subtitle") or "").strip()
     if (len(subtitle.split()) > 9 or len(subtitle) > 60
             or any(mark in subtitle for mark in ("\n", "…", "..."))):
@@ -65,7 +71,7 @@ def render_reel_cover(photo: Path, title: str, destination: Path, *, series: str
 def outro_copy(series):
     if series not in TAGLINES:
         raise ValueError("Unrecognised tech-history series")
-    return {"version": OUTRO_VERSION, "style": CARD_STYLE, "series": series, "tagline": TAGLINES[series],
+    return {"version": OUTRO_VERSION, "style": CARD_STYLE, "series": series, "tagline": "new story every day",
             "cta": f"follow {HANDLE}", "duration_seconds": OUTRO_SECONDS}
 
 
@@ -79,22 +85,10 @@ def require_video_sequence(report, scenes):
         raise ValueError("Tech Files requires reviewed video for every scene after the opening cover")
 
 
-def render_series_outro(folder: Path, series: str, photo: Path):
-    from tools.reel_visuals import cover_photo_canvas, render_editorial_overlay
-    from tools.compositor import FONT_BODY, _load_font, _draw_highlighted_lines
+def render_series_outro(folder: Path, series: str, photo: Path, *, footer="Sources and footage credits in caption"):
+    from tools.brand import render_end
     spec = outro_copy(series)
-    folder.mkdir(parents=True, exist_ok=True)
-    canvas = cover_photo_canvas(photo)
-    overlay = render_editorial_overlay(series.upper(), "CRONISPHERE", "",
-        folder / "series_end_card.overlay.png", cover=True, story_layout=True,
-        profile_title=True, factual_title=True, subtitle=spec["tagline"])
-    with Image.open(overlay) as layer:
-        canvas.alpha_composite(layer.convert("RGBA"))
-    _draw_highlighted_lines(ImageDraw.Draw(canvas), spec["cta"], _load_font(FONT_BODY, 54),
-        x=52, y=1050, max_width=976, text_fill=(255, 255, 255, 255),
-        highlight_fill=(0, 0, 0, 255), spacing=1, pad_x=18, pad_y=6)
-    card = folder / "series_end_card.png"
-    canvas.convert("RGB").save(card)
+    card = render_end(folder / "series_end_card.png", series, footer)
     return card, {**spec, "card_sha256": hashlib.sha256(card.read_bytes()).hexdigest(),
                   "background_sha256": hashlib.sha256(photo.read_bytes()).hexdigest()}
 
@@ -107,7 +101,7 @@ def opening_cover_report(cover: Path):
 
 def require_cover_sequence(report, cover: Path):
     if report.get("opening_cover") != opening_cover_report(cover):
-        raise ValueError("Missing or stale three-second opening cover; regenerate the Tech Files artifact")
+        raise ValueError("Missing or stale 1.5-second opening cover; regenerate the Tech Files artifact")
     background = report.get("background_sha256", "")
     if (report.get("style") != CARD_STYLE or not re.fullmatch(r"[0-9a-f]{64}", background)
             or (report.get("series_card") or report.get("outro", {})).get("background_sha256") != background):

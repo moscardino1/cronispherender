@@ -89,17 +89,26 @@ def main():
     headers = {"X-Scheduled-Post-Secret": secret}
     publish = os.getenv("PUBLISH_HISTORY", "false").lower() == "true"
     recovery = os.getenv("RECOVER_HISTORY", "false").lower() == "true"
+    from tools.delivery_queue import request as queued_request
+    queued = queued_request(token)
     today = now.date()
+    if queued:
+        os.environ["EDITORIAL_DATE"] = queued["date"]
+        recovery = queued["date"] != today.isoformat()
+        if queued["script"].get("edition") == "tech_backup":
+            return run_tech_backup(queued["date"], publish)
     day = date.fromisoformat(os.environ["EDITORIAL_DATE"]) if os.getenv("EDITORIAL_DATE") else today
     if publish and day != today and not recovery:
         print(f"Ignoring preview date {day}: live publication selects today ({today}).", flush=True)
         day = today
     if publish:
         from tools.tech_history import publication_day_guard
-        publication_day_guard(day, today, recovery)
+        publication_day_guard(day, today, recovery, queued=queued is not None)
     stamp = day.isoformat()
     ledger = HistoryLedger(token) if publish else None
     previous, _ = ledger.read(stamp) if ledger else (None, None)
+    if previous and previous["state"] == "deferred":
+        previous = None
     if previous and previous["state"] == "published":
         print("Already published; catch-up skipped before rendering.", flush=True)
         return
@@ -108,7 +117,15 @@ def main():
     folder = Path("output/tech_history") / stamp
     reuse = os.getenv("REUSE_HISTORY_ARTIFACT", "false").lower() == "true"
     from tools.reel_checkpoint import restore, restore_run
-    if reuse:
+    if queued:
+        folder.mkdir(parents=True, exist_ok=True)
+        evidence = queued["script"].get("headline_claim", {}).get("evidence", [])
+        if evidence:
+            proof = evidence[0]
+            (folder / "source_evidence.json").write_text(json.dumps({"publisher": proof["publisher"], "url": proof["url"], "text": proof["source_text"]}))
+    if queued and queued.get("source_run_id"):
+        restore_run("origins", stamp, folder, queued["source_run_id"])
+    elif reuse:
         pass  # Keep the exact ready artifact downloaded by the workflow.
     elif os.getenv("RESTORE_REEL_RUN"):
         restore_run("origins", stamp, folder, os.environ["RESTORE_REEL_RUN"])
@@ -136,6 +153,8 @@ def main():
     if not reuse:
         from tools.tech_video_queue import restore_ready
         reuse = restore_ready(day, folder)
+    if queued:
+        reuse = False
     if reuse:
         from tools.tech_history_artifact import validate_artifact
         validate_artifact(folder, stamp)
@@ -161,8 +180,16 @@ def main():
             return run_tech_backup(stamp, publish)
         from tools.tech_history_artifact import validate_artifact
         validate_artifact(folder, stamp)
-    if publish and datetime.now(ZoneInfo("America/New_York")).date() != today:
-        raise RuntimeError("Eastern date changed during rendering; no upload/publication attempted")
+    if queued:
+        saved_path = folder / "script.json"
+        saved = json.loads(saved_path.read_text())
+        saved["delivery_queue_id"] = queued["id"]
+        saved_path.write_text(json.dumps(saved, indent=2))
+    if publish:
+        from tools.delivery_queue import defer
+        deferred = defer(folder, "origins", stamp, token)
+        if deferred:
+            return deferred
     # A Render restart cannot erase the expensive render. The workflow retains
     # the finished files as a private, short-lived Actions artifact as well.
     for _ in range(6):
@@ -171,7 +198,7 @@ def main():
                      for field, (filename, _) in FILES.items()}
             response = requests.post(base + "/api/tech-history-artifact",
                 headers={**headers, "X-Content-History-Token": token},
-                params={"date": stamp, "publish": str(publish).lower(), "recovery": str(recovery).lower()}, files=files, timeout=(10, 120))
+                params={"date": stamp, "publish": str(publish).lower(), "recovery": str(recovery).lower(), "queue_id": queued["id"] if queued else ""}, files=files, timeout=(10, 120))
         if response.status_code != 409:
             break
         print("Publisher busy; keeping the rendered file and waiting.", flush=True)

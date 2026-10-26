@@ -41,3 +41,13 @@ When a copied passage is flagged, paraphrase the entire idea in ordinary spoken
 language. Do not substitute another verbatim sentence from a different report.
 Keep valid sentence objects and their evidence references when repairing only
 the opening or one copied sentence. Recheck all new wording before returning.
+
+
+SHARED CRONISPHERE CONTRACT: cover general technology: consumer devices, software,
+internet, security, chips, gaming, science, robotics, infrastructure and AI.
+AI is one subject, never an eligibility requirement or the page identity.
+Use a factual full-sentence cover headline supported by a stored source passage.
+Caption fields: a concrete hook, 3–4 short factual paragraphs, one why_it_matters
+line, one direct question. Publisher attribution comes from verified source data;
+never invent it. The final caption must end with the viewer question and Source line.
+The shared amber template owns all graphics; no per-format palette or layout.

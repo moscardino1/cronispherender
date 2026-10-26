@@ -1,9 +1,9 @@
 {
-  "timezone": "America/New_York",
+  "timezone": "America/Toronto",
   "max_attempts_per_slot_per_day": 3,
   "retry_cooldown_minutes": 20,
   "slots": [
-    {"id": "tech_files", "time": "11:30", "workflow": "daily-tech-files.yml", "ledger": "tech-files", "publish_input": "publish"},
+    {"id": "tech_files", "time": "12:15", "workflow": "daily-tech-files.yml", "ledger": "tech-files", "publish_input": "publish"},
     {"id": "origins", "time": "15:30", "workflow": "daily-tech-history.yml", "ledger": "tech-history", "publish_input": "publish"},
     {"id": "news", "time": "19:15", "workflow": "daily-youtube-summary.yml", "ledger": "evening-briefing", "publish_input": "publish"}
   ]

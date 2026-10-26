@@ -11,7 +11,9 @@ from tools.tech_history_artifact import FILES, save_upload, validate_artifact
 
 
 @pytest.fixture
-def artifact(tmp_path):
+def artifact(tmp_path, monkeypatch):
+    # Fake-media unit fixture: full shared QA is covered by real renders and test_shared_brand.
+    monkeypatch.setattr("tools.prepublish_qa.check_reel", lambda *a, **k: {"passed": True})
     from copy import deepcopy
     from tools.tech_video_editor import digest, policy_digest, VERSION
     episode = load_catalog()["episodes"][0]
@@ -34,7 +36,7 @@ def artifact(tmp_path):
         "script_sha256": hashlib.sha256(narration.encode()).hexdigest(),
         "caption_sha256": hashlib.sha256(caption.encode()).hexdigest(),
         "cover_sha256": hashlib.sha256((tmp_path / "reel_cover.jpg").read_bytes()).hexdigest(),
-        "source_end_card": {"version": "source_end_card_v1", "font_size": 36,
+        "source_end_card": {"version": __import__("tools.reel_credits", fromlist=["VERSION"]).VERSION, "font_size": 36,
             "placement": "after_narration", "narration_duration": 24, "start_seconds": 26,
             "duration_seconds": 4, "video_sha256": hashlib.sha256(b"fake-video").hexdigest(),
             "sources": [episode["source"]["url"]], "entries": [episode["source"]["url"]],
@@ -148,7 +150,7 @@ def test_missing_or_incorrect_cover_hold_is_rejected(artifact, opening):
     quality = json.loads(path.read_text())
     quality["source_end_card"]["opening_cover"] = opening
     path.write_text(json.dumps(quality))
-    with pytest.raises(ValueError, match="three-second opening cover"):
+    with pytest.raises(ValueError, match="1.5-second opening cover"):
         validate_artifact(artifact, "2026-09-28")
 
 

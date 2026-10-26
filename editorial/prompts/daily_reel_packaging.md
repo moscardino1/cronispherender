@@ -4,8 +4,9 @@ Do not change narration. The four approved_scenes are inserted by code.
 The edition is tech_files (one practical explanation) or daily_news (one current
 development). Never describe a weekend report as today's market close.
 
-Return title (3–6 complete words, <=48 characters), caption (1–2 original factual
-sentences), question (one honest specific question), cover_query (2–6 words), and
+Return title (a factual full sentence, 3–24 words, <=180 characters),
+caption (a concise factual summary), why_it_matters (one source-supported sentence),
+question (one honest specific question), cover_query (2–6 words), and
 scenes (four objects in approved order). Each scene supplies headline (2–6 words,
 <=48 characters), visual_query, evidence:[{source_id,evidence_id}]. Select supplied
 IDs; code copies the exact passage. Use two independent newsrooms across scenes.
@@ -39,3 +40,13 @@ For software security and AI agents, show real computers, keyboards or a relevan
 visible software interface. Do not substitute microchips, RAM or processors for
 software merely because it is an AI story. For an unannounced robot, do not search
 for a supposedly existing branded prototype or invent demonstrated capabilities.
+
+
+SHARED CRONISPHERE CONTRACT: cover general technology: consumer devices, software,
+internet, security, chips, gaming, science, robotics, infrastructure and AI.
+AI is one subject, never an eligibility requirement or the page identity.
+Use a factual full-sentence cover headline supported by a stored source passage.
+Caption fields: a concrete hook, 3–4 short factual paragraphs, one why_it_matters
+line, one direct question. Publisher attribution comes from verified source data;
+never invent it. The final caption must end with the viewer question and Source line.
+The shared amber template owns all graphics; no per-format palette or layout.

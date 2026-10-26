@@ -3,11 +3,14 @@ name: After the Close — evening news Reel
 on:
   schedule:
     - cron: "15 19 * * *"
-      timezone: America/New_York
+      timezone: America/Toronto
     - cron: "15 20-21 * * *"
-      timezone: America/New_York
+      timezone: America/Toronto
   workflow_dispatch:
     inputs:
+      queue_id:
+        description: Durable deferred episode to resume
+        type: string
       date:
         description: "Session YYYY-MM-DD; live publishing requires today's ET close"
         type: string
@@ -65,6 +68,7 @@ jobs:
           CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
           GITHUB_TOKEN: ${{ github.token }}
+          DELIVERY_QUEUE_ID: ${{ inputs.queue_id }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           JSON_PRIMARY_PROVIDER: groq
           REVIEW_PRIMARY_PROVIDER: groq
@@ -104,6 +108,8 @@ jobs:
           retention-days: 1
           if-no-files-found: ignore
           path: |
+            output/evening_briefing/prepublish_qa.json
+            output/evening_briefing/delivery_queue.json
             output/evening_briefing/evening-briefing.mp4
             output/evening_briefing/reel_cover.jpg
             output/evening_briefing/source_end_card.png

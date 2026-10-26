@@ -4,102 +4,108 @@
       "kind": "finance",
       "label": "Market Open",
       "schedule_label": "Market Open / 07:45 ET",
-      "visual_style": "studio_magazine",
+      "visual_style": "cronisphere",
       "cover_treatment": "full_image",
       "editorial_format": "market_open",
-      "query": "Fed OR ECB OR stocks OR Wall Street OR bitcoin OR markets OR earnings when:1d",
+      "query": "consumer technology OR software OR chips OR robotics OR cybersecurity OR science OR internet OR gaming OR AI when:2d",
       "title_rules": {
         "min_words": 3,
-        "max_words": 7,
-        "min_chars": 14,
-        "max_chars": 48
+        "max_words": 24,
+        "min_chars": 12,
+        "max_chars": 180
       }
     },
     "ai_lunch": {
-      "kind": "ai",
-      "label": "AI Lunch Brief",
+      "kind": "tech",
+      "label": "Tech Lunch Brief",
       "schedule_label": "AI Lunch / 11:45 ET",
-      "visual_style": "studio_magazine",
+      "visual_style": "cronisphere",
       "cover_treatment": "full_image",
       "editorial_format": "reader_explainer",
       "market_tape": "false",
-      "query": "OpenAI OR Anthropic OR Claude OR ChatGPT OR Nvidia OR \"Sam Altman\" OR LLM when:2d",
+      "query": "consumer technology OR software OR chips OR robotics OR cybersecurity OR science OR internet OR gaming OR AI when:2d",
       "title_rules": {
         "min_words": 3,
-        "max_words": 7,
-        "min_chars": 14,
-        "max_chars": 50
+        "max_words": 24,
+        "min_chars": 12,
+        "max_chars": 180
       }
     },
     "tech_signal": {
-      "kind": "ai",
+      "kind": "tech",
       "label": "Tech Signal",
       "schedule_label": "Tech Signal / 14:15 ET",
-      "visual_style": "studio_magazine",
+      "visual_style": "cronisphere",
       "cover_treatment": "full_image",
       "editorial_format": "tech_signal",
-      "query": "AI product OR AI model OR AI chips OR robotics OR cybersecurity OR data center when:2d",
+      "query": "consumer technology OR software OR chips OR robotics OR cybersecurity OR science OR internet OR gaming OR AI when:2d",
       "title_rules": {
         "min_words": 3,
-        "max_words": 7,
-        "min_chars": 14,
-        "max_chars": 50
+        "max_words": 24,
+        "min_chars": 12,
+        "max_chars": 180
       }
     },
     "power_close": {
       "kind": "finance",
       "label": "Capital & Power",
       "schedule_label": "Power Close / 16:45 ET",
-      "visual_style": "studio_magazine",
+      "visual_style": "cronisphere",
       "cover_treatment": "full_image",
       "editorial_format": "power_shift",
-      "query": "IPO OR M&A OR earnings OR banks OR private equity OR tariffs OR markets when:1d",
+      "query": "consumer technology OR software OR chips OR robotics OR cybersecurity OR science OR internet OR gaming OR AI when:2d",
       "title_rules": {
         "min_words": 3,
-        "max_words": 6,
-        "min_chars": 14,
-        "max_chars": 42
+        "max_words": 24,
+        "min_chars": 12,
+        "max_chars": 180
       }
     },
     "night_dossier": {
-      "kind": "ai",
+      "kind": "tech",
       "label": "Night Dossier",
       "schedule_label": "Night Dossier / 20:45 ET",
-      "visual_style": "studio_magazine",
+      "visual_style": "cronisphere",
       "cover_treatment": "full_image",
       "editorial_format": "night_dossier",
-      "query": "AI funding OR AI IPO OR OpenAI OR Anthropic OR Nvidia OR AI chips OR data center when:2d",
+      "query": "consumer technology OR software OR chips OR robotics OR cybersecurity OR science OR internet OR gaming OR AI when:2d",
       "title_rules": {
         "min_words": 3,
-        "max_words": 6,
-        "min_chars": 14,
-        "max_chars": 42
+        "max_words": 24,
+        "min_chars": 12,
+        "max_chars": 180
       }
     },
     "daily_editorial": {
-      "kind": "ai",
+      "kind": "tech",
       "label": "Daily Editorial",
       "schedule_label": "Daily Editorial / 21:30 ET",
-      "visual_style": "studio_magazine",
+      "visual_style": "cronisphere",
       "cover_treatment": "full_image",
       "editorial_format": "daily_editorial",
+      "query": "consumer technology OR software OR chips OR robotics OR cybersecurity OR science OR internet OR gaming OR AI when:2d",
+      "market_tape": "false",
+      "title_rules": {
+        "min_words": 3,
+        "max_words": 24,
+        "min_chars": 12,
+        "max_chars": 180
+      }
+    },
+    "schedule_announcement": {
+      "kind": "tech",
+      "label": "Schedule Announcement",
+      "schedule_label": "SCHEDULE / UPDATED",
+      "visual_style": "cronisphere",
+      "editorial_format": "schedule_announcement",
       "query": "",
       "market_tape": "false",
       "title_rules": {
         "min_words": 3,
-        "max_words": 6,
+        "max_words": 24,
         "min_chars": 12,
-        "max_chars": 40
+        "max_chars": 180
       }
-    },
-    "schedule_announcement": {
-      "kind": "ai",
-      "label": "Schedule Announcement",
-      "schedule_label": "SCHEDULE / UPDATED",
-      "visual_style": "schedule_one_pager",
-      "editorial_format": "schedule_announcement",
-      "query": "",
-      "market_tape": "false"
     }
   }
 }

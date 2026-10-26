@@ -15,6 +15,7 @@ from agent.state import AgentState
 from rich.console import Console
 from rich.panel import Panel
 from tools.run_manifest import update_run_manifest, utc_now_iso
+from tools.publishing_window import WindowClosedBeforePublish
 
 console = Console()
 
@@ -40,10 +41,22 @@ def post_instagram(state: AgentState) -> dict:
         _safe_update_manifest(output_dir, publish_status="skipped_dry_run", posted=False)
         return {"posted": False}
 
+    from tools.publishing_policy import carousels_enabled
+    if not carousels_enabled():
+        return {"posted": False, "skip_reason": "carousel_publishing_paused"}
     image_paths = state["image_paths"]
     caption = state["caption"]
     hashtags = state["hashtags"]
-    full_caption = f"{caption}\n\n{' '.join(hashtags)}"
+    full_caption = caption
+    from tools.prepublish_qa import check_carousel
+    check_carousel(output_dir, image_paths, full_caption)
+    from tools.delivery_queue import defer, TZ
+    from datetime import datetime
+    deferred = defer(output_dir, "carousel", datetime.now(TZ).date().isoformat(),
+                     os.getenv("GITHUB_TOKEN") or os.getenv("GITHUB_CONTENT_LOG_TOKEN", ""))
+    if deferred:
+        _safe_update_manifest(output_dir, publish_status="queued", posted=False)
+        return {**deferred, "posted": False}
 
     publish_mode = os.getenv("IG_PUBLISH_MODE", "playwright").lower()
     if publish_mode == "graph":
@@ -106,6 +119,11 @@ def post_instagram(state: AgentState) -> dict:
             error=result.get("error", ""),
         )
         return result
+    except WindowClosedBeforePublish:
+        deferred = defer(output_dir, "carousel", datetime.now(TZ).date().isoformat(),
+                         os.getenv("GITHUB_TOKEN") or os.getenv("GITHUB_CONTENT_LOG_TOKEN", ""))
+        _safe_update_manifest(output_dir, publish_status="queued", posted=False)
+        return {**deferred, "posted": False}
     except Exception as e:
         console.print(f"[red]❌ Errore posting: {e}[/red]")
         _safe_update_manifest(output_dir, publish_status="failed", posted=False, error=str(e))
@@ -318,6 +336,8 @@ async def _upload_carousel(
             share_btn = page.get_by_role("button", name="Share")
 
         await share_btn.wait_for(timeout=10_000)
+        from tools.publishing_window import require_window
+        require_window()
         await share_btn.click()
 
         # ── Wait for confirmation ─────────────────────────────────────────────

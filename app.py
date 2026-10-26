@@ -317,7 +317,8 @@ def tech_history_artifact():
         target = date.fromisoformat(day)
         if publish:
             from tools.tech_history import publication_day_guard
-            publication_day_guard(target, datetime.now(ZoneInfo("America/New_York")).date(), recovery)
+            if not request.args.get("queue_id"):
+                publication_day_guard(target, datetime.now(ZoneInfo("America/New_York")).date(), recovery)
     except ValueError as exc:
         return jsonify({"ok": False, "error": str(exc)}), 400
     if not youtube_daily_lock.acquire(blocking=False):
@@ -402,7 +403,8 @@ def evening_briefing_artifact():
     try:
         date.fromisoformat(day)
         if publish:
-            publication_guard(day, pilot, edition=edition, replay=replay)
+            if not request.args.get("queue_id"):
+                publication_guard(day, pilot, edition=edition, replay=replay)
             if not token:
                 raise ValueError("Durable-state token required for publishing")
     except ValueError as exc:

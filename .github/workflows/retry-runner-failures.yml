@@ -12,13 +12,13 @@ on:
   schedule:
     # Recover missed completion events or a watchdog that itself lacked a runner.
     - cron: '10 12,16,20,22 * * *'
-      timezone: America/New_York
+      timezone: America/Toronto
   workflow_dispatch:
 
 permissions:
   actions: write
   checks: read
-  contents: read
+  contents: write  # Durable queue leases/acknowledgements on the isolated state branch.
 
 concurrency:
   group: cronisphere-runner-recovery
