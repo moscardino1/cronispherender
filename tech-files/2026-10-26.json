@@ -1,7 +1,7 @@
 {
   "date": "2026-10-26",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-10-26]",
   "title": "Apple iPad mini gets OLED AI",
   "narration": "Apple's new iPad mini adds an OLED screen and the A20 Pro processor. It also introduces the next generation of Apple Intelligence and Siri AI that can draw on personal context. The tablet uses a seven\u2011core GPU with a Neural Accelerator in each core, letting the AI run noticeably faster than before. The A20 Pro\u2019s six\u2011core CPU speeds up everyday tasks such as photo editing and multitasking. Older iPad minis that still have the A15 Bionic chip cannot run Apple Intelligence or the new Siri AI. Because of the new chip and GPU, the upgraded mini lets Siri understand on\u2011screen content much more quickly.",
@@ -339,5 +339,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17978751723148409",
+  "ok": true,
+  "published": true
 }
