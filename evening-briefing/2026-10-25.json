@@ -1,0 +1,343 @@
+{
+  "date": "2026-10-25",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Daily Brief: 2026-10-25]",
+  "title": "Pennsylvania Mandates Labels on AI Ads",
+  "narration": "Pennsylvania now forces every AI\u2011generated advertisement to carry a label. The label must appear in the same visual style as the ad itself, whether it\u2019s a picture, video, audio or text. That requirement covers multi\u2011billion\u2011dollar TV commercials and even tiny restaurant flyers about wing specials. The law\u2019s wording leaves \u201csignificantly modified\u201d open to interpretation, creating a subjective standard. It also carves out parody, satire, commentary or anything deemed \u201cevidently fictional\u201d from the labeling rule. Meanwhile, Grok has posted the first seven minutes of its AI\u2011generated \u201cOdyssey\u201d series. The clip was built with AI\u2011driven visual synthesis rather than traditional filming, showing synthetic media can be released piece by piece.",
+  "editorial_sources": [
+    "https://www.theverge.com/ai-artificial-intelligence/1018187/pennsylvania-ai-deceptive-advertising-act",
+    "https://techcrunch.com/2026/10/25/grok-releases-the-first-seven-minutes-of-its-ai-generated-odyssey/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-10-25T21:18:33.583188-04:00",
+  "replay_source_run": null,
+  "video_sha256": "4575d78d1ed96f1e0508f2ea0f1603132afe1d7edc765340328a67098c096ab7",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6611948",
+      "stock_url": "https://www.pexels.com/video/person-touching-mobile-screen-6611948/",
+      "stock_title": "person touching mobile screen 6611948",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "11c14d07b43f92ae0738f31a6a65595eb17d67df426e9ec567a76ab41726ac80",
+        "scene_sha256": "1cf8ed1ccdd8a41d6fe14e499c221d338b6f8bd955201160c58d08dce0065735",
+        "policy_sha256": "a01ae80b2cddd7604572a3fd092b74fd2851abcce8e6e9c0d56eb11b6300e313",
+        "frames": [
+          {
+            "at_seconds": 1.163,
+            "frame_sha256": "c1c366146d63c6b71342edc57a2408a807f557dd494f4948c96bad53e766db0d"
+          },
+          {
+            "at_seconds": 4.846,
+            "frame_sha256": "4a4b5825ddc2cb2f049e7eb12ec53e381f2027b94ef79a8bd1ed7af852b08508"
+          },
+          {
+            "at_seconds": 8.529,
+            "frame_sha256": "a52a104304237c4166bf987da7711649239d62af72e292c6365f06fa69385957"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.163,
+              "observation": "A person holds a bright smartphone screen in front of their face, viewed over the shoulder with glasses visible.",
+              "subject_box": [
+                0.35,
+                0.28,
+                0.7,
+                0.64
+              ]
+            },
+            {
+              "at_seconds": 4.846,
+              "observation": "The same person continues holding the glowing smartphone screen while interacting with it.",
+              "subject_box": [
+                0.36,
+                0.29,
+                0.7,
+                0.65
+              ]
+            },
+            {
+              "at_seconds": 8.529,
+              "observation": "Two hands hold a bright smartphone horizontally over a wooden surface.",
+              "subject_box": [
+                0.36,
+                0.32,
+                0.68,
+                0.65
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a person using a smartphone screen, matching the required illustrative subject for AI ad labeling context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6611954",
+      "stock_url": "https://www.pexels.com/video/man-scrolling-on-mobile-phone-screen-6611954/",
+      "stock_title": "man scrolling on mobile phone screen 6611954",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "ef7d57c4a9c606da36fa2fa5bfad3995babdea97d6183acdfbbc5de946a25fae",
+        "scene_sha256": "238ef587c9f56eda122eb1d18d78a850283ff810db35c7aa014b51f4b2a89402",
+        "policy_sha256": "a01ae80b2cddd7604572a3fd092b74fd2851abcce8e6e9c0d56eb11b6300e313",
+        "frames": [
+          {
+            "at_seconds": 1.661,
+            "frame_sha256": "2a864dfa8d121f688d72e3b11c1f96746164b741f3a007e0e2fc68cbd434f821"
+          },
+          {
+            "at_seconds": 6.921,
+            "frame_sha256": "15bdb320c34140e44ad54ddc3e538c6d21be63bc0fda9da432df5df489afb35f"
+          },
+          {
+            "at_seconds": 12.181,
+            "frame_sha256": "fe86c643058fa789526ec7310b923a1cf5f34b122224cfceb3ab0f4865622b36"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.661,
+              "observation": "A person holds a black smartphone with a bright white screen on a wooden table while another hand taps the touchscreen with an index finger.",
+              "subject_box": [
+                0.289,
+                0.262,
+                0.493,
+                0.714
+              ]
+            },
+            {
+              "at_seconds": 6.921,
+              "observation": "The same smartphone remains held on the table with its screen illuminated and a finger touching the touchscreen.",
+              "subject_box": [
+                0.289,
+                0.278,
+                0.493,
+                0.714
+              ]
+            },
+            {
+              "at_seconds": 12.181,
+              "observation": "The smartphone screen stays bright white as the finger continues to press the touchscreen in the same handheld position.",
+              "subject_box": [
+                0.289,
+                0.278,
+                0.493,
+                0.714
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a recognizable smartphone being touched on its screen, matching the required illustrative subject for the narration about software modification."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6755158",
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-electronic-chip-6755158/",
+      "stock_title": "close up shot of electronic chip 6755158",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "65891b324ab4418fdb533ad588fdde80a1c15afb5c8d534e7df0001a52fb84d7",
+        "scene_sha256": "961b8e290119b2c7aa3a0d2d363aaf66337770c4d5812696ac86eef48a30b80d",
+        "policy_sha256": "a01ae80b2cddd7604572a3fd092b74fd2851abcce8e6e9c0d56eb11b6300e313",
+        "frames": [
+          {
+            "at_seconds": 1.561,
+            "frame_sha256": "f71ebe995a5a8e54e614bdae4b048c3d6a28f5f93ba6c5856ff50b1016c38ce4"
+          },
+          {
+            "at_seconds": 6.502,
+            "frame_sha256": "9ab9020ffa39ba4d4bcc9a308000a4de79695b677d7bd3c04fbe28cacdc779ea"
+          },
+          {
+            "at_seconds": 11.444,
+            "frame_sha256": "6a05bd1d343378f37aa5d82d45c1160f2f9d9af7c8a962686cef2fcca5179dc0"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.561,
+              "observation": "A square electronic chip with a grid of solder balls sits on a dark textured surface, showing copper traces and ball-grid-array connections.",
+              "subject_box": [
+                0.365,
+                0.298,
+                0.64,
+                0.662
+              ]
+            },
+            {
+              "at_seconds": 6.502,
+              "observation": "The same electronic chip remains centered on the dark surface, with its solder-ball grid and copper circuitry clearly visible.",
+              "subject_box": [
+                0.365,
+                0.298,
+                0.64,
+                0.662
+              ]
+            },
+            {
+              "at_seconds": 11.444,
+              "observation": "The electronic chip is still shown on the dark surface, maintaining clear visibility of its ball-grid array and trace pattern.",
+              "subject_box": [
+                0.365,
+                0.298,
+                0.64,
+                0.662
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable electronic chip close-up, matching the required illustrative subject for the physical context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7699548",
+      "stock_url": "https://www.pexels.com/video/computer-video-editing-7699548/",
+      "stock_title": "computer video editing 7699548",
+      "stock_description": "",
+      "stock_author": "Gilmer Diaz Estela",
+      "stock_author_url": "https://www.pexels.com/@gilmerdiaz",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer monitor displaying synthetic video",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "b1b673feb4949c4ba7681f56964f3c3311fbc04c74a9bd68c50745c8e9b10588",
+        "scene_sha256": "3a8735735302e5c61c4a4fd8d1a9830a533a72a0c3a5bbbbf92771da00eed989",
+        "policy_sha256": "a01ae80b2cddd7604572a3fd092b74fd2851abcce8e6e9c0d56eb11b6300e313",
+        "frames": [
+          {
+            "at_seconds": 0.979,
+            "frame_sha256": "135a5bb72db9886eb65b42be10f6ab28070245b108f51b7ded5e5dafc68e2ad9"
+          },
+          {
+            "at_seconds": 4.079,
+            "frame_sha256": "cc49cc8e702d50da0891c1b7fd7c4cf5c00cfd7d9331fede4191a984832d1d0b"
+          },
+          {
+            "at_seconds": 7.179,
+            "frame_sha256": "38c35c0621e6188be5342adb95a02bd4a4e6056d00e2e59190d44f6e3bb63033"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.979,
+              "observation": "A computer monitor displays a video editing timeline with colorful clips, waveforms, and track labels.",
+              "subject_box": [
+                0.15,
+                0.0,
+                0.73,
+                0.68
+              ]
+            },
+            {
+              "at_seconds": 4.079,
+              "observation": "The same monitor shows the editing interface with timeline tracks and playback controls.",
+              "subject_box": [
+                0.15,
+                0.0,
+                0.73,
+                0.68
+              ]
+            },
+            {
+              "at_seconds": 7.179,
+              "observation": "The monitor continues to show the editing timeline alongside a video preview grid.",
+              "subject_box": [
+                0.15,
+                0.0,
+                0.73,
+                0.68
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a computer monitor displaying synthetic video editing software, matching the required illustrative subject."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
