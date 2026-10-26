@@ -1,0 +1,343 @@
+{
+  "date": "2026-10-26",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-10-26]",
+  "title": "Apple iPad mini gets OLED AI",
+  "narration": "Apple's new iPad mini adds an OLED screen and the A20 Pro processor. It also introduces the next generation of Apple Intelligence and Siri AI that can draw on personal context. The tablet uses a seven\u2011core GPU with a Neural Accelerator in each core, letting the AI run noticeably faster than before. The A20 Pro\u2019s six\u2011core CPU speeds up everyday tasks such as photo editing and multitasking. Older iPad minis that still have the A15 Bionic chip cannot run Apple Intelligence or the new Siri AI. Because of the new chip and GPU, the upgraded mini lets Siri understand on\u2011screen content much more quickly.",
+  "editorial_sources": [
+    "https://techcrunch.com/2026/10/26/apple-unveils-new-ipad-mini-with-oled-display-and-faster-a20-pro-chip/",
+    "https://www.zdnet.com/tech/apple-launches-new-ipad-mini-with-oled-screen-why-im-getting-one/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-10-26T16:44:43.661859-04:00",
+  "replay_source_run": null,
+  "video_sha256": "ee2af4667e352750330b967356fc6db699c6a34bb9677e1aa3ff4a7f4890d632",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "4035218",
+      "stock_url": "https://www.pexels.com/video/a-woman-looking-at-the-charts-on-her-ipad-4035218/",
+      "stock_title": "a woman looking at the charts on her ipad 4035218",
+      "stock_description": "",
+      "stock_author": "Gustavo Fring",
+      "stock_author_url": "https://www.pexels.com/@gustavo-fring",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "iPad mini OLED screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "ab113bf56ae9904f67ab2d1efc73bcde626a694c945b6a0b6838da9bd174d123",
+        "scene_sha256": "437a2c5e8bc0f68eb255b04363df5dce2b4fd495407ce3cac8070b327f4f7f39",
+        "policy_sha256": "a01ae80b2cddd7604572a3fd092b74fd2851abcce8e6e9c0d56eb11b6300e313",
+        "frames": [
+          {
+            "at_seconds": 1.103,
+            "frame_sha256": "951ffbc06e67eea2f060418a7c6bce99b21522b87c07450e96087ca4517ac95c"
+          },
+          {
+            "at_seconds": 4.596,
+            "frame_sha256": "b620dc344dad55d0f7a0b1a0a98c5b89ae6ff112f92fb1e6d6cb862af5fb492c"
+          },
+          {
+            "at_seconds": 8.089,
+            "frame_sha256": "db68d33e349b841e15c53918de175def59d8d77af970b4ab9e6e4f046e220e24"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.103,
+              "observation": "A person holds a white tablet on a wooden table; the screen displays a bar chart with a green upward arrow, and a finger touches the screen.",
+              "subject_box": [
+                0.375,
+                0.031,
+                0.918,
+                0.982
+              ]
+            },
+            {
+              "at_seconds": 4.596,
+              "observation": "The same white tablet remains held on the table; the screen shows the bar chart with the green arrow, and a finger points at the display.",
+              "subject_box": [
+                0.375,
+                0.031,
+                0.918,
+                0.982
+              ]
+            },
+            {
+              "at_seconds": 8.089,
+              "observation": "The white tablet is still held on the table; the screen shows the bar chart with the green arrow, and a finger touches near the bottom of the screen.",
+              "subject_box": [
+                0.375,
+                0.031,
+                0.918,
+                0.982
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a recognizable tablet being used, matching the illustrative iPad mini requirement; the screen content is generic but the physical subject is prominent and visible in all three frames."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6755158",
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-electronic-chip-6755158/",
+      "stock_title": "close up shot of electronic chip 6755158",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "65891b324ab4418fdb533ad588fdde80a1c15afb5c8d534e7df0001a52fb84d7",
+        "scene_sha256": "4da5bf3449d08955af31a48760ef188e9579e4df3e946518f629ea0aaf80379a",
+        "policy_sha256": "a01ae80b2cddd7604572a3fd092b74fd2851abcce8e6e9c0d56eb11b6300e313",
+        "frames": [
+          {
+            "at_seconds": 1.015,
+            "frame_sha256": "7ad31bb312afba49102b009c7f0bc78069fe5e6a8d6ae8e3ff5c609b7edbdaff"
+          },
+          {
+            "at_seconds": 4.227,
+            "frame_sha256": "9614b6b53bf386d5b42dec3d84dab520e9fb796d2f0cbe5a1fa487f12240aab4"
+          },
+          {
+            "at_seconds": 7.44,
+            "frame_sha256": "c52111de9a9d688136a4a80c1a6ffba115249810c37e8fb04cd143cf47f6fd7e"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.015,
+              "observation": "A square electronic chip with a grid of solder balls sits on a dark surface, showing copper traces around the ball grid array.",
+              "subject_box": [
+                0.365,
+                0.295,
+                0.64,
+                0.67
+              ]
+            },
+            {
+              "at_seconds": 4.227,
+              "observation": "The same electronic chip remains centered on the dark surface, with its solder-ball grid and copper routing clearly visible.",
+              "subject_box": [
+                0.365,
+                0.295,
+                0.64,
+                0.67
+              ]
+            },
+            {
+              "at_seconds": 7.44,
+              "observation": "The electronic chip is still shown on the dark surface, maintaining the same ball-grid-array package and visible copper traces.",
+              "subject_box": [
+                0.365,
+                0.295,
+                0.64,
+                0.67
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable electronic chip close-up, matching the illustrative contract for a semiconductor/processor subject."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6754834",
+      "stock_url": "https://www.pexels.com/video/close-up-of-a-motherboard-components-6754834/",
+      "stock_title": "close up of a motherboard components 6754834",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "CPU close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "4704e52241b792f518497e9a99c890b6570bdb945a98cb6305243c1b344f088f",
+        "scene_sha256": "6197e401915503dbb6549f2afaef29ed4bfd038631641e954363243bac002575",
+        "policy_sha256": "a01ae80b2cddd7604572a3fd092b74fd2851abcce8e6e9c0d56eb11b6300e313",
+        "frames": [
+          {
+            "at_seconds": 1.619,
+            "frame_sha256": "594a960c0c261709f370a280cdcfb714d4d1bcbc249f62dcaea5744749390428"
+          },
+          {
+            "at_seconds": 6.746,
+            "frame_sha256": "5d9c79cc5762666070fdacf513e286bec85144ea78245fcb785affe51ce8e0a5"
+          },
+          {
+            "at_seconds": 11.873,
+            "frame_sha256": "74843f14bfed7c6fa8da4232ead67a8e35d21fc24deb9014b6a65137c9a12de7"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.619,
+              "observation": "Close-up of a populated motherboard with a large cylindrical capacitor, blue connector, black expansion slots, and copper coil, illustrating computer processor hardware context.",
+              "subject_box": [
+                0.36,
+                0.04,
+                0.53,
+                0.8
+              ]
+            },
+            {
+              "at_seconds": 6.746,
+              "observation": "Motherboard view showing capacitor, blue component, black PCIe slots, and a small black chip labeled QL6H, maintaining illustrative processor hardware context.",
+              "subject_box": [
+                0.36,
+                0.04,
+                0.52,
+                0.78
+              ]
+            },
+            {
+              "at_seconds": 11.873,
+              "observation": "Motherboard close-up with capacitor, blue connector, black slots, copper coil, and foreground cylindrical component, continuing the processor hardware illustration.",
+              "subject_box": [
+                0.36,
+                0.04,
+                0.51,
+                0.76
+              ]
+            }
+          ],
+          "reason": "The frames show real motherboard hardware including capacitors and slots, which is relevant illustrative footage of computer processor context, though no bare CPU die is visible."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "13161559",
+      "stock_url": "https://www.pexels.com/video/hands-touching-cellphone-screen-13161559/",
+      "stock_title": "hands touching cellphone screen 13161559",
+      "stock_description": "",
+      "stock_author": "Towfiqu barbhuiya",
+      "stock_author_url": "https://www.pexels.com/@towfiqu-barbhuiya-3440682",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "tablet screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "5846cba3a87ae1f1dd94d04def81b17d08d23e8815edf71c09b55f8265bf7268",
+        "scene_sha256": "7f4ec1b1b7032e75d1806eb1cf117274912ec98bb34738ecd9c49f4d61504275",
+        "policy_sha256": "a01ae80b2cddd7604572a3fd092b74fd2851abcce8e6e9c0d56eb11b6300e313",
+        "frames": [
+          {
+            "at_seconds": 0.805,
+            "frame_sha256": "7e4f647ab030eec235de7b16f9d8a2610848665be0f5caf7c51d9d9049de5a4d"
+          },
+          {
+            "at_seconds": 3.353,
+            "frame_sha256": "a622baab25c25e1795b3ff7f59a48ff19b8c236dfd8a3ede6c3f2d15dc7e19cd"
+          },
+          {
+            "at_seconds": 5.901,
+            "frame_sha256": "74585aafb8f0052ba42d3c0c74a1f7c8b2f472ae6e02fd8bdd51a3d033b2d14c"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.805,
+              "observation": "A person's hand touches a dark tablet screen while the other hand rests beside it, showing the tablet as the primary illustrative subject.",
+              "subject_box": [
+                0.29,
+                0.4,
+                0.99,
+                0.8
+              ]
+            },
+            {
+              "at_seconds": 3.353,
+              "observation": "The same hand continues to touch the tablet screen, maintaining clear visibility of the tablet device.",
+              "subject_box": [
+                0.29,
+                0.4,
+                0.99,
+                0.8
+              ]
+            },
+            {
+              "at_seconds": 5.901,
+              "observation": "The hand remains in contact with the tablet screen, confirming the tablet is present and visible throughout the sampled sequence.",
+              "subject_box": [
+                0.29,
+                0.4,
+                0.99,
+                0.8
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a recognizable tablet screen being touched, matching the required illustrative subject for the narration about Siri reading screen content faster."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
