@@ -1,7 +1,7 @@
 {
   "date": "2026-10-25",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Daily Brief: 2026-10-25]",
   "title": "Pennsylvania Mandates Labels on AI Ads",
   "narration": "Pennsylvania now forces every AI\u2011generated advertisement to carry a label. The label must appear in the same visual style as the ad itself, whether it\u2019s a picture, video, audio or text. That requirement covers multi\u2011billion\u2011dollar TV commercials and even tiny restaurant flyers about wing specials. The law\u2019s wording leaves \u201csignificantly modified\u201d open to interpretation, creating a subjective standard. It also carves out parody, satire, commentary or anything deemed \u201cevidently fictional\u201d from the labeling rule. Meanwhile, Grok has posted the first seven minutes of its AI\u2011generated \u201cOdyssey\u201d series. The clip was built with AI\u2011driven visual synthesis rather than traditional filming, showing synthetic media can be released piece by piece.",
@@ -339,5 +339,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18174730192399566",
+  "ok": true,
+  "published": true
 }
