@@ -1,0 +1,343 @@
+{
+  "date": "2026-10-26",
+  "edition": "after_close",
+  "state": "publishing",
+  "marker": "[After the Close: 2026-10-26]",
+  "title": "Nvidia gain offsets AI financing worries",
+  "narration": "Nvidia\u2019s stock closed up 2.5%, giving the market its strongest lift. The gain helped offset broader AI\u2011related weakness as investors worry about financing data\u2011center expansion. Companies building AI chips and servers now face higher borrowing costs, making large capital projects less affordable. Higher rates increase interest expenses on loans used to fund expensive GPUs and the massive power infrastructure they require. As a result, some AI firms saw their shares wobble, keeping the sector unsettled despite Nvidia\u2019s rebound. Analysts note financing concerns could temper demand for next-generation chips. Investors will watch upcoming earnings for signs whether chip makers can sustain growth under tighter credit.",
+  "editorial_sources": [
+    "https://www.wptf.com/2026/10/26/18721/",
+    "https://www.kiplinger.com/investing/stocks/stocks-start-a-big-week-with-solid-gains-stock-market-today"
+  ],
+  "pilot": false,
+  "replay": true,
+  "created_at": "2026-10-27T16:46:00.793440-04:00",
+  "replay_source_run": "",
+  "video_sha256": "acfbabe815dd730379f8450c18cdf0b1fa8260ec2ef071d93c7b6af6054771fb",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6754824",
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-a-printed-circuit-board-6754824/",
+      "stock_title": "close up shot of a printed circuit board 6754824",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "66339b262cb12a4b95cb1247d70098cbd34e2ab531627a09af6e8700e7521851",
+        "scene_sha256": "29a5f8c72034eec71fa09fdbbd74cded33c8df36a6a55fb3071c03d68719e231",
+        "policy_sha256": "a01ae80b2cddd7604572a3fd092b74fd2851abcce8e6e9c0d56eb11b6300e313",
+        "frames": [
+          {
+            "at_seconds": 1.303,
+            "frame_sha256": "10f9eec6248f92b9effe0bbdb4608576e2d65c635953b08696dc87e570acc531"
+          },
+          {
+            "at_seconds": 5.428,
+            "frame_sha256": "c6af0a09783395d4d077a0db1f40ec591544800132ea400d4fb0d95a2a0e00b0"
+          },
+          {
+            "at_seconds": 9.552,
+            "frame_sha256": "321626ec84f41e7497ed82cbf27c0e5a8546b8ec47ecf4043da0297234700f40"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.303,
+              "observation": "Close-up of a green printed circuit board populated with small surface-mount chips, resistors, capacitors, and a larger rectangular component, illustrating electronic hardware.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 5.428,
+              "observation": "The same circuit board continues with visible solder pads, traces, and mounted components, maintaining focus on semiconductor hardware.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 9.552,
+              "observation": "The board shows labeled components such as RP15, RP27, and C42 alongside surface-mount chips, confirming physical electronic circuitry.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a real, populated circuit board with semiconductor chips and electronic components, satisfying the illustrative chip/processor contract for Nvidia market context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5028622",
+      "stock_url": "https://www.pexels.com/video/database-storage-of-a-server-5028622/",
+      "stock_title": "database storage of a server 5028622",
+      "stock_description": "",
+      "stock_author": "ALL IZ Well",
+      "stock_author_url": "https://www.pexels.com/@all-iz-well-3182153",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "c34cc80c788d15898a1246c6ada27f0ea9540d331cb975f213b93c22f29c5440",
+        "scene_sha256": "f371b88ef908c096b4fbf5968c0120e2810a720f9ac38834f88dfde9e50772a9",
+        "policy_sha256": "a01ae80b2cddd7604572a3fd092b74fd2851abcce8e6e9c0d56eb11b6300e313",
+        "frames": [
+          {
+            "at_seconds": 1.84,
+            "frame_sha256": "5fe18ee0edab9096e7f2a4b2c2e89b85e166b5953d810f83025d5cd05a4684a4"
+          },
+          {
+            "at_seconds": 7.665,
+            "frame_sha256": "41965530b78f70e113b0ac08e33137cd3b4a53281124fc6a90231f7f836d10de"
+          },
+          {
+            "at_seconds": 13.49,
+            "frame_sha256": "851e170b32d0241ce3dfcd1c53bac8fa0bfd752a53f89d6a5fddb2986c8f1264"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.84,
+              "observation": "Black server racks filled with rack-mounted units, blinking status lights, and dense cabling in a server room.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.59,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 7.665,
+              "observation": "Server racks with multiple rack-mounted servers, indicator lights, and network cabling visible.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.59,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 13.49,
+              "observation": "Server racks containing rack-mounted units with blue status lights and organized cabling.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.59,
+                0.998
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows server racks in a server room, matching the required illustrative subject for data center infrastructure."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7579561",
+      "stock_url": "https://www.pexels.com/video/stock-market-exchanges-on-display-7579561/",
+      "stock_title": "stock market exchanges on display 7579561",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "stock exchange",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "51b7e05d1f2d26846f82483cc89e88edf932571420360a154ca4aa502d1806b1",
+        "scene_sha256": "6f3903d883e99bc3b1dc689769d803975c8ce42f757fe796551e2bfaa2ab9919",
+        "policy_sha256": "a01ae80b2cddd7604572a3fd092b74fd2851abcce8e6e9c0d56eb11b6300e313",
+        "frames": [
+          {
+            "at_seconds": 0.872,
+            "frame_sha256": "54099cc22c5fba4b21cd6cfd04f1ab954d5329938d74c47f67660bb62c0787ef"
+          },
+          {
+            "at_seconds": 3.634,
+            "frame_sha256": "3254ab02d4f279aad681293a0ce2b6b69db56991236fac0de1828ec5862485d1"
+          },
+          {
+            "at_seconds": 6.395,
+            "frame_sha256": "c511fb40b226759643dd5172b9d8cb81e780d3693b95990041d2c6336c332361"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.872,
+              "observation": "A dark digital stock ticker board displays scrolling white numerical values such as 332.313, 143.680, 22.473, 15.090, 3,006.486, 21.583 and 1,379.480, illustrating live stock market trading data.",
+              "subject_box": [
+                0.12,
+                0.1,
+                0.88,
+                0.95
+              ]
+            },
+            {
+              "at_seconds": 3.634,
+              "observation": "The same stock ticker board continues showing updated white figures including 143.680, 22.473, 366.570, 1,327.942, 5,567.527, 1,864.157, 34.126, 1,422.631, 1,540.153, 89.191, 1,902.712 and 797.738.",
+              "subject_box": [
+                0.12,
+                0.1,
+                0.88,
+                0.95
+              ]
+            },
+            {
+              "at_seconds": 6.395,
+              "observation": "The stock ticker board keeps scrolling with values such as 1,327.942, 5,567.527, 702.630, 1,165.262, 350.955, 99.884, 9,841.273, 3,000.836, 731.496, 1,358.103, 4,308.049 and 139.015.",
+              "subject_box": [
+                0.12,
+                0.1,
+                0.88,
+                0.95
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable stock exchange ticker board with live numerical trading data, satisfying the illustrative stock market contract for the unsettled AI sector narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6754822",
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-a-printed-circuit-board-6754822/",
+      "stock_title": "close up shot of a printed circuit board 6754822",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "5b7142363cbb1446011bb27ca880b51c4596489e67cdec7de2013a8201e18a41",
+        "scene_sha256": "cb0949f447a1865130fb7520ee19b534a189ea3547401daf1d57ed2e52804fde",
+        "policy_sha256": "a01ae80b2cddd7604572a3fd092b74fd2851abcce8e6e9c0d56eb11b6300e313",
+        "frames": [
+          {
+            "at_seconds": 1.299,
+            "frame_sha256": "47f58ceb5d61153d26de85fad39e6f7630f686ffa8df8380f045f72b8b88b18d"
+          },
+          {
+            "at_seconds": 5.413,
+            "frame_sha256": "1a52ef33397d6e7badb46117c2f3184023407410ea4ee8bfe7bb8f61f5bf8075"
+          },
+          {
+            "at_seconds": 9.527,
+            "frame_sha256": "123d695b5a9d5e4de5e178d4bcf0c734c488e1c243aed54890895c68c2aa35e7"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.299,
+              "observation": "Close-up of a green circuit board with multiple silver cylindrical electronic components mounted on it, representing semiconductor hardware.",
+              "subject_box": [
+                0.54,
+                0.53,
+                0.75,
+                0.85
+              ]
+            },
+            {
+              "at_seconds": 5.413,
+              "observation": "Same green circuit board with silver cylindrical components visible, showing the physical chip-related hardware context.",
+              "subject_box": [
+                0.54,
+                0.53,
+                0.75,
+                0.85
+              ]
+            },
+            {
+              "at_seconds": 9.527,
+              "observation": "Green circuit board with silver cylindrical components remains visible, continuing the illustrative semiconductor subject.",
+              "subject_box": [
+                0.54,
+                0.53,
+                0.75,
+                0.85
+              ]
+            }
+          ],
+          "reason": "The frames show a recognizable electronic circuit board with mounted components, satisfying the illustrative chip/processor visual contract for financing and earnings narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
