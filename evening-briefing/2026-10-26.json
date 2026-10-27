@@ -1,7 +1,7 @@
 {
   "date": "2026-10-26",
   "edition": "after_close",
-  "state": "publishing",
+  "state": "published",
   "marker": "[After the Close: 2026-10-26]",
   "title": "Nvidia gain offsets AI financing worries",
   "narration": "Nvidia\u2019s stock closed up 2.5%, giving the market its strongest lift. The gain helped offset broader AI\u2011related weakness as investors worry about financing data\u2011center expansion. Companies building AI chips and servers now face higher borrowing costs, making large capital projects less affordable. Higher rates increase interest expenses on loans used to fund expensive GPUs and the massive power infrastructure they require. As a result, some AI firms saw their shares wobble, keeping the sector unsettled despite Nvidia\u2019s rebound. Analysts note financing concerns could temper demand for next-generation chips. Investors will watch upcoming earnings for signs whether chip makers can sustain growth under tighter credit.",
@@ -339,5 +339,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18641166853035797",
+  "ok": true,
+  "published": true
 }
