@@ -2,7 +2,7 @@ name: Shared brand and pre-publish contract
 on:
   push:
     branches: [main]
-    paths: ['tools/**', 'agent/nodes/**', 'editorial/**', 'app.py', 'assets/*.ttf', 'requirements*.txt', 'tests/test_shared_brand.py', '.github/**']
+    paths: ['tools/**', 'agent/nodes/**', 'editorial/**', 'app.py', 'assets/*.ttf', 'requirements*.txt', 'tests/**', '.github/**']
   pull_request:
 permissions:
   contents: read
@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install Pillow requests rich pytest
+      - run: python -m pip install -r requirements-evening.txt pytest werkzeug
       - name: Ensure actual MP4 checks can run
         run: |
           if ! command -v ffmpeg; then
@@ -23,3 +23,14 @@ jobs:
             sudo apt-get install -y -qq ffmpeg
           fi
       - run: python -m pytest -q tests/test_shared_brand.py
+      - name: Check offline editorial and retry regressions
+        env:
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
+        run: >-
+          python -m pytest -q
+          tools/test_evening_briefing.py::test_factual_opening_can_explain_context_and_word_estimate_does_not_replace_duration_qa
+          tools/test_evening_briefing.py::test_writer_preserves_approved_narration_and_uses_ranked_free_model
+          tools/test_evening_briefing.py::test_writer_rejects_numeric_headline_list_before_tts
+          tools/test_evening_briefing.py::test_oversized_number_heavy_recap_is_rewritten_before_packaging
+          tools/test_evening_briefing.py::test_persistent_rewrite_failure_switches_auto_selected_free_writer
+          tests/test_reel_reliability.py::test_packaging_retry_reuses_fresh_original_reports_and_rejects_wrong_slot_or_used_story
