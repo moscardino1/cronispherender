@@ -14,6 +14,7 @@ from tools.evening_sources import validate_source, collect_reports, collect_inde
 from tools.evening_script import short_title, validate_draft, build_script, evidence_catalog, resolve_evidence, narration_scenes, expand_short_narration, repair_narration, copy_tokens
 from tools.evening_publish import publication_guard, EveningLedger, FILES, save_upload, validate_artifact, publish, reconcile
 from tools.evening_render import build_caption, dump, digest, query_plan
+from tools import delivery_queue  # Import before fixtures patch the window clock.
 
 DAY = "2026-09-29"
 
@@ -397,10 +398,28 @@ def test_paid_model_never_called(reports, tmp_path, monkeypatch):
         generate.assert_not_called()
 
 
+def test_factual_opening_can_explain_context_and_word_estimate_does_not_replace_duration_qa(draft, reports):
+    draft["scenes"][0]["narration"] = (
+        "Oil prices fell during the session, but stocks still struggled as borrowing became more expensive for businesses. "
+        "Investors watched government bonds closely.")
+    draft["title"] = draft["scenes"][0]["narration"].split(". ")[0] + "."
+    draft["scenes"][-1]["narration"] += (
+        " Investors followed the market through the closing session." * 7)
+    script = validate_draft(draft, reports, DAY)
+    assert 125 < len(script["narration"].split()) <= 135
+    assert len(script["title"].split()) == 17
+    # This is only editorial admission. Long recorded audio still cannot ship.
+    from tools.reel_runtime import require_reel_runtime
+    with pytest.raises(ValueError, match="at most 60 seconds"):
+        require_reel_runtime(61, 55)
+
+
 def test_writer_preserves_approved_narration_and_uses_ranked_free_model(draft, reports, tmp_path, monkeypatch):
     monkeypatch.delenv("EVENING_SCRIPT_MODEL", raising=False)
     narration = " ".join(scene["narration"] for scene in draft["scenes"])
     metadata = copy.deepcopy(draft)
+    metadata["title"] = "A second competing model headline must never replace the approved factual opening."
+    metadata["caption"] = "The model returned a full Instagram caption. " * 30
     for i, scene in enumerate(metadata["scenes"]):
         scene["narration"] = "The packaging model must not replace approved speech."
         scene["evidence"] = [{"source_id": "s1" if i == 1 else "s0", "evidence_id": "0"}]
@@ -410,6 +429,11 @@ def test_writer_preserves_approved_narration_and_uses_ranked_free_model(draft, r
          patch("tools.openrouter_client.generate_json", side_effect=[{"narration": narration}, metadata, review]) as generate:
         script = build_script(reports, DAY, tmp_path)
     assert script["narration"] == narration
+    assert script["title"] == draft["scenes"][0]["narration"].split(". ")[0] + "."
+    assert len(script["title"].split()) > 6
+    assert script["caption"] == draft["scenes"][-1]["narration"].split(". ")[0] + "."
+    caption = build_caption(script)
+    assert caption.endswith("Which pressure are you watching?\n\nSource: Reuters; AP")
     assert generate.call_count == 3
     assert all(call.kwargs["model"] == "capable/writer:free" for call in generate.call_args_list)
     assert all(item["quote"] in next(s["text"] for s in reports if s["id"] == item["source_id"])
@@ -641,8 +665,8 @@ def test_oversized_number_heavy_recap_is_rewritten_before_packaging(draft, repor
     monkeypatch.setenv("EVENING_SCRIPT_MODEL", "capable/writer:free")
     approved = " ".join(scene["narration"] for scene in draft["scenes"])
     rejected = approved + " Markets briefly recorded 1%, 2%, 3%, 4%, and 5%." + (
-        " Investors followed several unrelated developments across the wider market that day." * 5)
-    assert len(rejected.split()) == 132
+        " Investors followed several unrelated developments across the wider market that day." * 6)
+    assert len(rejected.split()) == 143
     metadata = copy.deepcopy(draft)
     for i, scene in enumerate(metadata["scenes"]):
         scene["evidence"] = [{"source_id": "s1" if i == 1 else "s0", "evidence_id": "0"}]
@@ -655,7 +679,7 @@ def test_oversized_number_heavy_recap_is_rewritten_before_packaging(draft, repor
     assert "Edit the supplied rejected narration" in rewrite["system"]
     feedback = json.loads(rewrite["user"])
     assert feedback["previous_narration"] == rejected
-    assert any("132 words" in issue for issue in feedback["fix_all"])
+    assert any("143 words" in issue for issue in feedback["fix_all"])
     assert any("5 numerical facts" in issue for issue in feedback["fix_all"])
     assert script["narration"] == approved
     audit = json.loads((tmp_path / "narration_quality.json").read_text())
@@ -666,7 +690,7 @@ def test_oversized_number_heavy_recap_is_rewritten_before_packaging(draft, repor
 def test_persistent_rewrite_failure_switches_auto_selected_free_writer(draft, reports, tmp_path, monkeypatch):
     monkeypatch.delenv("EVENING_SCRIPT_MODEL", raising=False)
     approved = " ".join(scene["narration"] for scene in draft["scenes"])
-    rejected = approved + " Investors followed several unrelated developments across the wider market that day." * 6
+    rejected = approved + " Investors followed several unrelated developments across the wider market that day." * 7
     metadata = copy.deepcopy(draft)
     for i, scene in enumerate(metadata["scenes"]):
         scene["evidence"] = [{"source_id": "s1" if i == 1 else "s0", "evidence_id": "0"}]

@@ -12,7 +12,10 @@ MAX_NARRATION_SECONDS = MAX_TOTAL_SECONDS - FOLLOW_SECONDS - CREDITS_SECONDS - .
 MIN_NARRATION_SECONDS = 20.0
 TARGET_NARRATION_SECONDS = 44.0  # About 50 seconds including the ending.
 TARGET_WORDS = 105
-MAX_WORDS = 125
+# Writing estimates are not duration measurements. A small margin avoids
+# discarding a complete draft over a few words; recorded/exported time stays hard.
+MAX_WORDS = 135
+MAX_OPENING_WORDS = 24
 
 
 def require_reel_runtime(duration, narration_duration, *, minimum_narration=3.0):

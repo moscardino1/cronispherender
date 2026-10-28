@@ -5,7 +5,8 @@ The edition is tech_files (one practical explanation) or daily_news (one current
 development). Never describe a weekend report as today's market close.
 
 Return title (a factual full sentence, 3–24 words, <=180 characters),
-caption (a concise factual summary), why_it_matters (one source-supported sentence),
+caption (one factual summary sentence, <=300 characters),
+why_it_matters (one source-supported sentence, <=300 characters),
 question (one honest specific question), cover_query (2–6 words), and
 scenes (four objects in approved order). Each scene supplies headline (2–6 words,
 <=48 characters), visual_query, evidence:[{source_id,evidence_id}]. Select supplied
@@ -46,7 +47,8 @@ SHARED CRONISPHERE CONTRACT: cover general technology: consumer devices, softwar
 internet, security, chips, gaming, science, robotics, infrastructure and AI.
 AI is one subject, never an eligibility requirement or the page identity.
 Use a factual full-sentence cover headline supported by a stored source passage.
-Caption fields: a concrete hook, 3–4 short factual paragraphs, one why_it_matters
-line, one direct question. Publisher attribution comes from verified source data;
-never invent it. The final caption must end with the viewer question and Source line.
+The renderer assembles the final Instagram caption from the approved narration,
+your why_it_matters sentence and question, and verified publisher data. Your caption
+field is ONLY one short summary sentence. Do not add paragraphs, a question,
+Source lines, credits, or a Why it matters prefix inside that field.
 The shared black, white and translucent-blue template owns all graphics; no per-format palette or layout.

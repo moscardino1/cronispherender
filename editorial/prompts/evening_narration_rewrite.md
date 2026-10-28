@@ -6,7 +6,7 @@ Return ONLY {"sentences":["Complete sentence.", ...]}.
 Correct EVERY issue in fix_all together. Obey minimum_words, maximum_words and
 word_target for the TOTAL narration; those supplied limits override any other
 word-count target. Count the whole script before returning it. Use roughly 6–9
-sentences, with a first sentence of at most 14 words and later sentences of at
+sentences, with a first sentence of at most 24 words and later sentences of at
 most 28 words. Finish the payoff in a complete sentence.
 
 When the draft is too long, delete unrelated developments and repetitive context,

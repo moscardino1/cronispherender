@@ -39,7 +39,7 @@ series/date badges, source labels or extra text over the story. Sources belong
 on the final credits card. Internal scene labels are planning metadata only.
 
 For Tech Origins and Tech Scandals, keep three factual beats. Aim for 90–115
-spoken words when the reviewed facts support it; never exceed 125. A shorter
+spoken words when the reviewed facts support it; never exceed 135. A shorter
 complete story is allowed. Name the object in the opening,
 explain one concrete mechanism, and resolve that detail. Use familiar words and
 short complete sentences. Remove secondary facts and abstract morals. The

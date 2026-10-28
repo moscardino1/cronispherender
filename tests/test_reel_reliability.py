@@ -104,6 +104,18 @@ def test_resume_uses_only_the_same_approved_script(draft, reports, tmp_path):
     assert resume_script(tmp_path, "2026-09-29", "after_close") is None
 
 
+def test_packaging_retry_reuses_fresh_original_reports_and_rejects_wrong_slot_or_used_story(reports, tmp_path):
+    from tools.run_evening_briefing_job import resume_reports
+    path = tmp_path / "sources.json"
+    path.write_text(json.dumps(reports))
+    assert resume_reports(tmp_path, "2026-09-29", "after_close") == reports
+    assert resume_reports(tmp_path, "2026-09-30", "after_close") is None
+    assert resume_reports(tmp_path, "2026-09-29", "tech_files") is None
+    assert resume_reports(tmp_path, "2026-09-29", "after_close", excluded_urls=[reports[0]["url"]]) is None
+    path.write_text('{"partial":true}')
+    assert resume_reports(tmp_path, "2026-09-29", "after_close") is None
+
+
 def test_exact_speech_cache_survives_retry_but_rejects_changed_words_voice_or_audio(tmp_path):
     audio = tmp_path / "narration.wav"
     audio.write_bytes(b"verified audio")

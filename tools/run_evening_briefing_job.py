@@ -51,6 +51,26 @@ def resume_script(folder, day, edition, *, replay=False, original_sources=None):
         return None
 
 
+def resume_reports(folder, day, edition, *, excluded_urls=()):
+    """A packaging failure must not silently switch the story on the next run."""
+    from tools.evening_sources import validate_source
+    from tools.reel_formats import edition_for
+    try:
+        sources = json.loads((folder / "sources.json").read_text())
+        if not isinstance(sources, list) or len(sources) < 2:
+            return None
+        saved = edition_for(sources)
+        if saved != edition and {saved, edition} != {"after_close", "daily_news"}:
+            return None
+        for source in sources:
+            validate_source(source, day)
+        if set(excluded_urls).intersection(source["url"] for source in sources):
+            return None
+        return sources
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def render_with_visual_recovery(script, folder, *, pilot=False, recent_assets=()):
     """Revise an unfilmable plan once; provider outages retain the approved edit."""
     from tools.tech_video_editor import digest
@@ -231,6 +251,10 @@ def main():
                     "tech_files" if edition == "tech_files" else "news", day, token,
                     os.environ.get("GITHUB_REPOSITORY", ""))
                 edition = edition_for(sources)
+            elif (retained := resume_reports(folder, day, edition, excluded_urls=excluded_urls)):
+                from tools.reel_formats import edition_for
+                sources, edition = retained, edition_for(retained)
+                print("Resuming verified original reporting from the failed run; source selection is complete.", flush=True)
             elif edition == "after_close":
                 try:
                     sources = collect_reports(day)

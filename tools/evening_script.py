@@ -10,10 +10,10 @@ from pydantic import BaseModel, ConfigDict, Field, StrictStr, ValidationError, f
 
 from tools.spoken_text import complete_sentences
 from tools.video_briefing import numbers, normalized
-from tools.reel_runtime import TARGET_WORDS, MAX_WORDS
+from tools.reel_runtime import TARGET_WORDS, MAX_WORDS, MAX_OPENING_WORDS
 
 PROMPT = Path(__file__).resolve().parents[1] / "editorial/prompts/evening_briefing.md"
-VERSION = "daily_reels_v7_amber"
+VERSION = "daily_reels_v8_source_bound"
 
 
 class NarrationResponse(BaseModel):
@@ -172,7 +172,7 @@ def repair_narration(narration, sources, issues, model):
         "Return ONLY the replacement sentences, not the whole draft. Correct the actual claim, "
         "not just its wording. Keep supported sentences unchanged. Preserve final versus intraday "
         "outcomes and uncertainty. Never infer that a company announcement caused a gain. "
-        "No new numbers, filler or copied source phrases. First sentence <=14 words; others <=28. "
+        f"No new numbers, filler or copied source phrases. First sentence <={MAX_OPENING_WORDS} words; others <=28. "
         "Keep the total narration within the requested word range."),
         user=json.dumps({"reports": sources, "sentences": sentences, "issues": issues,
                          "total_words": len(narration.split()), "word_range": [60, MAX_WORDS]}),
@@ -185,7 +185,7 @@ def repair_narration(narration, sources, issues, model):
         if type(index) is not int or not 1 <= index <= len(sentences) or index in used:
             raise ValueError("Editorial repair needs unique valid sentence indexes")
         parsed = complete_sentences(text)
-        if len(parsed) != 1 or parsed[0] != text or len(text.split()) > (14 if index == 1 else 28):
+        if len(parsed) != 1 or parsed[0] != text or len(text.split()) > (MAX_OPENING_WORDS if index == 1 else 28):
             raise ValueError("Editorial repair needs one complete short sentence per replacement")
         sentences[index - 1] = text
         used.add(index)
@@ -202,14 +202,15 @@ def draft_errors(draft, sources):
     for label, text, minimum in [("title", draft.get("title"), 3)] + [
             (f"scenes[{i}].headline", s.get("headline"), 2) for i, s in enumerate(draft.get("scenes", []))]:
         try:
-            short_title(text, minimum=minimum)
             if label == "title":
                 from tools.tech_history_branding import validate_cover_title
                 validate_cover_title(text)
+            else:
+                short_title(text, minimum=minimum)
         except ValueError as exc:
             if label == "title":
                 errors.append(f"title: {exc}. Replace {text!r} with a factual subject-first statement, "
-                              "3–6 words and <=48 characters, never a How/Why teaser or question")
+                              "3–24 words and <=180 characters, never a How/Why teaser or question")
             else:
                 errors.append(f"{label}: replace {text!r} with a complete {minimum}–6 word title, <=48 characters")
     all_text = " ".join(s.get("narration", "") for s in draft.get("scenes", []))
@@ -224,7 +225,7 @@ def draft_errors(draft, sources):
         if not sentences or " ".join(sentences) != text:
             errors.append(f"scenes[{i}].narration: incomplete sentence(s)")
         for sentence in sentences:
-            limit = 14 if i == 0 and sentence == sentences[0] else 28
+            limit = MAX_OPENING_WORDS if i == 0 and sentence == sentences[0] else 28
             if len(sentence.split()) > limit:
                 errors.append(f"scenes[{i}]: rewrite/split this {len(sentence.split())}-word sentence (max {limit}): {sentence}")
         supporting = []
@@ -265,9 +266,8 @@ def validate_draft(draft, sources, day):
     edition = edition_for(sources)
     if draft.get("edition", edition) != edition:
         raise ValueError("Script edition does not match its sources")
-    title = short_title(draft.get("title"), minimum=3)
     from tools.tech_history_branding import validate_cover_title
-    validate_cover_title(title)
+    title = validate_cover_title(draft.get("title"))
     scenes = draft.get("scenes")
     if not isinstance(scenes, list) or len(scenes) != 4:
         raise ValueError("Exactly four scenes are required")
@@ -310,8 +310,8 @@ def validate_draft(draft, sources, day):
         sentences.extend(parsed)
     if len(used) < 2:
         raise ValueError("Support the script with two independent newsrooms")
-    if len(sentences[0].split()) > 14:
-        raise ValueError(f"First sentence has {len(sentences[0].split())} words; rewrite to at most 14: {sentences[0]}")
+    if len(sentences[0].split()) > MAX_OPENING_WORDS:
+        raise ValueError(f"First sentence has {len(sentences[0].split())} words; rewrite to at most {MAX_OPENING_WORDS}: {sentences[0]}")
     speech = " ".join(s["narration"] for s in scenes)
     if len(speech.split()) > MAX_WORDS or (edition == "after_close" and len(speech.split()) < 60):
         requirement = f"60–{MAX_WORDS}" if edition == "after_close" else f"at most {MAX_WORDS}"
@@ -387,7 +387,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
     narrative_input = {"session_date": day, "edition": edition, "previous_reel": previous_reel, "reports": writing_sources, "story_focus": story_focus, "correction": correction,
                        "word_target": target, "minimum_words": minimum, "maximum_words": maximum,
                        "maximum_numerical_facts": 2, "response_schema": NarrationResponse.model_json_schema(),
-                       "instruction": "Write one story with a concrete hook, context, mechanism and payoff, as roughly 6–9 sentence strings. First sentence <=14 words; later sentences <=28 words with varied natural lengths. Use the TOTAL word target to explain useful context and mechanism, never filler. Explain only story_focus. Use the supplied excerpts, retaining uncertainty and attribution. Do not add background claims from memory. Exclude unrelated stories and lists of performances."}
+                       "instruction": f"Write one story with a concrete hook, context, mechanism and payoff, as roughly 6–9 sentence strings. First sentence <={MAX_OPENING_WORDS} words; later sentences <=28 words with varied natural lengths. Use the TOTAL word target to explain useful context and mechanism, never filler. Explain only story_focus. Use the supplied excerpts, retaining uncertainty and attribution. Do not add background claims from memory. Exclude unrelated stories and lists of performances."}
     if edition != "after_close":
         narrative_input.pop("minimum_words")
         narrative_input["response_schema"] = GroundedNarrationResponse.model_json_schema()
@@ -441,8 +441,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             issues.append(f"There are {len(narration.split())} words; target {target}, {requirement}. Remove unrelated developments instead of compressing every headline.")
         if not sentences or " ".join(sentences) != narration:
             issues.append("Use complete sentences, with no cut-off ending")
-        if sentences and len(sentences[0].split()) > 14:
-            issues.append("Shorten ONLY the opening sentence to <=14 words: " + sentences[0])
+        if sentences and (len(sentences[0].split()) > MAX_OPENING_WORDS or len(sentences[0]) > 180):
+            issues.append(f"Shorten the factual opening to <={MAX_OPENING_WORDS} words and <=180 characters: " + sentences[0])
         issues.extend("Split this long sentence: " + s for s in sentences if len(s.split()) > 28)
         tokens = copy_tokens(narration)
         copied = [" ".join(tokens[i:i+10]) for i in range(len(tokens)-9) if tuple(tokens[i:i+10]) in source_runs]
@@ -527,6 +527,15 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             # than a separate model-supplied search. Do not let an unused
             # descriptive cover query reject an otherwise complete story.
             draft["cover_query"] = draft["scenes"][0].get("visual_query")
+            # These fields are published from approved speech, never a second
+            # competing model headline or a model-written full Instagram caption.
+            from tools.brand import first_sentence
+            draft["title"] = first_sentence(narration)
+            why = draft.get("why_it_matters")
+            why = first_sentence(why) if isinstance(why, str) and complete_sentences(why) else first_sentence(approved_scenes[-1]["narration"])
+            if len(why) > 500:
+                why = first_sentence(approved_scenes[-1]["narration"])
+            draft.update(caption=why, why_it_matters=why)
             draft = resolve_evidence(draft, sources)
             mechanical = draft_errors(draft, sources)
             if mechanical:
@@ -541,7 +550,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 "supported,natural_spoken,coherent,visuals_relevant and an issues array. "
                 "Check EVERY spoken claim, title, caption, next-day catalyst and implied cause. "
                 "Reject unsupported numbers, exaggerated mechanisms, conflated intraday and closing prices, "
-                "stale stories presented as current, speculation presented as fact, and a headline read aloud as an opening. "
+                "stale stories presented as current, speculation presented as fact, and lists of headlines without a connected explanation. "
                 "When script.replay is true, review the explicitly dated original story as of its supplied editorial date, not as today's news. "
                 "The opening must name its subject and give a concrete fact or development. A clear direct explanation needs no suspense or attention-gap trick. "
                 "Each image query must illustrate its passage. A source quote alone isn't proof. "
