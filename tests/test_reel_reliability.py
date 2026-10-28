@@ -277,6 +277,22 @@ def test_software_security_plan_cannot_silently_turn_into_chip_footage():
     assert query_plan("computer processor", "The processor handles data.")[0][0] == "computer processor"
 
 
+def test_interactive_world_story_searches_real_creative_workflow_instead_of_hardware():
+    from tools.evening_render import query_plan
+    context = "Google released Genie 4. This AI model builds interactive scenes from text prompts."
+    for query, narration in [
+        ("computer processor", context),
+        ("data center servers", "Users can type prompts to change the environment."),
+        ("RAM memory modules", "Visual details can lose consistency as the simulation extends."),
+        ("smartphone screen", "The tool is available to a limited group of testers."),
+    ]:
+        plan = query_plan(query, narration, context=context)
+        assert plan[0][0] == "3D modeling computer"
+        assert all("processor" not in subject and "server" not in subject for subject, _ in plan)
+        assert query_plan(plan[0][0], narration, context=context) == plan
+    assert query_plan("computer processor", "A processor handles the data.", context=context)[0][0] == "computer processor"
+
+
 def test_weak_stock_title_can_reach_the_frame_gate_but_never_bypass_it(tmp_path):
     from tools.tech_video_review import select_reviewed_clip, VisualPlanRejected
     from tools.youtube_daily import DailyStory

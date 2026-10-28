@@ -420,6 +420,7 @@ def test_writer_preserves_approved_narration_and_uses_ranked_free_model(draft, r
     metadata = copy.deepcopy(draft)
     metadata["title"] = "A second competing model headline must never replace the approved factual opening."
     metadata["caption"] = "The model returned a full Instagram caption. " * 30
+    metadata["why_it_matters"] = "This unsupported prediction must not enter the caption."
     for i, scene in enumerate(metadata["scenes"]):
         scene["narration"] = "The packaging model must not replace approved speech."
         scene["evidence"] = [{"source_id": "s1" if i == 1 else "s0", "evidence_id": "0"}]

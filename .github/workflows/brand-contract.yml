@@ -34,3 +34,4 @@ jobs:
           tools/test_evening_briefing.py::test_oversized_number_heavy_recap_is_rewritten_before_packaging
           tools/test_evening_briefing.py::test_persistent_rewrite_failure_switches_auto_selected_free_writer
           tests/test_reel_reliability.py::test_packaging_retry_reuses_fresh_original_reports_and_rejects_wrong_slot_or_used_story
+          tests/test_reel_reliability.py::test_interactive_world_story_searches_real_creative_workflow_instead_of_hardware

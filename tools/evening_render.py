@@ -55,9 +55,20 @@ def query_plan(query, narration="", *, context=""):
         return [(q, ("driver", "steering wheel", "car interior", "car seat")) for q in
                 ("car driver seat", "car interior steering wheel", "driver behind steering wheel")]
     software = r"\b(?:agents?|permissions?|credentials?|passwords?|config(?:uration)?|cybersecurity|software|websites?|breach|malicious code|safety filters?|AI models?|coding tools?)\b"
+    worlds = r"\b(?:world models?|interactive (?:worlds?|scenes?)|Genie\s*\d|3[ -]?D environments?)\b"
     physical = r"\b(?:chips?|processors?|manufactur\w*|memory|storage|ssd|hard drive|robots?|routers?|cables?|banknotes?|stock exchange|oil)\b"
-    if ((re.search(software, narration, re.I) or re.search(software, context, re.I))
+    if ((re.search(software, narration + " " + context, re.I) or re.search(worlds, narration + " " + context, re.I))
             and not re.search(physical, narration, re.I)):
+        if re.search(worlds, narration + " " + context, re.I):
+            # Film the actual creative workflow on a real computer. Neither
+            # server racks nor anonymous typing explains an interactive world.
+            # The frame reviewer still rejects rendered-only/animated stock
+            # and anything presented as the named product's actual output.
+            if re.search(r"\b(?:music|audio|dialogue)\b", narration, re.I) and not re.search(r"\b(?:worlds?|scenes?|visuals)\b", narration, re.I):
+                return [(q, ("audio", "music", "editing", "computer")) for q in
+                        ("audio editing computer", "music production computer", "audio workstation")]
+            return [(q, ("3d", "modeling", "modelling", "animation software", "game", "gaming")) for q in
+                    ("3D modeling computer", "game development computer", "video game screen")]
         # Later sentences can refer only to "findings" or "approval". Keep
         # their software context instead of trusting an invented stock query.
         return [(q, ("computer", "laptop", "keyboard")) for q in

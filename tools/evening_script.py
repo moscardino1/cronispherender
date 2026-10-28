@@ -531,10 +531,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             # competing model headline or a model-written full Instagram caption.
             from tools.brand import first_sentence
             draft["title"] = first_sentence(narration)
-            why = draft.get("why_it_matters")
-            why = first_sentence(why) if isinstance(why, str) and complete_sentences(why) else first_sentence(approved_scenes[-1]["narration"])
-            if len(why) > 500:
-                why = first_sentence(approved_scenes[-1]["narration"])
+            why = first_sentence(approved_scenes[-1]["narration"])
             draft.update(caption=why, why_it_matters=why)
             draft = resolve_evidence(draft, sources)
             mechanical = draft_errors(draft, sources)
@@ -558,10 +555,13 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 "Check full reports, not just the selected quote chunks. AP's final opening update supersedes its labelled earlier intraday version. "
                 "Illustrative stock video needs to show the discussed subject, not prove a financial outcome. "
                 "For software and security, relevant computers, a cryptocurrency phone interface or a real browser establish physical context; "
+                "For interactive worlds, real footage of a computer running 3D modeling or game-development software illustrates the creative workflow, "
+                "without claiming to show the named model's actual output. Do not demand a licensed demo of an unreleased product. "
                 "the narration and its timed captions explain the invisible mechanism. Do not require footage of AI reasoning, an actual breach, "
                 "key derivation, private files or the reported live event. Reject unrelated objects or an invented named prototype. "
                 "Return exactly {supported:bool,natural_spoken:bool,coherent:bool,visuals_relevant:bool,issues:[],narration_issues:[]}. "
                 "Issues must contain ONLY specific actual defects, never praise, acceptable claims or checks that passed. "
+                "Every false verdict requires an issue naming the offending scene and concrete defect; never return a false verdict with an empty issues array. "
                 "If narration itself needs revision add narration_issues:[specific defects in spoken passages]; otherwise narration_issues:[]. "
                 "This is consistency review, not independent verification of reporting."),
                 user=json.dumps({"reports": sources, "script": draft}), model=model, max_tokens=1500)
