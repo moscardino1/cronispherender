@@ -287,10 +287,25 @@ def test_interactive_world_story_searches_real_creative_workflow_instead_of_hard
         ("smartphone screen", "The tool is available to a limited group of testers."),
     ]:
         plan = query_plan(query, narration, context=context)
-        assert plan[0][0] == "3D modeling computer"
+        assert plan[0][0] == "game development computer screen"
         assert all("processor" not in subject and "server" not in subject for subject, _ in plan)
         assert query_plan(plan[0][0], narration, context=context) == plan
     assert query_plan("computer processor", "A processor handles the data.", context=context)[0][0] == "computer processor"
+
+
+def test_wrong_physical_objects_cannot_pass_a_software_or_financial_scene_even_with_positive_review():
+    from tools.tech_video_review import known_subject_mismatch
+    from tools.evening_render import query_plan
+    world = {"visual_contract": {"must_show": "A game development computer screen"}}
+    printer = {"stock_title": "Modern 3d printing workshop with equipment"}
+    assert known_subject_mismatch(world, printer)
+    assert known_subject_mismatch(world, {"visual_review": {"verdict": {"score": 5, "evidence": [
+        {"observation": "A 3D printer sits next to a tiny laptop."}]}}})
+    assert not known_subject_mismatch(world, {"title": "Video game on a computer monitor"})
+    assert not known_subject_mismatch({"visual_contract": {"must_show": "A 3D printer"}}, printer)
+    query = query_plan("computer processor", "Anthropic filed its S-1 IPO prospectus.")[0][0]
+    assert query == "reading financial report"
+    assert known_subject_mismatch({"visual_contract": {"must_show": query}}, {"stock_title": "CPU close up"})
 
 
 def test_weak_stock_title_can_reach_the_frame_gate_but_never_bypass_it(tmp_path):

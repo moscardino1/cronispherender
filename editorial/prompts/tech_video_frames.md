@@ -59,3 +59,8 @@ alone does not establish a battery. When a coin-cell battery is required, reject
 currency coins and ambiguous metal discs; look for a recognizable cell casing,
 battery markings or clear battery/device context. Never interpret a mint date
 such as 2023 as the battery model CR2032.
+A 3D printer, filament spool or extruder does not illustrate a virtual world or
+game-development screen. Reject a workshop with a tiny laptop in the background;
+the actual game or development interface must be prominent on a real screen.
+For financial filings, governance or shareholder rights, processor/chip close-ups
+are unrelated. Require the financial documents or report specified by the contract.

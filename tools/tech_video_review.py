@@ -186,6 +186,14 @@ def known_subject_mismatch(scene, candidate):
     text = scene.get("visual_contract", {}).get("must_show", "").lower()
     description = " ".join(str(candidate.get(key, "")) for key in
                            ("title", "description", "stock_title", "stock_description")).lower()
+    verdict = candidate.get("visual_review", {}).get("verdict", {})
+    description += " " + " ".join(str(item.get("observation", "")) for item in verdict.get("evidence", []) if isinstance(item, dict)).lower()
+    if (re.search(r"\b(?:game development|video game|gaming monitor|3d modeling)\b", text)
+            and re.search(r"\b(?:3[ -]?d[ -]?print(?:er|ing)?s?|filament|extruder)\b", description)):
+        return True
+    if (re.search(r"\b(?:financial documents|financial report|business report)\b", text)
+            and re.search(r"\b(?:cpu|processors?|microchips?|semiconductor|server racks?)\b", description)):
+        return True
     if (re.search(r"\b(?:batter(?:y|ies)|cr2032)\b", text)
             and re.search(r"\b(?:euro|dollar|currency|coins?)\b", description)
             and not re.search(r"\b(?:batter(?:y|ies)|cr2032|coin cell|button cell)\b", description)):
@@ -304,6 +312,8 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
                     raise VisualPlanRejected("Candidate shorter than narrated scene; looping forbidden")
                 times = [seconds * fraction for fraction in (.12, .5, .88)]
                 report = review_frames(video, scene, index, times, trial, stage="source")
+                if known_subject_mismatch(scene, {**candidate, "visual_review": report}):
+                    raise VisualPlanRejected("Observed objects contradict the required subject, regardless of reviewer score")
                 attempt.update(accepted=True, score=report["verdict"]["score"])
                 accepted.append((report["verdict"]["score"], video, candidate, query, report, key))
             except ReviewUnavailable:

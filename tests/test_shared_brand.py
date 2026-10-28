@@ -138,6 +138,19 @@ def test_late_episode_is_durable_and_idempotent_with_original_sources(tmp_path):
         assert storage[result["queue_id"]]["source_run_id"] == "123"
         defer(tmp_path, "news", "2026-10-26", "test", now=now)
         assert queue.write.call_count == 1
+        (tmp_path / "video_quality.json").write_text('{"render_run_id":"456"}')
+        defer(tmp_path, "news", "2026-10-26", "test", now=now)
+        assert storage[result["queue_id"]]["source_run_id"] == "456"
+        assert storage[result["queue_id"]]["superseded_render_runs"] == ["123"]
+        (tmp_path / "script.json").write_text(json.dumps({**script, "narration": "A different story."}))
+        (tmp_path / "video_quality.json").write_text('{"render_run_id":"789"}')
+        defer(tmp_path, "news", "2026-10-26", "test", now=now)
+        assert storage[result["queue_id"]]["source_run_id"] == "456"
+        assert storage[result["queue_id"]]["script"] == script
+        storage[result["queue_id"]]["state"] = "published"
+        (tmp_path / "script.json").write_text(json.dumps(script))
+        assert defer(tmp_path, "news", "2026-10-26", "test", now=now)["published"] is True
+        assert storage[result["queue_id"]]["source_run_id"] == "456"
 
 
 def test_queue_dispatch_is_leased_and_never_acknowledged_without_a_receipt():

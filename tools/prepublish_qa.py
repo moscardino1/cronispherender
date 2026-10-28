@@ -74,7 +74,9 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
             subject = script["scenes"][i].get("visual_contract")
             if not subject:
                 from tools.evening_render import query_plan
-                subject = {"must_show": "; ".join(q for q, _ in query_plan(script["scenes"][i]["visual_query"]))}
+                scene = script["scenes"][i]
+                subject = {"must_show": "; ".join(q for q, _ in query_plan(
+                    scene["visual_query"], scene["narration"], context=script["narration"]))}
             if known_subject_mismatch({"visual_contract": subject}, meta):
                 raise ValueError("Footage metadata contradicts the required subject")
         # The cover is extracted from the reviewed opening clip: bind its actual

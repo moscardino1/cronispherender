@@ -50,21 +50,33 @@ def defer(folder, slot, day, token, *, now=None):
     folder = Path(folder)
     script = json.loads((folder / ("content.json" if slot == "carousel" else "script.json")).read_text())
     key = f"{day}-{slot}"
+    quality_path = folder / "video_quality.json"
+    quality = json.loads(quality_path.read_text()) if quality_path.exists() else {}
+    run_id = quality.get("render_run_id") or os.getenv("GITHUB_RUN_ID", "")
     queue = DeliveryQueue(token)
-    previous, _ = queue.read(key)
+    previous, previous_sha = queue.read(key)
     if previous:
         record = previous
         if record["state"] == "queued" and datetime.fromisoformat(record["not_before"]) < next_window(now):
-            _, previous_sha = queue.read(key)
             record = {**record, "not_before": next_window(now).isoformat()}
+        # A corrected, fully validated export of the SAME approved story must
+        # replace its obsolete media checkpoint. Never replace another story,
+        # its reporting, or an episode already acknowledged by Instagram.
+        original = previous.get("script", {})
+        if (record["state"] == "queued" and slot != "carousel" and run_id
+                and run_id != previous.get("source_run_id")
+                and script.get("narration") and script["narration"] == original.get("narration")
+                and script.get("sources") and script["sources"] == original.get("sources")):
+            record = {**record, "script": script, "source_run_id": run_id,
+                      "superseded_render_runs": [*previous.get("superseded_render_runs", []), previous.get("source_run_id")][-4:],
+                      "updated_at": (now or datetime.now(TZ)).isoformat()}
+        if record != previous:
             queue.write(record, previous_sha)
     else:
-        quality_path = folder / "video_quality.json"
-        quality = json.loads(quality_path.read_text()) if quality_path.exists() else {}
         record = {"id": key, "slot": slot, "date": day, "state": "queued",
             "reason": "outside_12_21_America_Toronto", "not_before": next_window(now).isoformat(),
             "created_at": (now or datetime.now(TZ)).isoformat(), "script": script,
-            "source_run_id": quality.get("render_run_id") or os.getenv("GITHUB_RUN_ID", ""),
+            "source_run_id": run_id,
             "dispatches": []}
         queue.write(record)
     result = {"ok": True, "published": record["state"] == "published", "queued": record["state"] == "queued",

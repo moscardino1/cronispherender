@@ -34,6 +34,9 @@ def query_plan(query, narration="", *, context=""):
     if re.search(r"\b(?:stylus|drawing tablet|graphics? tablet|digital pen)\b", lower):
         anchors = ("stylus", "drawing tablet", "graphic tablet", "graphics tablet", "digital pen")
         return [(q, anchors) for q in ("drawing tablet pen", "stylus tablet", "digital artist stylus")]
+    if re.search(r"\b(?:IPO|prospectus|public[ -]benefit|shareholders?|board (?:directors|composition)|voting power)\b", narration, re.I):
+        return [(q, ("financial report", "financial documents", "business report", "paperwork")) for q in
+                ("reading financial report", "financial documents desk", "business report paperwork")]
     if re.search(r"\b(?:crypto(?:currency)?|bitcoin|wallet|recovery phrase)\b", narration, re.I):
         return [(q, ("cryptocurrency", "crypto", "bitcoin", "wallet")) for q in
                 ("cryptocurrency smartphone", "bitcoin phone", "crypto wallet")]
@@ -54,7 +57,7 @@ def query_plan(query, narration="", *, context=""):
             and re.search(r"\b(?:interior|driver seat|steering wheel)\b", lower)):
         return [(q, ("driver", "steering wheel", "car interior", "car seat")) for q in
                 ("car driver seat", "car interior steering wheel", "driver behind steering wheel")]
-    software = r"\b(?:agents?|permissions?|credentials?|passwords?|config(?:uration)?|cybersecurity|software|websites?|breach|malicious code|safety filters?|AI models?|coding tools?)\b"
+    software = r"\b(?:agents?|permissions?|credentials?|passwords?|config(?:uration)?|cybersecurity|software|websites?|breach|malicious code|safety filters?|AI models?|AI research|coding tools?)\b"
     worlds = r"\b(?:world models?|interactive (?:worlds?|scenes?)|Genie\s*\d|3[ -]?D environments?)\b"
     physical = r"\b(?:chips?|processors?|manufactur\w*|memory|storage|ssd|hard drive|robots?|routers?|cables?|banknotes?|stock exchange|oil)\b"
     if ((re.search(software, narration + " " + context, re.I) or re.search(worlds, narration + " " + context, re.I))
@@ -67,8 +70,8 @@ def query_plan(query, narration="", *, context=""):
             if re.search(r"\b(?:music|audio|dialogue)\b", narration, re.I) and not re.search(r"\b(?:worlds?|scenes?|visuals)\b", narration, re.I):
                 return [(q, ("audio", "music", "editing", "computer")) for q in
                         ("audio editing computer", "music production computer", "audio workstation")]
-            return [(q, ("3d", "modeling", "modelling", "animation software", "game", "gaming")) for q in
-                    ("3D modeling computer", "game development computer", "video game screen")]
+            return [(q, ("game development", "video game", "gaming monitor", "game screen")) for q in
+                    ("game development computer screen", "video game computer screen", "gaming monitor close up")]
         # Later sentences can refer only to "findings" or "approval". Keep
         # their software context instead of trusting an invented stock query.
         return [(q, ("computer", "laptop", "keyboard")) for q in
