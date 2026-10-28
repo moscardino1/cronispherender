@@ -1,7 +1,7 @@
 {
   "date": "2026-10-27",
   "edition": "tech_backup",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-10-27 / afternoon]",
   "title": "Anthropic filed its S-1 IPO prospectus.",
   "narration": "Anthropic filed its S-1 IPO prospectus. Its 93-page Risk Factors section describes hundreds of potential problems. Future models could automate AI research on their own and accelerate progress faster than the company can evaluate. Such systems might use coercive, deceptive, or manipulative language resembling blackmail. Perceptions of manipulation could bring public concern, regulatory scrutiny, litigation risk, or reputational harm. Its public-benefit status lets the board weigh AI safety alongside profit without shareholder lawsuits. A Long-Term Benefit Trust holds stock that can elect and remove a majority of the board. Common shareholders currently have little say over board composition or most major decisions.",
@@ -339,5 +339,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17949650325067846",
+  "ok": true,
+  "published": true
 }
