@@ -1,0 +1,343 @@
+{
+  "date": "2026-10-28",
+  "edition": "tech_backup",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-10-28 / afternoon]",
+  "title": "Apple has entered the touchscreen MacBook Pro era, offering a base model that starts at a high price.",
+  "narration": "Apple has entered the touchscreen MacBook Pro era, offering a base model that starts at a high price. The top configurations use Apple\u2019s M5 Max chip with a multi\u2011core CPU and a high\u2011core GPU. Upgrading storage adds thousands of dollars to the cost, with larger SSD options significantly increasing the price. The new ProLED XDR OLED display can reach extremely bright levels and supports a fast refresh rate, while the touch sensor is etched directly into the glass. Apple\u2019s ProMotion technology lowers the refresh rate when the laptop is idle to save power and ramps it up during demanding tasks. Apple positions these high\u2011performance touchscreen laptops for creators, artists and power users rather than the average consumer.",
+  "editorial_sources": [
+    "https://techcrunch.com/2026/10/28/apples-touchscreen-macbook-pro-pushes-laptop-pricing-to-a-new-extreme/",
+    "https://www.zdnet.com/tech/apples-new-touchscreen-macbook-pros-may-be-late-but-they-have-one-big-advantage/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-10-28T19:33:37.593137-04:00",
+  "replay_source_run": null,
+  "video_sha256": "330c6ae088e52352264f2c77392cdf646bf35979f39bde4601cba596688e31ee",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "19532053",
+      "stock_url": "https://www.pexels.com/video/a-man-sitting-in-front-of-a-computer-screen-19532053/",
+      "stock_title": "a man sitting in front of a computer screen 19532053",
+      "stock_description": "",
+      "stock_author": "Hasan  ACI",
+      "stock_author_url": "https://www.pexels.com/@hasan-aci-2937862",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "laptop computer screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "209d145e71666e3a664e9dbea3a2649c593590d4b1fc4afd193f6c1eb6d1fd28",
+        "scene_sha256": "46664e4a4209a609da905736cd3cc2f6c17998242248e1890a2f563687ac1a6e",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 0.557,
+            "frame_sha256": "507703b2ed6a56a67426cf91c775634ac50d53dece37833bc44e8cd243583f0d"
+          },
+          {
+            "at_seconds": 2.321,
+            "frame_sha256": "5b43a2404281a20e1b95dc289a8f9c7fab6c5fdf1c685f601ab753f3ea886d15"
+          },
+          {
+            "at_seconds": 4.085,
+            "frame_sha256": "0090b362164b740733a48cdee56ff532dc7aa0635bfdcf37d43c84b42de5880e"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 0.557,
+              "observation": "A person sits before an open laptop with its screen illuminated, hands resting on the keyboard and trackpad area, while a window grid pattern is visible behind the device.",
+              "subject_box": [
+                0.0,
+                0.03,
+                0.61,
+                0.55
+              ]
+            },
+            {
+              "at_seconds": 2.321,
+              "observation": "The same laptop remains open and active with the screen lit, the person's hands still positioned over the keyboard and trackpad.",
+              "subject_box": [
+                0.0,
+                0.03,
+                0.6,
+                0.55
+              ]
+            },
+            {
+              "at_seconds": 4.085,
+              "observation": "The laptop screen continues to display content while the person's hands remain on the keyboard and trackpad in front of the window grid.",
+              "subject_box": [
+                0.0,
+                0.03,
+                0.6,
+                0.55
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a laptop computer screen and keyboard in use, matching the required illustrative subject for a touchscreen MacBook Pro launch context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6754834",
+      "stock_url": "https://www.pexels.com/video/close-up-of-a-motherboard-components-6754834/",
+      "stock_title": "close up of a motherboard components 6754834",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "CPU close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "4704e52241b792f518497e9a99c890b6570bdb945a98cb6305243c1b344f088f",
+        "scene_sha256": "5fa030018f8d1495cfff63f954209fc2c5792165aa2fc979b48099a164a1f079",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 1.717,
+            "frame_sha256": "ece468cca91d6007b36113153d06cad8739dd7629b6510f844998981aad1d7bb"
+          },
+          {
+            "at_seconds": 7.152,
+            "frame_sha256": "ee5fe4de6ddaf2f95a7431ad4c4f02ab3c0bf3940d72b90aa48fd13546031cc7"
+          },
+          {
+            "at_seconds": 12.588,
+            "frame_sha256": "06d275b0fe05390109941d5e4b41743a8f8cec89e34b0e5897d0c43118870703"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.717,
+              "observation": "Close-up of a computer motherboard with a large cylindrical capacitor, blue component, black expansion slots, and copper coil visible on the board.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 7.152,
+              "observation": "Motherboard close-up showing capacitors, black PCIe slots, blue component, and copper inductor coil on the circuit board.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 12.588,
+              "observation": "Motherboard close-up with capacitors, black expansion slots, blue component, and copper coil visible on the circuit board.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows a real computer motherboard with processor-related components such as capacitors and expansion slots, serving as illustrative physical context for the M5 Max chip narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "40547951",
+      "stock_url": "https://www.pexels.com/video/professional-video-editing-on-laptop-40547951/",
+      "stock_title": "professional video editing on laptop 40547951",
+      "stock_description": "",
+      "stock_author": "Amar  Preciado",
+      "stock_author_url": "https://www.pexels.com/@amar",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "laptop display panel",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "c8e2b0cceb27a9756523520be9b4d9a5c20ea33f91b1c6d8de9f8575d8a6b086",
+        "scene_sha256": "9b76c589d5f96329ce655f023e0cbdcdc801df7cdf4207a3e21e40482c8b7d53",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 2.297,
+            "frame_sha256": "abbe29e311d8d830dda77b98688b86a14499fc211d37500e3b991a6d2421d134"
+          },
+          {
+            "at_seconds": 9.571,
+            "frame_sha256": "b4b91f070bedb09b3d90e069f768dbc47f88b354733e34bdba11f338a4699085"
+          },
+          {
+            "at_seconds": 16.845,
+            "frame_sha256": "6ce1568989c11c6474062bf218df055b08156c6e794478d0bfbefd0ddb3f3503"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.297,
+              "observation": "A silver laptop sits open on a desk with its screen displaying a video-editing interface, while a person's hand rests on the trackpad.",
+              "subject_box": [
+                0.0,
+                0.22,
+                0.94,
+                0.89
+              ]
+            },
+            {
+              "at_seconds": 9.571,
+              "observation": "The same laptop remains open with the editing timeline visible on its screen and the hand still positioned over the trackpad.",
+              "subject_box": [
+                0.0,
+                0.22,
+                0.94,
+                0.89
+              ]
+            },
+            {
+              "at_seconds": 16.845,
+              "observation": "The laptop screen continues to show the editing software as the hand shifts slightly on the trackpad.",
+              "subject_box": [
+                0.0,
+                0.22,
+                0.94,
+                0.89
+              ]
+            }
+          ],
+          "reason": "The frames show a prominent laptop display panel in use, matching the illustrative contract for ProLED XDR display technology; the screen content is visible and the device is clearly a physical laptop rather than a still or generated image."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "4352291",
+      "stock_url": "https://www.pexels.com/video/a-person-doing-digital-art-4352291/",
+      "stock_title": "a person doing digital art 4352291",
+      "stock_description": "",
+      "stock_author": "olia danilevich",
+      "stock_author_url": "https://www.pexels.com/@olia-danilevich",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "digital artist working on laptop",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "ac435564d079e7cf06170b8724a2a35ca1cd50662c139579c5a3af430d103ce8",
+        "scene_sha256": "bb55e34024b8b3610c6fd54a0f3b588ebad1773b7ceb6d8d3cf7c9e3163e4124",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 0.918,
+            "frame_sha256": "509505697f42566ced5e5306306a2ac3e656500a8b906973fa86b76454d67ed0"
+          },
+          {
+            "at_seconds": 3.826,
+            "frame_sha256": "e518f727194c58f851af2efa14c7d7c676e9a0113e2dd6658e0620ef036a2f4f"
+          },
+          {
+            "at_seconds": 6.733,
+            "frame_sha256": "71596b7344b19ac71ea071e19c5d4239dba35e7a3f225d671acb68b87ccab638"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.918,
+              "observation": "A person works on a silver MacBook Air displaying digital illustration software with a red-haired portrait on screen; hands are on the keyboard and trackpad area.",
+              "subject_box": [
+                0.062,
+                0.218,
+                0.998,
+                0.906
+              ]
+            },
+            {
+              "at_seconds": 3.826,
+              "observation": "The same digital artist continues working on the laptop, with the illustration canvas and software interface clearly visible on the screen.",
+              "subject_box": [
+                0.062,
+                0.218,
+                0.998,
+                0.906
+              ]
+            },
+            {
+              "at_seconds": 6.733,
+              "observation": "The artist's hands remain on the MacBook keyboard while the digital portrait illustration stays on screen, showing ongoing creative work.",
+              "subject_box": [
+                0.062,
+                0.218,
+                0.998,
+                0.906
+              ]
+            }
+          ],
+          "reason": "All three frames show a real person actively using a touchscreen-capable MacBook for digital illustration, matching the creator/artist targeting contract without synthetic or unrelated content."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
