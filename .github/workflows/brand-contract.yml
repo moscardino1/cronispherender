@@ -28,6 +28,7 @@ jobs:
           PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
         run: >-
           python -m pytest -q
+          tests/test_publisher_recovery.py
           tools/test_evening_briefing.py::test_factual_opening_can_explain_context_and_word_estimate_does_not_replace_duration_qa
           tools/test_evening_briefing.py::test_writer_preserves_approved_narration_and_uses_ranked_free_model
           tools/test_evening_briefing.py::test_writer_rejects_numeric_headline_list_before_tts

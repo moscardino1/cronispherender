@@ -1,0 +1,147 @@
+"""Regressions for the October 28 collisions and ambiguous gateway failures."""
+import base64
+import importlib.util
+import json
+from datetime import datetime
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+import pytest
+import requests
+
+from tools import run_evening_briefing_job as worker
+from tools.evening_script import grounded_narration
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("recovery", ROOT / ".github/scripts/dispatch_due_reels.py")
+scheduler = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(scheduler)
+
+
+def response(code=200, **body):
+    return Mock(status_code=code, json=Mock(return_value=body), text=json.dumps(body))
+
+
+@pytest.fixture
+def upload(tmp_path, monkeypatch):
+    monkeypatch.setattr(worker, "FILES", {"video": ("video.mp4", 100)})
+    (tmp_path / "video.mp4").write_bytes(b"approved export")
+    ledger = Mock()
+    ledger.read.return_value = (None, None)
+    params = {"date": "2026-10-28", "edition": "tech_files", "publish": "true"}
+    with patch.object(worker.time, "sleep"):
+        yield ledger, lambda: worker.upload_artifact("https://publisher.example", {}, params, ledger, tmp_path)
+
+
+def test_busy_publisher_waits_without_reuploading_the_video(upload):
+    ledger, send = upload
+    with patch.object(worker.requests, "get", side_effect=[response(publisher_busy=True)] * 15 + [response(publisher_busy=False)]), \
+         patch.object(worker.requests, "post", return_value=response(202, job_id="ours")) as post, \
+         patch.object(worker, "wait_for_publication", return_value={"published": True}):
+        assert send()["published"]
+    assert post.call_count == 1
+
+
+@pytest.mark.parametrize("failure", [response(502), requests.Timeout("lost response")])
+def test_gateway_error_after_publication_does_not_publish_again(upload, failure):
+    ledger, send = upload
+    ledger.read.side_effect = [(None, None), ({"state": "published", "instagram_reel_media_id": "42"}, "sha")]
+    with patch.object(worker.requests, "get", return_value=response(publisher_busy=False)), \
+         patch.object(worker.requests, "post", side_effect=[failure]) as post:
+        assert send()["instagram_reel_media_id"] == "42"
+    assert post.call_count == 1
+
+
+def test_gateway_error_before_acceptance_retries_the_same_export(upload):
+    _, send = upload
+    with patch.object(worker.requests, "get", return_value=response(publisher_busy=False)), \
+         patch.object(worker.requests, "post", side_effect=[response(502), response(202, job_id="ours")]) as post, \
+         patch.object(worker, "wait_for_publication", return_value={"published": True}):
+        assert send()["published"]
+    assert post.call_count == 2
+
+
+def test_uncertain_intent_is_reconciled_without_a_second_upload(upload):
+    ledger, send = upload
+    ledger.read.side_effect = [(None, None), ({"state": "publishing"}, "sha")]
+    with patch.object(worker.requests, "get", return_value=response(publisher_busy=False)), \
+         patch.object(worker.requests, "post", side_effect=[response(502), response(409)]) as post:
+        with pytest.raises(RuntimeError, match="uncertain"):
+            send()
+    assert post.call_args_list[1].args[0].endswith("-reconcile")
+    assert "files" not in post.call_args_list[1].kwargs
+
+
+def test_repeated_gateway_failures_have_a_bounded_upload_budget(upload):
+    _, send = upload
+    with patch.object(worker.requests, "get", return_value=response(publisher_busy=False)), \
+         patch.object(worker.requests, "post", return_value=response(503)) as post:
+        with pytest.raises(RuntimeError, match="checkpoint"):
+            send()
+    assert post.call_count == 3
+
+
+def test_invalid_render_is_not_retried_as_a_transport_error(upload):
+    _, send = upload
+    with patch.object(worker.requests, "get", return_value=response(publisher_busy=False)), \
+         patch.object(worker.requests, "post", return_value=response(400, error="invalid footage")) as post:
+        with pytest.raises(RuntimeError, match="invalid footage"):
+            send()
+    assert post.call_count == 1
+
+
+def test_four_valid_source_passages_are_allowed_but_each_id_is_still_checked():
+    sources = [{"id": f"s{i}", "newsroom": f"Newsroom {i}", "text":
+                "The display has touch sensors. Its glass reduces glare. The hinge steadies the screen. " * 4}
+               for i in range(2)]
+    refs = [{"source_id": "s0", "evidence_id": "0"}, {"source_id": "s0", "evidence_id": "1"},
+            {"source_id": "s1", "evidence_id": "0"}, {"source_id": "s1", "evidence_id": "1"}]
+    candidate = {"sentences": [{"text": text, "evidence": refs.copy()} for text in
+                 ["The screen responds to touch.", "Its surface cuts glare.",
+                  "A hinge steadies the display.", "The sensors sit inside the glass."]]}
+    assert len(grounded_narration(candidate, sources)[1][0]["evidence"]) == 4
+    candidate["sentences"][0]["evidence"][-1] = {"source_id": "s1", "evidence_id": "999"}
+    with pytest.raises(ValueError):
+        grounded_narration(candidate, sources)
+
+
+def test_late_tech_files_retry_excludes_already_published_afternoon_story():
+    published = {"state": "published", "narration": "Apple introduced a touchscreen Mac.", "editorial_sources": ["https://example.org/mac"]}
+    with patch("tools.evening_publish.ledger_for") as ledger_for:
+        ledger_for.return_value.read.side_effect = [(published, "sha"), (None, None)]
+        narration, urls = worker.published_peer_context("token", "2026-10-28", "tech_files")
+    assert "touchscreen" in narration and urls == published["editorial_sources"]
+    assert [c.args[0] for c in ledger_for.call_args_list] == ["tech_backup", "daily_news"]
+
+
+@pytest.mark.parametrize("active", [False, True])
+def test_watchdog_dispatches_one_saved_episode_and_no_competing_daily_slot(active):
+    config = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
+    records = {f"2026-10-27-{slot}": {"id": f"2026-10-27-{slot}", "slot": slot, "date": "2026-10-27",
+               "state": "queued", "not_before": "2026-10-28T12:00:00-04:00"} for slot in ("news", "tech_files")}
+    sent = []
+    def request(path, *, method="GET", body=None, **params):
+        if path.endswith("/runs"):
+            return {"workflow_runs": [{"head_branch": "main", "status": "in_progress"}] if active else []}
+        if path == "/contents/reel-delivery-queue":
+            return [{"name": key + ".json"} for key in records]
+        if path.startswith("/contents/reel-delivery-queue/"):
+            key = Path(path).stem
+            if method == "PUT":
+                records[key] = json.loads(base64.b64decode(body["content"]))
+                return {}
+            return {"content": base64.b64encode(json.dumps(records[key]).encode()).decode(), "sha": "sha"}
+        if path.endswith("/dispatches"):
+            sent.append(body)
+        return None
+    api = Mock(request=Mock(side_effect=request))
+    now = datetime.fromisoformat("2026-10-28T19:45:00-04:00")
+    statuses = scheduler.recover_due(api, now, config)
+    assert len(sent) == (0 if active else 1)
+    assert all(r["state"] == "queued" for r in records.values())
+    if not active:
+        assert sent[0]["inputs"]["queue_id"] == "2026-10-27-news"
+        scheduler.recover_due(api, now, config)
+        assert len(sent) == 1  # The new run is not visible yet; lease protects it.
+    else:
+        assert all(s["status"] == "already_running" for s in statuses)

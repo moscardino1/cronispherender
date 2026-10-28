@@ -50,7 +50,7 @@ class EvidenceRef(BaseModel):
 class GroundedSentence(BaseModel):
     model_config = ConfigDict(strict=True, extra="ignore")
     text: StrictStr
-    evidence: list[EvidenceRef] = Field(min_length=1, max_length=3)
+    evidence: list[EvidenceRef] = Field(min_length=1, max_length=8)
 
 
 class GroundedNarrationResponse(BaseModel):

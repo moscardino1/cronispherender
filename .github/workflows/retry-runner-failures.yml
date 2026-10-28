@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   retry:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'failure'
+    if: github.event_name != 'workflow_run' || contains(fromJSON('["failure", "success"]'), github.event.workflow_run.conclusion)
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     steps:

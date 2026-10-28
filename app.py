@@ -359,6 +359,7 @@ def evening_briefing_capabilities():
     from tools.evening_script import VERSION
     from tools.evening_publish import ARTIFACT_VERSION
     return jsonify({"ok": True, "artifact_upload": ARTIFACT_VERSION, "script_version": VERSION,
+                    "publisher_busy": youtube_daily_lock.locked(),
                     "archived_replay": 1,
                     "editions": ["after_close", "daily_news", "tech_files", "tech_backup"]})
 

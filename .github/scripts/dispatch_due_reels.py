@@ -112,20 +112,31 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None):
                     body={"ref": "main", "inputs": inputs})
         statuses.append({**status, "status": "recovery_dispatched", "workflow": workflow,
                          "attempt": len(attempts) + 1, "source_run_id": inputs.get("source_run_id")})
+        break  # Completion triggers the next due slot; one shared publisher.
     return statuses
 
 
-def recover_queue(api, now, config):
+def recover_queue(api, now, config, *, workflow_runs=None):
     """Oldest due saved episode first; cap attempts, retain every pending item."""
     if not in_window(now):
         return [{"slot": "queue", "date": now.date().isoformat(), "status": "outside_publishing_window"}]
     listing = api.request("/contents/reel-delivery-queue", ref="cronisphere-history-state") or []
-    statuses, dispatched = [], set()
+    workflow_runs = workflow_runs if workflow_runs is not None else {
+        slot["workflow"]: api.request(f"/actions/workflows/{slot['workflow']}/runs", per_page=30)
+        for slot in config["slots"]}
+    active = any(not response or any(r.get("status") != "completed"
+                 for r in response.get("workflow_runs", []) if r.get("head_branch") == "main")
+                 for response in workflow_runs.values())
+    saved = []
     for item in sorted(listing, key=lambda item: item["name"]):
-        if not item["name"].endswith(".json"):
-            continue
-        file = api.request("/contents/reel-delivery-queue/" + item["name"], ref="cronisphere-history-state")
-        record = json.loads(base64.b64decode(file["content"]))
+        if item["name"].endswith(".json"):
+            file = api.request("/contents/reel-delivery-queue/" + item["name"], ref="cronisphere-history-state")
+            saved.append((item, file, json.loads(base64.b64decode(file["content"]))))
+    leased = any(record.get("state") == "queued" and record.get("lease_until")
+                 and datetime.fromisoformat(record["lease_until"]) > now
+                 for _, _, record in saved)
+    statuses, dispatched = [], set()
+    for item, file, record in saved:
         if record.get("state") != "queued":
             continue
         slot = next((s for s in config["slots"] if s["id"] == record.get("slot")), None)
@@ -136,13 +147,13 @@ def recover_queue(api, now, config):
         delivered = json.loads(base64.b64decode(receipt["content"])) if receipt else {}
         if delivered.get("state") == "published" and delivered.get("instagram_reel_media_id"):
             record.update(state="published", instagram_reel_media_id=delivered["instagram_reel_media_id"], delivered_at=now.isoformat())
-        elif (slot["id"] in dispatched or datetime.fromisoformat(record["not_before"]) > now
+        elif (dispatched or leased or datetime.fromisoformat(record["not_before"]) > now
               or record.get("lease_until") and datetime.fromisoformat(record["lease_until"]) > now):
             statuses.append({**status, "status": "queued_waiting"})
             continue
         else:
-            runs = api.request(f"/actions/workflows/{slot['workflow']}/runs", per_page=30)
-            if not runs or any(r.get("status") != "completed" for r in runs.get("workflow_runs", []) if r.get("head_branch") == "main"):
+            runs = workflow_runs[slot["workflow"]]
+            if active:
                 statuses.append({**status, "status": "already_running"})
                 continue
             day = now.astimezone(ZoneInfo(config["timezone"])).date()
@@ -169,6 +180,26 @@ def recover_queue(api, now, config):
     return statuses
 
 
+def recover_due(api, now, config, *, trigger_id=None):
+    runs = {slot["workflow"]: api.request(f"/actions/workflows/{slot['workflow']}/runs", per_page=30)
+            for slot in config["slots"]}
+    statuses = recover_queue(api, now, config, workflow_runs=runs)
+    # A just-dispatched job may not yet appear in GitHub's list. Its queue lease
+    # still prevents another dispatch from replacing the workflow's pending job.
+    if any(s["status"] in {"queued_episode_dispatched", "queued_waiting", "already_running"} for s in statuses):
+        return statuses
+    if any(not response or any(r.get("status") != "completed" for r in response.get("workflow_runs", [])
+                              if r.get("head_branch") == "main") for response in runs.values()):
+        return statuses + [{"slot": "publisher", "status": "already_running"}]
+    local = now.astimezone(ZoneInfo(config["timezone"]))
+    if local.hour < 6:
+        statuses.extend(recover(api, now, config, trigger_id=trigger_id,
+                                editorial_day=(local.date() - timedelta(days=1)).isoformat()))
+    if not any(s["status"] == "recovery_dispatched" for s in statuses):
+        statuses.extend(recover(api, now, config, trigger_id=trigger_id))
+    return statuses
+
+
 def main():
     config = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
     api = GitHub(os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_TOKEN"])
@@ -179,12 +210,7 @@ def main():
         if run.get("head_branch") == "main" and run.get("conclusion") == "failure":
             trigger_id = run.get("id")
     now = datetime.now(timezone.utc)
-    local = now.astimezone(ZoneInfo(config["timezone"]))
-    statuses = recover_queue(api, now, config)
-    if local.hour < 6:
-        statuses.extend(recover(api, now, config, trigger_id=trigger_id,
-                                editorial_day=(local.date() - timedelta(days=1)).isoformat()))
-    statuses.extend(recover(api, now, config, trigger_id=trigger_id))
+    statuses = recover_due(api, now, config, trigger_id=trigger_id)
     for status in statuses:
         print(json.dumps(status))
     if os.getenv("GITHUB_STEP_SUMMARY"):

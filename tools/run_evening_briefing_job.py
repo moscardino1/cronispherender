@@ -147,6 +147,71 @@ def wait_for_publication(base, headers, job_id, ledger, day, folder):
     raise RuntimeError("Publisher timed out; durable intent prevents blind retry")
 
 
+def published_peer_context(token, day, edition):
+    """Retries can run out of slot order; exclude every already delivered peer."""
+    from tools.evening_publish import ledger_for
+    own = "daily_news" if edition == "after_close" else edition
+    records = [ledger_for(peer, token).read(day)[0]
+               for peer in ("tech_files", "tech_backup", "daily_news") if peer != own]
+    published = [r for r in records if r and r.get("state") == "published"]
+    return (" ".join(r.get("narration", "") for r in published),
+            [url for r in published for url in r.get("editorial_sources", [])])
+
+
+def upload_artifact(base, headers, params, ledger, folder):
+    """Wait cheaply for the shared publisher; reconcile ambiguous HTTP outcomes."""
+    day, publish = params["date"], params["publish"] == "true"
+    last_error = "Publisher busy"
+    uploads = 0
+    for attempt in range(24):
+        if attempt:
+            time.sleep(15)
+        # A lost HTTP response is not proof that Instagram did not publish.
+        previous = ledger.read(day)[0] if publish else None
+        if previous and previous.get("state") == "published" and previous.get("instagram_reel_media_id"):
+            dump(folder / "publication.json", previous)
+            return previous
+        try:
+            capacity = requests.get(base + "/api/evening-briefing-capabilities", headers=headers, timeout=(10, 30))
+            capacity.raise_for_status()
+            busy = capacity.json().get("publisher_busy")
+            if busy is not False:
+                # Missing capability also fails closed during a rolling deployment.
+                last_error = "Publisher busy or availability not yet known"
+                print(last_error + "; retaining the approved export.", flush=True)
+                continue
+            if previous and previous.get("state") != "deferred":
+                response = requests.post(base + "/api/evening-briefing-reconcile", headers=headers,
+                    params={"date": day, "edition": params["edition"]}, timeout=(10, 90))
+                if response.status_code == 200 and response.json().get("instagram_reel_media_id"):
+                    result = response.json()
+                    dump(folder / "publication.json", result)
+                    return result
+                raise RuntimeError("Previous publication intent is uncertain; no artifact resubmitted")
+            if uploads >= 3:
+                break
+            with ExitStack() as stack:
+                files = {key: (name, stack.enter_context((folder / name).open("rb"))) for key, (name, _) in FILES.items()}
+                uploads += 1
+                response = requests.post(base + "/api/evening-briefing-artifact", headers=headers,
+                    params=params, files=files, timeout=(10, 180))
+        except (requests.RequestException, ValueError) as exc:
+            last_error = type(exc).__name__
+            print("Temporary publisher transport error; checking durable delivery state before retry.", flush=True)
+            continue
+        if response.status_code == 200 and not publish and response.json().get("ok"):
+            return {"ok": True, "published": False}
+        if response.status_code == 202:
+            return wait_for_publication(base, headers, response.json()["job_id"], ledger, day, folder)
+        if response.status_code in {408, 429, 500, 502, 503, 504} or (
+                response.status_code == 409 and response.json().get("state") == "busy"):
+            last_error = f"Publisher HTTP {response.status_code}"
+            print(last_error + "; checking durable delivery state before retry.", flush=True)
+            continue
+        raise RuntimeError(f"Artifact upload HTTP {response.status_code}: {response.text[:600]}")
+    raise RuntimeError(last_error + "; approved export retained in the workflow checkpoint")
+
+
 def main():
     now = datetime.now(TZ)
     edition = os.getenv("REEL_EDITION", "after_close")
@@ -185,6 +250,7 @@ def main():
             response = requests.get(base + "/api/evening-briefing-capabilities", headers=headers, timeout=(10, 30))
             if (response.status_code == 200 and response.json().get("artifact_upload") == ARTIFACT_VERSION
                     and response.json().get("script_version") == VERSION
+                    and "publisher_busy" in response.json()
                     and (not replay or response.json().get("archived_replay") == 1)):
                 break
         except (requests.RequestException, ValueError):
@@ -235,15 +301,7 @@ def main():
         if script:
             print("Resuming the approved script; source/model work is already complete.", flush=True)
         else:
-            previous_reel, excluded_urls = "", []
-            if edition in {"tech_backup", "daily_news", "after_close"}:
-                from tools.evening_publish import TechFilesLedger, TechBackupLedger
-                earlier = [TechFilesLedger(token).read(day)[0]]
-                if edition in {"daily_news", "after_close"}:
-                    earlier.append(TechBackupLedger(token).read(day)[0])
-                published = [record for record in earlier if record and record.get("state") == "published"]
-                previous_reel = " ".join(record.get("narration", "") for record in published)
-                excluded_urls = [url for record in published for url in record.get("editorial_sources", [])]
+            previous_reel, excluded_urls = published_peer_context(token, day, edition)
             if replay:
                 from tools.reel_replay import archived_sources
                 from tools.reel_formats import edition_for
@@ -283,23 +341,10 @@ def main():
         if deferred:
             return deferred
         publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued)
-    for _ in range(6):
-        with ExitStack() as stack:
-            files = {key: (name, stack.enter_context((folder / name).open("rb"))) for key, (name, _) in FILES.items()}
-            response = requests.post(base + "/api/evening-briefing-artifact", headers=headers,
-                params={"date": day, "edition": edition, "publish": str(publish).lower(), "pilot": str(pilot).lower(),
-                        "replay": str(replay).lower(), "youtube": str(youtube).lower(), "queue_id": queued["id"] if queued else ""},
-                files=files, timeout=(10, 180))
-        if response.status_code != 409:
-            break
-        print("Publisher busy; retaining the rendered artifact.", flush=True)
-        time.sleep(30)
-    if response.status_code == 200 and not publish and response.json().get("ok"):
-        print("Preview validated by Render. Nothing published.", flush=True)
-        return
-    if response.status_code != 202:
-        raise RuntimeError(f"Artifact upload HTTP {response.status_code}: {response.text[:600]}")
-    result = wait_for_publication(base, headers, response.json()["job_id"], ledger, day, folder)
+    result = upload_artifact(base, headers,
+        {"date": day, "edition": edition, "publish": str(publish).lower(), "pilot": str(pilot).lower(),
+         "replay": str(replay).lower(), "youtube": str(youtube).lower(), "queue_id": queued["id"] if queued else ""},
+        ledger, folder)
     print(json.dumps(result), flush=True)
 
 
