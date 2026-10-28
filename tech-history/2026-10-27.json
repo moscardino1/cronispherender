@@ -1,0 +1,343 @@
+{
+  "date": "2026-10-27",
+  "edition": "tech_backup",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-10-27 / afternoon]",
+  "title": "Anthropic filed its S-1 IPO prospectus.",
+  "narration": "Anthropic filed its S-1 IPO prospectus. Its 93-page Risk Factors section describes hundreds of potential problems. Future models could automate AI research on their own and accelerate progress faster than the company can evaluate. Such systems might use coercive, deceptive, or manipulative language resembling blackmail. Perceptions of manipulation could bring public concern, regulatory scrutiny, litigation risk, or reputational harm. Its public-benefit status lets the board weigh AI safety alongside profit without shareholder lawsuits. A Long-Term Benefit Trust holds stock that can elect and remove a majority of the board. Common shareholders currently have little say over board composition or most major decisions.",
+  "editorial_sources": [
+    "https://arstechnica.com/ai/2026/10/anthropic-ipo-warns-its-ai-could-blackmail-people-become-sentient-end-humanity/",
+    "https://techcrunch.com/2026/10/27/whos-really-in-charge-at-anthropic-after-the-ipo/"
+  ],
+  "pilot": false,
+  "replay": true,
+  "created_at": "2026-10-28T17:07:10.720699-04:00",
+  "replay_source_run": "",
+  "video_sha256": "852f9af06b3701bc41057abad9c5d7f8a78e94a4b8f0ee6fa2e5f26dcc107edc",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8124005",
+      "stock_url": "https://www.pexels.com/video/an-elderly-person-working-with-the-paperwork-8124005/",
+      "stock_title": "an elderly person working with the paperwork 8124005",
+      "stock_description": "",
+      "stock_author": "RDNE Stock project",
+      "stock_author_url": "https://www.pexels.com/@rdne",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "reading financial report",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "900f166a061f2d9709b232d5b6653a80c49f3764f25a1242523087c05436084d",
+        "scene_sha256": "2e8dfd50a343d9839a9ff87e6aa02647aff17fd49e2b011fb113178f1694b57d",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 0.914,
+            "frame_sha256": "06884c0eb85aa63f898bcd4a4e7978341bfd5461cdc1d0def11c830bd007cb9f"
+          },
+          {
+            "at_seconds": 3.809,
+            "frame_sha256": "0e0cb2a0158b49921f1a19c3076e881f96692ee65ff2a1429792799ab7d89f75"
+          },
+          {
+            "at_seconds": 6.703,
+            "frame_sha256": "b710f1e7c6d685b55311289b5e230cd28bad2f19caeac67656c3d09d5af07fa4"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.914,
+              "observation": "A person in a grey blazer and red top holds a silver pen over an open document with bar charts and the words \"Financial reports\" visible on the page.",
+              "subject_box": [
+                0.41,
+                0.333,
+                0.97,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 3.809,
+              "observation": "The same person continues writing on the financial report document, with charts and text clearly visible on the paper.",
+              "subject_box": [
+                0.36,
+                0.25,
+                1.0,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 6.703,
+              "observation": "The person writes on the financial report document, which displays bar charts and \"Financial reports\" text on its surface.",
+              "subject_box": [
+                0.38,
+                0.2,
+                1.0,
+                0.998
+              ]
+            }
+          ],
+          "reason": "The footage shows a person actively reading and writing on financial report paperwork with visible charts and text, matching the illustrative contract for S-1 risk factors documentation."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "854167",
+      "stock_url": "https://www.pexels.com/video/black-and-white-video-of-person-typing-on-keyboard-854167/",
+      "stock_title": "black and white video of person typing on keyboard 854167",
+      "stock_description": "",
+      "stock_author": "Coverr",
+      "stock_author_url": "https://www.pexels.com/@coverr",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer keyboard",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "e87e8a2e92b3e26c80ab881dc705d9c4373fec8ad5626d0dc8c0ee5f9482576e",
+        "scene_sha256": "7a20673b880ac59151650ee93f16ec6ace0af847594f51b2bf3e23f799cfc005",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 1.499,
+            "frame_sha256": "eb8bbcd38973cfde41befd837c63ba606aa73c4a2a76238191461578ddf6a19a"
+          },
+          {
+            "at_seconds": 6.246,
+            "frame_sha256": "15d65146ceb19eedc21af96054c41eba9b0a1e9f337e83f312d56c0c31f3d255"
+          },
+          {
+            "at_seconds": 10.993,
+            "frame_sha256": "f99efbb352d7a83b35a5859ef1c542b0bea5fba7a42ed673d230f1be306843f9"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.499,
+              "observation": "Close-up of a MacBook Pro laptop keyboard with visible keys and screen bezel",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 6.246,
+              "observation": "A finger pressing keys on the same MacBook Pro keyboard",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 10.993,
+              "observation": "Hands actively typing on the laptop keyboard",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a real laptop keyboard being typed on, matching the required illustrative subject for autonomous AI research context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8134768",
+      "stock_url": "https://www.pexels.com/video/man-holding-report-paper-8134768/",
+      "stock_title": "man holding report paper 8134768",
+      "stock_description": "",
+      "stock_author": "https://kaboompics.com/",
+      "stock_author_url": "https://www.pexels.com/@karola-g",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "reading financial report",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "7aa36bb8571edad149e04e59ab2b61383e25bc1a08f69d02ab05454fbcb9cf54",
+        "scene_sha256": "f41dfc1f3a7ff02e31c747cbc235ccfe8063a116685c0054ba264e590a18e0a9",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 1.685,
+            "frame_sha256": "51bd6eacf8e72fa2b8feca557b86d71ae259467a6ea0da69b851c1f445073d47"
+          },
+          {
+            "at_seconds": 7.021,
+            "frame_sha256": "c401811c613a4d760a15e494b7db0c2be6c74e659359bf066cf8cbfadf0f99e6"
+          },
+          {
+            "at_seconds": 12.357,
+            "frame_sha256": "09ed4c5fbc461716847788889db6646ccb42cdbefa77ae2196b2d449795a95b8"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.685,
+              "observation": "A person in a light blue shirt holds and reads a multi-page financial report with dense text, pointing at it with a yellow pencil; behind them a wall chart reads FINANCE REVIEW with line and bar graphs.",
+              "subject_box": [
+                0.37,
+                0.18,
+                0.998,
+                0.72
+              ]
+            },
+            {
+              "at_seconds": 7.021,
+              "observation": "The same person continues holding the financial report open with both hands, pencil resting on the page, while the FINANCE REVIEW chart remains visible in the background.",
+              "subject_box": [
+                0.398,
+                0.36,
+                0.998,
+                0.74
+              ]
+            },
+            {
+              "at_seconds": 12.357,
+              "observation": "The person turns a page of the financial report, revealing more dense text columns; the FINANCE REVIEW chart and blue bar graph remain visible behind the document.",
+              "subject_box": [
+                0.338,
+                0.12,
+                0.998,
+                0.92
+              ]
+            }
+          ],
+          "reason": "All three frames show a real person actively reading financial report paperwork in an office setting, matching the illustrative contract for financial documents desk/business report paperwork."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8124022",
+      "stock_url": "https://www.pexels.com/video/a-business-person-reviewing-a-report-8124022/",
+      "stock_title": "a business person reviewing a report 8124022",
+      "stock_description": "",
+      "stock_author": "RDNE Stock project",
+      "stock_author_url": "https://www.pexels.com/@rdne",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "reading financial report",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "d831125b2a7fa690a3e0e478e1b482a1b339c021fa6d769a85522e1ff9c751f0",
+        "scene_sha256": "448ba7a0116eecf459cb34bc190cb1c9fa7d73d3ca1e90cc88bb763a9af101a2",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 1.291,
+            "frame_sha256": "7019139d0a546efbf0062f61bad7f3975ff82507dbe91fb044cbd17924ef3faa"
+          },
+          {
+            "at_seconds": 5.38,
+            "frame_sha256": "e85badf68cad3e60152021bd9e5113bc4a9bf2c4bd351dd70d876e8a1c1d0150"
+          },
+          {
+            "at_seconds": 9.469,
+            "frame_sha256": "c97f961e321b60daa3c394ba3e594735344ddf528cdc8d17b611b63099ef2825"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.291,
+              "observation": "A person holds an open red folder containing a white sheet titled \"Financial reports\" with bar charts and line graphs, seated on a wooden floor with chairs and a table in the background.",
+              "subject_box": [
+                0.448,
+                0.3,
+                0.82,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 5.38,
+              "observation": "The same person holds the red folder open, displaying the \"Financial reports\" sheet with charts clearly visible against the office background.",
+              "subject_box": [
+                0.218,
+                0.278,
+                0.73,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 9.469,
+              "observation": "The person continues holding the red folder with the \"Financial reports\" sheet facing the camera, showing bar charts and line graphs.",
+              "subject_box": [
+                0.27,
+                0.348,
+                0.848,
+                0.998
+              ]
+            }
+          ],
+          "reason": "All three frames show a real person holding physical financial report paperwork with readable charts, matching the illustrative contract for financial documents desk/report paperwork."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
