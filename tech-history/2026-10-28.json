@@ -1,7 +1,7 @@
 {
   "date": "2026-10-28",
   "edition": "tech_backup",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-10-28 / afternoon]",
   "title": "Apple has entered the touchscreen MacBook Pro era, offering a base model that starts at a high price.",
   "narration": "Apple has entered the touchscreen MacBook Pro era, offering a base model that starts at a high price. The top configurations use Apple\u2019s M5 Max chip with a multi\u2011core CPU and a high\u2011core GPU. Upgrading storage adds thousands of dollars to the cost, with larger SSD options significantly increasing the price. The new ProLED XDR OLED display can reach extremely bright levels and supports a fast refresh rate, while the touch sensor is etched directly into the glass. Apple\u2019s ProMotion technology lowers the refresh rate when the laptop is idle to save power and ramps it up during demanding tasks. Apple positions these high\u2011performance touchscreen laptops for creators, artists and power users rather than the average consumer.",
@@ -339,5 +339,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17897301177417432",
+  "ok": true,
+  "published": true
 }
