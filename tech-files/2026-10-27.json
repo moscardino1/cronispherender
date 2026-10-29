@@ -1,0 +1,343 @@
+{
+  "date": "2026-10-27",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-10-27]",
+  "title": "Google announced Genie 4, a new world model that produces more photorealistic interactive scenes.",
+  "narration": "Google announced Genie 4, a new world model that produces more photorealistic interactive scenes. The model lets users type natural\u2011language prompts while the simulation runs, updating the scene instantly. Genie 4 also creates synchronized audio such as music, ambience and dialogue to match the visuals. Gemini 3.8 Flash works behind the scenes, planning each step and checking frames as Genie builds the graphics. It can keep a consistent scene for roughly twice the length of the previous version, extending creative flow. However, longer simulations may cause details and object permanence to drift, a current limitation. The system is now a research preview for trusted testers and will soon be offered to Google AI Ultra users via Project Genie.",
+  "editorial_sources": [
+    "https://www.theverge.com/tech/1019076/google-genie-4-ai-model",
+    "https://techcrunch.com/2026/10/27/googles-genie-4-world-model-adds-audio-more-realistic-worlds-and-real-time-steering/"
+  ],
+  "pilot": false,
+  "replay": true,
+  "created_at": "2026-10-28T20:04:39.123736-04:00",
+  "replay_source_run": "",
+  "video_sha256": "d46c1804a43cc10d9c925f32ad289152a5c5edc504c3671c5614a3412e54b75d",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "38581104",
+      "stock_url": "https://www.pexels.com/video/trading-desk-with-dual-gaming-screens-38581104/",
+      "stock_title": "trading desk with dual gaming screens 38581104",
+      "stock_description": "",
+      "stock_author": "Rafael Minguet Delgado",
+      "stock_author_url": "https://www.pexels.com/@thales13",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "game development computer screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "7aeeb797449428871350954a027373f3a9ea23776fc4e8b8dfabd9d841733345",
+        "scene_sha256": "7924a98b4383e15030f46e7fde9d395b9ba57c7a554a5f33e0baebcc30ab3cb9",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 1.352,
+            "frame_sha256": "22b5519aa184ec5c77b0107b1568c8a72c46c3aee022383e9c163e4845c42e81"
+          },
+          {
+            "at_seconds": 5.634,
+            "frame_sha256": "fbb44cd65ec117b74eddadb9b3406ac21aba2ca3830bbfdcfddc0e34f5af4fbc"
+          },
+          {
+            "at_seconds": 9.915,
+            "frame_sha256": "f01822bc4946501b3a8366a88a2e7b34133df9423547139a98ee7f5f59912fda"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 1.352,
+              "observation": "A desk setup with a large monitor showing green candlestick charts, a laptop with a smaller chart, and a right-side monitor displaying a colorful Mario Kart racing game with characters on a track.",
+              "subject_box": [
+                0.68,
+                0.0,
+                1.0,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 5.634,
+              "observation": "The same desk setup continues with the chart monitor on the left and the Mario Kart gameplay visible on the right monitor, showing karts racing along a road.",
+              "subject_box": [
+                0.68,
+                0.0,
+                1.0,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 9.915,
+              "observation": "The desk setup remains visible with financial charts on the left monitor and Mario Kart gameplay on the right monitor, including a kart near question-mark blocks.",
+              "subject_box": [
+                0.68,
+                0.0,
+                1.0,
+                0.998
+              ]
+            }
+          ],
+          "reason": "The footage shows a prominent video game computer screen with Mario Kart gameplay alongside chart monitors, satisfying the illustrative gaming monitor requirement for a world-model narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7914862",
+      "stock_url": "https://www.pexels.com/video/a-row-of-gaming-computer-set-for-a-tournament-7914862/",
+      "stock_title": "a row of gaming computer set for a tournament 7914862",
+      "stock_description": "",
+      "stock_author": "RDNE Stock project",
+      "stock_author_url": "https://www.pexels.com/@rdne",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "game development computer screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "889e089c67eddc2c2fc527a443ad598e75504308bce1562bec06a1b1e960aa6e",
+        "scene_sha256": "00ca20ee9ad095f6cd4c43bf2691ac9db6ff310a085a34cf59b273b24f445df6",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 1.711,
+            "frame_sha256": "89d175b9ead2533a2a9143db9a772ee1f2fef8a5caf8e974bde3d296ee844ba6"
+          },
+          {
+            "at_seconds": 7.128,
+            "frame_sha256": "8b29335d9c8a3756b37e99101a078d481c9b5f338f255791650afd25bab94cd7"
+          },
+          {
+            "at_seconds": 12.544,
+            "frame_sha256": "74e9b50d68b8855446b8c3d926566f0855668c6982d755b8088b5d99a90326c9"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.711,
+              "observation": "A gaming monitor on the left shows a bright red swirling visual effect, with a red backlit keyboard below it.",
+              "subject_box": [
+                0.0,
+                0.188,
+                0.292,
+                0.6
+              ]
+            },
+            {
+              "at_seconds": 7.128,
+              "observation": "Two gaming monitors display red swirling graphics and a map-like screen, each with a red backlit keyboard beneath.",
+              "subject_box": [
+                0.03,
+                0.194,
+                0.45,
+                0.6
+              ]
+            },
+            {
+              "at_seconds": 12.544,
+              "observation": "A gaming monitor on the left shows an orange swirling visual effect, with a red backlit keyboard below it.",
+              "subject_box": [
+                0.0,
+                0.156,
+                0.2,
+                0.588
+              ]
+            }
+          ],
+          "reason": "All three frames prominently show gaming monitors with red backlit keyboards, matching the required illustrative subject of a video game computer screen."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "15114972",
+      "stock_url": "https://www.pexels.com/video/a-person-is-using-a-laptop-computer-with-a-game-on-it-15114972/",
+      "stock_title": "a person is using a laptop computer with a game on it 15114972",
+      "stock_description": "",
+      "stock_author": "Sasha Poberailo",
+      "stock_author_url": "https://www.pexels.com/@sasha-poberailo-113008664",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "game development computer screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "51451f4e7d5974775c0370ae6ec2d4fbaf8969ea90e396a84cb53d15d4c975ad",
+        "scene_sha256": "35f44c25b3af50888b59dde9dfafff5a00361675cd9ebd90e6e2abeec12ab4f1",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 1.535,
+            "frame_sha256": "c2755ca9bbc3bc5f0978b16225f3b5ffbbc0073f007b7f697ad99727ad518e2f"
+          },
+          {
+            "at_seconds": 6.396,
+            "frame_sha256": "84aa591ac52c67298fd64e9b9c5d27dbb458ef743d706cd739656aef54a92502"
+          },
+          {
+            "at_seconds": 11.257,
+            "frame_sha256": "b1a06b3de9f2a20e565b30051e51bbd09361b3e169863c4f919c3d24766ee51a"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.535,
+              "observation": "A person types on a silver laptop whose screen shows a top-down fantasy video game with a green field, UI panels, and characters; a second dark laptop sits to the left.",
+              "subject_box": [
+                0.38,
+                0.01,
+                0.875,
+                0.62
+              ]
+            },
+            {
+              "at_seconds": 6.396,
+              "observation": "The same laptop screen continues to display the video game while hands remain on the keyboard; the game scene is unchanged but still clearly a gaming monitor close-up.",
+              "subject_box": [
+                0.38,
+                0.01,
+                0.875,
+                0.62
+              ]
+            },
+            {
+              "at_seconds": 11.257,
+              "observation": "The laptop screen now shows a different in-game view with stone walls and a blue area, confirming active gameplay on a real gaming monitor while hands type.",
+              "subject_box": [
+                0.38,
+                0.01,
+                0.875,
+                0.62
+              ]
+            }
+          ],
+          "reason": "All three frames show a real, prominent gaming monitor close-up with visible video game footage, satisfying the illustrative contract for game development/video game computer screen."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "9071417",
+      "stock_url": "https://www.pexels.com/video/people-playing-computer-games-9071417/",
+      "stock_title": "people playing computer games 9071417",
+      "stock_description": "",
+      "stock_author": "Yan Krukau",
+      "stock_author_url": "https://www.pexels.com/@yankrukov",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "game development computer screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "88bca9f5c5aba092669b8bfbb79021a9c57274853d2ec3987263def88f12a58e",
+        "scene_sha256": "6de66d7ed22931291813351cb234375a3c2876950c3aa5c7f13e8ac8682cb506",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 0.936,
+            "frame_sha256": "736f3a35222b13a943845a51ed514ee143f637cdd301f735abd2a591def2e03d"
+          },
+          {
+            "at_seconds": 3.899,
+            "frame_sha256": "ae2c3880dcca03218d2b0db6d50dc048eaaa8f094f168955acb070569fd66d3a"
+          },
+          {
+            "at_seconds": 6.863,
+            "frame_sha256": "801b0f1418f77037b7175ac387616d855e3028f2afd2349ec796186f660dc1b7"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.936,
+              "observation": "A row of people wearing headphones sit at desks facing multiple monitors; the nearest monitor shows a first-person shooter game with a gun and environment visible.",
+              "subject_box": [
+                0.666,
+                0.394,
+                0.882,
+                0.75
+              ]
+            },
+            {
+              "at_seconds": 3.899,
+              "observation": "The same gaming setup continues; the nearest monitor displays a first-person shooter scene with a building and gun, while the player uses a keyboard.",
+              "subject_box": [
+                0.666,
+                0.394,
+                0.882,
+                0.75
+              ]
+            },
+            {
+              "at_seconds": 6.863,
+              "observation": "The nearest monitor shows an active first-person shooter game with a character and interior environment; the player's hands rest on the keyboard.",
+              "subject_box": [
+                0.666,
+                0.394,
+                0.882,
+                0.75
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show gaming monitors displaying recognizable first-person shooter gameplay, satisfying the illustrative video game screen requirement."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
