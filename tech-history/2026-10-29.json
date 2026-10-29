@@ -1,7 +1,7 @@
 {
   "date": "2026-10-29",
   "edition": "tech_backup",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-10-29 / afternoon]",
   "title": "Reddit is blocking logged-out visitors.",
   "narration": "Reddit is blocking logged-out visitors. This shift aims to make the site a direct, sticky daily destination. Requiring accounts gives the company more signals for ads targeting. Huffman says this also helps the platform comply with emerging global regulations. The change follows a significant drop in search referrals from Google. AI Mode now pushes users down the search page instead of driving traffic. Reddit is testing this logged-in-only experience in select markets outside the US.",
@@ -339,5 +339,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18126768487807331",
+  "ok": true,
+  "published": true
 }
