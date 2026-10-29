@@ -158,6 +158,20 @@ def published_peer_context(token, day, edition):
             [url for r in published for url in r.get("editorial_sources", [])])
 
 
+def restore_queue_script(folder, queued):
+    """Keep exact approved export bytes, including its dated catch-up metadata."""
+    try:
+        saved = json.loads((folder / "script.json").read_text())
+        if (saved.get("delivery_queue_id") == queued["id"]
+                and saved.get("date") == queued["date"]
+                and saved.get("narration") == queued["script"].get("narration")
+                and saved.get("sources") == queued["script"].get("sources")):
+            return  # resume_script and validate_artifact still check every stage.
+    except (OSError, ValueError, TypeError):
+        pass
+    dump(folder / "script.json", {**queued["script"], "delivery_queue_id": queued["id"]})
+
+
 def upload_artifact(base, headers, params, ledger, folder):
     """Wait cheaply for the shared publisher; reconcile ambiguous HTTP outcomes."""
     day, publish = params["date"], params["publish"] == "true"
@@ -273,8 +287,10 @@ def main():
     from tools.reel_checkpoint import restore, restore_run
     checkpoint_kind = edition if edition in {"tech_files", "tech_backup"} else "news"
     if queued:
-        restore_run(checkpoint_kind, day, folder, queued["source_run_id"]) if queued.get("source_run_id") else None
-        dump(folder / "script.json", {**queued["script"], "delivery_queue_id": queued["id"]})
+        source_run = os.getenv("REPLAY_SOURCE_RUN") or queued.get("source_run_id")
+        if source_run:
+            restore_run(checkpoint_kind, day, folder, source_run)
+        restore_queue_script(folder, queued)
     elif reuse:
         pass  # Validate/publish the exact selected export, without overwriting it.
     elif replay and os.getenv("REPLAY_SOURCE_RUN"):
@@ -288,7 +304,7 @@ def main():
     script = resume_script(folder, day, edition, replay=replay, original_sources=original_sources)
     if script:
         edition = script.get("edition", "after_close")
-        if replay:
+        if replay and not queued:
             script["replay_source_run"] = os.getenv("REPLAY_SOURCE_RUN", "")
             dump(folder / "script.json", script)
     if not reuse and script and (folder / "video_quality.json").exists():
@@ -335,6 +351,9 @@ def main():
             script["delivery_queue_id"] = queued["id"]
         render_with_visual_recovery(script, folder, pilot=pilot, recent_assets=ledger.recent_assets(day))
     validate_artifact(folder, day, pilot=pilot, replay=replay)
+    if queued:
+        from tools.delivery_queue import retain_validated_export
+        retain_validated_export(folder, queued["id"], token)
     if publish:
         from tools.delivery_queue import defer
         deferred = defer(folder, "tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news", day, token)

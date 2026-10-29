@@ -114,6 +114,47 @@ def test_late_tech_files_retry_excludes_already_published_afternoon_story():
     assert [c.args[0] for c in ledger_for.call_args_list] == ["tech_backup", "daily_news"]
 
 
+def test_queue_retry_keeps_exact_validated_script_bytes_and_rejects_another_story(tmp_path):
+    queued = {"id": "2026-10-27-tech_files", "date": "2026-10-27", "script":
+              {"date": "2026-10-27", "narration": "Approved story.", "sources": [{"url": "original"}]}}
+    saved = {**queued["script"], "replay": True, "delivery_queue_id": queued["id"],
+             "scene_timing": [{"start": 0, "end": 10}]}
+    script_path = tmp_path / "script.json"
+    original_bytes = json.dumps(saved, indent=3).encode()
+    script_path.write_bytes(original_bytes)
+    worker.restore_queue_script(tmp_path, queued)
+    assert script_path.read_bytes() == original_bytes
+    script_path.write_text(json.dumps({**saved, "narration": "Another story."}))
+    worker.restore_queue_script(tmp_path, queued)
+    assert json.loads(script_path.read_text()) == {**queued["script"], "delivery_queue_id": queued["id"]}
+
+
+def test_validated_catchup_export_is_saved_before_transport_and_cannot_replace_another_story(tmp_path):
+    from tools.delivery_queue import retain_validated_export
+    key = "2026-10-27-news"
+    original = {"date": "2026-10-27", "narration": "Approved story.", "sources": [{"url": "original"}]}
+    script = {**original, "replay": True, "delivery_queue_id": key}
+    (tmp_path / "script.json").write_text(json.dumps(script))
+    (tmp_path / "video_quality.json").write_text('{"render_run_id":"123"}')
+    queue = Mock()
+    record = {"id": key, "date": "2026-10-27", "state": "queued", "script": original, "source_run_id": "100"}
+    queue.read.return_value = (record, "sha")
+    with patch("tools.delivery_queue.DeliveryQueue", return_value=queue):
+        retain_validated_export(tmp_path, key, "token")
+        retained = queue.write.call_args.args[0]
+        assert retained["source_run_id"] == "123" and retained["script"] == script
+        assert retained["state"] == "queued"
+        queue.read.return_value = (retained, "new-sha")
+        retain_validated_export(tmp_path, key, "token")
+        assert queue.write.call_count == 1
+        (tmp_path / "script.json").write_text(json.dumps({**script, "narration": "Another story."}))
+        with pytest.raises(ValueError, match="different queued story"):
+            retain_validated_export(tmp_path, key, "token")
+        queue.read.return_value = ({**retained, "state": "published"}, "new-sha")
+        retain_validated_export(tmp_path, key, "token")
+        assert queue.write.call_count == 1
+
+
 @pytest.mark.parametrize("active", [False, True])
 def test_watchdog_dispatches_one_saved_episode_and_no_competing_daily_slot(active):
     config = json.loads((ROOT / "editorial/reel_schedule.json").read_text())

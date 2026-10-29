@@ -90,6 +90,28 @@ def defer(folder, slot, day, token, *, now=None):
     return result
 
 
+def retain_validated_export(folder, key, token):
+    """After QA, retain the latest catch-up export before attempting transport."""
+    script = json.loads((folder / "script.json").read_text())
+    quality = json.loads((folder / "video_quality.json").read_text())
+    queue = DeliveryQueue(token)
+    previous, sha = queue.read(key)
+    if not previous or previous.get("state") != "queued":
+        return
+    original = previous["script"]
+    if (script.get("delivery_queue_id") != key or script.get("date") != previous["date"]
+            or script.get("narration") != original.get("narration")
+            or script.get("sources") != original.get("sources")):
+        raise ValueError("Validated export cannot replace a different queued story")
+    run_id = quality.get("render_run_id") or os.getenv("GITHUB_RUN_ID", "")
+    if not run_id or (run_id == previous.get("source_run_id") and script == original):
+        return
+    record = {**previous, "script": script, "source_run_id": run_id,
+              "updated_at": datetime.now(TZ).isoformat()}
+    queue.write(record, sha)
+    print("DELIVERY_EXPORT_RETAINED " + key + " from run " + str(run_id), flush=True)
+
+
 def request(token, key=None):
     key = key or os.getenv("DELIVERY_QUEUE_ID", "")
     if not key:
