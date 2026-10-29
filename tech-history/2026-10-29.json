@@ -1,0 +1,343 @@
+{
+  "date": "2026-10-29",
+  "edition": "tech_backup",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-10-29 / afternoon]",
+  "title": "Reddit is blocking logged-out visitors.",
+  "narration": "Reddit is blocking logged-out visitors. This shift aims to make the site a direct, sticky daily destination. Requiring accounts gives the company more signals for ads targeting. Huffman says this also helps the platform comply with emerging global regulations. The change follows a significant drop in search referrals from Google. AI Mode now pushes users down the search page instead of driving traffic. Reddit is testing this logged-in-only experience in select markets outside the US.",
+  "editorial_sources": [
+    "https://www.theverge.com/tech/1022848/reddit-ceo-google-ai-mode-traffic",
+    "https://www.engadget.com/2301687/reddit-will-move-to-logged-in-only-as-ai-eats-search-traffic/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-10-29T19:36:45.362431-04:00",
+  "replay_source_run": null,
+  "video_sha256": "e228c0667adf7906277c660362b90c2607451e0b49f3745c18a74e4df352212c",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6611948",
+      "stock_url": "https://www.pexels.com/video/person-touching-mobile-screen-6611948/",
+      "stock_title": "person touching mobile screen 6611948",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "11c14d07b43f92ae0738f31a6a65595eb17d67df426e9ec567a76ab41726ac80",
+        "scene_sha256": "8bb54d5e76e60da365bb082126e71e586aca129f2f30fd340943ae7708765403",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 0.652,
+            "frame_sha256": "1be6481048fb4f95ef0446048ee7f2673058167ab6e786524e174d8fd49d4fcf"
+          },
+          {
+            "at_seconds": 2.715,
+            "frame_sha256": "c975e9801c7b87cf16102baedb8d0b558d5c6402363ba4dcc25fccc8ad9fbd22"
+          },
+          {
+            "at_seconds": 4.778,
+            "frame_sha256": "47750a366d957a30070812062344828b5df30869d82fe85fb67ada1040d225b1"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.652,
+              "observation": "A person holds a bright rectangular smartphone screen in front of their face, with hands visible on either side of the device.",
+              "subject_box": [
+                0.35,
+                0.28,
+                0.7,
+                0.65
+              ]
+            },
+            {
+              "at_seconds": 2.715,
+              "observation": "The same person continues holding the bright smartphone screen, maintaining the same framing and posture.",
+              "subject_box": [
+                0.35,
+                0.28,
+                0.7,
+                0.65
+              ]
+            },
+            {
+              "at_seconds": 4.778,
+              "observation": "The person still holds the bright smartphone screen, with a thumb appearing on the right side suggesting touch interaction.",
+              "subject_box": [
+                0.35,
+                0.28,
+                0.7,
+                0.65
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a person using a smartphone touchscreen, matching the illustrative contract for physical context around Reddit's login wall."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "11537353",
+      "stock_url": "https://www.pexels.com/video/installing-a-processor-in-a-motherboard-socket-11537353/",
+      "stock_title": "installing a processor in a motherboard socket 11537353",
+      "stock_description": "",
+      "stock_author": "Joshua Malic",
+      "stock_author_url": "https://www.pexels.com/@joshua-malic-25131152",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "CPU close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "7320a63be95e56a3f6f4ea229e1db3d10791128de2eda91860307896108fb6ee",
+        "scene_sha256": "38618a25cdd7a96e5fd47b75939d79939362297df29109ff49865b2c9926248d",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 1.1,
+            "frame_sha256": "738abfa8bed12357e035be1c53a9f04e1421b088b503370eb5dd157aa37092fe"
+          },
+          {
+            "at_seconds": 4.584,
+            "frame_sha256": "db544e12090ba2edd1ef52e6d44f16a2961fc39f8a3cb2f0f6db25585af62a39"
+          },
+          {
+            "at_seconds": 8.067,
+            "frame_sha256": "3acd2a4212597afc61d12ab10691bec4a3d59186dd6fd5c1cd47a8e575a0fa27"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.1,
+              "observation": "A CPU processor sits in its socket on a motherboard while hands hold the retention bracket above it.",
+              "subject_box": [
+                0.358,
+                0.458,
+                0.642,
+                0.762
+              ]
+            },
+            {
+              "at_seconds": 4.584,
+              "observation": "Hands press the CPU processor down into the motherboard socket.",
+              "subject_box": [
+                0.325,
+                0.458,
+                0.588,
+                0.712
+              ]
+            },
+            {
+              "at_seconds": 8.067,
+              "observation": "The CPU processor is seated in the motherboard socket with the retention bracket raised above it.",
+              "subject_box": [
+                0.308,
+                0.442,
+                0.6,
+                0.738
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable CPU processor on a motherboard, matching the illustrative contract for physical context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5028622",
+      "stock_url": "https://www.pexels.com/video/database-storage-of-a-server-5028622/",
+      "stock_title": "database storage of a server 5028622",
+      "stock_description": "",
+      "stock_author": "ALL IZ Well",
+      "stock_author_url": "https://www.pexels.com/@all-iz-well-3182153",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "c34cc80c788d15898a1246c6ada27f0ea9540d331cb975f213b93c22f29c5440",
+        "scene_sha256": "4fb761aae8b8324677aef4f39af90feb180fe4cd1e964504a190aaa8b05a61fe",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 1.054,
+            "frame_sha256": "3628e25d208638963d51a6b7474abccf22180a68fe3bcc595146243bfcc971de"
+          },
+          {
+            "at_seconds": 4.39,
+            "frame_sha256": "c36acb55313c0c7985e91634a708b45d103df48daa50696e6b88c708006996d5"
+          },
+          {
+            "at_seconds": 7.726,
+            "frame_sha256": "81fc2e8c8ded0785d7f0a6ecbc82f34a9b22f7365afb05658e1ee035b9ab5b6c"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.054,
+              "observation": "Server racks filled with rack-mounted units, blinking status lights, and visible cabling in a data center room.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.998,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 4.39,
+              "observation": "Server racks filled with rack-mounted units, blinking status lights, and visible cabling in a data center room.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.998,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 7.726,
+              "observation": "Server racks filled with rack-mounted units, blinking status lights, and visible cabling in a data center room.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.998,
+                0.998
+              ]
+            }
+          ],
+          "reason": "All three frames show prominent server racks in a real data center environment, matching the illustrative contract for physical search infrastructure context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6611954",
+      "stock_url": "https://www.pexels.com/video/man-scrolling-on-mobile-phone-screen-6611954/",
+      "stock_title": "man scrolling on mobile phone screen 6611954",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "ef7d57c4a9c606da36fa2fa5bfad3995babdea97d6183acdfbbc5de946a25fae",
+        "scene_sha256": "a597053f9421353b80e55ed8c506426809ce48621b57681871822c70bc9028e2",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 0.629,
+            "frame_sha256": "0dd535c2460e6d33e3dc08f8e0da267f7a74b34a0a865a8321d80c33a5f50753"
+          },
+          {
+            "at_seconds": 2.62,
+            "frame_sha256": "f13107baf27fb7e0f781c8a8578cf52c1d21fb523e650c1a8e2ae6d90af19036"
+          },
+          {
+            "at_seconds": 4.612,
+            "frame_sha256": "467de61043a13a5aa79d392b186616ec1493f816e2f1d7526442d187ae5cd0b8"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.629,
+              "observation": "A person holds a black smartphone with a bright white screen on a wooden table while another hand taps the touchscreen.",
+              "subject_box": [
+                0.278,
+                0.258,
+                0.49,
+                0.715
+              ]
+            },
+            {
+              "at_seconds": 2.62,
+              "observation": "The same smartphone remains held and tapped on the wooden table, showing continued touchscreen interaction.",
+              "subject_box": [
+                0.295,
+                0.298,
+                0.49,
+                0.715
+              ]
+            },
+            {
+              "at_seconds": 4.612,
+              "observation": "The smartphone screen is still visible and being tapped by a finger while held over the wooden table.",
+              "subject_box": [
+                0.278,
+                0.298,
+                0.488,
+                0.715
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a person using a smartphone touchscreen, matching the required illustrative subject for the logged-in-only Reddit experience narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
