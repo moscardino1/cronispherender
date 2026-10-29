@@ -1,0 +1,343 @@
+{
+  "date": "2026-10-27",
+  "edition": "after_close",
+  "state": "publishing",
+  "marker": "[After the Close: 2026-10-27]",
+  "title": "Broadcom announced a financing deal to help Anthropic buy its AI chips.",
+  "narration": "Broadcom announced a financing deal to help Anthropic buy its AI chips. Four major banks will back a special purpose vehicle that leases Broadcom\u2019s XPU accelerators to the startup. The banks fund the hardware upfront, so Anthropic can expand data-center capacity without spending its own cash immediately. Broadcom shares rose after the announcement, while most stocks in the S&P 500 fell. Nvidia also gained, and CoreWeave climbed following several days of sharp swings. An analyst said the deal should ease investor fears about financing the AI buildout. The arrangement does not guarantee Anthropic\u2019s long-term profitability.",
+  "editorial_sources": [
+    "https://www.wptf.com/2026/10/27/the-closing-bell-6/",
+    "https://www.kiplinger.com/investing/stocks/nasdaq-jumps-308-points-on-broadcoms-big-gains-stock-market-today"
+  ],
+  "pilot": false,
+  "replay": true,
+  "created_at": "2026-10-28T20:10:54.221843-04:00",
+  "replay_source_run": "",
+  "video_sha256": "c291d56a937069f47907cfde5daa5884afdc2b9024041b0d6129f4ed9d99999b",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6754818",
+      "stock_url": "https://www.pexels.com/video/close-up-view-of-a-motherboard-6754818/",
+      "stock_title": "close up view of a motherboard 6754818",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "b477bf578bf06f8aa498f219e73bff683e5e5ad259e24c674eaece0acb23493e",
+        "scene_sha256": "637891de61bc0fbc20c729b8adf93d4360ec6d4e2a65ea26f1bb31c626a14a7f",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 1.199,
+            "frame_sha256": "13d755e64e9a0e0d9aa684e4d14d3f4d88c37f29892f60f1a0dc87043339f957"
+          },
+          {
+            "at_seconds": 4.996,
+            "frame_sha256": "8d6cfcb87b11062f47ebc844851ff693dbbaf590af387720dcd7c5bb4c7e987c"
+          },
+          {
+            "at_seconds": 8.793,
+            "frame_sha256": "9a3bf513b882ada989d203611a41638db25462680385bc01cadffb77c51869d8"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.199,
+              "observation": "Close-up of a green circuit board populated with black integrated circuits, cylindrical capacitors, and soldered components; two large LGS GM72V chips are legible in the center.",
+              "subject_box": [
+                0.19,
+                0.54,
+                0.58,
+                0.97
+              ]
+            },
+            {
+              "at_seconds": 4.996,
+              "observation": "The same populated circuit board remains in view with the LGS GM72V integrated circuits and surrounding capacitors clearly visible.",
+              "subject_box": [
+                0.19,
+                0.54,
+                0.58,
+                0.97
+              ]
+            },
+            {
+              "at_seconds": 8.793,
+              "observation": "The circuit board continues to show the black integrated circuits and capacitors, with the LGS GM72V chip markings still legible.",
+              "subject_box": [
+                0.19,
+                0.54,
+                0.58,
+                0.97
+              ]
+            }
+          ],
+          "reason": "All three frames show a real, populated circuit board with prominent processor chips, satisfying the illustrative chip requirement for the Broadcom financing narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7140928",
+      "stock_url": "https://www.pexels.com/video/close-up-of-a-cpu-7140928/",
+      "stock_title": "close up of a cpu 7140928",
+      "stock_description": "",
+      "stock_author": "MrColo",
+      "stock_author_url": "https://www.pexels.com/@mrcolo-12653218",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "6c08a13485956cfa5ed6e3e092cfca90e19a84dd01f498cf6d0caa57c3ac50bd",
+        "scene_sha256": "d187bd96ad4f4d85d85dc70037dbfa98f603a5b52daa758ee739d9841731c1fc",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 0.923,
+            "frame_sha256": "7a70750e3ee428c9adf2ca8bff260601e7ec0ac4dab6291289fddd321042df46"
+          },
+          {
+            "at_seconds": 3.846,
+            "frame_sha256": "88b85ec6c750f786e3ba0ebb68a50d6130d9d92f723a31466bc32ddcc521748f"
+          },
+          {
+            "at_seconds": 6.769,
+            "frame_sha256": "f25f18c712d2b4e179e9e8f6c6cba932fcff719f337e2a2805aca44adf5638e7"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.923,
+              "observation": "Close-up of server rack units with green status lights and drive bays in a dimly lit data center environment.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 3.846,
+              "observation": "Server rack hardware with green indicator lights visible on multiple units.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 6.769,
+              "observation": "Server rack units with green status lights and numbered drive bays.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show prominent server rack hardware with green status lights, clearly illustrating data center servers as required by the visual contract."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "38698437",
+      "stock_url": "https://www.pexels.com/video/dynamic-stock-market-charts-displayed-on-screens-38698437/",
+      "stock_title": "dynamic stock market charts displayed on screens 38698437",
+      "stock_description": "",
+      "stock_author": "Rafael Minguet Delgado",
+      "stock_author_url": "https://www.pexels.com/@thales13",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "stock exchange",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "b7909f1dfeb777266821d51cec5f5644306e21e101d1acdef5fcf86e354bd0f0",
+        "scene_sha256": "d2b1114353f824a4c0f10550734bcf61ede32390a81f82f3414020f029d1493a",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 1.309,
+            "frame_sha256": "e0819e3b8d41c7847ed4347d98b6e65374982a537f47647207593b1620e96171"
+          },
+          {
+            "at_seconds": 5.453,
+            "frame_sha256": "0f0afbe836d174b0850b41c9aec9ae6197b517ee1720a913b831ad4a5be94d18"
+          },
+          {
+            "at_seconds": 9.596,
+            "frame_sha256": "29c6910c07d6f56ccc8d9b3f38097b45309c92161e81b67a2e3364b157bd0a7c"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.309,
+              "observation": "A monitor in the foreground displays a candlestick chart with green and red candles and volume bars below, while a blurred screen behind shows additional market data and bar charts.",
+              "subject_box": [
+                0.4,
+                0.41,
+                0.96,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 5.453,
+              "observation": "The same trading monitor continues to show candlestick price action with green and red candles, volume histogram bars, and moving-average lines against a dark background.",
+              "subject_box": [
+                0.4,
+                0.41,
+                0.96,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 9.596,
+              "observation": "The monitor still displays a stock chart with green and red candlesticks, volume bars at the bottom, and chart overlays, illustrating stock market trading.",
+              "subject_box": [
+                0.4,
+                0.41,
+                0.96,
+                0.99
+              ]
+            }
+          ],
+          "reason": "The footage shows recognizable stock-market trading screens with candlestick charts and volume bars, matching the illustrative contract for stock market trading; the subject is prominent and visible in all three frames."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "39695922",
+      "stock_url": "https://www.pexels.com/video/modern-office-buildings-in-urban-landscape-39695922/",
+      "stock_title": "modern office buildings in urban landscape 39695922",
+      "stock_description": "",
+      "stock_author": "Ivan Chumak",
+      "stock_author_url": "https://www.pexels.com/@iohichu",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "bank headquarters",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "011551081e479eebad93c7b2b6d00e90980986b96d885b1c62d4b8696775537f",
+        "scene_sha256": "a7a490f901cc97f9b37bfd708d6c69979b9aa7305cea4824f622d33b46062308",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 1.112,
+            "frame_sha256": "3f7d320699cdb27c6c9264f723cefe440e981ec375fe470d1fe06565bd4352db"
+          },
+          {
+            "at_seconds": 4.634,
+            "frame_sha256": "394d25685eaa47f099427e2baeaa482560c1d45d973acc5b4399f0e268b35aac"
+          },
+          {
+            "at_seconds": 8.156,
+            "frame_sha256": "60292602c93e2711da34bef32dd47028490dd4d6f74a0e295c36e362ee4b38d3"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.112,
+              "observation": "A large modern glass-and-steel bank headquarters building dominates the frame, with adjacent office towers and trees at the base.",
+              "subject_box": [
+                0.137,
+                0.133,
+                0.875,
+                0.997
+              ]
+            },
+            {
+              "at_seconds": 4.634,
+              "observation": "The same prominent bank headquarters building is shown, maintaining its recognizable glass facade and structural form.",
+              "subject_box": [
+                0.142,
+                0.133,
+                0.83,
+                0.997
+              ]
+            },
+            {
+              "at_seconds": 8.156,
+              "observation": "The bank headquarters building remains clearly visible, with its blue-tinted glass windows and vertical structural lines.",
+              "subject_box": [
+                0.15,
+                0.133,
+                0.705,
+                0.997
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable bank headquarters building, matching the illustrative visual contract for financing context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
