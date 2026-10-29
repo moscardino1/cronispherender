@@ -1,7 +1,7 @@
 {
   "date": "2026-10-27",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-10-27]",
   "title": "Google announced Genie 4, a new world model that produces more photorealistic interactive scenes.",
   "narration": "Google announced Genie 4, a new world model that produces more photorealistic interactive scenes. The model lets users type natural\u2011language prompts while the simulation runs, updating the scene instantly. Genie 4 also creates synchronized audio such as music, ambience and dialogue to match the visuals. Gemini 3.8 Flash works behind the scenes, planning each step and checking frames as Genie builds the graphics. It can keep a consistent scene for roughly twice the length of the previous version, extending creative flow. However, longer simulations may cause details and object permanence to drift, a current limitation. The system is now a research preview for trusted testers and will soon be offered to Google AI Ultra users via Project Genie.",
@@ -339,5 +339,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18103382180567808",
+  "ok": true,
+  "published": true
 }
