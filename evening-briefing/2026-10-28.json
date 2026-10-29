@@ -1,7 +1,7 @@
 {
   "date": "2026-10-28",
   "edition": "after_close",
-  "state": "publishing",
+  "state": "published",
   "marker": "[After the Close: 2026-10-28]",
   "title": "AI chip makers kept their stocks steady as the market closed despite lingering rate concerns.",
   "narration": "AI chip makers kept their stocks steady as the market closed despite lingering rate concerns. South Korea\u2019s SK Hynix rose sharply after reporting profit and saying its memory chips will keep powering AI data centers. The company said demand for its chips is expected to stay strong as AI usage grows faster than supply. Vertiv, which cools AI servers, reported a surge in orders that underscores the growing need for data\u2011center infrastructure. Analysts noted that strong earnings from both chip makers and cooling providers help keep AI spending on track. Even with uncertain borrowing costs, investors remain confident that AI hardware will continue to drive near\u2011term growth. The market\u2019s steadiness therefore reflects belief that AI\u2011related chip and infrastructure demand stays resilient.",
@@ -339,5 +339,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18110932664551408",
+  "ok": true,
+  "published": true
 }
