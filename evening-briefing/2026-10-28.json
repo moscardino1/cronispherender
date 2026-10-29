@@ -1,0 +1,343 @@
+{
+  "date": "2026-10-28",
+  "edition": "after_close",
+  "state": "publishing",
+  "marker": "[After the Close: 2026-10-28]",
+  "title": "AI chip makers kept their stocks steady as the market closed despite lingering rate concerns.",
+  "narration": "AI chip makers kept their stocks steady as the market closed despite lingering rate concerns. South Korea\u2019s SK Hynix rose sharply after reporting profit and saying its memory chips will keep powering AI data centers. The company said demand for its chips is expected to stay strong as AI usage grows faster than supply. Vertiv, which cools AI servers, reported a surge in orders that underscores the growing need for data\u2011center infrastructure. Analysts noted that strong earnings from both chip makers and cooling providers help keep AI spending on track. Even with uncertain borrowing costs, investors remain confident that AI hardware will continue to drive near\u2011term growth. The market\u2019s steadiness therefore reflects belief that AI\u2011related chip and infrastructure demand stays resilient.",
+  "editorial_sources": [
+    "https://www.wptf.com/2026/10/28/the-closing-bell-the-bond-market-swings-but-us-stocks-remain-steady-after-the-fed-says-it-wont-raise-interest-rates/",
+    "https://www.kiplinger.com/investing/stocks/stocks-rise-despite-inflation-and-war-talk-stock-market-today"
+  ],
+  "pilot": false,
+  "replay": true,
+  "created_at": "2026-10-29T17:13:16.094965-04:00",
+  "replay_source_run": null,
+  "video_sha256": "152cb3bd60a20aacf0f6b1aeaa2a36360454ffab8900e781b3b1ce58f4faaf16",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6755168",
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-a-electronic-motherboard-6755168/",
+      "stock_title": "close up shot of a electronic motherboard 6755168",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "303dd42185792fb78ff6b50418690fd886bb9f5bf3145094aa08326e59005b23",
+        "scene_sha256": "a20d8ed76f2bef7f8477cb08bca6318bbe4a160cadcf214629c9c66489492698",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 1.472,
+            "frame_sha256": "fb5911bea4e9b2c6d8a91790dca99a5cf614d0ed304ef4628c9be112faa1d2cd"
+          },
+          {
+            "at_seconds": 6.134,
+            "frame_sha256": "0b2b00ff8ccd5a791a4a0427a130ed4f2746011e0ce2cf2278466ee45582765c"
+          },
+          {
+            "at_seconds": 10.795,
+            "frame_sha256": "83a535806cbc99d85868a250d00391ec2a73e594082054623fad28160fdb42c3"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.472,
+              "observation": "Close-up of a populated circuit board with a black integrated circuit chip in the foreground and soldered components, pins, and traces visible across the board.",
+              "subject_box": [
+                0.398,
+                0.615,
+                0.862,
+                0.862
+              ]
+            },
+            {
+              "at_seconds": 6.134,
+              "observation": "Same circuit board view with the black integrated circuit chip prominent in the lower center and board traces running across the frame.",
+              "subject_box": [
+                0.398,
+                0.775,
+                0.95,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 10.795,
+              "observation": "Circuit board close-up showing the black integrated circuit chip in the lower center alongside yellow connector pins and soldered surface-mount components.",
+              "subject_box": [
+                0.398,
+                0.775,
+                0.95,
+                0.998
+              ]
+            }
+          ],
+          "reason": "All three frames show a real, physical semiconductor chip on a circuit board, matching the illustrative contract for electronic chip close-up footage."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6754830",
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-printed-circuit-board-6754830/",
+      "stock_title": "close up shot of printed circuit board 6754830",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "semiconductor wafer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "75d7735fedf0d1c18ff1841b7ee711339acf72bcce19ce057079611e474af799",
+        "scene_sha256": "d4a96c87d9f768ef22c89dc318119a4e17e6831c9d8ec9dc41db4c2bc53bcc27",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 0.812,
+            "frame_sha256": "455315df71e4cb4664a85659a1cbeb786b3f93d05879782d5b26933892e2eec9"
+          },
+          {
+            "at_seconds": 3.384,
+            "frame_sha256": "3a55dc9bd54821a488cb56cf60e9ca68d85ccdb59bb398380097b24b712acb39"
+          },
+          {
+            "at_seconds": 5.955,
+            "frame_sha256": "26c6387f282d9678b4197cabdb278a1b3527897a1acb470df62dd134eae96fbc"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.812,
+              "observation": "Close-up of a green populated circuit board with capacitors, chips, connectors and a yellow PCIe slot bracket",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 3.384,
+              "observation": "Same circuit board, camera slightly shifted, showing board traces, surface-mount components and expansion slot hardware",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 5.955,
+              "observation": "Continued view of the populated circuit board with capacitors, black integrated circuits and yellow slot bracket",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows a populated circuit board with semiconductor components, serving as illustrative hardware context for chip demand; it is not a standalone wafer but remains clearly relevant physical chip hardware."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "1085656",
+      "stock_url": "https://www.pexels.com/video/blue-colored-cables-1085656/",
+      "stock_title": "blue colored cables 1085656",
+      "stock_description": "",
+      "stock_author": "Dima Krivoy",
+      "stock_author_url": "https://www.pexels.com/@dima-krivoy-413413",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "a41d100a0969f037152e0caa0decaf5275840ff782539fb4982e90a2a4e53eea",
+        "scene_sha256": "25af3bdb3229b51f0cb0aea06dbcfac7a870903be37842c328dedd95ee76ef65",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 1.727,
+            "frame_sha256": "3c06833e706a30c9320b79cf12a1ab3ce1fe7a940f994da3a11501a47495f58b"
+          },
+          {
+            "at_seconds": 7.196,
+            "frame_sha256": "8fd47df92d5dcb7159986581d667312c96c61daad851572bf8807deb55ec4c83"
+          },
+          {
+            "at_seconds": 12.665,
+            "frame_sha256": "13e618c98d33235a0569a4f0acabc222d8f163b92860a2d9d52ef686e3dea50f"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.727,
+              "observation": "Close-up of network/server rack equipment with blue ambient lighting, green status lights on ports, and bundled Ethernet cables running along the front of the rack.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 7.196,
+              "observation": "Same server rack view showing green port indicator lights and organized network cabling in a data-center environment.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 12.665,
+              "observation": "Continued shot of server rack hardware with illuminated green LEDs and dense cable management typical of networking infrastructure.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows server rack networking equipment with status lights and cabling, matching the required data-center server/rack illustrative subject for Vertiv infrastructure context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8480244",
+      "stock_url": "https://www.pexels.com/video/video-of-a-stock-market-8480244/",
+      "stock_title": "video of a stock market 8480244",
+      "stock_description": "",
+      "stock_author": "ArtHouse Studio",
+      "stock_author_url": "https://www.pexels.com/@arthousestudio",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "stock exchange",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "b52073273aa88a0136ab37e281781e966478cfb9b3069686a70060e6eeedcc6c",
+        "scene_sha256": "91f0075ee57920c508402973c653dba9f48da477be4e998d7a340b26017b7282",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 1.725,
+            "frame_sha256": "25e388f3d7515836a70ccd5bf7ba1c1ef4c8c1556225e33e112a29d985ecf15d"
+          },
+          {
+            "at_seconds": 7.189,
+            "frame_sha256": "3447fbfffe57b49cc205de03b7befcd3d7d7bf04e1d857ed12372718fea0a7ba"
+          },
+          {
+            "at_seconds": 12.653,
+            "frame_sha256": "8606f17735fdae9a2c8a9e4af4cdfcc02996af0bdfaf5111a2690a99b61ebb37"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.725,
+              "observation": "A computer monitor displays a candlestick stock chart with a hand pointing at the screen, illustrating stock market trading activity.",
+              "subject_box": [
+                0.12,
+                0.0,
+                1.0,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 7.189,
+              "observation": "The same trading monitor shows a candlestick chart with price data and a diagonal trend overlay, continuing the stock market trading illustration.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 12.653,
+              "observation": "A hand points at a candlestick chart on a monitor with visible price labels and moving averages, reinforcing stock market trading context.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                0.998
+              ]
+            }
+          ],
+          "reason": "All three frames show real footage of stock trading charts on monitors, satisfying the illustrative stock market trading requirement without being still photographs or generated scenes."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
