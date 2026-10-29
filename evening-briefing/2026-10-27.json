@@ -1,7 +1,7 @@
 {
   "date": "2026-10-27",
   "edition": "after_close",
-  "state": "publishing",
+  "state": "published",
   "marker": "[After the Close: 2026-10-27]",
   "title": "Broadcom announced a financing deal to help Anthropic buy its AI chips.",
   "narration": "Broadcom announced a financing deal to help Anthropic buy its AI chips. Four major banks will back a special purpose vehicle that leases Broadcom\u2019s XPU accelerators to the startup. The banks fund the hardware upfront, so Anthropic can expand data-center capacity without spending its own cash immediately. Broadcom shares rose after the announcement, while most stocks in the S&P 500 fell. Nvidia also gained, and CoreWeave climbed following several days of sharp swings. An analyst said the deal should ease investor fears about financing the AI buildout. The arrangement does not guarantee Anthropic\u2019s long-term profitability.",
@@ -339,5 +339,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17915039355491986",
+  "ok": true,
+  "published": true
 }
