@@ -1,0 +1,343 @@
+{
+  "date": "2026-10-29",
+  "edition": "after_close",
+  "state": "publishing",
+  "marker": "[After the Close: 2026-10-29]",
+  "title": "Alphabet\u2019s shares fell sharply, pulling the Dow lower after the company reported an earnings miss.",
+  "narration": "Alphabet\u2019s shares fell sharply, pulling the Dow lower after the company reported an earnings miss. The miss revived worries that the giant\u2019s huge AI spending may not deliver the expected returns. Analysts note that spending on AI data\u2011center chips has driven Alphabet\u2019s long\u2011term debt to climb dramatically. Higher borrowing costs make financing new chips and servers more expensive, potentially slowing the rollout of AI computing capacity. Investors responded by selling Alphabet stock, and other AI\u2011related companies also felt pressure. The Nasdaq slipped, reflecting lingering doubts across the AI sector. If Alphabet can prove its AI advertising generates profit, the stock may recover, but financing constraints remain a near\u2011term risk.",
+  "editorial_sources": [
+    "https://www.wptf.com/2026/10/29/historic-drop-for-alphabets-stock-drags-the-us-market-lower/",
+    "https://www.kiplinger.com/investing/stocks/nasdaq-drops-365-points-on-big-alphabet-miss-stock-market-today"
+  ],
+  "pilot": false,
+  "replay": true,
+  "created_at": "2026-10-30T18:33:04.785191-04:00",
+  "replay_source_run": null,
+  "video_sha256": "c6e324c9bb0095f7d7c1001fbbc7150ef0653e4cfb1f810c051d9e0bda28c297",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6775049",
+      "stock_url": "https://www.pexels.com/video/a-footage-of-a-building-6775049/",
+      "stock_title": "a footage of a building 6775049",
+      "stock_description": "",
+      "stock_author": "Kindel Media",
+      "stock_author_url": "https://www.pexels.com/@kindelmedia",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Google headquarters",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "c7b6bcc527324f144a63c7fc2ca855d1d32d27d01a4b189f6213147d92a8af8f",
+        "scene_sha256": "25c8baf765a19c6f5b802ef23cfb3915c5b521543dcae4c9adcf761a66040884",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 1.274,
+            "frame_sha256": "4e8d6ff52e275ef434a5017ad52993a794f65a333587c39a4719aef2461ff4bd"
+          },
+          {
+            "at_seconds": 5.309,
+            "frame_sha256": "40a4e34198ebadd8ff45de35fa4b664399842bb01a5b1609908ccf628d453869"
+          },
+          {
+            "at_seconds": 9.343,
+            "frame_sha256": "f67ead54cbc65f715ab0fbb0e0b10abb9a70b66c3f71f1dcfe3c4439fccc2d5d"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.274,
+              "observation": "A modern multi-story office building with extensive blue-tinted glass windows framed in white, surrounded by trees and landscaping, consistent with a corporate headquarters exterior.",
+              "subject_box": [
+                0.25,
+                0.0,
+                1.0,
+                0.93
+              ]
+            },
+            {
+              "at_seconds": 5.309,
+              "observation": "The same glass office building exterior with white window frames, trees framing both sides, and landscaped bushes at the base under a clear sky.",
+              "subject_box": [
+                0.25,
+                0.0,
+                1.0,
+                0.93
+              ]
+            },
+            {
+              "at_seconds": 9.343,
+              "observation": "The same glass office building exterior with white window frames, trees framing both sides, and landscaped bushes at the base under a clear sky.",
+              "subject_box": [
+                0.25,
+                0.0,
+                1.0,
+                0.93
+              ]
+            }
+          ],
+          "reason": "The footage shows a prominent recognizable corporate office building exterior suitable as illustrative context for Alphabet/Google headquarters; the three frames show detectable visual change from camera movement rather than being still photographs."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7140931",
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-a-electronic-device-7140931/",
+      "stock_title": "close up shot of a electronic device 7140931",
+      "stock_description": "",
+      "stock_author": "MrColo",
+      "stock_author_url": "https://www.pexels.com/@mrcolo-12653218",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "c95b987388f1c0269fe7aa8a19916f7a94b462339a74e6ca7dd280a89dfded3f",
+        "scene_sha256": "2fa6a179458a7c50bf2bab1eca0ffa8d9a3a050fcf474bdb986ee2f13548be17",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 0.814,
+            "frame_sha256": "c71107efe4d5b7843e1e51968c33de4d9660fa87d249bb32f709f9fb10d142cc"
+          },
+          {
+            "at_seconds": 3.39,
+            "frame_sha256": "028d5bb2a9659fb98db88084975c8cd71e3706a5b9cf9c745a0d6f9c0185df88"
+          },
+          {
+            "at_seconds": 5.966,
+            "frame_sha256": "228777c99334d48a0cde533ee88101783d299fb2d164d5441c0d5739873704f4"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.814,
+              "observation": "Close-up of server rack hardware with PowerEdge R710 label, 162W power reading, drive bays, and blinking green status lights.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 3.39,
+              "observation": "Same server rack hardware with PowerEdge R710 label, 162W power reading, drive bays, and blinking green status lights.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 5.966,
+              "observation": "Same server rack hardware with PowerEdge R710 label, 169W power reading, drive bays, and blinking green status lights.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show recognizable data-center server hardware (PowerEdge R710 rack server), satisfying the illustrative visual contract for AI data-center chip spending context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6754819",
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-a-printed-circuit-board-6754819/",
+      "stock_title": "close up shot of a printed circuit board 6754819",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "25dae4dadc70fa4766401a77abc70e6a2eefca13524502ecaafd09f32d082632",
+        "scene_sha256": "dd8eb20de7c001dd99e989d3dce92743437d0667256ac2361633c40e4187b348",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 2.306,
+            "frame_sha256": "a0c8813bf9943647d448f03ffad441791b5f2ad22c9c616b6eface87ba5347d3"
+          },
+          {
+            "at_seconds": 9.609,
+            "frame_sha256": "da49600238193ab7384ca510a484443318464819bec12eae8c29c655a754c984"
+          },
+          {
+            "at_seconds": 16.911,
+            "frame_sha256": "8405d2c114ef2464b1683600381c5905d053199e76be585b5346311cdce52253"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.306,
+              "observation": "Close-up of a green printed circuit board with silver solder pins and fine copper traces, illustrating an electronic chip or processor context.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 9.609,
+              "observation": "Continued close-up of the same green circuit board with solder pins and routed traces, maintaining the semiconductor hardware subject.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 16.911,
+              "observation": "Same green circuit board close-up with solder pins and copper traces visible, consistent illustrative footage of electronic hardware.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable electronic circuit board close-up with solder pins and traces, satisfying the illustrative chip/processor requirement for the AI hardware financing narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5086609",
+      "stock_url": "https://www.pexels.com/video/electronic-billboard-at-night-5086609/",
+      "stock_title": "electronic billboard at night 5086609",
+      "stock_description": "",
+      "stock_author": "George Morina",
+      "stock_author_url": "https://www.pexels.com/@georgemorina",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "advertising billboard",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "1ead2d0af85944c6541b5b19c5b7946624b062482e0a05aa8c7b1bc9003b36af",
+        "scene_sha256": "5673e798293342e4bfd6dfedf0f220821da880beebfe94bdb10003c256940196",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 1.051,
+            "frame_sha256": "44e0e19010aff1fcb900521a471cb32ad67ada8dd9324f19b7da31a700745371"
+          },
+          {
+            "at_seconds": 4.378,
+            "frame_sha256": "b5bfb773c263445aaac0c8f4a683df3a124924f385f19aa778f97bf5db21908c"
+          },
+          {
+            "at_seconds": 7.704,
+            "frame_sha256": "b02cb706063b251e16051e9bd57210ec61b3c073b3aa77332a4c782749bddaf1"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.051,
+              "observation": "A large curved nighttime advertising billboard displays Coca-Cola, car, and Nike-style panels with text including \"WE HAVE A CLEAR CHOICE\" and \"YOU CAN STOP SP\".",
+              "subject_box": [
+                0.16,
+                0.03,
+                0.77,
+                0.56
+              ]
+            },
+            {
+              "at_seconds": 4.378,
+              "observation": "The same prominent advertising billboard shows changing panels including \"TAKE THE ROAD WE'VE ALWAYS TAKEN\" and a beach scene.",
+              "subject_box": [
+                0.16,
+                0.03,
+                0.77,
+                0.56
+              ]
+            },
+            {
+              "at_seconds": 7.704,
+              "observation": "The billboard continues to display multiple ads including \"local like never before\", \"electric\", \"YOU CAN'T STOP SPORT\", and a large green panel with \"4\".",
+              "subject_box": [
+                0.16,
+                0.03,
+                0.77,
+                0.56
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable advertising billboard at night, matching the illustrative visual contract; the changing content confirms it is filmed footage rather than a still photograph."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
