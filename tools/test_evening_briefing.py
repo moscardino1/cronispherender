@@ -441,7 +441,7 @@ def test_writer_preserves_approved_narration_and_uses_ranked_free_model(draft, r
                for scene in script["scenes"] for item in scene["evidence"])
 
 
-@pytest.mark.parametrize("explicit_narration_issues", [True, False, "hook"])
+@pytest.mark.parametrize("explicit_narration_issues", [True, False, "hook", "empty"])
 @pytest.mark.parametrize("no_op", [False, True])
 def test_failed_fact_review_repairs_spoken_claim_before_repackaging(draft, reports, tmp_path, monkeypatch, explicit_narration_issues, no_op):
     monkeypatch.delenv("EVENING_SCRIPT_MODEL", raising=False)
@@ -457,6 +457,8 @@ def test_failed_fact_review_repairs_spoken_claim_before_repackaging(draft, repor
                 "narration_issues": ["Correct the opening claim"]}
     if explicit_narration_issues is not True:
         rejected.pop("narration_issues")
+    if explicit_narration_issues == "empty":
+        rejected["narration_issues"] = []
     if explicit_narration_issues == "hook":
         rejected["supported"] = True
         rejected["issues"] = ["Improve the opening hook narration"]

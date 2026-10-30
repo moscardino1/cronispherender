@@ -213,6 +213,32 @@ def select_reviewed_clip(story, scene, folder, stock, index, seconds, used):
             print(f"Scene {index}: trying a fresh set of footage candidates.", flush=True)
 
 
+def restore_reviewed_clip(final, meta, report):
+    """Small checkpoints may omit video bytes; recover only the exact reviewed file."""
+    from tools.youtube_daily import _search_stock_video_candidates, _download_stock_video, _stock_video_memory_key
+    url = meta.get("stock_video_url")
+    try:
+        if not url:
+            # Older checkpoints retained provenance but not the download URL.
+            candidates = _search_stock_video_candidates(meta.get("stock_query", ""), limit=12)
+            match = next((c for c in candidates if _stock_video_memory_key(c) == _stock_video_memory_key(meta)
+                          and c.get("source_url") == meta.get("stock_url")), None)
+            url = match.get("video_url") if match else None
+        if not url:
+            return False
+        download = final.with_suffix(".restore.mp4")
+        try:
+            _download_stock_video(url, download)
+            if file_digest(download) != report.get("media_sha256"):
+                return False  # Changed footage must receive a fresh review.
+            download.replace(final)
+            return True
+        finally:
+            download.unlink(missing_ok=True)
+    except (requests.RequestException, OSError, RuntimeError, ValueError):
+        return False
+
+
 def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used):
     from tools.openrouter_client import ReviewUnavailable
     from tools.reel_visuals import representative, subject_queries, safe_footage_description
@@ -223,6 +249,14 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
     final = stock / f"clip_{index:02d}.mp4"
     sidecar = final.with_suffix(".json")
     cached_review = stock / f"clip_{index:02d}.review.json"
+    if not final.exists() and sidecar.exists() and cached_review.exists():
+        try:
+            meta, report = json.loads(sidecar.read_text()), json.loads(cached_review.read_text())
+            if (report.get("scene_sha256") == digest(scene) and report.get("policy_sha256") == policy_digest()
+                    and _stock_video_memory_key(meta) not in used and not known_subject_mismatch(scene, meta)):
+                restore_reviewed_clip(final, meta, report)
+        except (ValueError, KeyError, TypeError):
+            pass
     if final.exists() and sidecar.exists() and cached_review.exists():
         try:
             meta, report = json.loads(sidecar.read_text()), json.loads(cached_review.read_text())
@@ -335,7 +369,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
     if not accepted:
         raise VisualPlanRejected(f"Scene {index}: no visually relevant licensed clip within the search budget")
     _, video, candidate, query, report, key = max(accepted, key=lambda item: item[0])
-    mapping = {"provider": "provider", "remote_id": "remote_id", "url": "source_url", "title": "title",
+    mapping = {"provider": "provider", "remote_id": "remote_id", "url": "source_url", "video_url": "video_url", "title": "title",
                "description": "description", "author": "author", "author_url": "author_url", "license": "license",
                "license_url": "license_url", "context": "context", "capture_date": "capture_date"}
     meta = {"stock_" + target: str(candidate.get(source) or "") for target, source in mapping.items()}

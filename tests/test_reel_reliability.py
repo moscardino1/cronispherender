@@ -26,6 +26,72 @@ spec.loader.exec_module(delivery)
 NOW = datetime.fromisoformat("2026-10-18T20:00:00+00:00")
 
 
+def test_long_independent_clauses_are_split_without_changing_facts_or_evidence():
+    from tools.evening_script import split_long_clauses, copy_tokens
+    text = ("Because only one TPU can operate at a time, continuous workloads aren’t possible yet; "
+            "the next satellites planned for 2027 will have more power and optical links to run multiple chips together.")
+    evidence = [{"source_id": "s1", "evidence_id": "9"}, {"source_id": "s1", "evidence_id": "16"}]
+    original = {"sentences": [{"text": text, "evidence": evidence}]}
+    repaired = split_long_clauses(original)
+    assert len(repaired["sentences"]) == 2
+    assert all(len(s["text"].split()) <= 28 and s["evidence"] == evidence for s in repaired["sentences"])
+    assert copy_tokens(" ".join(s["text"] for s in repaired["sentences"])) == copy_tokens(text)
+    assert original["sentences"][0]["text"] == text
+    quoted = {"sentences": [{"text": '"' + text + '"', "evidence": evidence}]}
+    assert split_long_clauses(quoted) == quoted
+
+
+@pytest.mark.parametrize("changed", [False, True])
+@pytest.mark.parametrize("legacy", [False, True])
+def test_missing_checkpoint_footage_only_reuses_approval_for_identical_bytes(tmp_path, changed, legacy):
+    import hashlib
+    from tools.tech_video_review import restore_reviewed_clip
+    video = tmp_path / "clip_00.mp4"
+    approved = b"original reviewed video bytes"
+    meta = {"stock_provider": "pexels", "stock_remote_id": "6775049", "stock_url": "https://pexels.com/video/6775049/",
+            "stock_query": "Google headquarters"}
+    if not legacy:
+        meta["stock_video_url"] = "https://videos.pexels.com/approved.mp4"
+    candidate = {"provider": "pexels", "remote_id": "6775049", "source_url": meta["stock_url"],
+                 "video_url": "https://videos.pexels.com/approved.mp4"}
+    def download(url, destination):
+        destination.write_bytes(b"changed footage" if changed else approved)
+    with patch("tools.youtube_daily._search_stock_video_candidates", return_value=[candidate]) as search, \
+         patch("tools.youtube_daily._download_stock_video", side_effect=download), \
+         patch("tools.tech_video_review.review_frames") as review:
+        assert restore_reviewed_clip(video, meta, {"media_sha256": hashlib.sha256(approved).hexdigest()}) is not changed
+    assert video.exists() is not changed
+    assert not video.with_suffix(".restore.mp4").exists()
+    assert search.call_count == int(legacy)
+    review.assert_not_called()
+
+
+def test_data_centers_alone_do_not_join_unrelated_ram_and_satellite_stories():
+    from tools.daily_news_sources import select_reports
+    with pytest.raises(RuntimeError, match="unrelated stories"):
+        select_reports([source(title="Sam Altman says RAM belongs in a data center, not on your desk", newsroom="The Verge"),
+                        source(title="Google's first data center satellite is online and writing poetry", newsroom="TechCrunch")])
+
+
+def test_feed_matching_finds_corroboration_below_latest_articles_without_more_fetches(tmp_path, monkeypatch):
+    import tools.daily_news_sources as collector
+    feeds = [{"newsroom": f"Newsroom {i}", "host": f"news{i}.example", "url": f"https://news{i}.example/feed"} for i in range(2)]
+    config_path = tmp_path / "feeds.json"
+    config_path.write_text(json.dumps({"feeds": feeds, "max_articles_per_feed": 1}))
+    monkeypatch.setattr(collector, "CONFIG", config_path)
+    titles = [["Laptop battery endurance review"] * 5 + ["Binance hackers steal billions in crypto theft"],
+              ["Robot camera installation guide"] * 5 + ["Binance suspends crypto withdrawals after hacker theft"]]
+    entries = [SimpleNamespace(entries=[{"title": title, "link": f"https://news{i}.example/story{j}",
+               "author": "Reporter", "published": "2026-10-18T12:00:00+00:00"} for j, title in enumerate(group)])
+               for i, group in enumerate(titles)]
+    with patch.object(collector, "read_public", return_value="Original technology reporting about a crypto security breach. " * 30) as fetch, \
+         patch.object(collector.feedparser, "parse", side_effect=entries), \
+         patch.object(collector, "article_body", side_effect=lambda html: html):
+        reports = collector.collect_fresh_reports("2026-10-18", "tech_files", now=NOW)
+    assert {r["url"] for r in reports} == {f"https://news{i}.example/story5" for i in range(2)}
+    assert fetch.call_count == 4  # Two feeds, one full article per feed.
+
+
 def source(**changes):
     return {"edition": "daily_news", "newsroom": "Ars Technica", "publisher": "Ars Technica",
             "author": "Reporter", "title": "AI chip security explained", "url": "https://arstechnica.com/security/story/",

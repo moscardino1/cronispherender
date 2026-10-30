@@ -48,14 +48,13 @@ def _stamp(entry):
 def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_urls=()):
     now = now or datetime.now(timezone.utc)
     config = json.loads(CONFIG.read_text())
-    candidates, diagnostics = [], []
+    candidates, diagnostics, catalog = [], [], []
     for feed in config["feeds"]:
         try:
             entries = feedparser.parse(read_public(feed["url"])).entries
         except (requests.RequestException, ValueError) as exc:
             diagnostics.append(feed["newsroom"] + ": " + type(exc).__name__)
             continue
-        attempted = 0
         for entry in entries[:30]:
             try:
                 stamp = _stamp(entry)
@@ -64,30 +63,32 @@ def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_
                     continue
                 if not TOPICS.search(entry.get("title", "")) or urlparse(entry.get("link", "")).hostname != feed["host"]:
                     continue
-                if attempted >= config["max_articles_per_feed"]:
-                    break
-                attempted += 1
-                # A long RSS excerpt is still an excerpt (Ars appends "Read
-                # full article"). Always verify the public article body.
-                body = article_body(read_public(entry["link"]))
                 source = {"title": plain(entry["title"]), "url": entry["link"], "newsroom": feed["newsroom"],
                           "publisher": feed["newsroom"], "author": plain(entry.get("author", "")),
-                          "published_at": stamp.isoformat(), "retrieved_at": now.isoformat(), "text": body,
+                          "published_at": stamp.isoformat(), "retrieved_at": now.isoformat(),
                           "edition": edition}
-                candidates.append(validate_report(source, day, now=now))
+                catalog.append(source)
+            except (ValueError, TypeError, KeyError, requests.RequestException) as exc:
+                diagnostics.append(feed["newsroom"] + ": " + type(exc).__name__)
+    # Rank cheap feed metadata before spending the same bounded article-fetch
+    # budget. Corroborating coverage is often below the five newest articles.
+    subjects = {s["url"]: headline_words(s) for s in catalog}
+    def corroboration(source):
+        overlap = max((len(subjects[source["url"]] & subjects[other["url"]])
+                       for other in catalog if other["newsroom"] != source["newsroom"]), default=0)
+        return overlap - 100 * (source["url"] in excluded_urls)
+    for feed in config["feeds"]:
+        entries = sorted((s for s in catalog if s["newsroom"] == feed["newsroom"]), key=corroboration, reverse=True)
+        for source in entries[:config["max_articles_per_feed"]]:
+            try:
+                body = article_body(read_public(source["url"]))
+                candidates.append(validate_report({**source, "text": body}, day, now=now))
             except (ValueError, TypeError, KeyError, requests.RequestException) as exc:
                 diagnostics.append(feed["newsroom"] + ": " + type(exc).__name__)
     return select_reports(candidates, previous_reel=previous_reel, excluded_urls=excluded_urls, diagnostics=diagnostics)
 
 
-def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostics=()):
-    # Keep publisher identity explicit; TechCrunch moved from Yahoo to Regent
-    # in March 2025. Reprints from one newsroom never count twice.
-    owners = {"Engadget": "yahoo", "TechCrunch": "regent"}
-    pairs = [(a, b) for a, b in combinations(candidates, 2)
-             if owners.get(a["newsroom"], a["newsroom"]) != owners.get(b["newsroom"], b["newsroom"])]
-    if not pairs:
-        raise RuntimeError("Need two independent current full-text reports: " + "; ".join(diagnostics[-4:]))
+def ignored_words():
     ignored = {"about", "after", "their", "there", "which", "would", "could", "first", "today", "company", "technology", "with", "from", "have", "this", "that", "will", "more", "says",
                "your", "what", "when", "where", "here", "than", "them", "they", "into", "just", "only", "also", "some", "over", "latest", "last", "said", "users",
                "without", "while", "before", "between", "through", "under", "until", "being", "been", "does", "doing", "make", "made", "makes", "give", "gives", "take", "takes", "want", "wants", "need", "needs", "back", "most", "much", "many", "still", "every", "each", "other", "another", "might", "should", "these", "those", "such", "both", "using", "used", "find", "found", "finds", "keep", "keeps", "even", "like", "help", "helps", "going", "gets", "getting", "trying", "tries", "tried"}
@@ -101,9 +102,25 @@ def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostic
     # touchscreen MacBook rumour and an AirTag battery guide). Retain product
     # names and event/mechanism words as the corroborating headline subject.
     ignored.update({"apple", "google", "microsoft", "amazon", "meta", "samsung"})
-    def headline_words(source):
-        return {word[:-1] if word.endswith("s") and not word.endswith("ss") else word
-                for word in re.findall(r"[a-z]{3,}", source["title"].lower()) if word not in ignored}
+    ignored.update({"data", "center", "centers", "centre", "centres"})
+    return ignored
+
+
+def headline_words(source):
+    ignored = ignored_words()
+    return {word[:-1] if word.endswith("s") and not word.endswith("ss") else word
+            for word in re.findall(r"[a-z]{3,}", source["title"].lower()) if word not in ignored}
+
+
+def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostics=()):
+    # Keep publisher identity explicit; TechCrunch moved from Yahoo to Regent
+    # in March 2025. Reprints from one newsroom never count twice.
+    owners = {"Engadget": "yahoo", "TechCrunch": "regent"}
+    pairs = [(a, b) for a, b in combinations(candidates, 2)
+             if owners.get(a["newsroom"], a["newsroom"]) != owners.get(b["newsroom"], b["newsroom"])]
+    if not pairs:
+        raise RuntimeError("Need two independent current full-text reports: " + "; ".join(diagnostics[-4:]))
+    ignored = ignored_words()
     # A broad theme or a headline word such as "problem" cannot corroborate
     # a story. Filter before repeat penalties can promote an unrelated pair.
     pairs = [(a, b) for a, b in pairs if headline_words(a) & headline_words(b)]

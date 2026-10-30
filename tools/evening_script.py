@@ -58,9 +58,28 @@ class GroundedNarrationResponse(BaseModel):
     sentences: list[GroundedSentence] = Field(min_length=4, max_length=10)
 
 
+def split_long_clauses(candidate):
+    """Split independent semicolon clauses without changing facts or evidence."""
+    if not isinstance(candidate, dict) or not isinstance(candidate.get("sentences"), list):
+        return candidate
+    sentences = []
+    for item in candidate["sentences"]:
+        text = item.get("text") if isinstance(item, dict) else None
+        if (isinstance(text, str) and len(text.split()) > 28 and text.count(";") == 1
+                and not re.search(r'["“”()]', text)):
+            left, right = (part.strip() for part in text.split(";"))
+            if (5 <= len(left.split()) <= 28 and 5 <= len(right.split()) <= 28
+                    and re.match(r"(?:the|a|an|this|that|these|those|it|they|we|you|he|she|its|their)\b", right, re.I)):
+                sentences.extend([{**item, "text": left + "."},
+                                  {**item, "text": right[0].upper() + right[1:]}])
+                continue
+        sentences.append(item)
+    return {**candidate, "sentences": sentences}
+
+
 def grounded_narration(candidate, sources):
     """Bind each spoken sentence to supplied evidence before packaging."""
-    parsed = GroundedNarrationResponse.model_validate(candidate)
+    parsed = GroundedNarrationResponse.model_validate(split_long_clauses(candidate))
     claims = [item.model_dump() for item in parsed.sentences]
     used = set()
     for claim in claims:
@@ -383,7 +402,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
     # four JSON scene objects at once produced headline lists, not spoken copy.
     target = min(MAX_WORDS - 6, max(64, word_target)) if word_target is not None else TARGET_WORDS
     minimum, maximum = (max(60, target - 6), min(MAX_WORDS, target + 6)) if word_target is not None else (60, MAX_WORDS)
-    story_focus, writing_sources = focus_reports(sources)
+    story_focus, writing_sources = (focus_reports(sources) if edition == "after_close"
+                                    else ("one reported technology development", sources))
     narrative_input = {"session_date": day, "edition": edition, "previous_reel": previous_reel, "reports": writing_sources, "story_focus": story_focus, "correction": correction,
                        "word_target": target, "minimum_words": minimum, "maximum_words": maximum,
                        "maximum_numerical_facts": 2, "response_schema": NarrationResponse.model_json_schema(),
@@ -569,7 +589,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             # Older/free reviewers may omit the requested separate field. A
             # negative factual verdict must reach the writer, not loop through
             # packaging of immutable, rejected speech.
-            if "narration_issues" not in review:
+            if not review.get("narration_issues"):
                 if review.get("supported") is False:
                     review["narration_issues"] = review.get("issues") or ["Correct unsupported spoken claims"]
                 else:

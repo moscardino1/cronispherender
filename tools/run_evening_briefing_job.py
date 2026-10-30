@@ -66,8 +66,11 @@ def resume_reports(folder, day, edition, *, excluded_urls=()):
             validate_source(source, day)
         if set(excluded_urls).intersection(source["url"] for source in sources):
             return None
+        if saved != "after_close":
+            from tools.daily_news_sources import select_reports
+            select_reports(sources)  # Revalidate the saved pair under current topic rules.
         return sources
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError):
         return None
 
 

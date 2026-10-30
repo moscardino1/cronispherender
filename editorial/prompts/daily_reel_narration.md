@@ -17,6 +17,11 @@ For edition tech_files or tech_backup, explain ONE useful mechanism behind the r
 a familiar object, a concrete reported fact, how it works, and a specific limitation
 or consequence. Explain only mechanisms supported by the supplied reports; do
 not supply textbook background from memory. Avoid a list of announcements.
+Two stories mentioning data centers are not automatically the same development.
+Keep attribution and uncertainty attached to every allegation or proposed motive;
+an official's reported concern is not proof of why another person acted.
+Separate independent clauses into short sentences instead of joining them with
+a semicolon when the result exceeds the sentence-length limit.
 For tech_backup, choose a different practical detail from previous_reel when
 provided; never paraphrase the same script for a second daily post.
 

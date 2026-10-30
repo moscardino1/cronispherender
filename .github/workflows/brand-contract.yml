@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install -r requirements-evening.txt pytest werkzeug
+      - run: python -m pip install -r requirements-evening.txt 'pytest<9' werkzeug
       - name: Ensure actual MP4 checks can run
         run: |
           if ! command -v ffmpeg; then
@@ -29,6 +29,11 @@ jobs:
         run: >-
           python -m pytest -q
           tests/test_publisher_recovery.py
+          tests/test_reel_reliability.py::test_long_independent_clauses_are_split_without_changing_facts_or_evidence
+          tests/test_reel_reliability.py::test_missing_checkpoint_footage_only_reuses_approval_for_identical_bytes
+          tests/test_reel_reliability.py::test_data_centers_alone_do_not_join_unrelated_ram_and_satellite_stories
+          tests/test_reel_reliability.py::test_feed_matching_finds_corroboration_below_latest_articles_without_more_fetches
+          tools/test_evening_briefing.py::test_failed_fact_review_repairs_spoken_claim_before_repackaging
           tools/test_evening_briefing.py::test_factual_opening_can_explain_context_and_word_estimate_does_not_replace_duration_qa
           tools/test_evening_briefing.py::test_writer_preserves_approved_narration_and_uses_ranked_free_model
           tools/test_evening_briefing.py::test_writer_rejects_numeric_headline_list_before_tts
