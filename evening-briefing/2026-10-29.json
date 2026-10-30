@@ -1,7 +1,7 @@
 {
   "date": "2026-10-29",
   "edition": "after_close",
-  "state": "publishing",
+  "state": "published",
   "marker": "[After the Close: 2026-10-29]",
   "title": "Alphabet\u2019s shares fell sharply, pulling the Dow lower after the company reported an earnings miss.",
   "narration": "Alphabet\u2019s shares fell sharply, pulling the Dow lower after the company reported an earnings miss. The miss revived worries that the giant\u2019s huge AI spending may not deliver the expected returns. Analysts note that spending on AI data\u2011center chips has driven Alphabet\u2019s long\u2011term debt to climb dramatically. Higher borrowing costs make financing new chips and servers more expensive, potentially slowing the rollout of AI computing capacity. Investors responded by selling Alphabet stock, and other AI\u2011related companies also felt pressure. The Nasdaq slipped, reflecting lingering doubts across the AI sector. If Alphabet can prove its AI advertising generates profit, the stock may recover, but financing constraints remain a near\u2011term risk.",
@@ -339,5 +339,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18136906606633538",
+  "ok": true,
+  "published": true
 }
