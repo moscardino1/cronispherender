@@ -1,0 +1,347 @@
+{
+  "date": "2026-10-30",
+  "edition": "after_close",
+  "state": "publishing",
+  "marker": "[After the Close: 2026-10-30]",
+  "title": "Tech stocks fell on Friday as investors grew uneasy about artificial\u2011intelligence chip makers facing tighter financing.",
+  "narration": "Tech stocks fell on Friday as investors grew uneasy about artificial\u2011intelligence chip makers facing tighter financing. The Nasdaq opened lower, pulling down leading AI hardware names and highlighting the market\u2019s shift away from hype. Analysts say rising interest rates raise borrowing costs for data\u2011center builders, slowing the spend that fuels chip demand. Joe Tigay of Equity Armor noted the sector is moving from a hopeful phase to a demand\u2011verification stage. Without clear orders, companies like Nvidia and AMD see their revenue outlooks wobble, prompting sell pressure. Investors are now waiting for concrete profit signals before committing more capital to AI chip projects. The pullback underscores how financing conditions can quickly temper enthusiasm for emerging technologies.",
+  "editorial_sources": [
+    "https://www.wptf.com/2026/10/30/18859/",
+    "https://www.kiplinger.com/investing/stocks/nasdaq-falls-another-747-points-as-intel-is-way-outside-stock-market-today"
+  ],
+  "pilot": false,
+  "replay": true,
+  "created_at": "2026-10-31T16:02:36.129045-04:00",
+  "replay_source_run": null,
+  "video_sha256": "56d15c1dd1b672cee0c87f1166373701e9ae5fc1992099ed1113de17e4152c2d",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "39212846",
+      "stock_url": "https://www.pexels.com/video/cryptocurrency-market-analysis-on-monitors-39212846/",
+      "stock_video_url": "https://videos.pexels.com/video-files/39212846/16685976_960_540_25fps.mp4",
+      "stock_title": "cryptocurrency market analysis on monitors 39212846",
+      "stock_description": "",
+      "stock_author": "Rafael Minguet Delgado",
+      "stock_author_url": "https://www.pexels.com/@thales13",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "stock exchange",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "16fb3d095e7172b9005d7c8daee1a9e7bf5568c5c5fadae975f0c7f3d49f9e0b",
+        "scene_sha256": "2ba066f8aec194faf8c96214f506dee0844736fa64fb251e2d19a5546eafc43b",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 1.619,
+            "frame_sha256": "0997ce0ec5b4be70dde92dc631a57b8da62651bc10dcdccaeb6f2acecba07af7"
+          },
+          {
+            "at_seconds": 6.746,
+            "frame_sha256": "be43ef509655a117a5a735568a326b3573206c283a6dca64dddb951108d3c466"
+          },
+          {
+            "at_seconds": 11.873,
+            "frame_sha256": "0d0af2a0ab8ad2096059274a549527313fb9bf757bf73c6e87e8ed7b2c6a3598"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.619,
+              "observation": "Multiple monitors display live candlestick charts, order books, and volume bars with green and red price candles, illustrating active stock market trading.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 6.746,
+              "observation": "The trading screens continue showing real-time market data with price candles, moving averages, and volume histograms across the monitors.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 11.873,
+              "observation": "The monitors still show active trading charts with green and red candles, order book data, and volume bars, maintaining the stock market trading context.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows stock market trading screens with candlestick charts and order books, satisfying the illustrative stock market trading requirement."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7140937",
+      "stock_url": "https://www.pexels.com/video/a-close-up-video-of-cable-wires-connected-on-a-motherboard-7140937/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7140937/7140937-sd_960_540_24fps.mp4",
+      "stock_title": "a close up video of cable wires connected on a motherboard 7140937",
+      "stock_description": "",
+      "stock_author": "MrColo",
+      "stock_author_url": "https://www.pexels.com/@mrcolo-12653218",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "83ab6141aeca320ed89ed240d0a90f050326df890b3531a4da512d9344358f74",
+        "scene_sha256": "b72f4d78116bced8ce514096ecbe5abf16d5ce84778a45f07e1bc4eb33e982c0",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 0.907,
+            "frame_sha256": "ea45f89992bf483b5c9201d5d78edf912d21805fda146de1f17431e4df9bb8c2"
+          },
+          {
+            "at_seconds": 3.778,
+            "frame_sha256": "f3e017d529ba0164598fa604506381ef7c09dbd50e7cc87667dfe7ad08c7be16"
+          },
+          {
+            "at_seconds": 6.648,
+            "frame_sha256": "1bc795fedcf523f795234aa4a86a28d61a61f7b00b38663778025b00738b9d2c"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.907,
+              "observation": "Close-up of black network switch with green status LEDs and white Ethernet cables plugged into front ports, yellow cables coiled nearby",
+              "subject_box": [
+                0.0,
+                0.22,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 3.778,
+              "observation": "Same network switch with blinking green LEDs and white Ethernet cables connected, yellow cables in foreground",
+              "subject_box": [
+                0.0,
+                0.22,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 6.648,
+              "observation": "Network switch front panel with green indicator lights and white Ethernet cables plugged in, yellow cables coiled beside it",
+              "subject_box": [
+                0.0,
+                0.22,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows a recognizable network switch with Ethernet cabling, which serves as illustrative data-center/server-room hardware matching the contract alternatives; the three frames show minor LED state changes confirming filmed footage rather than a still."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5466792",
+      "stock_url": "https://www.pexels.com/video/close-up-video-of-a-computer-graphics-card-5466792/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5466792/5466792-sd_960_540_30fps.mp4",
+      "stock_title": "close up video of a computer graphics card 5466792",
+      "stock_description": "",
+      "stock_author": "Atakan Ozkan",
+      "stock_author_url": "https://www.pexels.com/@atakan-ozkan-1068907",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Nvidia graphics card",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "ab2925e1dbc461d1bfc40cfae3404aca1bbcd1039a53ccc7b18fbf2d3f0d0089",
+        "scene_sha256": "1d81fd09b4d86b4770c940e261afb7bde51c92bfae180c15f09cc647be424490",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 1.714,
+            "frame_sha256": "e975bb25c13be35d47e13661f3eca4b512714585afbc5003d6a0ac76674103fc"
+          },
+          {
+            "at_seconds": 7.14,
+            "frame_sha256": "478547ce04507a5da6ba0d0e64d784e05460e3d0a1fd007da14382592bf168f4"
+          },
+          {
+            "at_seconds": 12.566,
+            "frame_sha256": "8efac9a71b9ab90997d718eb3f29dd7deb2f93c281300b0b8939d10611ff5c15"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.714,
+              "observation": "Close-up of a white Nvidia GeForce RTX graphics card with GALAX branding, mounted inside a PC case with green and red RGB lighting visible behind it.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 7.14,
+              "observation": "Same Nvidia GeForce RTX GALAX graphics card shown with cyan accent lighting on the side label, confirming it is a physical GPU in a real system.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 12.566,
+              "observation": "The Nvidia GeForce RTX GALAX graphics card remains visible with blue side lighting, still mounted in the PC case with RGB fans in the background.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a recognizable Nvidia GeForce RTX graphics card, satisfying the illustrative visual contract for the demand-verification narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "39767813",
+      "stock_url": "https://www.pexels.com/video/financial-analyst-using-digital-tablet-for-data-review-39767813/",
+      "stock_video_url": "https://videos.pexels.com/video-files/39767813/16959063_1080_1920_25fps.mp4",
+      "stock_title": "financial analyst using digital tablet for data review 39767813",
+      "stock_description": "",
+      "stock_author": "Jakub Zerdzicki",
+      "stock_author_url": "https://www.pexels.com/@jakubzerdzicki",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "financial analyst reviewing reports",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "9bc60284472f53dd70ccd8989e84c9230e17318a15119fde0ca4d3c5c7e61d9f",
+        "scene_sha256": "59281360c95f565bf3313f5f3c36751b128553ba31aded310ee6b18dfb6ca119",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 1.564,
+            "frame_sha256": "d5423cf50f7ab1363ca19dcb31d8b12472e2f9e642fdce1e74943c296d35b072"
+          },
+          {
+            "at_seconds": 6.515,
+            "frame_sha256": "63a38367018193a3370571918c22c73ace3de7925a8d63ed8e43100ff90f9d7d"
+          },
+          {
+            "at_seconds": 11.467,
+            "frame_sha256": "0f226075bdd181c562385ee70d6c139bca0489066c970cc12c5b2422d9236907"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.564,
+              "observation": "A person holds a tablet showing a blue bar chart while another hand gestures toward a large monitor displaying financial charts and candlestick data.",
+              "subject_box": [
+                0.25,
+                0.33,
+                0.99,
+                0.62
+              ]
+            },
+            {
+              "at_seconds": 6.515,
+              "observation": "The same tablet with bar chart is held in the foreground as a hand gestures over a background screen filled with trading graphs and numerical data.",
+              "subject_box": [
+                0.0,
+                0.38,
+                0.99,
+                0.62
+              ]
+            },
+            {
+              "at_seconds": 11.467,
+              "observation": "The tablet bar chart remains visible in the foreground while a hand gestures above it against a blurred monitor showing financial market charts.",
+              "subject_box": [
+                0.0,
+                0.38,
+                0.99,
+                0.62
+              ]
+            }
+          ],
+          "reason": "The footage shows a financial analyst reviewing reports on a tablet with financial charts on a monitor behind, matching the illustrative contract for investors awaiting profit signals."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
