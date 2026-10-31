@@ -1,7 +1,7 @@
 {
   "date": "2026-10-30",
   "edition": "after_close",
-  "state": "publishing",
+  "state": "published",
   "marker": "[After the Close: 2026-10-30]",
   "title": "Tech stocks fell on Friday as investors grew uneasy about artificial\u2011intelligence chip makers facing tighter financing.",
   "narration": "Tech stocks fell on Friday as investors grew uneasy about artificial\u2011intelligence chip makers facing tighter financing. The Nasdaq opened lower, pulling down leading AI hardware names and highlighting the market\u2019s shift away from hype. Analysts say rising interest rates raise borrowing costs for data\u2011center builders, slowing the spend that fuels chip demand. Joe Tigay of Equity Armor noted the sector is moving from a hopeful phase to a demand\u2011verification stage. Without clear orders, companies like Nvidia and AMD see their revenue outlooks wobble, prompting sell pressure. Investors are now waiting for concrete profit signals before committing more capital to AI chip projects. The pullback underscores how financing conditions can quickly temper enthusiasm for emerging technologies.",
@@ -343,5 +343,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17977747100934812",
+  "ok": true,
+  "published": true
 }
