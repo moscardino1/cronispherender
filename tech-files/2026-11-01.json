@@ -1,7 +1,7 @@
 {
   "date": "2026-11-01",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-01]",
   "title": "xAI operates a data\u2011center campus in southern Memphis that powers its AI workloads with on\u2011site methane gas turbines.",
   "narration": "xAI operates a data\u2011center campus in southern Memphis that powers its AI workloads with on\u2011site methane gas turbines. The turbines are combustion units that generate electricity locally but the company never obtained the required pre\u2011construction or operating air permits. A federal judge denied xAI\u2019s motion to dismiss, ruling the turbines are not \u201cmobile sources\u201d and therefore must comply with Clean Air Act permitting rules. The lawsuit, filed by the NAACP and the Southern Environmental Law Center, alleges at least 35 turbines are operating at the Colossus site without permits. Judge Brown\u2019s decision lets the case move forward, allowing regulators to require the turbines to be halted or modified to meet emissions standards. Consequently, xAI\u2019s power source remains under legal scrutiny and any future expansion will need proper air\u2011quality permits.",
@@ -343,5 +343,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18119389010060728",
+  "ok": true,
+  "published": true
 }
