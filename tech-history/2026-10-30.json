@@ -1,7 +1,7 @@
 {
   "date": "2026-10-30",
   "edition": "tech_backup",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-10-30 / afternoon]",
   "title": "Binance suspended all withdrawals after a record-breaking hack linked to North Korea.",
   "narration": "Binance suspended all withdrawals after a record-breaking hack linked to North Korea. The exchange said hackers compromised an engineer's laptop and used it to submit unauthorized withdrawal transactions. Stolen funds were moved into assets that cannot be frozen, while other affected assets were frozen on-chain. Binance said it would cover all user losses using its reserve fund and company funds. The company expected to allow withdrawals again within two days.",
@@ -344,5 +344,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17905848720670165",
+  "ok": true,
+  "published": true
 }
