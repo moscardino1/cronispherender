@@ -1,0 +1,348 @@
+{
+  "date": "2026-10-30",
+  "edition": "tech_backup",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-10-30 / afternoon]",
+  "title": "Binance suspended all withdrawals after a record-breaking hack linked to North Korea.",
+  "narration": "Binance suspended all withdrawals after a record-breaking hack linked to North Korea. The exchange said hackers compromised an engineer's laptop and used it to submit unauthorized withdrawal transactions. Stolen funds were moved into assets that cannot be frozen, while other affected assets were frozen on-chain. Binance said it would cover all user losses using its reserve fund and company funds. The company expected to allow withdrawals again within two days.",
+  "editorial_sources": [
+    "https://arstechnica.com/security/2026/10/hackers-steal-6-3-billion-from-binance-in-record-crypto-heist/",
+    "https://www.engadget.com/2301941/binance-hacked-for-estimated-6-3-billion-in-record-crypto-theft/"
+  ],
+  "pilot": false,
+  "replay": true,
+  "created_at": "2026-11-01T18:11:31.728664-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "d0d5bd8e7d9cd7d48611d597e4741da06337801c06e648f74dbacedfffa4f4e1",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "12611453",
+      "stock_url": "https://www.pexels.com/video/hand-holding-a-computer-processor-12611453/",
+      "stock_video_url": "https://videos.pexels.com/video-files/12611453/12611453-sd_960_540_25fps.mp4",
+      "stock_title": "hand holding a computer processor 12611453",
+      "stock_description": "",
+      "stock_author": "Sasha Poberailo",
+      "stock_author_url": "https://www.pexels.com/@sasha-poberailo-113008664",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "CPU close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "9b1b58568c877e242c6c084def47b63ac911ca5ec666f4bc0e216e40c2e68f7d",
+        "scene_sha256": "555021b233da2a05189ddf6d3f10a3602ff013ab901d4e2bc48319d54cff1522",
+        "policy_sha256": "dbd700c2d95751c211cfd8bfb0773f3ae5f25d1b7da9971f8dee664e4e9f1877",
+        "frames": [
+          {
+            "at_seconds": 0.469,
+            "frame_sha256": "76531724611366da5537cb3e566997885f92e84dc19b9eecd83471c3c96e5677"
+          },
+          {
+            "at_seconds": 1.953,
+            "frame_sha256": "ec5903fb90da8a90f562d517637cfe807c31fc9030b90937e8a29f1164c03744"
+          },
+          {
+            "at_seconds": 3.436,
+            "frame_sha256": "83ea79674afc82b1a02470f2625c3f2cb04251f7cc91505970a491e85a29da71"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.469,
+              "observation": "A hand holds a square computer processor with a gold-colored integrated heat spreader against a blurred background.",
+              "subject_box": [
+                0.267,
+                0.102,
+                0.628,
+                0.912
+              ]
+            },
+            {
+              "at_seconds": 1.953,
+              "observation": "The same processor is shown from the top with AMD branding and model markings visible on the metal lid.",
+              "subject_box": [
+                0.248,
+                0.17,
+                0.667,
+                0.912
+              ]
+            },
+            {
+              "at_seconds": 3.436,
+              "observation": "The processor remains held in hand, clearly displaying AMD K6-2 markings and specifications on its surface.",
+              "subject_box": [
+                0.233,
+                0.17,
+                0.66,
+                0.912
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable computer processor held in hand, satisfying the illustrative physical context contract for the hack narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5846648",
+      "stock_url": "https://www.pexels.com/video/person-using-laptop-5846648/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5846648/5846648-hd_1080_1920_25fps.mp4",
+      "stock_title": "person using laptop 5846648",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "engineer laptop",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "b25e9485d9192ab281847d1f025ca857984b328bfff8ad92a5c7265707fcc92c",
+        "scene_sha256": "a737cdc8e742d6aa05789dde0a1bfb1ab61e72e45314da8bc60e36754997b9ec",
+        "policy_sha256": "dbd700c2d95751c211cfd8bfb0773f3ae5f25d1b7da9971f8dee664e4e9f1877",
+        "frames": [
+          {
+            "at_seconds": 0.878,
+            "frame_sha256": "4ac3297bad6cc97ec3f21ff839e5ade0d60f8a95b12f5404c4473b624baaab43"
+          },
+          {
+            "at_seconds": 3.659,
+            "frame_sha256": "56a29fa981a1ca39728353fc2d64e6bc6273730d09ae8b801e854e9777a3949d"
+          },
+          {
+            "at_seconds": 6.439,
+            "frame_sha256": "1d75dba766b42043b6825a833398bd8eb3f376ac3cb4d80a29065c4f99f164c2"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.878,
+              "observation": "A silver laptop sits open on a wooden workbench displaying a technical drawing on its screen, with a hand resting on the trackpad.",
+              "subject_box": [
+                0.02,
+                0.13,
+                1.0,
+                0.85
+              ]
+            },
+            {
+              "at_seconds": 3.659,
+              "observation": "The same laptop remains open with the technical drawing visible, and the hand is still positioned on the trackpad.",
+              "subject_box": [
+                0.02,
+                0.13,
+                1.0,
+                0.85
+              ]
+            },
+            {
+              "at_seconds": 6.439,
+              "observation": "The laptop continues to show the technical drawing on screen while resting on the workbench, with no hand visible in this frame.",
+              "subject_box": [
+                0.0,
+                0.15,
+                1.0,
+                0.87
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a prominent engineer laptop in a workshop setting, matching the required illustrative subject for the compromised-laptop narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "1085656",
+      "stock_url": "https://www.pexels.com/video/blue-colored-cables-1085656/",
+      "stock_video_url": "https://videos.pexels.com/video-files/1085656/1085656-sd_960_540_25fps.mp4",
+      "stock_title": "blue colored cables 1085656",
+      "stock_description": "",
+      "stock_author": "Dima Krivoy",
+      "stock_author_url": "https://www.pexels.com/@dima-krivoy-413413",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "a41d100a0969f037152e0caa0decaf5275840ff782539fb4982e90a2a4e53eea",
+        "scene_sha256": "acfc5fafd6fb0a056e28fe1df6ef3fa0f3ea027bae92dec1d99e114d7918ef2b",
+        "policy_sha256": "dbd700c2d95751c211cfd8bfb0773f3ae5f25d1b7da9971f8dee664e4e9f1877",
+        "frames": [
+          {
+            "at_seconds": 1.432,
+            "frame_sha256": "cd5e3c2bae44de0a9d53d15930d105c6ac0f77e22c2f6008373a3be447ff31c5"
+          },
+          {
+            "at_seconds": 5.965,
+            "frame_sha256": "0034736402729c6c286a43765a2bb1fa057e0c86a5d0dc9f800355c46b756305"
+          },
+          {
+            "at_seconds": 10.498,
+            "frame_sha256": "9395ec34fb7207b28f0c07e751e582235f1025db94a7aada6d036ce97bb7b5f3"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 1.432,
+              "observation": "Server rack with blue ambient lighting, green blinking port lights, and bundled network cables plugged into switch ports.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 5.965,
+              "observation": "Same server rack and switch panel with green activity lights and curved network cables.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 10.498,
+              "observation": "Server rack front panel showing green port indicator lights and dense cabling.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable server rack/switch environment with active network ports and cabling, matching the illustrative data-center contract."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "10374917",
+      "stock_url": "https://www.pexels.com/video/close-up-on-man-scrolling-pictures-on-phone-10374917/",
+      "stock_video_url": "https://videos.pexels.com/video-files/10374917/10374917-sd_960_540_24fps.mp4",
+      "stock_title": "close up on man scrolling pictures on phone 10374917",
+      "stock_description": "",
+      "stock_author": "RDNE Stock project",
+      "stock_author_url": "https://www.pexels.com/@rdne",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "8a063b87024229a682a2bd20c75adea1f5263cb89be8cd0a07ea0cccb6fe1540",
+        "scene_sha256": "5578c855e2a07412b1c45da1528d9c9bc970dc74b66b06eaa415de08bac85429",
+        "policy_sha256": "dbd700c2d95751c211cfd8bfb0773f3ae5f25d1b7da9971f8dee664e4e9f1877",
+        "frames": [
+          {
+            "at_seconds": 0.47,
+            "frame_sha256": "8f8735b23064f35c0c994f52bfbc22fd1d9fea4dafd966610624db31ef466933"
+          },
+          {
+            "at_seconds": 1.959,
+            "frame_sha256": "1f3f8b1f0cc05950491c1a7da3bc26379e10c12429f9135553a4682ae8d58c65"
+          },
+          {
+            "at_seconds": 3.447,
+            "frame_sha256": "f385fb06b9971c4550ec3973f8d46c52591ea988e02dcb8c253ea8c994f0e053"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.47,
+              "observation": "A person holds a modern smartphone displaying a photo gallery grid while resting on beige trousers.",
+              "subject_box": [
+                0.225,
+                0.235,
+                0.645,
+                0.89
+              ]
+            },
+            {
+              "at_seconds": 1.959,
+              "observation": "The same smartphone remains held in hand with its screen showing the photo grid interface.",
+              "subject_box": [
+                0.215,
+                0.23,
+                0.63,
+                0.885
+              ]
+            },
+            {
+              "at_seconds": 3.447,
+              "observation": "The smartphone screen continues to show the photo gallery as the thumb touches the display.",
+              "subject_box": [
+                0.205,
+                0.24,
+                0.615,
+                0.88
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a recognizable smartphone screen being used, matching the required illustrative subject for the withdrawal-resume narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
