@@ -1,0 +1,347 @@
+{
+  "date": "2026-11-01",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-01]",
+  "title": "xAI operates a data\u2011center campus in southern Memphis that powers its AI workloads with on\u2011site methane gas turbines.",
+  "narration": "xAI operates a data\u2011center campus in southern Memphis that powers its AI workloads with on\u2011site methane gas turbines. The turbines are combustion units that generate electricity locally but the company never obtained the required pre\u2011construction or operating air permits. A federal judge denied xAI\u2019s motion to dismiss, ruling the turbines are not \u201cmobile sources\u201d and therefore must comply with Clean Air Act permitting rules. The lawsuit, filed by the NAACP and the Southern Environmental Law Center, alleges at least 35 turbines are operating at the Colossus site without permits. Judge Brown\u2019s decision lets the case move forward, allowing regulators to require the turbines to be halted or modified to meet emissions standards. Consequently, xAI\u2019s power source remains under legal scrutiny and any future expansion will need proper air\u2011quality permits.",
+  "editorial_sources": [
+    "https://www.engadget.com/2303462/judge-says-xai-must-face-naacp-lawsuit-on-data-center-pollution/",
+    "https://techcrunch.com/2026/10/31/judge-allows-naacp-lawsuit-over-xai-data-center-pollution-to-move-forward/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-01T16:21:01.679224-05:00",
+  "replay_source_run": null,
+  "video_sha256": "7e9af9079306402d6605df14aaa1ad51464c05434c058312c0cbbda4d1859cae",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7140928",
+      "stock_url": "https://www.pexels.com/video/close-up-of-a-cpu-7140928/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7140928/7140928-sd_960_540_24fps.mp4",
+      "stock_title": "close up of a cpu 7140928",
+      "stock_description": "",
+      "stock_author": "MrColo",
+      "stock_author_url": "https://www.pexels.com/@mrcolo-12653218",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "6c08a13485956cfa5ed6e3e092cfca90e19a84dd01f498cf6d0caa57c3ac50bd",
+        "scene_sha256": "b691df458c42694f15fd90058ad0fcb5948cad2a3b108d1589d95816d10c04a9",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 0.743,
+            "frame_sha256": "43a4543357093c01708805349d125b991588b523f458a7cd1e30666a97c68f7f"
+          },
+          {
+            "at_seconds": 3.096,
+            "frame_sha256": "8054ab7cbc494a1d6264ed69a6a72faf9ada4bfe81d1b26f6b4fd2351e3e2196"
+          },
+          {
+            "at_seconds": 5.449,
+            "frame_sha256": "3d3f5d77e1abd69154d4bd120da293c0820e75f814ace6b166ac83655069e5fc"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.743,
+              "observation": "Close-up of server rack units with green status lights and drive bays in a dim blue-lit data center environment.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 3.096,
+              "observation": "Server rack units with green indicator lights visible in a data center rack.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 5.449,
+              "observation": "Server rack units with green indicator lights visible in a data center rack.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show recognizable server racks in a data center setting, matching the illustrative contract for xAI data center physical context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "1085656",
+      "stock_url": "https://www.pexels.com/video/blue-colored-cables-1085656/",
+      "stock_video_url": "https://videos.pexels.com/video-files/1085656/1085656-sd_960_540_25fps.mp4",
+      "stock_title": "blue colored cables 1085656",
+      "stock_description": "",
+      "stock_author": "Dima Krivoy",
+      "stock_author_url": "https://www.pexels.com/@dima-krivoy-413413",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "a41d100a0969f037152e0caa0decaf5275840ff782539fb4982e90a2a4e53eea",
+        "scene_sha256": "21e3278a92f879b8013d41bfd994322e5c5fd82ab6a40261c7697ed880a9600b",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 2.24,
+            "frame_sha256": "29fbbf260d6f3dad3a1fb019967efeda8b6d74bf53d1e33e4f961900fd7b687e"
+          },
+          {
+            "at_seconds": 9.334,
+            "frame_sha256": "35caf93dd33ee774b950402a4e2dd9ee607fc1cca6690f27d55af02a69ad8d06"
+          },
+          {
+            "at_seconds": 16.427,
+            "frame_sha256": "9997b618e0c57ecc0bc6662d23c4806efa7a3650dbfaa7e7483b6983b60fb731"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 2.24,
+              "observation": "Server rack with blue ambient lighting, bundled network cables, and blinking green port indicator lights on networking hardware.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 9.334,
+              "observation": "Same server rack view with green activity lights visible along the front panel ports and blue-lit cabling.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 16.427,
+              "observation": "Continued shot of server rack networking equipment with green blinking lights and organized cable runs.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show recognizable server rack networking hardware with active port lights, satisfying the illustrative data center/server room visual contract for the turbine permitting narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "31767906",
+      "stock_url": "https://www.pexels.com/video/advanced-laboratory-equipment-in-operation-31767906/",
+      "stock_video_url": "https://videos.pexels.com/video-files/31767906/13534232_960_540_25fps.mp4",
+      "stock_title": "advanced laboratory equipment in operation 31767906",
+      "stock_description": "",
+      "stock_author": "Dominik Z\u00edtka",
+      "stock_author_url": "https://www.pexels.com/@dominik-zitka-911305321",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "server racks",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "cfba66e252af75fda4831c99e0a8e1ab66ec007925ea5f0ce004b25f303fca80",
+        "scene_sha256": "b9b1ae7abd02cc791f5b4ea40de6068365a607c30fb313bc36b90c2683f87d05",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 2.305,
+            "frame_sha256": "ad95b71e122d9d90ea63531b91336ddafebf6679ab4e0584789fee458526b897"
+          },
+          {
+            "at_seconds": 9.602,
+            "frame_sha256": "fd6a8a133805674d721e4ab700b02cf73a6d4a0064d25bda28d3f597bf50e45e"
+          },
+          {
+            "at_seconds": 16.9,
+            "frame_sha256": "00dd59d00a71124767090769fa479599598647418ca1cdb0739ad3e414d55260"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 2.305,
+              "observation": "Close-up of server rack hardware with a metal drive tray, cables, and a fan visible inside a dim server room.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 9.602,
+              "observation": "Server rack drawer pulled open showing a white perforated panel inside the chassis.",
+              "subject_box": [
+                0.0,
+                0.32,
+                0.91,
+                0.6
+              ]
+            },
+            {
+              "at_seconds": 16.9,
+              "observation": "Same server rack drawer remains open with the white perforated panel visible.",
+              "subject_box": [
+                0.0,
+                0.32,
+                0.85,
+                0.56
+              ]
+            }
+          ],
+          "reason": "The footage shows recognizable server rack hardware in a server room, matching the illustrative contract for physical context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7140931",
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-a-electronic-device-7140931/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7140931/7140931-sd_960_540_24fps.mp4",
+      "stock_title": "close up shot of a electronic device 7140931",
+      "stock_description": "",
+      "stock_author": "MrColo",
+      "stock_author_url": "https://www.pexels.com/@mrcolo-12653218",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "c95b987388f1c0269fe7aa8a19916f7a94b462339a74e6ca7dd280a89dfded3f",
+        "scene_sha256": "e39ab0b58df565bcca86318477c3b67023ef6f9e5097c3e488fbe35ba30e3d91",
+        "policy_sha256": "06cdd76b57f3761e5f9595fae73967e9f32e7ca52887920333482f154023e024",
+        "frames": [
+          {
+            "at_seconds": 0.966,
+            "frame_sha256": "27e19b9e5756ee69ad20b60e94f0d3d9075c28a77c7e01ae457cc5d4d9b38613"
+          },
+          {
+            "at_seconds": 4.024,
+            "frame_sha256": "c95bcd765c6fa562ae213b22886daba65821f7e14f1308a4df1232277c819a6d"
+          },
+          {
+            "at_seconds": 7.082,
+            "frame_sha256": "2d6d57574c7136e584be91276aae2b99080852b3ab7a84ec68b03330445c1ad5"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.966,
+              "observation": "Close-up of server rack hardware labeled PowerEdge R710 with drive bays and indicator lights",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 4.024,
+              "observation": "Same server rack unit with PowerEdge R710 label and drive bays visible",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 7.082,
+              "observation": "Server rack hardware showing PowerEdge R710 label, drive bays, and status lights",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable server rack unit matching the required illustrative subject for data center infrastructure."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
