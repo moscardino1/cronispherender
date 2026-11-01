@@ -1,7 +1,7 @@
 {
   "date": "2026-10-31",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-10-31]",
   "title": "DoorDash launched a new connector for AI agents.",
   "narration": "DoorDash launched a new connector for AI agents. This open-standard link lets external tools order through the platform. It is currently limited to early beta partners. Without this linkup, agents must use a web interface. CEO Tony Xu noted agents generated only several hundred orders. He called this a very low use case. This is tiny compared to the company's total quarterly volume. Users still predominantly place orders directly through the app.",
@@ -344,5 +344,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17885230146523345",
+  "ok": true,
+  "published": true
 }
