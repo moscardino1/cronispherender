@@ -1,0 +1,348 @@
+{
+  "date": "2026-10-31",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-10-31]",
+  "title": "DoorDash launched a new connector for AI agents.",
+  "narration": "DoorDash launched a new connector for AI agents. This open-standard link lets external tools order through the platform. It is currently limited to early beta partners. Without this linkup, agents must use a web interface. CEO Tony Xu noted agents generated only several hundred orders. He called this a very low use case. This is tiny compared to the company's total quarterly volume. Users still predominantly place orders directly through the app.",
+  "editorial_sources": [
+    "https://arstechnica.com/ai/2026/10/doordash-says-outside-ai-agents-have-only-led-to-hundreds-of-orders-so-far/",
+    "https://techcrunch.com/2026/10/30/doordash-said-its-only-received-several-hundred-orders-from-ai-agents/"
+  ],
+  "pilot": false,
+  "replay": true,
+  "created_at": "2026-11-01T18:19:51.523185-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "1b856a685305061b2f0786746954d9c821c36e7142aef6146247e8b479b310d2",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5647324",
+      "stock_url": "https://www.pexels.com/video/close-up-view-of-a-person-s-fingers-using-an-apple-keyboard-for-typing-5647324/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5647324/5647324-hd_1080_1920_25fps.mp4",
+      "stock_title": "close up view of a person s fingers using an apple keyboard for typing 5647324",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "04058db896b5c3552689d830dd3ded8ded9f57856c0dc4610be3283374377a25",
+        "scene_sha256": "e63e8d2f6f522a514c98477800a7fccc39bd94b43db6453087d220ef8a7d39b6",
+        "policy_sha256": "dbd700c2d95751c211cfd8bfb0773f3ae5f25d1b7da9971f8dee664e4e9f1877",
+        "frames": [
+          {
+            "at_seconds": 0.749,
+            "frame_sha256": "8c37c17efa8523274c4b871eafe65e676f11a969f60a7b3ae65d40c9ec95e5c3"
+          },
+          {
+            "at_seconds": 3.121,
+            "frame_sha256": "350e7f0035ea8716bdeca8f501fccf949029f18ed8deee5d3bec4fff5cfe197d"
+          },
+          {
+            "at_seconds": 5.493,
+            "frame_sha256": "2371e61bf7e33ed5d7834858f9bc1ea7d616a5d2aace0410ed568ae132ffde31"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.749,
+              "observation": "A finger presses a white laptop keyboard key, with surrounding keys visible.",
+              "subject_box": [
+                0.0,
+                0.49,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 3.121,
+              "observation": "A finger presses down on white laptop keyboard keys.",
+              "subject_box": [
+                0.0,
+                0.42,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 5.493,
+              "observation": "A finger rests over white laptop keyboard keys.",
+              "subject_box": [
+                0.0,
+                0.37,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent laptop keyboard being typed on, matching the illustrative contract for an AI agent connector story."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5970673",
+      "stock_url": "https://www.pexels.com/video/a-close-up-view-of-a-person-typing-on-the-keyboard-of-a-laptop-5970673/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5970673/5970673-sd_960_506_25fps.mp4",
+      "stock_title": "a close up view of a person typing on the keyboard of a laptop 5970673",
+      "stock_description": "",
+      "stock_author": "https://kaboompics.com/",
+      "stock_author_url": "https://www.pexels.com/@karola-g",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "41fa6a47e0c9836ad874096b2ba054023051baf17e4aa7cf315a0497f2176a72",
+        "scene_sha256": "797b191ca220c4c26722e1c8131a4c4260682aa2d1b4513743883f5e8a9a532e",
+        "policy_sha256": "dbd700c2d95751c211cfd8bfb0773f3ae5f25d1b7da9971f8dee664e4e9f1877",
+        "frames": [
+          {
+            "at_seconds": 0.778,
+            "frame_sha256": "a2049364d861fb7cc682994559596a92ffac92c630863f027ee3eeb0417f1ab9"
+          },
+          {
+            "at_seconds": 3.24,
+            "frame_sha256": "5a8600b99dd767a667ddca3d3a3f333f1843c4bffd618733151c0a0ea5d1e500"
+          },
+          {
+            "at_seconds": 5.702,
+            "frame_sha256": "cc75803c5f81732653feb9f9f6e8c2425fffc0d370a0cd801afac37e270253a0"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.778,
+              "observation": "Hands typing on a silver laptop keyboard with black keys and white lettering",
+              "subject_box": [
+                0.0,
+                0.29,
+                1.0,
+                0.87
+              ]
+            },
+            {
+              "at_seconds": 3.24,
+              "observation": "Hands typing on the same laptop keyboard, fingers pressing keys",
+              "subject_box": [
+                0.0,
+                0.3,
+                1.0,
+                0.87
+              ]
+            },
+            {
+              "at_seconds": 5.702,
+              "observation": "Hands typing on the laptop keyboard, fingers positioned over the keys",
+              "subject_box": [
+                0.0,
+                0.33,
+                1.0,
+                0.87
+              ]
+            }
+          ],
+          "reason": "All three frames show hands typing on a laptop keyboard, matching the required illustrative subject for web interface context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7252685",
+      "stock_url": "https://www.pexels.com/video/a-person-using-a-laptop-7252685/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7252685/7252685-sd_960_540_25fps.mp4",
+      "stock_title": "a person using a laptop 7252685",
+      "stock_description": "",
+      "stock_author": "Ivan S",
+      "stock_author_url": "https://www.pexels.com/@ivan-s",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "98205dd8c1a422706244a1a0f3754b7ef29c7632fa2b5584ea3b7b775731949b",
+        "scene_sha256": "2fa8375782a14aafc59e5cce017fd1c4d7cb82f313c2a6642caf27e22cd7dd56",
+        "policy_sha256": "dbd700c2d95751c211cfd8bfb0773f3ae5f25d1b7da9971f8dee664e4e9f1877",
+        "frames": [
+          {
+            "at_seconds": 0.836,
+            "frame_sha256": "30550978fe2612a3c88fe5a7a42ad62aa85633d7676c6f78d9a9d40db57440bf"
+          },
+          {
+            "at_seconds": 3.484,
+            "frame_sha256": "4c2eb546e1ae950b9add4375209bcf0adb909df41ce6e12afa00251355a25e52"
+          },
+          {
+            "at_seconds": 6.131,
+            "frame_sha256": "6b51e9740300b74e4fc2130b82ad27b25c28c7279570a47b1f2af53e05a6d73e"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.836,
+              "observation": "A person types on a silver laptop keyboard with both hands on a white desk; coffee cups and phones sit in the background.",
+              "subject_box": [
+                0.435,
+                0.475,
+                0.7,
+                0.91
+              ]
+            },
+            {
+              "at_seconds": 3.484,
+              "observation": "The same person continues typing on the laptop keyboard; hands rest over the keys and trackpad area.",
+              "subject_box": [
+                0.48,
+                0.48,
+                0.71,
+                0.905
+              ]
+            },
+            {
+              "at_seconds": 6.131,
+              "observation": "Hands remain on the laptop keyboard in a typing posture; the screen and desk setup are unchanged.",
+              "subject_box": [
+                0.47,
+                0.485,
+                0.705,
+                0.9
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent laptop keyboard being typed on, matching the illustrative contract for computer context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "4841394",
+      "stock_url": "https://www.pexels.com/video/person-working-on-a-laptop-4841394/",
+      "stock_video_url": "https://videos.pexels.com/video-files/4841394/4841394-sd_960_540_25fps.mp4",
+      "stock_title": "person working on a laptop 4841394",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "00de1c705ec9a3321e03018c3f4a110d7298c674b1dc00a4d80875dd9accd548",
+        "scene_sha256": "d5503f9cfbc6d58df9bc37261d1b94a5d5eb22ec2040a2a84d6c810bc0ab168f",
+        "policy_sha256": "dbd700c2d95751c211cfd8bfb0773f3ae5f25d1b7da9971f8dee664e4e9f1877",
+        "frames": [
+          {
+            "at_seconds": 0.897,
+            "frame_sha256": "47efd52803e2eaedbe9746f872cc5f6207305e9529289c27be4661a76b90b23e"
+          },
+          {
+            "at_seconds": 3.738,
+            "frame_sha256": "c43f700293be7bd59784a6cec9f69c982942490d5c7203a9dc056fff80220d7e"
+          },
+          {
+            "at_seconds": 6.579,
+            "frame_sha256": "e1f36457ecb368d2fd644d2d70faf1e0e3d5a6c753c12b9f3eb9cf69d4b5ed67"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.897,
+              "observation": "Overhead shot of a person's hands typing on a silver laptop keyboard on a wooden desk, with a notebook and yellow pen visible nearby.",
+              "subject_box": [
+                0.192,
+                0.384,
+                0.714,
+                0.694
+              ]
+            },
+            {
+              "at_seconds": 3.738,
+              "observation": "Same overhead view of hands actively typing on the laptop keyboard, fingers positioned over the keys.",
+              "subject_box": [
+                0.214,
+                0.394,
+                0.704,
+                0.684
+              ]
+            },
+            {
+              "at_seconds": 6.579,
+              "observation": "Continued overhead shot of hands typing on the laptop keyboard, maintaining the same desk setup.",
+              "subject_box": [
+                0.214,
+                0.404,
+                0.694,
+                0.674
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show hands typing on a laptop keyboard, matching the required illustrative subject for app-order context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
