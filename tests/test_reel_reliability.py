@@ -338,7 +338,7 @@ def test_grounded_sentences_bind_real_source_ids_before_packaging(reports):
 def test_software_security_plan_cannot_silently_turn_into_chip_footage():
     from tools.evening_render import query_plan
     plan = query_plan("electronic chip close up", "An AI agent accessed websites with private credentials.")
-    assert plan[0][0] == "typing on computer"
+    assert plan[0][0] == "website browser computer"
     assert not any("chip" in query or "RAM" in query for query, _ in plan)
     assert query_plan("computer processor", "The processor handles data.")[0][0] == "computer processor"
 
@@ -471,8 +471,12 @@ def test_problem_is_not_corroboration_for_coreweave_debt_and_robot_vacuums():
         source(title="Apple teases MacBook Pro event next week", newsroom="Ars Technica", url="https://apple-a.example/story"),
         source(title="Apple set to hold another product event", newsroom="TechCrunch", url="https://apple-b.example/story"),
     ]
-    pair = select_reports(candidates, excluded_urls=[s["url"] for s in candidates[2:]])
+    pair = select_reports(candidates)
     assert {s["newsroom"] for s in pair} == {"Ars Technica", "TechCrunch"}
+    # Rejected or already-used sources must not re-enter just because they
+    # are the only plausible pair. Keep the honest no-source failure.
+    with pytest.raises(RuntimeError, match="refusing to combine unrelated stories"):
+        select_reports(candidates, excluded_urls=[s["url"] for s in candidates[2:]])
 
 
 @pytest.mark.parametrize("prefix", ["The", "New"])

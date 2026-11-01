@@ -23,20 +23,20 @@ story shapes. Let the evidence determine the shape.
 End by resolving the opening detail. Leave the viewer with a concrete fact they
 could retell, not an abstract claim about innovation. A spoken question is optional;
 do not append one mechanically. The caption can hold a relevant discussion question.
-No generic requests to follow, tag or share. Read the passage aloud during human
-editorial review; automated checks do not establish that it sounds human.
+No generic requests to follow, tag or share in speech. Write for natural spoken
+delivery; check context, transitions and the ending during automated review.
 
-All daily reels have a 60-second TOTAL export limit, including the three-second
-spoken opening cover, two-second follow card and four-second credits. The cover
+All daily reels have a 60-second TOTAL export limit, including the 1.5-second
+spoken opening cover and six-second series end card with a source footer. The cover
 is inside the narration, not an extra silent introduction. Aim for about 45–55
 seconds overall, with natural-speed speech; narration has at most 53.8 seconds.
 Use the extra room for clear context, a concrete mechanism and a stronger payoff.
-Keep highlighted Roboto captions and the established cover/follow/credits style.
+Keep highlighted Roboto captions and the shared black, white and translucent-blue style.
 All series use the same subject-first cover: one factual title, no question or
-teaser subtitle, held for three spoken seconds. After the cover, show licensed
+teaser subtitle, held for 1.5 spoken seconds. After the cover, show licensed
 moving footage with timed spoken captions only. Do not display scene headlines,
 series/date badges, source labels or extra text over the story. Sources belong
-on the final credits card. Internal scene labels are planning metadata only.
+in the footer of the final series card. Internal scene labels are planning metadata only.
 
 For Tech Origins and Tech Scandals, keep three factual beats. Aim for 90–115
 spoken words when the reviewed facts support it; never exceed 135. A shorter
@@ -46,4 +46,4 @@ short complete sentences. Remove secondary facts and abstract morals. The
 caption holds the question. Every passage needs matching real video subjects;
 emoji narration opens on visible emoji, never generic city or office footage.
 Verify the actual normal-speed recording rather than relying on a word estimate.
-Hold the subject cover for its first three seconds while narration begins.
+Hold the subject cover for its first 1.5 seconds while narration begins.

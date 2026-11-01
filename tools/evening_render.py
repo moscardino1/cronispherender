@@ -57,7 +57,7 @@ def query_plan(query, narration="", *, context=""):
             and re.search(r"\b(?:interior|driver seat|steering wheel)\b", lower)):
         return [(q, ("driver", "steering wheel", "car interior", "car seat")) for q in
                 ("car driver seat", "car interior steering wheel", "driver behind steering wheel")]
-    software = r"\b(?:agents?|permissions?|credentials?|passwords?|config(?:uration)?|cybersecurity|software|websites?|breach|malicious code|safety filters?|AI models?|AI research|coding tools?)\b"
+    software = r"\b(?:agents?|permissions?|credentials?|passwords?|login|log[ -]?in|sign[ -]?in|reddit|config(?:uration)?|cybersecurity|software|websites?|breach|malicious code|safety filters?|AI models?|AI research|coding tools?)\b"
     worlds = r"\b(?:world models?|interactive (?:worlds?|scenes?)|Genie\s*\d|3[ -]?D environments?)\b"
     physical = r"\b(?:chips?|processors?|manufactur\w*|memory|storage|ssd|hard drive|robots?|routers?|cables?|banknotes?|stock exchange|oil)\b"
     if ((re.search(software, narration + " " + context, re.I) or re.search(worlds, narration + " " + context, re.I))
@@ -70,8 +70,11 @@ def query_plan(query, narration="", *, context=""):
             if re.search(r"\b(?:music|audio|dialogue)\b", narration, re.I) and not re.search(r"\b(?:worlds?|scenes?|visuals)\b", narration, re.I):
                 return [(q, ("audio", "music", "editing", "computer")) for q in
                         ("audio editing computer", "music production computer", "audio workstation")]
-            return [(q, ("game development", "video game", "gaming monitor", "game screen")) for q in
-                    ("game development computer screen", "video game computer screen", "gaming monitor close up")]
+            return [(q, ("game development", "game engine", "3d modeling", "3d modelling", "level editor")) for q in
+                    ("game development computer screen", "3d modeling computer screen", "game engine editor")]
+        if re.search(r"\b(?:login|log[ -]?in|sign[ -]?in|passwords?|credentials?|reddit)\b", narration + " " + context, re.I):
+            return [(q, ("browser", "website", "login", "password")) for q in
+                    ("website browser computer", "login computer screen", "password laptop screen")]
         # Later sentences can refer only to "findings" or "approval". Keep
         # their software context instead of trusting an invented stock query.
         return [(q, ("computer", "laptop", "keyboard")) for q in
@@ -194,6 +197,8 @@ def render(script, folder, *, pilot=False, recent_assets=()):
         if attempt:
             raise RuntimeError(f"Voice lasts {duration:.2f}s; requires {MIN_NARRATION_SECONDS:g}–{MAX_NARRATION_SECONDS:g}s "
                                "to fit the complete ending inside 60s without cutting/speeding up")
+        if script.get("delivery_queue_id"):
+            raise RuntimeError("Queued narration has an invalid measured duration and cannot be silently rewritten")
         target_words = round(len(script["narration"].split()) * TARGET_NARRATION_SECONDS / duration)
         script = build_script(script["sources"], script["date"], folder / "duration-revision", word_target=target_words,
             replay=script.get("replay", False),

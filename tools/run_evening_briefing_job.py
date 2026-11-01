@@ -10,7 +10,7 @@ from pathlib import Path
 import requests
 
 from tools.evening_sources import TZ, collect_reports
-from tools.evening_script import VERSION, build_script
+from tools.evening_script import VERSION, build_script, has_immediate_time_wording
 from tools.evening_render import dump, render
 from tools.evening_publish import ARTIFACT_VERSION, FILES, EveningLedger, publication_guard, validate_artifact
 
@@ -27,7 +27,7 @@ def resume_script(folder, day, edition, *, replay=False, original_sources=None):
             # approved speech. Only date-neutral copy is reusable as a catch-up;
             # the dated cover, caption and export are rendered/validated again.
             wording = " ".join(str(script.get(k, "")) for k in ("title", "narration", "caption", "question"))
-            if re.search(r"\b(?:today|tonight|breaking|just announced)\b", wording, re.I):
+            if has_immediate_time_wording(wording):
                 return None
             script = {**script, "replay": True}
         saved = script.get("edition", "after_close")
@@ -87,6 +87,8 @@ def render_with_visual_recovery(script, folder, *, pilot=False, recent_assets=()
         revision = None
 
     def revise(record):
+        if script.get("delivery_queue_id"):
+            raise RuntimeError("Queued narration is immutable; its footage plan cannot be replaced with a different story")
         print("Footage plan exhausted; making one source-grounded, reviewed revision.", flush=True)
         revised = build_script(script["sources"], script["date"], folder / "writing" / "visual-revision",
             replay=script.get("replay", False), correction=(
@@ -298,13 +300,15 @@ def main():
         pass  # Validate/publish the exact selected export, without overwriting it.
     elif replay and os.getenv("REPLAY_SOURCE_RUN"):
         from tools.reel_replay import archived_sources
-        original_sources = archived_sources(os.environ["REPLAY_SOURCE_RUN"], "tech_files" if edition == "tech_files" else "news",
+        original_sources = archived_sources(os.environ["REPLAY_SOURCE_RUN"], checkpoint_kind,
                                             day, token, os.environ.get("GITHUB_REPOSITORY", ""), restore_folder=folder)
     elif os.getenv("REPLAY_SOURCE_RUN"):
         restore_run(checkpoint_kind, day, folder, os.environ["REPLAY_SOURCE_RUN"])
     else:
         restore(checkpoint_kind, day, folder)
     script = resume_script(folder, day, edition, replay=replay, original_sources=original_sources)
+    if queued and not script:
+        raise RuntimeError("Queued story failed revalidation; retained unchanged without generating a replacement")
     if script:
         edition = script.get("edition", "after_close")
         if replay and not queued:
@@ -321,11 +325,14 @@ def main():
             print("Resuming the approved script; source/model work is already complete.", flush=True)
         else:
             previous_reel, excluded_urls = published_peer_context(token, day, edition)
+            from tools.reel_editorial_retry import rejected_urls, write_story
+            if not replay:
+                excluded_urls = set(excluded_urls) | rejected_urls(folder, day)
             if replay:
                 from tools.reel_replay import archived_sources
                 from tools.reel_formats import edition_for
                 sources = original_sources or archived_sources(os.getenv("REPLAY_SOURCE_RUN", ""),
-                    "tech_files" if edition == "tech_files" else "news", day, token,
+                    checkpoint_kind, day, token,
                     os.environ.get("GITHUB_REPOSITORY", ""))
                 edition = edition_for(sources)
             elif (retained := resume_reports(folder, day, edition, excluded_urls=excluded_urls)):
@@ -346,7 +353,7 @@ def main():
             dump(folder / "sources.json", sources)
             for source in sources:
                 print(f"Verified {source['newsroom']}: {source['title']} ({source['published_at']})", flush=True)
-            script = build_script(sources, day, folder / "writing", previous_reel=previous_reel, replay=replay)
+            script = write_story(build_script, sources, day, folder, previous_reel=previous_reel, replay=replay)
             if replay:
                 script["replay_source_run"] = os.getenv("REPLAY_SOURCE_RUN", "")
             dump(folder / "script.json", script)

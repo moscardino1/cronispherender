@@ -147,9 +147,13 @@ def recover_queue(api, now, config, *, workflow_runs=None):
         delivered = json.loads(base64.b64decode(receipt["content"])) if receipt else {}
         if delivered.get("state") == "published" and delivered.get("instagram_reel_media_id"):
             record.update(state="published", instagram_reel_media_id=delivered["instagram_reel_media_id"], delivered_at=now.isoformat())
-        elif (dispatched or leased or datetime.fromisoformat(record["not_before"]) > now
-              or record.get("lease_until") and datetime.fromisoformat(record["lease_until"]) > now):
+        elif dispatched or leased:
             statuses.append({**status, "status": "queued_waiting"})
+            continue
+        elif datetime.fromisoformat(record["not_before"]) > now:
+            # A future queue item must not suppress today's otherwise-due
+            # slots; an active lease still serializes publisher use above.
+            statuses.append({**status, "status": "queued_not_due"})
             continue
         else:
             runs = workflow_runs[slot["workflow"]]

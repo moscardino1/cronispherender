@@ -1,0 +1,8 @@
+{
+  "id": "opening_clarity_v1",
+  "enabled": true,
+  "start": "2026-11-02",
+  "end": "2026-11-15",
+  "editions": ["tech_files", "tech_backup", "daily_news", "after_close"],
+  "treatment_instruction": "Open with the named subject and the most concrete source-supported action or consequence. Aim for 8–12 ordinary words, keeping attribution and uncertainty even if that needs a longer sentence. Move secondary context to sentence two. Prefer a detail a viewer could retell over a list of announcements. No invented surprise, mystery, hype or unsupported claim. Keep the rest of the established explanation, visual format and duration policy."
+}

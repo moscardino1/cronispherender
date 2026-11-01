@@ -35,11 +35,12 @@ def key(kind, day):
         "reel_checkpoint.py", "tech_history.py", "tech_video_editor.py", "tech_video_review.py", "reel_visuals.py",
         "evening_script.py", "evening_render.py", "evening_sources.py", "daily_news_sources.py", "reel_formats.py",
         "video_briefing.py", "reel_credits.py", "tech_history_branding.py", "narration_pacing.py", "reel_speech.py",
-        "openrouter_client.py", "groq_client.py", "brand.py", "prepublish_qa.py", "post_contract.py")]
+        "openrouter_client.py", "groq_client.py", "brand.py", "prepublish_qa.py", "post_contract.py",
+        "reel_editorial_retry.py", "reel_creative.py")]
     paths += list((ROOT / "editorial/prompts").glob("*reel*.md"))
     paths += list((ROOT / "editorial/prompts").glob("tech_video*.md"))
     paths += list((ROOT / "editorial/prompts").glob("evening*.md"))
-    paths += [ROOT / "editorial" / name for name in ("tech_history.json", "tech_video_policy.json", "daily_news.json")]
+    paths += [ROOT / "editorial" / name for name in ("tech_history.json", "tech_video_policy.json", "daily_news.json", "reel_creative_experiment.json")]
     fingerprint = hashlib.sha256(b"".join(p.read_bytes() for p in sorted(set(paths)))).hexdigest()[:16]
     return f"reel-work-{kind}-{day}-{fingerprint}"
 

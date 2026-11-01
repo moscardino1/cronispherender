@@ -186,3 +186,23 @@ def test_watchdog_dispatches_one_saved_episode_and_no_competing_daily_slot(activ
         assert len(sent) == 1  # The new run is not visible yet; lease protects it.
     else:
         assert all(s["status"] == "already_running" for s in statuses)
+
+
+def test_future_queue_entry_does_not_block_todays_due_slots():
+    config = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
+    record = {"id": "2026-10-27-news", "slot": "news", "date": "2026-10-27",
+              "state": "queued", "not_before": "2026-10-29T12:00:00-04:00"}
+    def request(path, **kwargs):
+        if path.endswith("/runs"):
+            return {"workflow_runs": []}
+        if path == "/contents/reel-delivery-queue":
+            return [{"name": record["id"] + ".json"}]
+        if path.startswith("/contents/reel-delivery-queue/"):
+            return {"content": base64.b64encode(json.dumps(record).encode()).decode(), "sha": "sha"}
+        return None
+    api = Mock(request=Mock(side_effect=request))
+    now = datetime.fromisoformat("2026-10-28T19:45:00-04:00")
+    with patch.object(scheduler, "recover", return_value=[{"slot": "news", "status": "recovery_dispatched"}]) as recover:
+        statuses = scheduler.recover_due(api, now, config)
+    assert statuses[0]["status"] == "queued_not_due"
+    recover.assert_called_once()

@@ -88,6 +88,10 @@ def load_catalog(path: Path = CATALOG) -> dict:
     return catalog
 
 
+class CatalogExhausted(RuntimeError):
+    """No reviewed episode exists for this slot; use its reviewed fallback."""
+
+
 def select_episode(day: date, catalog: dict) -> tuple[dict, int]:
     index = (day - date.fromisoformat(catalog["launch_date"])).days
     if index < 0:
@@ -103,7 +107,7 @@ def select_episode(day: date, catalog: dict) -> tuple[dict, int]:
             return specials[dates.index(day)], len(catalog["episodes"]) + len(specials) - index - 1
     index -= inserted
     if index >= len(catalog["episodes"]):
-        raise RuntimeError("Reviewed tech-history queue exhausted: add verified episodes; no automatic repeats")
+        raise CatalogExhausted("Reviewed tech-history queue exhausted: add verified episodes; no automatic repeats")
     return catalog["episodes"][index], len(catalog["episodes"]) - index - 1 + len(specials) - inserted
 
 

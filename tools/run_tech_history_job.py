@@ -10,11 +10,12 @@ from zoneinfo import ZoneInfo
 import requests
 
 
-def run_tech_backup(stamp, publish):
+def run_tech_backup(stamp, publish, *, replay=False):
     """Choose another reviewed story before any Instagram intent exists."""
     from tools.run_evening_briefing_job import main as run_explainer
     values = {"REEL_EDITION": "tech_backup", "PUBLISH_EVENING": str(publish).lower(), "EDITORIAL_DATE": stamp,
-              "REPLAY_SOURCE_RUN": os.getenv("RESTORE_REEL_RUN", "")}
+              "REPLAY_SOURCE_RUN": os.getenv("RESTORE_REEL_RUN", ""),
+              "REPLAY_EVENING": str(replay).lower()}
     previous = {key: os.environ.get(key) for key in values}
     try:
         os.environ.update(values)
@@ -79,7 +80,7 @@ def main():
     if os.getenv("GITHUB_EVENT_NAME") == "schedule" and (now.hour, now.minute) < (15, 30):
         print("Delayed scheduled trigger arrived before today's 15:30 slot; skipping before rendering.", flush=True)
         return
-    from tools.tech_history import load_catalog, select_episode, render_episode
+    from tools.tech_history import CatalogExhausted, load_catalog, select_episode, render_episode
     from tools.tech_history_state import HistoryLedger
     from tools.tech_history_artifact import FILES
     base = os.environ["CRONISPHERE_PUBLIC_URL"].rstrip("/")
@@ -113,7 +114,17 @@ def main():
         print("Already published; catch-up skipped before rendering.", flush=True)
         return
     if previous and previous.get("edition") == "tech_backup":
-        return run_tech_backup(stamp, publish)
+        return run_tech_backup(stamp, publish, replay=recovery)
+    if previous:
+        # Resolve an existing Instagram intent before selecting ANY story,
+        # including when the finite catalogue has since been exhausted.
+        wait_for_deployment(base, headers, recovery=recovery)
+        response = requests.post(base + "/api/tech-history", headers={**headers, "X-Content-History-Token": token},
+                                 json={"date": stamp, "publish": True, "recovery": recovery}, timeout=(10, 45))
+        if response.status_code != 202:
+            raise RuntimeError(f"Reconciliation HTTP {response.status_code}")
+        wait_for_publication(base, headers, response.json()["job_id"])
+        return
     folder = Path("output/tech_history") / stamp
     reuse = os.getenv("REUSE_HISTORY_ARTIFACT", "false").lower() == "true"
     from tools.reel_checkpoint import restore, restore_run
@@ -135,20 +146,15 @@ def main():
         return run_tech_backup(stamp, publish)
     try:
         episode, _ = select_episode(day, load_catalog())
-    except RuntimeError:
-        if recovery or not publish:
+    except CatalogExhausted:
+        if not publish:
             raise
+        if recovery:
+            # Resume the original fallback's reporting, never fetch today's
+            # news and pretend it belongs to the missing historical date.
+            return run_tech_backup(stamp, publish, replay=True)
         return run_tech_backup(stamp, publish)
     wait_for_deployment(base, headers, recovery=recovery)
-    if previous:
-        # Reconcile using the server's Instagram credentials. This record is
-        # read by run_tech_history BEFORE it would render anything.
-        response = requests.post(base + "/api/tech-history", headers={**headers, "X-Content-History-Token": token},
-                                 json={"date": stamp, "publish": True, "recovery": recovery}, timeout=(10, 45))
-        if response.status_code != 202:
-            raise RuntimeError(f"Reconciliation HTTP {response.status_code}")
-        wait_for_publication(base, headers, response.json()["job_id"])
-        return
     # Actions retains the publication-date directory inside the artifact.
     if not reuse:
         from tools.tech_video_queue import restore_ready

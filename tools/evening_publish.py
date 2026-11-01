@@ -214,6 +214,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False):
               "editorial_sources": [source["url"] for source in artifact["script"]["sources"]],
               "pilot": pilot, "replay": replay, "created_at": datetime.now(TZ).isoformat(),
               "replay_source_run": artifact["script"].get("replay_source_run"),
+              "creative_experiment": artifact["script"].get("creative_experiment"),
               "video_sha256": artifact["quality"]["sha256"],
               "visual_assets": artifact["quality"].get("visual_assets", [])}
     prior_intent, prior_sha = ledger.read(day)

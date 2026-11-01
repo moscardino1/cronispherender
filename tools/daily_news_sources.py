@@ -47,6 +47,7 @@ def _stamp(entry):
 
 def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_urls=()):
     now = now or datetime.now(timezone.utc)
+    excluded_urls = set(excluded_urls)
     config = json.loads(CONFIG.read_text())
     candidates, diagnostics, catalog = [], [], []
     for feed in config["feeds"]:
@@ -67,7 +68,8 @@ def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_
                           "publisher": feed["newsroom"], "author": plain(entry.get("author", "")),
                           "published_at": stamp.isoformat(), "retrieved_at": now.isoformat(),
                           "edition": edition}
-                catalog.append(source)
+                if source["url"] not in excluded_urls:
+                    catalog.append(source)
             except (ValueError, TypeError, KeyError, requests.RequestException) as exc:
                 diagnostics.append(feed["newsroom"] + ": " + type(exc).__name__)
     # Rank cheap feed metadata before spending the same bounded article-fetch
@@ -103,6 +105,9 @@ def ignored_words():
     # names and event/mechanism words as the corroborating headline subject.
     ignored.update({"apple", "google", "microsoft", "amazon", "meta", "samsung"})
     ignored.update({"data", "center", "centers", "centre", "centres"})
+    # DoorDash ordering and Zest reservations shared only "AI agents" in the
+    # October 31 failure. A category is not corroboration of the same event.
+    ignored.update({"agent", "agents", "model", "models", "artificial", "intelligence"})
     return ignored
 
 
@@ -115,6 +120,8 @@ def headline_words(source):
 def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostics=()):
     # Keep publisher identity explicit; TechCrunch moved from Yahoo to Regent
     # in March 2025. Reprints from one newsroom never count twice.
+    excluded_urls = set(excluded_urls)
+    candidates = [s for s in candidates if s["url"] not in excluded_urls]
     owners = {"Engadget": "yahoo", "TechCrunch": "regent"}
     pairs = [(a, b) for a, b in combinations(candidates, 2)
              if owners.get(a["newsroom"], a["newsroom"]) != owners.get(b["newsroom"], b["newsroom"])]

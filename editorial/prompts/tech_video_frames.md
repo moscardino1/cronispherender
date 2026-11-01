@@ -61,6 +61,11 @@ battery markings or clear battery/device context. Never interpret a mint date
 such as 2023 as the battery model CR2032.
 A 3D printer, filament spool or extruder does not illustrate a virtual world or
 game-development screen. Reject a workshop with a tiny laptop in the background;
-the actual game or development interface must be prominent on a real screen.
+the development interface must be prominent on a real screen. For a narration
+about a world-generation model, unrelated commercial gameplay (for example
+Mario Kart) is not evidence of that model's output. Require an illustrative
+development/editor workflow; reject ordinary gameplay used as a model demo.
+For website login or account access, require the browser or login interface;
+CPU installation and server racks do not explain that action.
 For financial filings, governance or shareholder rights, processor/chip close-ups
 are unrelated. Require the financial documents or report specified by the contract.

@@ -47,9 +47,11 @@ def test_archived_reports_are_validated_as_of_their_original_retrieval():
 
 @pytest.mark.parametrize("tamper", [False, True])
 @pytest.mark.parametrize("restore", [False, True])
-def test_selected_run_sources_need_original_date_and_valid_checksum(tamper, restore, tmp_path):
-    name = "reel-work-tech_files-2026-10-20-" + "a" * 16
-    raw = json.dumps(archived_reports()).encode()
+@pytest.mark.parametrize("kind", ["tech_files", "tech_backup"])
+def test_selected_run_sources_need_original_date_and_valid_checksum(tamper, restore, kind, tmp_path):
+    name = f"reel-work-{kind}-2026-10-20-" + "a" * 16
+    reports = [{**s, "edition": kind} for s in archived_reports()]
+    raw = json.dumps(reports).encode()
     manifest = {"key": name, "files": {"sources.json": {"bytes": len(raw),
                                                         "sha256": hashlib.sha256(raw).hexdigest()}}}
     inner_data = BytesIO()
@@ -68,12 +70,12 @@ def test_selected_run_sources_need_original_date_and_valid_checksum(tamper, rest
         kwargs = {"restore_folder": tmp_path} if restore else {}
         if tamper:
             with pytest.raises(ValueError, match="checksum"):
-                archived_sources("123", "tech_files", "2026-10-20", "token", "owner/repo", **kwargs)
+                archived_sources("123", kind, "2026-10-20", "token", "owner/repo", **kwargs)
             assert not (tmp_path / "sources.json").exists()
         else:
-            assert archived_sources("123", "tech_files", "2026-10-20", "token", "owner/repo", **kwargs) == archived_reports()
+            assert archived_sources("123", kind, "2026-10-20", "token", "owner/repo", **kwargs) == reports
             if restore:
-                assert json.loads((tmp_path / "sources.json").read_text()) == archived_reports()
+                assert json.loads((tmp_path / "sources.json").read_text()) == reports
 
 
 def test_catch_up_cover_has_original_date_and_ordinary_cover_stays_unchanged(tmp_path):

@@ -16,6 +16,36 @@ PROMPT = Path(__file__).resolve().parents[1] / "editorial/prompts/evening_briefi
 VERSION = "daily_reels_v8_source_bound"
 
 
+class EditorialRejected(RuntimeError):
+    """The bounded editorial repair budget is exhausted, not a provider outage."""
+
+
+def has_immediate_time_wording(text):
+    """Disallow stale news labels without mistaking 'record-breaking' for one."""
+    return bool(re.search(r"\b(?:today|tonight|just announced)\b|(?<![\w\-‑–—])breaking\b", text, re.I))
+
+
+def source_digit_spelling(text, source_text):
+    """Normalise simple spelled quantities only when the same value/unit exists.
+
+    No rounding, arithmetic, magnitude conversion or new factual claims. The
+    source binding and independent editorial review still run afterwards.
+    """
+    values = dict(zip("one two three four five six seven eight nine ten eleven twelve".split(), range(1, 13)))
+    pattern = r"\b(" + "|".join(values) + r")[\s\-‑]+(million|billion|percent|dollars|cents)\b"
+    def replace(match):
+        # Do not rewrite the last component of a compound number: "twenty
+        # one billion" is not 1 billion, even if 1 billion appears in a source.
+        if re.search(r"\b(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|point)[\s\-‑]+$", text[:match.start()], re.I):
+            return match[0]
+        value, unit = values[match[1].lower()], match[2].lower()
+        unit_pattern = r"(?:percent|%)" if unit == "percent" else unit
+        if re.search(rf"(?<![\w.,]){value}(?![\d.,])\s*{unit_pattern}(?!\w)", source_text, re.I):
+            return f"{value} {match[2]}"
+        return match[0]
+    return re.sub(pattern, replace, text, flags=re.I)
+
+
 class NarrationResponse(BaseModel):
     """Strict model output shape; editorial and evidence checks run afterward."""
     model_config = ConfigDict(strict=True, extra="ignore")
@@ -82,15 +112,17 @@ def grounded_narration(candidate, sources):
     parsed = GroundedNarrationResponse.model_validate(split_long_clauses(candidate))
     claims = [item.model_dump() for item in parsed.sentences]
     used = set()
-    for claim in claims:
+    for index, claim in enumerate(claims):
         text = claim["text"] = re.sub(r"\s+", " ", claim["text"]).strip()
         if complete_sentences(text) != [text]:
             raise ValueError("Each grounded item must be one complete sentence")
         resolve_evidence({"scenes": [claim]}, sources)
         supporting = [source["text"] for source in sources
                       if source["id"] in {e["source_id"] for e in claim["evidence"]}]
-        if numbers(text) - numbers(" ".join(supporting)):
-            raise ValueError("Sentence numbers are absent from its selected source")
+        text = claim["text"] = source_digit_spelling(text, " ".join(supporting))
+        extra = numbers(text) - numbers(" ".join(supporting))
+        if extra:
+            raise ValueError(f"Sentence {index + 1} numbers {sorted(extra)} are absent from its selected source: {text}")
         used.update(e["source_id"] for e in claim["evidence"])
     if len({s["newsroom"] for s in sources if s["id"] in used}) < 2:
         raise ValueError("Grounded narration needs two independent newsrooms")
@@ -387,6 +419,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
     from tools.openrouter_client import generate_json, get_available_free_models
     from tools.reel_formats import edition_for
     edition = edition_for(sources)
+    from tools.reel_creative import assignment
+    creative = assignment(day, edition, replay=replay)
     if replay:
         correction = (f"Explicitly authorised archived catch-up for {day}, not current news. "
                       "Use only the original reports. Do not say today, tonight, breaking or just announced. " + correction)
@@ -414,6 +448,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         narrative_input["source_evidence"] = [{"source_id": s["id"], "newsroom": s["newsroom"],
                                                 "excerpts": evidence_catalog(s)} for s in sources]
         narrative_input["instruction"] = "Aim for 6–9 original sentence objects with text and evidence references, within maximum_words. Explain context and mechanism clearly, resolving the hook with a concrete payoff. A shorter complete story is allowed when the evidence is sparse. Every sentence must be supported by its selected excerpt. Use two newsrooms. No unsupported inferred mechanism, recommendation or future outcome, including in the final sentence."
+    if creative:
+        narrative_input["opening_experiment"] = creative
     narrative_user = json.dumps(narrative_input)
     source_tokens = copy_tokens(" ".join(s["text"] for s in sources))
     source_runs = {tuple(source_tokens[i:i+10]) for i in range(len(source_tokens)-9)}
@@ -439,7 +475,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             if edition != "after_close":
                 narration, claims = grounded_narration(candidate, sources)
             else:
-                narration = NarrationResponse.model_validate(candidate).narration
+                narration = source_digit_spelling(NarrationResponse.model_validate(candidate).narration,
+                                                   " ".join(s["text"] for s in sources))
         except (ValidationError, ValueError) as exc:
             narration = ""
             schema_issues = ["Narration response schema/evidence: " + (json.dumps(
@@ -454,12 +491,12 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 pass
         sentences = complete_sentences(narration)
         issues = list(schema_issues)
-        if replay and re.search(r"\b(?:today|tonight|breaking|just announced)\b", narration, re.I):
+        if replay and has_immediate_time_wording(narration):
             issues.append("Use the original editorial date; this archived catch-up must not claim to be today's news")
         if len(narration.split()) > maximum or (edition == "after_close" and len(narration.split()) < minimum):
             requirement = f"required range {minimum}–{maximum}" if edition == "after_close" else f"maximum {maximum}"
             issues.append(f"There are {len(narration.split())} words; target {target}, {requirement}. Remove unrelated developments instead of compressing every headline.")
-        if not sentences or " ".join(sentences) != narration:
+        if not schema_issues and (not sentences or " ".join(sentences) != narration):
             issues.append("Use complete sentences, with no cut-off ending")
         if sentences and (len(sentences[0].split()) > MAX_OPENING_WORDS or len(sentences[0]) > 180):
             issues.append(f"Shorten the factual opening to <={MAX_OPENING_WORDS} words and <=180 characters: " + sentences[0])
@@ -492,7 +529,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         print("Recap narration: " + json.dumps(report), flush=True)
         if not issues:
             break
-        numeric_repair = any("numerical" in issue or "financial quantities" in issue for issue in issues)
+        numeric_repair = any("numerical" in issue or "financial quantities" in issue or "numbers" in issue for issue in issues)
         numeric_instruction = ("Use ZERO numerical quantities, whether digits or spelled out. Describe the reported direction and mechanism without percentages, levels, dates or forecasts. "
                                if numeric_repair else "Keep at most two essential figures. ")
         narrative_user = json.dumps({**narrative_input, "maximum_numerical_facts": 0 if numeric_repair else 2,
@@ -503,7 +540,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                                     "For a long opening, split its context into the next sentence and aim for 8–12 words in the first. "
                                     + numeric_instruction + "Recheck every returned sentence, including newly introduced wording, within the TOTAL word budget."})
     else:
-        raise RuntimeError("Original narration failed before packaging: " + " | ".join(issues))
+        raise EditorialRejected("Original narration failed before packaging: " + " | ".join(issues))
     def relevant_evidence(source):
         focused = next((s["text"] for s in writing_sources if s["id"] == source["id"]), source["text"])
         words = copy_tokens(focused)
@@ -541,7 +578,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                     scene["visual_query"] = query_plan(scene["visual_query"], scene["narration"], context=narration)[0][0]
             draft["replay"] = replay
             if replay:
-                if re.search(r"\b(?:today|tonight|breaking|just announced)\b", narration, re.I):
+                if has_immediate_time_wording(narration):
                     raise ValueError("An archived catch-up cannot claim to be today's news")
             # The cover is sampled from the opening approved video, rather
             # than a separate model-supplied search. Do not let an unused
@@ -617,12 +654,14 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                     json.dumps(review["narration_issues"]), word_target=word_target,
                     _narrative_revision=_narrative_revision + 1, _revised_narration=revised, previous_reel=previous_reel, replay=replay)
             if review.get("narration_issues"):
-                raise RuntimeError("Narration still fails editorial review after targeted repairs: " + json.dumps(review))
+                raise EditorialRejected("Narration still fails editorial review after targeted repairs: " + json.dumps(review))
             if not all(review.get(k) is True for k in ("supported", "natural_spoken", "coherent", "visuals_relevant")) or review.get("issues"):
                 raise ValueError("Review failed: " + json.dumps(review))
             script["fact_review"] = review
+            if creative:
+                script["creative_experiment"] = {**creative, "opening_words": len(first_sentence(narration).split())}
             return script
         except (ValueError, TypeError, KeyError) as exc:
             errors.append(str(exc))
             user = json.dumps(base) + "\nPrevious draft:\n" + json.dumps(draft) + "\nCorrect ALL issues:\n" + "\n".join(errors)
-    raise RuntimeError("Evening script failed review; no caption fallback: " + " | ".join(errors))
+    raise EditorialRejected("Evening script failed review; no caption fallback: " + " | ".join(errors))
