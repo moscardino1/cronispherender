@@ -86,14 +86,21 @@ def test_catch_up_cover_has_original_date_and_ordinary_cover_stays_unchanged(tmp
     assert render.call_args.kwargs["label"] == "TECH FILES / 20 OCT 2026"
 
 
-def test_receiver_requires_explicit_replay_and_original_date_on_cover(artifact):
+@pytest.mark.parametrize("story_first", [False, True])
+def test_receiver_requires_explicit_replay_and_original_date_on_cover(artifact, story_first):
     from tools.evening_render import build_caption, digest
     from tools.evening_publish import validate_artifact
     script = json.loads((artifact / "script.json").read_text())
     script.update(pilot=False, replay=True)
+    if story_first:
+        script["caption_style"] = "story_first_v1"
     (artifact / "script.json").write_text(json.dumps(script))
     (artifact / "caption.txt").write_text(build_caption(script))
-    assert (artifact / "caption.txt").read_text().startswith("CATCH-UP — 2026-09-29")
+    text = (artifact / "caption.txt").read_text()
+    assert text.startswith("CATCH-UP — 2026-09-29") is (not story_first)
+    if story_first:
+        from tools.brand import first_sentence
+        assert text.startswith(first_sentence(script["scenes"][0]["narration"]))
     quality = json.loads((artifact / "video_quality.json").read_text())
     quality.update(script_sha256=digest(artifact / "script.json"), caption_sha256=digest(artifact / "caption.txt"))
     (artifact / "video_quality.json").write_text(json.dumps(quality))

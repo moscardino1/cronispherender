@@ -269,6 +269,9 @@ def render(script, folder, *, pilot=False, recent_assets=()):
         source_credits(script["sources"]), ffmpeg, ffprobe,
         series=series, background_photo=cover_photo, opening_cover=cover)
     script["visual_credits"] = end_card.get("caption_credits", [])
+    # Recovery is operational metadata, not the audience-facing hook. Version
+    # this in the saved script so already approved exports still validate.
+    script["caption_style"] = "story_first_v1"
     dump(folder / "script.json", script)
     caption = build_caption(script)
     (folder / "caption.txt").write_text(caption, encoding="utf-8")
@@ -296,7 +299,7 @@ def build_caption(script):
     hook = first_sentence(script["scenes"][0]["narration"])
     if script.get("pilot"):
         hook = f"PILOT — {script['date']}\n" + hook
-    elif script.get("replay"):
+    elif script.get("replay") and script.get("caption_style") != "story_first_v1":
         hook = f"CATCH-UP — {script['date']}\n" + hook
     return caption(hook, [scene["narration"] for scene in script["scenes"]],
         script.get("why_it_matters") or script["caption"], script["question"],

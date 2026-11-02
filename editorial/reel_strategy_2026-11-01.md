@@ -11,6 +11,35 @@ and up-to-60-second format. Improve the connection between the spoken claim and
 what the viewer actually sees before testing cosmetic changes or reducing length.
 The older winning posts are references, not a rollback target.
 
+Owner refinement: use the older "Microsoft offers voluntary ..." cover as the
+visual reference for the next cover prototype. Its exact image has not yet been
+recovered for comparison; do not claim it has been inspected or restore an old
+template blindly. Explore a larger identifiable subject, fewer competing labels,
+and a concise factual headline in the shared black/white/translucent-blue style.
+These are proposed design choices, not measured performance improvements.
+
+Recovery labels belong in internal logs. Newly rendered captions use
+`caption_style=story_first_v1` and lead with the story rather than "CATCH-UP".
+Original dates and stale-news checks remain; existing approved exports retain
+their original caption contract so this cosmetic change cannot break recovery.
+
+Writing tolerance: retain the 105-word target but allow up to 145 draft words,
+body sentences up to 36 words, and up to four relevant source-supported figures.
+Exceeding the preferred 135 words, 28-word body sentences or two figures logs a
+style warning within those bounds instead of triggering another writer call.
+The measured 60-second export ceiling, source bindings, attribution, stale-news
+checks and story-coherence review remain mandatory. Clearly attributed reported
+allegations need not be proven true to report their existence; the reviewer must
+still reject treating them as confirmed facts. Numerical repairs preserve valid
+figures instead of automatically ordering the writer to remove every number.
+
+The preferred next video experiment is voiceover establishing the story, then
+a relevant person's original speech, then voiceover explaining the significance
+over directly relevant footage. An interview, demonstration or briefing excerpt
+must contribute evidence. Preserve captions and add a restrained speaker/source
+label only during the excerpt. This capability is not implemented yet; retain
+the normal video format when no verified, reusable excerpt is available.
+
 Positioning: **Understand the technology around you: where it came from, how it
 works, and what just changed.** The proposed audience is curious English-speaking
 adults who use technology without following industry jargon. This is an editorial

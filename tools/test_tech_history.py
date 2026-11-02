@@ -107,6 +107,9 @@ def today(monkeypatch):
             return datetime(2026, 9, 28, 15, 30, tzinfo=history.TZ)
     monkeypatch.setattr(history, "datetime", Clock)
     monkeypatch.setattr("tools.publishing_window.in_window", lambda *a, **k: True)
+    # delivery_queue imports the function directly; patch its bound reference
+    # too so these publication tests do not depend on the real time of day.
+    monkeypatch.setattr("tools.delivery_queue.in_window", lambda *a, **k: True)
     monkeypatch.setenv("IG_GRAPH_ACCESS_TOKEN", "fake-token")
     monkeypatch.setenv("IG_GRAPH_USER_ID", "fake-id")
     return "2026-09-28"

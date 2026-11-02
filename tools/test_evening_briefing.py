@@ -377,6 +377,7 @@ def test_tech_files_cover_comes_from_opening_footage_and_uses_origins_layout(dra
     assert cover.call_args.args[0] == tmp_path / "cover_footage_frame.jpg"
     assert cover.call_args.kwargs == {"series": "Tech Files"}
     assert (tmp_path / "reel_cover.jpg").is_file()
+    assert json.loads((tmp_path / "script.json").read_text())["caption_style"] == "story_first_v1"
     assert quality["body_layout"] == BODY_LAYOUT
     assert len(quality["scene_visuals"]) == 4
 
@@ -515,15 +516,46 @@ def test_writer_rejects_numeric_headline_list_before_tts(draft, reports, tmp_pat
     monkeypatch.setenv("EVENING_SCRIPT_MODEL", "capable/writer:free")
     narration = " ".join(scene["narration"] for scene in draft["scenes"])
     narration = narration.replace("Investors watched government bonds closely.",
-                                  "Stocks gained 0.7%, oil fell 1.5%, and yields reached 5.28%.")
+                                  "Stocks gained 0.7%, oil fell 1.5%, yields reached 5.28%, gold rose 2%, and silver rose 3%.")
     with patch("tools.openrouter_client.generate_json", return_value={"narration": narration}) as generate:
-        with pytest.raises(RuntimeError, match="numerical facts; maximum two"):
+        with pytest.raises(RuntimeError, match="numerical facts; maximum 4"):
             build_script(reports, DAY, tmp_path)
     assert generate.call_count == 4
 
 
 def test_state_namespace_is_separate_from_tech_origins():
     assert EveningLedger._path(DAY) == "/contents/evening-briefing/2026-09-29.json"
+
+
+@pytest.mark.parametrize("case", ["four_figures", "long_sentence", "word_margin"])
+def test_supported_style_variation_reaches_review_without_writer_retry(case, draft, reports, tmp_path, monkeypatch):
+    monkeypatch.setenv("EVENING_SCRIPT_MODEL", "capable/writer:free")
+    narration = " ".join(scene["narration"] for scene in draft["scenes"])
+    if case == "four_figures":
+        narration += " The reported borrowing rates were 1%, 2%, 3% and 4%."
+        for source in reports:
+            source["text"] += " Reported rates: 1%, 2%, 3%, 4%."
+    elif case == "long_sentence":
+        # A clear sentence above the former 28-word ceiling should reach review.
+        narration += (" Borrowing costs remained a concern for companies planning their next investments "
+                      "because investors were still looking for evidence that cheaper energy would provide "
+                      "enough relief for their businesses over the next few months.")
+    else:
+        narration += " Investors followed the market through the closing session." * 9
+        assert 135 < len(narration.split()) <= 145
+    metadata = copy.deepcopy(draft)
+    for scene in metadata["scenes"]:
+        scene["evidence"] = [{"source_id": source["id"], "evidence_id": "0"} for source in reports]
+    review = {key: True for key in ("supported", "natural_spoken", "coherent", "visuals_relevant")}
+    review["issues"] = []
+    with patch("tools.openrouter_client.generate_json", side_effect=[
+            {"narration": narration}, metadata, review]) as generate:
+        script = build_script(reports, DAY, tmp_path)
+    assert generate.call_count == 3  # Write, package, review; no style repair call.
+    assert script["narration"] == narration
+    audit = json.loads((tmp_path / "narration_quality.json").read_text())
+    assert len(audit) == 1 and audit[0]["passed"] and audit[0]["warnings"]
+    assert not audit[0]["issues"]
 
 
 @pytest.fixture
@@ -668,8 +700,8 @@ def test_oversized_number_heavy_recap_is_rewritten_before_packaging(draft, repor
     monkeypatch.setenv("EVENING_SCRIPT_MODEL", "capable/writer:free")
     approved = " ".join(scene["narration"] for scene in draft["scenes"])
     rejected = approved + " Markets briefly recorded 1%, 2%, 3%, 4%, and 5%." + (
-        " Investors followed several unrelated developments across the wider market that day." * 6)
-    assert len(rejected.split()) == 143
+        " Investors followed several unrelated developments across the wider market that day." * 7)
+    assert len(rejected.split()) > 145
     metadata = copy.deepcopy(draft)
     for i, scene in enumerate(metadata["scenes"]):
         scene["evidence"] = [{"source_id": "s1" if i == 1 else "s0", "evidence_id": "0"}]
@@ -682,8 +714,10 @@ def test_oversized_number_heavy_recap_is_rewritten_before_packaging(draft, repor
     assert "Edit the supplied rejected narration" in rewrite["system"]
     feedback = json.loads(rewrite["user"])
     assert feedback["previous_narration"] == rejected
-    assert any("143 words" in issue for issue in feedback["fix_all"])
+    assert any(f"{len(rejected.split())} words" in issue for issue in feedback["fix_all"])
     assert any("5 numerical facts" in issue for issue in feedback["fix_all"])
+    assert feedback["maximum_numerical_facts"] == 4
+    assert "Use ZERO" not in feedback["revision_instruction"]
     assert script["narration"] == approved
     audit = json.loads((tmp_path / "narration_quality.json").read_text())
     assert [item["passed"] for item in audit] == [False, True]
@@ -693,7 +727,7 @@ def test_oversized_number_heavy_recap_is_rewritten_before_packaging(draft, repor
 def test_persistent_rewrite_failure_switches_auto_selected_free_writer(draft, reports, tmp_path, monkeypatch):
     monkeypatch.delenv("EVENING_SCRIPT_MODEL", raising=False)
     approved = " ".join(scene["narration"] for scene in draft["scenes"])
-    rejected = approved + " Investors followed several unrelated developments across the wider market that day." * 7
+    rejected = approved + " Investors followed several unrelated developments across the wider market that day." * 8
     metadata = copy.deepcopy(draft)
     for i, scene in enumerate(metadata["scenes"]):
         scene["evidence"] = [{"source_id": "s1" if i == 1 else "s0", "evidence_id": "0"}]

@@ -10,7 +10,8 @@ from pydantic import BaseModel, ConfigDict, Field, StrictStr, ValidationError, f
 
 from tools.spoken_text import complete_sentences
 from tools.video_briefing import numbers, normalized
-from tools.reel_runtime import TARGET_WORDS, MAX_WORDS, MAX_OPENING_WORDS
+from tools.reel_runtime import (TARGET_WORDS, MAX_WORDS, MAX_OPENING_WORDS,
+                                MAX_SENTENCE_WORDS, MAX_NUMERICAL_FACTS)
 
 PROMPT = Path(__file__).resolve().parents[1] / "editorial/prompts/evening_briefing.md"
 VERSION = "daily_reels_v8_source_bound"
@@ -188,7 +189,7 @@ def expand_short_narration(narration, sources, model, *, word_target=TARGET_WORD
         "after_sentence is the 1-based index in the supplied draft. Return ONLY NEW sentences, never the existing draft. "
         "Explain the reported mechanism, technology-business context or important uncertainty in plain speech. "
         "Do not repeat index moves, add unrelated headlines, invent causality or use generic filler. "
-        "Do not copy ten consecutive source words. Each sentence has at most 28 words. "
+        f"Do not copy ten consecutive source words. Each sentence has at most {MAX_SENTENCE_WORDS} words. "
         "Put additions before the final takeaway. Obey the supplied number of sentences and words per sentence. "
         "The requested word count is for NEW text only, not the existing draft."),
         user=json.dumps({"reports": sources, "draft_sentences": sentences, "additional_words": needed,
@@ -200,7 +201,7 @@ def expand_short_narration(narration, sources, model, *, word_target=TARGET_WORD
         if type(index) is not int or not 1 <= index < len(sentences):
             raise ValueError("New explanation must precede the final takeaway")
         parsed = complete_sentences(text)
-        if not parsed or " ".join(parsed) != text or any(len(s.split()) > 28 for s in parsed):
+        if not parsed or " ".join(parsed) != text or any(len(s.split()) > MAX_SENTENCE_WORDS for s in parsed):
             raise ValueError("New explanation needs complete short sentences")
         inserted.setdefault(index, []).append(text)
     return " ".join(part for i, sentence in enumerate(sentences, 1)
@@ -223,7 +224,7 @@ def repair_narration(narration, sources, issues, model):
         "Return ONLY the replacement sentences, not the whole draft. Correct the actual claim, "
         "not just its wording. Keep supported sentences unchanged. Preserve final versus intraday "
         "outcomes and uncertainty. Never infer that a company announcement caused a gain. "
-        f"No new numbers, filler or copied source phrases. First sentence <={MAX_OPENING_WORDS} words; others <=28. "
+        f"No new numbers, filler or copied source phrases. First sentence <={MAX_OPENING_WORDS} words; others <={MAX_SENTENCE_WORDS}. "
         "Keep the total narration within the requested word range."),
         user=json.dumps({"reports": sources, "sentences": sentences, "issues": issues,
                          "total_words": len(narration.split()), "word_range": [60, MAX_WORDS]}),
@@ -236,7 +237,7 @@ def repair_narration(narration, sources, issues, model):
         if type(index) is not int or not 1 <= index <= len(sentences) or index in used:
             raise ValueError("Editorial repair needs unique valid sentence indexes")
         parsed = complete_sentences(text)
-        if len(parsed) != 1 or parsed[0] != text or len(text.split()) > (MAX_OPENING_WORDS if index == 1 else 28):
+        if len(parsed) != 1 or parsed[0] != text or len(text.split()) > (MAX_OPENING_WORDS if index == 1 else MAX_SENTENCE_WORDS):
             raise ValueError("Editorial repair needs one complete short sentence per replacement")
         sentences[index - 1] = text
         used.add(index)
@@ -276,7 +277,7 @@ def draft_errors(draft, sources):
         if not sentences or " ".join(sentences) != text:
             errors.append(f"scenes[{i}].narration: incomplete sentence(s)")
         for sentence in sentences:
-            limit = MAX_OPENING_WORDS if i == 0 and sentence == sentences[0] else 28
+            limit = MAX_OPENING_WORDS if i == 0 and sentence == sentences[0] else MAX_SENTENCE_WORDS
             if len(sentence.split()) > limit:
                 errors.append(f"scenes[{i}]: rewrite/split this {len(sentence.split())}-word sentence (max {limit}): {sentence}")
         supporting = []
@@ -330,8 +331,8 @@ def validate_draft(draft, sources, day):
         scene["headline"] = short_title(scene.get("headline"))
         text = re.sub(r"\s+", " ", str(scene.get("narration", ""))).strip()
         parsed = complete_sentences(text)
-        if not parsed or " ".join(parsed) != text or any(len(s.split()) > 28 for s in parsed):
-            raise ValueError("Use complete spoken sentences of at most 28 words")
+        if not parsed or " ".join(parsed) != text or any(len(s.split()) > MAX_SENTENCE_WORDS for s in parsed):
+            raise ValueError(f"Use complete spoken sentences of at most {MAX_SENTENCE_WORDS} words")
         if re.search(r"\b(daily recap|thread of the day|under a minute|welcome|next story|subscribe|risk calculus|repricing|FX flows|cost of capital)\b", text, re.I):
             raise ValueError("Remove format filler and compressed jargon")
         evidence = scene.get("evidence")
@@ -440,8 +441,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                                     else ("one reported technology development", sources))
     narrative_input = {"session_date": day, "edition": edition, "previous_reel": previous_reel, "reports": writing_sources, "story_focus": story_focus, "correction": correction,
                        "word_target": target, "minimum_words": minimum, "maximum_words": maximum,
-                       "maximum_numerical_facts": 2, "response_schema": NarrationResponse.model_json_schema(),
-                       "instruction": f"Write one story with a concrete hook, context, mechanism and payoff, as roughly 6–9 sentence strings. First sentence <={MAX_OPENING_WORDS} words; later sentences <=28 words with varied natural lengths. Use the TOTAL word target to explain useful context and mechanism, never filler. Explain only story_focus. Use the supplied excerpts, retaining uncertainty and attribution. Do not add background claims from memory. Exclude unrelated stories and lists of performances."}
+                       "maximum_numerical_facts": MAX_NUMERICAL_FACTS, "response_schema": NarrationResponse.model_json_schema(),
+                       "instruction": f"Write one story with a concrete hook, context, mechanism and payoff, as roughly 6–9 sentence strings. First sentence <={MAX_OPENING_WORDS} words; later sentences preferably <=28 words, at most {MAX_SENTENCE_WORDS}, with varied natural lengths. Use the TOTAL word target to explain useful context and mechanism, never filler. Explain only story_focus. Use the supplied excerpts, retaining uncertainty and attribution. Do not add background claims from memory. Exclude unrelated stories and lists of performances."}
     if edition != "after_close":
         narrative_input.pop("minimum_words")
         narrative_input["response_schema"] = GroundedNarrationResponse.model_json_schema()
@@ -500,7 +501,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             issues.append("Use complete sentences, with no cut-off ending")
         if sentences and (len(sentences[0].split()) > MAX_OPENING_WORDS or len(sentences[0]) > 180):
             issues.append(f"Shorten the factual opening to <={MAX_OPENING_WORDS} words and <=180 characters: " + sentences[0])
-        issues.extend("Split this long sentence: " + s for s in sentences if len(s.split()) > 28)
+        issues.extend("Split this long sentence: " + s for s in sentences if len(s.split()) > MAX_SENTENCE_WORDS)
         tokens = copy_tokens(narration)
         copied = [" ".join(tokens[i:i+10]) for i in range(len(tokens)-9) if tuple(tokens[i:i+10]) in source_runs]
         if copied:
@@ -517,22 +518,30 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         if unsupported:
             issues.append("Remove unsupported or rounded numerical values: " + repr(sorted(unsupported)))
         numerical_facts = numbers(re.sub(r"\bS&P\s*500\b|\b\d+-year\b", "", narration, flags=re.I))
-        if len(numerical_facts) > 2:
-            issues.append(f"There are {len(numerical_facts)} numerical facts; maximum two. "
+        if len(numerical_facts) > MAX_NUMERICAL_FACTS:
+            issues.append(f"There are {len(numerical_facts)} numerical facts; maximum {MAX_NUMERICAL_FACTS}. "
                           "Omit the other figures rather than spelling them out. Explain the mechanism in plain language instead of listing performances.")
+        # Style targets are useful diagnostics, not reasons to regenerate a
+        # coherent, source-supported draft within the tolerated bounds.
+        warnings = []
+        if len(narration.split()) > 135:
+            warnings.append("Above preferred draft length; measured audio must still fit the runtime budget")
+        if any(len(sentence.split()) > 28 for sentence in sentences[1:]):
+            warnings.append("Longer explanatory sentence; check natural spoken delivery")
+        if len(numerical_facts) > 2:
+            warnings.append("More than two figures; retain only numbers useful to the same story")
         report = {"attempt": attempt + 1, "mode": "write" if attempt == 0 else "rewrite",
                   "model": model, "model_is_requested": True,
                   "provider_preference": os.getenv("JSON_PRIMARY_PROVIDER", "openrouter"), "words": len(narration.split()),
-                  "numerical_facts": len(numerical_facts), "issues": issues, "passed": not issues}
+                  "numerical_facts": len(numerical_facts), "issues": issues, "warnings": warnings, "passed": not issues}
         attempt_reports.append(report)
         (folder / "narration_quality.json").write_text(json.dumps(attempt_reports, indent=2))
         print("Recap narration: " + json.dumps(report), flush=True)
         if not issues:
             break
-        numeric_repair = any("numerical" in issue or "financial quantities" in issue or "numbers" in issue for issue in issues)
-        numeric_instruction = ("Use ZERO numerical quantities, whether digits or spelled out. Describe the reported direction and mechanism without percentages, levels, dates or forecasts. "
-                               if numeric_repair else "Keep at most two essential figures. ")
-        narrative_user = json.dumps({**narrative_input, "maximum_numerical_facts": 0 if numeric_repair else 2,
+        numeric_instruction = (f"Keep at most {MAX_NUMERICAL_FACTS} essential source-supported figures. "
+                               "Correct or remove only unsupported quantities; preserve valid figures and their attribution. ")
+        narrative_user = json.dumps({**narrative_input,
                                     "previous_narration": narration, "previous_response": candidate,
                                     "fix_all": issues,
                                     "revision_instruction": "Repair the failed sentences and keep the valid supported sentences and their evidence references. "
@@ -605,6 +614,10 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 "Check EVERY spoken claim, title, caption, next-day catalyst and implied cause. "
                 "Reject unsupported numbers, exaggerated mechanisms, conflated intraday and closing prices, "
                 "stale stories presented as current, speculation presented as fact, and lists of headlines without a connected explanation. "
+                "A clearly attributed allegation, proposal or reported concern is supported when the reports contain it and the script preserves its uncertainty; do not demand that an allegation be proven true to report its existence. "
+                "Judge coherence by whether passages explain the same development, not by identical wording. "
+                "Do not reject solely for optional style preferences, up to four relevant figures, or a clear body sentence of up to 36 words. "
+                "Keep optional style advice out of issues and narration_issues; unsupported claims, misleading attribution and unrelated stories remain blocking defects. "
                 "When script.replay is true, review the explicitly dated original story as of its supplied editorial date, not as today's news. "
                 "The opening must name its subject and give a concrete fact or development. A clear direct explanation needs no suspense or attention-gap trick. "
                 "Each image query must illustrate its passage. A source quote alone isn't proof. "
