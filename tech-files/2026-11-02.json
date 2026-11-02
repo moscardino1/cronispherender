@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-02",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-02]",
+  "title": "OpenAI will combine the Chat and Work tabs in its desktop app starting December.",
+  "narration": "OpenAI will combine the Chat and Work tabs in its desktop app starting December. The desktop client currently separates a ChatGPT area and a Codex area, and inside ChatGPT the Chat and Work tabs often confuse users. Merging the tabs lets a user stay on one screen while moving from brainstorming an idea to having the model carry it out. Files and plugins can still be added so the model can build sites or create presentations while you watch. After the change, usage of both ChatGPT and Codex will be counted from a single token allowance pool. Most users won\u2019t notice anything, though heavy users of advanced models may see slightly longer waits for token resets. The integrated view will first be offered to a small group for feedback before a wider rollout.",
+  "editorial_sources": [
+    "https://techcrunch.com/2026/11/02/openai-is-finally-merging-chatgpts-chat-and-work-tabs/",
+    "https://www.zdnet.com/innovation/openai-merge-chatgpt-chat-work-tabs/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-02T18:59:47.025502-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "concrete_opening",
+    "date": "2026-11-02",
+    "edition": "tech_files",
+    "instruction": "Open with the named subject and the most concrete source-supported action or consequence. Aim for 8\u201312 ordinary words, keeping attribution and uncertainty even if that needs a longer sentence. Move secondary context to sentence two. Prefer a detail a viewer could retell over a list of announcements. No invented surprise, mystery, hype or unsupported claim. Keep the rest of the established explanation, visual format and duration policy.",
+    "opening_words": 14
+  },
+  "video_sha256": "24545483280fcdfd57cadac87478ad666d255c67ffd52c169c2930c1f85bd257",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8480293",
+      "stock_url": "https://www.pexels.com/video/a-man-using-a-computer-8480293/",
+      "stock_video_url": "https://videos.pexels.com/video-files/8480293/8480293-sd_960_540_25fps.mp4",
+      "stock_title": "a man using a computer 8480293",
+      "stock_description": "",
+      "stock_author": "ArtHouse Studio",
+      "stock_author_url": "https://www.pexels.com/@arthousestudio",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "746cb91f2ef187a9bfdedcb0011f2f82bdcd6fc81a5291e94e69d5f914f3824d",
+        "scene_sha256": "93b41e1c9385a4472a2cbf0e97e43b763911beac70d5efdb0d29b904c4a6db35",
+        "policy_sha256": "d355dc46f50e7205da653be96b7311bc5cab6429a621b50234a46a8cfe51a05d",
+        "frames": [
+          {
+            "at_seconds": 1.633,
+            "frame_sha256": "735c08b7a76ef83c19e6b22e0e3c18dd91af4dd65007ac57d7f1700cb382ea8b"
+          },
+          {
+            "at_seconds": 6.803,
+            "frame_sha256": "251567d29f791a5fb9d18594bf91ccda66368b543d9c272b6948613464245c1f"
+          },
+          {
+            "at_seconds": 11.972,
+            "frame_sha256": "4512c425bf93f14ff033a12fcd26ae60e6c94cd8ea17d0848f05b9c4d0f26147"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 1.633,
+              "observation": "A person sits at a desk facing a large monitor displaying green code on a black background, with a secondary screen to the right showing a chart.",
+              "subject_box": [
+                0.195,
+                0.15,
+                0.69,
+                0.73
+              ]
+            },
+            {
+              "at_seconds": 6.803,
+              "observation": "The same person remains seated before the monitor with green code, while the right-hand screen continues to show a chart.",
+              "subject_box": [
+                0.205,
+                0.19,
+                0.695,
+                0.72
+              ]
+            },
+            {
+              "at_seconds": 11.972,
+              "observation": "The person is still at the desk with the code monitor and chart screen visible in the same arrangement.",
+              "subject_box": [
+                0.2,
+                0.18,
+                0.7,
+                0.73
+              ]
+            }
+          ],
+          "reason": "The frames show a real computer screen setup illustrating the desktop app context described in the narration; the screen is prominent and recognizable across all three samples."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "854167",
+      "stock_url": "https://www.pexels.com/video/black-and-white-video-of-person-typing-on-keyboard-854167/",
+      "stock_video_url": "https://videos.pexels.com/video-files/854167/854167-sd_960_540_25fps.mp4",
+      "stock_title": "black and white video of person typing on keyboard 854167",
+      "stock_description": "",
+      "stock_author": "Coverr",
+      "stock_author_url": "https://www.pexels.com/@coverr",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer keyboard",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "e87e8a2e92b3e26c80ab881dc705d9c4373fec8ad5626d0dc8c0ee5f9482576e",
+        "scene_sha256": "0ab4eb447f195dc75cdfade411c8b5c4329254125cebc9a72f1aef6bfb4c2d22",
+        "policy_sha256": "d355dc46f50e7205da653be96b7311bc5cab6429a621b50234a46a8cfe51a05d",
+        "frames": [
+          {
+            "at_seconds": 0.883,
+            "frame_sha256": "cd7be8a45235de069d3d7139eb85e57c28c55733817f5f54c4c9cd2412e7b508"
+          },
+          {
+            "at_seconds": 3.681,
+            "frame_sha256": "eb99ca9ba3797d1ddaa42727fff7b107732d393034050a19582e168e1cbdf673"
+          },
+          {
+            "at_seconds": 6.479,
+            "frame_sha256": "65e7400c1bf9ca0351cd52a9b9c74931f347de96623bde0cb3c8dee6ad372537"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.883,
+              "observation": "Close-up of a MacBook Pro keyboard with black keys and silver chassis; the MacBook Pro label is visible above the keyboard.",
+              "subject_box": [
+                0.0,
+                0.1,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 3.681,
+              "observation": "Same MacBook Pro keyboard with a finger entering from the right edge and pressing a key.",
+              "subject_box": [
+                0.0,
+                0.1,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 6.479,
+              "observation": "Same MacBook Pro keyboard with the finger still pressing a key on the right side.",
+              "subject_box": [
+                0.0,
+                0.1,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The required computer keyboard is prominently visible in all three frames, with detectable finger movement across the sequence, matching the illustrative physical context for the unified workflow narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5377697",
+      "stock_url": "https://www.pexels.com/video/codes-on-computer-screen-5377697/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5377697/5377697-hd_1080_1920_25fps.mp4",
+      "stock_title": "codes on computer screen 5377697",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer monitor",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "795cf0e1df6e855338b0f30f841142ce9ae5190e25d2227ee5ffef8a530e150e",
+        "scene_sha256": "35cf631deff986bee250dfc631c09622c6ec85e00d878083f97f913fb727d29a",
+        "policy_sha256": "d355dc46f50e7205da653be96b7311bc5cab6429a621b50234a46a8cfe51a05d",
+        "frames": [
+          {
+            "at_seconds": 1.502,
+            "frame_sha256": "2ca0d520ca91f0dd402846e0d48641253aa3272f3791eba89aaad1cac3467679"
+          },
+          {
+            "at_seconds": 6.259,
+            "frame_sha256": "ee0310dd51ae86e3869a6930c6cf81d3f1135b512352e5e9268a4492b0d008fe"
+          },
+          {
+            "at_seconds": 11.015,
+            "frame_sha256": "602b31af5600905161fb15597ee8807efcfb577326b350ee28c905737325199e"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 1.502,
+              "observation": "A computer monitor displays a dark dashboard with bar charts, line graphs, circular indicators, and a central circuit-board-style schematic.",
+              "subject_box": [
+                0.22,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 6.259,
+              "observation": "The same monitor shows a different screen view with colored status tiles at top-right, circular indicators, a schematic panel, and a scrolling list of technical labels.",
+              "subject_box": [
+                0.07,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 11.015,
+              "observation": "The monitor continues to show the dashboard with status tiles, circular indicators, schematic panel, and scrolling technical list, with a bright light source visible at bottom-left.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames prominently show a computer monitor with dashboard-style graphics, satisfying the illustrative visual contract for the shared token allowance narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "19532053",
+      "stock_url": "https://www.pexels.com/video/a-man-sitting-in-front-of-a-computer-screen-19532053/",
+      "stock_video_url": "https://videos.pexels.com/video-files/19532053/19532053-hd_1080_1920_30fps.mp4",
+      "stock_title": "a man sitting in front of a computer screen 19532053",
+      "stock_description": "",
+      "stock_author": "Hasan  ACI",
+      "stock_author_url": "https://www.pexels.com/@hasan-aci-2937862",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "laptop screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "209d145e71666e3a664e9dbea3a2649c593590d4b1fc4afd193f6c1eb6d1fd28",
+        "scene_sha256": "e90b77d793526e000392a2edc68d45f1e7d26d37b066226ec3c25635a5479039",
+        "policy_sha256": "d355dc46f50e7205da653be96b7311bc5cab6429a621b50234a46a8cfe51a05d",
+        "frames": [
+          {
+            "at_seconds": 1.572,
+            "frame_sha256": "cb5e81147429658619c89de9ca0e18bdd96df4c633b0ba440274303f67ec0632"
+          },
+          {
+            "at_seconds": 6.551,
+            "frame_sha256": "c46304184a11fd90b08adaf7b3fcb651dd58f48d76a01f1d2f7c4aa440ecca4c"
+          },
+          {
+            "at_seconds": 11.53,
+            "frame_sha256": "7275601c5a78fd404c5d8ac929b499993df0b6fc596aad083c607637ab6d0731"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 1.572,
+              "observation": "A person sits before an open laptop whose screen shows a grid of thumbnail windows; hands rest on the keyboard area while a patterned window blind glows behind.",
+              "subject_box": [
+                0.0,
+                0.044,
+                0.604,
+                0.584
+              ]
+            },
+            {
+              "at_seconds": 6.551,
+              "observation": "The same laptop screen remains visible with a different arrangement of thumbnail windows; the person's hands stay on the keyboard in the dim room.",
+              "subject_box": [
+                0.0,
+                0.062,
+                0.615,
+                0.584
+              ]
+            },
+            {
+              "at_seconds": 11.53,
+              "observation": "The laptop screen now displays a larger grid of icons; the person's hands remain on the keyboard area with the blind still visible behind.",
+              "subject_box": [
+                0.0,
+                0.08,
+                0.615,
+                0.584
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent, real laptop screen with changing on-screen content, matching the illustrative physical context required by the narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
