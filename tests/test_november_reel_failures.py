@@ -57,6 +57,18 @@ def test_unrelated_agent_stories_are_not_paired_as_one_development():
         select_reports([*reports, corroboration], excluded_urls=[corroboration["url"]])
 
 
+def test_failed_gaming_pair_is_rejected_but_shared_named_product_is_valid():
+    from tools.daily_news_sources import select_reports
+    reports = [
+        {"title": "New Zelda and GTA represent a games industry that no longer exists", "newsroom": "The Verge", "url": "https://example.org/a", "text": "The games industry is changing."},
+        {"title": "Anthropic updates Claude to stop it from recreating existing video games", "newsroom": "Engadget", "url": "https://example.org/b", "text": "Claude has new restrictions."},
+    ]
+    with pytest.raises(RuntimeError, match="unrelated"):
+        select_reports(reports)
+    matching = {**reports[0], "title": "Claude changes rules on reproducing games", "url": "https://example.org/c"}
+    assert {s["url"] for s in select_reports([*reports, matching])} == {reports[1]["url"], matching["url"]}
+
+
 @pytest.mark.parametrize("failure,replay,remember", [(EditorialRejected("bad facts"), False, True),
     (EditorialRejected("bad facts"), True, False), (RuntimeError("provider timeout"), False, False)])
 def test_retries_remember_only_exhausted_live_content(tmp_path, failure, replay, remember):

@@ -35,6 +35,36 @@ class GitHub:
             raise RuntimeError(f"Delivery-state API HTTP {exc.code}") from None
 
 
+def older_queue_run_ids(api, slot_id, day, runs):
+    """Identify saved-episode dispatches so they do not consume today's slot budget.
+
+    Prefer exact retained run IDs. For older failed dispatches, match a stored
+    queue dispatch timestamp only when it identifies exactly one workflow run.
+    Ambiguous runs remain counted, preserving the retry cap.
+    """
+    listing = api.request("/contents/reel-delivery-queue", ref="cronisphere-history-state") or []
+    if not isinstance(listing, list):
+        return set()
+    records = []
+    for item in listing:
+        name = item.get("name", "")
+        if not name.endswith("-" + slot_id + ".json") or name[:10] >= day:
+            continue
+        file = api.request("/contents/reel-delivery-queue/" + name, ref="cronisphere-history-state")
+        if file:
+            records.append(json.loads(base64.b64decode(file["content"])))
+    result = {str(record["source_run_id"]) for record in records if str(record.get("source_run_id", "")).isdigit()}
+    for record in records:
+        for stamp in record.get("dispatches", []):
+            when = datetime.fromisoformat(stamp)
+            matches = [str(run.get("id")) for run in runs if run.get("event") == "workflow_dispatch"
+                       and str(run.get("id", "")).isdigit()
+                       and timedelta(0) <= datetime.fromisoformat(run["created_at"].replace("Z", "+00:00")) - when <= timedelta(minutes=2)]
+            if len(matches) == 1:
+                result.add(matches[0])
+    return result
+
+
 def recover(api, now, config, *, trigger_id=None, editorial_day=None):
     local = now.astimezone(ZoneInfo(config["timezone"]))
     target = date.fromisoformat(editorial_day) if editorial_day else local.date()
@@ -76,6 +106,9 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None):
             statuses.append({**status, "status": "already_running"})
             continue
         attempts = [r for r in runs if datetime.fromisoformat(r["created_at"].replace("Z", "+00:00")) >= earliest]
+        if attempts:
+            older_runs = older_queue_run_ids(api, slot["id"], day, attempts)
+            attempts = [r for r in attempts if str(r.get("id", "")) not in older_runs]
         workflow = slot["workflow"]
         if len(attempts) >= config["max_attempts_per_slot_per_day"]:
             statuses.append({**status, "status": "attempt_budget_reached"})

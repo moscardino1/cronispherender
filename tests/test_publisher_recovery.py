@@ -206,3 +206,41 @@ def test_future_queue_entry_does_not_block_todays_due_slots():
         statuses = scheduler.recover_due(api, now, config)
     assert statuses[0]["status"] == "queued_not_due"
     recover.assert_called_once()
+
+
+def test_old_queue_runs_do_not_exhaust_current_origins_budget():
+    config = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
+    config["slots"] = [config["slots"][1]]
+    old = {"id": "2026-10-30-origins", "slot": "origins", "date": "2026-10-30", "state": "published",
+           "source_run_id": "41360362826", "dispatches": ["2026-11-01T21:10:24+00:00"]}
+    runs = [
+        {"id": 41350636989, "event": "workflow_dispatch", "head_branch": "main", "status": "completed", "conclusion": "failure", "created_at": "2026-11-01T21:10:32Z", "updated_at": "2026-11-01T21:15:50Z"},
+        {"id": 41360362826, "event": "workflow_dispatch", "head_branch": "main", "status": "completed", "conclusion": "success", "created_at": "2026-11-01T23:05:32Z", "updated_at": "2026-11-01T23:13:59Z"},
+        {"id": 41363854408, "event": "schedule", "head_branch": "main", "status": "completed", "conclusion": "failure", "created_at": "2026-11-01T23:48:00Z", "updated_at": "2026-11-01T23:49:53Z"},
+    ]
+    posted = []
+    def request(path, *, method="GET", body=None, **kwargs):
+        if path.endswith("/runs"):
+            return {"workflow_runs": runs}
+        if path == "/contents/reel-delivery-queue":
+            return [{"name": old["id"] + ".json"}]
+        if path == "/contents/reel-delivery-queue/" + old["id"] + ".json":
+            return {"content": base64.b64encode(json.dumps(old).encode()).decode()}
+        if path.endswith("/dispatches"):
+            posted.append(body)
+        return None
+    api = Mock(request=Mock(side_effect=request))
+    now = datetime.fromisoformat("2026-11-01T23:50:15+00:00")
+    status = scheduler.recover(api, now, config, trigger_id=41363854408)[0]
+    assert status["status"] == "recovery_dispatched"
+    assert status["attempt"] == 2
+    assert status["source_run_id"] == "41363854408"
+    assert posted[0]["inputs"]["source_run_id"] == "41363854408"
+
+
+def test_ambiguous_queue_dispatch_timestamps_do_not_evade_retry_limit():
+    record = {"source_run_id": "", "dispatches": ["2026-11-01T21:10:24+00:00"]}
+    payload = {"content": base64.b64encode(json.dumps(record).encode()).decode()}
+    api = Mock(request=Mock(side_effect=[[{"name": "2026-10-30-origins.json"}], payload]))
+    runs = [{"id": i, "event": "workflow_dispatch", "created_at": "2026-11-01T21:10:32Z"} for i in (1, 2)]
+    assert scheduler.older_queue_run_ids(api, "origins", "2026-11-01", runs) == set()

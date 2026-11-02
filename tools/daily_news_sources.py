@@ -108,6 +108,10 @@ def ignored_words():
     # DoorDash ordering and Zest reservations shared only "AI agents" in the
     # October 31 failure. A category is not corroboration of the same event.
     ignored.update({"agent", "agents", "model", "models", "artificial", "intelligence"})
+    # Two articles about gaming are not automatically about the same event:
+    # Zelda/GTA industry analysis and Claude's game-copying restrictions share
+    # only the generic phrase "video games".
+    ignored.update({"video", "videos", "game", "games", "gaming"})
     return ignored
 
 
