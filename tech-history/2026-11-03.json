@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-03",
+  "edition": "tech_backup",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-03 / afternoon]",
+  "title": "Google announced it will let K\u201112 schools turn its AI tools on or off, but disabling them also removes Google Search.",
+  "narration": "Google announced it will let K\u201112 schools turn its AI tools on or off, but disabling them also removes Google Search. The AI suite includes Gemini, Gemini Notebook, Gemini in Classroom and the AI\u2011enhanced Search engine. If administrators choose to block AI, students will see a message that search isn\u2019t available. Google says the two AI options for enabled schools are the standard Gemini model and a new \u201cGuided Learning\u201d tutor that aims to help without giving direct answers. Guided Learning appears in both Classroom and Search, offering one\u2011on\u2011one assistance while still prone to mistakes. Google argues the integration means schools must accept AI to keep access to the dominant search service used on Chromebooks. Schools that refuse the trade\u2011off could switch to alternatives like DuckDuckGo, which lets users disable AI features.",
+  "editorial_sources": [
+    "https://arstechnica.com/ai/2026/11/google-will-let-schools-skip-ai-tools-but-they-have-to-give-up-search-too/",
+    "https://techcrunch.com/2026/11/03/google-will-let-schools-disable-its-ai-tools-but-not-without-sacrificing-search/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-03T17:38:56.708288-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "concrete_opening",
+    "date": "2026-11-03",
+    "edition": "tech_backup",
+    "instruction": "Open with the named subject and the most concrete source-supported action or consequence. Aim for 8\u201312 ordinary words, keeping attribution and uncertainty even if that needs a longer sentence. Move secondary context to sentence two. Prefer a detail a viewer could retell over a list of announcements. No invented surprise, mystery, hype or unsupported claim. Keep the rest of the established explanation, visual format and duration policy.",
+    "opening_words": 21
+  },
+  "video_sha256": "c51c117b87fb1461d1911074700f6753d92e2c191af4a112c7d4c995add5e9fb",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "855411",
+      "stock_url": "https://www.pexels.com/video/search-button-video-855411/",
+      "stock_video_url": "https://videos.pexels.com/video-files/855411/855411-sd_960_540_25fps.mp4",
+      "stock_title": "search button video 855411",
+      "stock_description": "",
+      "stock_author": "Pixabay",
+      "stock_author_url": "https://www.pexels.com/@pixabay",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "laptop screen search bar",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "502535548be38463e4107a1fb3399e661273057e92856aaa2d8745f9aa328cef",
+        "scene_sha256": "16d35dd32504327b0430ed5f476d2fffb5071fe53a736c1ce8466a16bb3bb3cc",
+        "policy_sha256": "d355dc46f50e7205da653be96b7311bc5cab6429a621b50234a46a8cfe51a05d",
+        "frames": [
+          {
+            "at_seconds": 1.609,
+            "frame_sha256": "9ba335994e441efc28e5ba20f0c575aa07e7f6637e8b4dd4efc2c87a11bfb8e0"
+          },
+          {
+            "at_seconds": 6.703,
+            "frame_sha256": "772803c6bd666aac7549084106d2abf86150b6ce0d0ecf2e7f03efc1f7680767"
+          },
+          {
+            "at_seconds": 11.796,
+            "frame_sha256": "dc0d730b221ca746b21383ffaa7e64c18246e44ab81a379a62993fdd69942d79"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.609,
+              "observation": "A close-up of a screen showing a rounded rectangular button labeled \"search\" in white text on a blue background.",
+              "subject_box": [
+                0.27,
+                0.24,
+                0.87,
+                0.83
+              ]
+            },
+            {
+              "at_seconds": 6.703,
+              "observation": "The same screen button labeled \"search\" with a hand cursor icon appearing over it.",
+              "subject_box": [
+                0.27,
+                0.24,
+                0.87,
+                0.83
+              ]
+            },
+            {
+              "at_seconds": 11.796,
+              "observation": "The screen button labeled \"search\" with a pointing hand cursor icon over it.",
+              "subject_box": [
+                0.27,
+                0.24,
+                0.87,
+                0.83
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable search bar/button on a screen, matching the required illustrative subject for the Google AI search narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "35475054",
+      "stock_url": "https://www.pexels.com/video/close-up-of-text-on-computer-screen-35475054/",
+      "stock_video_url": "https://videos.pexels.com/video-files/35475054/15028972_960_540_25fps.mp4",
+      "stock_title": "close up of text on computer screen 35475054",
+      "stock_description": "",
+      "stock_author": "Shutter  Break",
+      "stock_author_url": "https://www.pexels.com/@shutterbreak",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer screen error message",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "cda67aa27353354e98477036cef6f0121a6f17d91362d5db028716eef7827b9b",
+        "scene_sha256": "9420eedbddf5de38138a23943ae077de8574c4d86bc82f884a44107d51969528",
+        "policy_sha256": "d355dc46f50e7205da653be96b7311bc5cab6429a621b50234a46a8cfe51a05d",
+        "frames": [
+          {
+            "at_seconds": 1.847,
+            "frame_sha256": "72d3b06e315a00bf67b41ab1b2d0a2fa9c2fee7e40a7f9d633a9c25237c09733"
+          },
+          {
+            "at_seconds": 7.696,
+            "frame_sha256": "b5ee585c5b04f1480f53732ca7cf35112bce479663f46dfb9c24f222e1d5f7ac"
+          },
+          {
+            "at_seconds": 13.545,
+            "frame_sha256": "10c74f6a111a2484e64803985dba60c5ee71266b708fd269754f37560f8ea049"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.847,
+              "observation": "A computer monitor displays dense white terminal code on a black background, including package names, version numbers, and file paths.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 7.696,
+              "observation": "The same terminal screen continues scrolling code, with a visible line at the bottom reading \"Press CTRL+C to quit\".",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 13.545,
+              "observation": "The screen shows a Python traceback with file paths such as site-packages/unicorn/config.py and import_module lines.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a real computer screen with terminal/code output, matching the required illustrative subject of a computer screen error/message context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7055397",
+      "stock_url": "https://www.pexels.com/video/the-word-office-on-a-smartphone-screen-7055397/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7055397/7055397-sd_960_540_30fps.mp4",
+      "stock_title": "the word office on a smartphone screen 7055397",
+      "stock_description": "",
+      "stock_author": "Kindel Media",
+      "stock_author_url": "https://www.pexels.com/@kindelmedia",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "75cee4a255951751eb76d2828535a1bb0889749e648265a1a2d9566b894da6db",
+        "scene_sha256": "95c94a4cf6bcefb44439eb03eafecca169965f5e3751ae0ecfc0be9d6ee6baad",
+        "policy_sha256": "d355dc46f50e7205da653be96b7311bc5cab6429a621b50234a46a8cfe51a05d",
+        "frames": [
+          {
+            "at_seconds": 0.866,
+            "frame_sha256": "90cfa563d555ff1738c240d3c32ea3cf48327107d7e3d8f01de61f33f64ca1fa"
+          },
+          {
+            "at_seconds": 3.609,
+            "frame_sha256": "82f3527106964afba354effc40508594796b193db77ce6bc52768cb7907bda79"
+          },
+          {
+            "at_seconds": 6.351,
+            "frame_sha256": "f71bdf7972ebcada6ce3a22aba2e7ae48ab2581f34ae8bdb1ac1d96373a4c4ad"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.866,
+              "observation": "Smartphone home screen with blurred app icons and the word Office in white text on a black background.",
+              "subject_box": [
+                0.34,
+                0.45,
+                0.73,
+                0.82
+              ]
+            },
+            {
+              "at_seconds": 3.609,
+              "observation": "Smartphone home screen with blurred app icons and the word Office in white text on a black background.",
+              "subject_box": [
+                0.39,
+                0.18,
+                0.72,
+                0.62
+              ]
+            },
+            {
+              "at_seconds": 6.351,
+              "observation": "Smartphone home screen with blurred app icons and the word Office in white text on a black background.",
+              "subject_box": [
+                0.27,
+                0.35,
+                0.51,
+                0.92
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable smartphone screen with the Office app label, satisfying the illustrative phone-touchscreen requirement for guided learning context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8480685",
+      "stock_url": "https://www.pexels.com/video/close-up-video-of-a-person-using-a-laptop-8480685/",
+      "stock_video_url": "https://videos.pexels.com/video-files/8480685/8480685-hd_1080_1920_25fps.mp4",
+      "stock_title": "close up video of a person using a laptop 8480685",
+      "stock_description": "",
+      "stock_author": "ArtHouse Studio",
+      "stock_author_url": "https://www.pexels.com/@arthousestudio",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "chromebook laptop keyboard",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "e8580b44e2558c042d9ebc54d57365ee3bacf702fd3293cb40a0f713c5e02a4c",
+        "scene_sha256": "2f238e4eab2b808dd9518f59e664b7c61ec9709a3ea5fdf619dbbaa3f66a0bf3",
+        "policy_sha256": "d355dc46f50e7205da653be96b7311bc5cab6429a621b50234a46a8cfe51a05d",
+        "frames": [
+          {
+            "at_seconds": 1.818,
+            "frame_sha256": "01dbcc0aa74195f21111775e173e08b31deab9363661bf9882919df6a5cc5f18"
+          },
+          {
+            "at_seconds": 7.576,
+            "frame_sha256": "f003c2174c6510e0c0e8247efccccf78b885431290b7fd3b065b73db3869a8c8"
+          },
+          {
+            "at_seconds": 13.333,
+            "frame_sha256": "2c5380bdbdcc5247d0cf2c77d4e6ae95edb6c9c520d6e2f15041763ffc4b100c"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.818,
+              "observation": "A person's hands type on a laptop keyboard while a spreadsheet is visible on the screen above it.",
+              "subject_box": [
+                0.0,
+                0.68,
+                0.62,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 7.576,
+              "observation": "Fingers press keys on the laptop keyboard with the spreadsheet screen still visible in the background.",
+              "subject_box": [
+                0.0,
+                0.48,
+                1.0,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 13.333,
+              "observation": "Hands continue typing on the laptop keyboard as the spreadsheet remains on screen.",
+              "subject_box": [
+                0.0,
+                0.64,
+                0.66,
+                0.998
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent laptop keyboard being used, matching the required illustrative subject for Chromebook context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
