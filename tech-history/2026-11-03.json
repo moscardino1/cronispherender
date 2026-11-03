@@ -1,7 +1,7 @@
 {
   "date": "2026-11-03",
   "edition": "tech_backup",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-03 / afternoon]",
   "title": "Google announced it will let K\u201112 schools turn its AI tools on or off, but disabling them also removes Google Search.",
   "narration": "Google announced it will let K\u201112 schools turn its AI tools on or off, but disabling them also removes Google Search. The AI suite includes Gemini, Gemini Notebook, Gemini in Classroom and the AI\u2011enhanced Search engine. If administrators choose to block AI, students will see a message that search isn\u2019t available. Google says the two AI options for enabled schools are the standard Gemini model and a new \u201cGuided Learning\u201d tutor that aims to help without giving direct answers. Guided Learning appears in both Classroom and Search, offering one\u2011on\u2011one assistance while still prone to mistakes. Google argues the integration means schools must accept AI to keep access to the dominant search service used on Chromebooks. Schools that refuse the trade\u2011off could switch to alternatives like DuckDuckGo, which lets users disable AI features.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18036721541899614",
+  "ok": true,
+  "published": true
 }
