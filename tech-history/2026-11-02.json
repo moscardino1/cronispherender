@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-02",
+  "edition": "tech_backup",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-02 / afternoon]",
+  "title": "Apple launched the iPhone Duo foldable at $1,999, with a 5.4\u2011inch outer screen and a 7.6\u2011inch inner screen.",
+  "narration": "Apple launched the iPhone Duo foldable at $1,999, with a 5.4\u2011inch outer screen and a 7.6\u2011inch inner screen. Preorders sold out within hours, so many customers now face delivery dates that stretch into the following year. Apple\u2019s chief operating officer said the company is working hard but cannot predict when supply and demand will balance. The uncertainty stems from a sharp rise in memory\u2011chip prices, which the company described as unprecedented. Those memory costs are being driven by the AI industry\u2019s soaring demand for chips, raising component prices for many hardware makers. Despite the challenges, Apple still posted record iPhone revenue of $57.58 billion in the fourth quarter.",
+  "editorial_sources": [
+    "https://www.theverge.com/tech/1024915/apple-iphone-duo-supply-chain-constraints",
+    "https://techcrunch.com/2026/11/02/apple-says-its-hard-to-predict-when-iphone-duo-constraints-will-improve/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-02T19:09:20.625130-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "control",
+    "date": "2026-11-02",
+    "edition": "tech_backup",
+    "instruction": "Use the established factual opening.",
+    "opening_words": 18
+  },
+  "video_sha256": "e8bfe1dab36a401546ffebfa148fc1e63a507fdaa90ffea7d71e2a18c9dfd88f",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "852313",
+      "stock_url": "https://www.pexels.com/video/android-phone-with-green-screen-chroma-key-852313/",
+      "stock_video_url": "https://videos.pexels.com/video-files/852313/852313-hd_1280_720_24fps.mp4",
+      "stock_title": "android phone with green screen chroma key 852313",
+      "stock_description": "",
+      "stock_author": "BRoll.io",
+      "stock_author_url": "https://www.pexels.com/@brollio",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "b3d150b7124124b1c63aa22eac7c63388dfc9c34cc3ad7390ff4d704f410d881",
+        "scene_sha256": "ee2884ee709ba51518cb1bab378e8703e825969130bb48e7c8010abab105ffec",
+        "policy_sha256": "d355dc46f50e7205da653be96b7311bc5cab6429a621b50234a46a8cfe51a05d",
+        "frames": [
+          {
+            "at_seconds": 1.006,
+            "frame_sha256": "ba534e2c283b1a322d0acb2b7cbabc493b95dfb2b5d6401f895cb42b397ae79a"
+          },
+          {
+            "at_seconds": 4.19,
+            "frame_sha256": "939223ffb50415d8b7440293a8286109651c1e28fa9e0118c17861c362cd7450"
+          },
+          {
+            "at_seconds": 7.374,
+            "frame_sha256": "995f657d89342c4e5d875f877a3da991d71bf7b6c415c9329bf6db6292f8e97b"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.006,
+              "observation": "A hand holds a black smartphone displaying a bright green screen with five black-and-white circular targets arranged in a quincunx pattern; bokeh lights are visible in the background.",
+              "subject_box": [
+                0.1,
+                0.164,
+                0.354,
+                0.944
+              ]
+            },
+            {
+              "at_seconds": 4.19,
+              "observation": "The same smartphone is held upright with the green target screen illuminated; the hand grips the sides and the background remains softly lit with circular bokeh.",
+              "subject_box": [
+                0.214,
+                0.178,
+                0.458,
+                0.928
+              ]
+            },
+            {
+              "at_seconds": 7.374,
+              "observation": "The smartphone continues to show the green screen with five circular targets, held steadily in front of the blurred bokeh background.",
+              "subject_box": [
+                0.354,
+                0.19,
+                0.594,
+                0.934
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a prominent smartphone screen being held, matching the illustrative contract for phone touchscreen context; no contradiction or synthetic appearance is visible."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "4884231",
+      "stock_url": "https://www.pexels.com/video/smartphone-on-white-surface-against-white-background-4884231/",
+      "stock_video_url": "https://videos.pexels.com/video-files/4884231/4884231-sd_960_540_30fps.mp4",
+      "stock_title": "smartphone on white surface against white background 4884231",
+      "stock_description": "",
+      "stock_author": "Artem Podrez",
+      "stock_author_url": "https://www.pexels.com/@artempodrez",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "5b96c2d6f439814d1734a943de6b495cb93b93001b82f3468ea211f905be763d",
+        "scene_sha256": "a523e5da3952bdb8a1fe33f22dc1da9a966215f2399e9e6f2d137ab6bf68a110",
+        "policy_sha256": "d355dc46f50e7205da653be96b7311bc5cab6429a621b50234a46a8cfe51a05d",
+        "frames": [
+          {
+            "at_seconds": 1.664,
+            "frame_sha256": "8f1676ca7322b0e2552e039c1b0685090c0a3fb6987b21ff03766ae465fe060f"
+          },
+          {
+            "at_seconds": 6.934,
+            "frame_sha256": "fb2d335f1774ba8415e581f0f24cfd325ef18dec69ce10243b5fa51f78637106"
+          },
+          {
+            "at_seconds": 12.203,
+            "frame_sha256": "3f82e45bb976f8fa6b5875f78045b49990f689bb79410676af7622df75f99cce"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.664,
+              "observation": "A black smartphone with a blank white screen stands upright on a white surface against a bright background with diagonal light lines.",
+              "subject_box": [
+                0.185,
+                0.03,
+                0.415,
+                0.85
+              ]
+            },
+            {
+              "at_seconds": 6.934,
+              "observation": "The same black smartphone remains upright on the white surface, screen blank, with identical lighting and background.",
+              "subject_box": [
+                0.205,
+                0.08,
+                0.405,
+                0.84
+              ]
+            },
+            {
+              "at_seconds": 12.203,
+              "observation": "The black smartphone is still standing upright on the white surface, screen blank, under the same bright diagonal lighting.",
+              "subject_box": [
+                0.22,
+                0.13,
+                0.4,
+                0.82
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a prominent recognizable smartphone screen, matching the illustrative contract for supply-chain delay context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6754818",
+      "stock_url": "https://www.pexels.com/video/close-up-view-of-a-motherboard-6754818/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6754818/6754818-sd_960_540_25fps.mp4",
+      "stock_title": "close up view of a motherboard 6754818",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "RAM memory modules",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "b477bf578bf06f8aa498f219e73bff683e5e5ad259e24c674eaece0acb23493e",
+        "scene_sha256": "4e76a238852a342a4e5d757c55e59d27a707dd9c38dbf16e204b3ae7e661a97d",
+        "policy_sha256": "d355dc46f50e7205da653be96b7311bc5cab6429a621b50234a46a8cfe51a05d",
+        "frames": [
+          {
+            "at_seconds": 1.852,
+            "frame_sha256": "2db0eb62e5c2013b59afdad708d9f075312726f57b0786415e573f56621b6a8b"
+          },
+          {
+            "at_seconds": 7.715,
+            "frame_sha256": "480e00baaddb3c3bab2187fb2821f6a7cda93f045a44a069184b78e3b99b7b89"
+          },
+          {
+            "at_seconds": 13.578,
+            "frame_sha256": "84b40bf61775521e0a3dae4a38cc6a7a7c27e20697e02ab622b1148f5d00a005"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.852,
+              "observation": "Green circuit board populated with multiple black rectangular RAM memory modules, including two clearly labeled LGS GM72V61621CT10K 98376 KOREA chips, plus capacitors and board traces.",
+              "subject_box": [
+                0.21,
+                0.54,
+                0.57,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 7.715,
+              "observation": "Same circuit board view with two prominent LGS memory modules in center-left, surrounded by capacitors and PCB traces.",
+              "subject_box": [
+                0.21,
+                0.54,
+                0.57,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 13.578,
+              "observation": "Circuit board continues to show multiple LGS RAM modules, with two labeled chips centered and additional memory chips visible lower left.",
+              "subject_box": [
+                0.21,
+                0.54,
+                0.57,
+                0.99
+              ]
+            }
+          ],
+          "reason": "All three frames prominently show recognizable RAM memory modules on a real circuit board, matching the required illustrative subject for memory-chip cost narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7579561",
+      "stock_url": "https://www.pexels.com/video/stock-market-exchanges-on-display-7579561/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7579561/7579561-hd_1080_2048_25fps.mp4",
+      "stock_title": "stock market exchanges on display 7579561",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "stock exchange",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "51b7e05d1f2d26846f82483cc89e88edf932571420360a154ca4aa502d1806b1",
+        "scene_sha256": "f938613a31bff194fb218c339f77c45a0c2a897bf7b3fc16d27c76bc56d578e5",
+        "policy_sha256": "d355dc46f50e7205da653be96b7311bc5cab6429a621b50234a46a8cfe51a05d",
+        "frames": [
+          {
+            "at_seconds": 0.94,
+            "frame_sha256": "0d0ca831e331750d2d1c43c19bde3b8abd0f128fccbcf55e3dd89ed6bdef79c2"
+          },
+          {
+            "at_seconds": 3.918,
+            "frame_sha256": "c90c30deb99093c30c633260297258a15d5465fe8f4a27041e79605cf579c5b2"
+          },
+          {
+            "at_seconds": 6.896,
+            "frame_sha256": "3c7fcf1f38b92fe969532fff7d714ee6182ecf9d8dc85c53855cd620030d3e81"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.94,
+              "observation": "A dark financial ticker board displays scrolling white stock prices and figures, including 3,006.486, 21.583 and 1,379.480, consistent with stock market trading data.",
+              "subject_box": [
+                0.12,
+                0.1,
+                0.9,
+                0.95
+              ]
+            },
+            {
+              "at_seconds": 3.918,
+              "observation": "The ticker board continues showing changing stock values such as 366.570, 1,327.942 and 1,902.712, illustrating live stock market trading activity.",
+              "subject_box": [
+                0.1,
+                0.08,
+                0.92,
+                0.96
+              ]
+            },
+            {
+              "at_seconds": 6.896,
+              "observation": "The board shows further updated figures including 9,841.273, 3,000.836 and 139.015, maintaining the stock exchange trading context.",
+              "subject_box": [
+                0.11,
+                0.09,
+                0.91,
+                0.95
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable stock market ticker board with changing numerical data, satisfying the illustrative stock exchange requirement for Apple's record revenue narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
