@@ -1,7 +1,7 @@
 {
   "date": "2026-11-02",
   "edition": "after_close",
-  "state": "publishing",
+  "state": "published",
   "marker": "[After the Close: 2026-11-02]",
   "title": "Nvidia\u2019s shares slipped about 1.3% at the close, pulling the AI\u2011chip sector lower.",
   "narration": "Nvidia\u2019s shares slipped about 1.3% at the close, pulling the AI\u2011chip sector lower. After early gains, the group swung into losses as investors doubted AI spending\u2019s profit payoff. Marvell announced it will acquire Lumentum, offering 4.5 Marvell shares for each Lumentum share. The transaction values Lumentum at roughly $1,132 per share, a premium to its recent price. Marvell aims to merge its silicon know\u2011how with Lumentum\u2019s optics to simplify AI connectivity. The reports do not contain analyst commentary on whether the tie\u2011up will reduce latency or lower power consumption. Consequently, the market closed lower for AI chips, reflecting lingering doubts rather than any immediate boost from the deal.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18092933090228497",
+  "ok": true,
+  "published": true
 }
