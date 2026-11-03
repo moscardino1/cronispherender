@@ -1,7 +1,7 @@
 {
   "date": "2026-11-02",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-02]",
   "title": "OpenAI will combine the Chat and Work tabs in its desktop app starting December.",
   "narration": "OpenAI will combine the Chat and Work tabs in its desktop app starting December. The desktop client currently separates a ChatGPT area and a Codex area, and inside ChatGPT the Chat and Work tabs often confuse users. Merging the tabs lets a user stay on one screen while moving from brainstorming an idea to having the model carry it out. Files and plugins can still be added so the model can build sites or create presentations while you watch. After the change, usage of both ChatGPT and Codex will be counted from a single token allowance pool. Most users won\u2019t notice anything, though heavy users of advanced models may see slightly longer waits for token resets. The integrated view will first be offered to a small group for feedback before a wider rollout.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18064396793533747",
+  "ok": true,
+  "published": true
 }
