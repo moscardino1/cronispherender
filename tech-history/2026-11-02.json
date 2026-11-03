@@ -1,7 +1,7 @@
 {
   "date": "2026-11-02",
   "edition": "tech_backup",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-02 / afternoon]",
   "title": "Apple launched the iPhone Duo foldable at $1,999, with a 5.4\u2011inch outer screen and a 7.6\u2011inch inner screen.",
   "narration": "Apple launched the iPhone Duo foldable at $1,999, with a 5.4\u2011inch outer screen and a 7.6\u2011inch inner screen. Preorders sold out within hours, so many customers now face delivery dates that stretch into the following year. Apple\u2019s chief operating officer said the company is working hard but cannot predict when supply and demand will balance. The uncertainty stems from a sharp rise in memory\u2011chip prices, which the company described as unprecedented. Those memory costs are being driven by the AI industry\u2019s soaring demand for chips, raising component prices for many hardware makers. Despite the challenges, Apple still posted record iPhone revenue of $57.58 billion in the fourth quarter.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18285775324295350",
+  "ok": true,
+  "published": true
 }
