@@ -1,7 +1,7 @@
 {
   "date": "2026-11-03",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-03]",
   "title": "Netflix is adding an AI\u2011powered recommendation tool called AI Discover to its TV app to curb endless scrolling.",
   "narration": "Netflix is adding an AI\u2011powered recommendation tool called AI Discover to its TV app to curb endless scrolling. The new Discover tab appears as a red\u2011gem icon on the top navigation bar of supported TVs. It first shows theme\u2011based suggestions, each paired with a short clip from a show or movie. Themes are chosen from factors like who you\u2019re watching with, your current mood, or how much time you have. After picking a theme, users can refine results with more specific sub\u2011themes or refresh the list entirely. A \u201cTune Your Recommendations\u201d button lets viewers add titles to My List or block ones they don\u2019t want to see again. Netflix says the feature runs on a new intelligence layer that learns in real time from what members tell it.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18129630331863648",
+  "ok": true,
+  "published": true
 }
