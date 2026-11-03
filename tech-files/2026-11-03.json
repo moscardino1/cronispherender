@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-03",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-03]",
+  "title": "Netflix is adding an AI\u2011powered recommendation tool called AI Discover to its TV app to curb endless scrolling.",
+  "narration": "Netflix is adding an AI\u2011powered recommendation tool called AI Discover to its TV app to curb endless scrolling. The new Discover tab appears as a red\u2011gem icon on the top navigation bar of supported TVs. It first shows theme\u2011based suggestions, each paired with a short clip from a show or movie. Themes are chosen from factors like who you\u2019re watching with, your current mood, or how much time you have. After picking a theme, users can refine results with more specific sub\u2011themes or refresh the list entirely. A \u201cTune Your Recommendations\u201d button lets viewers add titles to My List or block ones they don\u2019t want to see again. Netflix says the feature runs on a new intelligence layer that learns in real time from what members tell it.",
+  "editorial_sources": [
+    "https://www.engadget.com/2305778/netflix-thinks-ai-might-save-you-from-scrolling-aimlessly-for-something-to-watch/",
+    "https://techcrunch.com/2026/11/03/netflixs-new-ai-discover-tab-helps-you-find-something-to-watch-based-on-your-mood/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-03T17:28:51.110713-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "control",
+    "date": "2026-11-03",
+    "edition": "tech_files",
+    "instruction": "Use the established factual opening.",
+    "opening_words": 18
+  },
+  "video_sha256": "680a10650e4c11b120348d438179c918be09af15d3e344cce28faefef114f31d",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "37021581",
+      "stock_url": "https://www.pexels.com/video/browsing-streaming-platform-on-tablet-37021581/",
+      "stock_video_url": "https://videos.pexels.com/video-files/37021581/15685292_1080_1920_30fps.mp4",
+      "stock_title": "browsing streaming platform on tablet 37021581",
+      "stock_description": "",
+      "stock_author": "Reyhan  \ud83d\udda4",
+      "stock_author_url": "https://www.pexels.com/@reyhan",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "TV screen showing Netflix app interface",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "99a064d62ddee31ab4c7ad0584302aa5e86f041f98bff30b132ca42f5b809d7c",
+        "scene_sha256": "baa257bd4b0adf0e38774b696e7ef7a10c9dde7ff90e8c1844c4f2df94fa18a2",
+        "policy_sha256": "d355dc46f50e7205da653be96b7311bc5cab6429a621b50234a46a8cfe51a05d",
+        "frames": [
+          {
+            "at_seconds": 1.412,
+            "frame_sha256": "74506d8de5dd4ec18adc7dd065c6bc9f81f232a3ad155e0cd397686ed7eca586"
+          },
+          {
+            "at_seconds": 5.884,
+            "frame_sha256": "51ae7f4a10ed7ced0213b40c2c1f079a79f69a51328232f0981a8af45aeb758c"
+          },
+          {
+            "at_seconds": 10.355,
+            "frame_sha256": "095807bfa9b1f5ae8f74e33487e771d2d79a696e25970f362f020ad939a8bfba"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.412,
+              "observation": "A tablet displays the Netflix logo on a dark screen, with a stylus tip visible at the left edge.",
+              "subject_box": [
+                0.062,
+                0.27,
+                0.998,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 5.884,
+              "observation": "The same tablet shows a Netflix profile selection screen with a loading spinner beneath a profile icon.",
+              "subject_box": [
+                0.102,
+                0.27,
+                0.998,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 10.355,
+              "observation": "The tablet displays the Netflix app interface with rows of show thumbnails including Suits, Rookie, Blacklist, House of Cards, Stranger Things, and Lin Lan.",
+              "subject_box": [
+                0.098,
+                0.24,
+                0.998,
+                0.998
+              ]
+            }
+          ],
+          "reason": "All three frames show a real tablet running the Netflix app interface, progressing from logo to profile selection to content browsing, which matches the narration about Netflix's TV app."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6976105",
+      "stock_url": "https://www.pexels.com/video/static-on-a-television-screen-6976105/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6976105/6976105-hd_960_720_25fps.mp4",
+      "stock_title": "static on a television screen 6976105",
+      "stock_description": "",
+      "stock_author": "KoolShooters",
+      "stock_author_url": "https://www.pexels.com/@koolshooters",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "TV screen displaying theme thumbnails",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "b049495724313030d4f4844aac4ee810701f6353eb48577627d908e612b6423a",
+        "scene_sha256": "d55e7faa73f12dda9e487b5450bc3cdd7859cae52ae725434902332c6dab0b08",
+        "policy_sha256": "d355dc46f50e7205da653be96b7311bc5cab6429a621b50234a46a8cfe51a05d",
+        "frames": [
+          {
+            "at_seconds": 1.288,
+            "frame_sha256": "ce711db91c9dadd5a9c12ed598ed80a7194ee25c4e78b6f4ed2821786cfaf2bb"
+          },
+          {
+            "at_seconds": 5.365,
+            "frame_sha256": "0debd23d57af556334ea306ce4a17f0de1b800c455fc9228a0f8ba77b1aa59a5"
+          },
+          {
+            "at_seconds": 9.442,
+            "frame_sha256": "14fdc310ca94f90f0d1166113c6883cee102be4f6543932bb820eb3864e2fed1"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 1.288,
+              "observation": "A yellow retro television set with a blank light-blue screen sits against a yellow wall; the screen occupies most of the frame.",
+              "subject_box": [
+                0.125,
+                0.12,
+                0.79,
+                0.87
+              ]
+            },
+            {
+              "at_seconds": 5.365,
+              "observation": "The same yellow television remains on screen with its blank screen visible; slight lighting shift across the screen surface.",
+              "subject_box": [
+                0.125,
+                0.12,
+                0.79,
+                0.87
+              ]
+            },
+            {
+              "at_seconds": 9.442,
+              "observation": "The yellow television is still shown with its blank screen; no new objects or text appear.",
+              "subject_box": [
+                0.125,
+                0.12,
+                0.79,
+                0.87
+              ]
+            }
+          ],
+          "reason": "The TV screen is a prominent recognizable illustrative subject matching the contract's alternative for theme-based suggestions, though it is blank rather than displaying thumbnails."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7719470",
+      "stock_url": "https://www.pexels.com/video/person-holding-a-remote-control-7719470/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7719470/7719470-hd_1080_2048_25fps.mp4",
+      "stock_title": "person holding a remote control 7719470",
+      "stock_description": "",
+      "stock_author": "https://kaboompics.com/",
+      "stock_author_url": "https://www.pexels.com/@karola-g",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "TV remote navigating recommendation options",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "131024205a8dab213d240f6b8f00c2f82a679faa35f91ff7f03dc7606b696eeb",
+        "scene_sha256": "b2fc4c8a5d4370d82b3ab8c1178b1838e5995345b060da257054b59cf8f7abef",
+        "policy_sha256": "d355dc46f50e7205da653be96b7311bc5cab6429a621b50234a46a8cfe51a05d",
+        "frames": [
+          {
+            "at_seconds": 1.639,
+            "frame_sha256": "f3226b875a5163ecb7fe882b18df7857fdeb1bd2a2ffef494f921ecc6c0550a4"
+          },
+          {
+            "at_seconds": 6.828,
+            "frame_sha256": "84ff435f165f0e418be42b82357bdcb1079502aa8feea50d823f5aa300b0cb6d"
+          },
+          {
+            "at_seconds": 12.016,
+            "frame_sha256": "74e0c4a70d3de30be0ad5aebd3a8db9f4489914a80efd8bc880b4dc7d6477537"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.639,
+              "observation": "A person holds a black TV remote upright in their right hand while another remote rests on a surface in the background.",
+              "subject_box": [
+                0.41,
+                0.268,
+                0.628,
+                0.558
+              ]
+            },
+            {
+              "at_seconds": 6.828,
+              "observation": "Both hands now hold the black TV remote, with fingers positioned on buttons as if navigating options.",
+              "subject_box": [
+                0.354,
+                0.242,
+                0.578,
+                0.62
+              ]
+            },
+            {
+              "at_seconds": 12.016,
+              "observation": "The person continues holding the black TV remote with both hands, thumbs near the control area.",
+              "subject_box": [
+                0.286,
+                0.216,
+                0.65,
+                0.62
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable TV remote being held and operated, matching the illustrative contract for refining recommendations."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5028622",
+      "stock_url": "https://www.pexels.com/video/database-storage-of-a-server-5028622/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5028622/5028622-sd_960_540_25fps.mp4",
+      "stock_title": "database storage of a server 5028622",
+      "stock_description": "",
+      "stock_author": "ALL IZ Well",
+      "stock_author_url": "https://www.pexels.com/@all-iz-well-3182153",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "c34cc80c788d15898a1246c6ada27f0ea9540d331cb975f213b93c22f29c5440",
+        "scene_sha256": "a1654e9130e767035e77596c9740bdff19cf1ebe5dbd54bf6dc56eeb52c45e3e",
+        "policy_sha256": "d355dc46f50e7205da653be96b7311bc5cab6429a621b50234a46a8cfe51a05d",
+        "frames": [
+          {
+            "at_seconds": 0.797,
+            "frame_sha256": "f94d054ad4d72920310397dc9579757e5e3c468b6cc65a45984fd919ac6303e8"
+          },
+          {
+            "at_seconds": 3.319,
+            "frame_sha256": "722d08c3dafd80eafc502e155773319189fd5d0714f09a61f5535381ee0ec3e5"
+          },
+          {
+            "at_seconds": 5.841,
+            "frame_sha256": "8ce282fb29cf9a640d43decfda51a3a82d2ba9346f4f030ab9e8824724aa0325"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.797,
+              "observation": "A black server rack filled with rack-mounted units showing blue status lights, alongside an open rack with colorful network cabling and a battery backup unit below.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.998,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 3.319,
+              "observation": "The same server room view with multiple rack-mounted servers on the left and an open equipment rack with wiring and a UPS on the right.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.998,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 5.841,
+              "observation": "Continued footage of the server racks and open networking equipment, confirming the data center/server room setting.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.998,
+                0.998
+              ]
+            }
+          ],
+          "reason": "All three frames show prominent server racks and server room equipment, matching the illustrative contract for a data center context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
