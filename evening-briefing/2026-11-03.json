@@ -1,7 +1,7 @@
 {
   "date": "2026-11-03",
   "edition": "after_close",
-  "state": "publishing",
+  "state": "published",
   "marker": "[After the Close: 2026-11-03]",
   "title": "Nvidia rose 2.3% on Tuesday.",
   "narration": "Nvidia rose 2.3% on Tuesday. The chipmaker was the strongest force pushing the S&P 500 upward. Investors viewed AI chipmakers as value opportunities rather than traps. This optimism helped lift the Nasdaq and S&P 500 into the green. The VanEck Semiconductor ETF also gained 2.0% that day. That gain ended a three-session losing streak for the fund. Apple fell 1.9% as investors worried about its core services. The market closed mixed, driven by AI chip optimism.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18134176960771729",
+  "ok": true,
+  "published": true
 }
