@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-04",
+  "edition": "tech_backup",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-04 / afternoon]",
+  "title": "Binance reports multi\u2011stage $6.34 billion crypto theft via malware.",
+  "narration": "Binance disclosed that a multi\u2011stage theft targeting $6.34 billion was carried out by attackers using social engineering and custom malware. The campaign began in June when a wallet engineer downloaded a tampered Homebrew installer for an AI coding tool, letting malware infiltrate his laptop. In September the hackers posed as a project director on a job\u2011hunting site, conducted fake video and chat interviews, and sent the engineer a malicious \u201cassignment\u201d that executed hidden code. The malicious code replaced a legitimate development component, opened a communication channel to the attackers, and concealed its activity to avoid detection. Using the compromised machine and an internal AI tool, the attackers later seized two additional engineers\u2019 devices and accessed a wallet token that granted container deployment rights. They then leveraged the internal signing service and Ethereum\u2019s EIP\u20117702 delegation feature to move assets without needing Binance\u2019s normal withdrawal process. Binance managed to freeze or intercept $2.85 billion of the stolen funds, but the on\u2011chain authorizations meant some transfers continued even after withdrawals were halted.",
+  "editorial_sources": [
+    "https://arstechnica.com/information-technology/2026/11/binance-says-hackers-who-stole-billions-in-crypto-spent-months-planning-heist/",
+    "https://www.engadget.com/2306223/binance-attackers-fake-job-interviews-6-3-billion-crypto-heist/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-04T17:59:25.486752-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "control",
+    "date": "2026-11-04",
+    "edition": "tech_backup",
+    "instruction": "Use the established factual opening.",
+    "opening_words": 20
+  },
+  "video_sha256": "a1d8f5d8827a96893d444516b8a81bffc9c1f1814aa58846d8878765950268cb",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "39494572",
+      "stock_url": "https://www.pexels.com/video/close-up-of-stock-market-analysis-on-smartphone-39494572/",
+      "stock_video_url": "https://videos.pexels.com/video-files/39494572/16824476_960_540_25fps.mp4",
+      "stock_title": "close up of stock market analysis on smartphone 39494572",
+      "stock_description": "",
+      "stock_author": "Hamim Rony",
+      "stock_author_url": "https://www.pexels.com/@hamimrony",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "cryptocurrency smartphone",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "a50fd28d409c59c21abfdd3e4f3242eec714edbfc3adc36fd0d83b6b7e977db9",
+        "scene_sha256": "a4a7e1479a202703fb4804e85547b5e1a0a67d4cef6c69db7f2c380130e605f8",
+        "policy_sha256": "f7a1d9f5d9f560823c48bb1ab7fee924edb5a7af9c8466805c3d55ce09b0a08e",
+        "frames": [
+          {
+            "at_seconds": 1.939,
+            "frame_sha256": "792f4af914646e2c2cb7596e12c80c39ff8575cb2d7a97136ce52dc2f94661f5"
+          },
+          {
+            "at_seconds": 8.077,
+            "frame_sha256": "ccbb62d48960f1161f965f78bae801ea049b822c14d0b131ad99f64390e73b72"
+          },
+          {
+            "at_seconds": 14.216,
+            "frame_sha256": "a952023f3de23b900478f848858a5f3549c3ca43c75fbd083c6eeaf3f0fe827e"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.939,
+              "observation": "A hand holds a modern smartphone displaying a crypto trading chart with green and red candlesticks and the header \"CFDs on Gold (XAU/USD)\".",
+              "subject_box": [
+                0.337,
+                0.112,
+                0.662,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 8.077,
+              "observation": "The same smartphone remains held in a hand, showing a crypto price chart with candlesticks and price labels on the screen.",
+              "subject_box": [
+                0.333,
+                0.112,
+                0.694,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 14.216,
+              "observation": "The smartphone continues to be held, displaying a crypto trading chart with red and green candles and visible price data.",
+              "subject_box": [
+                0.333,
+                0.112,
+                0.656,
+                0.998
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a recognizable cryptocurrency smartphone with trading charts, satisfying the illustrative visual contract for the Binance theft narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5647324",
+      "stock_url": "https://www.pexels.com/video/close-up-view-of-a-person-s-fingers-using-an-apple-keyboard-for-typing-5647324/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5647324/5647324-hd_1080_1920_25fps.mp4",
+      "stock_title": "close up view of a person s fingers using an apple keyboard for typing 5647324",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "04058db896b5c3552689d830dd3ded8ded9f57856c0dc4610be3283374377a25",
+        "scene_sha256": "43de1719bc872f71196f572472ec89f8fc8df06091c8fbccca4924c86f19024c",
+        "policy_sha256": "f7a1d9f5d9f560823c48bb1ab7fee924edb5a7af9c8466805c3d55ce09b0a08e",
+        "frames": [
+          {
+            "at_seconds": 1.415,
+            "frame_sha256": "2c721fc183988dbbe67b5b3ec0a3e9fdf7e9d3fc241992c4c104d5c5c83646aa"
+          },
+          {
+            "at_seconds": 5.896,
+            "frame_sha256": "8873fdeb4237994e0e3f87e568d4bdc1a11795803cec01508ab1ed6484f34fc9"
+          },
+          {
+            "at_seconds": 10.377,
+            "frame_sha256": "b572d508fa43367c24b0623fc7710e5d90cc46852fb25324e03e1dfa9ab785c6"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.415,
+              "observation": "Close-up of white laptop keyboard with fingers hovering above keys, showing arrow key and letter keys.",
+              "subject_box": [
+                0.0,
+                0.46,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 5.896,
+              "observation": "Close-up of white laptop keyboard with fingers above keys, showing number row and letter keys.",
+              "subject_box": [
+                0.0,
+                0.37,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 10.377,
+              "observation": "Close-up of white laptop keyboard with fingers above keys, showing letter keys including H and U.",
+              "subject_box": [
+                0.0,
+                0.3,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent laptop keyboard with fingers positioned above it, clearly illustrating the physical context of typing on a computer for the fake job interview scam narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "38933456",
+      "stock_url": "https://www.pexels.com/video/bitcoin-cryptocurrency-with-colorful-market-graphics-38933456/",
+      "stock_video_url": "https://videos.pexels.com/video-files/38933456/16558727_960_540_25fps.mp4",
+      "stock_title": "bitcoin cryptocurrency with colorful market graphics 38933456",
+      "stock_description": "",
+      "stock_author": "Rafael Minguet Delgado",
+      "stock_author_url": "https://www.pexels.com/@thales13",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "crypto wallet",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "2ceecf5a49a4fa6f7fba8f97fbe7cc35b7cd1e73abf42fd47d56329668fd4c83",
+        "scene_sha256": "e997c33028b2c32f001eec3bd6f7ea54e0fca80c57558f719ed95a470856da1a",
+        "policy_sha256": "f7a1d9f5d9f560823c48bb1ab7fee924edb5a7af9c8466805c3d55ce09b0a08e",
+        "frames": [
+          {
+            "at_seconds": 2.44,
+            "frame_sha256": "ec7017fca4c37d91e10ad456e4c137ebcb8b0c8540f29c2a670e3f3f8efa7d64"
+          },
+          {
+            "at_seconds": 10.165,
+            "frame_sha256": "17749269fdd3460eddedb8e895950d4e83bb0241519e79307924ed95952cfd24"
+          },
+          {
+            "at_seconds": 17.89,
+            "frame_sha256": "6ac223bbf295cbe69fa33a85f6f59eb2795d08eca9812647df60aaa2947826aa"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.44,
+              "observation": "A physical Bitcoin token with a large B symbol stands upright among stacks of silver coins on a dark surface, with blurred red and green chart bars in the background.",
+              "subject_box": [
+                0.296,
+                0.5,
+                0.508,
+                0.93
+              ]
+            },
+            {
+              "at_seconds": 10.165,
+              "observation": "Two physical Bitcoin tokens flank a stack of silver coins, with red and green candlestick chart bars visible behind them.",
+              "subject_box": [
+                0.236,
+                0.5,
+                0.7,
+                0.89
+              ]
+            },
+            {
+              "at_seconds": 17.89,
+              "observation": "Two physical Bitcoin tokens lean among silver coin stacks against a blurred background of red and green chart bars.",
+              "subject_box": [
+                0.296,
+                0.54,
+                0.756,
+                0.89
+              ]
+            }
+          ],
+          "reason": "All three frames show prominent physical Bitcoin tokens, satisfying the cryptocurrency smartphone/bitcoin phone/crypto wallet illustrative requirement; the footage is real, not synthetic or still, and the subject is clearly visible throughout."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "4841394",
+      "stock_url": "https://www.pexels.com/video/person-working-on-a-laptop-4841394/",
+      "stock_video_url": "https://videos.pexels.com/video-files/4841394/4841394-sd_960_540_25fps.mp4",
+      "stock_title": "person working on a laptop 4841394",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "00de1c705ec9a3321e03018c3f4a110d7298c674b1dc00a4d80875dd9accd548",
+        "scene_sha256": "54000ae296e37eb56e1b6bccbf8c3a6b8419aaf801bf7b9e168d2b4daeb59018",
+        "policy_sha256": "f7a1d9f5d9f560823c48bb1ab7fee924edb5a7af9c8466805c3d55ce09b0a08e",
+        "frames": [
+          {
+            "at_seconds": 2.639,
+            "frame_sha256": "9965a20d47bf7272986e408a412f16f25854fd65227255733a8af986b1d24295"
+          },
+          {
+            "at_seconds": 10.996,
+            "frame_sha256": "1d63a0d1d24d1592f44a1d5a2c61912fc271f1a496f89d93056968a603f5b0cf"
+          },
+          {
+            "at_seconds": 19.353,
+            "frame_sha256": "60424f3d40eee0dca076111d92c5e3946db5f966cbcec496b01d306e23b5b443"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.639,
+              "observation": "Overhead shot of a person's hands typing on a silver laptop keyboard on a wooden desk, with a notebook and yellow pen visible nearby.",
+              "subject_box": [
+                0.19,
+                0.375,
+                0.71,
+                0.745
+              ]
+            },
+            {
+              "at_seconds": 10.996,
+              "observation": "Same overhead laptop typing scene continues, hands positioned over the keyboard and trackpad area.",
+              "subject_box": [
+                0.19,
+                0.42,
+                0.71,
+                0.745
+              ]
+            },
+            {
+              "at_seconds": 19.353,
+              "observation": "Same overhead laptop typing scene continues, hands actively pressing keys on the laptop keyboard.",
+              "subject_box": [
+                0.22,
+                0.42,
+                0.7,
+                0.745
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show typing on a laptop keyboard, matching the illustrative contract for physical context around EIP-7702 signing abuse."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
