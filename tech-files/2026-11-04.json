@@ -1,7 +1,7 @@
 {
   "date": "2026-11-04",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-04]",
   "title": "Nothing CEO confirms screen\u2011free AI device will ship in December.",
   "narration": "Nothing CEO Carl Pei announced on X that the company\u2019s first AI\u2011native product will ship in December. He described it as a tool built with Nothing\u2019s personality and care, explicitly stating it has no screen and couldn\u2019t be an app. The device is therefore a screen\u2011free, non\u2011app AI assistant that operates as a standalone hardware gadget. Pei has previously hinted at AI\u2011linked smart glasses and earbuds, but this announcement downplays any wearable link, focusing on a productivity\u2011oriented tool. He called the upcoming product Nothing\u2019s first AI\u2011native offering, after earlier rumors of AI smart glasses and AI pins. The announcement follows rumors that Nothing was planning AI smart glasses, including a camera\u2011free pair, and signals a shift toward AI accessories. Fans can expect the device to arrive next month, but details about its exact form factor remain unclear.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17876061279638276",
+  "ok": true,
+  "published": true
 }
