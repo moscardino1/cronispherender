@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-03",
+  "edition": "after_close",
+  "state": "publishing",
+  "marker": "[After the Close: 2026-11-03]",
+  "title": "Nvidia rose 2.3% on Tuesday.",
+  "narration": "Nvidia rose 2.3% on Tuesday. The chipmaker was the strongest force pushing the S&P 500 upward. Investors viewed AI chipmakers as value opportunities rather than traps. This optimism helped lift the Nasdaq and S&P 500 into the green. The VanEck Semiconductor ETF also gained 2.0% that day. That gain ended a three-session losing streak for the fund. Apple fell 1.9% as investors worried about its core services. The market closed mixed, driven by AI chip optimism.",
+  "editorial_sources": [
+    "https://www.wptf.com/2026/11/03/18930/",
+    "https://www.kiplinger.com/investing/stocks/nasdaq-bounces-as-chips-lead-ai-revival-stock-market-today"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-03T19:57:35.874146-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "control",
+    "date": "2026-11-03",
+    "edition": "after_close",
+    "instruction": "Use the established factual opening.",
+    "opening_words": 5
+  },
+  "video_sha256": "99020294ac2cc8a4b0ff72c3f75fec59cba5ebecd24e31f07810fae9d8a1431d",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5467289",
+      "stock_url": "https://www.pexels.com/video/close-up-video-of-a-computer-graphics-card-5467289/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5467289/5467289-sd_960_540_30fps.mp4",
+      "stock_title": "close up video of a computer graphics card 5467289",
+      "stock_description": "",
+      "stock_author": "Atakan Ozkan",
+      "stock_author_url": "https://www.pexels.com/@atakan-ozkan-1068907",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Nvidia graphics card",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "2f94a89b83f952eb69ba216325be09412071a2687365f46e0299786dbd5ad6a7",
+        "scene_sha256": "d38912a1e452b6ab7395a5aed9ee62e62ab287c7bf8d5b6fd6519d4be760c49d",
+        "policy_sha256": "d355dc46f50e7205da653be96b7311bc5cab6429a621b50234a46a8cfe51a05d",
+        "frames": [
+          {
+            "at_seconds": 0.823,
+            "frame_sha256": "a0265ac5446869fc46984fab3fdc4e27417a283bad0f96a82143da760a188449"
+          },
+          {
+            "at_seconds": 3.428,
+            "frame_sha256": "95c96c5892f2ccd7eda986bbe922802b772917a9d71725c6bd5399ee55afa79d"
+          },
+          {
+            "at_seconds": 6.032,
+            "frame_sha256": "4205e8bc65eae378ff0e167234d5807efff1e69bba3e532ace9cda48ed1b8aef"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.823,
+              "observation": "Close-up of a white Nvidia RTX graphics card with blue illuminated GeForce branding visible on the side shroud.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 3.428,
+              "observation": "Same RTX graphics card shown with amber illuminated GeForce branding, confirming physical hardware subject.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 6.032,
+              "observation": "RTX graphics card with purple illuminated GeForce branding, maintaining consistent physical product view.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable Nvidia RTX graphics card, satisfying the illustrative physical subject requirement for the stock movement narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5716235",
+      "stock_url": "https://www.pexels.com/video/person-looking-at-stock-market-graph-5716235/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5716235/5716235-hd_1080_1920_30fps.mp4",
+      "stock_title": "person looking at stock market graph 5716235",
+      "stock_description": "",
+      "stock_author": "Artem Podrez",
+      "stock_author_url": "https://www.pexels.com/@artempodrez",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "stock exchange",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "f80d994fcc138caef7f784e2341332c52cd821e8b4b160895d0d9308c472e3d8",
+        "scene_sha256": "c76cc670df6e66e2597b08c67ef70f8b8ed264c82d4d0859ce7ff7fa5930b34f",
+        "policy_sha256": "d355dc46f50e7205da653be96b7311bc5cab6429a621b50234a46a8cfe51a05d",
+        "frames": [
+          {
+            "at_seconds": 1.196,
+            "frame_sha256": "6dbc0093f1886756d6ea8ea68a6cbe366fc52ebc6c34642f7d59738aa67731fc"
+          },
+          {
+            "at_seconds": 4.984,
+            "frame_sha256": "982e6f833a93696f04381ac1fd553a9aaa94f930b5e45b0bbeb0f32e9982646c"
+          },
+          {
+            "at_seconds": 8.771,
+            "frame_sha256": "9f5e37cb60773d78010c83643751f447b968d13624114c1f40d533e740ac0dda"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.196,
+              "observation": "A silver laptop on a white desk displays a stock trading interface with candlestick charts, green and red price data, and order-book style listings; a person's hands rest near the trackpad.",
+              "subject_box": [
+                0.0,
+                0.012,
+                0.998,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 4.984,
+              "observation": "The same laptop screen continues to show stock-market trading charts and numerical data, with the person's hands still positioned on the desk beside the trackpad.",
+              "subject_box": [
+                0.0,
+                0.012,
+                0.998,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 8.771,
+              "observation": "The laptop screen still displays trading charts and market data, while the person's hands remain visible near the trackpad on the white desk.",
+              "subject_box": [
+                0.0,
+                0.012,
+                0.998,
+                0.998
+              ]
+            }
+          ],
+          "reason": "The frames show a laptop running a recognizable stock trading interface, which is an acceptable illustrative subject for stock market trading; the subject is prominent and visible in every sample."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6755158",
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-electronic-chip-6755158/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6755158/6755158-sd_960_540_25fps.mp4",
+      "stock_title": "close up shot of electronic chip 6755158",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "65891b324ab4418fdb533ad588fdde80a1c15afb5c8d534e7df0001a52fb84d7",
+        "scene_sha256": "6623d84c6876f2a48599d18b63867a564ea114204650a0795c4647ed0dfecc90",
+        "policy_sha256": "d355dc46f50e7205da653be96b7311bc5cab6429a621b50234a46a8cfe51a05d",
+        "frames": [
+          {
+            "at_seconds": 0.911,
+            "frame_sha256": "28e76f9266c1a4706f38506a5f150cac6e721bf713861240283572e3ab751d9a"
+          },
+          {
+            "at_seconds": 3.796,
+            "frame_sha256": "b4bc00eb35645a4e070e367784266d5d385670f8bdec28dba7c228c96a136b36"
+          },
+          {
+            "at_seconds": 6.681,
+            "frame_sha256": "932dd0c4fbe591f768ac0a28eaa71b765bc58af361d0ac5c92c994446b350026"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.911,
+              "observation": "A square electronic chip with a grid of solder balls on its underside rests on a dark textured surface; copper traces are visible around the ball grid array.",
+              "subject_box": [
+                0.365,
+                0.292,
+                0.64,
+                0.667
+              ]
+            },
+            {
+              "at_seconds": 3.796,
+              "observation": "The same semiconductor chip remains centered in the frame, showing its ball grid array and copper circuitry against the dark background.",
+              "subject_box": [
+                0.365,
+                0.292,
+                0.64,
+                0.667
+              ]
+            },
+            {
+              "at_seconds": 6.681,
+              "observation": "The chip is still visible in the same position, clearly displaying the grid of metallic solder balls and surrounding copper traces.",
+              "subject_box": [
+                0.365,
+                0.292,
+                0.64,
+                0.667
+              ]
+            }
+          ],
+          "reason": "All three frames prominently show a recognizable semiconductor chip close-up, matching the required illustrative subject for the ETF narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6754827",
+      "stock_url": "https://www.pexels.com/video/close-up-view-of-a-broken-iphone-6754827/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6754827/6754827-sd_960_540_25fps.mp4",
+      "stock_title": "close up view of a broken iphone 6754827",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Apple iPhone",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "52c090e5ca239b9235c2ae68bc1b29986034f4b301457ef150928fd03e926ec0",
+        "scene_sha256": "e08c86fd74118545076376a9fd77d88a5f7ed4d826d18271d00db992f6eecc0c",
+        "policy_sha256": "d355dc46f50e7205da653be96b7311bc5cab6429a621b50234a46a8cfe51a05d",
+        "frames": [
+          {
+            "at_seconds": 1.049,
+            "frame_sha256": "6f1ce06d2b35972b66abfa651f52a73f687f9e426fc2ad8eb5fdad5a27ad1297"
+          },
+          {
+            "at_seconds": 4.37,
+            "frame_sha256": "b4dcbff569abbd21bfd0a868f795e42a0cf71c4ccfa1ec1d5aabbff17691b585"
+          },
+          {
+            "at_seconds": 7.69,
+            "frame_sha256": "7af43046e06bd832690368260705038569e7ba30ea0780c18247bc67587dfecd"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.049,
+              "observation": "A black smartphone with a heavily cracked screen lies on a white surface, filling most of the frame.",
+              "subject_box": [
+                0.0,
+                0.168,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 4.37,
+              "observation": "The same cracked black smartphone remains visible on the white surface with no significant change.",
+              "subject_box": [
+                0.0,
+                0.168,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 7.69,
+              "observation": "The cracked black smartphone is still shown on the white surface, maintaining the same framing.",
+              "subject_box": [
+                0.0,
+                0.168,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a recognizable Apple iPhone with a cracked screen, satisfying the illustrative physical context for the Apple services narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
