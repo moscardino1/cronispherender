@@ -1,7 +1,7 @@
 {
   "date": "2026-11-04",
   "edition": "tech_backup",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-04 / afternoon]",
   "title": "Binance reports multi\u2011stage $6.34 billion crypto theft via malware.",
   "narration": "Binance disclosed that a multi\u2011stage theft targeting $6.34 billion was carried out by attackers using social engineering and custom malware. The campaign began in June when a wallet engineer downloaded a tampered Homebrew installer for an AI coding tool, letting malware infiltrate his laptop. In September the hackers posed as a project director on a job\u2011hunting site, conducted fake video and chat interviews, and sent the engineer a malicious \u201cassignment\u201d that executed hidden code. The malicious code replaced a legitimate development component, opened a communication channel to the attackers, and concealed its activity to avoid detection. Using the compromised machine and an internal AI tool, the attackers later seized two additional engineers\u2019 devices and accessed a wallet token that granted container deployment rights. They then leveraged the internal signing service and Ethereum\u2019s EIP\u20117702 delegation feature to move assets without needing Binance\u2019s normal withdrawal process. Binance managed to freeze or intercept $2.85 billion of the stolen funds, but the on\u2011chain authorizations meant some transfers continued even after withdrawals were halted.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18400122832201999",
+  "ok": true,
+  "published": true
 }
