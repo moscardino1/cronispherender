@@ -53,7 +53,8 @@ def require_caption(text, *, publishers=None):
 
 
 def news_headline(script):
-    title = first_sentence(script["scenes"][0]["narration"])
+    title = (script["title"] if script.get("cover_headline_version") == "reviewed_short_v1"
+             else first_sentence(script["scenes"][0]["narration"]))
     refs = script["scenes"][0].get("evidence", [])
     evidence = []
     for ref in refs:

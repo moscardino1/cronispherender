@@ -7,7 +7,7 @@ land a reveal, then a longer sentence to explain it. Code joins the strings into
 one continuous narration. Count TOTAL words; do not pad every sentence to the
 same length or return a short headline summary.
 
-Aim for 95–115 words in total (drafting maximum 145). Supplied word_target and
+Aim for 115–135 words in total (drafting maximum 180). Supplied word_target and
 maximum_words override that target for a measured-audio rewrite. Use the extra
 room to explain the reported mechanism clearly, not to add unrelated headlines.
 The first sentence names the subject and states the actual development, MAXIMUM

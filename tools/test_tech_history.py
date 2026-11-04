@@ -144,7 +144,7 @@ def test_long_origin_is_rewritten_once_before_any_footage_work(tmp_path, persist
             assert history.render_episode(episode, "2026-09-28", tmp_path) == result
     assert render.call_count == prepare.call_count == 2
     correction = prepare.call_args.kwargs["correction"]
-    assert "58.00s" in correction and "44s at normal speech speed" in correction
+    assert "58.00s" in correction and "54s at normal speech speed" in correction
 
 
 def test_old_or_future_date_cannot_publish(today):

@@ -4,7 +4,7 @@ Do not change narration. The four approved_scenes are inserted by code.
 The edition is tech_files (one practical explanation) or daily_news (one current
 development). Never describe a weekend report as today's market close.
 
-Return title (a factual full sentence, 3–24 words, <=180 characters),
+Return title (a factual full sentence, preferably 6–10 words, at most 12 words),
 caption (one factual summary sentence, <=300 characters),
 why_it_matters (one source-supported sentence, <=300 characters),
 question (one honest specific question), cover_query (2–6 words), and
@@ -52,3 +52,5 @@ your why_it_matters sentence and question, and verified publisher data. Your cap
 field is ONLY one short summary sentence. Do not add paragraphs, a question,
 Source lines, credits, or a Why it matters prefix inside that field.
 The shared black, white and translucent-blue template owns all graphics; no per-format palette or layout.
+
+The cover is held for three seconds. Summarize the first approved passage in a concise factual headline; keep essential attribution and uncertainty. Do not copy the whole spoken opening, add new facts, or write an attention-gap teaser. This title receives the same factual review as the narration.

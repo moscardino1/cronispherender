@@ -200,7 +200,8 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
     revised.replace(video)
     report.update(placement="after_narration", narration_duration=duration, start_seconds=start, duration_seconds=hold_seconds, video_sha256=_digest(video))
     if series:
-        report["opening_frame"] = verify_card_frame(video, opening_cover, ffmpeg, at_seconds=1.4,
+        from tools.tech_history_branding import opening_frame_time
+        report["opening_frame"] = verify_card_frame(video, opening_cover, ffmpeg, at_seconds=opening_frame_time(report["opening_cover"]),
             filename="opening_rendered_frame.png")
         report["series_frame"] = verify_card_frame(video, series_path, ffmpeg,
             at_seconds=duration + extra_seconds / 2, filename="follow_rendered_frame.png")

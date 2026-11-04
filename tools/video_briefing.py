@@ -295,16 +295,14 @@ def verify_media(path: Path, ffmpeg: str, ffprobe: str, *, end_card=None) -> dic
         card_seconds = HOLD_SECONDS
         credits_start = content_duration
         if series_card:
-            from tools.tech_history_branding import require_series_outro, OUTRO_SECONDS, OPENING_SECONDS, OPENING_VERSION
+            from tools.tech_history_branding import require_series_outro, OUTRO_SECONDS, opening_frame_time
             from tools.reel_credits import require_final_frame, require_card_frame
             require_series_outro(series_card, start=content_duration)
             require_final_frame(path, end_card, ffmpeg)
             opening = end_card.get("opening_cover", {})
-            if (end_card.get("outro") or opening.get("version") != OPENING_VERSION
-                    or opening.get("duration_seconds") != OPENING_SECONDS
-                    or opening.get("start_seconds") != 0 or opening.get("narration_starts_at") != 0):
-                raise RuntimeError("Tech Files requires a 1.5-second opening title and final series card")
-            require_card_frame(path, end_card.get("opening_frame", {}), ffmpeg, at_seconds=1.4,
+            if end_card.get("outro"):
+                raise RuntimeError("Tech Files requires an opening title and final series card")
+            require_card_frame(path, end_card.get("opening_frame", {}), ffmpeg, at_seconds=opening_frame_time(opening),
                 expected=path.parent / "reel_cover.jpg")
             require_card_frame(path, end_card.get("series_frame", {}), ffmpeg,
                 at_seconds=content_duration + OUTRO_SECONDS / 2, expected=path.parent / "series_end_card.png")

@@ -21,7 +21,7 @@ from tools.reel_runtime import MAX_NARRATION_SECONDS, MAX_WORDS, TARGET_NARRATIO
 CATALOG = Path(__file__).resolve().parents[1] / "editorial/tech_history.json"
 TZ = ZoneInfo("America/New_York")
 VERSION = "tech_history_v2"
-MAX_NARRATION = MAX_NARRATION_SECONDS  # Reserve the full ending inside the 60s export.
+MAX_NARRATION = MAX_NARRATION_SECONDS  # Reserve the full ending inside the 80s export.
 
 
 class NarrationDurationError(RuntimeError):

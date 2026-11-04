@@ -383,9 +383,10 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
 
 
 def review_final_cut(video, scenes, folder):
+    from tools.reel_runtime import OPENING_SECONDS
     reports = []
     for index, scene in enumerate(scenes):
-        start = max(scene["start"], 1.6) if index == 0 else scene["start"] + .1
+        start = max(scene["start"], OPENING_SECONDS + .1) if index == 0 else scene["start"] + .1
         end = scene["end"] - .15
         if end <= start:
             raise VisualPlanRejected("Narrated scene has no visible footage after the opening cover")
@@ -396,7 +397,9 @@ def review_final_cut(video, scenes, folder):
 
 def require_automated_review(original, script, quality):
     from tools.tech_video_editor import require_prepared_episode
-    from tools.reel_runtime import MAX_NARRATION_SECONDS, OPENING_SECONDS
+    from tools.reel_runtime import MAX_NARRATION_SECONDS
+    from tools.tech_history_branding import opening_frame_time
+    opening_seconds = opening_frame_time((quality.get("source_end_card") or {}).get("opening_cover", {})) + .1
     # Runtime fields are outside the immutable editorial episode.
     episode = {k: v for k, v in script.items() if k not in {"version", "date", "narration", "scene_timing", "headline_claim", "visual_credits", "delivery_queue_id"}}
     review = quality.get("automated_review")
@@ -428,7 +431,7 @@ def require_automated_review(original, script, quality):
             raise ValueError("Stale final scene review digest")
         frames = record.get("frames", [])
         if (len(frames) != 3 or any(not scene["start"] <= f.get("at_seconds", -1) < scene["end"] for f in frames)
-                or (i == 0 and any(f["at_seconds"] < OPENING_SECONDS for f in frames))):
+                or (i == 0 and any(f["at_seconds"] < opening_seconds for f in frames))):
             raise ValueError("Final review must inspect footage inside each scene")
         require_frame_verdict(record["verdict"], [f["at_seconds"] for f in frames], i)
     return episode

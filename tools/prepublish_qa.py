@@ -14,15 +14,18 @@ class QARejected(ValueError):
     pass
 
 
-def require_moving_scenes(video, timings, folder):
+def require_moving_scenes(video, timings, folder, *, opening_seconds=None):
     """Check the encoded body itself, including when metadata claims video."""
     from tools.tech_video_review import sample_sheet
+    if opening_seconds is None:
+        from tools.reel_runtime import OPENING_SECONDS
+        opening_seconds = OPENING_SECONDS
     results, previous = [], 0.0
     for index, timing in enumerate(timings):
         if abs(timing["start"] - previous) > .05 or timing["end"] <= timing["start"]:
             raise ValueError("Encoded-scene timing has a gap, overlap or invalid duration")
         previous = timing["end"]
-        start = max(timing["start"] + .1, 1.6 if index == 0 else 0)
+        start = max(timing["start"] + .1, opening_seconds + .1 if index == 0 else 0)
         end = timing["end"] - .15
         if end <= start:
             raise ValueError("Scene has no visible moving footage after its opening card")
@@ -99,12 +102,15 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
             raise ValueError("Missing encoded-scene timing for the moving-footage check")
         if abs(timings[-1]["end"] - quality["source_end_card"]["narration_duration"]) > .05:
             raise ValueError("Encoded-scene timing does not cover the complete narration")
-        motion = require_moving_scenes(video, timings, folder)
+        from tools.tech_history_branding import opening_frame_time
+        opening_seconds = opening_frame_time(quality["source_end_card"].get("opening_cover", {})) + .1
+        motion = require_moving_scenes(video, timings, folder, opening_seconds=opening_seconds)
         from tools.reel_credits import require_final_frame, require_card_frame, verify_card_frame
         import shutil
         end = quality["source_end_card"]
+        from tools.tech_history_branding import opening_frame_time
         require_final_frame(video, end, shutil.which("ffmpeg"))
-        require_card_frame(video, end["opening_frame"], shutil.which("ffmpeg"), at_seconds=1.4,
+        require_card_frame(video, end["opening_frame"], shutil.which("ffmpeg"), at_seconds=opening_frame_time(end.get("opening_cover", {})),
                            expected=folder / "reel_cover.jpg")
         first = verify_card_frame(video, folder / "reel_cover.jpg", shutil.which("ffmpeg"),
                                   at_seconds=0.0, filename="first_rendered_frame.png")

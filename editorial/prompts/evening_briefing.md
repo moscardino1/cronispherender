@@ -18,7 +18,7 @@ Never round or transform source numbers; either retain the exact value or omit i
 Quotes belong ONLY in evidence fields. Write the narration in fresh phrasing;
 even a factually accurate ten-word copy must be rewritten for this format.
 
-title: 3–6 complete words, <=48 characters, a factual subject-first statement.
+title: preferably 6–10 words, at most 12, a factual complete subject-first sentence.
 No question or How/Why teaser. It is displayed only on the opening cover. No
 ellipsis, clipped headline, generic 'stories that matter', or date. Name the
 specific subject or tension; do not write a bundle of market headlines. Each scene's
@@ -74,3 +74,5 @@ the business with its physical product; the headline supplies the company name.
 Respect evidence_constraints for each immutable narrated passage. If a passage
 contains a number, choose a supporting excerpt from an eligible_source_id; never
 try to remove or rewrite that number in narration. Return metadata only.
+
+The cover is held for three seconds. Summarize the first approved passage in a concise factual headline; keep essential attribution and uncertainty. Do not copy the whole spoken opening, add new facts, or write an attention-gap teaser. This title receives the same factual review as the narration.

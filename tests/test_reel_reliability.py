@@ -552,11 +552,11 @@ def test_clear_short_tech_script_uses_audio_duration_instead_of_a_word_floor(dra
 def test_short_word_count_tolerance_does_not_remove_actual_audio_duration_gate(artifact):
     from tools.evening_publish import validate_artifact
     with patch("tools.video_briefing.verify_media", return_value={"duration": 25.5, "narration_duration": 19.5}):
-        with pytest.raises(ValueError, match="20–53.8 seconds"):
+        with pytest.raises(ValueError, match="20–73.8 seconds"):
             validate_artifact(artifact, "2026-09-29", pilot=True)
 
 
-@pytest.mark.parametrize("total,narration,passes", [(50, 44, True), (59.8, 53.8, True), (60.1, 54.1, False)])
+@pytest.mark.parametrize("total,narration,passes", [(50, 44, True), (59.8, 53.8, True), (60.1, 54.1, True), (79.8, 73.8, True), (80.1, 74.1, False)])
 def test_upload_checks_measured_long_reel_including_the_ending(artifact, total, narration, passes):
     from tools.evening_publish import validate_artifact
     # The sender's quality duration is 30s. The receiver must use its measurement.
@@ -564,7 +564,7 @@ def test_upload_checks_measured_long_reel_including_the_ending(artifact, total, 
         if passes:
             assert validate_artifact(artifact, "2026-09-29", pilot=True)["video"]
         else:
-            with pytest.raises(ValueError, match="at most 60 seconds"):
+            with pytest.raises(ValueError, match="at most 80 seconds"):
                 validate_artifact(artifact, "2026-09-29", pilot=True)
 
 

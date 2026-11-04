@@ -100,7 +100,7 @@ def test_export_preserves_narration_then_credits_then_series_message(tmp_path, p
     filters = command[command.index("-filter_complex") + 1]
     assert "gte(t,56.000000)" in filters
     assert "gte(t,60.000000)" in filters
-    assert "lt(t,1.500000)" in filters
+    assert "lt(t,3.000000)" in filters
     assert "adelay" not in filters  # Narration starts immediately under the cover.
     assert "apad=pad_dur=6.0" in filters
     assert command[command.index("-t") + 1] == "62.0"
@@ -109,7 +109,7 @@ def test_export_preserves_narration_then_credits_then_series_message(tmp_path, p
     require_end_card(video, report)
     require_cover_sequence(report, cover)
     report["opening_cover"]["duration_seconds"] = 2
-    with pytest.raises(ValueError, match="1.5-second"):
+    with pytest.raises(ValueError, match="3-second"):
         require_cover_sequence(report, cover)
 
 
@@ -188,7 +188,7 @@ def test_duration_gate_includes_exactly_two_seconds_after_credits(tmp_path, star
 
 
 @pytest.mark.parametrize('narration,total,passes', [(24,30,True), (27.8,33.8,True),
-    (30,36,True), (44,50,True), (53.8,59.8,True), (54.1,60.1,False),
+    (30,36,True), (44,50,True), (53.8,59.8,True), (54.1,60.1,True), (73.8,79.8,True), (74.1,80.1,False),
     (24,26,False), (24,31,False)])
 def test_reel_gate_reserves_follow_and_credits_inside_sixty(tmp_path, narration, total, passes):
     from tools.video_briefing import verify_media
@@ -233,6 +233,8 @@ def test_real_export_holds_opening_and_ends_on_series_card(tmp_path, photo, narr
     assert report['series_card']['start_seconds'] == narration_seconds
     assert report['start_seconds'] == narration_seconds + 2
     assert report['opening_frame']['passed'] and report['series_frame']['passed']
+    assert report['opening_cover']['duration_seconds'] == 3
+    assert report['opening_frame']['at_seconds'] == 2.9
     # Verify the hold ends: footage must be visible again before narration ends.
     from PIL import ImageChops, ImageStat
     assert sum(ImageStat.Stat(ImageChops.difference(decoded_frame(video, ffmpeg, 3.2),

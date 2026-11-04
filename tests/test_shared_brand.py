@@ -196,10 +196,10 @@ def test_encoded_still_is_blocked_even_when_it_is_an_mp4(tmp_path):
         pytest.skip('Actual encoded-motion check requires ffmpeg')
     video = tmp_path / 'frozen.mp4'
     subprocess.run([ffmpeg, '-v', 'error', '-y', '-f', 'lavfi', '-i',
-                    'color=c=black:size=320x240:rate=10', '-t', '3', '-c:v',
+                    'color=c=black:size=320x240:rate=10', '-t', '4', '-c:v',
                     'libx264', '-threads', '1', '-pix_fmt', 'yuv420p', str(video)], check=True)
     with pytest.raises(VisualPlanRejected, match='no detectable visual change'):
-        require_moving_scenes(video, [{'start':0,'end':3}], tmp_path)
+        require_moving_scenes(video, [{'start':0,'end':4}], tmp_path)
 
 
 @pytest.mark.parametrize('lane', brand.LANES)

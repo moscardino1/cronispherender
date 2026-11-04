@@ -31,6 +31,8 @@ jobs:
           tests/test_november_reel_failures.py
           tools/test_reel_replay.py::test_selected_run_sources_need_original_date_and_valid_checksum
           tools/test_reel_replay.py::test_receiver_requires_explicit_replay_and_original_date_on_cover
+          tools/test_reel_runtime.py
+          'tools/test_tech_history_branding.py::test_real_export_holds_opening_and_ends_on_series_card[4]'
           tests/test_publisher_recovery.py
           tests/test_reel_reliability.py::test_long_independent_clauses_are_split_without_changing_facts_or_evidence
           tests/test_reel_reliability.py::test_missing_checkpoint_footage_only_reuses_approval_for_identical_bytes

@@ -12,7 +12,7 @@ COVER_VERSION = "subject_first_v2"
 BODY_LAYOUT = "timed_captions_only_v1"
 OUTRO_VERSION = "tech_series_outro_v6_blue_glass"
 OUTRO_SECONDS = FOLLOW_SECONDS
-OPENING_VERSION = "spoken_cover_hold_v2"
+OPENING_VERSION = "spoken_cover_hold_v3"
 HANDLE = "@cronispherenews"
 TAGLINES = {
     "Tech Files": "one idea. clearly explained.",
@@ -99,9 +99,21 @@ def opening_cover_report(cover: Path):
             "cover_sha256": hashlib.sha256(cover.read_bytes()).hexdigest()}
 
 
+def opening_frame_time(opening):
+    if ((opening.get("version"), opening.get("duration_seconds")) not in
+            ((OPENING_VERSION, OPENING_SECONDS), ("spoken_cover_hold_v2", 1.5))
+            or opening.get("start_seconds") != 0 or opening.get("narration_starts_at") != 0):
+        raise ValueError("Missing or stale 3-second opening title")
+    return opening["duration_seconds"] - .1
+
+
 def require_cover_sequence(report, cover: Path):
-    if report.get("opening_cover") != opening_cover_report(cover):
-        raise ValueError("Missing or stale 1.5-second opening cover; regenerate the Tech Files artifact")
+    expected = opening_cover_report(cover)
+    # Already approved queued exports remain publishable. New renders always
+    # use v3; avoid invalidating their immutable predecessors during recovery.
+    legacy = {**expected, "version": "spoken_cover_hold_v2", "duration_seconds": 1.5}
+    if report.get("opening_cover") not in (expected, legacy):
+        raise ValueError("Missing or stale 3-second opening cover; regenerate the Tech Files artifact")
     background = report.get("background_sha256", "")
     if (report.get("style") != CARD_STYLE or not re.fullmatch(r"[0-9a-f]{64}", background)
             or (report.get("series_card") or report.get("outro", {})).get("background_sha256") != background):

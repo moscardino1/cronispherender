@@ -201,8 +201,43 @@ def render_cover(photo, title, destination, *, lane="TECH ORIGINS", size=(1080, 
     title = re.sub(r"\s+", " ", title).strip()
     if not 3 <= len(title.split()) <= 24 or not title.endswith((".", "!")):
         raise ValueError("Cover requires a factual full-sentence headline")
-    card = Card(size, "cover")
     portrait = size[1] == 1920
+    if portrait:
+        # The approved image-led Reel layout. Keep the fixed chip on its own
+        # dark header and the headline on measured, high-contrast brand strips.
+        background = Image.new("RGB", size, BACKGROUND)
+        with Image.open(photo) as source:
+            center = (.5, .68)
+            if subject_box is not None:
+                left, top, right, bottom = subject_box
+                if not 0 <= left < right <= 1 or not 0 <= top < bottom <= 1:
+                    raise ValueError("Invalid verified photo subject bounds")
+                center = ((left + right) / 2, (top + bottom) / 2)
+            source = source.convert("RGB")
+            if source.width > source.height:
+                # A wide product shot must not lose its identity to an extreme
+                # portrait crop. Keep it large above the headline, without blur.
+                hero = ImageOps.contain(source, (1080, 900))
+                position = ((1080 - hero.width) // 2, 190 + (900 - hero.height) // 2)
+            else:
+                hero = ImageOps.fit(source, (1080, 1490), centering=center)
+                position = (0, 190)
+        background.paste(hero, position)
+        shade = Image.new("RGBA", size, (0, 0, 0, 0))
+        gradient = ImageDraw.Draw(shade)
+        for y in range(900, 1680):
+            gradient.line((0, y, 1080, y), fill=(*rgb(BACKGROUND), int(235 * min(1, (y - 900) / 550))))
+        background = Image.alpha_composite(background.convert("RGBA"), shade).convert("RGB")
+        card = Card(size, "cover", background=background)
+        label = "DAILY BRIEF" if lane.upper() == "AFTER THE CLOSE" else lane.upper()
+        card.text(label + (" / " + date_label if date_label else ""),
+                  (64, 135, 1016, 180), size=28, minimum=24, fill=MUTED)
+        card.text(title, (64, 1130, 1016, 1600), size=106, minimum=52, heavy=True, highlight=True)
+        card.report["layout"] = "image_led_reel_v1"
+        card.report["photo"] = {"sha256": sha(photo), "box": [0, 190, 1080, 1680],
+                                "kind": "real_topic_photo", "subject_box": subject_box}
+        return card.save(destination)
+    card = Card(size, "cover")
     card.text(lane.upper() + (" / " + date_label if date_label else ""),
               (64, 300 if portrait else 160, 1016, 380 if portrait else 220), size=28, minimum=24)
     card.text(title, (64, 420 if portrait else 255, 1016, 900 if portrait else 610),

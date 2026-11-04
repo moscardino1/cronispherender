@@ -3,18 +3,18 @@ from __future__ import annotations
 
 import math
 
-OPENING_SECONDS = 1.5  # Inside the narration; speech starts immediately.
+OPENING_SECONDS = 3.0  # Inside the narration; speech starts immediately.
 FOLLOW_SECONDS = 2.0
 CREDITS_SECONDS = 4.0
-MAX_TOTAL_SECONDS = 60.0
+MAX_TOTAL_SECONDS = 80.0
 # Leave room for AAC/frame rounding when the final cards are appended.
 MAX_NARRATION_SECONDS = MAX_TOTAL_SECONDS - FOLLOW_SECONDS - CREDITS_SECONDS - .2
 MIN_NARRATION_SECONDS = 20.0
-TARGET_NARRATION_SECONDS = 44.0  # About 50 seconds including the ending.
-TARGET_WORDS = 105
+TARGET_NARRATION_SECONDS = 54.0  # Aim for about 60 seconds including the ending.
+TARGET_WORDS = 125
 # Writing estimates are not duration measurements. A small margin avoids
 # discarding a complete draft over a few words; recorded/exported time stays hard.
-MAX_WORDS = 145
+MAX_WORDS = 180
 MAX_OPENING_WORDS = 24
 MAX_SENTENCE_WORDS = 36
 MAX_NUMERICAL_FACTS = 4
