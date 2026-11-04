@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-04",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-04]",
+  "title": "Nothing CEO confirms screen\u2011free AI device will ship in December.",
+  "narration": "Nothing CEO Carl Pei announced on X that the company\u2019s first AI\u2011native product will ship in December. He described it as a tool built with Nothing\u2019s personality and care, explicitly stating it has no screen and couldn\u2019t be an app. The device is therefore a screen\u2011free, non\u2011app AI assistant that operates as a standalone hardware gadget. Pei has previously hinted at AI\u2011linked smart glasses and earbuds, but this announcement downplays any wearable link, focusing on a productivity\u2011oriented tool. He called the upcoming product Nothing\u2019s first AI\u2011native offering, after earlier rumors of AI smart glasses and AI pins. The announcement follows rumors that Nothing was planning AI smart glasses, including a camera\u2011free pair, and signals a shift toward AI accessories. Fans can expect the device to arrive next month, but details about its exact form factor remain unclear.",
+  "editorial_sources": [
+    "https://www.theverge.com/ai-artificial-intelligence/1026586/nothing-screen-free-ai-device-carl-pei",
+    "https://techcrunch.com/2026/11/04/nothing-ceo-says-companys-mysterious-ai-first-device-is-dropping-next-month/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-04T17:48:07.995262-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "concrete_opening",
+    "date": "2026-11-04",
+    "edition": "tech_files",
+    "instruction": "Open with the named subject and the most concrete source-supported action or consequence. Aim for 8\u201312 ordinary words, keeping attribution and uncertainty even if that needs a longer sentence. Move secondary context to sentence two. Prefer a detail a viewer could retell over a list of announcements. No invented surprise, mystery, hype or unsupported claim. Keep the rest of the established explanation, visual format and duration policy.",
+    "opening_words": 17
+  },
+  "video_sha256": "3b1d16da7926f1395478591365a91cb76a2384ace4d1e1dffb9c9a85d92ffd98",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6755158",
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-electronic-chip-6755158/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6755158/6755158-sd_960_540_25fps.mp4",
+      "stock_title": "close up shot of electronic chip 6755158",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "65891b324ab4418fdb533ad588fdde80a1c15afb5c8d534e7df0001a52fb84d7",
+        "scene_sha256": "d933fd71e646c00e24a7fbfd3c5d76d0af509df0b7d532d6af3fe8adaa5dfa6c",
+        "policy_sha256": "f7a1d9f5d9f560823c48bb1ab7fee924edb5a7af9c8466805c3d55ce09b0a08e",
+        "frames": [
+          {
+            "at_seconds": 1.354,
+            "frame_sha256": "e9f75b42557fc9cef7cbe0ff249ca3fec4352e958cb99e52b1f5780392428bb4"
+          },
+          {
+            "at_seconds": 5.64,
+            "frame_sha256": "e9ba97ca7c50c047616647e8c01d58aabff9595974bb1135630182e4a83299b2"
+          },
+          {
+            "at_seconds": 9.926,
+            "frame_sha256": "bb699199bbeaf3dcc23094ef846a46fb0a18a9ec67df592644436e5a470a9559"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.354,
+              "observation": "A square semiconductor chip with a grid of solder balls sits on a dark surface, showing orange circuit traces and metallic connection points.",
+              "subject_box": [
+                0.365,
+                0.298,
+                0.64,
+                0.662
+              ]
+            },
+            {
+              "at_seconds": 5.64,
+              "observation": "The same square chip remains centered on the dark surface, with its grid of solder balls and orange PCB traces clearly visible.",
+              "subject_box": [
+                0.365,
+                0.298,
+                0.64,
+                0.662
+              ]
+            },
+            {
+              "at_seconds": 9.926,
+              "observation": "The square chip is still shown on the dark surface, maintaining its visible grid of solder balls and orange circuit traces.",
+              "subject_box": [
+                0.365,
+                0.298,
+                0.64,
+                0.662
+              ]
+            }
+          ],
+          "reason": "All three frames prominently show a recognizable semiconductor chip, matching the required illustrative subject for the AI device narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6754824",
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-a-printed-circuit-board-6754824/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6754824/6754824-sd_960_540_25fps.mp4",
+      "stock_title": "close up shot of a printed circuit board 6754824",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "66339b262cb12a4b95cb1247d70098cbd34e2ab531627a09af6e8700e7521851",
+        "scene_sha256": "dab80fc7ebecff665c214e4cb5dc2e92e24c61a1226398ca75be7060c6376e6f",
+        "policy_sha256": "f7a1d9f5d9f560823c48bb1ab7fee924edb5a7af9c8466805c3d55ce09b0a08e",
+        "frames": [
+          {
+            "at_seconds": 1.973,
+            "frame_sha256": "d1d04f54f60f3f42f4cb0f4a294cedd598559285269e22311c6b20bfe178aeb9"
+          },
+          {
+            "at_seconds": 8.221,
+            "frame_sha256": "4d81ac14ff72fdcbee4602611c6b448bbee49a9c48dec15b66cae9cd83b96b51"
+          },
+          {
+            "at_seconds": 14.469,
+            "frame_sha256": "068b73bab9366533c58305b2b5c173e1045a7929564952681669fdcef25351e1"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.973,
+              "observation": "Close-up of a green printed circuit board with surface-mount components, including a tan rectangular component and small black chips along traces.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 8.221,
+              "observation": "Circuit board view showing RP15 RP27 labels, C42 marking, and rows of small black surface-mount components.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 14.469,
+              "observation": "Board surface with RP14 RP15 RP27 text, C42 marking, and a row of connector pins at the bottom edge.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a real electronic circuit board with chips and components, matching the required illustrative subject of an electronic chip close-up/computer processor context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "11537353",
+      "stock_url": "https://www.pexels.com/video/installing-a-processor-in-a-motherboard-socket-11537353/",
+      "stock_video_url": "https://videos.pexels.com/video-files/11537353/11537353-sd_960_540_30fps.mp4",
+      "stock_title": "installing a processor in a motherboard socket 11537353",
+      "stock_description": "",
+      "stock_author": "Joshua Malic",
+      "stock_author_url": "https://www.pexels.com/@joshua-malic-25131152",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "CPU close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "7320a63be95e56a3f6f4ea229e1db3d10791128de2eda91860307896108fb6ee",
+        "scene_sha256": "50fb8b425fdd863e8354f27449a59023265895721dc656deb897b9d9eae1c3e4",
+        "policy_sha256": "f7a1d9f5d9f560823c48bb1ab7fee924edb5a7af9c8466805c3d55ce09b0a08e",
+        "frames": [
+          {
+            "at_seconds": 0.94,
+            "frame_sha256": "246b4b9dfa37384f9abdcb49419d0b45ac2dde99c6332ad2ef03b939ede32906"
+          },
+          {
+            "at_seconds": 3.915,
+            "frame_sha256": "3554545ba81a1f38a7b21569ed8f16e25e5ff8aca272613a989e648cf085f70b"
+          },
+          {
+            "at_seconds": 6.89,
+            "frame_sha256": "b14c83a87ddce01f33d5d7cb68b3b7e6c28321d2a8d399fd02e947727ddc288b"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.94,
+              "observation": "A CPU processor sits exposed in its socket on a motherboard while a hand lowers the metal retention bracket over it.",
+              "subject_box": [
+                0.355,
+                0.46,
+                0.65,
+                0.76
+              ]
+            },
+            {
+              "at_seconds": 3.915,
+              "observation": "Two fingers press down on the installed CPU processor seated in the motherboard socket.",
+              "subject_box": [
+                0.32,
+                0.44,
+                0.6,
+                0.77
+              ]
+            },
+            {
+              "at_seconds": 6.89,
+              "observation": "The CPU processor remains seated in the motherboard socket with fingers holding it in place.",
+              "subject_box": [
+                0.31,
+                0.43,
+                0.59,
+                0.76
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a prominent CPU processor on a motherboard, matching the required illustrative subject for AI-native product context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6754818",
+      "stock_url": "https://www.pexels.com/video/close-up-view-of-a-motherboard-6754818/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6754818/6754818-sd_960_540_25fps.mp4",
+      "stock_title": "close up view of a motherboard 6754818",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "b477bf578bf06f8aa498f219e73bff683e5e5ad259e24c674eaece0acb23493e",
+        "scene_sha256": "e169270d411542f8e54ec048bda2765fc3e6a23ee3b6adbdd1982a66e0a3213b",
+        "policy_sha256": "f7a1d9f5d9f560823c48bb1ab7fee924edb5a7af9c8466805c3d55ce09b0a08e",
+        "frames": [
+          {
+            "at_seconds": 1.879,
+            "frame_sha256": "72c92da862c4e1358bd940c02a34a5ff1868e023b344cf11a30d0dd81cf8142b"
+          },
+          {
+            "at_seconds": 7.83,
+            "frame_sha256": "618006ca5e6b94801920ff53e0b7274d7e8d585b2be3554db496be92c46c7b0d"
+          },
+          {
+            "at_seconds": 13.781,
+            "frame_sha256": "50acbab551d1d2f96e32fa71e58b3fb2391ef1df1b9c024baae7564acfa1920b"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.879,
+              "observation": "Close-up of a green circuit board populated with black integrated circuits, electrolytic capacitors, and surface-mount components; two LGS GM72V1G1621CT10K memory chips are legible in the center.",
+              "subject_box": [
+                0.23,
+                0.54,
+                0.57,
+                0.74
+              ]
+            },
+            {
+              "at_seconds": 7.83,
+              "observation": "Same populated circuit board with central LGS memory chips and surrounding capacitors; lighting and framing remain consistent with the previous frame.",
+              "subject_box": [
+                0.23,
+                0.54,
+                0.57,
+                0.74
+              ]
+            },
+            {
+              "at_seconds": 13.781,
+              "observation": "Circuit board continues to show the central LGS memory chips, capacitors, and board traces; no new unrelated subject appears.",
+              "subject_box": [
+                0.23,
+                0.54,
+                0.57,
+                0.74
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable electronic chip close-up on a populated circuit board, matching the illustrative contract for AI accessories physical context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
