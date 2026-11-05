@@ -1,7 +1,7 @@
 {
   "date": "2026-11-05",
   "edition": "tech_backup",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-05 / afternoon]",
   "title": "Anthropic launches read-only Personal Finance tool for Claude.",
   "narration": "Claude now offers a Personal Finance tool that lets users link bank and credit card accounts through Plaid in read-only mode. Anthropic says the tool can only view account names, types, balances, credit limits and up to two years of transactions, and cannot move or invest money. Users can ask Claude natural-language questions like where their money went this month, and it will total spending across accounts and sort it into categories such as rent, utilities, food and shopping. Claude can also flag duplicate charges, unexpected fees or steadily increasing bills and explain concepts such as APR with calculations showing interest paid. Conversations inside the Personal Finance hub are not used to train Anthropic\u2019s models. The feature rolls out in beta this week to Pro, Max and Ultra subscribers in the United States only. It provides an ad-free experience and does not recommend credit cards, loans or savings products, so answers stay focused on the user\u2019s existing accounts.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17956383384281039",
+  "ok": true,
+  "published": true
 }
