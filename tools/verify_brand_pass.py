@@ -14,7 +14,7 @@ import subprocess
 
 from tools import brand
 from tools.reel_credits import apply_end_card, verify_final_frame
-from tools.tech_history_branding import render_reel_cover
+from tools.tech_history_branding import render_reel_cover, narration_offset
 from tools.prepublish_qa import check_reel
 
 
@@ -25,6 +25,7 @@ def verify(origins, destination):
     script = json.loads((origins / "script.json").read_text())
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
     duration = quality["source_end_card"]["narration_duration"]
+    intro = narration_offset(quality["source_end_card"]["opening_cover"])
     rows = []
     for lane in brand.LANES:
         folder = destination / lane.lower().replace(" ", "_")
@@ -33,8 +34,9 @@ def verify(origins, destination):
                                   folder / "reel_cover.jpg", series=lane.title())
         shutil.copyfile(origins / "video_sources.json", folder / "video_sources.json")
         video = folder / "lane-format-check.mp4"
-        subprocess.run([ffmpeg, "-v", "error", "-y", "-i", str(origins / "tech-history.mp4"),
-                        "-t", str(duration), "-c", "copy", str(video)], check=True, capture_output=True)
+        subprocess.run([ffmpeg, "-v", "error", "-y", "-ss", str(intro), "-i", str(origins / "tech-history.mp4"),
+                        "-t", str(duration), "-c:v", "libx264", "-preset", "ultrafast",
+                        "-threads", "1", "-c:a", "aac", str(video)], check=True, capture_output=True)
         report = apply_end_card(video, folder, quality["source_end_card"]["sources"], ffmpeg, ffprobe,
             series=lane.title(), background_photo=origins / "cover_footage_frame.jpg", opening_cover=cover)
         measured = verify_final_frame(video, folder / "series_end_card.png", ffmpeg)

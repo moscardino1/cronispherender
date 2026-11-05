@@ -386,8 +386,8 @@ def review_final_cut(video, scenes, folder):
     from tools.reel_runtime import OPENING_SECONDS
     reports = []
     for index, scene in enumerate(scenes):
-        start = max(scene["start"], OPENING_SECONDS + .1) if index == 0 else scene["start"] + .1
-        end = scene["end"] - .15
+        start = scene["start"] + OPENING_SECONDS + .1
+        end = scene["end"] + OPENING_SECONDS - .15
         if end <= start:
             raise VisualPlanRejected("Narrated scene has no visible footage after the opening cover")
         times = [start + (end - start) * f for f in (.1, .5, .9)]
@@ -397,9 +397,12 @@ def review_final_cut(video, scenes, folder):
 
 def require_automated_review(original, script, quality):
     from tools.tech_video_editor import require_prepared_episode
-    from tools.reel_runtime import MAX_NARRATION_SECONDS
-    from tools.tech_history_branding import opening_frame_time
-    opening_seconds = opening_frame_time((quality.get("source_end_card") or {}).get("opening_cover", {})) + .1
+    from tools.reel_runtime import MAX_NARRATION_SECONDS, OPENING_SECONDS
+    from tools.tech_history_branding import opening_frame_time, narration_offset
+    if not quality.get("source_end_card"):
+        raise ValueError("Missing source end card")
+    opening_seconds = opening_frame_time(quality["source_end_card"].get("opening_cover")) + .1
+    offset = narration_offset(quality["source_end_card"]["opening_cover"])
     # Runtime fields are outside the immutable editorial episode.
     episode = {k: v for k, v in script.items() if k not in {"version", "date", "narration", "scene_timing", "headline_claim", "visual_credits", "delivery_queue_id"}}
     review = quality.get("automated_review")
@@ -417,7 +420,7 @@ def require_automated_review(original, script, quality):
         if (not isinstance(item, dict) or set(item) != {"start", "end"}
                 or any(type(item.get(k)) not in (float, int) for k in ("start", "end"))
                 or abs(item["start"] - previous) > .05
-                or not 0 <= item["start"] < item["end"] <= MAX_NARRATION_SECONDS):
+                or not 0 <= item["start"] < item["end"] <= MAX_NARRATION_SECONDS + OPENING_SECONDS - offset):
             raise ValueError("Invalid narrated scene timing")
         previous = item["end"]
     duration = (quality.get("source_end_card") or {}).get("narration_duration")
@@ -430,7 +433,7 @@ def require_automated_review(original, script, quality):
                 or record.get("policy_sha256") != policy_digest() or not record.get("model")):
             raise ValueError("Stale final scene review digest")
         frames = record.get("frames", [])
-        if (len(frames) != 3 or any(not scene["start"] <= f.get("at_seconds", -1) < scene["end"] for f in frames)
+        if (len(frames) != 3 or any(not scene["start"] + offset <= f.get("at_seconds", -1) < scene["end"] + offset for f in frames)
                 or (i == 0 and any(f["at_seconds"] < opening_seconds for f in frames))):
             raise ValueError("Final review must inspect footage inside each scene")
         require_frame_verdict(record["verdict"], [f["at_seconds"] for f in frames], i)

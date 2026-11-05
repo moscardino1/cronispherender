@@ -27,13 +27,13 @@ No generic requests to follow, tag or share in speech. Write for natural spoken
 delivery; check context, transitions and the ending during automated review.
 
 Aim for about 60 seconds overall; allow up to 80 seconds when the supported story
-needs it, including the three-second spoken opening cover and six-second series
-end card with a source footer. The cover
-is inside the narration, not an extra silent introduction. Use natural-speed speech; narration has at most 73.8 seconds.
+needs it, including a three-second silent opening cover and six-second series
+end card with a source footer. Voiceover, footage and subtitles start together
+after the cover. Use natural-speed speech; narration has at most 70.8 seconds.
 Use the extra room for clear context, a concrete mechanism and a stronger payoff.
-Keep highlighted Roboto captions and the shared black, white and translucent-blue style.
+Keep white Roboto type on black highlight strips, with blue limited to brand accents.
 All series use the same subject-first cover: one factual title, no question or
-teaser subtitle, held for three spoken seconds. After the cover, show licensed
+teaser subtitle, held for three silent seconds. After the cover, show licensed
 moving footage with timed spoken captions only. Do not display scene headlines,
 series/date badges, source labels or extra text over the story. Sources belong
 in the footer of the final series card. Internal scene labels are planning metadata only.
@@ -46,4 +46,4 @@ short complete sentences. Remove secondary facts and abstract morals. The
 caption holds the question. Every passage needs matching real video subjects;
 emoji narration opens on visible emoji, never generic city or office footage.
 Verify the actual normal-speed recording rather than relying on a word estimate.
-Hold the subject cover for its first three seconds while narration begins.
+Hold the subject cover for three seconds before narration begins; never hide spoken captions beneath it.

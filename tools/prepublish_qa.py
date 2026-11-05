@@ -14,7 +14,7 @@ class QARejected(ValueError):
     pass
 
 
-def require_moving_scenes(video, timings, folder, *, opening_seconds=None):
+def require_moving_scenes(video, timings, folder, *, opening_seconds=None, narration_starts_at=0.0):
     """Check the encoded body itself, including when metadata claims video."""
     from tools.tech_video_review import sample_sheet
     if opening_seconds is None:
@@ -25,8 +25,8 @@ def require_moving_scenes(video, timings, folder, *, opening_seconds=None):
         if abs(timing["start"] - previous) > .05 or timing["end"] <= timing["start"]:
             raise ValueError("Encoded-scene timing has a gap, overlap or invalid duration")
         previous = timing["end"]
-        start = max(timing["start"] + .1, opening_seconds + .1 if index == 0 else 0)
-        end = timing["end"] - .15
+        start = max(timing["start"] + narration_starts_at + .1, opening_seconds + .1 if index == 0 else 0)
+        end = timing["end"] + narration_starts_at - .15
         if end <= start:
             raise ValueError("Scene has no visible moving footage after its opening card")
         times = [start + (end - start) * fraction for fraction in (.1, .5, .9)]
@@ -50,7 +50,7 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         quality = quality or json.loads((folder / "video_quality.json").read_text())
         script = script or json.loads((folder / "script.json").read_text())
         contract = quality["brand"]
-        if contract.get("caption_tokens") != brand.tokens():
+        if not brand.supported_tokens(contract.get("caption_tokens")):
             raise ValueError("Reel captions do not use current shared-brand tokens")
         brand.validate_card(folder / "reel_cover.jpg", contract["cover"])
         brand.validate_card(folder / "source_end_card.png", contract["end"])
@@ -102,13 +102,13 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
             raise ValueError("Missing encoded-scene timing for the moving-footage check")
         if abs(timings[-1]["end"] - quality["source_end_card"]["narration_duration"]) > .05:
             raise ValueError("Encoded-scene timing does not cover the complete narration")
-        from tools.tech_history_branding import opening_frame_time
+        from tools.tech_history_branding import opening_frame_time, narration_offset
         opening_seconds = opening_frame_time(quality["source_end_card"].get("opening_cover", {})) + .1
-        motion = require_moving_scenes(video, timings, folder, opening_seconds=opening_seconds)
+        motion = require_moving_scenes(video, timings, folder, opening_seconds=opening_seconds,
+            narration_starts_at=narration_offset(quality["source_end_card"]["opening_cover"]))
         from tools.reel_credits import require_final_frame, require_card_frame, verify_card_frame
         import shutil
         end = quality["source_end_card"]
-        from tools.tech_history_branding import opening_frame_time
         require_final_frame(video, end, shutil.which("ffmpeg"))
         require_card_frame(video, end["opening_frame"], shutil.which("ffmpeg"), at_seconds=opening_frame_time(end.get("opening_cover", {})),
                            expected=folder / "reel_cover.jpg")

@@ -223,3 +223,28 @@ def test_translucent_caption_contrast_is_enforced_for_bright_footage(monkeypatch
     monkeypatch.setattr(brand, 'CAPTION_OPACITY', 20)
     with pytest.raises(ValueError, match='contrast'):
         brand.caption_style()
+
+
+@pytest.mark.parametrize("intro,hold", [(3.0, 3.0), (0.0, 3.0), (0.0, 1.5)])
+def test_motion_checks_sample_each_exported_scene_after_correct_opening(tmp_path, intro, hold):
+    from tools.prepublish_qa import require_moving_scenes
+    timings = [{"start": 0, "end": 8}, {"start": 8, "end": 16}]
+    with patch("tools.tech_video_review.sample_sheet", return_value=(None, [])) as sample:
+        require_moving_scenes(tmp_path / "reel.mp4", timings, tmp_path,
+                              opening_seconds=hold, narration_starts_at=intro)
+    for scene, call in zip(timings, sample.call_args_list):
+        assert all(max(hold, scene["start"] + intro) < stamp < scene["end"] + intro
+                   for stamp in call.args[1])
+
+
+def test_new_cover_has_regular_white_type_on_black_and_legacy_tokens_stay_exact(deck):
+    folder, _, _, _, photo = deck
+    path = brand.render_cover(photo, "The camera brings processing into the device.", folder / "reel.jpg")
+    report = brand.manifest(path)
+    titles = [line for line in report["text"] if line["highlight"]]
+    assert all(line["weight"] == 400 and line["foreground"] == "#FFFFFF"
+               and line["background"] == "#000000" for line in titles)
+    legacy = {**brand.tokens(), "version": "cronisphere_blue_glass_v2", "headline_weight": 900}
+    legacy.pop("headline_surface")
+    assert brand.supported_tokens(legacy)
+    assert not brand.supported_tokens({**legacy, "accent": "#6633AA"})

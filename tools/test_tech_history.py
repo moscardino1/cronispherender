@@ -134,7 +134,7 @@ def test_preview_never_constructs_remote_ledger_or_publishes(tmp_path):
 def test_long_origin_is_rewritten_once_before_any_footage_work(tmp_path, persistent):
     episode = history.load_catalog()["episodes"][0]
     result = fake_render(tmp_path)
-    effects = [history.NarrationDurationError(58), history.NarrationDurationError(57) if persistent else result]
+    effects = [history.NarrationDurationError(75), history.NarrationDurationError(74) if persistent else result]
     with patch("tools.tech_video_editor.prepare_episode", return_value=(episode, {})) as prepare, \
          patch.object(history, "_render_episode", side_effect=effects) as render:
         if persistent:
@@ -144,7 +144,7 @@ def test_long_origin_is_rewritten_once_before_any_footage_work(tmp_path, persist
             assert history.render_episode(episode, "2026-09-28", tmp_path) == result
     assert render.call_count == prepare.call_count == 2
     correction = prepare.call_args.kwargs["correction"]
-    assert "58.00s" in correction and "54s at normal speech speed" in correction
+    assert "75.00s" in correction and "51s at normal speech speed" in correction
 
 
 def test_old_or_future_date_cannot_publish(today):

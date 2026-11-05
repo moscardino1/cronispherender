@@ -21,14 +21,14 @@ from tools.reel_runtime import MAX_NARRATION_SECONDS, MAX_WORDS, TARGET_NARRATIO
 CATALOG = Path(__file__).resolve().parents[1] / "editorial/tech_history.json"
 TZ = ZoneInfo("America/New_York")
 VERSION = "tech_history_v2"
-MAX_NARRATION = MAX_NARRATION_SECONDS  # Reserve the full ending inside the 80s export.
+MAX_NARRATION = MAX_NARRATION_SECONDS  # Reserve the silent opening and full ending inside the 80s export.
 
 
 class NarrationDurationError(RuntimeError):
     def __init__(self, duration):
         self.duration = duration
         super().__init__(f"History narration lasts {duration:.1f}s; revise the script to fit the complete ending "
-                         "inside 60s, never cut off or accelerate speech")
+                         "inside 80s, never cut off or accelerate speech")
 
 
 def catalog_sha256():
@@ -195,7 +195,7 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
     from tools.tech_video_review import select_reviewed_clip, review_final_cut, subject_bounds
     from tools.reel_credits import apply_end_card
     from tools.tech_history_branding import (cover_contract, require_video_sequence, require_cover_sequence,
-                                             OPENING_SECONDS, BODY_LAYOUT, render_reel_cover)
+                                             BODY_LAYOUT, render_reel_cover)
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
     if not ffmpeg or not ffprobe:
         raise RuntimeError("ffmpeg and ffprobe are required")
@@ -243,8 +243,9 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
         kwargs = dict(ffmpeg=ffmpeg, audio=scene_audio, subtitles=captions, destination=destination,
                       duration=seconds, label="", headline="",
                       date_label="", story_layout=True)
-        hidden = OPENING_SECONDS if i == 0 else 0.0
-        visible_seconds = seconds - hidden
+        # Opening is prepended to the finished body; every spoken second is visible.
+        hidden = 0.0
+        visible_seconds = seconds
         if visible_seconds <= 0:
             raise RuntimeError("Narrated scene needs visible footage after the opening cover")
         kind, media, meta = select_reviewed_clip(story, scene, folder, stock, i, visible_seconds, used_clips)

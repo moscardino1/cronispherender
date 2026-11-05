@@ -92,20 +92,21 @@ def test_export_preserves_narration_then_credits_then_series_message(tmp_path, p
     Image.new("RGB", (1080, 1920), "blue").save(cover)
     def export(command, **kwargs):
         Path(command[-1]).write_bytes(b"final")
-    with patch("tools.youtube_daily._media_duration", side_effect=[56, 62]), \
+    with patch("tools.youtube_daily._media_duration", side_effect=[56, 65]), \
          patch("tools.reel_credits.subprocess.run", side_effect=export) as run:
         report = apply_end_card(video, tmp_path, ["Source fixture"], "ffmpeg", "ffprobe",
             outro=outro, background_photo=photo, opening_cover=cover)
     command = run.call_args.args[0]
     filters = command[command.index("-filter_complex") + 1]
-    assert "gte(t,56.000000)" in filters
-    assert "gte(t,60.000000)" in filters
+    assert "gte(t,59.000000)" in filters
+    assert "gte(t,63.000000)" in filters
     assert "lt(t,3.000000)" in filters
-    assert "adelay" not in filters  # Narration starts immediately under the cover.
+    assert "adelay=3000:all=1" in filters
+    assert "start_duration=3.0" in filters
     assert "apad=pad_dur=6.0" in filters
-    assert command[command.index("-t") + 1] == "62.0"
+    assert command[command.index("-t") + 1] == "65.0"
     assert report["duration_seconds"] == 4
-    require_series_outro(report["outro"], series="Tech Origins", start=60)
+    require_series_outro(report["outro"], series="Tech Origins", start=63)
     require_end_card(video, report)
     require_cover_sequence(report, cover)
     report["opening_cover"]["duration_seconds"] = 2
@@ -222,16 +223,23 @@ def test_real_export_holds_opening_and_ends_on_series_card(tmp_path, photo, narr
     if not ffmpeg or not ffprobe:
         pytest.skip('ffmpeg required for actual MP4 verification')
     video = tmp_path / 'actual.mp4'
+    from tools.video_briefing import write_captions
+    subtitles = tmp_path / 'opening.ass'
+    write_captions([{'text': 'FIRST', 'start': 0, 'end': .8},
+                    {'text': 'SPOKEN', 'start': .8, 'end': 1.5},
+                    {'text': 'WORDS', 'start': 1.5, 'end': 2.5}], subtitles,
+                   post_style=True, story_layout=True)
     subprocess.run([ffmpeg, '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=1080x1920:rate=30',
         '-f', 'lavfi', '-i', 'sine=frequency=500:sample_rate=48000', '-t', str(narration_seconds), '-c:v', 'libx264',
-        '-preset', 'ultrafast', '-threads', '1', '-pix_fmt', 'yuv420p', '-c:a', 'aac', str(video)], check=True)
+        '-vf', f'subtitles={subtitles}', '-preset', 'ultrafast', '-threads', '1', '-pix_fmt', 'yuv420p', '-c:a', 'aac', str(video)], check=True)
     cover = render_photo_cover(photo, 'The first emoji brought pictures into messages.', {}, tmp_path / 'reel_cover.jpg',
         credit_on_end_card=True, story_layout=True, profile_title=True, factual_title=True)
+    expected_first_caption = decoded_frame(video, ffmpeg, .2)
     report = apply_end_card(video, tmp_path, ['Historical source: Cambridge University'], ffmpeg, ffprobe,
                             series='Tech Origins', background_photo=photo, opening_cover=cover)
     assert report['series_card']['tagline'] == 'new story every day'
-    assert report['series_card']['start_seconds'] == narration_seconds
-    assert report['start_seconds'] == narration_seconds + 2
+    assert report['series_card']['start_seconds'] == narration_seconds + 3
+    assert report['start_seconds'] == narration_seconds + 5
     assert report['opening_frame']['passed'] and report['series_frame']['passed']
     assert report['opening_cover']['duration_seconds'] == 3
     assert report['opening_frame']['at_seconds'] == 2.9
@@ -239,12 +247,25 @@ def test_real_export_holds_opening_and_ends_on_series_card(tmp_path, photo, narr
     from PIL import ImageChops, ImageStat
     assert sum(ImageStat.Stat(ImageChops.difference(decoded_frame(video, ffmpeg, 3.2),
         Image.open(cover).convert('RGB'))).mean) / 3 > 8
+    # The first captioned body frame survives intact at its shifted timestamp.
+    assert sum(ImageStat.Stat(ImageChops.difference(decoded_frame(video, ffmpeg, 3.2),
+        expected_first_caption)).mean) / 3 < 8
+    import array, math
+    raw = subprocess.run([ffmpeg, '-v', 'error', '-i', str(video), '-vn', '-ac', '1',
+        '-ar', '8000', '-f', 'f32le', 'pipe:1'], check=True, capture_output=True).stdout
+    samples = array.array('f', raw)
+    def rms(start, end):
+        section = samples[round(start * 8000):round(end * 8000)]
+        return math.sqrt(sum(x*x for x in section) / len(section))
+    assert rms(0, 2.95) < .0001  # Silence throughout the cover.
+    assert rms(3.05, 3.8) > .03  # Narration begins with footage and captions.
+    assert rms(narration_seconds + 3.15, narration_seconds + 4) < .0001
     assert report['final_frame']['passed']
     assert (tmp_path / 'source_end_card.png').read_bytes() == (tmp_path / 'series_end_card.png').read_bytes()
     require_final_frame(video, report, ffmpeg)
     require_cover_sequence(report, cover)
     from tools.video_briefing import verify_media
-    assert verify_media(video, ffmpeg, ffprobe, end_card=report)['duration'] == pytest.approx(narration_seconds + 6, abs=.1)
+    assert verify_media(video, ffmpeg, ffprobe, end_card=report)['duration'] == pytest.approx(narration_seconds + 9, abs=.1)
     assert decoded_final_frame(video, ffmpeg).size == (1080,1920)
     # Decoders can differ by a few RGB values across platforms; compare to the
     # uploaded card instead of requiring the runner's pixel-identical decode.

@@ -12,7 +12,10 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageFilter
 
-VERSION = "cronisphere_blue_glass_v2"
+VERSION = "cronisphere_white_on_black_v3"
+LEGACY_VERSION = "cronisphere_blue_glass_v2"
+SUPPORTED_VERSIONS = (VERSION, LEGACY_VERSION)
+HEADLINE_SURFACE = "#000000"
 BACKGROUND = "#07090D"
 ACCENT = "#65A9FF"  # Change the accent here only.
 FOREGROUND = "#FFFFFF"
@@ -20,7 +23,7 @@ MUTED = "#B8C6D9"
 HIGHLIGHT_OPACITY = 56
 CAPTION_OPACITY = 225
 FONT_FILE = Path(__file__).resolve().parents[1] / "assets/Roboto-Bold.ttf"
-HEADLINE_WEIGHT, BODY_WEIGHT = 900, 300
+HEADLINE_WEIGHT, BODY_WEIGHT = 400, 300
 CHIP_POSITION = (64, 72)
 CHIP_SQUARE = (64, 76, 84, 96)
 CHIP_FONT_SIZE = 28
@@ -36,6 +39,7 @@ def sha(path):
 def tokens():
     return dict(version=VERSION, background=BACKGROUND, accent=ACCENT,
                 foreground=FOREGROUND, muted=MUTED, highlight_opacity=HIGHLIGHT_OPACITY,
+                headline_surface=HEADLINE_SURFACE,
                 caption_opacity=CAPTION_OPACITY, font_sha256=sha(FONT_FILE),
                 headline_weight=HEADLINE_WEIGHT, body_weight=BODY_WEIGHT,
                 chip_position=list(CHIP_POSITION), chip_square=list(CHIP_SQUARE), chip_font_size=CHIP_FONT_SIZE)
@@ -61,14 +65,24 @@ def rgb(color):
     return Image.new("RGB", (1, 1), color).getpixel((0, 0))
 
 
-def highlight_surface():
+def supported_tokens(value):
+    # An exact previous contract is allowed for immutable approved queued media.
+    # Arbitrary old versions or changed colors/font hashes still fail closed.
+    legacy = {**tokens(), "version": LEGACY_VERSION, "headline_weight": 900}
+    legacy.pop("headline_surface")
+    return value == tokens() or value == legacy
+
+
+def highlight_surface(version=VERSION):
+    if version == VERSION:
+        return HEADLINE_SURFACE
     pixel = Image.alpha_composite(Image.new("RGBA", (1, 1), BACKGROUND),
                                    Image.new("RGBA", (1, 1), (*rgb(ACCENT), HIGHLIGHT_OPACITY)))
     return "#" + "".join(f"{v:02X}" for v in pixel.getpixel((0, 0))[:3])
 
 
 def caption_style():
-    """White type on translucent navy, readable even over bright footage."""
+    """White captions on a dark black backing, readable over bright footage."""
     surface = highlight_surface()
     brightest = Image.alpha_composite(Image.new("RGBA", (1, 1), FOREGROUND),
                 Image.new("RGBA", (1, 1), (*rgb(surface), CAPTION_OPACITY)))
@@ -79,7 +93,7 @@ def caption_style():
         r, g, b = rgb(color)
         return f"&H{255-opacity:02X}{b:02X}{g:02X}{r:02X}"
     ink, plate = ass(FOREGROUND), ass(surface, CAPTION_OPACITY)
-    return f"Style: Speech,Roboto,58,{ink},{ink},{plate},{plate},1,0,0,0,100,100,0,0,3,9,0,2,82,140,440,1"
+    return f"Style: Speech,Roboto,58,{ink},{ink},{plate},{plate},0,0,0,0,100,100,0,0,3,9,0,2,82,140,440,1"
 
 
 def first_sentence(text):
@@ -233,7 +247,7 @@ def render_cover(photo, title, destination, *, lane="TECH ORIGINS", size=(1080, 
         card.text(label + (" / " + date_label if date_label else ""),
                   (64, 135, 1016, 180), size=28, minimum=24, fill=MUTED)
         card.text(title, (64, 1130, 1016, 1600), size=106, minimum=52, heavy=True, highlight=True)
-        card.report["layout"] = "image_led_reel_v1"
+        card.report["layout"] = "image_led_reel_white_on_black_v2"
         card.report["photo"] = {"sha256": sha(photo), "box": [0, 190, 1080, 1680],
                                 "kind": "real_topic_photo", "subject_box": subject_box}
         return card.save(destination)
@@ -285,8 +299,9 @@ def render_end(destination, lane, footer):
 
 
 def validate_card(path, report):
-    if report.get("tokens") != tokens() or report.get("sha256") != sha(path):
+    if not supported_tokens(report.get("tokens")) or report.get("sha256") != sha(path):
         raise ValueError("Missing/stale shared-brand tokens or changed rendered pixels")
+    surface = highlight_surface(report["tokens"]["version"])
     with Image.open(path) as source:
         if list(source.size) != report.get("size") or source.width != 1080:
             raise ValueError("Wrong branded canvas dimensions")
@@ -298,8 +313,8 @@ def validate_card(path, report):
             if text.get("highlight"):
                 x, y = int(text["highlight_box"][0]) + 2, int(text["highlight_box"][1]) + 2
                 actual = source.convert("RGB").getpixel((x, y))
-                if text["background"] != highlight_surface() or max(abs(a - b) for a, b in zip(actual, rgb(highlight_surface()))) > 12:
-                    raise ValueError("Headline does not use the shared accent strip")
+                if text["background"] != surface or max(abs(a - b) for a, b in zip(actual, rgb(surface))) > 12:
+                    raise ValueError("Headline does not use the shared highlight strip")
     if not report.get("text"):
         raise ValueError("Missing measured text layout")
     for text in report["text"]:

@@ -373,7 +373,7 @@ def test_tech_files_cover_comes_from_opening_footage_and_uses_origins_layout(dra
          patch("tools.video_briefing.verify_media", return_value={"passed": True}):
         quality = render(script, tmp_path)
     photo_search.assert_not_called()
-    assert select_clip.call_args_list[0].args[5] == 8.0  # 3 seconds hidden by the narrated opening title.
+    assert select_clip.call_args_list[0].args[5] == 11.0  # The whole spoken scene is visible after the silent intro.
     assert cover.call_args.args[0] == tmp_path / "cover_footage_frame.jpg"
     assert cover.call_args.kwargs == {"series": "Tech Files"}
     assert (tmp_path / "reel_cover.jpg").is_file()

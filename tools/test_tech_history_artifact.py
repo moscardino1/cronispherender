@@ -37,7 +37,7 @@ def artifact(tmp_path, monkeypatch):
         "caption_sha256": hashlib.sha256(caption.encode()).hexdigest(),
         "cover_sha256": hashlib.sha256((tmp_path / "reel_cover.jpg").read_bytes()).hexdigest(),
         "source_end_card": {"version": __import__("tools.reel_credits", fromlist=["VERSION"]).VERSION, "font_size": 36,
-            "placement": "after_narration", "narration_duration": 24, "start_seconds": 26,
+            "placement": "after_narration", "narration_duration": 24, "start_seconds": 29,
             "duration_seconds": 4, "video_sha256": hashlib.sha256(b"fake-video").hexdigest(),
             "sources": [episode["source"]["url"]], "entries": [episode["source"]["url"]],
             "card_sha256": hashlib.sha256((tmp_path / "source_end_card.png").read_bytes()).hexdigest()}}
@@ -45,7 +45,7 @@ def artifact(tmp_path, monkeypatch):
     quality["cover_contract"] = cover_contract(episode)
     quality["source_end_card"]["series_card"] = {**outro_copy("Tech Origins"),
         "card_sha256": hashlib.sha256((tmp_path / "series_end_card.png").read_bytes()).hexdigest(),
-        "background_sha256": "1" * 64, "start_seconds": 24}
+        "background_sha256": "1" * 64, "start_seconds": 27}
     quality["source_end_card"].update(style=CARD_STYLE, background_sha256="1" * 64,
         opening_cover=opening_cover_report(tmp_path / "reel_cover.jpg"),
         scene_visuals=[{"scene": i, "kind": "video", "stock_url": f"https://www.pexels.com/video/{i}",
@@ -59,7 +59,7 @@ def artifact(tmp_path, monkeypatch):
         "episode_sha256": digest(episode), "policy_sha256": policy_digest(), "verdict": verdict}
     records = []
     for i, scene in enumerate(episode["scenes"]):
-        stamps = [i * 8 + t for t in (4, 5, 6)]
+        stamps = [3 + i * 8 + t for t in (1, 4, 6)]
         records.append({"media_sha256": quality["sha256"], "scene_sha256": digest({**scene, **timing[i]}),
             "policy_sha256": policy_digest(), "model": "fixture/free",
             "frames": [{"at_seconds": t, "frame_sha256": "a" * 64} for t in stamps],
@@ -88,7 +88,7 @@ def test_longer_origins_scene_reviews_pass_the_receiver_timing_gate(artifact):
     script["scene_timing"] = timing
     quality["source_end_card"]["narration_duration"] = 44
     for scene, clock, record in zip(script["scenes"], timing, quality["automated_review"]["final_scenes"]):
-        stamps = [clock["start"] + (clock["end"] - clock["start"]) * f for f in (.3, .5, .8)]
+        stamps = [3 + clock["start"] + (clock["end"] - clock["start"]) * f for f in (.3, .5, .8)]
         record["scene_sha256"] = digest({**scene, **clock})
         for frame, evidence, stamp in zip(record["frames"], record["verdict"]["evidence"], stamps):
             frame["at_seconds"] = evidence["at_seconds"] = stamp
@@ -150,7 +150,7 @@ def test_missing_or_incorrect_cover_hold_is_rejected(artifact, opening):
     quality = json.loads(path.read_text())
     quality["source_end_card"]["opening_cover"] = opening
     path.write_text(json.dumps(quality))
-    with pytest.raises(ValueError, match="1.5-second opening cover"):
+    with pytest.raises(ValueError, match="3-second opening"):
         validate_artifact(artifact, "2026-09-28")
 
 

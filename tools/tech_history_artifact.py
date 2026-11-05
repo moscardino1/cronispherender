@@ -10,7 +10,7 @@ import shutil
 from datetime import date
 from pathlib import Path
 
-ARTIFACT_VERSION = 4
+ARTIFACT_VERSION = 5  # Publisher understands the silent opening and white-on-black brand.
 FILES = {"video": ("tech-history.mp4", 80_000_000), "cover": ("reel_cover.jpg", 5_000_000),
          "follow_card": ("series_end_card.png", 5_000_000), "credits_card": ("source_end_card.png", 5_000_000),
          "script": ("script.json", 100_000), "quality": ("video_quality.json", 100_000),
@@ -65,7 +65,7 @@ def validate_artifact(folder: Path, day: str) -> dict:
         raise ValueError("Artifact video digest mismatch")
     if quality.get("cover_sha256") != hashlib.sha256(cover.read_bytes()).hexdigest():
         raise ValueError("Artifact cover digest mismatch")
-    from tools.tech_history_branding import cover_contract, require_series_outro, require_video_sequence, require_cover_sequence
+    from tools.tech_history_branding import cover_contract, require_series_outro, require_video_sequence, require_cover_sequence, narration_offset
     cover_spec = cover_contract(episode)
     if quality.get("cover_contract") != cover_spec or cover_contract(script) != cover_spec:
         raise ValueError("Artifact cover uses stale packaging; regenerate with a subject-first title")
@@ -83,7 +83,7 @@ def validate_artifact(folder: Path, day: str) -> dict:
         raise ValueError("End card is missing the reviewed historical source")
     if end_card.get("placement") != "after_narration" or not isinstance(end_card.get("start_seconds"), (int, float)):
         raise ValueError("End card must follow complete narration and the series follow card")
-    require_series_outro(end_card.get("series_card"), series=cover_spec["series"], start=end_card["narration_duration"])
+    require_series_outro(end_card.get("series_card"), series=cover_spec["series"], start=end_card["narration_duration"] + narration_offset(end_card.get("opening_cover")))
     require_cover_sequence(end_card, cover)
     require_video_sequence(end_card, episode["scenes"])
     for filename, digest in [("series_end_card.png", end_card["series_card"]["card_sha256"]),

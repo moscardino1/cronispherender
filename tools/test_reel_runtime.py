@@ -16,3 +16,10 @@ def test_full_reel_accepts_longer_explanation_with_room_for_both_cards(total, na
 def test_measured_total_and_narration_are_bounded(total, narration):
     with pytest.raises(ValueError, match="at most 80 seconds"):
         require_reel_runtime(total, narration)
+
+
+def test_new_exports_reserve_silent_cover_without_invalidating_legacy_media():
+    require_reel_runtime(79.8, 70.8, opening_seconds=3)
+    require_reel_runtime(79.8, 73.8, opening_seconds=0)
+    with pytest.raises(ValueError, match="at most 80 seconds"):
+        require_reel_runtime(79.8, 73.8, opening_seconds=3)

@@ -142,12 +142,15 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
     minimum_content = 3.0 if series else hold_seconds
     if duration < minimum_content:
         raise ValueError("Video is too short for its source end card")
-    start = duration
+    from tools.reel_runtime import OPENING_SECONDS
+    intro_seconds = OPENING_SECONDS if opening_cover is not None else 0.0
+    body_end = duration + intro_seconds
+    start = body_end
     extra_inputs, extra_seconds, outro_report = [], 0.0, None
     if series:
         extra_seconds = series_report["duration_seconds"]
-        report["series_card"] = {**series_report, "start_seconds": duration}
-        start = duration + extra_seconds
+        report["series_card"] = {**series_report, "start_seconds": body_end}
+        start = body_end + extra_seconds
         extra_inputs = ["-loop", "1", "-i", str(series_path)]
     if outro is not None:
         from tools.tech_history_branding import require_series_outro
@@ -156,25 +159,27 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
         if metadata["card_sha256"] != _digest(outro_path):
             raise ValueError("Series ending image does not match its report")
         extra_seconds = metadata["duration_seconds"]
-        outro_report = {**metadata, "start_seconds": duration + HOLD_SECONDS}
+        outro_report = {**metadata, "start_seconds": body_end + HOLD_SECONDS}
         extra_inputs = ["-loop", "1", "-i", str(outro_path)]
     tail_seconds = hold_seconds + extra_seconds
-    filters = f"[0:v]tpad=stop_mode=clone:stop_duration={tail_seconds}[padded];"
+    # Keep a defined frame rate after setpts: tpad needs it to convert seconds to frames.
+    filters = (f"[0:v]setpts=PTS-STARTPTS,fps=30,tpad=start_mode=clone:start_duration={intro_seconds}:"
+               f"stop_mode=clone:stop_duration={tail_seconds}[padded];")
     if opening_cover is not None:
         from tools.tech_history_branding import opening_cover_report
         report["opening_cover"] = opening_cover_report(opening_cover)
         index = 3 if outro_report or series else 2
         extra_inputs += ["-loop", "1", "-i", str(opening_cover)]
         hold = report["opening_cover"]["duration_seconds"]
-        # Show the uploaded cover over the first spoken seconds, not a silent
-        # pre-roll. Audio and story duration remain unchanged.
+        # Prepend the cover before the complete captioned body. Shift audio by
+        # the identical interval so no speech or subtitle is hidden by the card.
         filters += (f"[{index}:v]setsar=1[opening];[padded][opening]overlay=0:0:"
                     f"enable='lt(t,{hold:.6f})':shortest=1[base];")
     else:
         filters += "[padded]null[base];"
     if series:
         filters += (f"[2:v]setsar=1[follow];[base][follow]overlay=0:0:"
-                    f"enable='gte(t,{duration:.6f})*lt(t,{start:.6f})':shortest=1[following];")
+                    f"enable='gte(t,{body_end:.6f})*lt(t,{start:.6f})':shortest=1[following];")
         base = "following"
     else:
         base = "base"
@@ -186,16 +191,17 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
                     "[finished]format=yuv420p[v];")
     else:
         filters += "[credited]format=yuv420p[v];"
-    filters += f"[0:a]apad=pad_dur={tail_seconds}[a]"
+    filters += (f"[0:a]asetpts=PTS-STARTPTS,adelay={round(intro_seconds * 1000)}:all=1,"
+                f"apad=pad_dur={tail_seconds}[a]")
     revised = video.with_name(video.stem + ".credited.mp4")
     subprocess.run([ffmpeg, "-y", "-i", str(video), "-loop", "1", "-i", str(card),
         *extra_inputs, "-filter_complex", filters,
-        "-map", "[v]", "-map", "[a]", "-t", str(duration + tail_seconds),
+        "-map", "[v]", "-map", "[a]", "-t", str(body_end + tail_seconds),
         "-c:v", "libx264", "-preset", "ultrafast", "-crf", "23",
         "-threads", os.getenv("YOUTUBE_FFMPEG_THREADS", "1"), "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart",
         str(revised)], check=True, capture_output=True)
     final_duration = _media_duration(revised, ffprobe)
-    if abs(final_duration - duration - tail_seconds) > 0.1:
+    if abs(final_duration - body_end - tail_seconds) > 0.1:
         raise RuntimeError("End-card export failed to preserve the complete credits and closing duration")
     revised.replace(video)
     report.update(placement="after_narration", narration_duration=duration, start_seconds=start, duration_seconds=hold_seconds, video_sha256=_digest(video))
@@ -204,7 +210,7 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
         report["opening_frame"] = verify_card_frame(video, opening_cover, ffmpeg, at_seconds=opening_frame_time(report["opening_cover"]),
             filename="opening_rendered_frame.png")
         report["series_frame"] = verify_card_frame(video, series_path, ffmpeg,
-            at_seconds=duration + extra_seconds / 2, filename="follow_rendered_frame.png")
+            at_seconds=body_end + extra_seconds / 2, filename="follow_rendered_frame.png")
         report["final_frame"] = verify_final_frame(video, card, ffmpeg)
     if outro_report:
         report["outro"] = outro_report

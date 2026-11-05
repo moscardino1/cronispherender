@@ -165,7 +165,7 @@ def render(script, folder, *, pilot=False, recent_assets=()):
     from tools.evening_script import build_script
     from tools.youtube_daily import DailyStory, _media_duration, _render_daily_stock_segment
     from tools.video_briefing import synthesize, align_scenes, write_captions, verify_media
-    from tools.tech_history_branding import render_reel_cover, OPENING_SECONDS, BODY_LAYOUT
+    from tools.tech_history_branding import render_reel_cover, BODY_LAYOUT
     from tools.tech_video_review import select_reviewed_clip, subject_bounds
     from tools.reel_credits import apply_end_card
     from tools.narration_pacing import punctuated_words, apply_syntax_pauses
@@ -238,8 +238,9 @@ def render(script, folder, *, pilot=False, recent_assets=()):
                 ". This illustrates the physical context; narration and captions explain the invisible software or financial mechanism. "
                 "Do not require a named company logo, private facility, AI reasoning, a real breach, key recovery or today's actual event.",
             "reject": ["unrelated stock", "generated or animated scenes", "still photographs"]}}
-        hidden = OPENING_SECONDS if i == 0 else 0.0
-        visible_seconds = seconds - hidden
+        # Opening is prepended to the finished body; every spoken second is visible.
+        hidden = 0.0
+        visible_seconds = seconds
         if visible_seconds <= 0:
             raise RuntimeError("Narrated scene needs visible footage after the opening cover")
         kind, media, meta = select_reviewed_clip(story, visual_scene, folder, stock, i, visible_seconds, used_clips)

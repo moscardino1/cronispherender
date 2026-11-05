@@ -5,14 +5,14 @@ import hashlib
 import re
 from pathlib import Path
 
-from tools.brand import VERSION as CARD_STYLE
+from tools.brand import VERSION as CARD_STYLE, SUPPORTED_VERSIONS
 from tools.reel_runtime import FOLLOW_SECONDS, OPENING_SECONDS
 
 COVER_VERSION = "subject_first_v2"
 BODY_LAYOUT = "timed_captions_only_v1"
 OUTRO_VERSION = "tech_series_outro_v6_blue_glass"
 OUTRO_SECONDS = FOLLOW_SECONDS
-OPENING_VERSION = "spoken_cover_hold_v3"
+OPENING_VERSION = "silent_cover_intro_v4"
 HANDLE = "@cronispherenews"
 TAGLINES = {
     "Tech Files": "one idea. clearly explained.",
@@ -95,27 +95,36 @@ def render_series_outro(folder: Path, series: str, photo: Path, *, footer="Sourc
 
 def opening_cover_report(cover: Path):
     return {"version": OPENING_VERSION, "start_seconds": 0.0,
-            "duration_seconds": OPENING_SECONDS, "narration_starts_at": 0.0,
+            "duration_seconds": OPENING_SECONDS, "narration_starts_at": OPENING_SECONDS,
             "cover_sha256": hashlib.sha256(cover.read_bytes()).hexdigest()}
 
 
 def opening_frame_time(opening):
-    if ((opening.get("version"), opening.get("duration_seconds")) not in
-            ((OPENING_VERSION, OPENING_SECONDS), ("spoken_cover_hold_v2", 1.5))
-            or opening.get("start_seconds") != 0 or opening.get("narration_starts_at") != 0):
+    if not isinstance(opening, dict):
+        raise ValueError("Missing or stale 3-second opening title")
+    supported = ((OPENING_VERSION, OPENING_SECONDS, OPENING_SECONDS),
+                 ("spoken_cover_hold_v3", 3.0, 0.0), ("spoken_cover_hold_v2", 1.5, 0.0))
+    if ((opening.get("version"), opening.get("duration_seconds"), opening.get("narration_starts_at"))
+            not in supported or opening.get("start_seconds") != 0):
         raise ValueError("Missing or stale 3-second opening title")
     return opening["duration_seconds"] - .1
 
 
+def narration_offset(opening):
+    """Validate timing before translating body-relative scenes into export time."""
+    opening_frame_time(opening)
+    return float(opening["narration_starts_at"])
+
+
 def require_cover_sequence(report, cover: Path):
     expected = opening_cover_report(cover)
-    # Already approved queued exports remain publishable. New renders always
-    # use v3; avoid invalidating their immutable predecessors during recovery.
-    legacy = {**expected, "version": "spoken_cover_hold_v2", "duration_seconds": 1.5}
-    if report.get("opening_cover") not in (expected, legacy):
+    # Preserve immutable, previously approved v2/v3 exports during recovery.
+    legacy = [{**expected, "version": version, "duration_seconds": hold, "narration_starts_at": 0.0}
+              for version, hold in (("spoken_cover_hold_v2", 1.5), ("spoken_cover_hold_v3", 3.0))]
+    if report.get("opening_cover") not in (expected, *legacy):
         raise ValueError("Missing or stale 3-second opening cover; regenerate the Tech Files artifact")
     background = report.get("background_sha256", "")
-    if (report.get("style") != CARD_STYLE or not re.fullmatch(r"[0-9a-f]{64}", background)
+    if (report.get("style") not in SUPPORTED_VERSIONS or not re.fullmatch(r"[0-9a-f]{64}", background)
             or (report.get("series_card") or report.get("outro", {})).get("background_sha256") != background):
         raise ValueError("Credits and series ending must use the same cover-photo style")
 
@@ -124,6 +133,8 @@ def require_series_outro(report, *, series=None, start=None):
     if not isinstance(report, dict):
         raise ValueError("Missing series ending; regenerate the Tech Files artifact")
     expected = outro_copy(series or report.get("series"))
+    if report.get("style") in SUPPORTED_VERSIONS:
+        expected["style"] = report["style"]
     if (any(report.get(key) != value for key, value in expected.items())
             or not re.fullmatch(r"[0-9a-f]{64}", str(report.get("card_sha256", "")))):
         raise ValueError("Stale or incorrect series ending; regenerate the Tech Files artifact")
