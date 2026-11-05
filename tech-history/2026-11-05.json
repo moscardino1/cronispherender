@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-05",
+  "edition": "tech_backup",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-05 / afternoon]",
+  "title": "Anthropic launches read-only Personal Finance tool for Claude.",
+  "narration": "Claude now offers a Personal Finance tool that lets users link bank and credit card accounts through Plaid in read-only mode. Anthropic says the tool can only view account names, types, balances, credit limits and up to two years of transactions, and cannot move or invest money. Users can ask Claude natural-language questions like where their money went this month, and it will total spending across accounts and sort it into categories such as rent, utilities, food and shopping. Claude can also flag duplicate charges, unexpected fees or steadily increasing bills and explain concepts such as APR with calculations showing interest paid. Conversations inside the Personal Finance hub are not used to train Anthropic\u2019s models. The feature rolls out in beta this week to Pro, Max and Ultra subscribers in the United States only. It provides an ad-free experience and does not recommend credit cards, loans or savings products, so answers stay focused on the user\u2019s existing accounts.",
+  "editorial_sources": [
+    "https://techcrunch.com/2026/11/05/claude-can-now-analyze-your-spending-with-its-new-personal-finance-tool/",
+    "https://www.zdnet.com/innovation/personal-finance-claude-anthropic/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-05T17:48:54.870751-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "concrete_opening",
+    "date": "2026-11-05",
+    "edition": "tech_backup",
+    "instruction": "Open with the named subject and the most concrete source-supported action or consequence. Aim for 8\u201312 ordinary words, keeping attribution and uncertainty even if that needs a longer sentence. Move secondary context to sentence two. Prefer a detail a viewer could retell over a list of announcements. No invented surprise, mystery, hype or unsupported claim. Keep the rest of the established explanation, visual format and duration policy.",
+    "opening_words": 21
+  },
+  "video_sha256": "6b762b5897bd2f25d88a6f8bdc25b06dd1848ad6e52fc5134943a31df8de92ba",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "9305508",
+      "stock_url": "https://www.pexels.com/video/person-staring-on-a-blank-screen-9305508/",
+      "stock_video_url": "https://videos.pexels.com/video-files/9305508/9305508-sd_960_506_30fps.mp4",
+      "stock_title": "person staring on a blank screen 9305508",
+      "stock_description": "",
+      "stock_author": "Monstera Production",
+      "stock_author_url": "https://www.pexels.com/@gabby-k",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "phone touchscreen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "0631f27d42b0494d08596abdca4433103079692224941c67dd0303d71f89f667",
+        "scene_sha256": "506973948b1cf7bef73a5692d95db221cd7af2d7546c537976aef3ec9ee1ebc9",
+        "policy_sha256": "f7a1d9f5d9f560823c48bb1ab7fee924edb5a7af9c8466805c3d55ce09b0a08e",
+        "frames": [
+          {
+            "at_seconds": 1.781,
+            "frame_sha256": "f2010aa065301b0245013f0aff2ba4b5bc76e402a3ae57ae0e77923303111c06"
+          },
+          {
+            "at_seconds": 7.421,
+            "frame_sha256": "a570d617a5eb25f802fd2d8f2fbd9aab6569b76581fe04aadbfd27ec059148c2"
+          },
+          {
+            "at_seconds": 13.061,
+            "frame_sha256": "6c417fe63f4a6ea3c18dee53fcb662b956ae7ab656c06fd6a020c9dd6ec4e670"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.781,
+              "observation": "A person wearing glasses is shown in profile against a plain wall, but no smartphone screen is visible yet.",
+              "subject_box": [
+                0.0,
+                0.0,
+                0.295,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 7.421,
+              "observation": "The person holds a modern smartphone with a blank screen in front of them, clearly showing a phone touchscreen.",
+              "subject_box": [
+                0.382,
+                0.195,
+                0.598,
+                0.83
+              ]
+            },
+            {
+              "at_seconds": 13.061,
+              "observation": "The person continues holding the smartphone with the blank screen facing forward, maintaining the phone touchscreen subject.",
+              "subject_box": [
+                0.382,
+                0.205,
+                0.6,
+                0.84
+              ]
+            }
+          ],
+          "reason": "The sequence transitions from no phone to a clearly held modern smartphone screen, satisfying the illustrative physical context for the Plaid banking narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "17512949",
+      "stock_url": "https://www.pexels.com/video/girl-using-her-phone-device-inside-of-a-hipster-coffee-shop-17512949/",
+      "stock_video_url": "https://videos.pexels.com/video-files/17512949/17512949-hd_1080_1920_25fps.mp4",
+      "stock_title": "girl using her phone device inside of a hipster coffee shop 17512949",
+      "stock_description": "",
+      "stock_author": "Nathan J Hilton",
+      "stock_author_url": "https://www.pexels.com/@nathanjhilton",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "phone touchscreen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "b2a5caf556ab9d5662ded4b2e9b5acedbbe53782b032bb4e75e07d38cd92cf8c",
+        "scene_sha256": "611372bc54edfd233fae0867751b18e4c84976a026a46c0fada3fb71ad51d5d9",
+        "policy_sha256": "f7a1d9f5d9f560823c48bb1ab7fee924edb5a7af9c8466805c3d55ce09b0a08e",
+        "frames": [
+          {
+            "at_seconds": 1.36,
+            "frame_sha256": "c54ec0b137b17402037a10f71fbc8ff5a79ea25ed734bb199317c092abc3ea35"
+          },
+          {
+            "at_seconds": 5.665,
+            "frame_sha256": "1ff4900dc4a2b45279bd136a2a45d557625480b5c08a40445e196883fbfc8c32"
+          },
+          {
+            "at_seconds": 9.97,
+            "frame_sha256": "5722d5f25abe6fbe9cdaadd142ae3bcb01269085fe7b5b76108270d38e7899e0"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.36,
+              "observation": "A person's finger touches a smartphone screen displaying a grid of photo thumbnails on a wooden table.",
+              "subject_box": [
+                0.0,
+                0.52,
+                1.0,
+                0.91
+              ]
+            },
+            {
+              "at_seconds": 5.665,
+              "observation": "A hand taps the smartphone screen showing the same photo grid interface.",
+              "subject_box": [
+                0.0,
+                0.53,
+                1.0,
+                0.89
+              ]
+            },
+            {
+              "at_seconds": 9.97,
+              "observation": "A finger presses on the smartphone screen with photo thumbnails visible.",
+              "subject_box": [
+                0.0,
+                0.54,
+                1.0,
+                0.88
+              ]
+            }
+          ],
+          "reason": "All three frames show a real smartphone being touched, matching the illustrative contract for natural-language spending analysis via phone touchscreen."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "35977437",
+      "stock_url": "https://www.pexels.com/video/futuristic-circuit-board-with-central-processor-35977437/",
+      "stock_video_url": "https://videos.pexels.com/video-files/35977437/15254963_960_540_24fps.mp4",
+      "stock_title": "futuristic circuit board with central processor 35977437",
+      "stock_description": "",
+      "stock_author": "Route4Design Agency",
+      "stock_author_url": "https://www.pexels.com/@route4design-agency-2152283161",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer processor",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "4070e4024c659ffd3c2334310ee74346cc50c2e84c3d7fee983a7e7f57c646dd",
+        "scene_sha256": "90d0e07c6688c694ede9adf512124ccff80b5bec87984dd96fc10f7cbe12a3df",
+        "policy_sha256": "f7a1d9f5d9f560823c48bb1ab7fee924edb5a7af9c8466805c3d55ce09b0a08e",
+        "frames": [
+          {
+            "at_seconds": 1.901,
+            "frame_sha256": "13f09a21d4016ab473b353954ece47b76da478ae63de5cf1791a1551f232f466"
+          },
+          {
+            "at_seconds": 7.921,
+            "frame_sha256": "58ab22eac87110eaddb5b66ac321dfa679c301a7008015e2ca0d828f61bf1cc1"
+          },
+          {
+            "at_seconds": 13.941,
+            "frame_sha256": "256c8cc352f2e6e2197bd8b8a80f9f153d7005cf377a1ddd3519536350c5ed06"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.901,
+              "observation": "A square CPU processor chip sits centered on a dark circuit board with glowing blue traces and orange data points.",
+              "subject_box": [
+                0.3,
+                0.25,
+                0.655,
+                0.67
+              ]
+            },
+            {
+              "at_seconds": 7.921,
+              "observation": "The same CPU chip remains centered on the circuit board with blue circuit lines and orange glowing points around it.",
+              "subject_box": [
+                0.305,
+                0.28,
+                0.65,
+                0.66
+              ]
+            },
+            {
+              "at_seconds": 13.941,
+              "observation": "The CPU chip is still centered on the dark circuit board with blue traces and orange data points visible around it.",
+              "subject_box": [
+                0.31,
+                0.29,
+                0.645,
+                0.65
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable CPU processor on a circuit board, matching the required illustrative subject for the physical computing context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6963827",
+      "stock_url": "https://www.pexels.com/video/close-up-view-of-a-person-turning-off-alarm-clock-on-cellphone-6963827/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6963827/6963827-sd_960_506_25fps.mp4",
+      "stock_title": "close up view of a person turning off alarm clock on cellphone 6963827",
+      "stock_description": "",
+      "stock_author": "cottonbro studio",
+      "stock_author_url": "https://www.pexels.com/@cottonbro",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "phone touchscreen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "2cae3f748a6c20ee136786f1692d4fac7f5c6372e2c20844a784733bcbd8c5f2",
+        "scene_sha256": "c97a49d55054f68c8dd45cc53d9f777b64e6948244a51fe44704cb1ee74f8794",
+        "policy_sha256": "f7a1d9f5d9f560823c48bb1ab7fee924edb5a7af9c8466805c3d55ce09b0a08e",
+        "frames": [
+          {
+            "at_seconds": 1.861,
+            "frame_sha256": "1e9c6373f6172b1ecf0b328ca45f3aeda9c105e8aba365b0ca24a19d216a94c9"
+          },
+          {
+            "at_seconds": 7.756,
+            "frame_sha256": "139296cadea2f2aab1c9d7c269d1387144c4fa4de8e69e07d303a4a4c88b81f9"
+          },
+          {
+            "at_seconds": 13.65,
+            "frame_sha256": "bb6c58b6df9c330be6a7a2856037a7b555851d58baff1acdce5a5b13aeb176f7"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.861,
+              "observation": "A hand holds a smartphone displaying a lock screen with large digital clock times such as 03:37 and 02:00, confirming a phone touchscreen in use.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 7.756,
+              "observation": "A hand with red fingernails touches the smartphone screen, which continues to show clock times including 04:100 and 03:37, confirming active phone touchscreen interaction.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 13.65,
+              "observation": "A hand holds the smartphone at an angle while the screen displays app icons, confirming a phone touchscreen interface.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a real smartphone screen being held and touched, satisfying the illustrative phone touchscreen requirement for the beta rollout narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
