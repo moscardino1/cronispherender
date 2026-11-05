@@ -1,7 +1,7 @@
 {
   "date": "2026-11-04",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Daily Brief: 2026-11-04]",
   "title": "Macronix ends ROM chip production for Nintendo cartridges.",
   "narration": "Macronix said its ROM chip production has reached its end and it will start decoupling from the game industry. The chip maker\u2019s ROM output has fallen 39 % in the past year and now makes up only 5 % of its business. Nintendo relies on Macronix as its main memory supplier for Switch and Switch 2 cartridges, so the loss of ROM chips could raise cartridge costs. Because ROM capacity is shrinking, Nintendo will have to turn to other suppliers such as Rohm and Lapis Semiconductor for the remaining chips. Switch 2 cartridges use NAND flash memory, which Macronix is not abandoning, so the new console\u2019s physical games are less affected. Analyst David Gibson notes that digital software already accounts for 61.5 % of Nintendo\u2019s sales, a share that could offset higher cartridge prices. If the shift toward digital continues, the higher cost of ROM\u2011based cartridges may be balanced by lower demand for them.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17961290607014023",
+  "ok": true,
+  "published": true
 }
