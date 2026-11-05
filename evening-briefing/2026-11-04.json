@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-04",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Daily Brief: 2026-11-04]",
+  "title": "Macronix ends ROM chip production for Nintendo cartridges.",
+  "narration": "Macronix said its ROM chip production has reached its end and it will start decoupling from the game industry. The chip maker\u2019s ROM output has fallen 39 % in the past year and now makes up only 5 % of its business. Nintendo relies on Macronix as its main memory supplier for Switch and Switch 2 cartridges, so the loss of ROM chips could raise cartridge costs. Because ROM capacity is shrinking, Nintendo will have to turn to other suppliers such as Rohm and Lapis Semiconductor for the remaining chips. Switch 2 cartridges use NAND flash memory, which Macronix is not abandoning, so the new console\u2019s physical games are less affected. Analyst David Gibson notes that digital software already accounts for 61.5 % of Nintendo\u2019s sales, a share that could offset higher cartridge prices. If the shift toward digital continues, the higher cost of ROM\u2011based cartridges may be balanced by lower demand for them.",
+  "editorial_sources": [
+    "https://arstechnica.com/gaming/2026/11/the-tech-memory-shortage-comes-for-nintendos-cartridge-supply-chain/",
+    "https://www.engadget.com/2306886/nintendos-main-switch-cartridge-supplier-is-leaving-the-rom-business/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-04T20:09:57.352766-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "concrete_opening",
+    "date": "2026-11-04",
+    "edition": "daily_news",
+    "instruction": "Open with the named subject and the most concrete source-supported action or consequence. Aim for 8\u201312 ordinary words, keeping attribution and uncertainty even if that needs a longer sentence. Move secondary context to sentence two. Prefer a detail a viewer could retell over a list of announcements. No invented surprise, mystery, hype or unsupported claim. Keep the rest of the established explanation, visual format and duration policy.",
+    "opening_words": 19
+  },
+  "video_sha256": "eecad25da29561b64eb8a8229a0943b812b5f900ea963e96f48fc2fd7d2f41eb",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6754824",
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-a-printed-circuit-board-6754824/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6754824/6754824-sd_960_540_25fps.mp4",
+      "stock_title": "close up shot of a printed circuit board 6754824",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "66339b262cb12a4b95cb1247d70098cbd34e2ab531627a09af6e8700e7521851",
+        "scene_sha256": "89caeffb3a1fdf6a0bfb3ac9cda0e3d3d35f868beed33e9432515d5adc5dcd2f",
+        "policy_sha256": "f7a1d9f5d9f560823c48bb1ab7fee924edb5a7af9c8466805c3d55ce09b0a08e",
+        "frames": [
+          {
+            "at_seconds": 1.274,
+            "frame_sha256": "ab9d9ce8e848027a1784348c16323d080189ca8353a70ae211d420522a05169c"
+          },
+          {
+            "at_seconds": 5.309,
+            "frame_sha256": "07d656678cff74307ff1f1217a6ce36911d24b517f7500103c782a0284d14873"
+          },
+          {
+            "at_seconds": 9.343,
+            "frame_sha256": "2d35dc8c704cdadd9f144745754a896af3373d73e5074faf181a60e0b30a0627"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.274,
+              "observation": "Close-up of a green PCB populated with small black surface-mount chips, a large tan rectangular component, and a black IC package; board traces and component markings are visible.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 5.309,
+              "observation": "Similar PCB close-up showing rows of black chips, a tan component, and board markings such as \"A\" and \"C42\"; lighting shifts slightly between frames.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 9.343,
+              "observation": "PCB close-up with black chips, tan component, and visible white silkscreen labels including \"RP15\", \"RP27\", \"330\", and \"C42\".",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a populated printed circuit board with multiple electronic chips, satisfying the illustrative semiconductor-chip requirement for the Macronix ROM production narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8888814",
+      "stock_url": "https://www.pexels.com/video/high-angle-shot-of-video-game-console-on-the-table-8888814/",
+      "stock_video_url": "https://videos.pexels.com/video-files/8888814/8888814-hd_1080_2048_25fps.mp4",
+      "stock_title": "high angle shot of video game console on the table 8888814",
+      "stock_description": "",
+      "stock_author": "MART  PRODUCTION",
+      "stock_author_url": "https://www.pexels.com/@mart-production",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "game cartridge",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "e80f42fcc360a5751b72091dbfcc14e8fdd3573cba60d8cbbe2d474751a3a38a",
+        "scene_sha256": "2cd3400b39ad68f04aa75e2b35a71a21be2cc19e6f0ff24fdded85dad60ff1a5",
+        "policy_sha256": "f7a1d9f5d9f560823c48bb1ab7fee924edb5a7af9c8466805c3d55ce09b0a08e",
+        "frames": [
+          {
+            "at_seconds": 1.07,
+            "frame_sha256": "e9293fa671396ea55fd9bb98902f7080c7940d9c3230e68b2e8898cd46462f47"
+          },
+          {
+            "at_seconds": 4.459,
+            "frame_sha256": "48ed402b7c515815e540a1d3e3c78c5a16fac0cec97aac7204a5bdc4208b5de3"
+          },
+          {
+            "at_seconds": 7.847,
+            "frame_sha256": "6858e7c585233980c505b25a39d9c283ebbdcc02a96eec74576de8e343c987d5"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.07,
+              "observation": "A yellow Nintendo Entertainment System game cartridge lies on a wooden table next to red plastic cups and a controller.",
+              "subject_box": [
+                0.294,
+                0.404,
+                0.786,
+                0.642
+              ]
+            },
+            {
+              "at_seconds": 4.459,
+              "observation": "A yellow NES cartridge labeled Super Mario Bros. sits atop an orange cartridge on a cluttered table.",
+              "subject_box": [
+                0.318,
+                0.462,
+                0.966,
+                0.584
+              ]
+            },
+            {
+              "at_seconds": 7.847,
+              "observation": "The same yellow Super Mario Bros. NES cartridge remains visible on the table beside an orange cartridge.",
+              "subject_box": [
+                0.294,
+                0.512,
+                0.906,
+                0.694
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows recognizable physical game cartridges, matching the required illustrative subject for the cartridge-cost narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6755162",
+      "stock_url": "https://www.pexels.com/video/repairing-electronic-device-6755162/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6755162/6755162-hd_1080_1920_25fps.mp4",
+      "stock_title": "repairing electronic device 6755162",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "d4e574d5ba74ac913ab14f165e361ccb18275d442319f3620a6e42283eb18333",
+        "scene_sha256": "502f5324d8d5d64c9024d7dbb020dbcc86dca665ea3e18be1d20d460faea0d96",
+        "policy_sha256": "f7a1d9f5d9f560823c48bb1ab7fee924edb5a7af9c8466805c3d55ce09b0a08e",
+        "frames": [
+          {
+            "at_seconds": 1.952,
+            "frame_sha256": "9b70d470ebaac84de0d9e1e63c6070a2ec1c036056d9b89e7870feadb4ea5392"
+          },
+          {
+            "at_seconds": 8.134,
+            "frame_sha256": "31bff60585d9d109ddf6fccf2a4f476adda6f1d7a186032ae7d85d975aa90e1b"
+          },
+          {
+            "at_seconds": 14.315,
+            "frame_sha256": "7164ec2f98ce2476af060bd947b2dfc42abf09eb6dac7aa36c3d28295dfc0d45"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.952,
+              "observation": "Close-up of a populated circuit board with multiple surface-mount chips, solder pads, and a metal tool touching a component",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 8.134,
+              "observation": "Same circuit board with visible black integrated circuits and small passive components under dim workshop lighting",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 14.315,
+              "observation": "Continued view of the semiconductor board with chips and soldered connections clearly visible",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The frames show a real, prominent electronic circuit board with multiple semiconductor chips, matching the required illustrative subject for NAND flash memory context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5647324",
+      "stock_url": "https://www.pexels.com/video/close-up-view-of-a-person-s-fingers-using-an-apple-keyboard-for-typing-5647324/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5647324/5647324-hd_1080_1920_25fps.mp4",
+      "stock_title": "close up view of a person s fingers using an apple keyboard for typing 5647324",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "04058db896b5c3552689d830dd3ded8ded9f57856c0dc4610be3283374377a25",
+        "scene_sha256": "37b41586a4c39dc2655fbacbce8b308d4fa28e262b888835e3db8731423b6724",
+        "policy_sha256": "f7a1d9f5d9f560823c48bb1ab7fee924edb5a7af9c8466805c3d55ce09b0a08e",
+        "frames": [
+          {
+            "at_seconds": 2.045,
+            "frame_sha256": "efb95a65e8153d138287272c007d425e9f7f15a042a8e5c2d0cb89bcbe80bf17"
+          },
+          {
+            "at_seconds": 8.522,
+            "frame_sha256": "006b1f9ce4a9a8ff1202fc6c6f1735bcdf2b2ccb3036afc5179376bcd609093a"
+          },
+          {
+            "at_seconds": 14.998,
+            "frame_sha256": "ef394afa96282b517918ba2428f87955400ba09ca422e193e127e2a8f873dcdf"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.045,
+              "observation": "Close-up of white laptop keyboard with visible keys including backspace, B, X, and shift; fingers partially visible at top edge",
+              "subject_box": [
+                0.112,
+                0.45,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 8.522,
+              "observation": "Close-up of white laptop keyboard with visible keys including X, C, V, K, J; fingers partially visible at top edge",
+              "subject_box": [
+                0.64,
+                0.36,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 14.998,
+              "observation": "Close-up of white laptop keyboard with visible QWERTY keys and a finger pressing down on a key at top right",
+              "subject_box": [
+                0.0,
+                0.25,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent laptop keyboard with fingers typing, directly matching the required illustrative subject for digital software context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
