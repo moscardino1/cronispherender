@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-05",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-05]",
+  "title": "Anthropic launches Claude Personal Finance with read\u2011only banking access.",
+  "narration": "Anthropic announced a new Claude tool called Personal Finance that lets users connect bank and credit card accounts through Plaid. The access is read-only, so Claude cannot move, manage, or invest anyone's money. Claude adds up spending across connected accounts and sorts it into categories such as rent, food, and shopping. It can also flag duplicate charges, unexpected fees, and steadily increasing bills. The tool lists the exact transactions behind any number so users can check its math. Conversations in the Personal Finance hub are not used to train Claude's models. The beta is rolling out this week to Pro, Max, and Ultra subscribers in the United States.",
+  "editorial_sources": [
+    "https://techcrunch.com/2026/11/05/claude-can-now-analyze-your-spending-with-its-new-personal-finance-tool/",
+    "https://www.zdnet.com/innovation/personal-finance-claude-anthropic/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-05T17:53:07.475954-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "control",
+    "date": "2026-11-05",
+    "edition": "tech_files",
+    "instruction": "Use the established factual opening.",
+    "opening_words": 20
+  },
+  "video_sha256": "49c1cf3ab84cee67ccaa9417bd6ff1246feb8c2131376a7d73e6280112209e80",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6611948",
+      "stock_url": "https://www.pexels.com/video/person-touching-mobile-screen-6611948/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6611948/6611948-sd_960_540_25fps.mp4",
+      "stock_title": "person touching mobile screen 6611948",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "11c14d07b43f92ae0738f31a6a65595eb17d67df426e9ec567a76ab41726ac80",
+        "scene_sha256": "73f68fbb81bd80c02257e5f1b30de473155a2db1e50bb4a5ac540735178269b8",
+        "policy_sha256": "f7a1d9f5d9f560823c48bb1ab7fee924edb5a7af9c8466805c3d55ce09b0a08e",
+        "frames": [
+          {
+            "at_seconds": 0.569,
+            "frame_sha256": "65e09db44b61fd1301adcf24f0cd3da9dd1c099b39c69613eabf391375800642"
+          },
+          {
+            "at_seconds": 2.371,
+            "frame_sha256": "20853e1e3be7f54da5aced004b5dd2b3d786d0e927e3c05f016df88dd5c0292e"
+          },
+          {
+            "at_seconds": 4.173,
+            "frame_sha256": "b83103459329eec694712e913107521cdae3753a1c1c153ee78cf533c08655b6"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.569,
+              "observation": "A person holds a bright smartphone screen in front of their face, viewed over the shoulder with glasses visible.",
+              "subject_box": [
+                0.35,
+                0.27,
+                0.7,
+                0.64
+              ]
+            },
+            {
+              "at_seconds": 2.371,
+              "observation": "The same person continues holding the bright smartphone screen, with hands gripping both sides.",
+              "subject_box": [
+                0.35,
+                0.27,
+                0.7,
+                0.64
+              ]
+            },
+            {
+              "at_seconds": 4.173,
+              "observation": "The person still holds the bright smartphone screen at the same position, illustrating phone use.",
+              "subject_box": [
+                0.35,
+                0.27,
+                0.7,
+                0.64
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a person using a smartphone screen, matching the required illustrative subject for the Personal Finance tool announcement."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6611954",
+      "stock_url": "https://www.pexels.com/video/man-scrolling-on-mobile-phone-screen-6611954/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6611954/6611954-sd_960_540_25fps.mp4",
+      "stock_title": "man scrolling on mobile phone screen 6611954",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "ef7d57c4a9c606da36fa2fa5bfad3995babdea97d6183acdfbbc5de946a25fae",
+        "scene_sha256": "26a7a05e61661eda265cf4d5288f616f87fd5183b5a065a0417ce3611b29c66b",
+        "policy_sha256": "f7a1d9f5d9f560823c48bb1ab7fee924edb5a7af9c8466805c3d55ce09b0a08e",
+        "frames": [
+          {
+            "at_seconds": 1.535,
+            "frame_sha256": "494a446f8f219534c35e565034e1e77b311f7805e29a5bb4abc4e43d09a1cb7e"
+          },
+          {
+            "at_seconds": 6.396,
+            "frame_sha256": "21d7c0e10c9440ffc59b270d748d8108b7a042d67287deff53c4234cbb6e3c54"
+          },
+          {
+            "at_seconds": 11.257,
+            "frame_sha256": "eecac43ace4ec42dab70b7e35cf54826d6bce385930b193b3be02b3eb331c043"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.535,
+              "observation": "A person holds a black smartphone with a bright white screen on a wooden table while another hand taps the screen with an index finger.",
+              "subject_box": [
+                0.286,
+                0.265,
+                0.49,
+                0.715
+              ]
+            },
+            {
+              "at_seconds": 6.396,
+              "observation": "The same smartphone remains held on the table with a finger touching the white screen, showing continued touchscreen interaction.",
+              "subject_box": [
+                0.295,
+                0.295,
+                0.492,
+                0.715
+              ]
+            },
+            {
+              "at_seconds": 11.257,
+              "observation": "The smartphone screen stays bright white as the finger maintains contact, illustrating ongoing phone touchscreen use.",
+              "subject_box": [
+                0.295,
+                0.285,
+                0.492,
+                0.715
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a recognizable smartphone being touched on its screen, matching the required illustrative subject for read-only access and categorization."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "852313",
+      "stock_url": "https://www.pexels.com/video/android-phone-with-green-screen-chroma-key-852313/",
+      "stock_video_url": "https://videos.pexels.com/video-files/852313/852313-hd_1280_720_24fps.mp4",
+      "stock_title": "android phone with green screen chroma key 852313",
+      "stock_description": "",
+      "stock_author": "BRoll.io",
+      "stock_author_url": "https://www.pexels.com/@brollio",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "b3d150b7124124b1c63aa22eac7c63388dfc9c34cc3ad7390ff4d704f410d881",
+        "scene_sha256": "648955848a5bd102868d27c0a4850211dac2aa5d43febf2f818578170a3b9bfb",
+        "policy_sha256": "f7a1d9f5d9f560823c48bb1ab7fee924edb5a7af9c8466805c3d55ce09b0a08e",
+        "frames": [
+          {
+            "at_seconds": 1.313,
+            "frame_sha256": "270afec70d10d485b798a6e9ef4e68872762dc2949e74deabd0ee3729bb6ca96"
+          },
+          {
+            "at_seconds": 5.471,
+            "frame_sha256": "dff8bb6d6d063f158520611e8253fcef38b142da578e654c5785d66e096ef4f4"
+          },
+          {
+            "at_seconds": 9.629,
+            "frame_sha256": "4ba4ca2032b8b19a49ae63725428763c71f816561af89338a4719eaf7aeaef10"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.313,
+              "observation": "A hand holds a black smartphone displaying a bright green screen with five black-and-white circular targets arranged in a quincunx pattern; bokeh lights are visible in the background.",
+              "subject_box": [
+                0.098,
+                0.168,
+                0.354,
+                0.936
+              ]
+            },
+            {
+              "at_seconds": 5.471,
+              "observation": "A hand holds the same black smartphone with the green target screen centered; the phone screen remains clearly visible against the blurred bokeh background.",
+              "subject_box": [
+                0.27,
+                0.208,
+                0.522,
+                0.928
+              ]
+            },
+            {
+              "at_seconds": 9.629,
+              "observation": "A hand holds the black smartphone upright showing the green screen with five circular targets; the device and screen are prominent and clearly visible.",
+              "subject_box": [
+                0.454,
+                0.2,
+                0.706,
+                0.936
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable smartphone screen being held, matching the required illustrative subject for transaction transparency."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "17512949",
+      "stock_url": "https://www.pexels.com/video/girl-using-her-phone-device-inside-of-a-hipster-coffee-shop-17512949/",
+      "stock_video_url": "https://videos.pexels.com/video-files/17512949/17512949-hd_1080_1920_25fps.mp4",
+      "stock_title": "girl using her phone device inside of a hipster coffee shop 17512949",
+      "stock_description": "",
+      "stock_author": "Nathan J Hilton",
+      "stock_author_url": "https://www.pexels.com/@nathanjhilton",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "phone touchscreen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "b2a5caf556ab9d5662ded4b2e9b5acedbbe53782b032bb4e75e07d38cd92cf8c",
+        "scene_sha256": "e8f124f15c5974201a971a3404d1b8768535db47a18d1e9792d9efb4260605f7",
+        "policy_sha256": "f7a1d9f5d9f560823c48bb1ab7fee924edb5a7af9c8466805c3d55ce09b0a08e",
+        "frames": [
+          {
+            "at_seconds": 1.309,
+            "frame_sha256": "6883aa9b73f7862779d32bf50688fe92ba1a4977347c67b4ee601f023289cad2"
+          },
+          {
+            "at_seconds": 5.453,
+            "frame_sha256": "f23e08e970dc41168621038f1de02e556db92d4d33ca39952f200ffd8c6bb3b0"
+          },
+          {
+            "at_seconds": 9.597,
+            "frame_sha256": "21b124dfbd79d5a2f9899348050770476588c34eca8266a82ade3fdf8ece37d1"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.309,
+              "observation": "A hand touches a smartphone screen displaying a grid of photo thumbnails; the phone occupies the lower portion of the frame.",
+              "subject_box": [
+                0.0,
+                0.535,
+                1.0,
+                0.91
+              ]
+            },
+            {
+              "at_seconds": 5.453,
+              "observation": "A hand hovers over the same smartphone screen showing the photo gallery grid; the device remains clearly visible.",
+              "subject_box": [
+                0.0,
+                0.535,
+                1.0,
+                0.885
+              ]
+            },
+            {
+              "at_seconds": 9.597,
+              "observation": "A finger taps the smartphone screen with the photo grid still visible; the phone is the central illustrative subject.",
+              "subject_box": [
+                0.0,
+                0.535,
+                1.0,
+                0.885
+              ]
+            }
+          ],
+          "reason": "All three frames show a real smartphone screen being touched, matching the required illustrative subject for the privacy narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
