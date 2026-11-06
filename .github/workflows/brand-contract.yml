@@ -35,6 +35,7 @@ jobs:
           tools/test_tech_history_artifact.py::test_valid_artifact_is_remeasured_on_receiver
           tools/test_tech_history_artifact.py::test_longer_origins_scene_reviews_pass_the_receiver_timing_gate
           'tools/test_tech_history_branding.py::test_real_export_holds_opening_and_ends_on_series_card[4]'
+          'tools/test_tech_history_branding.py::test_real_export_holds_opening_and_ends_on_series_card[mixed-colours-25fps]'
           tests/test_publisher_recovery.py
           tests/test_reel_reliability.py::test_long_independent_clauses_are_split_without_changing_facts_or_evidence
           tests/test_reel_reliability.py::test_missing_checkpoint_footage_only_reuses_approval_for_identical_bytes

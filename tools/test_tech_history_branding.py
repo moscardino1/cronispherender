@@ -214,7 +214,7 @@ def test_reel_gate_reserves_follow_and_credits_inside_sixty(tmp_path, narration,
                 verify_media(video, 'ffmpeg', 'ffprobe', end_card=report)
 
 
-@pytest.mark.parametrize('narration_seconds', [4, 44])
+@pytest.mark.parametrize('narration_seconds', [4, 44, pytest.param(6.08, id='mixed-colours-25fps')])
 def test_real_export_holds_opening_and_ends_on_series_card(tmp_path, photo, narration_seconds):
     import shutil, subprocess
     from tools.reel_credits import apply_end_card, require_final_frame, decoded_final_frame, decoded_frame
@@ -229,17 +229,34 @@ def test_real_export_holds_opening_and_ends_on_series_card(tmp_path, photo, narr
                     {'text': 'SPOKEN', 'start': .8, 'end': 1.5},
                     {'text': 'WORDS', 'start': 1.5, 'end': 2.5}], subtitles,
                    post_style=True, story_layout=True)
-    subprocess.run([ffmpeg, '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=1080x1920:rate=30',
-        '-f', 'lavfi', '-i', 'sine=frequency=500:sample_rate=48000', '-t', str(narration_seconds), '-c:v', 'libx264',
-        '-vf', f'subtitles={subtitles}', '-preset', 'ultrafast', '-threads', '1', '-pix_fmt', 'yuv420p', '-c:a', 'aac', str(video)], check=True)
+    if narration_seconds == 6.08:
+        # Real production concatenates 25fps stock clips with different colour
+        # metadata. Stateful filters must not restart at that scene boundary.
+        clips = []
+        for i, (seconds, matrix) in enumerate([(2.44, 'smpte170m'), (3.64, 'bt709')]):
+            clip = tmp_path / f'part_{i}.mp4'
+            subprocess.run([ffmpeg, '-v', 'error', '-y', '-f', 'lavfi', '-i',
+                'testsrc2=size=1080x1920:rate=25', '-t', str(seconds),
+                '-vf', f'subtitles={subtitles}', '-c:v', 'libx264', '-preset', 'ultrafast',
+                '-threads', '1', '-pix_fmt', 'yuv420p', '-colorspace', matrix, str(clip)], check=True)
+            clips.append(clip)
+        listing = tmp_path / 'clips.txt'
+        listing.write_text(''.join(f"file '{clip}'\n" for clip in clips))
+        subprocess.run([ffmpeg, '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(listing),
+            '-f', 'lavfi', '-i', 'sine=frequency=500:sample_rate=96000', '-t', str(narration_seconds),
+            '-c:v', 'copy', '-c:a', 'aac', str(video)], check=True)
+    else:
+        subprocess.run([ffmpeg, '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=1080x1920:rate=30',
+            '-f', 'lavfi', '-i', 'sine=frequency=500:sample_rate=48000', '-t', str(narration_seconds), '-c:v', 'libx264',
+            '-vf', f'subtitles={subtitles}', '-preset', 'ultrafast', '-threads', '1', '-pix_fmt', 'yuv420p', '-c:a', 'aac', str(video)], check=True)
     cover = render_photo_cover(photo, 'The first emoji brought pictures into messages.', {}, tmp_path / 'reel_cover.jpg',
         credit_on_end_card=True, story_layout=True, profile_title=True, factual_title=True)
     expected_first_caption = decoded_frame(video, ffmpeg, .2)
     report = apply_end_card(video, tmp_path, ['Historical source: Cambridge University'], ffmpeg, ffprobe,
                             series='Tech Origins', background_photo=photo, opening_cover=cover)
     assert report['series_card']['tagline'] == 'new story every day'
-    assert report['series_card']['start_seconds'] == narration_seconds + 3
-    assert report['start_seconds'] == narration_seconds + 5
+    assert report['series_card']['start_seconds'] == pytest.approx(narration_seconds + 3, abs=.02)
+    assert report['start_seconds'] == pytest.approx(narration_seconds + 5, abs=.02)
     assert report['opening_frame']['passed'] and report['series_frame']['passed']
     assert report['opening_cover']['duration_seconds'] == 3
     assert report['opening_frame']['at_seconds'] == 2.9

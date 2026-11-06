@@ -194,7 +194,11 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
     filters += (f"[0:a]asetpts=PTS-STARTPTS,adelay={round(intro_seconds * 1000)}:all=1,"
                 f"apad=pad_dur={tail_seconds}[a]")
     revised = video.with_name(video.stem + ".credited.mp4")
-    subprocess.run([ffmpeg, "-y", "-i", str(video), "-loop", "1", "-i", str(card),
+    # The body has fixed portrait geometry, but concatenated stock scenes can
+    # change colour metadata. Reinitializing here resets STARTPTS and tpad at
+    # each boundary, shortening the story and reapplying its opening/ending.
+    # Preserve the filter timeline across those frame-property changes.
+    subprocess.run([ffmpeg, "-y", "-reinit_filter:v", "0", "-i", str(video), "-loop", "1", "-i", str(card),
         *extra_inputs, "-filter_complex", filters,
         "-map", "[v]", "-map", "[a]", "-t", str(body_end + tail_seconds),
         "-c:v", "libx264", "-preset", "ultrafast", "-crf", "23",
@@ -202,7 +206,9 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
         str(revised)], check=True, capture_output=True)
     final_duration = _media_duration(revised, ffprobe)
     if abs(final_duration - body_end - tail_seconds) > 0.1:
-        raise RuntimeError("End-card export failed to preserve the complete credits and closing duration")
+        raise RuntimeError("End-card export failed to preserve the complete credits and closing duration: "
+                           f"expected {body_end + tail_seconds:.3f}s, measured {final_duration:.3f}s "
+                           f"(body {duration:.3f}s, opening {intro_seconds:.3f}s, ending {tail_seconds:.3f}s)")
     revised.replace(video)
     report.update(placement="after_narration", narration_duration=duration, start_seconds=start, duration_seconds=hold_seconds, video_sha256=_digest(video))
     if series:
