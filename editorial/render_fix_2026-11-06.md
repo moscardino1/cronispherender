@@ -20,3 +20,8 @@ matrices, a fractional duration and 96kHz audio. It fails with the original
 exporter and passes with the fix, including silence during the cover, the first
 captioned frame after the cover, and the final series card. It runs in CI.
 The actual failed Tech Files body also exports successfully at 59.182 seconds.
+
+Production was also floating on ubuntu-latest (the failed run used Ubuntu 26.04
+and FFmpeg 8), while render validation uses Ubuntu 22.04. The four production
+Reel workflows now use the same named runner image as validation. Existing
+ffmpeg/ffprobe installations are reused instead of updating packages every run.

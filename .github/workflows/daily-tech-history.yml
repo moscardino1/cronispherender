@@ -39,7 +39,7 @@ permissions:
 
 jobs:
   history-reel:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04  # Match the encoded-media validation job; avoid FFmpeg drift.
     timeout-minutes: 40
     concurrency:
       group: cronisphere-tech-origins
@@ -51,7 +51,11 @@ jobs:
           python-version: "3.11"
       - run: python -m pip install -r requirements-evening.txt
       - name: Install video tooling
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+        run: |
+          if ! command -v ffmpeg || ! command -v ffprobe; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
       - name: Reuse the exact reviewed preview, when requested
         if: inputs.reuse_run_id != ''
         uses: actions/download-artifact@v4
