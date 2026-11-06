@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import time
 import zipfile
 
 import requests
@@ -111,14 +112,33 @@ def unpack(payload, folder, name):
                     target.write_bytes(path.read_bytes())
 
 
+def download_artifact(url, headers):
+    """Retry temporary storage failures; never retain partial bytes or log signed URLs."""
+    for attempt in range(3):
+        try:
+            with requests.get(url, headers=headers, stream=True, timeout=(5, 45)) as download:
+                download.raise_for_status()
+                payload = bytearray()
+                for chunk in download.iter_content(262144):
+                    payload.extend(chunk)
+                    if len(payload) > LIMIT + 1_000_000:
+                        raise ValueError("Checkpoint download too large")
+                return bytes(payload)
+        except requests.RequestException as exc:
+            status = exc.response.status_code if exc.response is not None else None
+            transient = status in {408, 429, 500, 502, 503, 504} or isinstance(
+                exc, (requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError))
+            if not transient or attempt == 2:
+                raise RuntimeError(f"Saved artifact download unavailable (HTTP {status or 'connection'}); "
+                                   "original episode retained, no publication attempted") from None
+            delay = (5, 15)[attempt]
+            print(f"Temporary artifact storage failure ({status or 'connection'}); retrying in {delay}s.", flush=True)
+            # Re-request the GitHub endpoint, obtaining a fresh signed storage URL.
+            time.sleep(delay)
+
+
 def _restore_artifact(item, base, headers, folder):
-    with requests.get(base + f"/actions/artifacts/{item['id']}/zip", headers=headers, stream=True, timeout=(5, 45)) as download:
-        download.raise_for_status()
-        payload = bytearray()
-        for chunk in download.iter_content(262144):
-            payload.extend(chunk)
-            if len(payload) > LIMIT + 1_000_000:
-                raise ValueError("Checkpoint download too large")
+    payload = download_artifact(base + f"/actions/artifacts/{item['id']}/zip", headers)
     with zipfile.ZipFile(BytesIO(payload)) as outer:
         if outer.namelist() != ["checkpoint.zip"] or outer.infolist()[0].file_size > LIMIT + 1_000_000:
             raise ValueError("Unexpected checkpoint wrapper")

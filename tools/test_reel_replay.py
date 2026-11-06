@@ -136,3 +136,38 @@ def test_only_verified_date_neutral_approved_archive_can_become_a_dated_replay(a
     script["fact_review"]["supported"] = False
     path.write_text(json.dumps(script))
     assert resume_script(artifact, script["date"], "after_close", replay=True, original_sources=sources) is None
+
+
+def test_artifact_storage_retry_discards_partial_bytes_and_renews_download_url():
+    import requests
+    from tools.reel_checkpoint import download_artifact
+    failed = MagicMock()
+    failed.__enter__.return_value = failed
+    response = requests.Response(); response.status_code = 503
+    failed.raise_for_status.side_effect = requests.HTTPError('signed URL must not be logged', response=response)
+    partial = MagicMock(); partial.__enter__.return_value = partial
+    def chunks(_):
+        yield b'partial'
+        raise requests.exceptions.ChunkedEncodingError('interrupted')
+    partial.iter_content.side_effect = chunks
+    complete = MagicMock(); complete.__enter__.return_value = complete
+    complete.iter_content.return_value = [b'complete']
+    with patch('tools.reel_checkpoint.requests.get', side_effect=[failed, partial, complete]) as get, \
+         patch('tools.reel_checkpoint.time.sleep') as sleep:
+        assert download_artifact('https://api.github.com/repos/owner/repo/actions/artifacts/42/zip', {}) == b'complete'
+    assert get.call_count == 3
+    assert [c.args[0] for c in sleep.call_args_list] == [5, 15]
+
+
+@pytest.mark.parametrize('status,calls', [(403, 1), (404, 1), (503, 3)])
+def test_artifact_download_failure_is_bounded_and_does_not_expose_signed_url(status, calls):
+    import requests
+    from tools.reel_checkpoint import download_artifact
+    response = requests.Response(); response.status_code = status
+    error = requests.HTTPError('https://storage.invalid/?sig=private', response=response)
+    with patch('tools.reel_checkpoint.requests.get', side_effect=error) as get, \
+         patch('tools.reel_checkpoint.time.sleep'):
+        with pytest.raises(RuntimeError, match='original episode retained') as raised:
+            download_artifact('https://api.github.com/repos/owner/repo/actions/artifacts/42/zip', {})
+    assert get.call_count == calls
+    assert 'private' not in str(raised.value)

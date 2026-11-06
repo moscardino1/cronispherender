@@ -31,6 +31,8 @@ jobs:
           tests/test_november_reel_failures.py
           tools/test_reel_replay.py::test_selected_run_sources_need_original_date_and_valid_checksum
           tools/test_reel_replay.py::test_receiver_requires_explicit_replay_and_original_date_on_cover
+          tools/test_reel_replay.py::test_artifact_storage_retry_discards_partial_bytes_and_renews_download_url
+          tools/test_reel_replay.py::test_artifact_download_failure_is_bounded_and_does_not_expose_signed_url
           tools/test_reel_runtime.py
           tools/test_tech_history_artifact.py::test_valid_artifact_is_remeasured_on_receiver
           tools/test_tech_history_artifact.py::test_longer_origins_scene_reviews_pass_the_receiver_timing_gate

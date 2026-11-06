@@ -39,14 +39,8 @@ def archived_sources(run_id, kind, day, token, repo, *, restore_folder=None):
     if not candidates:
         raise RuntimeError("Original reporting checkpoint is missing or expired; no replay produced")
     artifact = max(candidates, key=lambda a: a["id"])
-    payload = bytearray()
-    with requests.get(base + f"/actions/artifacts/{artifact['id']}/zip", headers=headers,
-                      stream=True, timeout=(5, 45)) as download:
-        download.raise_for_status()
-        for chunk in download.iter_content(262144):
-            payload.extend(chunk)
-            if len(payload) > 41_000_000:
-                raise ValueError("Archived source checkpoint exceeds its limit")
+    from tools.reel_checkpoint import download_artifact
+    payload = download_artifact(base + f"/actions/artifacts/{artifact['id']}/zip", headers)
     with zipfile.ZipFile(BytesIO(payload)) as outer:
         if outer.namelist() != ["checkpoint.zip"] or outer.infolist()[0].file_size > 40_000_000:
             raise ValueError("Unexpected archived checkpoint wrapper")
