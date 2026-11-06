@@ -55,10 +55,10 @@ jobs:
           python-version: "3.11"
       - run: python -m pip install -r requirements-evening.txt
       - run: |
-        if ! command -v ffmpeg || ! command -v ffprobe; then
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
-        fi
+          if ! command -v ffmpeg || ! command -v ffprobe; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
       - name: Reuse the exact reviewed preview, when requested
         if: inputs.reuse_run_id != ''
         uses: actions/download-artifact@v4
