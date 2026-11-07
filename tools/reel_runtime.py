@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 
-OPENING_SECONDS = 3.0  # Silent cover; the complete narrated body follows.
+OPENING_SECONDS = 2.0  # Silent cover; the complete narrated body follows.
 FOLLOW_SECONDS = 2.0
 CREDITS_SECONDS = 4.0
 MAX_TOTAL_SECONDS = 80.0

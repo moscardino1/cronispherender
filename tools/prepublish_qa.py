@@ -54,6 +54,7 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
             raise ValueError("Reel captions do not use current shared-brand tokens")
         brand.validate_card(folder / "reel_cover.jpg", contract["cover"])
         brand.validate_card(folder / "source_end_card.png", contract["end"])
+        brand.require_matching_photo_layout(contract["cover"], contract["end"])
         claim = require_headline(script.get("headline_claim"))
         title = " ".join(t["text"] for t in contract["cover"]["text"] if t.get("highlight"))
         if title != claim["text"]:

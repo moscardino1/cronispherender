@@ -36,7 +36,7 @@ def test_card_preserves_required_cc_attribution_and_readable_layout(tmp_path, ph
     assert Image.open(path).size == (1080, 1920)
     if photographic:
         assert report["style"] == brand.VERSION
-        assert Image.open(path).getpixel((0, 0)) == brand.rgb(brand.BACKGROUND)
+        assert Image.open(path).getpixel((0, 0)) != brand.rgb(brand.BACKGROUND)
 
 
 def test_stock_credits_are_compact_but_do_not_lose_creator_names(tmp_path):

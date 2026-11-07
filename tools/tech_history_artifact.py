@@ -10,7 +10,7 @@ import shutil
 from datetime import date
 from pathlib import Path
 
-ARTIFACT_VERSION = 5  # Publisher understands the silent opening and white-on-black brand.
+ARTIFACT_VERSION = 6  # Publisher understands two-second openings and photo-led cards.
 FILES = {"video": ("tech-history.mp4", 80_000_000), "cover": ("reel_cover.jpg", 5_000_000),
          "follow_card": ("series_end_card.png", 5_000_000), "credits_card": ("source_end_card.png", 5_000_000),
          "script": ("script.json", 100_000), "quality": ("video_quality.json", 100_000),

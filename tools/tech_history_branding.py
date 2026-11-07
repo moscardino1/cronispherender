@@ -12,7 +12,7 @@ COVER_VERSION = "subject_first_v2"
 BODY_LAYOUT = "timed_captions_only_v1"
 OUTRO_VERSION = "tech_series_outro_v6_blue_glass"
 OUTRO_SECONDS = FOLLOW_SECONDS
-OPENING_VERSION = "silent_cover_intro_v4"
+OPENING_VERSION = "silent_cover_intro_v5"
 HANDLE = "@cronispherenews"
 TAGLINES = {
     "Tech Files": "one idea. clearly explained.",
@@ -85,10 +85,10 @@ def require_video_sequence(report, scenes):
         raise ValueError("Tech Files requires reviewed video for every scene after the opening cover")
 
 
-def render_series_outro(folder: Path, series: str, photo: Path, *, footer="Sources and footage credits in caption"):
+def render_series_outro(folder: Path, series: str, photo: Path, *, footer="Sources and footage credits in caption", subject_box=None, placement=None):
     from tools.brand import render_end
     spec = outro_copy(series)
-    card = render_end(folder / "series_end_card.png", series, footer)
+    card = render_end(folder / "series_end_card.png", series, footer, photo=photo, subject_box=subject_box, placement=placement)
     return card, {**spec, "card_sha256": hashlib.sha256(card.read_bytes()).hexdigest(),
                   "background_sha256": hashlib.sha256(photo.read_bytes()).hexdigest()}
 
@@ -101,12 +101,13 @@ def opening_cover_report(cover: Path):
 
 def opening_frame_time(opening):
     if not isinstance(opening, dict):
-        raise ValueError("Missing or stale 3-second opening title")
+        raise ValueError("Missing or stale opening title")
     supported = ((OPENING_VERSION, OPENING_SECONDS, OPENING_SECONDS),
+                 ("silent_cover_intro_v4", 3.0, 3.0),
                  ("spoken_cover_hold_v3", 3.0, 0.0), ("spoken_cover_hold_v2", 1.5, 0.0))
     if ((opening.get("version"), opening.get("duration_seconds"), opening.get("narration_starts_at"))
             not in supported or opening.get("start_seconds") != 0):
-        raise ValueError("Missing or stale 3-second opening title")
+        raise ValueError("Missing or stale opening title")
     return opening["duration_seconds"] - .1
 
 
@@ -121,8 +122,9 @@ def require_cover_sequence(report, cover: Path):
     # Preserve immutable, previously approved v2/v3 exports during recovery.
     legacy = [{**expected, "version": version, "duration_seconds": hold, "narration_starts_at": 0.0}
               for version, hold in (("spoken_cover_hold_v2", 1.5), ("spoken_cover_hold_v3", 3.0))]
+    legacy.append({**expected, "version": "silent_cover_intro_v4", "duration_seconds": 3.0, "narration_starts_at": 3.0})
     if report.get("opening_cover") not in (expected, *legacy):
-        raise ValueError("Missing or stale 3-second opening cover; regenerate the Tech Files artifact")
+        raise ValueError("Missing or stale opening cover; regenerate the Tech Files artifact")
     background = report.get("background_sha256", "")
     if (report.get("style") not in SUPPORTED_VERSIONS or not re.fullmatch(r"[0-9a-f]{64}", background)
             or (report.get("series_card") or report.get("outro", {})).get("background_sha256") != background):

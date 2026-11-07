@@ -69,7 +69,7 @@ def test_prepublish_rejects_deliberately_broken_carousel(deck, damage):
         from PIL import ImageDraw
         image = Image.open(path).convert("RGB")
         strip = next(t for t in report["text"] if t.get("highlight"))
-        ImageDraw.Draw(image).rectangle((strip["box"][0], strip["bounds"][1], strip["box"][2], strip["bounds"][3]), fill=brand.BACKGROUND)
+        ImageDraw.Draw(image).rectangle(tuple(strip["highlight_box"]), fill=brand.BACKGROUND)
         image.save(path)
         report["sha256"] = brand.sha(path)  # Matching metadata must not hide wrong pixels.
     else:
@@ -96,7 +96,7 @@ def test_retired_template_cannot_be_selected(deck, monkeypatch):
 def test_still_scene_is_blocked_before_any_publish_or_video_decode(deck):
     folder, cover, text, record, photo = deck
     reel_cover = brand.render_cover(photo, record["headline_claim"]["text"], folder / "reel_cover.jpg")
-    end = brand.render_end(folder / "source_end_card.png", "TECH ORIGINS", "Source: Archive")
+    end = brand.render_end(folder / "source_end_card.png", "TECH ORIGINS", "Source: Archive", photo=photo, placement=brand.manifest(reel_cover)["placement"])
     quality = {"brand": {"caption_tokens": brand.tokens(), "cover": brand.manifest(reel_cover), "end": brand.manifest(end)},
                "scene_visuals": [{"scene": 0, "kind": "photo"}]}
     (folder / "caption.txt").write_text(text)
@@ -212,24 +212,30 @@ def test_encoded_still_is_blocked_even_when_it_is_an_mp4(tmp_path):
 
 
 @pytest.mark.parametrize('lane', brand.LANES)
-def test_closing_card_matches_cover_highlights_and_safe_area(tmp_path, lane):
-    card = brand.render_end(tmp_path / 'ending.png', lane, 'Source: Archive · Footage: Pexels')
-    report = brand.manifest(card)
+@pytest.mark.parametrize('placement', ['top', 'bottom'])
+def test_closing_card_matches_cover_photo_and_centres_highlights(tmp_path, lane, placement):
+    photo = tmp_path / 'topic.jpg'
+    Image.new('RGB', (1200, 900), (110, 145, 185)).save(photo)
+    cover = brand.render_cover(photo, 'A camera changes how people share photographs.', tmp_path / 'cover.jpg', lane=lane, placement=placement)
+    card = brand.render_end(tmp_path / 'ending.png', lane, 'Source: Archive · Footage: Pexels', photo=photo, placement=placement)
+    report, opening = brand.manifest(card), brand.manifest(cover)
+    assert report['placement'] == opening['placement'] == placement
+    assert report['photo'] == opening['photo']
     body = [item for item in report['text'] if item['text'] != 'CRONISPHERE']
+    assert body[0]['text'] == lane
+    assert any(item['text'] == 'follow @cronispherenews' for item in body)
+    assert any(item['text'].startswith('Source:') for item in body)
     for item in body:
-        left, top, right, bottom = item['bounds']
-        assert 76 <= left <= 80
-        assert right <= 1002
-        assert item['contrast'] >= brand.MIN_CONTRAST
-    assert ' '.join(item['text'] for item in body[:2]) == lane
-    for item in [*body[:2], body[-2]]:
-        assert item['highlight']
-        assert item['foreground'] == '#FFFFFF'
-        assert item['background'] == '#000000'
-        assert item['weight'] == brand.HEADLINE_WEIGHT
-    for previous, following in zip(body, body[1:]):
-        assert previous['bounds'][3] + 24 < following['bounds'][1]
-    assert body[-1]['bounds'][3] <= 1560
+        assert item['highlight'] and item['contrast'] >= brand.MIN_CONTRAST
+        strip = item['highlight_box']; bounds = item['bounds']
+        assert abs((bounds[1] - strip[1]) - (strip[3] - bounds[3])) <= 2
+        assert bounds[3] <= 1650
+    with Image.open(cover) as a, Image.open(card) as b:
+        box = report['photo']['box']
+        # Same sharp real-image region; account for JPEG encoding on the cover.
+        from PIL import ImageChops, ImageStat
+        difference = ImageChops.difference(a.convert('RGB').crop(tuple(box)), b.convert('RGB').crop(tuple(box)))
+        assert sum(ImageStat.Stat(difference).mean) / 3 < 3
 
 
 def test_translucent_caption_contrast_is_enforced_for_bright_footage(monkeypatch):
@@ -239,7 +245,7 @@ def test_translucent_caption_contrast_is_enforced_for_bright_footage(monkeypatch
         brand.caption_style()
 
 
-@pytest.mark.parametrize("intro,hold", [(3.0, 3.0), (0.0, 3.0), (0.0, 1.5)])
+@pytest.mark.parametrize("intro,hold", [(2.0, 2.0), (3.0, 3.0), (0.0, 3.0), (0.0, 1.5)])
 def test_motion_checks_sample_each_exported_scene_after_correct_opening(tmp_path, intro, hold):
     from tools.prepublish_qa import require_moving_scenes
     timings = [{"start": 0, "end": 8}, {"start": 8, "end": 16}]
@@ -262,3 +268,26 @@ def test_new_cover_has_regular_white_type_on_black_and_legacy_tokens_stay_exact(
     legacy.pop("headline_surface")
     assert brand.supported_tokens(legacy)
     assert not brand.supported_tokens({**legacy, "accent": "#6633AA"})
+
+
+def test_photo_choice_is_stable_and_varies_across_real_input_images(tmp_path):
+    placements = set()
+    for i in range(16):
+        photo = tmp_path / f"photo-{i}.png"
+        Image.new("RGB", (120, 90), (i * 13, 100, 200)).save(photo)
+        first = brand.photo_layout(photo)[1]
+        assert brand.photo_layout(photo)[1] == first
+        placements.add(first)
+    assert placements == {"top", "bottom"}
+
+
+def test_new_cover_and_end_must_share_photo_and_orientation(tmp_path):
+    photo = tmp_path / "photo.png"
+    Image.new("RGB", (160, 120), "orange").save(photo)
+    cover = brand.manifest(brand.render_cover(photo, "A camera makes photography accessible.", tmp_path / "cover.jpg", placement="top"))
+    ending = brand.manifest(brand.render_end(tmp_path / "end.png", "TECH FILES", "Source: Archive", photo=photo, placement="top"))
+    brand.require_matching_photo_layout(cover, ending)
+    for broken in ({**ending, "placement": "bottom"}, {**ending, "photo": {**ending["photo"], "sha256": "0" * 64}}):
+        with pytest.raises(ValueError, match="opening cover"):
+            brand.require_matching_photo_layout(cover, broken)
+    brand.require_matching_photo_layout({"layout": "image_led_reel_white_on_black_v2"}, {})

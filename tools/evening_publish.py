@@ -12,7 +12,7 @@ from tools.evening_script import VERSION, validate_draft
 from tools.evening_render import digest, build_caption
 from tools.tech_history_state import HistoryLedger, find_published
 
-ARTIFACT_VERSION = 4  # Publisher understands the silent opening and white-on-black brand.
+ARTIFACT_VERSION = 5  # Publisher understands two-second openings and photo-led cards.
 FILES = {"video": ("evening-briefing.mp4", 80_000_000), "cover": ("reel_cover.jpg", 5_000_000),
          "follow_card": ("series_end_card.png", 5_000_000), "credits_card": ("source_end_card.png", 5_000_000),
          "script": ("script.json", 150_000), "quality": ("video_quality.json", 150_000),

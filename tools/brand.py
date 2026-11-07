@@ -10,7 +10,7 @@ import json
 import re
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageFilter
 
 VERSION = "cronisphere_white_on_black_v3"
 LEGACY_VERSION = "cronisphere_blue_glass_v2"
@@ -138,6 +138,7 @@ class Card:
         self.image = background if background is not None else Image.new("RGB", size, BACKGROUND)
         self.draw = ImageDraw.Draw(self.image)
         self.report = {"tokens": tokens(), "kind": kind, "size": list(size), "text": [], "photo": None}
+        self.draw.rectangle((56, 61, 110 + self.draw.textlength("CRONISPHERE", font=font(CHIP_FONT_SIZE, heavy=True)), 117), fill=HEADLINE_SURFACE)
         self.draw.rectangle(CHIP_SQUARE, fill=ACCENT)
         self.text("CRONISPHERE", (98, 68, 440, 115), size=CHIP_FONT_SIZE, minimum=CHIP_FONT_SIZE, heavy=True)
 
@@ -172,8 +173,12 @@ class Card:
                 back = "#" + "".join(f"{maximum:02X}" for _, maximum in region.getextrema())
                 if contrast(color, back) < MIN_CONTRAST:
                     raise ValueError("Text contrast against its rendered surface is below threshold")
-            self.draw.text((line_x, y), line, font=face, fill=color, anchor="lt")
-            bounds = self.draw.textbbox((line_x, y), line, font=face, anchor="lt")
+            text_y = y
+            if highlight:
+                glyph = self.draw.textbbox((0, 0), line, font=face, anchor="lt")
+                text_y += (point + 10 - (glyph[3] - glyph[1])) / 2
+            self.draw.text((line_x, text_y), line, font=face, fill=color, anchor="lt")
+            bounds = self.draw.textbbox((line_x, text_y), line, font=face, anchor="lt")
             if not (x <= bounds[0] <= bounds[2] <= right and box[1] <= bounds[1] <= bounds[3] <= bottom):
                 raise ValueError("Rendered glyphs clip their text box")
             self.report["text"].append(dict(text=line, box=list(box), bounds=list(bounds),
@@ -211,52 +216,54 @@ class Card:
         return destination
 
 
-def render_cover(photo, title, destination, *, lane="TECH ORIGINS", size=(1080, 1920), date_label="", subject_box=None):
+def photo_layout(photo, *, subject_box=None, placement=None):
+    """One real-photo composition shared by the opening and closing cards."""
+    placement = placement or ("top" if int(sha(photo)[-2:], 16) % 2 == 0 else "bottom")
+    if placement not in {"top", "bottom"}:
+        raise ValueError("Cover text position must be top or bottom")
+    center = (.5, .5)
+    if subject_box is not None:
+        left, top, right, bottom = subject_box
+        if not 0 <= left < right <= 1 or not 0 <= top < bottom <= 1:
+            raise ValueError("Invalid verified photo subject bounds")
+        center = ((left + right) / 2, (top + bottom) / 2)
+    with Image.open(photo) as source:
+        source = source.convert("RGB")
+        blurred = ImageOps.fit(source, (1080, 1920), centering=center).filter(ImageFilter.GaussianBlur(34))
+        photo_height = 860
+        sharp = ImageOps.fit(source, (1080, photo_height), centering=center, method=Image.Resampling.LANCZOS)
+    # Preserve the real photo's colour; the black strips carry text contrast.
+    wash = Image.new("RGBA", (1080, 1920), (0, 0, 0, 28))
+    canvas = Image.alpha_composite(blurred.convert("RGBA"), wash).convert("RGB")
+    top = 1060 if placement == "top" else 0
+    canvas.paste(sharp, (0, top))
+    return canvas, placement, [0, top, 1080, top + photo_height]
+
+
+def render_cover(photo, title, destination, *, lane="TECH ORIGINS", size=(1080, 1920), date_label="", subject_box=None, placement=None):
     title = re.sub(r"\s+", " ", title).strip()
     if not 3 <= len(title.split()) <= 24 or not title.endswith((".", "!")):
         raise ValueError("Cover requires a factual full-sentence headline")
-    portrait = size[1] == 1920
-    if portrait:
-        # The approved image-led Reel layout. Keep the fixed chip on its own
-        # dark header and the headline on measured, high-contrast brand strips.
-        background = Image.new("RGB", size, BACKGROUND)
-        with Image.open(photo) as source:
-            center = (.5, .68)
-            if subject_box is not None:
-                left, top, right, bottom = subject_box
-                if not 0 <= left < right <= 1 or not 0 <= top < bottom <= 1:
-                    raise ValueError("Invalid verified photo subject bounds")
-                center = ((left + right) / 2, (top + bottom) / 2)
-            source = source.convert("RGB")
-            if source.width > source.height:
-                # A wide product shot must not lose its identity to an extreme
-                # portrait crop. Keep it large above the headline, without blur.
-                hero = ImageOps.contain(source, (1080, 900))
-                position = ((1080 - hero.width) // 2, 190 + (900 - hero.height) // 2)
-            else:
-                hero = ImageOps.fit(source, (1080, 1490), centering=center)
-                position = (0, 190)
-        background.paste(hero, position)
-        shade = Image.new("RGBA", size, (0, 0, 0, 0))
-        gradient = ImageDraw.Draw(shade)
-        for y in range(900, 1680):
-            gradient.line((0, y, 1080, y), fill=(*rgb(BACKGROUND), int(235 * min(1, (y - 900) / 550))))
-        background = Image.alpha_composite(background.convert("RGBA"), shade).convert("RGB")
+    if size[1] == 1920:
+        background, placement, photo_box = photo_layout(photo, subject_box=subject_box, placement=placement)
         card = Card(size, "cover", background=background)
         label = "DAILY BRIEF" if lane.upper() == "AFTER THE CLOSE" else lane.upper()
-        card.text(label + (" / " + date_label if date_label else ""),
-                  (64, 135, 1016, 180), size=28, minimum=24, fill=MUTED)
-        card.text(title, (64, 1130, 1016, 1600), size=106, minimum=52, heavy=True, highlight=True)
-        card.report["layout"] = "image_led_reel_white_on_black_v2"
-        card.report["photo"] = {"sha256": sha(photo), "box": [0, 190, 1080, 1680],
+        label_y = 150 if placement == "top" else 980
+        title_y = 250 if placement == "top" else 1050
+        label_text = label + (" / " + date_label if date_label else "")
+        label_width = card.draw.textlength(label_text, font=font(28, heavy=True))
+        card.draw.rectangle((64, label_y, min(1016, 92 + label_width), label_y + 44), fill=HEADLINE_SURFACE)
+        card.text(label_text, (78, label_y + 5, 1002, label_y + 50), size=28, minimum=24, heavy=True)
+        card.text(title, (64, title_y, 1016, title_y + 620), size=106, minimum=52, heavy=True, highlight=True)
+        card.report.update(layout="split_photo_cover_v1", placement=placement)
+        card.report["photo"] = {"sha256": sha(photo), "box": photo_box,
                                 "kind": "real_topic_photo", "subject_box": subject_box}
         return card.save(destination)
     card = Card(size, "cover")
     card.text(lane.upper() + (" / " + date_label if date_label else ""),
-              (64, 300 if portrait else 160, 1016, 380 if portrait else 220), size=28, minimum=24)
-    card.text(title, (64, 420 if portrait else 255, 1016, 900 if portrait else 610),
-              size=106 if portrait else 88, minimum=52, heavy=True, highlight=True)
-    card.photo(photo, (64, 970 if portrait else 660, 1016, 1570 if portrait else 1190), subject_box)
+              (64, 160, 1016, 220), size=28, minimum=24)
+    card.text(title, (64, 255, 1016, 610), size=88, minimum=52, heavy=True, highlight=True)
+    card.photo(photo, (64, 660, 1016, 1190), subject_box)
     return card.save(destination)
 
 
@@ -268,32 +275,37 @@ def render_slide(title, body, destination, *, photo=None, number=1, total=3):
     return card.save(destination)
 
 
-def render_end(destination, lane, footer):
+def render_end(destination, lane, footer, *, photo=None, subject_box=None, placement=None):
     lane = "DAILY BRIEF" if lane.upper() == "AFTER THE CLOSE" else lane.upper()
     if lane not in LANES:
         raise ValueError("Unknown series lane")
-    # The cover's regular white type and black highlight strips, on a quiet
-    # neutral field. One left edge and a compact hierarchy replace the blue UI
-    # panel; all copy stays clear of Instagram's right/bottom controls.
-    background = Image.new("RGB", (1080, 1920), BACKGROUND)
-    wash = Image.new("RGBA", background.size)
-    drawing = ImageDraw.Draw(wash)
-    for y in range(360, 1420):
-        opacity = int(36 * max(0, 1 - abs(y - 860) / 530))
-        drawing.line((0, y, 1080, y), fill=(*rgb(FOREGROUND), opacity))
-    background = Image.alpha_composite(background.convert("RGBA"), wash).convert("RGB")
+    if photo is None:
+        # Non-Reel callers can still produce a standalone identity card.
+        background, placement, photo_box = Image.new("RGB", (1080, 1920), BACKGROUND), "top", None
+    else:
+        background, placement, photo_box = photo_layout(photo, subject_box=subject_box, placement=placement)
     card = Card((1080, 1920), "series_end", background=background)
-    prefix, subject = lane.split(" ", 1)
-    card.text(prefix, (64, 580, 960, 740), size=116, minimum=116, heavy=True, highlight=True)
-    card.text(subject, (64, 738, 960, 950), size=176, minimum=132, heavy=True, highlight=True)
-    card.text("new story every day", (78, 1010, 960, 1085), size=44, minimum=44, fill=FOREGROUND)
-    card.text("follow @cronispherenews", (64, 1140, 960, 1225), size=46, minimum=42,
-              heavy=True, highlight=True)
-    card.draw.line((78, 1450, 1002, 1450), fill=MUTED, width=1)
-    card.text(footer, (78, 1490, 1002, 1560), size=22, minimum=18, fill=MUTED)
-    card.report.update(lane=lane, footer=footer, layout="white_on_black_series_v3")
+    y = 215 if placement == "top" else 1020
+    card.text(lane, (64, y, 1016, y + 275), size=104, minimum=70, heavy=True, highlight=True)
+    card.text("new story every day", (64, y + 315, 1016, y + 390), size=50, minimum=42, heavy=True, highlight=True)
+    card.text("follow @cronispherenews", (64, y + 430, 1016, y + 510), size=68, minimum=42, heavy=True, highlight=True)
+    card.text(footer, (64, y + 570, 1016, y + 630), size=22, minimum=18, heavy=True, highlight=True)
+    card.report.update(lane=lane, footer=footer, layout="split_photo_series_v1", placement=placement)
+    if photo is not None:
+        card.report["photo"] = {"sha256": sha(photo), "box": photo_box,
+                                "kind": "real_topic_photo", "subject_box": subject_box}
     return card.save(destination)
 
+
+
+def require_matching_photo_layout(cover, ending):
+    """The new closing card must use the opening's original photo and layout."""
+    if cover.get("layout") != "split_photo_cover_v1":
+        return  # Previously approved queued designs remain valid.
+    if (ending.get("layout") != "split_photo_series_v1"
+            or cover.get("placement") != ending.get("placement")
+            or not cover.get("photo") or cover.get("photo") != ending.get("photo")):
+        raise ValueError("Closing card must use the opening cover's photo and placement")
 
 def validate_card(path, report):
     if not supported_tokens(report.get("tokens")) or report.get("sha256") != sha(path):

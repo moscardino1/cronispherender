@@ -101,7 +101,7 @@ def _wrap(draw, text, font, width):
     return lines
 
 
-def render_end_card(folder: Path, sources: list[str], *, background_photo=None, series="Daily Brief") -> tuple[Path, dict]:
+def render_end_card(folder: Path, sources: list[str], *, background_photo=None, series="Daily Brief", subject_box=None, placement=None) -> tuple[Path, dict]:
     from tools import brand
     entries = list(dict.fromkeys(str(s).strip() for s in sources if str(s).strip()))
     if not entries:
@@ -114,9 +114,9 @@ def render_end_card(folder: Path, sources: list[str], *, background_photo=None, 
     footer = "Source: " + "; ".join(publishers) + (" · Footage: " + ", ".join(providers) if providers else "")
     # One footer line; full publisher names and required licence credits remain
     # in the caption/record even when several long newsroom names are involved.
-    if brand.font(18).getlength(footer) > 952:
+    if brand.font(18, heavy=True).getlength(footer) > 924:
         footer = f"Sources: {len(publishers)} verified publishers · Footage: licensed video · Details in caption"
-    card = brand.render_end(folder / "source_end_card.png", series, footer)
+    card = brand.render_end(folder / "source_end_card.png", series, footer, photo=background_photo, subject_box=subject_box, placement=placement)
     return card, {"version": VERSION, "sources": entries, "entries": entries + media,
         "caption_credits": [line for line in media if not line.startswith(("Pexels", "Pixabay", "Edits:"))],
         "font_size": 18, "body_bottom": 1690, "card_sha256": _digest(card),
@@ -129,12 +129,19 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
     from tools.youtube_daily import _media_duration
     if series and outro is not None:
         raise ValueError("Choose the series follow card or a legacy outro, not both")
-    card, report = render_end_card(folder, sources, background_photo=background_photo, series=series or "Daily Brief")
+    subject_box, placement = None, None
+    if opening_cover is not None and Path(opening_cover).with_suffix(".brand.json").exists():
+        from tools import brand
+        opening_brand = brand.manifest(opening_cover)
+        subject_box = (opening_brand.get("photo") or {}).get("subject_box")
+        placement = opening_brand.get("placement")
+    card, report = render_end_card(folder, sources, background_photo=background_photo,
+                                   series=series or "Daily Brief", subject_box=subject_box, placement=placement)
     if series:
         from tools.tech_history_branding import render_series_outro
         if background_photo is None or opening_cover is None:
-            raise ValueError("Tech Files requires the three-second cover and matching card background")
-        series_path, series_report = render_series_outro(folder, series, background_photo, footer=report["brand"]["footer"])
+            raise ValueError("Tech Files requires the opening cover and matching card background")
+        series_path, series_report = render_series_outro(folder, series, background_photo, footer=report["brand"]["footer"], subject_box=subject_box, placement=placement)
         shutil.copyfile(card, series_path)
         series_report["card_sha256"] = _digest(card)
     hold_seconds = HOLD_SECONDS
