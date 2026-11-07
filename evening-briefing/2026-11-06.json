@@ -1,7 +1,7 @@
 {
   "date": "2026-11-06",
   "edition": "after_close",
-  "state": "publishing",
+  "state": "published",
   "marker": "[After the Close: 2026-11-06]",
   "title": "Nvidia lifts AI stocks as policy worries ease.",
   "narration": "Nvidia\u2019s shares rose 3.6% on Friday, halting the AI\u2011stock slide that had dragged the sector lower all week. The rebound came after worries that Democratic wins in state legislatures could slow AI data\u2011center construction, especially in Texas. Investors fear higher power bills from data centers and tighter credit conditions could make borrowing too expensive for new builds. Micron added 5.1% as memory demand for AI workloads stayed strong, while Microsoft\u2019s plan to cut back on \u201cneocloud\u201d capacity nudged the sector lower. Analysts note the mixed signals mean the AI rally is fragile, with any further slowdown in data\u2011center spend likely to pull stocks down again. For now, Nvidia\u2019s modest gain shows the market can pause the sell\u2011off, but the sector remains vulnerable to policy and financing headwinds.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18475974325188150",
+  "ok": true,
+  "published": true
 }
