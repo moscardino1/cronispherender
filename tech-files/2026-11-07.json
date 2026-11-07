@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-07",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-07]",
+  "title": "AI spending stalls as price cuts reshape the market.",
+  "narration": "Companies are using more AI than ever, but their spending on it has flatlined. Ramp found that token spend grew only 1.5 percent across August and September, compared with 42 percent growth in July. Ramp\u2019s lead economist says OpenAI and Anthropic price cuts have made AI cheaper to use. OpenAI cut API prices in half for its GPT-6 Sol and GPT-6 Luna models in September. Anthropic said its own pricing reductions slashed revenue growth by about $600 million. CEO Sam Altman said OpenAI is prioritizing safety instead of rushing toward an IPO.",
+  "editorial_sources": [
+    "https://www.theverge.com/ai-artificial-intelligence/1029380/openai-1-25-trillion-investment-valuation",
+    "https://techcrunch.com/2026/11/06/ramp-data-shows-ai-spending-stalling-just-as-anthropic-nears-its-ipo/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-07T16:04:13.241548-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "control",
+    "date": "2026-11-07",
+    "edition": "tech_files",
+    "instruction": "Use the established factual opening.",
+    "opening_words": 14
+  },
+  "video_sha256": "723c2a606152777c86f402173f48c3acdd08780a91ea4afbaba45efe44d907f3",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7140937",
+      "stock_url": "https://www.pexels.com/video/a-close-up-video-of-cable-wires-connected-on-a-motherboard-7140937/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7140937/7140937-sd_960_540_24fps.mp4",
+      "stock_title": "a close up video of cable wires connected on a motherboard 7140937",
+      "stock_description": "",
+      "stock_author": "MrColo",
+      "stock_author_url": "https://www.pexels.com/@mrcolo-12653218",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "83ab6141aeca320ed89ed240d0a90f050326df890b3531a4da512d9344358f74",
+        "scene_sha256": "3f2fb6ec439eb52fb962110b1ebd376e4aaa48c274180de196da80ef40357729",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 0.584,
+            "frame_sha256": "654f67f3604a1dcb5a164c4fa55e1411704e43378f6b9a7ddb95c432b2eb1bca"
+          },
+          {
+            "at_seconds": 2.434,
+            "frame_sha256": "4888e55f55f713c62ac3112db4b859ca5ac9761d834bddad941cb3400e2e4598"
+          },
+          {
+            "at_seconds": 4.283,
+            "frame_sha256": "eaedb4106364b9072f523b5cce1fa01fbee45f838fc3a3837351e84c00055f38"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.584,
+              "observation": "Close-up of a black network switch with green status LEDs and multiple white Ethernet cables plugged into front ports, with yellow cables coiled nearby on a desk.",
+              "subject_box": [
+                0.0,
+                0.2,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 2.434,
+              "observation": "Same network switch and cabling setup, with the orange port light visible among green LEDs and white patch cables seated in the switch ports.",
+              "subject_box": [
+                0.0,
+                0.2,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 4.283,
+              "observation": "Continued view of the network switch front panel with active indicator lights and white Ethernet cables connected, illustrating server-room networking hardware.",
+              "subject_box": [
+                0.0,
+                0.2,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The frames show a recognizable network switch with server-room cabling and status lights, which fits the illustrative data-center/server-room alternative required by the visual contract."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "4708340",
+      "stock_url": "https://www.pexels.com/video/a-person-is-using-a-keyboard-to-play-music-4708340/",
+      "stock_video_url": "https://videos.pexels.com/video-files/4708340/4708340-hd_1080_2048_25fps.mp4",
+      "stock_title": "a person is using a keyboard to play music 4708340",
+      "stock_description": "",
+      "stock_author": "cottonbro studio",
+      "stock_author_url": "https://www.pexels.com/@cottonbro",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer processor",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "aa8e32c2bbe6667369ebb1aaba47975aac393904f066b33161283d83e120532e",
+        "scene_sha256": "db8b1064e5b73c12988e904aa0750fbac38188dd9d900b58cb2041fd7606a3b5",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.672,
+            "frame_sha256": "7d67204cb30e749799cf625bcf7fa9ff7cccd3fa4bf6ffd188f0e083d40031f5"
+          },
+          {
+            "at_seconds": 6.965,
+            "frame_sha256": "52c62243c023fce8234fc68c4cd275ed709449c1adf9f721cb546fad8da2ef16"
+          },
+          {
+            "at_seconds": 12.258,
+            "frame_sha256": "97d85f689efc8453f61becb23a2894fef735df3fa7d461cea341673069bad193"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.672,
+              "observation": "A person works inside an open computer case with a visible CPU fan and motherboard area on a patterned carpet.",
+              "subject_box": [
+                0.0,
+                0.19,
+                0.72,
+                0.41
+              ]
+            },
+            {
+              "at_seconds": 6.965,
+              "observation": "The person uses a screwdriver on a motherboard inside the open computer chassis.",
+              "subject_box": [
+                0.33,
+                0.54,
+                0.94,
+                0.84
+              ]
+            },
+            {
+              "at_seconds": 12.258,
+              "observation": "The person continues working inside the open computer case with the motherboard visible.",
+              "subject_box": [
+                0.12,
+                0.27,
+                0.88,
+                0.84
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a computer processor/motherboard being worked on inside an open case, matching the required illustrative subject for token spend context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6755168",
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-a-electronic-motherboard-6755168/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6755168/6755168-hd_1080_1920_25fps.mp4",
+      "stock_title": "close up shot of a electronic motherboard 6755168",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "303dd42185792fb78ff6b50418690fd886bb9f5bf3145094aa08326e59005b23",
+        "scene_sha256": "91f04bfd9fde4bc6bfeb8e2ddc14504d75d1523e162d79b8187316e1599c5e2d",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.783,
+            "frame_sha256": "b531d8e190b570083efc4abfb66198dfe0923887dcc69255eed56c19f86d9d51"
+          },
+          {
+            "at_seconds": 7.428,
+            "frame_sha256": "848d8eb6e21958fe9137e446a4da5d9fd911d760e57917a5a33ab633b334ec34"
+          },
+          {
+            "at_seconds": 13.072,
+            "frame_sha256": "729e818a3d7f5b70b1a48a9262d65e52794b35f30024ae03ba34aeb3c10f1714"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 1.783,
+              "observation": "Close-up of a populated circuit board with a black integrated circuit chip in the foreground and yellow header pins nearby.",
+              "subject_box": [
+                0.4,
+                0.61,
+                0.87,
+                0.88
+              ]
+            },
+            {
+              "at_seconds": 7.428,
+              "observation": "Same circuit board subject, slightly shifted framing, showing the black chip and yellow connector pins on the green board.",
+              "subject_box": [
+                0.2,
+                0.38,
+                0.53,
+                0.72
+              ]
+            },
+            {
+              "at_seconds": 13.072,
+              "observation": "Continued close-up of the circuit board with the black chip and yellow header pins clearly visible.",
+              "subject_box": [
+                0.12,
+                0.49,
+                0.51,
+                0.95
+              ]
+            }
+          ],
+          "reason": "The frames show a real electronic chip on a circuit board, matching the required illustrative subject for API pricing narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8124005",
+      "stock_url": "https://www.pexels.com/video/an-elderly-person-working-with-the-paperwork-8124005/",
+      "stock_video_url": "https://videos.pexels.com/video-files/8124005/8124005-sd_960_540_30fps.mp4",
+      "stock_title": "an elderly person working with the paperwork 8124005",
+      "stock_description": "",
+      "stock_author": "RDNE Stock project",
+      "stock_author_url": "https://www.pexels.com/@rdne",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "reading financial report",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "900f166a061f2d9709b232d5b6653a80c49f3764f25a1242523087c05436084d",
+        "scene_sha256": "0060139c371df6415a1938b29bbad49bbd7acfb9f2a6b8ca64ee6e94a0e17b32",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 0.706,
+            "frame_sha256": "324704229d468957c58426e6e399cd7d8ba564756a4ffb2419f4e5e88496e8f7"
+          },
+          {
+            "at_seconds": 2.943,
+            "frame_sha256": "78fb5ef0e19e058f857c7235263de53f49b8857ef687295779c53a99052ac8ec"
+          },
+          {
+            "at_seconds": 5.18,
+            "frame_sha256": "7072bef8ad67b39a0510ac0c52c53c4c55b20b7b85590a5f77c64bce549d9de6"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.706,
+              "observation": "A person in a grey blazer and red top holds a pen over a document titled \"Financial reports\" with bar charts and line graphs visible.",
+              "subject_box": [
+                0.415,
+                0.38,
+                0.965,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 2.943,
+              "observation": "The same person continues writing on the financial report document, which shows charts and the title text clearly.",
+              "subject_box": [
+                0.415,
+                0.34,
+                0.995,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 5.18,
+              "observation": "The person writes on the financial report document with visible charts and title text, maintaining the same illustrative scene.",
+              "subject_box": [
+                0.43,
+                0.19,
+                0.995,
+                0.998
+              ]
+            }
+          ],
+          "reason": "The footage shows a person actively reviewing and writing on financial report paperwork with visible charts and title text, matching the required illustrative subject for the narration about financial priorities."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
