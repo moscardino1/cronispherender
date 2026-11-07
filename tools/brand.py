@@ -10,7 +10,7 @@ import json
 import re
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageFilter
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 VERSION = "cronisphere_white_on_black_v3"
 LEGACY_VERSION = "cronisphere_blue_glass_v2"
@@ -272,29 +272,26 @@ def render_end(destination, lane, footer):
     lane = "DAILY BRIEF" if lane.upper() == "AFTER THE CLOSE" else lane.upper()
     if lane not in LANES:
         raise ValueError("Unknown series lane")
-    # A single centred composition: the lane, cadence and follow line form one
-    # compact group. Translucent blue surfaces supply depth without extra copy.
-    background = Image.new("RGBA", (1080, 1920), BACKGROUND)
-    glow = Image.new("RGBA", background.size)
-    ImageDraw.Draw(glow).ellipse((170, 480, 910, 1220), fill=(*rgb(ACCENT), 38))
-    background = Image.alpha_composite(background, glow.filter(ImageFilter.GaussianBlur(130)))
-    glass = Image.new("RGBA", background.size)
-    drawing = ImageDraw.Draw(glass)
-    drawing.rounded_rectangle((80, 460, 1000, 1330), radius=36,
-                             fill=(*rgb(ACCENT), 14), outline=(*rgb(ACCENT), 64), width=2)
-    drawing.rounded_rectangle((152, 1120, 928, 1236), radius=18,
-                             fill=(*rgb(ACCENT), 30), outline=(*rgb(ACCENT), 80), width=2)
-    drawing.rectangle((508, 956, 572, 959), fill=(*rgb(ACCENT), 255))
-    drawing.line((184, 1468, 896, 1468), fill=(*rgb(ACCENT), 48), width=1)
-    background = Image.alpha_composite(background, glass).convert("RGB")
+    # The cover's regular white type and black highlight strips, on a quiet
+    # neutral field. One left edge and a compact hierarchy replace the blue UI
+    # panel; all copy stays clear of Instagram's right/bottom controls.
+    background = Image.new("RGB", (1080, 1920), BACKGROUND)
+    wash = Image.new("RGBA", background.size)
+    drawing = ImageDraw.Draw(wash)
+    for y in range(360, 1420):
+        opacity = int(36 * max(0, 1 - abs(y - 860) / 530))
+        drawing.line((0, y, 1080, y), fill=(*rgb(FOREGROUND), opacity))
+    background = Image.alpha_composite(background.convert("RGBA"), wash).convert("RGB")
     card = Card((1080, 1920), "series_end", background=background)
     prefix, subject = lane.split(" ", 1)
-    card.text(prefix, (144, 594, 936, 694), size=72, minimum=72, heavy=True, fill=ACCENT, align="center")
-    card.text(subject, (144, 724, 936, 934), size=188, minimum=132, heavy=True, align="center")
-    card.text("new story every day", (144, 1012, 936, 1086), size=42, minimum=42, fill=MUTED, align="center")
-    card.text("follow @cronispherenews", (184, 1157, 896, 1220), size=42, minimum=38, heavy=True, fill=ACCENT, align="center")
-    card.text(footer, (64, 1512, 1016, 1560), size=22, minimum=18, fill=MUTED, align="center")
-    card.report.update(lane=lane, footer=footer, layout="centred_series_v2")
+    card.text(prefix, (64, 580, 960, 740), size=116, minimum=116, heavy=True, highlight=True)
+    card.text(subject, (64, 738, 960, 950), size=176, minimum=132, heavy=True, highlight=True)
+    card.text("new story every day", (78, 1010, 960, 1085), size=44, minimum=44, fill=FOREGROUND)
+    card.text("follow @cronispherenews", (64, 1140, 960, 1225), size=46, minimum=42,
+              heavy=True, highlight=True)
+    card.draw.line((78, 1450, 1002, 1450), fill=MUTED, width=1)
+    card.text(footer, (78, 1490, 1002, 1560), size=22, minimum=18, fill=MUTED)
+    card.report.update(lane=lane, footer=footer, layout="white_on_black_series_v3")
     return card.save(destination)
 
 
