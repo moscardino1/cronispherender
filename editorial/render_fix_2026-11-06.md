@@ -25,3 +25,26 @@ Production was also floating on ubuntu-latest (the failed run used Ubuntu 26.04
 and FFmpeg 8), while render validation uses Ubuntu 22.04. The four production
 Reel workflows now use the same named runner image as validation. Existing
 ffmpeg/ffprobe installations are reused instead of updating packages every run.
+
+
+## November 7 follow-up
+
+Instagram confirmed the November 6 news recap, but neither tech slot. Tech Files
+recovery 42313461788 was cancelled during package setup; the runner pin and
+conditional FFmpeg installation now avoid that unbounded installation. Origins
+fallback runs 42316914611 and 42345085054 exhausted script repair on copied
+passages and excessive numerical facts. Successful early-morning scheduled runs
+only skipped before their slot; they are not publication receipts.
+
+The writer's model rotation only changed an OpenRouter preference while Groq
+remained the primary provider. Generic JSON routing now reports the effective
+model and accepts exclusions. The existing final editorial retry excludes models
+that produced rejected narration, including the actual Groq model. This adds no
+editorial attempts and preserves free pricing and all factual checks. Regression
+checks exercise the actual routing boundary, model identity and zero-price
+OpenRouter payload rather than just a mocked model-name argument.
+
+Series endings now share the cover's regular white Roboto on black highlight
+strips, with left alignment, a neutral backdrop, white follow line and small
+source footer. All four lanes were visually checked; encoded opening, silence,
+body timing and final-frame checks pass, including mixed-colour stock footage.

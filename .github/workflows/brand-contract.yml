@@ -29,6 +29,7 @@ jobs:
         run: >-
           python -m pytest -q
           tests/test_november_reel_failures.py
+          tests/test_openrouter_json.py
           tools/test_reel_replay.py::test_selected_run_sources_need_original_date_and_valid_checksum
           tools/test_reel_replay.py::test_receiver_requires_explicit_replay_and_original_date_on_cover
           tools/test_reel_replay.py::test_artifact_storage_retry_discards_partial_bytes_and_renews_download_url

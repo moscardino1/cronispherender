@@ -446,30 +446,33 @@ def _generate_copy_openrouter(
     raise RuntimeError("OpenRouter service unavailable: no usable editorial copy from attempted models")
 
 
-def generate_json(*, system: str, user: str, max_tokens: int = 6000, model: str | None = None) -> dict:
+def generate_json(*, system: str, user: str, max_tokens: int = 6000, model: str | None = None,
+                  exclude_models=(), include_model=False) -> dict:
     """Keep caller schemas and checks while falling back to a separate Free service."""
+    routing = {"exclude_models": exclude_models, "include_model": include_model} if exclude_models or include_model else {}
     if os.getenv("JSON_PRIMARY_PROVIDER", "openrouter").strip().lower() == "groq" and os.getenv("GROQ_API_KEY", "").strip():
         from tools.groq_client import generate_json as groq_json
         try:
-            return groq_json(system=system, user=user, max_tokens=max_tokens)
+            return groq_json(system=system, user=user, max_tokens=max_tokens, **routing)
         except RuntimeError:
             console.print("   [yellow]Groq Free unavailable; trying free OpenRouter JSON models.[/yellow]")
         if _DAILY_QUOTA_RESET > time.time():
             raise DailyFreeQuotaExhausted(_DAILY_QUOTA_MESSAGE)
-        return _generate_json_openrouter(system=system, user=user, max_tokens=max_tokens, model=model)
+        return _generate_json_openrouter(system=system, user=user, max_tokens=max_tokens, model=model, **routing)
     try:
         if _DAILY_QUOTA_RESET > time.time():
             raise DailyFreeQuotaExhausted(_DAILY_QUOTA_MESSAGE)
-        return _generate_json_openrouter(system=system, user=user, max_tokens=max_tokens, model=model)
+        return _generate_json_openrouter(system=system, user=user, max_tokens=max_tokens, model=model, **routing)
     except RuntimeError:
         if not os.getenv("GROQ_API_KEY", "").strip():
             raise
         from tools.groq_client import generate_json as groq_json
         console.print("   [yellow]OpenRouter unavailable; using the configured Groq Free fallback.[/yellow]")
-        return groq_json(system=system, user=user, max_tokens=max_tokens)
+        return groq_json(system=system, user=user, max_tokens=max_tokens, **routing)
 
 
-def _generate_json_openrouter(*, system: str, user: str, max_tokens: int = 6000, model: str | None = None) -> dict:
+def _generate_json_openrouter(*, system: str, user: str, max_tokens: int = 6000, model: str | None = None,
+                  exclude_models=(), include_model=False) -> dict:
     """Generic JSON completion; callers own editorial schemas and validation."""
     if not _API_KEY:
         raise RuntimeError("OpenRouter unavailable: missing API credentials")
@@ -477,6 +480,7 @@ def _generate_json_openrouter(*, system: str, user: str, max_tokens: int = 6000,
     preferred = model or os.getenv("OPENROUTER_MODEL", "").strip()
     if preferred:
         models = [preferred] + [m for m in models if m != preferred]
+    models = [candidate for candidate in models if candidate not in exclude_models]
     failures = []
     deadline = time.monotonic() + 150
     for model in models[:4]:
@@ -522,7 +526,7 @@ def _generate_json_openrouter(*, system: str, user: str, max_tokens: int = 6000,
             raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip())
             result = json.loads(raw)
             if isinstance(result, dict):
-                return result
+                return {**result, "_review_model": model} if include_model else result
         except (requests.RequestException, ValueError, KeyError, IndexError, TypeError, AttributeError):
             failures.append(f"{model}: unusable JSON response")
     raise RuntimeError("JSON generation failed: " + "; ".join(failures))

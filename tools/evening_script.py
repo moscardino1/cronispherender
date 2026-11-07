@@ -426,6 +426,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         correction = (f"Explicitly authorised archived catch-up for {day}, not current news. "
                       "Use only the original reports. Do not say today, tonight, breaking or just announced. " + correction)
     model = os.getenv("EVENING_SCRIPT_MODEL", "").strip()
+    automatic_model = not model
     available = []
     if not model:
         available = [m for m in get_available_free_models() if m.endswith(":free")]
@@ -466,11 +467,13 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
     for attempt in range(3 if edition != "after_close" else 4):
         # Switch only the automatically selected model, never an explicit override.
         if attempt >= 2 and available:
-            tried = {report["model"] for report in attempt_reports}
+            tried = {report["requested_model"] for report in attempt_reports}
             model = next((other for other in available if other not in tried), "openrouter/free")
+        excluded_models = tuple({report["model"] for report in attempt_reports}) if attempt >= 2 and automatic_model else ()
         candidate = {"narration": _revised_narration} if attempt == 0 and _revised_narration else generate_json(
             system=(narrative_system if attempt == 0 else rewrite_system) + "\n\n" + voice_system,
-            user=narrative_user, model=model, max_tokens=1800)
+            user=narrative_user, model=model, max_tokens=1800,
+            exclude_models=excluded_models, include_model=True)
         schema_issues = []
         try:
             if edition != "after_close":
@@ -531,7 +534,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         if len(numerical_facts) > 2:
             warnings.append("More than two figures; retain only numbers useful to the same story")
         report = {"attempt": attempt + 1, "mode": "write" if attempt == 0 else "rewrite",
-                  "model": model, "model_is_requested": True,
+                  "model": candidate.get("_review_model", model) if isinstance(candidate, dict) else model,
+                  "requested_model": model, "model_is_requested": not (isinstance(candidate, dict) and candidate.get("_review_model")),
                   "provider_preference": os.getenv("JSON_PRIMARY_PROVIDER", "openrouter"), "words": len(narration.split()),
                   "numerical_facts": len(numerical_facts), "issues": issues, "warnings": warnings, "passed": not issues}
         attempt_reports.append(report)

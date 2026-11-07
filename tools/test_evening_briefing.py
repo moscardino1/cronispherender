@@ -733,7 +733,8 @@ def test_oversized_number_heavy_recap_is_rewritten_before_packaging(draft, repor
     assert audit[0]["numerical_facts"] == 5 and audit[1]["words"] == 68
 
 
-def test_persistent_rewrite_failure_switches_auto_selected_free_writer(draft, reports, tmp_path, monkeypatch):
+@pytest.mark.parametrize("actual_model", [None, "groq/openai/gpt-oss-120b"])
+def test_persistent_rewrite_failure_switches_auto_selected_free_writer(draft, reports, tmp_path, monkeypatch, actual_model):
     monkeypatch.delenv("EVENING_SCRIPT_MODEL", raising=False)
     approved = " ".join(scene["narration"] for scene in draft["scenes"])
     rejected = approved + " Investors followed several unrelated developments across the wider market that day." * 11
@@ -742,14 +743,21 @@ def test_persistent_rewrite_failure_switches_auto_selected_free_writer(draft, re
         scene["evidence"] = [{"source_id": "s1" if i == 1 else "s0", "evidence_id": "0"}]
     review = {key: True for key in ("supported", "natural_spoken", "coherent", "visuals_relevant")}
     review["issues"] = []
+    rejected_response = {"narration": rejected, **({"_review_model": actual_model} if actual_model else {})}
+    approved_response = {"narration": approved, **({"_review_model": "groq/qwen/qwen3.8-27b"} if actual_model else {})}
     with patch("tools.openrouter_client.get_available_free_models", return_value=["qwen/writer:free", "other/writer:free"]), \
          patch("tools.openrouter_client.generate_json", side_effect=[
-            {"narration": rejected}, {"narration": rejected}, {"narration": approved}, metadata, review]) as generate:
+            rejected_response, rejected_response, approved_response, metadata, review]) as generate:
         script = build_script(reports, DAY, tmp_path)
     assert [call.kwargs["model"] for call in generate.call_args_list[:3]] == [
         "qwen/writer:free", "qwen/writer:free", "other/writer:free"]
     assert script["narration"] == approved and generate.call_count == 5
-    assert all(item["model"].endswith(":free") for item in json.loads((tmp_path / "narration_quality.json").read_text()))
+    quality = json.loads((tmp_path / "narration_quality.json").read_text())
+    if actual_model:
+        assert actual_model in generate.call_args_list[2].kwargs["exclude_models"]
+        assert [item["model"] for item in quality] == [actual_model, actual_model, "groq/qwen/qwen3.8-27b"]
+    else:
+        assert all(item["model"].endswith(":free") for item in quality)
 
 
 @pytest.mark.parametrize("response", [{"sentences": [123]}, {"sentences": []}, {"sentences": [" "]},

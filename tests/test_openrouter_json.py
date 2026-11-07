@@ -116,3 +116,36 @@ def test_groq_primary_failure_uses_free_router_once(monkeypatch):
         assert client.generate_json(system="s", user="u") == {"ok": True}
     groq.assert_called_once()
     router.assert_called_once()
+
+
+def test_editorial_rotation_reaches_actual_groq_provider(monkeypatch):
+    from tools import groq_client
+    from unittest.mock import MagicMock
+    setup(monkeypatch)
+    monkeypatch.setenv("JSON_PRIMARY_PROVIDER", "groq")
+    monkeypatch.setenv("GROQ_API_KEY", "test")
+    monkeypatch.delenv("GROQ_JSON_MODEL", raising=False)
+    result = MagicMock(status_code=200)
+    result.__enter__.return_value = result
+    result.iter_content.return_value = [json.dumps({"choices": [{"finish_reason": "stop",
+        "message": {"content": '{"sentences":["Repaired."]}'}}]}).encode()]
+    post = Mock(return_value=result)
+    monkeypatch.setattr(groq_client.requests, "post", post)
+    payload = client.generate_json(system="Schema", user="Fix the rejected draft",
+        model="qwen/writer:free", exclude_models=("groq/" + groq_client.FREE_MODELS[0],), include_model=True)
+    assert post.call_count == 1
+    assert post.call_args.kwargs["json"]["model"] == groq_client.FREE_MODELS[1]
+    assert payload["_review_model"] == "groq/" + groq_client.FREE_MODELS[1]
+
+
+def test_router_rotation_excludes_failed_model_and_retains_zero_price(monkeypatch):
+    setup(monkeypatch)
+    post = Mock(return_value=response('{"ok":true}'))
+    monkeypatch.setattr(client.requests, "post", post)
+    result = client.generate_json(system="Schema", user="Fix", model="preferred",
+        exclude_models=("preferred",), include_model=True)
+    assert post.call_count == 1
+    payload = post.call_args.kwargs["json"]
+    assert payload["model"] == "fallback"
+    assert all(price == 0 for price in payload["provider"]["max_price"].values())
+    assert result["_review_model"] == "fallback"
