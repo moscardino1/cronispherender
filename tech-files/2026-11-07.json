@@ -1,7 +1,7 @@
 {
   "date": "2026-11-07",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-07]",
   "title": "AI spending stalls as price cuts reshape the market.",
   "narration": "Companies are using more AI than ever, but their spending on it has flatlined. Ramp found that token spend grew only 1.5 percent across August and September, compared with 42 percent growth in July. Ramp\u2019s lead economist says OpenAI and Anthropic price cuts have made AI cheaper to use. OpenAI cut API prices in half for its GPT-6 Sol and GPT-6 Luna models in September. Anthropic said its own pricing reductions slashed revenue growth by about $600 million. CEO Sam Altman said OpenAI is prioritizing safety instead of rushing toward an IPO.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17918017239541562",
+  "ok": true,
+  "published": true
 }
