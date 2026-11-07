@@ -32,6 +32,7 @@ jobs:
           tests/test_openrouter_json.py
           tests/test_reel_reliability.py::test_numerical_edit_preserves_boundary_claims_and_evidence_without_rounding
           tests/test_reel_reliability.py::test_numerical_edit_cannot_remove_only_corroborating_source_or_short_story
+          tests/test_reel_reliability.py::test_numerical_edit_never_orphans_a_reference_to_removed_context
           tools/test_reel_replay.py::test_selected_run_sources_need_original_date_and_valid_checksum
           tools/test_reel_replay.py::test_receiver_requires_explicit_replay_and_original_date_on_cover
           tools/test_reel_replay.py::test_artifact_storage_retry_discards_partial_bytes_and_renews_download_url

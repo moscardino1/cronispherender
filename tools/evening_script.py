@@ -138,18 +138,26 @@ def compact_grounded_numbers(claims, sources):
     two newsrooms. The normal copy, evidence and LLM coherence review still run
     on this edit before anything can be narrated or published.
     """
-    quantities = [numbers(claim["text"]) for claim in claims]
-    if len(set().union(*quantities)) <= MAX_NUMERICAL_FACTS:
+    groups = []
+    for claim in claims:
+        # A demonstrative/pronoun opening depends on its preceding context:
+        # never retain "Those discounts ..." after deleting the price cut.
+        if groups and re.match(r"^(?:this|that|these|those|it|they|its|their|such)\b", claim["text"], re.I):
+            groups[-1].append(claim)
+        else:
+            groups.append([claim])
+    quantities = [set().union(*(numbers(claim["text"]) for claim in group)) for group in groups]
+    if len(set().union(*quantities)) <= MAX_NUMERICAL_FACTS or len(groups) < 2:
         return claims
     retained = quantities[0] | quantities[-1]
     if len(retained) > MAX_NUMERICAL_FACTS:
         return claims  # Essential framing itself needs a writer repair.
-    selected = [claims[0]]
-    for claim, values in zip(claims[1:-1], quantities[1:-1]):
+    selected = list(groups[0])
+    for group, values in zip(groups[1:-1], quantities[1:-1]):
         if len(retained | values) <= MAX_NUMERICAL_FACTS:
-            selected.append(claim)
+            selected.extend(group)
             retained |= values
-    selected.append(claims[-1])
+    selected.extend(groups[-1])
     used = {ref["source_id"] for claim in selected for ref in claim["evidence"]}
     if len(selected) < 4 or len({s["newsroom"] for s in sources if s["id"] in used}) < 2:
         return claims

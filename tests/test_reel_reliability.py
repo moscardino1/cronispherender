@@ -914,7 +914,7 @@ def test_numerical_edit_preserves_boundary_claims_and_evidence_without_rounding(
     from tools.evening_script import compact_grounded_numbers
     sources = [{"id": "s0", "newsroom": "First"}, {"id": "s1", "newsroom": "Second"}]
     texts = ["The chip now costs $200.", "Earlier versions cost $310 and $420.",
-             "It handles work on the device.", "The battery lasts 16 hours with the smaller model.",
+             "The processor handles work on the device.", "The battery lasts 16 hours with the smaller model.",
              "The software can also use a remote server.", "Heavy workloads still require a connection."]
     claims = [{"text": text, "evidence": [{"source_id": "s0" if i < 2 else "s1", "evidence_id": "0"}]}
               for i, text in enumerate(texts)]
@@ -939,3 +939,22 @@ def test_numerical_edit_cannot_remove_only_corroborating_source_or_short_story()
     assert compact_grounded_numbers(claims, sources) == claims
     claims[0]["text"] = "The models cost $100, $200, $300, $400 and $500."
     assert compact_grounded_numbers(claims, sources) == claims
+
+
+def test_numerical_edit_never_orphans_a_reference_to_removed_context():
+    from tools.evening_script import compact_grounded_numbers
+    sources = [{"id": "s0", "newsroom": "First"}, {"id": "s1", "newsroom": "Second"}]
+    texts = ["The company raised $11 billion at a $1.25 trillion valuation.",
+             "Spending rose 1.5 percent after a 42 percent jump.",
+             "API prices fell 30 percent for one model and 50 percent for another.",
+             "Those discounts let users buy more tokens for the same money.",
+             "Companies also impose usage budgets.",
+             "Spending can stay flat even when usage grows."]
+    claims = [{"text": text, "evidence": [{"source_id": "s0" if i == 0 else "s1", "evidence_id": "0"}]}
+              for i, text in enumerate(texts)]
+    result = compact_grounded_numbers(claims, sources)
+    assert result == [claims[i] for i in [0, 1, 4, 5]]
+    # If the dependent sentence is the payoff, its premise becomes essential too.
+    reordered = [*claims[:2], *claims[4:], *claims[2:4]]
+    result = compact_grounded_numbers(reordered, sources)
+    assert result[-2:] == claims[2:4]
