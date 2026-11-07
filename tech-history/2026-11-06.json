@@ -1,0 +1,348 @@
+{
+  "date": "2026-11-06",
+  "edition": "tech_backup",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-06 / afternoon]",
+  "title": "OpenAI raises $11 billion at $1.25 trillion valuation.",
+  "narration": "OpenAI raised $11 billion in new funding at a $1.25 trillion valuation. That follows a previous valuation of $852 billion from March. Ramp data shows AI spending barely grew in August and September after a sharp jump in July. Cheaper prices mean companies use more AI while paying less per task. OpenAI lowered its proposed valuation from $1.4 trillion to $1.25 trillion.",
+  "editorial_sources": [
+    "https://www.theverge.com/ai-artificial-intelligence/1029380/openai-1-25-trillion-investment-valuation",
+    "https://techcrunch.com/2026/11/06/ramp-data-shows-ai-spending-stalling-just-as-anthropic-nears-its-ipo/"
+  ],
+  "pilot": false,
+  "replay": true,
+  "created_at": "2026-11-07T15:59:16.443577-05:00",
+  "replay_source_run": "42381660963",
+  "creative_experiment": null,
+  "video_sha256": "37d81540f53405807b88d2736cf43a5466fa422cd7917dbc0ca53a57bd184f89",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "3977225",
+      "stock_url": "https://www.pexels.com/video/money-dollars-dollar-banknotes-3977225/",
+      "stock_video_url": "https://videos.pexels.com/video-files/3977225/3977225-sd_960_540_30fps.mp4",
+      "stock_title": "money dollars dollar banknotes 3977225",
+      "stock_description": "",
+      "stock_author": "Lukasz Radziejewski",
+      "stock_author_url": "https://www.pexels.com/@lukaszradziejewski",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "US dollar banknotes",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "bf9ea9bf4c50072b20e0354e21e1f1860010e4e137ef2e1e6ae417881e727dd3",
+        "scene_sha256": "46ed206b36835c336bddfeeeed506c8e7ed42f738f1a43ec2960c9697a721221",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 0.848,
+            "frame_sha256": "67b4356f639e7d2f9cd5edd813315cf0047f48a7d392f9f43372967267846321"
+          },
+          {
+            "at_seconds": 3.534,
+            "frame_sha256": "54d16cc4b8e033169805942f174f4f30eb747a9b68918342abf7ed678db574a7"
+          },
+          {
+            "at_seconds": 6.219,
+            "frame_sha256": "3c19251db868da7c1ed004a1f75b4068a0928ad69ba25e7cc1cda40d875d6af7"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.848,
+              "observation": "A US one-dollar banknote lies flat on a light wood-grain surface, showing George Washington's portrait, serial number L21562544Q, and ONE DOLLAR text.",
+              "subject_box": [
+                0.042,
+                0.194,
+                1.0,
+                0.719
+              ]
+            },
+            {
+              "at_seconds": 3.534,
+              "observation": "Two US one-dollar banknotes overlap on the wood surface, with the top bill showing ONE DOLLAR and the reverse-side seal, and the bottom bill showing Washington's portrait.",
+              "subject_box": [
+                0.0,
+                0.194,
+                1.0,
+                0.719
+              ]
+            },
+            {
+              "at_seconds": 6.219,
+              "observation": "The same two overlapping US one-dollar banknotes remain on the wood surface, clearly displaying ONE DOLLAR lettering and serial number 21562544Q.",
+              "subject_box": [
+                0.0,
+                0.194,
+                1.0,
+                0.719
+              ]
+            }
+          ],
+          "reason": "All three frames show prominent recognizable US dollar banknotes, matching the illustrative funding context; the subject is clearly visible and readable in every sample."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "4708340",
+      "stock_url": "https://www.pexels.com/video/a-person-is-using-a-keyboard-to-play-music-4708340/",
+      "stock_video_url": "https://videos.pexels.com/video-files/4708340/4708340-hd_1080_2048_25fps.mp4",
+      "stock_title": "a person is using a keyboard to play music 4708340",
+      "stock_description": "",
+      "stock_author": "cottonbro studio",
+      "stock_author_url": "https://www.pexels.com/@cottonbro",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer processor",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "aa8e32c2bbe6667369ebb1aaba47975aac393904f066b33161283d83e120532e",
+        "scene_sha256": "fe6d07d51d21a1db700ab366adfbcfc22efa3403633eae9826617939261af72d",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.324,
+            "frame_sha256": "d4c0186687afc1f7cf5fe714643b3b5ccc910f2be10ddee4d58f740b5821f9c6"
+          },
+          {
+            "at_seconds": 5.515,
+            "frame_sha256": "8f48309a37c1ec30f72d1f52d2a15b79ebc60c3c577d5e781f9ba312935dacd3"
+          },
+          {
+            "at_seconds": 9.706,
+            "frame_sha256": "d92be53fad0cce3b99c4a83d5e671ac75d2826776a97486776c341c544f1d85b"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.324,
+              "observation": "A person works inside an open computer case with a visible power supply fan and perforated metal motherboard tray while using a screwdriver.",
+              "subject_box": [
+                0.1,
+                0.18,
+                1.0,
+                0.69
+              ]
+            },
+            {
+              "at_seconds": 5.515,
+              "observation": "The same computer assembly continues, showing the power supply unit, motherboard mounting holes, and hands installing components.",
+              "subject_box": [
+                0.1,
+                0.3,
+                1.0,
+                0.8
+              ]
+            },
+            {
+              "at_seconds": 9.706,
+              "observation": "The person continues screwing into the motherboard tray inside the open PC chassis with the power supply visible beside it.",
+              "subject_box": [
+                0.1,
+                0.3,
+                1.0,
+                0.85
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows an open computer case with a power supply and motherboard tray, matching the required processor/motherboard illustrative subject for AI spending context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6374588",
+      "stock_url": "https://www.pexels.com/video/high-angle-shot-of-a-smartphone-6374588/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6374588/6374588-sd_960_506_30fps.mp4",
+      "stock_title": "high angle shot of a smartphone 6374588",
+      "stock_description": "",
+      "stock_author": "KATRIN  BOLOVTSOVA",
+      "stock_author_url": "https://www.pexels.com/@ekaterina-bolovtsova",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "14a4c481ce6608eb54800539ed3ef5679d8809af1252917a8a3e2804113ba888",
+        "scene_sha256": "0a960ac4dfb487bbac4fc5ac0b4311aa90d945deab68d0ec64a8930f750de599",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 0.539,
+            "frame_sha256": "5da58f2dea369866f159d755124504c64959bdc1e8833c2321457b91a2dc2542"
+          },
+          {
+            "at_seconds": 2.246,
+            "frame_sha256": "44a5d620154d47097425422d32a1431c3be83ae53f29164191820f0238a74f9a"
+          },
+          {
+            "at_seconds": 3.953,
+            "frame_sha256": "f1b98f9759eabd212eb19bae56b18d2129d55034682a2a33454de2ba58862475"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.539,
+              "observation": "A black smartphone lies flat on a light gray surface with its screen facing upward and blank.",
+              "subject_box": [
+                0.3,
+                0.16,
+                0.48,
+                0.87
+              ]
+            },
+            {
+              "at_seconds": 2.246,
+              "observation": "The same black smartphone remains centered on the gray surface with its screen facing upward.",
+              "subject_box": [
+                0.3,
+                0.16,
+                0.48,
+                0.87
+              ]
+            },
+            {
+              "at_seconds": 3.953,
+              "observation": "The black smartphone is still visible on the gray surface, screen facing upward.",
+              "subject_box": [
+                0.3,
+                0.16,
+                0.48,
+                0.87
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a recognizable smartphone screen as required by the illustrative contract."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "38698437",
+      "stock_url": "https://www.pexels.com/video/dynamic-stock-market-charts-displayed-on-screens-38698437/",
+      "stock_video_url": "https://videos.pexels.com/video-files/38698437/16438784_960_540_50fps.mp4",
+      "stock_title": "dynamic stock market charts displayed on screens 38698437",
+      "stock_description": "",
+      "stock_author": "Rafael Minguet Delgado",
+      "stock_author_url": "https://www.pexels.com/@thales13",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "stock exchange",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "b7909f1dfeb777266821d51cec5f5644306e21e101d1acdef5fcf86e354bd0f0",
+        "scene_sha256": "fb5c28b6591ea761480b28454d6fc8dc4ccbd2a30374bbed98f4c7123aa44a54",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 0.886,
+            "frame_sha256": "d7bd70bafca057e96ccc9902fa6f28260421574c57c88276b11a3884f7ad08f2"
+          },
+          {
+            "at_seconds": 3.692,
+            "frame_sha256": "eefdb22b3186a2e8c602cdcce978368a9aa68506d5a2f9165a439a366f2fae74"
+          },
+          {
+            "at_seconds": 6.498,
+            "frame_sha256": "f8c2ef69a06545e7e6087dd2294acbd59635a91f758056d9bacd837a78aab486"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.886,
+              "observation": "A tablet in the foreground shows a Binance trading interface with candlestick charts and volume bars, while a larger screen behind it displays red and green stock-market candlestick charts.",
+              "subject_box": [
+                0.39,
+                0.41,
+                0.96,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 3.692,
+              "observation": "The same trading setup continues: the foreground tablet displays Binance candlestick data and the background screen shows stock-market candlestick charts.",
+              "subject_box": [
+                0.39,
+                0.41,
+                0.96,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 6.498,
+              "observation": "The trading screens remain visible with candlestick charts and volume bars on both the foreground tablet and background monitor.",
+              "subject_box": [
+                0.39,
+                0.41,
+                0.96,
+                0.99
+              ]
+            }
+          ],
+          "reason": "The frames show recognizable stock-market trading screens with candlestick charts, satisfying the illustrative stock-market requirement for the OpenAI valuation narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
