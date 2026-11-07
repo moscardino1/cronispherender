@@ -48,3 +48,14 @@ Series endings now share the cover's regular white Roboto on black highlight
 strips, with left alignment, a neutral backdrop, white follow line and small
 source footer. All four lanes were visually checked; encoded opening, silence,
 body timing and final-frame checks pass, including mixed-colour stock footage.
+
+The first November 7 retry confirmed real model rotation, but all writers still
+returned a number-heavy archived story. Before packaging, grounded technology
+drafts can now omit entire secondary numerical sentences, preserving their
+opening and payoff, at least four complete claims, and two source newsrooms.
+No values, wording or evidence are changed; original and edited claims are
+recorded. Factual, copying, coherence and measured-duration gates still apply.
+On the actual failed draft this reduces ten figures/144 words to four figures/87
+words. Removing the only corroborating source or too much of the story is refused.
+The rewrite instruction also no longer simultaneously demands removing excess
+figures and preserving every valid figure.

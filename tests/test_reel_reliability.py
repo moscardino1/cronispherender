@@ -908,3 +908,34 @@ def test_interrupted_editorial_repair_resumes_without_repeating_failed_footage(t
          patch.object(runner, "render", return_value={"passed": True}) as render:
         assert runner.render_with_visual_recovery(script, restored) == {"passed": True}
         render.assert_called_once()
+
+
+def test_numerical_edit_preserves_boundary_claims_and_evidence_without_rounding():
+    from tools.evening_script import compact_grounded_numbers
+    sources = [{"id": "s0", "newsroom": "First"}, {"id": "s1", "newsroom": "Second"}]
+    texts = ["The chip now costs $200.", "Earlier versions cost $310 and $420.",
+             "It handles work on the device.", "The battery lasts 16 hours with the smaller model.",
+             "The software can also use a remote server.", "Heavy workloads still require a connection."]
+    claims = [{"text": text, "evidence": [{"source_id": "s0" if i < 2 else "s1", "evidence_id": "0"}]}
+              for i, text in enumerate(texts)]
+    # Force an actual surplus without changing the retained opening or ending.
+    claims[1]["text"] = "Older models cost $310, $420, $530 and $640."
+    before = deepcopy(claims)
+    result = compact_grounded_numbers(claims, sources)
+    assert result == [claims[i] for i in [0, 2, 3, 4, 5]]
+    assert result[0] == claims[0] and result[-1] == claims[-1]
+    assert claims == before
+    assert all(item in claims for item in result)
+
+
+def test_numerical_edit_cannot_remove_only_corroborating_source_or_short_story():
+    from tools.evening_script import compact_grounded_numbers
+    sources = [{"id": "s0", "newsroom": "First"}, {"id": "s1", "newsroom": "Second"}]
+    claims = [{"text": text, "evidence": [{"source_id": "s1" if i == 1 else "s0", "evidence_id": "0"}]}
+              for i, text in enumerate(["The chip costs $200.", "The old range cost $310, $420, $530 and $640.",
+                                       "It processes data locally.", "A connection remains necessary for updates."])]
+    assert compact_grounded_numbers(claims, sources) == claims
+    claims += [deepcopy(claims[-1])]
+    assert compact_grounded_numbers(claims, sources) == claims
+    claims[0]["text"] = "The models cost $100, $200, $300, $400 and $500."
+    assert compact_grounded_numbers(claims, sources) == claims

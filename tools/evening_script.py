@@ -130,6 +130,31 @@ def grounded_narration(candidate, sources):
     return " ".join(claim["text"] for claim in claims), claims
 
 
+
+def compact_grounded_numbers(claims, sources):
+    """Cut whole secondary numerical details; never edit a quantity or claim.
+
+    Keep the opening and payoff and at least four sentence-bound claims from
+    two newsrooms. The normal copy, evidence and LLM coherence review still run
+    on this edit before anything can be narrated or published.
+    """
+    quantities = [numbers(claim["text"]) for claim in claims]
+    if len(set().union(*quantities)) <= MAX_NUMERICAL_FACTS:
+        return claims
+    retained = quantities[0] | quantities[-1]
+    if len(retained) > MAX_NUMERICAL_FACTS:
+        return claims  # Essential framing itself needs a writer repair.
+    selected = [claims[0]]
+    for claim, values in zip(claims[1:-1], quantities[1:-1]):
+        if len(retained | values) <= MAX_NUMERICAL_FACTS:
+            selected.append(claim)
+            retained |= values
+    selected.append(claims[-1])
+    used = {ref["source_id"] for claim in selected for ref in claim["evidence"]}
+    if len(selected) < 4 or len({s["newsroom"] for s in sources if s["id"] in used}) < 2:
+        return claims
+    return selected
+
 def copy_tokens(text):
     """Count actual words; compounds, contractions and decimals stay intact."""
     return re.findall(r"\w+(?:['.&-]\w+)*", text.lower().replace("’", "'"))
@@ -478,6 +503,13 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         try:
             if edition != "after_close":
                 narration, claims = grounded_narration(candidate, sources)
+                compacted = compact_grounded_numbers(claims, sources)
+                if len(compacted) < len(claims):
+                    (folder / f"numerical_edit_{attempt}.json").write_text(json.dumps({
+                        "before": claims, "after": compacted,
+                        "reason": "Remove secondary numerical details before mandatory coherence review"}, indent=2))
+                    claims = compacted
+                    narration = " ".join(claim["text"] for claim in claims)
             else:
                 narration = source_digit_spelling(NarrationResponse.model_validate(candidate).narration,
                                                    " ".join(s["text"] for s in sources))
@@ -544,7 +576,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         if not issues:
             break
         numeric_instruction = (f"Keep at most {MAX_NUMERICAL_FACTS} essential source-supported figures. "
-                               "Correct or remove only unsupported quantities; preserve valid figures and their attribution. ")
+                               "Remove secondary figures even when supported; retain only those needed for the main explanation. "
+                               "Never round a value or turn an exact reported comparison into an unsupported claim. ")
         narrative_user = json.dumps({**narrative_input,
                                     "previous_narration": narration, "previous_response": candidate,
                                     "fix_all": issues,

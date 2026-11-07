@@ -40,6 +40,9 @@ like a person explaining something useful to a friend, without compressed jargon
 For a rewrite, fix every supplied correction within the same total word budget.
 Retain the existing supported story and evidence. If the draft is too long,
 remove secondary details and repeated context; make the next draft shorter.
+When the draft exceeds the numerical budget, omit entire secondary financial
+comparisons even when they are factually supported. Preserve the main story,
+its explanation and payoff; do not keep every figure merely because it is valid.
 When correcting figures, edit those sentences rather than replacing the whole
 story. Never add another topic or extra background to compensate for a cut.
 When a copied passage is flagged, paraphrase the entire idea in ordinary spoken
