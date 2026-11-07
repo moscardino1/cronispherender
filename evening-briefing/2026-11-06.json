@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-06",
+  "edition": "after_close",
+  "state": "publishing",
+  "marker": "[After the Close: 2026-11-06]",
+  "title": "Nvidia lifts AI stocks as policy worries ease.",
+  "narration": "Nvidia\u2019s shares rose 3.6% on Friday, halting the AI\u2011stock slide that had dragged the sector lower all week. The rebound came after worries that Democratic wins in state legislatures could slow AI data\u2011center construction, especially in Texas. Investors fear higher power bills from data centers and tighter credit conditions could make borrowing too expensive for new builds. Micron added 5.1% as memory demand for AI workloads stayed strong, while Microsoft\u2019s plan to cut back on \u201cneocloud\u201d capacity nudged the sector lower. Analysts note the mixed signals mean the AI rally is fragile, with any further slowdown in data\u2011center spend likely to pull stocks down again. For now, Nvidia\u2019s modest gain shows the market can pause the sell\u2011off, but the sector remains vulnerable to policy and financing headwinds.",
+  "editorial_sources": [
+    "https://www.wptf.com/2026/11/06/ai-stocks-halt-their-brutal-worldwide-sell-off-as-wall-street-trims-its-loss-for-the-week/",
+    "https://www.kiplinger.com/investing/stocks/nasdaq-adds-264-points-in-tech-rebound-but-ends-the-week-lower-stock-market-today"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-06T19:24:25.438207-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "concrete_opening",
+    "date": "2026-11-06",
+    "edition": "after_close",
+    "instruction": "Open with the named subject and the most concrete source-supported action or consequence. Aim for 8\u201312 ordinary words, keeping attribution and uncertainty even if that needs a longer sentence. Move secondary context to sentence two. Prefer a detail a viewer could retell over a list of announcements. No invented surprise, mystery, hype or unsupported claim. Keep the rest of the established explanation, visual format and duration policy.",
+    "opening_words": 18
+  },
+  "video_sha256": "3efb628e84ad483fe8901d979f07bd24db14b6726b3887f78b50b7f7c7a1ee52",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "39020626",
+      "stock_url": "https://www.pexels.com/video/dynamic-stock-trading-data-on-monitors-39020626/",
+      "stock_video_url": "https://videos.pexels.com/video-files/39020626/16604269_960_540_25fps.mp4",
+      "stock_title": "dynamic stock trading data on monitors 39020626",
+      "stock_description": "",
+      "stock_author": "Rafael Minguet Delgado",
+      "stock_author_url": "https://www.pexels.com/@thales13",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Nvidia logo on stock ticker",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "25f8f5e2443d59843c14bafe0ee5b119b455b83810cdddfcc8b343411a373e21",
+        "scene_sha256": "f25b60513fc59b5a9c1abf1de7ecfb61339977ed95e407036d072fd55a839b98",
+        "policy_sha256": "ae2d9da1e1b9296c43d31e04fdebf4f419105ad4a7360d3b89ad981af88fb6dd",
+        "frames": [
+          {
+            "at_seconds": 2.003,
+            "frame_sha256": "e0e94b5deab67aa15d5a82f31c7c78d1ee1c0def96e60f8c9811828935096693"
+          },
+          {
+            "at_seconds": 8.346,
+            "frame_sha256": "711b4b3c5f080fa2f0209fd913bca126e79a0b1715ed698130f2b261e387842d"
+          },
+          {
+            "at_seconds": 14.689,
+            "frame_sha256": "ee9ce97871ff74bad20b0ec63082e649de1916356e9d37e1edb34caddcb200b4"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.003,
+              "observation": "A stock trading monitor displays candlestick charts, volume bars, and a blue line graph with 'ASI 10' label, illustrating financial market data relevant to Nvidia stock movement.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 8.346,
+              "observation": "The same trading screen continues showing candlestick patterns and volume bars, maintaining the stock market illustration context.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 14.689,
+              "observation": "The monitor shows a different chart view with candlesticks and volume bars, still depicting stock trading data consistent with the financial context.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows stock trading charts on monitors, which is relevant illustrative footage for a story about Nvidia's stock rebound, though no specific Nvidia logo or GPU is visible."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5028622",
+      "stock_url": "https://www.pexels.com/video/database-storage-of-a-server-5028622/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5028622/5028622-sd_960_540_25fps.mp4",
+      "stock_title": "database storage of a server 5028622",
+      "stock_description": "",
+      "stock_author": "ALL IZ Well",
+      "stock_author_url": "https://www.pexels.com/@all-iz-well-3182153",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "c34cc80c788d15898a1246c6ada27f0ea9540d331cb975f213b93c22f29c5440",
+        "scene_sha256": "ad99c95c79dfcff2a9c48aa46e5bf125bc05bcda75353ea054cf72268e01a682",
+        "policy_sha256": "ae2d9da1e1b9296c43d31e04fdebf4f419105ad4a7360d3b89ad981af88fb6dd",
+        "frames": [
+          {
+            "at_seconds": 0.893,
+            "frame_sha256": "55d54da04c453fc9d8b959befbb85c8e9a749932be75bec8f182998153ce9388"
+          },
+          {
+            "at_seconds": 3.721,
+            "frame_sha256": "42fbedcaea4b9ae2b2ce55b27e192e04cda1172b31681f3b59cc585b22fe6966"
+          },
+          {
+            "at_seconds": 6.549,
+            "frame_sha256": "432d44c4f1593130086dd5774ad0e9805ab8b419f1d1968a6fc499c0b4d53b6a"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.893,
+              "observation": "Server racks filled with rack-mounted servers and networking equipment, with visible indicator lights and cabling.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.998,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 3.721,
+              "observation": "Server racks filled with rack-mounted servers and networking equipment, with visible indicator lights and cabling.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.998,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 6.549,
+              "observation": "Server racks filled with rack-mounted servers and networking equipment, with visible indicator lights and cabling.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.998,
+                0.998
+              ]
+            }
+          ],
+          "reason": "The footage shows prominent server racks in a data center environment, matching the required illustrative subject for data-center financing narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6754818",
+      "stock_url": "https://www.pexels.com/video/close-up-view-of-a-motherboard-6754818/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6754818/6754818-sd_960_540_25fps.mp4",
+      "stock_title": "close up view of a motherboard 6754818",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "b477bf578bf06f8aa498f219e73bff683e5e5ad259e24c674eaece0acb23493e",
+        "scene_sha256": "93eca9588e070b30ba864af6a72029f0311629c386cb12f62ca187b122304ee9",
+        "policy_sha256": "ae2d9da1e1b9296c43d31e04fdebf4f419105ad4a7360d3b89ad981af88fb6dd",
+        "frames": [
+          {
+            "at_seconds": 2.404,
+            "frame_sha256": "318d99b1ff741003716d5fe59ab90ff27b4649d65e0cf7fc5335ad9772ca5eef"
+          },
+          {
+            "at_seconds": 10.015,
+            "frame_sha256": "6d47e4a9f42f07ea0c2371c2f00e6ac119ddf8ce0f5728e16537241d96aa65ec"
+          },
+          {
+            "at_seconds": 17.626,
+            "frame_sha256": "a8dc4531a84461520aac018a8007c7685ddfce9b4c48ca1fa0eb5c4a8976c58b"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.404,
+              "observation": "Green circuit board populated with black integrated circuits, electrolytic capacitors, and surface-mount components; two large chips read \"LGS GM72V616212CT10K 98376 KOREA\"",
+              "subject_box": [
+                0.21,
+                0.54,
+                0.57,
+                0.72
+              ]
+            },
+            {
+              "at_seconds": 10.015,
+              "observation": "Same populated PCB with memory chips and capacitors; lighting shifts slightly but the semiconductor chips remain clearly visible",
+              "subject_box": [
+                0.21,
+                0.54,
+                0.57,
+                0.72
+              ]
+            },
+            {
+              "at_seconds": 17.626,
+              "observation": "PCB continues to show memory chips, capacitors, and board traces; camera angle changes slightly, keeping the chips in frame",
+              "subject_box": [
+                0.21,
+                0.54,
+                0.57,
+                0.72
+              ]
+            }
+          ],
+          "reason": "All three frames show a real populated circuit board with prominent semiconductor memory chips, satisfying the illustrative chip requirement for the AI chip sector narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7579561",
+      "stock_url": "https://www.pexels.com/video/stock-market-exchanges-on-display-7579561/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7579561/7579561-hd_1080_2048_25fps.mp4",
+      "stock_title": "stock market exchanges on display 7579561",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "stock exchange",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "51b7e05d1f2d26846f82483cc89e88edf932571420360a154ca4aa502d1806b1",
+        "scene_sha256": "80984452941a91c358dd70ff7121b160db0ff63b27320c65ef33454945d3d944",
+        "policy_sha256": "ae2d9da1e1b9296c43d31e04fdebf4f419105ad4a7360d3b89ad981af88fb6dd",
+        "frames": [
+          {
+            "at_seconds": 1.039,
+            "frame_sha256": "fadfa57783dd3d967726f6a9ff9136099738777ff9b77a0a026682f24a8125b5"
+          },
+          {
+            "at_seconds": 4.328,
+            "frame_sha256": "3ed824c8131363a40112ec505e69c538bf88875ccaaee1786b4dae07830fb70c"
+          },
+          {
+            "at_seconds": 7.617,
+            "frame_sha256": "3d375375ae156ef671bc48e300553d8c6cdcf66c4f576dde2014f363644387a0"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.039,
+              "observation": "A dark screen displays scrolling white financial figures such as 194.880, 332.313, 3,006.486 and 1,379.480, consistent with stock market trading data.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 4.328,
+              "observation": "The screen continues to show scrolling white financial figures including 143.680, 1,327.942, 1,422.631 and 797.738, consistent with stock market trading data.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 7.617,
+              "observation": "The screen continues to show scrolling white financial figures including 4,122.093, 1,161.428, 1,341.335 and 1,365.649, consistent with stock market trading data.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show scrolling stock-market figures on a screen, providing recognizable illustrative footage of stock market trading data."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
