@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-06",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-06]",
+  "title": "Apple iPhone Duo reaches 100,000 app milestone.",
+  "narration": "Apple\u2019s iPhone Duo now has over 100,000 apps built for its foldable screen. Apple says thousands of additional apps are being added each day, helped by workshops that let developers work on the Duo in 19 cities worldwide. Those workshops let developers adjust their UI so the app fills both halves of the display, avoiding the black side bar that appears in non\u2011optimized apps. Optimized releases now include Microsoft Word, Zoom, Goodnotes and other productivity tools, which launch without the black bar and use the full width of both screens. Some popular apps, such as Spotify, still show the black bar, meaning part of the screen remains unused. The app boom supports the Duo\u2019s $1,999 price, yet Apple admits it\u2019s \u201chard to predict\u201d when shipping\u2011time constraints will improve.",
+  "editorial_sources": [
+    "https://www.theverge.com/tech/1028813/apple-iphone-duo-optimized-apps",
+    "https://techcrunch.com/2026/11/06/the-duo-apps-are-coming-says-apple/"
+  ],
+  "pilot": false,
+  "replay": true,
+  "created_at": "2026-11-07T16:13:08.640908-05:00",
+  "replay_source_run": "42302229124",
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "concrete_opening",
+    "date": "2026-11-06",
+    "edition": "tech_files",
+    "instruction": "Open with the named subject and the most concrete source-supported action or consequence. Aim for 8\u201312 ordinary words, keeping attribution and uncertainty even if that needs a longer sentence. Move secondary context to sentence two. Prefer a detail a viewer could retell over a list of announcements. No invented surprise, mystery, hype or unsupported claim. Keep the rest of the established explanation, visual format and duration policy.",
+    "opening_words": 13
+  },
+  "video_sha256": "8386ec993e2b4f14e5583743469de6acd7a71437bff6a824ff6c992643089da5",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "9305508",
+      "stock_url": "https://www.pexels.com/video/person-staring-on-a-blank-screen-9305508/",
+      "stock_video_url": "https://videos.pexels.com/video-files/9305508/9305508-sd_960_506_30fps.mp4",
+      "stock_title": "person staring on a blank screen 9305508",
+      "stock_description": "",
+      "stock_author": "Monstera Production",
+      "stock_author_url": "https://www.pexels.com/@gabby-k",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "phone touchscreen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "0631f27d42b0494d08596abdca4433103079692224941c67dd0303d71f89f667",
+        "scene_sha256": "a3d571d314d29e8110ac62161706ad75a91bd37757bae31d0c803a20a3706721",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.747,
+            "frame_sha256": "409c74dd71777b5b10bb246a7bf0882973b9db7594ada229fee91b02037872f1"
+          },
+          {
+            "at_seconds": 7.278,
+            "frame_sha256": "3d679907da5327a931535d2067a39d290b2d0a2fa4999cb14573ddf8646cc719"
+          },
+          {
+            "at_seconds": 12.808,
+            "frame_sha256": "546504a9c5ba41702ca2234dfbf0338ed6953d8c3c46a173ed635ec74ea29c7f"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.747,
+              "observation": "A person wearing glasses is shown in profile against a plain wall; no smartphone is visible in this frame.",
+              "subject_box": [
+                0.0,
+                0.0,
+                0.29,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 7.278,
+              "observation": "The same person holds a modern black smartphone with a blank screen in both hands, facing the camera.",
+              "subject_box": [
+                0.38,
+                0.2,
+                0.6,
+                0.83
+              ]
+            },
+            {
+              "at_seconds": 12.808,
+              "observation": "The person continues holding the smartphone steadily with both hands; the screen remains blank and the device is clearly visible.",
+              "subject_box": [
+                0.38,
+                0.2,
+                0.6,
+                0.83
+              ]
+            }
+          ],
+          "reason": "The first frame lacks the required smartphone, but the next two clearly show a person using a modern smartphone, satisfying the illustrative contract for the app milestone narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "31575746",
+      "stock_url": "https://www.pexels.com/video/coding-workshop-hands-on-learning-31575746/",
+      "stock_video_url": "https://videos.pexels.com/video-files/31575746/13456571_960_540_30fps.mp4",
+      "stock_title": "coding workshop hands on learning 31575746",
+      "stock_description": "",
+      "stock_author": "Allan Gonz\u00e1lez",
+      "stock_author_url": "https://www.pexels.com/@allanglezg",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "developer workshop",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "5110fab61867d80f3cf1dd8fdb06bb4969bcedb44dfd73268c57dc286e74acb1",
+        "scene_sha256": "618877930c04105082ec998701cc509d4cb8761e5f82e4d1946d50496958af96",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.1,
+            "frame_sha256": "81698842fda9307fbe6fbe9d8c5fdd0b173232258f156754350fe0903aa3e62c"
+          },
+          {
+            "at_seconds": 4.584,
+            "frame_sha256": "3bf65094a2b4e8a2cd9308a6a6a905500c536892f5e07e04dbbb2249ddfc9228"
+          },
+          {
+            "at_seconds": 8.067,
+            "frame_sha256": "4b36de8d019a2476db4e9b296f44c9954d42d580011c91da7736e8b159202c44"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.1,
+              "observation": "A person sits at a desk with an open HP laptop showing a code editor, hands on the keyboard, with electronics and cables on the table, indicating a developer workshop setting.",
+              "subject_box": [
+                0.29,
+                0.056,
+                0.79,
+                0.94
+              ]
+            },
+            {
+              "at_seconds": 4.584,
+              "observation": "The same developer continues working at the laptop with code visible on screen, hands resting near the keyboard, maintaining the workshop context.",
+              "subject_box": [
+                0.21,
+                0.056,
+                0.77,
+                0.94
+              ]
+            },
+            {
+              "at_seconds": 8.067,
+              "observation": "The developer remains at the laptop with code editor displayed, hands on the keyboard area, consistent with an ongoing developer workshop.",
+              "subject_box": [
+                0.29,
+                0.1,
+                0.85,
+                0.94
+              ]
+            }
+          ],
+          "reason": "The frames show a real developer workshop with a laptop running code, matching the illustrative contract; the required subject is visible in every sample."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6374588",
+      "stock_url": "https://www.pexels.com/video/high-angle-shot-of-a-smartphone-6374588/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6374588/6374588-sd_960_506_30fps.mp4",
+      "stock_title": "high angle shot of a smartphone 6374588",
+      "stock_description": "",
+      "stock_author": "KATRIN  BOLOVTSOVA",
+      "stock_author_url": "https://www.pexels.com/@ekaterina-bolovtsova",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "14a4c481ce6608eb54800539ed3ef5679d8809af1252917a8a3e2804113ba888",
+        "scene_sha256": "e58714111a39cb46932b6f62f6097caa69a5389fb92bf534fa6808fb07f70002",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 2.063,
+            "frame_sha256": "dc3612c139714feab38afe47ddb67b88dcfae23fc5e01facdb49b6b2f1668211"
+          },
+          {
+            "at_seconds": 8.596,
+            "frame_sha256": "71b95b35b67cc23044bfeffe5f439f2501a3a67638c0f8b9fca430ec78e4ace5"
+          },
+          {
+            "at_seconds": 15.129,
+            "frame_sha256": "351eb99bab288d9ea94f538f7312e409919cf1565d6ec3732aea7c43ca630331"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.063,
+              "observation": "A black smartphone lies centered on a light gray surface with its screen blank and off.",
+              "subject_box": [
+                0.3,
+                0.168,
+                0.48,
+                0.872
+              ]
+            },
+            {
+              "at_seconds": 8.596,
+              "observation": "The same black smartphone remains centered on the gray surface with its screen blank and off.",
+              "subject_box": [
+                0.3,
+                0.168,
+                0.48,
+                0.872
+              ]
+            },
+            {
+              "at_seconds": 15.129,
+              "observation": "The same black smartphone remains centered on the gray surface with its screen blank and off.",
+              "subject_box": [
+                0.3,
+                0.168,
+                0.48,
+                0.872
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable smartphone screen, matching the required illustrative subject; the blank screen is acceptable because narration explains the invisible app UI behavior."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "10374917",
+      "stock_url": "https://www.pexels.com/video/close-up-on-man-scrolling-pictures-on-phone-10374917/",
+      "stock_video_url": "https://videos.pexels.com/video-files/10374917/10374917-sd_960_540_24fps.mp4",
+      "stock_title": "close up on man scrolling pictures on phone 10374917",
+      "stock_description": "",
+      "stock_author": "RDNE Stock project",
+      "stock_author_url": "https://www.pexels.com/@rdne",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "8a063b87024229a682a2bd20c75adea1f5263cb89be8cd0a07ea0cccb6fe1540",
+        "scene_sha256": "4868bdaa80c6c4d25641028842c8cb4bf703cd9b7556e5cc099de2d9dc5277e9",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.112,
+            "frame_sha256": "27fb6e75102de93c34b9a682d39fbeac9d46c15b48db53082264e803975ecf1c"
+          },
+          {
+            "at_seconds": 4.634,
+            "frame_sha256": "16f1cee7eab2f87ddc2c5e9608685201ceb5e0fa8f4cc3945ad18b872afa7d0a"
+          },
+          {
+            "at_seconds": 8.155,
+            "frame_sha256": "0b4d4ba75b2f4f2eca7544b5cfa8fd3838c59c7e00a0b9a9d854bb1ccaeb51aa"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.112,
+              "observation": "A person holds a modern smartphone displaying a photo gallery grid while scrolling with a thumb.",
+              "subject_box": [
+                0.212,
+                0.244,
+                0.644,
+                0.882
+              ]
+            },
+            {
+              "at_seconds": 4.634,
+              "observation": "The same smartphone screen shows the photo gallery as the thumb continues to scroll through images.",
+              "subject_box": [
+                0.2,
+                0.244,
+                0.608,
+                0.878
+              ]
+            },
+            {
+              "at_seconds": 8.155,
+              "observation": "The smartphone remains in hand with the gallery interface visible and the thumb positioned on the screen.",
+              "subject_box": [
+                0.012,
+                0.288,
+                0.434,
+                0.794
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a recognizable smartphone screen being used, matching the illustrative contract for app-boom context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
