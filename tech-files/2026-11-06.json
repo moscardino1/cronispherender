@@ -1,7 +1,7 @@
 {
   "date": "2026-11-06",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-06]",
   "title": "Apple iPhone Duo reaches 100,000 app milestone.",
   "narration": "Apple\u2019s iPhone Duo now has over 100,000 apps built for its foldable screen. Apple says thousands of additional apps are being added each day, helped by workshops that let developers work on the Duo in 19 cities worldwide. Those workshops let developers adjust their UI so the app fills both halves of the display, avoiding the black side bar that appears in non\u2011optimized apps. Optimized releases now include Microsoft Word, Zoom, Goodnotes and other productivity tools, which launch without the black bar and use the full width of both screens. Some popular apps, such as Spotify, still show the black bar, meaning part of the screen remains unused. The app boom supports the Duo\u2019s $1,999 price, yet Apple admits it\u2019s \u201chard to predict\u201d when shipping\u2011time constraints will improve.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18126514121298737",
+  "ok": true,
+  "published": true
 }
