@@ -1,7 +1,7 @@
 {
   "date": "2026-11-06",
   "edition": "tech_backup",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-06 / afternoon]",
   "title": "OpenAI raises $11 billion at $1.25 trillion valuation.",
   "narration": "OpenAI raised $11 billion in new funding at a $1.25 trillion valuation. That follows a previous valuation of $852 billion from March. Ramp data shows AI spending barely grew in August and September after a sharp jump in July. Cheaper prices mean companies use more AI while paying less per task. OpenAI lowered its proposed valuation from $1.4 trillion to $1.25 trillion.",
@@ -344,5 +344,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18121894478284714",
+  "ok": true,
+  "published": true
 }
