@@ -27,7 +27,7 @@ def policy():
 
 def policy_digest():
     return digest([policy(), *[(PROMPTS / name).read_text() for name in
-        ("tech_video_editor.md", "tech_video_review.md", "tech_video_frames.md", "reel_voice.md")]])
+        ("tech_video_editor.md", "tech_video_wikipedia.md", "tech_video_review.md", "tech_video_frames.md", "reel_voice.md")]])
 
 
 def reviewed_facts(original):
@@ -141,9 +141,17 @@ def require_factual_ceiling(episode, original):
     for word in ("first", "only", "never", "pocket"):
         if re.search(r"\b" + word + r"\b", text) and not re.search(r"\b" + word + r"\b", facts):
             raise ValueError(f"New unsupported qualifier '{word}'; stay within the reviewed facts")
+    if original.get("source_basis") == "wikipedia_snapshot_v1":
+        from tools.video_briefing import numbers
+        if numbers(text) - numbers(facts + " " + original["title"]):
+            raise ValueError("New unsupported number; stay within the Wikipedia snapshot")
 
 
 def require_visual_subjects(scenes, original):
+    if original.get("source_basis") == "wikipedia_snapshot_v1":
+        # Wikipedia provides facts, not pre-reviewed shots. The writer's
+        # scene-specific plans still pass validate_scenes and frame review.
+        return
     for scene, source in zip(scenes, original["scenes"]):
         anchors = {a.casefold() for _, values in source["visual_queries"] for a in values}
         if any(not anchors.intersection(a.casefold() for a in values)
@@ -173,17 +181,21 @@ def prepare_episode(original, folder: Path, *, correction=""):
                    "source": original["source"], "original_scenes": original["scenes"],
                    "corrections": failures[-2:]}
         original_words = sum(len(s["narration"].split()) for s in original["scenes"])
-        if attempt == 0 and not correction and original_words >= policy()["word_range"][0]:
+        wikipedia = original.get("source_basis") == "wikipedia_snapshot_v1"
+        if attempt == 0 and not correction and not wikipedia and original_words >= policy()["word_range"][0]:
             # Review an already complete catalog story before asking a model
             # to expand it. The preferred length must not force new claims.
             draft = {"scenes": deepcopy(original["scenes"]), "_review_model": "source-reviewed-catalog"}
         elif not review_only:
-            draft = review_json(system=(PROMPTS / "tech_video_editor.md").read_text(),
+            instructions = (PROMPTS / "tech_video_editor.md").read_text()
+            if wikipedia:
+                instructions += "\n" + (PROMPTS / "tech_video_wikipedia.md").read_text()
+            draft = review_json(system=instructions,
                                 user=json.dumps(request), max_tokens=3000)
         (folder / f"editorial_draft_{attempt + 1}.json").write_text(json.dumps(draft, indent=2))
         try:
             scenes = draft.get("scenes")
-            if isinstance(scenes, list) and len(scenes) == 3 and all(isinstance(s, dict) for s in scenes):
+            if not wikipedia and isinstance(scenes, list) and len(scenes) == 3 and all(isinstance(s, dict) for s in scenes):
                 # Narration may explain the reviewed facts more fully, but the
                 # physical subjects remain fixed to their reviewed shot plans.
                 for scene, source in zip(scenes, original["scenes"]):
@@ -192,6 +204,12 @@ def prepare_episode(original, folder: Path, *, correction=""):
             validate_scenes(scenes)
             require_visual_subjects(scenes, original)
             require_factual_ceiling({"scenes": scenes}, original)
+            if wikipedia:
+                from tools.tech_history import build_caption
+                from tools.tech_history_branding import cover_contract
+                candidate = {**original, "scenes": scenes}
+                cover_contract(candidate)
+                build_caption(candidate, "2000-01-01")  # Catch caption defects before rendering.
             verdict = review_json(system=(PROMPTS / "tech_video_review.md").read_text(),
                 user=json.dumps({"policy": policy(), "reviewed_facts": reviewed_facts(original),
                                  "proposed_scenes": scenes}), max_tokens=2500,
@@ -203,7 +221,7 @@ def prepare_episode(original, folder: Path, *, correction=""):
             episode["visual_queries"] = episode["scenes"][0]["visual_queries"]
             report = {"version": VERSION, "passed": True, "original_sha256": digest(original),
                       "episode_sha256": digest(episode), "policy_sha256": policy_digest(),
-                      "facts_basis": "source_reviewed_catalog", "writer_model": draft["_review_model"],
+                      "facts_basis": "wikipedia_snapshot" if wikipedia else "source_reviewed_catalog", "writer_model": draft["_review_model"],
                       "verdict": verdict, "attempt": attempt + 1}
             cache.write_text(json.dumps({"episode": episode, "review": report}, indent=2))
             return episode, report
@@ -237,4 +255,6 @@ def require_prepared_episode(original, episode, report):
             or report.get("episode_sha256") != digest(episode)
             or report.get("policy_sha256") != policy_digest()):
         raise ValueError("Missing/stale automated editorial review")
+    if original.get("source_basis") == "wikipedia_snapshot_v1" and report.get("facts_basis") != "wikipedia_snapshot":
+        raise ValueError("Wikipedia episode lacks a snapshot-based editorial review")
     require_editor_verdict(report.get("verdict"), original)

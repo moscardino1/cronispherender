@@ -42,6 +42,8 @@ def key(kind, day):
     paths += list((ROOT / "editorial/prompts").glob("tech_video*.md"))
     paths += list((ROOT / "editorial/prompts").glob("evening*.md"))
     paths += [ROOT / "editorial" / name for name in ("tech_history.json", "tech_video_policy.json", "daily_news.json", "reel_creative_experiment.json")]
+    if kind == "origins":
+        paths += [ROOT / "editorial/research/wikipedia_technology_stories.json", ROOT / "tools/wikipedia_origins.py"]
     fingerprint = hashlib.sha256(b"".join(p.read_bytes() for p in sorted(set(paths)))).hexdigest()[:16]
     return f"reel-work-{kind}-{day}-{fingerprint}"
 

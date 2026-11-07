@@ -32,7 +32,9 @@ class NarrationDurationError(RuntimeError):
 
 
 def catalog_sha256():
-    return hashlib.sha256(CATALOG.read_bytes()).hexdigest()
+    # Both runner and publisher must agree on the immutable source pool.
+    from tools.wikipedia_origins import POOL
+    return hashlib.sha256(CATALOG.read_bytes() + POOL.read_bytes()).hexdigest()
 
 
 def all_episodes(catalog):
@@ -107,7 +109,11 @@ def select_episode(day: date, catalog: dict) -> tuple[dict, int]:
             return specials[dates.index(day)], len(catalog["episodes"]) + len(specials) - index - 1
     index -= inserted
     if index >= len(catalog["episodes"]):
-        raise CatalogExhausted("Reviewed tech-history queue exhausted: add verified episodes; no automatic repeats")
+        from tools.wikipedia_origins import seed_for
+        candidate = seed_for(day)
+        if candidate is not None:
+            return candidate
+        raise CatalogExhausted("Origins catalog and Wikipedia story pool exhausted; no automatic repeats")
     return catalog["episodes"][index], len(catalog["episodes"]) - index - 1 + len(specials) - inserted
 
 
@@ -205,7 +211,11 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
     from tools.post_evidence import bind_headline
     from tools.brand import first_sentence
     evidence_path = folder / "source_evidence.json"
-    if evidence_path.exists():
+    if episode.get("source_basis") == "wikipedia_snapshot_v1":
+        snapshot = episode["source_snapshot"]
+        source_record = {"publisher": "Wikipedia contributors", "url": snapshot["url"], "text": snapshot["text"]}
+        evidence_path.write_text(json.dumps(source_record))
+    elif evidence_path.exists():
         source_record = json.loads(evidence_path.read_text())
     else:
         from tools.post_evidence import historical_source

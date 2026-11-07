@@ -10,7 +10,7 @@ import shutil
 from datetime import date
 from pathlib import Path
 
-ARTIFACT_VERSION = 6  # Publisher understands two-second openings and photo-led cards.
+ARTIFACT_VERSION = 7  # Publisher validates deterministic Wikipedia Origins sources.
 FILES = {"video": ("tech-history.mp4", 80_000_000), "cover": ("reel_cover.jpg", 5_000_000),
          "follow_card": ("series_end_card.png", 5_000_000), "credits_card": ("source_end_card.png", 5_000_000),
          "script": ("script.json", 100_000), "quality": ("video_quality.json", 100_000),
@@ -56,6 +56,12 @@ def validate_artifact(folder: Path, day: str) -> dict:
         raise ValueError("Artifact must use the shared captions-only Reel layout")
     from tools.tech_video_review import require_automated_review
     episode = require_automated_review(episode, script, quality)
+    if episode.get("source_basis") == "wikipedia_snapshot_v1":
+        snapshot = episode["source_snapshot"]
+        refs = script.get("headline_claim", {}).get("evidence", [])
+        if not refs or any(ref.get("url") != snapshot["url"] or ref.get("source_text") != snapshot["text"]
+                           for ref in refs):
+            raise ValueError("Headline evidence must come from the assigned Wikipedia snapshot")
     narration = " ".join(scene["narration"] for scene in episode["scenes"])
     if script.get("narration") != narration:
         raise ValueError("Artifact narration does not match its reviewed scenes")

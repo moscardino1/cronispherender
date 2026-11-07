@@ -1,0 +1,91 @@
+from copy import deepcopy
+from datetime import date, timedelta
+import json
+from unittest.mock import patch
+
+import pytest
+
+from tools.wikipedia_origins import START, load_pool, seed_for
+from tools.tech_history import CatalogExhausted, build_caption, load_catalog, select_episode
+from tools.tech_video_editor import prepare_episode, require_prepared_episode, require_factual_ceiling
+from tools.post_evidence import bind_headline
+
+
+def test_assignments_are_unique_and_older_retries_do_not_change():
+    catalog = load_catalog()
+    for day in (date(2026, 10, 25), date(2026, 11, 6)):
+        with pytest.raises(CatalogExhausted):
+            select_episode(day, catalog)
+    episodes = [select_episode(START + timedelta(days=i), catalog) for i in range(200)]
+    assert episodes[0][0]['title'] == 'Transistor'
+    assert episodes[0][1] == 199 and episodes[-1][1] == 0
+    assert len({episode['id'] for episode, _ in episodes}) == 200
+    with pytest.raises(CatalogExhausted):
+        select_episode(START + timedelta(days=200), catalog)
+
+
+@pytest.mark.parametrize('mutation', ['duplicate', 'host', 'revision', 'excerpt'])
+def test_invalid_pool_provenance_rejected(tmp_path, mutation):
+    story = deepcopy(load_pool()[0])
+    stories = [story]
+    if mutation == 'duplicate':
+        stories.append(deepcopy(story))
+    elif mutation == 'host':
+        story['source']['url'] = 'https://example.com/wiki/Transistor'
+    elif mutation == 'revision':
+        story['source']['revision_id'] = 0
+    else:
+        story['summary'] = 'Too short.'
+    path = tmp_path / 'pool.json'
+    path.write_text(json.dumps({'stories': stories}))
+    with pytest.raises(ValueError):
+        load_pool(path)
+
+
+def test_wikipedia_seed_must_be_written_and_independently_reviewed(tmp_path):
+    original, _ = seed_for(START)
+    passages = [
+        'A transistor can switch or amplify electrical signals. It is a building block of modern electronics.',
+        'A transistor is made from semiconductor material. It usually has at least three terminals that connect it to a circuit.',
+        'A voltage or current applied to one pair of terminals controls the current through another pair. This lets the transistor switch or amplify a signal.',
+    ]
+    scenes = []
+    for passage in passages:
+        scenes.append({'headline': 'How a transistor works', 'narration': passage,
+            'visual_queries': [[f'transistor {suffix}', ['transistor']] for suffix in ('close up', 'circuit board', 'electronic component')],
+            'visual_note': 'A transistor on a circuit board illustrates the component.',
+            'visual_contract': {'must_show': 'A visible transistor on a circuit board', 'context': 'illustrative', 'reject': ['unrelated objects']}})
+    verdict = {'supported': True, 'clear': True, 'specific_hook': True, 'concrete_payoff': True,
+        'filmable': True, 'issues': [], '_review_model': 'critic/free',
+        'scene_evidence': [{'scene': i, 'quotes': [original['fact_notes'][:60]]} for i in range(3)]}
+    with patch('tools.openrouter_client.review_json', side_effect=[{'scenes': scenes, '_review_model': 'writer/free'}, verdict]) as model:
+        episode, review = prepare_episode(original, tmp_path)
+    assert model.call_count == 2
+    assert model.call_args_list[1].kwargs['exclude_models'] == ['writer/free']
+    assert review['facts_basis'] == 'wikipedia_snapshot'
+    require_prepared_episode(original, episode, review)
+    caption = build_caption(episode, START.isoformat())
+    assert 'Wikipedia contributors' in caption and 'adapted' in caption
+    assert original['source_snapshot']['page_url'] in caption and original['source_snapshot']['license_url'] in caption
+    review['facts_basis'] = 'source_reviewed_catalog'
+    with pytest.raises(ValueError, match='snapshot'):
+        require_prepared_episode(original, episode, review)
+    episode['scenes'][0]['narration'] += ' It appeared in 9999.'
+    with pytest.raises(ValueError, match='number'):
+        require_factual_ceiling(episode, original)
+
+
+def test_headline_cache_is_bound_to_current_source(tmp_path):
+    title = 'A transistor amplifies electrical signals.'
+    old = {'publisher': 'Wikipedia contributors', 'url': 'https://en.wikipedia.org/w/index.php?oldid=1',
+           'text': 'A transistor is a semiconductor that amplifies electrical signals.'}
+    current = {**old, 'url': 'https://en.wikipedia.org/w/index.php?oldid=2',
+               'text': 'A transistor is a component used to amplify electrical signals.'}
+    def verdict(source):
+        return {'supported': True, 'source_index': 0, 'passage': source['text'], '_review_model': 'review/free'}
+    with patch('tools.openrouter_client.review_json', side_effect=[verdict(old), verdict(current)]) as model:
+        bind_headline(title, [old], tmp_path)
+        claim = bind_headline(title, [current], tmp_path)
+    assert model.call_count == 2
+    assert claim['evidence'][0]['url'] == current['url']
+    assert claim['evidence'][0]['source_text'] == current['text']

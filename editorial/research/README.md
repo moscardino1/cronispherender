@@ -7,10 +7,10 @@ revision URL, the revision timestamp, retrieval date, and attribution and
 license information. The text is an **excerpt from the cited page**, not an
 original script or a claim that all facts have been independently checked.
 
-To rebuild the pool, with no model/API key required:
+To collect a separate research pool, with no model/API key required:
 
 ```sh
-python -m tools.wikipedia_tech_stories --count 200 --resume
+python -m tools.wikipedia_tech_stories --count 200 --resume --output /tmp/wikipedia_stories.json
 ```
 
 Use `--topics path.json` to choose another grouped topic list, or `--output
@@ -29,9 +29,13 @@ license notice with any reuse or adaptation. See the [Wikimedia terms of use](ht
 and [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Images and
 video have separate licenses and are not collected by this script.
 
-These records are **source leads**, not completed videos, and the current Origins
-scheduler does not automatically consume this research file. To make a Reel,
-the automated production workflow must still create an original, coherent
-script, check claims against the article, select licensed relevant moving
-footage, and run the existing pre-publish checks. This collector does not publish,
-change schedules, require human approval, or alter the reviewed catalog.
+The Origins scheduler selects these leads in order, one per day starting November 7,
+2026, after the existing reviewed catalog is exhausted. Treat the committed file
+as an immutable schedule: do not rebuild, reorder, replace or edit its existing
+records, since prior dates and retries depend on them. Collect future research to a
+separate file and plan a migration before changing assignments.
+
+These are **source leads**, not completed videos. The production workflow writes
+and reviews a script against the saved excerpt, checks licensed moving footage and
+runs pre-publish checks. If a story cannot be produced, the existing fallback and
+retry behavior applies. The collector itself does not publish or change schedules.

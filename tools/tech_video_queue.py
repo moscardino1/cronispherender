@@ -24,7 +24,7 @@ def artifact_name(day):
     # Any relevant editor/renderer/protocol change does invalidate its video.
     files = ("tech_history.py", "tech_video_editor.py", "tech_video_review.py", "reel_visuals.py",
              "video_briefing.py", "reel_credits.py", "tech_history_branding.py", "tech_history_artifact.py",
-             "youtube_daily.py", "openrouter_client.py", "compositor.py", "narration_pacing.py")
+             "youtube_daily.py", "openrouter_client.py", "compositor.py", "narration_pacing.py", "wikipedia_origins.py")
     fingerprint = digest([episode, policy_digest(), *[(ROOT / "tools" / p).read_text() for p in files]])
     return f"tech-ready-{day.isoformat()}-{fingerprint[:16]}"
 
