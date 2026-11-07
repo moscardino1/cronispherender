@@ -59,3 +59,15 @@ On the actual failed draft this reduces ten figures/144 words to four figures/87
 words. Removing the only corroborating source or too much of the story is refused.
 The rewrite instruction also no longer simultaneously demands removing excess
 figures and preserving every valid figure.
+
+
+Final-output inspection found a retained "Those discounts" sentence after its
+premise was removed. Numerical edits now treat pronoun/demonstrative sentences
+and their preceding context as inseparable groups. The affected unpublished
+queue item is rebuilt and reviewed before its delivery window.
+
+Queue recovery also counted pre-noon preparation and skipped scheduled runs
+against the three-attempt publication budget. It now counts in-window runs;
+the per-item dispatch cap, active-job exclusion, lease and receipt checks remain.
+Tests cover early runs followed by a permitted delivery and three in-window
+attempts still blocking further automatic dispatch.

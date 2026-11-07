@@ -194,8 +194,14 @@ def recover_queue(api, now, config, *, workflow_runs=None):
                 statuses.append({**status, "status": "already_running"})
                 continue
             day = now.astimezone(ZoneInfo(config["timezone"])).date()
+            # Builds/recoveries before noon cannot publish. Do not let them
+            # exhaust the delivery budget of an already validated queued reel.
+            # Keep the existing cap on actual in-window workflow attempts and
+            # on this queue item's own dispatches.
             today_runs = [run for run in runs.get("workflow_runs", [])
-                          if run.get("head_branch") == "main" and datetime.fromisoformat(run["created_at"].replace("Z", "+00:00")).astimezone(ZoneInfo(config["timezone"])).date() == day]
+                          if run.get("head_branch") == "main"
+                          and in_window(datetime.fromisoformat(run["created_at"].replace("Z", "+00:00")))
+                          and datetime.fromisoformat(run["created_at"].replace("Z", "+00:00")).astimezone(ZoneInfo(config["timezone"])).date() == day]
             if len(today_runs) >= config["max_attempts_per_slot_per_day"]:
                 statuses.append({**status, "status": "queued_daily_budget_retained"})
                 continue

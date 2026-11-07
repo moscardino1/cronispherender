@@ -153,7 +153,12 @@ def test_late_episode_is_durable_and_idempotent_with_original_sources(tmp_path):
         assert storage[result["queue_id"]]["source_run_id"] == "456"
 
 
-def test_queue_dispatch_is_leased_and_never_acknowledged_without_a_receipt():
+@pytest.mark.parametrize("prior_hours,expected", [
+    ([], "queued_episode_dispatched"),
+    ([1, 2, 9], "queued_episode_dispatched"),
+    ([12, 12, 12], "queued_daily_budget_retained"),
+])
+def test_queue_dispatch_is_leased_and_never_acknowledged_without_a_receipt(prior_hours, expected):
     root = Path(__file__).resolve().parents[1]
     spec = importlib.util.spec_from_file_location("shared_delivery", root / ".github/scripts/dispatch_due_reels.py")
     scheduler = importlib.util.module_from_spec(spec)
@@ -172,13 +177,17 @@ def test_queue_dispatch_is_leased_and_never_acknowledged_without_a_receipt():
                 return {}
             return {"content":base64.b64encode(json.dumps(record).encode()).decode(),"sha":"sha"}
         if path.endswith("/runs"):
-            return {"workflow_runs":[]}
+            return {"workflow_runs":[{"head_branch":"main", "status":"completed", "conclusion":"success",
+                "created_at":f"2026-10-26T{hour:02d}:00:00-04:00"} for hour in prior_hours]}
         if path.endswith("/dispatches"):
             sent.append(body); return {}
         return None
     api.request.side_effect=request
     now=datetime.fromisoformat("2026-10-26T12:10:00-04:00")
-    assert scheduler.recover_queue(api,now,config)[0]["status"]=="queued_episode_dispatched"
+    assert scheduler.recover_queue(api,now,config)[0]["status"] == expected
+    if expected == "queued_daily_budget_retained":
+        assert not sent and record["state"] == "queued"
+        return
     assert sent[0]["inputs"]["queue_id"]==record["id"]
     assert record["state"]=="queued"
     assert scheduler.recover_queue(api,now,config)[0]["status"]=="queued_waiting"
