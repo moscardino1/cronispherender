@@ -1,7 +1,7 @@
 {
   "date": "2026-11-07",
   "edition": "tech_backup",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-07 / afternoon]",
   "title": "Nvidia CEO summoned by Congress over Chinese espionage concerns.",
   "narration": "Nvidia CEO Jensen Huang has been summoned by Congress to answer questions about alleged Chinese espionage ties. Lawmakers say a Chinese intelligence asset, identified as Alice Huang of Singapore\u2011based Megaspeed, may have accessed information about Nvidia\u2019s chips. Nvidia says its CEO\u2019s meetings with customers involve only ordinary business data and that no trade secrets or national\u2011security information are shared. The company points to an \u201coutstanding security team\u201d that travels with Jensen Huang to protect against foreign adversary espionage. After the concerns were raised, Nvidia conducted its own unannounced on\u2011site inspection of Megaspeed in Singapore and found no evidence that chips were being diverted to China. Congress has scheduled a closed\u2011door briefing for November 18, but Nvidia has not confirmed whether Huang will appear.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18081703670727983",
+  "ok": true,
+  "published": true
 }
