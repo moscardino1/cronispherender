@@ -1,7 +1,7 @@
 {
   "date": "2026-11-08",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-08]",
   "title": "Nvidia launches investigation into CEO\u2019s Chinese spy allegations.",
   "narration": "Nvidia is investigating its CEO's personal ties. The probe targets Jensen Huang's relationship with Alice Huang. US officials believe she passed information to Beijing. Megaspeed, her former employer, faces a chip smuggling probe. Nvidia's chips are vital to US tech supremacy. The board says no secrets were compromised. Jensen Huang apologized and pledged full cooperation.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18112334441351414",
+  "ok": true,
+  "published": true
 }
