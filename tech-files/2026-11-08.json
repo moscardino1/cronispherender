@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-08",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-08]",
+  "title": "Nvidia launches investigation into CEO\u2019s Chinese spy allegations.",
+  "narration": "Nvidia is investigating its CEO's personal ties. The probe targets Jensen Huang's relationship with Alice Huang. US officials believe she passed information to Beijing. Megaspeed, her former employer, faces a chip smuggling probe. Nvidia's chips are vital to US tech supremacy. The board says no secrets were compromised. Jensen Huang apologized and pledged full cooperation.",
+  "editorial_sources": [
+    "https://www.theverge.com/ai-artificial-intelligence/1029562/nvidia-investigating-jensen-huang-relationship-chinese-spy",
+    "https://techcrunch.com/2026/11/08/nvidia-says-its-investigating-ceo-jensen-huangs-relationship-with-possible-chinese-spy/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-08T16:15:04.471667-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "concrete_opening",
+    "date": "2026-11-08",
+    "edition": "tech_files",
+    "instruction": "Open with the named subject and the most concrete source-supported action or consequence. Aim for 8\u201312 ordinary words, keeping attribution and uncertainty even if that needs a longer sentence. Move secondary context to sentence two. Prefer a detail a viewer could retell over a list of announcements. No invented surprise, mystery, hype or unsupported claim. Keep the rest of the established explanation, visual format and duration policy.",
+    "opening_words": 7
+  },
+  "video_sha256": "5f98c2bd1c70868fa9a19aa022db402836c5fa1f3486c525851b0d1f7e02d9be",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "35977437",
+      "stock_url": "https://www.pexels.com/video/futuristic-circuit-board-with-central-processor-35977437/",
+      "stock_video_url": "https://videos.pexels.com/video-files/35977437/15254963_960_540_24fps.mp4",
+      "stock_title": "futuristic circuit board with central processor 35977437",
+      "stock_description": "",
+      "stock_author": "Route4Design Agency",
+      "stock_author_url": "https://www.pexels.com/@route4design-agency-2152283161",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer processor",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "4070e4024c659ffd3c2334310ee74346cc50c2e84c3d7fee983a7e7f57c646dd",
+        "scene_sha256": "a074ef5d62c0244c6ef506de3826712e176ff08b5a39942888e404711edfe933",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 0.923,
+            "frame_sha256": "1aac004b0f5697ae278c00deb1096ef5ba65fa180db2b70bb456a1c0ea65cca3"
+          },
+          {
+            "at_seconds": 3.846,
+            "frame_sha256": "49bc9e5058272689c2dd2441d587fcb5368e6816dc30ae1644227f48b4e61f07"
+          },
+          {
+            "at_seconds": 6.769,
+            "frame_sha256": "ca5aba114717c26506410bd322bc7307a3e9f0850bc1b5706eb78306f1346387"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.923,
+              "observation": "A square CPU processor sits on a dark circuit board with glowing blue traces and orange connection points.",
+              "subject_box": [
+                0.3,
+                0.24,
+                0.655,
+                0.68
+              ]
+            },
+            {
+              "at_seconds": 3.846,
+              "observation": "The same CPU processor remains centered on the circuit board with blue glowing traces around it.",
+              "subject_box": [
+                0.3,
+                0.24,
+                0.655,
+                0.68
+              ]
+            },
+            {
+              "at_seconds": 6.769,
+              "observation": "The CPU processor is still visible on the circuit board with blue circuit lines and orange dots.",
+              "subject_box": [
+                0.3,
+                0.24,
+                0.655,
+                0.68
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable CPU processor on a motherboard, matching the illustrative contract for physical computing context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "38496190",
+      "stock_url": "https://www.pexels.com/video/operating-dual-hard-drive-bays-in-close-up-38496190/",
+      "stock_video_url": "https://videos.pexels.com/video-files/38496190/16348854_960_540_25fps.mp4",
+      "stock_title": "operating dual hard drive bays in close up 38496190",
+      "stock_description": "",
+      "stock_author": "Media Hopper Studio",
+      "stock_author_url": "https://www.pexels.com/@media-hopper-studio-328305910",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "e60afe2233d8c25f9eea2847fe21e00f14bed53743d679ba6b1777f60b8471f9",
+        "scene_sha256": "233cb420cb13c38a35e57a6f3817081714f07df7d5df6386339cb52f060b1a37",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 0.422,
+            "frame_sha256": "ef6fe4b873137919f4f60b0226c634a3e611d2a8547f6e6824a6c0af66f42482"
+          },
+          {
+            "at_seconds": 1.759,
+            "frame_sha256": "7e925ac4dbf9cd682fad21185f6958ef437efc9e1268dbc95d6635364b61d540"
+          },
+          {
+            "at_seconds": 3.095,
+            "frame_sha256": "bad23377538aeb8fffb6ebdfb62d3be382e91fd5f289a0d48391480ec95bd231"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.422,
+              "observation": "A silver server enclosure with two drive bays, each containing a black drive unit with a circular white button and perforated grille; drive trays are pulled open.",
+              "subject_box": [
+                0.0,
+                0.16,
+                1.0,
+                0.94
+              ]
+            },
+            {
+              "at_seconds": 1.759,
+              "observation": "The same server enclosure remains visible with both drive bays open and drive units seated inside; no significant change from the previous frame.",
+              "subject_box": [
+                0.0,
+                0.16,
+                1.0,
+                0.94
+              ]
+            },
+            {
+              "at_seconds": 3.095,
+              "observation": "A hand reaches into the left drive bay of the server enclosure while the right bay remains open with its drive unit visible.",
+              "subject_box": [
+                0.0,
+                0.16,
+                1.0,
+                0.94
+              ]
+            }
+          ],
+          "reason": "The footage shows a recognizable server enclosure with drive bays, matching the illustrative data-center/server-rack requirement; the hand interaction does not contradict the subject."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6754819",
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-a-printed-circuit-board-6754819/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6754819/6754819-sd_960_540_25fps.mp4",
+      "stock_title": "close up shot of a printed circuit board 6754819",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "25dae4dadc70fa4766401a77abc70e6a2eefca13524502ecaafd09f32d082632",
+        "scene_sha256": "436242057ee5e040ecb870e3c1f0740c5611344f2bcf55a004842acf2955b8a5",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 0.935,
+            "frame_sha256": "a4c1de85d36e898e7e7cb14a9f64a8280f2b9149e94f4e5bfdf46975c26078fe"
+          },
+          {
+            "at_seconds": 3.896,
+            "frame_sha256": "66ee33eee5e9193a5093c7cb075e3e3b05d9d7692744c53c7e4576e1fe7059a8"
+          },
+          {
+            "at_seconds": 6.857,
+            "frame_sha256": "67d45741327423d7585bff62f3f0722ad7ee5a531adb40aeab3c0ba0c23b0775"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.935,
+              "observation": "Close-up of a green printed circuit board with fine copper traces and rows of silver solder pins or chip leads on both sides.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 3.896,
+              "observation": "Same green circuit board with copper traces and silver solder pins visible, slight camera shift between frames.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 6.857,
+              "observation": "Continued close-up of the green circuit board with copper traces and silver solder pins, maintaining the chip/PCB subject.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows a recognizable electronic circuit board with chip leads and copper traces, satisfying the illustrative chip/processor visual contract for the smuggling probe narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7055397",
+      "stock_url": "https://www.pexels.com/video/the-word-office-on-a-smartphone-screen-7055397/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7055397/7055397-sd_960_540_30fps.mp4",
+      "stock_title": "the word office on a smartphone screen 7055397",
+      "stock_description": "",
+      "stock_author": "Kindel Media",
+      "stock_author_url": "https://www.pexels.com/@kindelmedia",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "75cee4a255951751eb76d2828535a1bb0889749e648265a1a2d9566b894da6db",
+        "scene_sha256": "70b4dfdcb6a8b0b93625b19d87b8843e2e6f7be9b90236f406643c21e082086f",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 0.749,
+            "frame_sha256": "3dd9419e87939a617f2cff33df5b920ae304cb8a68dbf4b0a38747d38ff42188"
+          },
+          {
+            "at_seconds": 3.122,
+            "frame_sha256": "162e2259a75a1c20ba86fe0cee9324f9645b9372de812069f8b21ac8c7532ec2"
+          },
+          {
+            "at_seconds": 5.494,
+            "frame_sha256": "ea840452da64a46fa41fa23fde1f45a3b231912f1ba4e83d46b08dd6a9fb4041"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.749,
+              "observation": "Smartphone home screen with Office app icon and label in focus against blurred background icons",
+              "subject_box": [
+                0.34,
+                0.46,
+                0.73,
+                0.82
+              ]
+            },
+            {
+              "at_seconds": 3.122,
+              "observation": "Smartphone home screen with Office app icon and label in focus against blurred background icons",
+              "subject_box": [
+                0.4,
+                0.26,
+                0.74,
+                0.62
+              ]
+            },
+            {
+              "at_seconds": 5.494,
+              "observation": "Smartphone home screen with Office app icon and label in focus against blurred background icons",
+              "subject_box": [
+                0.33,
+                0.3,
+                0.59,
+                0.78
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable smartphone screen with the Office app icon and label clearly visible, satisfying the illustrative smartphone-screen requirement."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
