@@ -240,6 +240,9 @@ def test_closing_card_matches_cover_photo_and_centres_highlights(tmp_path, lane,
 
 def test_translucent_caption_contrast_is_enforced_for_bright_footage(monkeypatch):
     assert brand.caption_style().startswith('Style: Speech,Roboto,58,&H00FFFFFF')
+    # ASS bottom alignment stays comfortably within the centered square crop.
+    margin_v = int(brand.caption_style().split(',')[-2])
+    assert 1920 - margin_v <= brand.REEL_CROP_SAFE[3] - 50
     monkeypatch.setattr(brand, 'CAPTION_OPACITY', 20)
     with pytest.raises(ValueError, match='contrast'):
         brand.caption_style()
@@ -291,3 +294,29 @@ def test_new_cover_and_end_must_share_photo_and_orientation(tmp_path):
         with pytest.raises(ValueError, match="opening cover"):
             brand.require_matching_photo_layout(cover, broken)
     brand.require_matching_photo_layout({"layout": "image_led_reel_white_on_black_v2"}, {})
+
+
+@pytest.mark.parametrize('placement', ['top', 'bottom'])
+@pytest.mark.parametrize('title', [
+    'A transistor can switch or amplify electrical signals.',
+    'A small semiconductor device can control electric current and make modern electronic circuits work in many different kinds of equipment.',
+])
+def test_reel_cover_and_outro_survive_centered_feed_crop(tmp_path, placement, title):
+    photo = tmp_path / 'topic.jpg'
+    Image.new('RGB', (1200, 900), (90, 155, 205)).save(photo)
+    cover = brand.render_cover(photo, title, tmp_path / 'cover.jpg', placement=placement)
+    ending = brand.render_end(tmp_path / 'ending.png', 'TECH ORIGINS',
+                              'Source: Wikipedia · Footage: Pexels', photo=photo, placement=placement)
+    for card in (cover, ending):
+        report = brand.manifest(card)
+        assert report['crop_safe'] == [64, 420, 1016, 1500]
+        for line in report['text']:
+            if line['text'] == 'CRONISPHERE':
+                continue  # The small full-frame brand chip is decorative.
+            x1, y1, x2, y2 = line['highlight_box'] or line['bounds']
+            assert 64 <= x1 <= x2 <= 1016 and 420 <= y1 <= y2 <= 1500
+        brand.validate_card(card, report)
+    broken = brand.manifest(cover)
+    next(line for line in broken['text'] if line['highlight'])['highlight_box'][1] = 100
+    with pytest.raises(ValueError, match='feed crop'):
+        brand.validate_card(cover, broken)

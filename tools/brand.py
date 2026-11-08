@@ -30,6 +30,9 @@ CHIP_FONT_SIZE = 28
 MIN_CONTRAST = 4.5
 TEMPLATE = "cronisphere"
 LANES = ("TECH ORIGINS", "TECH FILES", "TECH SCANDALS", "DAILY BRIEF")
+# The centered square is more restrictive than a centered 4:5 feed crop.
+# Keep editorial copy inside it so it also survives common profile crops.
+REEL_CROP_SAFE = (64, 420, 1016, 1500)
 
 
 def sha(path):
@@ -93,7 +96,7 @@ def caption_style():
         r, g, b = rgb(color)
         return f"&H{255-opacity:02X}{b:02X}{g:02X}{r:02X}"
     ink, plate = ass(FOREGROUND), ass(surface, CAPTION_OPACITY)
-    return f"Style: Speech,Roboto,58,{ink},{ink},{plate},{plate},0,0,0,0,100,100,0,0,3,9,0,2,82,140,440,1"
+    return f"Style: Speech,Roboto,58,{ink},{ink},{plate},{plate},0,0,0,0,100,100,0,0,3,9,0,2,82,140,490,1"
 
 
 def first_sentence(text):
@@ -248,14 +251,15 @@ def render_cover(photo, title, destination, *, lane="TECH ORIGINS", size=(1080, 
         background, placement, photo_box = photo_layout(photo, subject_box=subject_box, placement=placement)
         card = Card(size, "cover", background=background)
         label = "DAILY BRIEF" if lane.upper() == "AFTER THE CLOSE" else lane.upper()
-        label_y = 150 if placement == "top" else 980
-        title_y = 250 if placement == "top" else 1050
+        label_y = 460 if placement == "top" else 926
+        title_y = 528 if placement == "top" else 994
+        title_bottom = 1034 if placement == "top" else 1460
         label_text = label + (" / " + date_label if date_label else "")
         label_width = card.draw.textlength(label_text, font=font(28, heavy=True))
         card.draw.rectangle((64, label_y, min(1016, 92 + label_width), label_y + 44), fill=HEADLINE_SURFACE)
         card.text(label_text, (78, label_y + 5, 1002, label_y + 50), size=28, minimum=24, heavy=True)
-        card.text(title, (64, title_y, 1016, title_y + 620), size=106, minimum=52, heavy=True, highlight=True)
-        card.report.update(layout="split_photo_cover_v1", placement=placement)
+        card.text(title, (64, title_y, 1016, title_bottom), size=106, minimum=52, heavy=True, highlight=True)
+        card.report.update(layout="split_photo_cover_v2", placement=placement, crop_safe=list(REEL_CROP_SAFE))
         card.report["photo"] = {"sha256": sha(photo), "box": photo_box,
                                 "kind": "real_topic_photo", "subject_box": subject_box}
         return card.save(destination)
@@ -285,12 +289,13 @@ def render_end(destination, lane, footer, *, photo=None, subject_box=None, place
     else:
         background, placement, photo_box = photo_layout(photo, subject_box=subject_box, placement=placement)
     card = Card((1080, 1920), "series_end", background=background)
-    y = 215 if placement == "top" else 1020
-    card.text(lane, (64, y, 1016, y + 275), size=104, minimum=70, heavy=True, highlight=True)
-    card.text("new story every day", (64, y + 315, 1016, y + 390), size=50, minimum=42, heavy=True, highlight=True)
-    card.text("follow @cronispherenews", (64, y + 430, 1016, y + 510), size=68, minimum=42, heavy=True, highlight=True)
-    card.text(footer, (64, y + 570, 1016, y + 630), size=22, minimum=18, heavy=True, highlight=True)
-    card.report.update(lane=lane, footer=footer, layout="split_photo_series_v1", placement=placement)
+    y = 460 if placement == "top" else 895
+    card.text(lane, (64, y, 1016, y + 180), size=96, minimum=60, heavy=True, highlight=True)
+    card.text("new story every day", (64, y + 200, 1016, y + 275), size=50, minimum=42, heavy=True, highlight=True)
+    card.text("follow @cronispherenews", (64, y + 305, 1016, y + 385), size=68, minimum=42, heavy=True, highlight=True)
+    card.text(footer, (64, y + 420, 1016, y + 480), size=22, minimum=18, heavy=True, highlight=True)
+    card.report.update(lane=lane, footer=footer, layout="split_photo_series_v2", placement=placement,
+                       crop_safe=list(REEL_CROP_SAFE))
     if photo is not None:
         card.report["photo"] = {"sha256": sha(photo), "box": photo_box,
                                 "kind": "real_topic_photo", "subject_box": subject_box}
@@ -300,9 +305,10 @@ def render_end(destination, lane, footer, *, photo=None, subject_box=None, place
 
 def require_matching_photo_layout(cover, ending):
     """The new closing card must use the opening's original photo and layout."""
-    if cover.get("layout") != "split_photo_cover_v1":
+    layouts = {"split_photo_cover_v1": "split_photo_series_v1", "split_photo_cover_v2": "split_photo_series_v2"}
+    if cover.get("layout") not in layouts:
         return  # Previously approved queued designs remain valid.
-    if (ending.get("layout") != "split_photo_series_v1"
+    if (ending.get("layout") != layouts[cover["layout"]]
             or cover.get("placement") != ending.get("placement")
             or not cover.get("photo") or cover.get("photo") != ending.get("photo")):
         raise ValueError("Closing card must use the opening cover's photo and placement")
@@ -333,6 +339,13 @@ def validate_card(path, report):
             raise ValueError("Text overflows or clips its box")
         if contrast(text["foreground"], text["background"]) < MIN_CONTRAST:
             raise ValueError("Headline contrast is below threshold")
+        if report.get("layout") in {"split_photo_cover_v2", "split_photo_series_v2"} and text["text"] != "CRONISPHERE":
+            if report.get("crop_safe") != list(REEL_CROP_SAFE):
+                raise ValueError("Missing feed crop-safe layout")
+            sx, sy, sr, sb = REEL_CROP_SAFE
+            rect = text.get("highlight_box") or text["bounds"]
+            if not (sx <= rect[0] <= rect[2] <= sr and sy <= rect[1] <= rect[3] <= sb):
+                raise ValueError("Editorial text is clipped by the centered feed crop")
     if report["kind"] == "cover" and not report.get("photo"):
         raise ValueError("Cover photo missing")
     return report
