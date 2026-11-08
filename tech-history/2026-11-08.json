@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-08",
+  "edition": "tech_backup",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-08 / afternoon]",
+  "title": "Old flip phones can serve as emergency 911 backups.",
+  "narration": "An old flip phone can still serve as an emergency backup in the United States. Every cellular phone can call 911 even without an active SIM card. The catch is that dispatchers cannot see the caller's location and cannot call back if the line drops. The phone must stay charged, turned off, and easy to reach in an emergency. Reusing old phones also helps limit electronic waste, of which less than a quarter is correctly processed worldwide. Groups such as Secure The Call have delivered more than 50,000 repurposed cellphones to people in need. Parents can instead buy kid-focused phones that restrict browsers, social media, and app stores. Companion apps let parents approve contacts, set screen-time limits, and receive alerts about concerning content.",
+  "editorial_sources": [
+    "https://www.engadget.com/2309609/dont-throw-away-old-flip-phone-do-this-instead-recycle-donate-repurpose/",
+    "https://techcrunch.com/2026/11/07/parents-want-safer-phones-for-kids-these-companies-are-answering-the-call/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-08T16:27:40.078646-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "control",
+    "date": "2026-11-08",
+    "edition": "tech_backup",
+    "instruction": "Use the established factual opening.",
+    "opening_words": 15
+  },
+  "video_sha256": "b93eaeae9c8dad5c745a78b556605d5bbea5fe5ca0ef8d403a8388ee73346874",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "10374917",
+      "stock_url": "https://www.pexels.com/video/close-up-on-man-scrolling-pictures-on-phone-10374917/",
+      "stock_video_url": "https://videos.pexels.com/video-files/10374917/10374917-sd_960_540_24fps.mp4",
+      "stock_title": "close up on man scrolling pictures on phone 10374917",
+      "stock_description": "",
+      "stock_author": "RDNE Stock project",
+      "stock_author_url": "https://www.pexels.com/@rdne",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "8a063b87024229a682a2bd20c75adea1f5263cb89be8cd0a07ea0cccb6fe1540",
+        "scene_sha256": "426d1e90ed2fcbfbccb0635d6311a9721c5240ff909d17f3bbe123746966731c",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.12,
+            "frame_sha256": "27fb6e75102de93c34b9a682d39fbeac9d46c15b48db53082264e803975ecf1c"
+          },
+          {
+            "at_seconds": 4.665,
+            "frame_sha256": "ab51cf11d63861299ab4f2f1bed38a914bf2dd6977fd1fdca816688addaf9627"
+          },
+          {
+            "at_seconds": 8.21,
+            "frame_sha256": "36954ffabf352de2d380bdcd7f46074e6bcbcd441857f71af2f64150d7155504"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.12,
+              "observation": "A person holds a modern smartphone displaying a photo gallery grid with multiple image thumbnails and a blue navigation bar at the bottom.",
+              "subject_box": [
+                0.212,
+                0.244,
+                0.644,
+                0.888
+              ]
+            },
+            {
+              "at_seconds": 4.665,
+              "observation": "The same smartphone remains held in the person's hand, still showing the photo gallery interface with visible thumbnails.",
+              "subject_box": [
+                0.204,
+                0.244,
+                0.608,
+                0.888
+              ]
+            },
+            {
+              "at_seconds": 8.21,
+              "observation": "The smartphone is tilted slightly but continues to display the photo gallery screen with multiple thumbnails and a blue bar.",
+              "subject_box": [
+                0.012,
+                0.288,
+                0.438,
+                0.8
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a modern smartphone screen being used, matching the illustrative visual contract for phone touchscreen context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6611954",
+      "stock_url": "https://www.pexels.com/video/man-scrolling-on-mobile-phone-screen-6611954/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6611954/6611954-sd_960_540_25fps.mp4",
+      "stock_title": "man scrolling on mobile phone screen 6611954",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "ef7d57c4a9c606da36fa2fa5bfad3995babdea97d6183acdfbbc5de946a25fae",
+        "scene_sha256": "9fb7d9a6ade170d55a0218e3ae430b04d428140f8e9a74ab316c06109414a7f8",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.318,
+            "frame_sha256": "952a347e626f25d598071000fbf8fd6a700e76e78b384f8d0298248ebc7e29a3"
+          },
+          {
+            "at_seconds": 5.49,
+            "frame_sha256": "756d06c0d2098ee50aa0a7acfa67cc249b57138202255c4d8e6c519d13fc5ef4"
+          },
+          {
+            "at_seconds": 9.662,
+            "frame_sha256": "2e22c2474a1701955ad8a030d3edf55043d83c69cdf093cbe9e4abad2b795644"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.318,
+              "observation": "A person holds a black smartphone with a bright white screen on a wooden table while another hand taps the touchscreen with an index finger.",
+              "subject_box": [
+                0.282,
+                0.258,
+                0.488,
+                0.712
+              ]
+            },
+            {
+              "at_seconds": 5.49,
+              "observation": "The same smartphone remains held on the table with its screen illuminated and a finger touching the touchscreen.",
+              "subject_box": [
+                0.282,
+                0.258,
+                0.488,
+                0.712
+              ]
+            },
+            {
+              "at_seconds": 9.662,
+              "observation": "The smartphone screen stays bright white as the finger continues to press the touchscreen in the same position.",
+              "subject_box": [
+                0.282,
+                0.258,
+                0.488,
+                0.712
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a prominent smartphone screen being touched, matching the required illustrative subject for emergency-call phone context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "10238038",
+      "stock_url": "https://www.pexels.com/video/woman-scrolling-social-media-10238038/",
+      "stock_video_url": "https://videos.pexels.com/video-files/10238038/10238038-sd_960_540_25fps.mp4",
+      "stock_title": "woman scrolling social media 10238038",
+      "stock_description": "",
+      "stock_author": "Josh Tavernier | iCapture Media Digital Marketing Agency",
+      "stock_author_url": "https://www.pexels.com/@icapturemedia",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "021bfde9259907b45b81bb4c756b6e3c8e92cd2f1bf47bd4777bebc4530a9814",
+        "scene_sha256": "fe7ef3c70d8c32b228ac80fc6f5751ca5757a73cfb3168a959736f50f720f26a",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.619,
+            "frame_sha256": "b283ada663860d12d9d0748222aa62a7628a8bf73c193c82b4e01c0967043fe9"
+          },
+          {
+            "at_seconds": 6.746,
+            "frame_sha256": "53f3beba0e8422ada3571f6b772d3a8e0b72ca2da571836e6cca29e71059caf5"
+          },
+          {
+            "at_seconds": 11.873,
+            "frame_sha256": "1c59640c8a7c2cdb83e51239f31ea7050294c49f3353b1c7f182d717017f18f4"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.619,
+              "observation": "A hand holds a modern smartphone displaying an Instagram-style social media feed with a video post visible on the screen.",
+              "subject_box": [
+                0.382,
+                0.09,
+                0.76,
+                0.94
+              ]
+            },
+            {
+              "at_seconds": 6.746,
+              "observation": "A hand holds a modern smartphone showing a green-themed social media post on its screen while a thumb taps the display.",
+              "subject_box": [
+                0.268,
+                0.06,
+                0.662,
+                0.91
+              ]
+            },
+            {
+              "at_seconds": 11.873,
+              "observation": "A hand holds a modern smartphone displaying a photo of a woman and child on its screen.",
+              "subject_box": [
+                0.215,
+                0.13,
+                0.605,
+                0.81
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable smartphone screen being used, matching the illustrative contract for phone reuse and e-waste context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "19001684",
+      "stock_url": "https://www.pexels.com/video/oyun-19001684/",
+      "stock_video_url": "https://videos.pexels.com/video-files/19001684/19001684-sd_960_540_30fps.mp4",
+      "stock_title": "oyun 19001684",
+      "stock_description": "",
+      "stock_author": "Zeynep G\u00fcl Ceylan",
+      "stock_author_url": "https://www.pexels.com/@zeynep-gul-ceylan-753067026",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "e90427cd96c14c26d6b1d07c46c44d35966e24a6cd670ae6758d4acb530650fd",
+        "scene_sha256": "ddbe5fd96f45653a58207b664c7c50fd0d06a4ba89d1c95b8c3c3fa9c08c69c0",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.538,
+            "frame_sha256": "7ab60d5257f1fcb0036baf534be7367d74cfdb4daec2f09b075f8471d02d9235"
+          },
+          {
+            "at_seconds": 6.407,
+            "frame_sha256": "1f037ea8cafda44a7f0d0758edb71ec58bc7aad8927f9c0ebd3bc6bff0bd3e92"
+          },
+          {
+            "at_seconds": 11.277,
+            "frame_sha256": "05911f7947f04e389f6d790565aeb85d7ed02b49eb8d415f7616f5f042701491"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.538,
+              "observation": "Hands hold a black smartphone horizontally, displaying a colorful mobile game interface with a finger tapping the screen.",
+              "subject_box": [
+                0.275,
+                0.258,
+                0.718,
+                0.762
+              ]
+            },
+            {
+              "at_seconds": 6.407,
+              "observation": "Hands hold a black smartphone horizontally, displaying a split-screen mobile game menu with characters and the word ZAFER visible.",
+              "subject_box": [
+                0.288,
+                0.294,
+                0.688,
+                0.762
+              ]
+            },
+            {
+              "at_seconds": 11.277,
+              "observation": "Hands hold a black smartphone horizontally, displaying a blue mobile game screen with characters and the word ZAFER visible.",
+              "subject_box": [
+                0.288,
+                0.288,
+                0.695,
+                0.762
+              ]
+            }
+          ],
+          "reason": "All three frames show a real person actively using a smartphone touchscreen, satisfying the required illustrative subject for kid-focused phone parental-control context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
