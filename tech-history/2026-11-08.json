@@ -1,7 +1,7 @@
 {
   "date": "2026-11-08",
   "edition": "tech_backup",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-08 / afternoon]",
   "title": "Old flip phones can serve as emergency 911 backups.",
   "narration": "An old flip phone can still serve as an emergency backup in the United States. Every cellular phone can call 911 even without an active SIM card. The catch is that dispatchers cannot see the caller's location and cannot call back if the line drops. The phone must stay charged, turned off, and easy to reach in an emergency. Reusing old phones also helps limit electronic waste, of which less than a quarter is correctly processed worldwide. Groups such as Secure The Call have delivered more than 50,000 repurposed cellphones to people in need. Parents can instead buy kid-focused phones that restrict browsers, social media, and app stores. Companion apps let parents approve contacts, set screen-time limits, and receive alerts about concerning content.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18642578347025846",
+  "ok": true,
+  "published": true
 }
