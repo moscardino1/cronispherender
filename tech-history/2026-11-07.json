@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-07",
+  "edition": "tech_backup",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-07 / afternoon]",
+  "title": "Nvidia CEO summoned by Congress over Chinese espionage concerns.",
+  "narration": "Nvidia CEO Jensen Huang has been summoned by Congress to answer questions about alleged Chinese espionage ties. Lawmakers say a Chinese intelligence asset, identified as Alice Huang of Singapore\u2011based Megaspeed, may have accessed information about Nvidia\u2019s chips. Nvidia says its CEO\u2019s meetings with customers involve only ordinary business data and that no trade secrets or national\u2011security information are shared. The company points to an \u201coutstanding security team\u201d that travels with Jensen Huang to protect against foreign adversary espionage. After the concerns were raised, Nvidia conducted its own unannounced on\u2011site inspection of Megaspeed in Singapore and found no evidence that chips were being diverted to China. Congress has scheduled a closed\u2011door briefing for November 18, but Nvidia has not confirmed whether Huang will appear.",
+  "editorial_sources": [
+    "https://arstechnica.com/tech-policy/2026/11/nvidia-ceo-jensen-huang-summoned-by-congress-over-chinese-espionage-concerns/",
+    "https://techcrunch.com/2026/11/07/chinese-exec-was-recruited-to-spy-on-nvidia-ceo-according-to-us-intelligence-memo/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-07T19:40:00.432704-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "concrete_opening",
+    "date": "2026-11-07",
+    "edition": "tech_backup",
+    "instruction": "Open with the named subject and the most concrete source-supported action or consequence. Aim for 8\u201312 ordinary words, keeping attribution and uncertainty even if that needs a longer sentence. Move secondary context to sentence two. Prefer a detail a viewer could retell over a list of announcements. No invented surprise, mystery, hype or unsupported claim. Keep the rest of the established explanation, visual format and duration policy.",
+    "opening_words": 17
+  },
+  "video_sha256": "42a340b461c075cca028564b675f3d3ecdebeac71031df4b400e54200d9d5152",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6755158",
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-electronic-chip-6755158/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6755158/6755158-sd_960_540_25fps.mp4",
+      "stock_title": "close up shot of electronic chip 6755158",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "65891b324ab4418fdb533ad588fdde80a1c15afb5c8d534e7df0001a52fb84d7",
+        "scene_sha256": "9dc4c7fd535767059fef96752d1a6b21c627317276b71da5ed3e609b8b72c1e4",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.996,
+            "frame_sha256": "cd400e57867162f5ac0673659def514404c106c3f8597deb6997d320b96b3383"
+          },
+          {
+            "at_seconds": 8.315,
+            "frame_sha256": "d188c89df903fad66f3168298b015699a930111201f703987095293fe2176ff3"
+          },
+          {
+            "at_seconds": 14.634,
+            "frame_sha256": "551a52a38620500225ece1e202e4294c2226f5c0cd08aecb0a956dd5a816b571"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.996,
+              "observation": "A square electronic chip with a grid of solder balls sits on a dark textured surface, showing visible copper traces and ball-grid-array contacts.",
+              "subject_box": [
+                0.365,
+                0.292,
+                0.64,
+                0.672
+              ]
+            },
+            {
+              "at_seconds": 8.315,
+              "observation": "The same electronic chip remains centered on the dark surface, with its solder-ball grid and copper circuitry clearly visible.",
+              "subject_box": [
+                0.365,
+                0.292,
+                0.64,
+                0.672
+              ]
+            },
+            {
+              "at_seconds": 14.634,
+              "observation": "The electronic chip is still shown on the dark surface, maintaining clear visibility of its ball-grid contacts and trace pattern.",
+              "subject_box": [
+                0.365,
+                0.292,
+                0.64,
+                0.672
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable electronic chip close-up, matching the required illustrative subject for the Nvidia chip narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7141174",
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-a-electronic-processor-7141174/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7141174/7141174-sd_960_540_24fps.mp4",
+      "stock_title": "close up shot of a electronic processor 7141174",
+      "stock_description": "",
+      "stock_author": "MrColo",
+      "stock_author_url": "https://www.pexels.com/@mrcolo-12653218",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "processor motherboard",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "03cc454b3220cad11a67afcf6b78dc0b14377ccba6202ce1c25e0db054da1ba6",
+        "scene_sha256": "6da9835168c1b753a4070244ca207af79c77218f79b4ad55ef7b2d4e4f9108c5",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.159,
+            "frame_sha256": "b50831bb51c2370aa2ed0152911e970483c58f50adf25440917b3cf945e9721c"
+          },
+          {
+            "at_seconds": 4.828,
+            "frame_sha256": "381c01f4dfb3bc38cfdc6eaba5bd5e043ed43eb5bcd4ab0308908fc21b65de87"
+          },
+          {
+            "at_seconds": 8.496,
+            "frame_sha256": "cd44cccb6301ce8de8c63d1b789dfb747b217f60a622d0733ae3d79b72188980"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.159,
+              "observation": "Close-up of a computer motherboard with RAM slots, green LED indicator, and metal shielding visible",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 4.828,
+              "observation": "Motherboard close-up showing RAM slots, metal bracket, and circuit board components",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 8.496,
+              "observation": "Motherboard close-up with metal shielding, circuit board traces, and component details",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable computer motherboard/processor hardware, matching the visual contract for illustrative physical context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5028622",
+      "stock_url": "https://www.pexels.com/video/database-storage-of-a-server-5028622/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5028622/5028622-sd_960_540_25fps.mp4",
+      "stock_title": "database storage of a server 5028622",
+      "stock_description": "",
+      "stock_author": "ALL IZ Well",
+      "stock_author_url": "https://www.pexels.com/@all-iz-well-3182153",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "c34cc80c788d15898a1246c6ada27f0ea9540d331cb975f213b93c22f29c5440",
+        "scene_sha256": "fb45c34e2382f10d5dc65f0d34f73f07409a823a9e955934b865d076b8c32709",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 2.228,
+            "frame_sha256": "23725faba1aa95f38199aeedf4e3bae0ee2f202aa13182d04c4480d658649fe2"
+          },
+          {
+            "at_seconds": 9.284,
+            "frame_sha256": "ca88909d7a9c02dd53a8fc85ab65404488568055ba29703ba056bb6318a14206"
+          },
+          {
+            "at_seconds": 16.339,
+            "frame_sha256": "afb1876ce9bc437340c899912cbe49f4e8a79f1b8ec7300a8d48be077b521db1"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.228,
+              "observation": "A tall black server rack filled with rack-mounted units showing blue status lights, alongside an open rack with colorful network cabling and a storage array.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.59,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 9.284,
+              "observation": "The same server rack and open rack remain visible, with rack-mounted servers and cabling clearly shown in the data center environment.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.59,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 16.339,
+              "observation": "Server racks continue to dominate the frame, with multiple rack-mounted units and network equipment visible in the server room.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.59,
+                0.998
+              ]
+            }
+          ],
+          "reason": "All three frames show prominent server racks and data center equipment, matching the required illustrative subject for the physical context of Nvidia's inspection."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6611948",
+      "stock_url": "https://www.pexels.com/video/person-touching-mobile-screen-6611948/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6611948/6611948-sd_960_540_25fps.mp4",
+      "stock_title": "person touching mobile screen 6611948",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "11c14d07b43f92ae0738f31a6a65595eb17d67df426e9ec567a76ab41726ac80",
+        "scene_sha256": "ac5e91419072d990dfdfd2be3c20573eee018b3b55339f0daf756fb4345851f1",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 0.828,
+            "frame_sha256": "cb391f863f1087d134c80051446396eb56ebd5768f334bb1f6d95de76a8bacfb"
+          },
+          {
+            "at_seconds": 3.451,
+            "frame_sha256": "0ccf2954bf04f7da5e919165147785692ad9ebda1cef9eb3cc11803d76cbbb48"
+          },
+          {
+            "at_seconds": 6.074,
+            "frame_sha256": "e84a1de9d31da6e7c8d99a85b47828e4e931c5ee0fed89837493b20a0106f754"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.828,
+              "observation": "A person holds a bright smartphone screen in front of their face, with hands gripping both sides of the device.",
+              "subject_box": [
+                0.35,
+                0.28,
+                0.7,
+                0.65
+              ]
+            },
+            {
+              "at_seconds": 3.451,
+              "observation": "The same person continues holding the illuminated smartphone screen, visible as a bright rectangle against a dim background.",
+              "subject_box": [
+                0.35,
+                0.28,
+                0.7,
+                0.65
+              ]
+            },
+            {
+              "at_seconds": 6.074,
+              "observation": "A thumb presses against the smartphone screen while the person holds the device, showing active touchscreen use.",
+              "subject_box": [
+                0.35,
+                0.28,
+                0.7,
+                0.65
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable smartphone screen being held and touched, satisfying the illustrative visual contract for phone touchscreen usage."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
