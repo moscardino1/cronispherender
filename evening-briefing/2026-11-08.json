@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-08",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Daily Brief: 2026-11-08]",
+  "title": "Nvidia opens independent probe into CEO Jensen Huang.",
+  "narration": "Nvidia has opened an independent probe into CEO Jensen Huang. The board created a committee of independent directors with outside counsel to oversee it, citing U.S. national and economic security. Board members say they see no sign that Nvidia secrets or national security were compromised. U.S. intelligence identifies Alice Huang, a Megaspeed executive and major Nvidia chip buyer, as a Chinese intelligence asset recruited to gather information on Jensen Huang. Both the New York Times and the Financial Times report officials believe Jensen Huang had a romantic relationship with Alice Huang. Nvidia says Jensen\u2019s interactions with Alice are ordinary and that the company does not disclose classified information to customers.",
+  "editorial_sources": [
+    "https://www.engadget.com/2310336/nvidia-is-investigating-reports-that-ceo-jensen-huang-was-the-target-of-chinese-spy-efforts/",
+    "https://techcrunch.com/2026/11/07/chinese-exec-was-recruited-to-spy-on-nvidia-ceo-according-to-us-intelligence-memo/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-08T20:04:27.628788-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "concrete_opening",
+    "date": "2026-11-08",
+    "edition": "daily_news",
+    "instruction": "Open with the named subject and the most concrete source-supported action or consequence. Aim for 8\u201312 ordinary words, keeping attribution and uncertainty even if that needs a longer sentence. Move secondary context to sentence two. Prefer a detail a viewer could retell over a list of announcements. No invented surprise, mystery, hype or unsupported claim. Keep the rest of the established explanation, visual format and duration policy.",
+    "opening_words": 10
+  },
+  "video_sha256": "46eb3d970c177b678448b8c422dbd1eded8af3d5ca4c80ef91436996dbf0ab10",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6951393",
+      "stock_url": "https://www.pexels.com/video/an-empty-conference-room-6951393/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6951393/6951393-sd_960_540_25fps.mp4",
+      "stock_title": "an empty conference room 6951393",
+      "stock_description": "",
+      "stock_author": "Werner Pfennig",
+      "stock_author_url": "https://www.pexels.com/@werner-pfennig",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "boardroom table",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "d1fbc2711b97092081fb2dd20931eba155aabf038fea44c30eaf0e3e4ce64b7e",
+        "scene_sha256": "ee927377e622346683880a62838faf9d5e039aa907dae31dc712bc708e6825f0",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.611,
+            "frame_sha256": "4ce3758dc08b9232dbb3a791eb1a17f26c055466726f4dd36d7020faef1ae52f"
+          },
+          {
+            "at_seconds": 6.713,
+            "frame_sha256": "b613a467e49fb9194d7517b2e810bd9f12ac6ebb20e4d2b310bad6ff3b2f79f5"
+          },
+          {
+            "at_seconds": 11.814,
+            "frame_sha256": "d3e321cf3465e7d938c2dea75c97aba774d71c23b001f48d3452a11682186141"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.611,
+              "observation": "A long wooden boardroom table with black chairs, gooseneck microphones, nameplates, glasses of water, and laptops set up for a meeting.",
+              "subject_box": [
+                0.0,
+                0.42,
+                1.0,
+                0.999
+              ]
+            },
+            {
+              "at_seconds": 6.713,
+              "observation": "A wide view of the same boardroom table with microphones, nameplates, laptops, and chairs arranged around the wooden surface.",
+              "subject_box": [
+                0.0,
+                0.466,
+                1.0,
+                0.999
+              ]
+            },
+            {
+              "at_seconds": 11.814,
+              "observation": "Another angle of the boardroom table showing black chairs, microphones, nameplates, glasses, and laptops on the wooden table.",
+              "subject_box": [
+                0.0,
+                0.483,
+                1.0,
+                0.999
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a prominent boardroom table with meeting equipment, matching the illustrative visual contract for the boardroom context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "4500262",
+      "stock_url": "https://www.pexels.com/video/washing-hands-on-the-office-pantry-room-4500262/",
+      "stock_video_url": "https://videos.pexels.com/video-files/4500262/4500262-sd_960_540_24fps.mp4",
+      "stock_title": "washing hands on the office pantry room 4500262",
+      "stock_description": "",
+      "stock_author": "K",
+      "stock_author_url": "https://www.pexels.com/@kelly",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "office hallway",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "9043f8de3d6b62be24d34aceae574a3a3e8de34556a3bc7492284225a307f601",
+        "scene_sha256": "1d7d5462e28fe3224443a0354b10268737193528f9746309c2de20207ae74806",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 0.695,
+            "frame_sha256": "560abf29116ddb749af9ed7d267d1fd10365b8442e91320f1c12e830543a71f4"
+          },
+          {
+            "at_seconds": 2.896,
+            "frame_sha256": "00b2ed6be4d93c15853a813e5e40a9bf16d16394e4a55314ad12cb9d856d88e7"
+          },
+          {
+            "at_seconds": 5.097,
+            "frame_sha256": "903bb9ea5cd6f23423cc77c7297be18ec3c3e1bb8bc0de977c12968c330ec7ce"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.695,
+              "observation": "Office hallway with windows and blinds on the left, wood-look flooring, white walls, and an exit sign visible down the corridor.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 2.896,
+              "observation": "Office hallway with glass-walled rooms, trash cans, wood flooring, and white walls extending into the distance.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 5.097,
+              "observation": "Office breakroom area with countertop, sink, microwave, cabinets, and wood flooring, consistent with an office interior.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show recognizable office interior spaces including hallways and a breakroom, matching the illustrative office hallway contract; no generated or still-photo indicators are visible."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "1085656",
+      "stock_url": "https://www.pexels.com/video/blue-colored-cables-1085656/",
+      "stock_video_url": "https://videos.pexels.com/video-files/1085656/1085656-sd_960_540_25fps.mp4",
+      "stock_title": "blue colored cables 1085656",
+      "stock_description": "",
+      "stock_author": "Dima Krivoy",
+      "stock_author_url": "https://www.pexels.com/@dima-krivoy-413413",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "a41d100a0969f037152e0caa0decaf5275840ff782539fb4982e90a2a4e53eea",
+        "scene_sha256": "b90cfd7aee4f3b2a47c2111547c3ed98494188887bcbec51d9db87e9405898f1",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 2.353,
+            "frame_sha256": "d6bf04fba966fed3d18f0126c683abeffa78ed3dad8692805b9ac15f494b2ae2"
+          },
+          {
+            "at_seconds": 9.806,
+            "frame_sha256": "09fbf77063b34dd9521797b32ef3d082c06bbadf294583f253c55947f078d43d"
+          },
+          {
+            "at_seconds": 17.259,
+            "frame_sha256": "2aa6e680b1ea671233b129e7fd3d71b80faf89215b7496359cda88906ee95351"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 2.353,
+              "observation": "Server rack with blue ambient lighting, green blinking port lights, and bundled network cables plugged into switch ports.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 9.806,
+              "observation": "Same server rack and cabling with green activity lights visible on the front panel ports.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 17.259,
+              "observation": "Server rack front panel showing green LED indicators and dense network cable connections.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable server rack with active network ports and cabling, matching the illustrative data-center contract."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5082586",
+      "stock_url": "https://www.pexels.com/video/a-white-computer-screen-on-a-table-5082586/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5082586/5082586-sd_960_506_25fps.mp4",
+      "stock_title": "a white computer screen on a table 5082586",
+      "stock_description": "",
+      "stock_author": "cottonbro studio",
+      "stock_author_url": "https://www.pexels.com/@cottonbro",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "desktop computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "ccc3273119d159f4d603bc2897129ecce84e4287c52e376170c829975fe2f72a",
+        "scene_sha256": "69863a424728097445341391ed8f3a7bcadbf560eb975e51960ad92d341ac214",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 0.928,
+            "frame_sha256": "79e710d8af2a63fef8a2ec40a71c76d49e1ae15205e5a8f8bedf0b285e1eae41"
+          },
+          {
+            "at_seconds": 3.865,
+            "frame_sha256": "a510a05962210655bf44c82e1ff166b86365b7d89d83534e5ccd6dd16e17414c"
+          },
+          {
+            "at_seconds": 6.803,
+            "frame_sha256": "7a33ea2aa50705bb6517adf9079b1a69b46b13b704d0fa669782f20a377bb80a"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.928,
+              "observation": "A white all-in-one desktop computer with a black bezel sits centered on a white desk, accompanied by a white keyboard and mouse in front of a textured wall.",
+              "subject_box": [
+                0.312,
+                0.325,
+                0.662,
+                0.838
+              ]
+            },
+            {
+              "at_seconds": 3.865,
+              "observation": "The same white desktop computer remains on the desk with its screen blank, keyboard and mouse visible in the foreground.",
+              "subject_box": [
+                0.312,
+                0.325,
+                0.662,
+                0.838
+              ]
+            },
+            {
+              "at_seconds": 6.803,
+              "observation": "The white desktop computer is still present on the desk, unchanged, with keyboard and mouse in front of it.",
+              "subject_box": [
+                0.312,
+                0.325,
+                0.662,
+                0.838
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a prominent recognizable desktop computer, matching the illustrative contract for physical context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
