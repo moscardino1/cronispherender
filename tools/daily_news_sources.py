@@ -45,7 +45,7 @@ def _stamp(entry):
         return parsedate_to_datetime(raw)
 
 
-def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_urls=()):
+def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_urls=(), recent_stories=()):
     now = now or datetime.now(timezone.utc)
     excluded_urls = set(excluded_urls)
     config = json.loads(CONFIG.read_text())
@@ -68,8 +68,10 @@ def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_
                           "publisher": feed["newsroom"], "author": plain(entry.get("author", "")),
                           "published_at": stamp.isoformat(), "retrieved_at": now.isoformat(),
                           "edition": edition}
-                if source["url"] not in excluded_urls:
+                if source["url"] not in excluded_urls and not repeated_story(source, recent_stories):
                     catalog.append(source)
+                elif repeated_story(source, recent_stories):
+                    print(f"Story cooldown: skipping previously covered development: {source['title']}", flush=True)
             except (ValueError, TypeError, KeyError, requests.RequestException) as exc:
                 diagnostics.append(feed["newsroom"] + ": " + type(exc).__name__)
     # Rank cheap feed metadata before spending the same bounded article-fetch
@@ -87,7 +89,8 @@ def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_
                 candidates.append(validate_report({**source, "text": body}, day, now=now))
             except (ValueError, TypeError, KeyError, requests.RequestException) as exc:
                 diagnostics.append(feed["newsroom"] + ": " + type(exc).__name__)
-    return select_reports(candidates, previous_reel=previous_reel, excluded_urls=excluded_urls, diagnostics=diagnostics)
+    return select_reports(candidates, previous_reel=previous_reel, excluded_urls=excluded_urls,
+                          diagnostics=diagnostics, recent_stories=recent_stories)
 
 
 def ignored_words():
@@ -121,11 +124,39 @@ def headline_words(source):
             for word in re.findall(r"[a-z]{3,}", source["title"].lower()) if word not in ignored}
 
 
-def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostics=()):
+def story_words(text):
+    """Conservative event terms, with a few common news paraphrases normalized."""
+    aliases = {"chinese": "china", "jensen": "nvidia", "huang": "nvidia",
+               "spying": "espionage", "spy": "espionage", "spie": "espionage",
+               "surveillance": "espionage", "espionage": "espionage"}
+    brands = {"apple", "google", "microsoft", "amazon", "meta", "samsung"}
+    ignored = ignored_words() - brands
+    words = {word[:-1] if word.endswith("s") and not word.endswith("ss") else word
+             for word in re.findall(r"[a-z]{3,}", str(text).lower()) if word not in ignored}
+    return {aliases.get(word, word) for word in words}
+
+
+def repeated_story(source, recent_stories):
+    """Block a high-confidence repeat of an event, not a shared company alone."""
+    words = story_words(source.get("title", ""))
+    entities = {"nvidia", "china", "apple", "google", "microsoft", "amazon", "meta"}
+    for story in recent_stories:
+        if source.get("url") and source["url"] in story.get("editorial_sources", []):
+            return True
+        for previous in (story.get("title", ""), re.split(r"[.!?]", story.get("narration", ""))[0]):
+            shared = words & story_words(previous)
+            if len(shared) >= 3 and len(shared - entities) >= 1 and len(shared & entities) >= 1:
+                return True
+            if len(shared) >= 4 and len(shared - entities) >= 3:
+                return True
+    return False
+
+
+def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostics=(), recent_stories=()):
     # Keep publisher identity explicit; TechCrunch moved from Yahoo to Regent
     # in March 2025. Reprints from one newsroom never count twice.
     excluded_urls = set(excluded_urls)
-    candidates = [s for s in candidates if s["url"] not in excluded_urls]
+    candidates = [s for s in candidates if s["url"] not in excluded_urls and not repeated_story(s, recent_stories)]
     owners = {"Engadget": "yahoo", "TechCrunch": "regent"}
     pairs = [(a, b) for a, b in combinations(candidates, 2)
              if owners.get(a["newsroom"], a["newsroom"]) != owners.get(b["newsroom"], b["newsroom"])]

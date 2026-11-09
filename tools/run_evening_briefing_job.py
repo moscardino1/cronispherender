@@ -4,7 +4,7 @@ import os
 import re
 import time
 from contextlib import ExitStack
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import requests
@@ -163,6 +163,28 @@ def published_peer_context(token, day, edition):
             [url for r in published for url in r.get("editorial_sources", [])])
 
 
+def recent_story_context(token, day, edition, *, days=7):
+    """Read recent durable receipts across the three slots; history is best-effort."""
+    from concurrent.futures import ThreadPoolExecutor
+    from tools.evening_publish import ledger_for
+    own = "daily_news" if edition == "after_close" else edition
+    target = date.fromisoformat(day)
+    requests_to_make = [(peer, (target - timedelta(days=ago)).isoformat())
+                        for ago in range(days + 1)
+                        for peer in ("tech_files", "tech_backup", "daily_news")
+                        if ago or peer != own]
+    def read(item):
+        peer, stamp = item
+        try:
+            record, _ = ledger_for(peer, token).read(stamp)
+            return record if record and record.get("state") == "published" else None
+        except (RuntimeError, ValueError, OSError) as exc:
+            print(f"::warning::Could not read recent {peer} receipt for {stamp}: {type(exc).__name__}", flush=True)
+            return None
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        return [record for record in pool.map(read, requests_to_make) if record]
+
+
 def restore_queue_script(folder, queued):
     """Keep exact approved export bytes, including its dated catch-up metadata."""
     try:
@@ -307,6 +329,12 @@ def main():
     else:
         restore(checkpoint_kind, day, folder)
     script = resume_script(folder, day, edition, replay=replay, original_sources=original_sources)
+    recent_stories = [] if queued or replay or reuse else recent_story_context(token, day, edition)
+    if script and recent_stories:
+        from tools.daily_news_sources import repeated_story
+        if any(repeated_story(source, recent_stories) for source in script.get("sources", [])):
+            print("Previously selected reporting matches a newer published story; selecting a different event.", flush=True)
+            script = None
     if queued and not script:
         raise RuntimeError("Queued story failed revalidation; retained unchanged without generating a replacement")
     if script:
@@ -325,6 +353,10 @@ def main():
             print("Resuming the approved script; source/model work is already complete.", flush=True)
         else:
             previous_reel, excluded_urls = published_peer_context(token, day, edition)
+            from tools.daily_news_sources import repeated_story
+            if recent_stories:
+                excluded_urls = set(excluded_urls) | {url for record in recent_stories
+                                                       for url in record.get("editorial_sources", [])}
             from tools.reel_editorial_retry import rejected_urls, write_story
             if not replay:
                 excluded_urls = set(excluded_urls) | rejected_urls(folder, day)
@@ -335,21 +367,24 @@ def main():
                     checkpoint_kind, day, token,
                     os.environ.get("GITHUB_REPOSITORY", ""))
                 edition = edition_for(sources)
-            elif (retained := resume_reports(folder, day, edition, excluded_urls=excluded_urls)):
+            elif (retained := resume_reports(folder, day, edition, excluded_urls=excluded_urls)) and not any(
+                    repeated_story(s, recent_stories) for s in retained):
                 from tools.reel_formats import edition_for
                 sources, edition = retained, edition_for(retained)
                 print("Resuming verified original reporting from the failed run; source selection is complete.", flush=True)
             elif edition == "after_close":
                 try:
                     sources = collect_reports(day)
+                    if any(repeated_story(s, recent_stories) for s in sources):
+                        raise RuntimeError("Closing report repeats a recently published development")
                 except RuntimeError as exc:
                     print(f"Closing sources unavailable ({type(exc).__name__}); collecting current daily news.", flush=True)
                     edition = "daily_news"
                     from tools.daily_news_sources import collect_fresh_reports
-                    sources = collect_fresh_reports(day, edition, previous_reel=previous_reel, excluded_urls=excluded_urls)
+                    sources = collect_fresh_reports(day, edition, previous_reel=previous_reel, excluded_urls=excluded_urls, recent_stories=recent_stories)
             else:
                 from tools.daily_news_sources import collect_fresh_reports
-                sources = collect_fresh_reports(day, edition, previous_reel=previous_reel, excluded_urls=excluded_urls)
+                sources = collect_fresh_reports(day, edition, previous_reel=previous_reel, excluded_urls=excluded_urls, recent_stories=recent_stories)
             dump(folder / "sources.json", sources)
             for source in sources:
                 print(f"Verified {source['newsroom']}: {source['title']} ({source['published_at']})", flush=True)
