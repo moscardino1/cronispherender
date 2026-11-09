@@ -1,7 +1,7 @@
 {
   "date": "2026-11-08",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Daily Brief: 2026-11-08]",
   "title": "Nvidia opens independent probe into CEO Jensen Huang.",
   "narration": "Nvidia has opened an independent probe into CEO Jensen Huang. The board created a committee of independent directors with outside counsel to oversee it, citing U.S. national and economic security. Board members say they see no sign that Nvidia secrets or national security were compromised. U.S. intelligence identifies Alice Huang, a Megaspeed executive and major Nvidia chip buyer, as a Chinese intelligence asset recruited to gather information on Jensen Huang. Both the New York Times and the Financial Times report officials believe Jensen Huang had a romantic relationship with Alice Huang. Nvidia says Jensen\u2019s interactions with Alice are ordinary and that the company does not disclose classified information to customers.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18101900096412004",
+  "ok": true,
+  "published": true
 }
