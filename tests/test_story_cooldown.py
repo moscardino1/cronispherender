@@ -18,6 +18,8 @@ def test_same_event_paraphrase_is_blocked_but_different_nvidia_event_allowed():
                                      'https://c.example/gaming', 'C'), previous)
     assert not repeated_story(report('Nvidia China chip export restrictions tighten',
                                      'https://d.example/chips', 'D'), previous)
+    assert not repeated_story(report('Nvidia CEO discusses China chip export restrictions',
+                                     'https://e.example/chips', 'E'), previous)
     assert repeated_story(report('Entirely different wording', 'https://a.example/old', 'A'), previous)
 
 

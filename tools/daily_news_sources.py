@@ -139,7 +139,9 @@ def story_words(text):
 def repeated_story(source, recent_stories):
     """Block a high-confidence repeat of an event, not a shared company alone."""
     words = story_words(source.get("title", ""))
-    entities = {"nvidia", "china", "apple", "google", "microsoft", "amazon", "meta"}
+    entities = {"nvidia", "china", "apple", "google", "microsoft", "amazon", "meta", "samsung",
+                "ceo", "chief", "executive", "boss", "discus", "discusse", "respond", "response",
+                "accuse", "claim", "allegation"}
     for story in recent_stories:
         if source.get("url") and source["url"] in story.get("editorial_sources", []):
             return True
