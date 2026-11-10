@@ -1,7 +1,7 @@
 {
   "date": "2026-11-09",
   "edition": "after_close",
-  "state": "publishing",
+  "state": "published",
   "marker": "[After the Close: 2026-11-09]",
   "title": "Dow jumps sharply as Nvidia falls.",
   "narration": "The Dow surged over a thousand points on Monday even as Nvidia\u2019s shares tumbled sharply. Investors cheered broader market gains despite a probe into CEO Jensen Huang\u2019s alleged ties to a suspected Chinese spy. The rally followed worries that Democratic victories could slow AI data\u2011center construction, a sector that fuels high\u2011performance chip demand. Nvidia\u2019s dip reflected fears the investigation might curb its leadership in AI chips, even as other data\u2011center suppliers like Caterpillar rebounded. Caterpillar\u2019s 7.2% rise made it the Dow\u2019s top performer, highlighting how hardware makers benefit from power\u2011equipment orders. Analysts note the market\u2019s split view shows confidence in overall tech demand but lingering uncertainty around Nvidia\u2019s governance. If the probe results in restrictions, Nvidia might face competitive pressure, but the reports do not confirm any market\u2011share loss, leaving the rally's durability uncertain.",
@@ -344,5 +344,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18139205785632159",
+  "ok": true,
+  "published": true
 }
