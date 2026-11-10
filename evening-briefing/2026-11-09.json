@@ -1,0 +1,348 @@
+{
+  "date": "2026-11-09",
+  "edition": "after_close",
+  "state": "publishing",
+  "marker": "[After the Close: 2026-11-09]",
+  "title": "Dow jumps sharply as Nvidia falls.",
+  "narration": "The Dow surged over a thousand points on Monday even as Nvidia\u2019s shares tumbled sharply. Investors cheered broader market gains despite a probe into CEO Jensen Huang\u2019s alleged ties to a suspected Chinese spy. The rally followed worries that Democratic victories could slow AI data\u2011center construction, a sector that fuels high\u2011performance chip demand. Nvidia\u2019s dip reflected fears the investigation might curb its leadership in AI chips, even as other data\u2011center suppliers like Caterpillar rebounded. Caterpillar\u2019s 7.2% rise made it the Dow\u2019s top performer, highlighting how hardware makers benefit from power\u2011equipment orders. Analysts note the market\u2019s split view shows confidence in overall tech demand but lingering uncertainty around Nvidia\u2019s governance. If the probe results in restrictions, Nvidia might face competitive pressure, but the reports do not confirm any market\u2011share loss, leaving the rally's durability uncertain.",
+  "editorial_sources": [
+    "https://www.wptf.com/2026/11/09/the-closing-bell-us-stocks-rally-and-claw-back-more-of-last-weeks-losses-as-oil-prices-swing-lower/",
+    "https://www.kiplinger.com/investing/stocks/dow-adds-1-104-points-even-as-nvidia-stock-sinks-stock-market-today"
+  ],
+  "pilot": false,
+  "replay": true,
+  "created_at": "2026-11-10T17:29:49.430639-05:00",
+  "replay_source_run": "42746040357",
+  "creative_experiment": null,
+  "video_sha256": "1e55ee5ef862082217b3c9fcc647a6eac673a2582538fb689719c676178ff59c",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "38698437",
+      "stock_url": "https://www.pexels.com/video/dynamic-stock-market-charts-displayed-on-screens-38698437/",
+      "stock_video_url": "https://videos.pexels.com/video-files/38698437/16438784_960_540_50fps.mp4",
+      "stock_title": "dynamic stock market charts displayed on screens 38698437",
+      "stock_description": "",
+      "stock_author": "Rafael Minguet Delgado",
+      "stock_author_url": "https://www.pexels.com/@thales13",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "stock exchange",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "b7909f1dfeb777266821d51cec5f5644306e21e101d1acdef5fcf86e354bd0f0",
+        "scene_sha256": "df0cd76d33294154290af65efb31f37312d2a8a9ea6b879dab3e25698a94072a",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.603,
+            "frame_sha256": "a06aa3e535f0822bc65577a160c7ba38dbe8c55c29a46b142237937d487b40dc"
+          },
+          {
+            "at_seconds": 6.678,
+            "frame_sha256": "93fbfd663e63b1c0aa1a1a3e61bab76cbdd4a7f468bb4f8529e267cb77fbdef4"
+          },
+          {
+            "at_seconds": 11.752,
+            "frame_sha256": "efd9fddebf8052a4e0c390be745534e6cb179a13a3d137633cd5e7c787c40c8c"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.603,
+              "observation": "A laptop screen in the foreground displays a Binance trading interface with green and red candlesticks and volume bars, while a blurred monitor behind shows additional market charts.",
+              "subject_box": [
+                0.402,
+                0.402,
+                0.968,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 6.678,
+              "observation": "The same trading setup continues with candlestick charts on the laptop screen and a larger market display in the background.",
+              "subject_box": [
+                0.402,
+                0.402,
+                0.968,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 11.752,
+              "observation": "The laptop screen still shows a Binance trading chart with red and green candles, accompanied by the blurred market monitor behind it.",
+              "subject_box": [
+                0.402,
+                0.402,
+                0.968,
+                0.998
+              ]
+            }
+          ],
+          "reason": "The footage clearly illustrates stock market trading through prominent candlestick charts and trading-interface screens, matching the required stock-market context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "31767906",
+      "stock_url": "https://www.pexels.com/video/advanced-laboratory-equipment-in-operation-31767906/",
+      "stock_video_url": "https://videos.pexels.com/video-files/31767906/13534232_960_540_25fps.mp4",
+      "stock_title": "advanced laboratory equipment in operation 31767906",
+      "stock_description": "",
+      "stock_author": "Dominik Z\u00edtka",
+      "stock_author_url": "https://www.pexels.com/@dominik-zitka-911305321",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "server racks",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "cfba66e252af75fda4831c99e0a8e1ab66ec007925ea5f0ce004b25f303fca80",
+        "scene_sha256": "1c5647cdc6be5fe6b935686234c72b688136d01056f8ef1d9abaf8b6357365d3",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 2.159,
+            "frame_sha256": "09c202c48cbf77f7082abe721a705bcb0fe48ec26f29ef55638439a73a367227"
+          },
+          {
+            "at_seconds": 8.996,
+            "frame_sha256": "680ed7929b19a89852fdaa0a11aba27f89ca817a3cae6ee81b8345b4c65caa67"
+          },
+          {
+            "at_seconds": 15.833,
+            "frame_sha256": "07c39e62ba51efa0e44a43a23d0a719eba05905e7a55eba234d76f2529a5f18d"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 2.159,
+              "observation": "Close-up of server hardware with a metal drive bay, fan grille, and cabling inside a rack-mounted chassis.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 8.996,
+              "observation": "Server rack drawer pulled open revealing a white circuit board populated with many small circular components.",
+              "subject_box": [
+                0.0,
+                0.333,
+                0.8,
+                0.6
+              ]
+            },
+            {
+              "at_seconds": 15.833,
+              "observation": "Server rack drawer extended showing the same white populated circuit board inside the chassis.",
+              "subject_box": [
+                0.075,
+                0.35,
+                0.93,
+                0.58
+              ]
+            }
+          ],
+          "reason": "All three frames show recognizable server rack hardware, satisfying the illustrative data-center server contract; the board is prominent and the footage is live rather than a still photograph."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "31752063",
+      "stock_url": "https://www.pexels.com/video/excavator-operating-in-tunnel-construction-site-31752063/",
+      "stock_video_url": "https://videos.pexels.com/video-files/31752063/13527799_960_540_25fps.mp4",
+      "stock_title": "excavator operating in tunnel construction site 31752063",
+      "stock_description": "",
+      "stock_author": "Dominik Z\u00edtka",
+      "stock_author_url": "https://www.pexels.com/@dominik-zitka-911305321",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Caterpillar excavator operating",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "bb18d0e53116645d9ea46d521e93f6da17f2a916170ae2db231c6001749c8952",
+        "scene_sha256": "19eb7195b97169897ff5d70056d5c66880d1f7be734a78bbecf6ff20daddd87d",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 2.021,
+            "frame_sha256": "9af12ecb49bcf9b7e445c9d50db9461bc5189eb9d9abf1bb6cfafe01f90f163a"
+          },
+          {
+            "at_seconds": 8.421,
+            "frame_sha256": "1f7e25d63ba89bf3c319672f944b161f8314a083881ca1745dcc2dd103e96442"
+          },
+          {
+            "at_seconds": 14.821,
+            "frame_sha256": "bacec7cf2609c6af7a403b816da0490ec8dda2784c7b9408dd961c01342d4156"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.021,
+              "observation": "A yellow Liebherr 924 Compact excavator operates inside a tunnel, with its bucket lowered and work lights on.",
+              "subject_box": [
+                0.39,
+                0.16,
+                0.89,
+                0.96
+              ]
+            },
+            {
+              "at_seconds": 8.421,
+              "observation": "The same yellow Liebherr excavator remains positioned in the tunnel with its bucket on the ground.",
+              "subject_box": [
+                0.39,
+                0.16,
+                0.85,
+                0.96
+              ]
+            },
+            {
+              "at_seconds": 14.821,
+              "observation": "The yellow Liebherr excavator is still visible in the tunnel, bucket lowered, with lights illuminating the work area.",
+              "subject_box": [
+                0.39,
+                0.16,
+                0.83,
+                0.96
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable excavator operating in a tunnel, matching the required illustrative subject for Caterpillar hardware context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "34660839",
+      "stock_url": "https://www.pexels.com/video/aerial-view-of-modern-glass-office-building-34660839/",
+      "stock_video_url": "https://videos.pexels.com/video-files/34660839/14692044_960_540_60fps.mp4",
+      "stock_title": "aerial view of modern glass office building 34660839",
+      "stock_description": "",
+      "stock_author": "David Pickup |  Advertising & Marketing  \ud83c\uddec\ud83c\udde7",
+      "stock_author_url": "https://www.pexels.com/@davidpickup",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "corporate office building",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "42b5441ea93849cf210ec5791af18c716ee554c80f652176b60c2b9785286ca5",
+        "scene_sha256": "a5cf7cb768f2aee4886c58307685ab392d2c203eba3576bd5d4975d132f5d8c0",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.27,
+            "frame_sha256": "f4d1dae214d0a873fe0cf705342494d8639d01ad70814b033c519b47ee242081"
+          },
+          {
+            "at_seconds": 5.292,
+            "frame_sha256": "c8d1023b0767541882eec46563262646af1904956be26c0df1e8c53ce6350e6f"
+          },
+          {
+            "at_seconds": 9.314,
+            "frame_sha256": "ab2d1258ea5b20c1660b10ca14c66cc1fe9ee59ceccdd1e3160d13efca1d411c"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.27,
+              "observation": "A large multi-story corporate office building with a dark glass curtain wall stands in the center of the frame, surrounded by paved grounds and distant trees under an overcast sky.",
+              "subject_box": [
+                0.175,
+                0.22,
+                0.795,
+                0.79
+              ]
+            },
+            {
+              "at_seconds": 5.292,
+              "observation": "The same corporate office building is shown from a slightly different angle, with its rectangular glass facade and grid of windows clearly visible against the cloudy sky.",
+              "subject_box": [
+                0.175,
+                0.4,
+                0.795,
+                0.93
+              ]
+            },
+            {
+              "at_seconds": 9.314,
+              "observation": "The corporate office building appears again from a higher vantage point, its dark glass exterior and rooftop mechanical units visible above the surrounding landscape.",
+              "subject_box": [
+                0.175,
+                0.56,
+                0.795,
+                0.995
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable corporate office building as required by the illustrative visual contract, with no contradiction, synthetic appearance, or missing subject detail."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
