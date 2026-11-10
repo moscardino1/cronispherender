@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-10",
+  "edition": "tech_backup",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-10 / afternoon]",
+  "title": "Reddit launches AI\u2011Powered Reviews for product research.",
+  "narration": "Reddit has launched Reddit Reviews, an AI\u2011driven feature that turns user conversations about products into structured review pages. The AI scans subreddit comments, extracts highlights and key takeaways, then summarizes them under a \u201cwhat people are saying\u201d heading. Users can search for a product and see a visual breakdown showing how many comments are positive, negative or mixed. The interface lets shoppers filter comments by topic, read the original discussion, or jump to related products for comparison. Reddit also labels accounts that run automated scripts, prompting verification or marking them as apps to curb fake reviews. The rollout begins in the United States on iOS, Android and web, initially covering around 10,000 products across categories like electronics and health & beauty. The feature is being tested since February and expanded from a few categories to a broader set before the holiday shopping season.",
+  "editorial_sources": [
+    "https://techcrunch.com/2026/11/10/reddit-is-turning-user-conversations-into-ai-powered-product-reviews/",
+    "https://www.zdnet.com/innovation/reddit-reviews-feature/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-10T17:49:45.723566-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "control",
+    "date": "2026-11-10",
+    "edition": "tech_backup",
+    "instruction": "Use the established factual opening.",
+    "opening_words": 18
+  },
+  "video_sha256": "401e90aadaf65ce94e472e6fe9a21a434bec34d3064262fd1132aeb14d124527",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7350956",
+      "stock_url": "https://www.pexels.com/video/a-person-going-to-an-online-dating-site-7350956/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7350956/7350956-sd_960_506_25fps.mp4",
+      "stock_title": "a person going to an online dating site 7350956",
+      "stock_description": "",
+      "stock_author": "cottonbro studio",
+      "stock_author_url": "https://www.pexels.com/@cottonbro",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "website browser computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "84c8b665cece607c93de539243cc3240b9c8823851b8f73f34966b0af36d062d",
+        "scene_sha256": "f68a8a633fa7916695cb897d3eb817ede59122b565bcd0ac4f0afa7bdceb94f1",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.922,
+            "frame_sha256": "201d9ecdbaa1f488c734646e2ef0a27c75863827771905ff251455e72ae8e2c1"
+          },
+          {
+            "at_seconds": 8.009,
+            "frame_sha256": "d7adcf1bf1055729bcb8e4bd1b5a230d8894e50f415667d7b97a9d1ac4942704"
+          },
+          {
+            "at_seconds": 14.095,
+            "frame_sha256": "1d42bb7894a30f21b1dd8d079677089069f484a1af259aedf03b3da81440f561"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.922,
+              "observation": "A person sits at a table with a laptop open showing the Google homepage, while holding a spoon over a cereal bowl.",
+              "subject_box": [
+                0.325,
+                0.183,
+                0.695,
+                0.875
+              ]
+            },
+            {
+              "at_seconds": 8.009,
+              "observation": "The same laptop displays the Google homepage with both hands now on the keyboard and trackpad.",
+              "subject_box": [
+                0.287,
+                0.195,
+                0.655,
+                0.85
+              ]
+            },
+            {
+              "at_seconds": 14.095,
+              "observation": "The laptop remains open on the Google homepage while the person types with both hands.",
+              "subject_box": [
+                0.32,
+                0.158,
+                0.84,
+                0.85
+              ]
+            }
+          ],
+          "reason": "The footage shows a recognizable laptop computer with a visible browser screen, matching the illustrative contract for website browser computer context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8523640",
+      "stock_url": "https://www.pexels.com/video/woman-using-a-laptop-8523640/",
+      "stock_video_url": "https://videos.pexels.com/video-files/8523640/8523640-sd_960_540_25fps.mp4",
+      "stock_title": "woman using a laptop 8523640",
+      "stock_description": "",
+      "stock_author": "olia danilevich",
+      "stock_author_url": "https://www.pexels.com/@olia-danilevich",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "website browser computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "cadb4e3b25321ed7f32787c333ac8af4ab58a2dbc8cb833ad54db6c1a4143bff",
+        "scene_sha256": "dc1f35bcb21711faa626567f11f49cd98a2b0c8b2126ed009f8610dfbe205ab8",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.778,
+            "frame_sha256": "baf61fced0c9f43e8f5db8ef5a74f49270706d4e1c9b2ae11c0f0a3f7f56d442"
+          },
+          {
+            "at_seconds": 7.409,
+            "frame_sha256": "6ac08b816357983f28febc4aed2428133bf415236eb9754ae66808df9682c54b"
+          },
+          {
+            "at_seconds": 13.039,
+            "frame_sha256": "923db719e42971cb19cbf41d75aa43b74332768cb63b7f0149f3685882a29512"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.778,
+              "observation": "A person's hands rest on a laptop keyboard while the screen displays a webpage with an article titled 'How Adoptions Work Today' and browser tabs visible at top.",
+              "subject_box": [
+                0.362,
+                0.112,
+                0.888,
+                0.8
+              ]
+            },
+            {
+              "at_seconds": 7.409,
+              "observation": "The laptop screen now shows a webpage with four informational cards including '277', '10001', '278', and '251' metrics, plus an 'About Us: American Adoptions' section.",
+              "subject_box": [
+                0.362,
+                0.144,
+                0.888,
+                0.792
+              ]
+            },
+            {
+              "at_seconds": 13.039,
+              "observation": "The laptop screen displays a webpage with a grid of many people photos under a header bar, illustrating a browsable interface.",
+              "subject_box": [
+                0.362,
+                0.168,
+                0.88,
+                0.784
+              ]
+            }
+          ],
+          "reason": "All three frames show a real laptop with a prominent browser screen, matching the illustrative contract for a website/computer interface; the screen content changes across samples, confirming it is not a still photograph."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8523642",
+      "stock_url": "https://www.pexels.com/video/woman-using-a-laptop-8523642/",
+      "stock_video_url": "https://videos.pexels.com/video-files/8523642/8523642-hd_1080_1920_25fps.mp4",
+      "stock_title": "woman using a laptop 8523642",
+      "stock_description": "",
+      "stock_author": "olia danilevich",
+      "stock_author_url": "https://www.pexels.com/@olia-danilevich",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "website browser computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "a20abfc0fb9e2c5da44ef83b44e6dd94e357f7f108ba16e2f641b41c7ff5c011",
+        "scene_sha256": "b2e1acf5c6d7860acf3c34b7c61f5000707d57757681bb2c2353453d86b35c66",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 2.219,
+            "frame_sha256": "ff9fd7536da00ac09c81cbc3a3b83fdaf7e158311edc8ecb3e72b6142102534f"
+          },
+          {
+            "at_seconds": 9.246,
+            "frame_sha256": "bcdc616e9b84441d3522aff9316fd622aae5cf860bc434f6c0c80e44e2e258da"
+          },
+          {
+            "at_seconds": 16.273,
+            "frame_sha256": "43c0ea4c0700eed7f303ff19ace0ba5d75ec0e84722c571b6f78fdd2e8f65b15"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.219,
+              "observation": "A person's hands rest on a silver laptop keyboard while the screen displays a website with the heading 'How Adoptions Work Today' and browser tabs visible at the top.",
+              "subject_box": [
+                0.0,
+                0.178,
+                0.998,
+                0.814
+              ]
+            },
+            {
+              "at_seconds": 9.246,
+              "observation": "The same laptop screen now shows an 'About Us: American Adoptions' page with a child's photo, while hands remain on the keyboard.",
+              "subject_box": [
+                0.0,
+                0.192,
+                0.998,
+                0.826
+              ]
+            },
+            {
+              "at_seconds": 16.273,
+              "observation": "The laptop screen displays a news article with a photo of two people, while hands remain on the keyboard and trackpad area.",
+              "subject_box": [
+                0.0,
+                0.208,
+                0.998,
+                0.852
+              ]
+            }
+          ],
+          "reason": "All three frames show a real laptop with a visible browser screen and hands typing, satisfying the illustrative website-browser requirement for bot detection and account labeling context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "4549682",
+      "stock_url": "https://www.pexels.com/video/seo-web-design-search-google-4549682/",
+      "stock_video_url": "https://videos.pexels.com/video-files/4549682/4549682-sd_960_540_30fps.mp4",
+      "stock_title": "seo web design search google 4549682",
+      "stock_description": "",
+      "stock_author": "John Guccione www.advergroup.com",
+      "stock_author_url": "https://www.pexels.com/@john-guccione-www-advergroup-com-1874301",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "website browser computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "e266267ec59440df155b1ab8d1a0cafca0f12f9febf91ef3da8adab6bdf3daf5",
+        "scene_sha256": "cf5caf2f173d10df13a45a80f2410a8359668e5d3206c5e2c78e0398ed656870",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 0.89,
+            "frame_sha256": "8ff84cab98fb1715239f65978836c4d439aa18d2db568c82aed7f8313447f774"
+          },
+          {
+            "at_seconds": 3.709,
+            "frame_sha256": "604079dda218ae251b7c6c63f3bba4d7361d63a1e2259912be655fa581425492"
+          },
+          {
+            "at_seconds": 6.528,
+            "frame_sha256": "07a086aff656bb54a83d3b7ebb6b92983865a23092e9da78043d2c9d3899028d"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.89,
+              "observation": "Google homepage on a computer screen with empty search bar and Google Search button",
+              "subject_box": [
+                0.18,
+                0.04,
+                0.78,
+                0.85
+              ]
+            },
+            {
+              "at_seconds": 3.709,
+              "observation": "Google search bar with 'Sea' typed and autocomplete suggestions visible",
+              "subject_box": [
+                0.18,
+                0.04,
+                0.8,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 6.528,
+              "observation": "Google search bar with 'Search Engine O' typed and autocomplete suggestions visible",
+              "subject_box": [
+                0.18,
+                0.04,
+                0.8,
+                0.99
+              ]
+            }
+          ],
+          "reason": "All three frames show a real computer screen displaying the Google website browser interface, matching the required illustrative subject for a feature rollout context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
