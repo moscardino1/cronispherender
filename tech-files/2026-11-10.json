@@ -1,7 +1,7 @@
 {
   "date": "2026-11-10",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-10]",
   "title": "Oura acquires Counsel Health for $625 million.",
   "narration": "Oura is buying Counsel Health for $625 million. The deal comes after Oura postponed its up to $2.2 billion IPO. Counsel Health\u2019s AI chatbot reads biometric data from Oura ring wearables and generates health insights inside the Oura app. When a question needs a clinician, the app connects the user to one of Counsel\u2019s on-demand physicians. Counsel\u2019s CEO will join Oura as chief clinical AI officer alongside about 70 employees. Oura expects the acquisition to close before the end of 2027. Counsel will keep offering its AI platform to health plans, health systems and employers outside Oura\u2019s membership.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18004725812806180",
+  "ok": true,
+  "published": true
 }
