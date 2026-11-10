@@ -1,7 +1,7 @@
 {
   "date": "2026-11-10",
   "edition": "tech_backup",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-10 / afternoon]",
   "title": "Reddit launches AI\u2011Powered Reviews for product research.",
   "narration": "Reddit has launched Reddit Reviews, an AI\u2011driven feature that turns user conversations about products into structured review pages. The AI scans subreddit comments, extracts highlights and key takeaways, then summarizes them under a \u201cwhat people are saying\u201d heading. Users can search for a product and see a visual breakdown showing how many comments are positive, negative or mixed. The interface lets shoppers filter comments by topic, read the original discussion, or jump to related products for comparison. Reddit also labels accounts that run automated scripts, prompting verification or marking them as apps to curb fake reviews. The rollout begins in the United States on iOS, Android and web, initially covering around 10,000 products across categories like electronics and health & beauty. The feature is being tested since February and expanded from a few categories to a broader set before the holiday shopping season.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18349983103248218",
+  "ok": true,
+  "published": true
 }
