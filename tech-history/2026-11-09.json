@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-09",
+  "edition": "tech_backup",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-09 / afternoon]",
+  "title": "Apple sells $49.99 packs for extra Logic Pro AI usage.",
+  "narration": "Apple now sells extra AI usage for Logic Pro. The $49.99 pack lets users keep using the assistant after hitting monthly limits. The assistant helps with production tasks like creating tracks or refining projects. It relies on cloud-based models from Apple, OpenAI, or Google Gemini. Usage consumption depends on the complexity of your conversations with the tool. Packs are tied to one account and expire twelve months after purchase. Logic Pro is currently the only app offering these extended usage options.",
+  "editorial_sources": [
+    "https://www.theverge.com/tech/1030084/apple-intelligence-usage-packs-ai-features-creator-studio-logic-pro",
+    "https://www.engadget.com/2311500/apple-starts-offering-50-dollar-extended-usage-packs-for-ai-features-in-creator-studio/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-09T20:06:32.802086-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "concrete_opening",
+    "date": "2026-11-09",
+    "edition": "tech_backup",
+    "instruction": "Open with the named subject and the most concrete source-supported action or consequence. Aim for 8\u201312 ordinary words, keeping attribution and uncertainty even if that needs a longer sentence. Move secondary context to sentence two. Prefer a detail a viewer could retell over a list of announcements. No invented surprise, mystery, hype or unsupported claim. Keep the rest of the established explanation, visual format and duration policy.",
+    "opening_words": 9
+  },
+  "video_sha256": "aa03ef7d7c192d147929866a83eb348328c1dd9ace9e64b455dc8fa1efd6f82e",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8480293",
+      "stock_url": "https://www.pexels.com/video/a-man-using-a-computer-8480293/",
+      "stock_video_url": "https://videos.pexels.com/video-files/8480293/8480293-sd_960_540_25fps.mp4",
+      "stock_title": "a man using a computer 8480293",
+      "stock_description": "",
+      "stock_author": "ArtHouse Studio",
+      "stock_author_url": "https://www.pexels.com/@arthousestudio",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "746cb91f2ef187a9bfdedcb0011f2f82bdcd6fc81a5291e94e69d5f914f3824d",
+        "scene_sha256": "dcd6d9e3dd2e3984a7f2e0eb6f8785893e8e7be60498d387b096893336bef99b",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.219,
+            "frame_sha256": "115145358bb9613e0851a6b6b8268d802c895e16025dc0044e1b0e78ecbe2176"
+          },
+          {
+            "at_seconds": 5.078,
+            "frame_sha256": "f946bac5fad597aa977d2323feaf7b99a61875d891179e0cc781145851f5142e"
+          },
+          {
+            "at_seconds": 8.936,
+            "frame_sha256": "0e2cbbc593b7b12e9a09ed5216b315cb8f0c3b420a091abdf08e4c7e8784725e"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 1.219,
+              "observation": "A person sits at a desk facing a large monitor displaying green terminal-style text on a dark background, with a laptop to the right showing a candlestick chart.",
+              "subject_box": [
+                0.198,
+                0.174,
+                0.52,
+                0.72
+              ]
+            },
+            {
+              "at_seconds": 5.078,
+              "observation": "The same person remains seated before the monitor with green text output and the laptop chart visible beside it.",
+              "subject_box": [
+                0.205,
+                0.174,
+                0.515,
+                0.72
+              ]
+            },
+            {
+              "at_seconds": 8.936,
+              "observation": "The person continues facing the monitor showing green text lines, with the laptop chart still visible on the right.",
+              "subject_box": [
+                0.205,
+                0.174,
+                0.515,
+                0.72
+              ]
+            }
+          ],
+          "reason": "The frames show a prominent computer screen with terminal text, matching the illustrative contract for software context; the subject is clearly visible in every sample."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "19532053",
+      "stock_url": "https://www.pexels.com/video/a-man-sitting-in-front-of-a-computer-screen-19532053/",
+      "stock_video_url": "https://videos.pexels.com/video-files/19532053/19532053-hd_1080_1920_30fps.mp4",
+      "stock_title": "a man sitting in front of a computer screen 19532053",
+      "stock_description": "",
+      "stock_author": "Hasan  ACI",
+      "stock_author_url": "https://www.pexels.com/@hasan-aci-2937862",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "209d145e71666e3a664e9dbea3a2649c593590d4b1fc4afd193f6c1eb6d1fd28",
+        "scene_sha256": "b48d29b716013b83155bdc611ff57c2a7bd81a7cd6c6359cfed3ded475aec3de",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.21,
+            "frame_sha256": "5d9c08796aafd169de18c0ad43ac47a6e3b078d5f639da10e314657e46be87f6"
+          },
+          {
+            "at_seconds": 5.04,
+            "frame_sha256": "573334bda78d142161e0d03fa1a28ea49c5caf39d5ec16e37623c60de50d5d54"
+          },
+          {
+            "at_seconds": 8.87,
+            "frame_sha256": "f9d6b9d3af9150b3c8e3fb4745215a23cf5d5cc4db9ca424f2943aa573c607d8"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 1.21,
+              "observation": "A person sits before an open laptop with a dark screen showing interface panels, hands resting on the trackpad area, with a window grid visible behind.",
+              "subject_box": [
+                0.0,
+                0.038,
+                0.615,
+                0.58
+              ]
+            },
+            {
+              "at_seconds": 5.04,
+              "observation": "The same laptop screen now displays a grid of blue media thumbnails while the person's hands remain on the trackpad.",
+              "subject_box": [
+                0.0,
+                0.048,
+                0.615,
+                0.58
+              ]
+            },
+            {
+              "at_seconds": 8.87,
+              "observation": "The laptop screen shows a scrolling list of media items as the person continues working at the computer.",
+              "subject_box": [
+                0.0,
+                0.058,
+                0.615,
+                0.58
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent, real computer screen being actively used, matching the illustrative contract for cloud-based assistant production work."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "33315117",
+      "stock_url": "https://www.pexels.com/video/blurred-code-on-computer-monitor-display-33315117/",
+      "stock_video_url": "https://videos.pexels.com/video-files/33315117/14188163_1080_1920_25fps.mp4",
+      "stock_title": "blurred code on computer monitor display 33315117",
+      "stock_description": "",
+      "stock_author": "Jakub Zerdzicki",
+      "stock_author_url": "https://www.pexels.com/@jakubzerdzicki",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "b6021e59e811fb156fcc558ae36e0288b9da942865de4cf2a019c3e01e58c83b",
+        "scene_sha256": "730de4f021cf2dd1953e14b0fc35382cad3e8a4f06e3a6a079df73bb6965180e",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.034,
+            "frame_sha256": "ba5a22304f709c9d72d8be02af94e2acabbedc5f3f6ede6d3885064ba321e781"
+          },
+          {
+            "at_seconds": 4.309,
+            "frame_sha256": "f315b89a03a677ea7d3862aeb95b43ccfc47dbaf1c61bef0b595317bd621f42e"
+          },
+          {
+            "at_seconds": 7.583,
+            "frame_sha256": "8b0a57cb52e8f27935daa821483b69f8d4761ea20bbee1bcf687c605f0cca4c7"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 1.034,
+              "observation": "A dark computer monitor displays blurred vertical lines of colored code or terminal text on the left side of the frame.",
+              "subject_box": [
+                0.24,
+                0.0,
+                0.62,
+                0.56
+              ]
+            },
+            {
+              "at_seconds": 4.309,
+              "observation": "A computer screen shows legible lines of code in white, yellow, and cyan against a dark background.",
+              "subject_box": [
+                0.19,
+                0.0,
+                0.56,
+                0.62
+              ]
+            },
+            {
+              "at_seconds": 7.583,
+              "observation": "A computer monitor displays blurred code on the left and sharper terminal text on the right side of the screen.",
+              "subject_box": [
+                0.2,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a computer screen with code or terminal output, matching the illustrative contract for usage complexity context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8632602",
+      "stock_url": "https://www.pexels.com/video/people-programming-on-a-computer-8632602/",
+      "stock_video_url": "https://videos.pexels.com/video-files/8632602/8632602-sd_960_540_25fps.mp4",
+      "stock_title": "people programming on a computer 8632602",
+      "stock_description": "",
+      "stock_author": "Kampus Production",
+      "stock_author_url": "https://www.pexels.com/@kampus",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "8190d59656d89f2fa66a67616466e11cd7553d6b136bdee2e471700f11f5b756",
+        "scene_sha256": "c92d47f50edf5d2586049516197300e25c7573c07bbedbf241e80d8f2f42e7e3",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 0.574,
+            "frame_sha256": "7c05f583d25e0737983f07789dab44e696f4bec51a5df58d22b3e0a657f61847"
+          },
+          {
+            "at_seconds": 2.391,
+            "frame_sha256": "a42f3f2fff833f931e7f4dece7aeb6f506f1fb1be43962a07dcf51a13c655d57"
+          },
+          {
+            "at_seconds": 4.208,
+            "frame_sha256": "c7abddf4aa19de4fd7a4337d87cd3fb21564c694061c8c7fff68dfd881a07799"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.574,
+              "observation": "A computer monitor displays lines of code on a desk while a person points at the screen with a pen and colleagues look on.",
+              "subject_box": [
+                0.112,
+                0.02,
+                0.455,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 2.391,
+              "observation": "The same monitor continues to show code as the person's finger points directly at the screen content.",
+              "subject_box": [
+                0.112,
+                0.02,
+                0.455,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 4.208,
+              "observation": "The monitor still displays code while the person holds a pen near the screen and colleagues observe.",
+              "subject_box": [
+                0.112,
+                0.02,
+                0.455,
+                0.998
+              ]
+            }
+          ],
+          "reason": "All three frames prominently show a computer screen with code, matching the illustrative contract for Logic Pro usage options."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
