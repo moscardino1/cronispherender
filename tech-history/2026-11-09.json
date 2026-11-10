@@ -1,7 +1,7 @@
 {
   "date": "2026-11-09",
   "edition": "tech_backup",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-09 / afternoon]",
   "title": "Apple sells $49.99 packs for extra Logic Pro AI usage.",
   "narration": "Apple now sells extra AI usage for Logic Pro. The $49.99 pack lets users keep using the assistant after hitting monthly limits. The assistant helps with production tasks like creating tracks or refining projects. It relies on cloud-based models from Apple, OpenAI, or Google Gemini. Usage consumption depends on the complexity of your conversations with the tool. Packs are tied to one account and expire twelve months after purchase. Logic Pro is currently the only app offering these extended usage options.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17925536442444290",
+  "ok": true,
+  "published": true
 }
