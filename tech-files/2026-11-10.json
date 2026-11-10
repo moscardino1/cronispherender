@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-10",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-10]",
+  "title": "Oura acquires Counsel Health for $625 million.",
+  "narration": "Oura is buying Counsel Health for $625 million. The deal comes after Oura postponed its up to $2.2 billion IPO. Counsel Health\u2019s AI chatbot reads biometric data from Oura ring wearables and generates health insights inside the Oura app. When a question needs a clinician, the app connects the user to one of Counsel\u2019s on-demand physicians. Counsel\u2019s CEO will join Oura as chief clinical AI officer alongside about 70 employees. Oura expects the acquisition to close before the end of 2027. Counsel will keep offering its AI platform to health plans, health systems and employers outside Oura\u2019s membership.",
+  "editorial_sources": [
+    "https://www.theverge.com/gadgets/1031284/oura-counsel-health-acquisition",
+    "https://techcrunch.com/2026/11/10/oura-to-acquire-ai-native-primary-care-startup-counsel-health-for-625m/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-10T17:34:46.130080-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "concrete_opening",
+    "date": "2026-11-10",
+    "edition": "tech_files",
+    "instruction": "Open with the named subject and the most concrete source-supported action or consequence. Aim for 8\u201312 ordinary words, keeping attribution and uncertainty even if that needs a longer sentence. Move secondary context to sentence two. Prefer a detail a viewer could retell over a list of announcements. No invented surprise, mystery, hype or unsupported claim. Keep the rest of the established explanation, visual format and duration policy.",
+    "opening_words": 8
+  },
+  "video_sha256": "7c36b490d9f5a7eb0814958361ca1fc8cb26d599fd7d2827b539210366414152",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8124022",
+      "stock_url": "https://www.pexels.com/video/a-business-person-reviewing-a-report-8124022/",
+      "stock_video_url": "https://videos.pexels.com/video-files/8124022/8124022-sd_960_540_30fps.mp4",
+      "stock_title": "a business person reviewing a report 8124022",
+      "stock_description": "",
+      "stock_author": "RDNE Stock project",
+      "stock_author_url": "https://www.pexels.com/@rdne",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "reading financial report",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "d831125b2a7fa690a3e0e478e1b482a1b339c021fa6d769a85522e1ff9c751f0",
+        "scene_sha256": "fb9ea9cc754490e8c6365bedb11174a03ae9bebeefee196ca216504f492b2c7d",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.133,
+            "frame_sha256": "1dab1922852e36c45071d11a34c65873274ec94db6591100c4b9508409d7b02b"
+          },
+          {
+            "at_seconds": 4.721,
+            "frame_sha256": "54ba1a9e35fa74e454d22664fd9b9b083a5fb3453b30755f2aec3444a7dd3975"
+          },
+          {
+            "at_seconds": 8.309,
+            "frame_sha256": "8bc2ec92b99754b3834c65165188818f968f1623092a6f7c47fc38b13eb6eee3"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.133,
+              "observation": "A person holds an open red folder containing a printed sheet titled \"Financial reports\" with bar charts and line graphs visible.",
+              "subject_box": [
+                0.438,
+                0.287,
+                0.843,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 4.721,
+              "observation": "The same person holds up the financial report sheet, clearly displaying \"Financial reports\" text and charts.",
+              "subject_box": [
+                0.26,
+                0.3,
+                0.744,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 8.309,
+              "observation": "The financial report sheet rests on the red folder on the person's lap, with charts and title still legible.",
+              "subject_box": [
+                0.242,
+                0.3,
+                0.838,
+                0.998
+              ]
+            }
+          ],
+          "reason": "The footage shows physical financial report paperwork with readable charts and title, matching the illustrative contract for an acquisition story."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "4884231",
+      "stock_url": "https://www.pexels.com/video/smartphone-on-white-surface-against-white-background-4884231/",
+      "stock_video_url": "https://videos.pexels.com/video-files/4884231/4884231-sd_960_540_30fps.mp4",
+      "stock_title": "smartphone on white surface against white background 4884231",
+      "stock_description": "",
+      "stock_author": "Artem Podrez",
+      "stock_author_url": "https://www.pexels.com/@artempodrez",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "5b96c2d6f439814d1734a943de6b495cb93b93001b82f3468ea211f905be763d",
+        "scene_sha256": "cd27ab9a3e8391dc1a3071a41a1ab2b0edf20679156420cca055c5ad6a28a86f",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.652,
+            "frame_sha256": "8f1676ca7322b0e2552e039c1b0685090c0a3fb6987b21ff03766ae465fe060f"
+          },
+          {
+            "at_seconds": 6.884,
+            "frame_sha256": "264c6276efe8cfcf236053b05230d9c8139301aa13aad94efa99a0e359d5a478"
+          },
+          {
+            "at_seconds": 12.115,
+            "frame_sha256": "78445bd8d227c722107007793ad29b1d557606c4cc7b5922d5dccd83e70c723e"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.652,
+              "observation": "A black smartphone with a blank white screen stands upright on a white surface against a bright background with diagonal light lines.",
+              "subject_box": [
+                0.18,
+                0.03,
+                0.41,
+                0.86
+              ]
+            },
+            {
+              "at_seconds": 6.884,
+              "observation": "The same black smartphone remains upright on the white surface, screen blank, with consistent lighting and background.",
+              "subject_box": [
+                0.2,
+                0.08,
+                0.405,
+                0.84
+              ]
+            },
+            {
+              "at_seconds": 12.115,
+              "observation": "The black smartphone continues to stand on the white surface with a blank screen and bright background.",
+              "subject_box": [
+                0.22,
+                0.12,
+                0.4,
+                0.82
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a prominent smartphone screen, satisfying the illustrative visual contract for the app context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "4426025",
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-a-person-typing-on-a-computer-keyboard-4426025/",
+      "stock_video_url": "https://videos.pexels.com/video-files/4426025/4426025-sd_960_540_30fps.mp4",
+      "stock_title": "close up shot of a person typing on a computer keyboard 4426025",
+      "stock_description": "",
+      "stock_author": "112 Uttar Pradesh",
+      "stock_author_url": "https://www.pexels.com/@112-uttar-pradesh-2709195",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer keyboard",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "6fdc75d9563f952bfb4f61f9e4ce61a6aae5cd4f59ca45edddf01892bf08454c",
+        "scene_sha256": "3c130937d2ad85d32c567fdbed4b0065962cbbdc18e86d3f6de22b00b02db96f",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.336,
+            "frame_sha256": "b726b5cff574538ff5c92e128d6979648174dadb356c22933c3e14314f5d5f51"
+          },
+          {
+            "at_seconds": 5.565,
+            "frame_sha256": "9408b9ec85458c0590b91bb5e689d8686f49b6ee208c0261f35ef79596014122"
+          },
+          {
+            "at_seconds": 9.794,
+            "frame_sha256": "63b03b8b0abf7b61c7aa4c97e7ccce7f4d917f4d210d9b896fe11432a5a69381"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.336,
+              "observation": "A black computer keyboard sits on a wooden desk with both hands actively typing on it; a mouse and cables are visible nearby.",
+              "subject_box": [
+                0.044,
+                0.164,
+                0.853,
+                0.875
+              ]
+            },
+            {
+              "at_seconds": 5.565,
+              "observation": "The same black keyboard remains on the desk with both hands pressing keys; the right hand wears a white bandage.",
+              "subject_box": [
+                0.052,
+                0.188,
+                0.853,
+                0.875
+              ]
+            },
+            {
+              "at_seconds": 9.794,
+              "observation": "Both hands continue typing on the black keyboard on the wooden desk; the keyboard is fully visible and prominent.",
+              "subject_box": [
+                0.058,
+                0.125,
+                0.871,
+                0.875
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent, real computer keyboard being used, matching the illustrative contract for physical context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7140928",
+      "stock_url": "https://www.pexels.com/video/close-up-of-a-cpu-7140928/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7140928/7140928-sd_960_540_24fps.mp4",
+      "stock_title": "close up of a cpu 7140928",
+      "stock_description": "",
+      "stock_author": "MrColo",
+      "stock_author_url": "https://www.pexels.com/@mrcolo-12653218",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "6c08a13485956cfa5ed6e3e092cfca90e19a84dd01f498cf6d0caa57c3ac50bd",
+        "scene_sha256": "3b083a365d8313de2a21c00522a320d07d9206de76c85f14e7d791eb448300d7",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 0.863,
+            "frame_sha256": "6f6e7c735b1e4f16811f62aeb74fc2e0ead29a0fed57305e24f583c17623329b"
+          },
+          {
+            "at_seconds": 3.595,
+            "frame_sha256": "cafcb0bfbe8ae1c53439597dc2d3b399239313be39087943dc54f44946a96288"
+          },
+          {
+            "at_seconds": 6.328,
+            "frame_sha256": "09c16a98e28a6f47ece1119e03dce90927de264a414871de3c053cadb231802f"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.863,
+              "observation": "Close-up of server rack units with green status lights and drive bays in a dim blue-lit data center environment.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 3.595,
+              "observation": "Server rack hardware with green indicator lights and labeled drive trays visible in a server room setting.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 6.328,
+              "observation": "Server rack units with green status lights and drive bays shown in a data center environment.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show recognizable server rack hardware in a data center setting, matching the illustrative contract for physical enterprise infrastructure context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
