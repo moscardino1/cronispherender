@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-09",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-09]",
+  "title": "Waymo robotaxis continue passing stopped school buses after recall.",
+  "narration": "Waymo rolled out a software recall in November 2025 to stop its robotaxis from illegally passing stopped school buses with flashing red lights. The update was installed on the entire fleet, and Waymo said the fix was completed on November 17, 2025. Despite the recall, NHTSA\u2019s Office of Defects Investigation found that a majority of reported incidents still occurred after the remedy date. Footage from Atlanta and Austin showed robotaxis driving past school buses with stop\u2011sign arms deployed and flashing lights, even after the software fix. NHTSA has opened a recall query to assess whether the software remedy actually corrected the behavior and to identify why post\u2011remedy reports continue. Waymo reports no citations since March 2026, but the agency\u2019s investigation will determine if the update is sufficient or if further action is needed.",
+  "editorial_sources": [
+    "https://www.engadget.com/2310872/nhtsa-investigates-if-waymo-robotaxis-are-still-running-school-bus-stop-signs/",
+    "https://techcrunch.com/2026/11/09/waymo-robotaxis-kept-illegally-passing-school-buses-after-software-fix-feds-say/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-09T19:51:27.894970-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "control",
+    "date": "2026-11-09",
+    "edition": "tech_files",
+    "instruction": "Use the established factual opening.",
+    "opening_words": 23
+  },
+  "video_sha256": "a810ba426d188463e7f6fe941059fbd7b51b194b0a5ee0fd1d95e7d648dcb2f0",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "32024439",
+      "stock_url": "https://www.pexels.com/video/tesla-self-driving-car-interior-view-32024439/",
+      "stock_video_url": "https://videos.pexels.com/video-files/32024439/13650081_960_540_30fps.mp4",
+      "stock_title": "tesla self driving car interior view 32024439",
+      "stock_description": "",
+      "stock_author": "mygiguser",
+      "stock_author_url": "https://www.pexels.com/@mygiguser-1030579068",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "self driving car",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "5bde9fb1a99671f9c1469dc25371ce8bd211c630d6ecbd0aa8ab101e78d7767e",
+        "scene_sha256": "7426a39b6fe65f7b8fa9c1ac9e53c28be7f24c9cb6ae3deee651939c22b21a84",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.166,
+            "frame_sha256": "3c8bb108886560bb44efdf3754331b7ca1a3392e07b5b52bbfdd8d2a00e982b1"
+          },
+          {
+            "at_seconds": 4.859,
+            "frame_sha256": "df2674a059f13b26a5384f68fd4e9bebea8fa8063f5365e91b752fc1ffc764d2"
+          },
+          {
+            "at_seconds": 8.551,
+            "frame_sha256": "7140d551d17a513436acb2d632c20bba738a734d3bda058b8fe2a62277bad407"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.166,
+              "observation": "Interior view from a Tesla with steering wheel logo and center screen showing autonomous-driving visualization; road and buildings visible through windshield.",
+              "subject_box": [
+                0.24,
+                0.43,
+                0.51,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 4.859,
+              "observation": "Same Tesla interior; steering wheel and navigation screen visible, gas station and white car outside windshield.",
+              "subject_box": [
+                0.24,
+                0.43,
+                0.51,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 8.551,
+              "observation": "Same Tesla interior; steering wheel and navigation screen visible, other vehicles on road outside windshield.",
+              "subject_box": [
+                0.24,
+                0.43,
+                0.51,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable self-driving car interior with steering wheel and autonomous-driving screen, matching the illustrative contract for robotaxi context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5647324",
+      "stock_url": "https://www.pexels.com/video/close-up-view-of-a-person-s-fingers-using-an-apple-keyboard-for-typing-5647324/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5647324/5647324-hd_1080_1920_25fps.mp4",
+      "stock_title": "close up view of a person s fingers using an apple keyboard for typing 5647324",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "04058db896b5c3552689d830dd3ded8ded9f57856c0dc4610be3283374377a25",
+        "scene_sha256": "46482a8eed80ea1d53547478756c7f1bf8a959e1dfe170768a8641f3de7de914",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.924,
+            "frame_sha256": "3d239a7a6df83b96276fa2d24b00ea50beff69a1d6b5ffabcfbfe1ae647bef57"
+          },
+          {
+            "at_seconds": 8.015,
+            "frame_sha256": "c1790fc03a75b8c99106133646635735e8e1bea20fa57880145533c15ab73eb2"
+          },
+          {
+            "at_seconds": 14.106,
+            "frame_sha256": "f04bf603b99c7823a85c74347c2f6043ec6d1ba9a4d9728cd06cd72692279284"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.924,
+              "observation": "Close-up of white laptop keyboard keys including arrow, B, X, and other letters, with a finger entering from upper right",
+              "subject_box": [
+                0.0,
+                0.44,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 8.015,
+              "observation": "Finger pressing down on white laptop keyboard keys including O, P, L, and X",
+              "subject_box": [
+                0.0,
+                0.33,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 14.106,
+              "observation": "Finger pressing white laptop keyboard keys including T, K, Y, H, G, F, and O",
+              "subject_box": [
+                0.0,
+                0.26,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a real laptop keyboard being typed on, matching the required illustrative subject for software update context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "4841394",
+      "stock_url": "https://www.pexels.com/video/person-working-on-a-laptop-4841394/",
+      "stock_video_url": "https://videos.pexels.com/video-files/4841394/4841394-sd_960_540_25fps.mp4",
+      "stock_title": "person working on a laptop 4841394",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "00de1c705ec9a3321e03018c3f4a110d7298c674b1dc00a4d80875dd9accd548",
+        "scene_sha256": "6c984233b9796747a699105ae9ccd1ac79cc6d56d875c2ff6ee784a2667af776",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 2.287,
+            "frame_sha256": "ba61c5c36500ba50c44a2d22387d46738df26b4177d52b8df059d43a359f7bc2"
+          },
+          {
+            "at_seconds": 9.528,
+            "frame_sha256": "3b4d98084b7185bc72141f69fc324700dd0740dc6df9a2c658dc52fc9b266134"
+          },
+          {
+            "at_seconds": 16.768,
+            "frame_sha256": "4b5a23f7e1efd50a292a9a0e113fd70f357889ef6ccd9a935d3b4e68b5cf66f9"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.287,
+              "observation": "Overhead shot of a person's hands typing on a silver laptop keyboard on a wooden desk, with a notebook and yellow pen visible nearby.",
+              "subject_box": [
+                0.22,
+                0.39,
+                0.7,
+                0.69
+              ]
+            },
+            {
+              "at_seconds": 9.528,
+              "observation": "Same overhead shot continues with hands actively typing on the laptop keyboard; finger positions shift slightly between frames.",
+              "subject_box": [
+                0.22,
+                0.39,
+                0.7,
+                0.69
+              ]
+            },
+            {
+              "at_seconds": 16.768,
+              "observation": "Hands remain on the laptop keyboard in the same overhead desk setup, continuing the typing action.",
+              "subject_box": [
+                0.22,
+                0.39,
+                0.7,
+                0.69
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent laptop keyboard being typed on, matching the required illustrative subject for the physical context of software-related narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "32024440",
+      "stock_url": "https://www.pexels.com/video/self-driving-electric-car-in-action-32024440/",
+      "stock_video_url": "https://videos.pexels.com/video-files/32024440/13650167_960_540_30fps.mp4",
+      "stock_title": "self driving electric car in action 32024440",
+      "stock_description": "",
+      "stock_author": "mygiguser",
+      "stock_author_url": "https://www.pexels.com/@mygiguser-1030579068",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "self driving car",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "2ce53c75d6d4c98c8a8b999d83d58a98f9c3a67080da9a99a12d2d7ecd23de3e",
+        "scene_sha256": "829eec65e1c34b1b5fa805bd5f7fb15ce38fcb9effbc59816fa159fb0d41bcf3",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.197,
+            "frame_sha256": "f44130dcb7eaa68f988ab957ca29a5bcb049d32860ef023132272757a5922c89"
+          },
+          {
+            "at_seconds": 4.987,
+            "frame_sha256": "f0b7eafc14fdce405c0ce2bdc2d78a0bd27b42d0d34a3d8ebb7d7204a584e851"
+          },
+          {
+            "at_seconds": 8.777,
+            "frame_sha256": "07d488b35c8b673dbcae5cc65b47cf6d5da7926323e437f0ad575c4a53619774"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.197,
+              "observation": "Interior view from a Tesla showing the steering wheel with Tesla logo, dashboard, and center touchscreen displaying a white car graphic; through the windshield is an empty paved parking lot with trees.",
+              "subject_box": [
+                0.29,
+                0.44,
+                0.51,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 4.987,
+              "observation": "Same Tesla interior; center screen now shows camera views and vehicle visualization, indicating autonomous driving interface; empty parking lot visible outside.",
+              "subject_box": [
+                0.29,
+                0.44,
+                0.51,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 8.777,
+              "observation": "Same Tesla interior; center screen displays navigation route with blue path; steering wheel and dashboard remain visible; empty parking lot outside.",
+              "subject_box": [
+                0.29,
+                0.44,
+                0.51,
+                0.998
+              ]
+            }
+          ],
+          "reason": "All three frames show a real Tesla interior with its autonomous driving interface on the center screen and an empty parking lot outside, clearly illustrating a self-driving/autonomous vehicle context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
