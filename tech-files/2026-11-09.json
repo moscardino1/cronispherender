@@ -1,7 +1,7 @@
 {
   "date": "2026-11-09",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-09]",
   "title": "Waymo robotaxis continue passing stopped school buses after recall.",
   "narration": "Waymo rolled out a software recall in November 2025 to stop its robotaxis from illegally passing stopped school buses with flashing red lights. The update was installed on the entire fleet, and Waymo said the fix was completed on November 17, 2025. Despite the recall, NHTSA\u2019s Office of Defects Investigation found that a majority of reported incidents still occurred after the remedy date. Footage from Atlanta and Austin showed robotaxis driving past school buses with stop\u2011sign arms deployed and flashing lights, even after the software fix. NHTSA has opened a recall query to assess whether the software remedy actually corrected the behavior and to identify why post\u2011remedy reports continue. Waymo reports no citations since March 2026, but the agency\u2019s investigation will determine if the update is sufficient or if further action is needed.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18318999502303862",
+  "ok": true,
+  "published": true
 }
