@@ -1,0 +1,348 @@
+{
+  "date": "2026-11-10",
+  "edition": "after_close",
+  "state": "publishing",
+  "marker": "[After the Close: 2026-11-10]",
+  "title": "Nvidia board probes CEO Huang amid AI sector volatility.",
+  "narration": "Nvidia's stock dropped sharply after its board launched a probe into CEO Jensen Huang. The investigation focuses on a personal relationship with an executive at a Singapore-based cloud company. Wedbush analysts warn that removing Huang would be the worst outcome for the chipmaker's direction. They argue his hands-on style is critical to Nvidia's role in the broader AI ecosystem. This governance risk coincides with Democratic state victories raising fears of new data-center regulations. Such policy shifts could restrict the construction of the infrastructure powering modern AI models. Meanwhile, Anthropic filed to sell shares, adding to concerns about high valuations in the sector. Investors now watch how these governance and policy signals affect the entire AI industry.",
+  "editorial_sources": [
+    "https://www.wptf.com/2026/11/10/the-closing-bell-us-stocks-fall-after-a-discouraging-update-on-inflation/",
+    "https://www.kiplinger.com/investing/stocks/stocks-drop-as-rate-hike-worries-rise-stock-market-today"
+  ],
+  "pilot": false,
+  "replay": true,
+  "created_at": "2026-11-11T18:34:35.078874-05:00",
+  "replay_source_run": "42972272285",
+  "creative_experiment": null,
+  "video_sha256": "3bfb5fe821586fcd553de126b32776c1ac9436acbdccca1d65fa916a5a67b1e7",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "854167",
+      "stock_url": "https://www.pexels.com/video/black-and-white-video-of-person-typing-on-keyboard-854167/",
+      "stock_video_url": "https://videos.pexels.com/video-files/854167/854167-sd_960_540_25fps.mp4",
+      "stock_title": "black and white video of person typing on keyboard 854167",
+      "stock_description": "",
+      "stock_author": "Coverr",
+      "stock_author_url": "https://www.pexels.com/@coverr",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "e87e8a2e92b3e26c80ab881dc705d9c4373fec8ad5626d0dc8c0ee5f9482576e",
+        "scene_sha256": "124427b55b5ebe5abc52acb12039418c718eea2d78f37328c7d5eadb15706010",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.454,
+            "frame_sha256": "3c9a6d02f50879656611d9486c7ce3dc62ed530a8d28944eb03137ed23fea7e4"
+          },
+          {
+            "at_seconds": 6.059,
+            "frame_sha256": "a1fef650d40f81155404eb2a696387805f023cadd57cb02fb74d9ac82517eff8"
+          },
+          {
+            "at_seconds": 10.663,
+            "frame_sha256": "783e2b938392de7aea586f54ce2e1b7641c57c12f44d108407b2a8c9df9ef9e8"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.454,
+              "observation": "MacBook Pro laptop keyboard with visible keys and screen bezel",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 6.059,
+              "observation": "MacBook Pro laptop keyboard with a finger entering from the right edge",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 10.663,
+              "observation": "MacBook Pro laptop keyboard with fingers actively typing on keys",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a real MacBook Pro laptop keyboard, satisfying the illustrative typing/laptop keyboard requirement for the narration about Nvidia's board probe."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5970673",
+      "stock_url": "https://www.pexels.com/video/a-close-up-view-of-a-person-typing-on-the-keyboard-of-a-laptop-5970673/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5970673/5970673-sd_960_506_25fps.mp4",
+      "stock_title": "a close up view of a person typing on the keyboard of a laptop 5970673",
+      "stock_description": "",
+      "stock_author": "https://kaboompics.com/",
+      "stock_author_url": "https://www.pexels.com/@karola-g",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "41fa6a47e0c9836ad874096b2ba054023051baf17e4aa7cf315a0497f2176a72",
+        "scene_sha256": "2b2f9c9f02b7ec192d7379d10290c5f432d782c0a4734cc29636721977616e1f",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.367,
+            "frame_sha256": "b2e1d3aab8c6abf5ad81e40a24981f496d1f637bd1f756bafc6de8031c9a09fb"
+          },
+          {
+            "at_seconds": 5.696,
+            "frame_sha256": "a6d912d45b0ed45c9b98cdb42cccd165bb7f24f4edfa08347e1fe3c35d397d3b"
+          },
+          {
+            "at_seconds": 10.025,
+            "frame_sha256": "315607f292aa1f393157562a9daf66d1180eed9de9710750638756b62acb3b38"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.367,
+              "observation": "Hands typing on a silver laptop keyboard with black chiclet keys; fingers rest on home-row keys and a ring is visible on the left ring finger.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                0.999
+              ]
+            },
+            {
+              "at_seconds": 5.696,
+              "observation": "Same hands continue typing on the laptop keyboard; finger positions shift slightly between frames, indicating active typing.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                0.999
+              ]
+            },
+            {
+              "at_seconds": 10.025,
+              "observation": "Hands remain on the laptop keyboard, pressing keys; the keyboard and hands fill most of the frame.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                0.999
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent laptop keyboard being typed on, matching the illustrative contract for physical computing context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "3196637",
+      "stock_url": "https://www.pexels.com/video/person-typing-slowly-on-a-laptop-3196637/",
+      "stock_video_url": "https://videos.pexels.com/video-files/3196637/3196637-sd_960_540_25fps.mp4",
+      "stock_title": "person typing slowly on a laptop 3196637",
+      "stock_description": "",
+      "stock_author": "Pressmaster",
+      "stock_author_url": "https://www.pexels.com/@pressmaster",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "6f96a0022a23c8564ce70ef575d61d7b85f5be66f2f868a8e18f702fc311b64c",
+        "scene_sha256": "84ebe33529c4ae056a9d9996167c233f0cf5118e88dbb99847acde64bf073dab",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.528,
+            "frame_sha256": "529e03976195a6e2d9497976cbce07d268784040db6b19d8a1b644bbb0bb626b"
+          },
+          {
+            "at_seconds": 6.365,
+            "frame_sha256": "abc019bcb65747b4552cbb9a39db38b4ff4943caa306aee1887e26f2d8004765"
+          },
+          {
+            "at_seconds": 11.202,
+            "frame_sha256": "09eeb86cc79a9b4a9482cc7c1f1e8329c048e34eebf051cb71f7e1a7f5207719"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.528,
+              "observation": "A person's hands are typing on a silver laptop keyboard with black keys; the screen shows a grid of circular icons.",
+              "subject_box": [
+                0.112,
+                0.18,
+                0.998,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 6.365,
+              "observation": "Both hands rest on and press the laptop keyboard; the screen remains visible behind the keys.",
+              "subject_box": [
+                0.12,
+                0.18,
+                0.998,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 11.202,
+              "observation": "Hands continue typing on the same laptop keyboard with the screen visible in the background.",
+              "subject_box": [
+                0.118,
+                0.18,
+                0.998,
+                0.998
+              ]
+            }
+          ],
+          "reason": "All three frames show a real laptop keyboard being typed on, matching the illustrative contract for physical computing context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "4841394",
+      "stock_url": "https://www.pexels.com/video/person-working-on-a-laptop-4841394/",
+      "stock_video_url": "https://videos.pexels.com/video-files/4841394/4841394-sd_960_540_25fps.mp4",
+      "stock_title": "person working on a laptop 4841394",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "00de1c705ec9a3321e03018c3f4a110d7298c674b1dc00a4d80875dd9accd548",
+        "scene_sha256": "e92d293f08af76aad2d10fca03eceb5ebee6b4f642ea6cdc7fcd4b316aacb933",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.451,
+            "frame_sha256": "3aaeb510e039c5210b68c22f687c919dd0c6efbf7751040f09b2d6424513b957"
+          },
+          {
+            "at_seconds": 6.047,
+            "frame_sha256": "447b45488987c3a3ffe7abc9dc696e83b584e421004165adbf1f18f83275742f"
+          },
+          {
+            "at_seconds": 10.643,
+            "frame_sha256": "6b39f2e3e82d24c10980358bd36b920705b07a01d451574dfe26d845bf975eaf"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.451,
+              "observation": "Overhead shot of hands typing on a silver laptop keyboard on a wooden desk, with a notebook and yellow pen nearby.",
+              "subject_box": [
+                0.18,
+                0.08,
+                0.74,
+                0.76
+              ]
+            },
+            {
+              "at_seconds": 6.047,
+              "observation": "Same overhead view continues with fingers actively pressing keys on the laptop keyboard.",
+              "subject_box": [
+                0.18,
+                0.08,
+                0.74,
+                0.76
+              ]
+            },
+            {
+              "at_seconds": 10.643,
+              "observation": "Hands remain on the laptop keyboard in the same desk setup, maintaining the typing posture.",
+              "subject_box": [
+                0.18,
+                0.08,
+                0.74,
+                0.76
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a laptop keyboard being typed on, matching the illustrative contract for physical context around the Anthropic IPO narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
