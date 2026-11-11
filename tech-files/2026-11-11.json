@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-11",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-11]",
+  "title": "T\u2011Mobile capped low\u2011income home internet at 50 GB.",
+  "narration": "New York officials say T-Mobile capped its low-income home internet plan at 50 gigabytes per month. After that limit, the company cut download speeds from 25 megabits per second to 600 kilobits per second. The state law requires providers to offer at least 25 megabits per second for $15 a month to eligible households. T-Mobile did not admit to any violation, while New York can sue if the settlement is broken.",
+  "editorial_sources": [
+    "https://arstechnica.com/tech-policy/2026/11/t-mobile-illegally-imposed-50-gb-cap-on-low-income-home-internet-plan-ny-says/",
+    "https://www.engadget.com/2314341/new-york-is-forcing-t-mobile-to-stop-putting-data-caps-on-low-income-home-internet-plans/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-11T18:40:08.871596-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "control",
+    "date": "2026-11-11",
+    "edition": "tech_files",
+    "instruction": "Use the established factual opening.",
+    "opening_words": 16
+  },
+  "video_sha256": "531ebd7aee1eb7ceb6e8cdd579bf9902deb5382a6aa038e3d11e4fa79d58acfd",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "39918565",
+      "stock_url": "https://www.pexels.com/video/close-up-of-router-with-led-indicators-39918565/",
+      "stock_video_url": "https://videos.pexels.com/video-files/39918565/17032444_1080_1920_60fps.mp4",
+      "stock_title": "close up of router with led indicators 39918565",
+      "stock_description": "",
+      "stock_author": "Nothing Ahead",
+      "stock_author_url": "https://www.pexels.com/@ian-panelo",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Wi\u2011Fi router",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "a0c92799457f71646f8c87da8e6b8f90cdb698386fdecb7435887f56e784e0d9",
+        "scene_sha256": "0336920ed78d4023f8187c5bd2471fde788c51f0391c663643dd03c076d11ebf",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 0.788,
+            "frame_sha256": "24ead187c34fb8b9eff4c9696a18794bc6dbcda2c2ea29b9c37c57e66743c3d7"
+          },
+          {
+            "at_seconds": 3.284,
+            "frame_sha256": "b56a48bcf01bcac0e6adef856757e3944c1eba6290bc18341bb0b0fa25fe9599"
+          },
+          {
+            "at_seconds": 5.779,
+            "frame_sha256": "ee72f1c0c99d68e69ba2b4bf277d1cf6848f76b8ff8028f3b4b89dab5c0d0815"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.788,
+              "observation": "A black Wi-Fi router with a green power LED and a digital display reading BLUE",
+              "subject_box": [
+                0.0,
+                0.49,
+                1.0,
+                0.72
+              ]
+            },
+            {
+              "at_seconds": 3.284,
+              "observation": "The same black router with green LED and signal bars on its display",
+              "subject_box": [
+                0.0,
+                0.49,
+                1.0,
+                0.72
+              ]
+            },
+            {
+              "at_seconds": 5.779,
+              "observation": "The same black router with green LED and BLUE display again",
+              "subject_box": [
+                0.0,
+                0.49,
+                1.0,
+                0.72
+              ]
+            }
+          ],
+          "reason": "The frames show a recognizable Wi-Fi router as illustrative physical context for the home internet narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6855615",
+      "stock_url": "https://www.pexels.com/video/smart-speaker-turns-on-with-voice-command-6855615/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6855615/6855615-hd_1080_2048_25fps.mp4",
+      "stock_title": "smart speaker turns on with voice command 6855615",
+      "stock_description": "",
+      "stock_author": "cottonbro studio",
+      "stock_author_url": "https://www.pexels.com/@cottonbro",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Wi\u2011Fi router",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "c0a515263802eaf1b03c083cab0d9ecca0fd7810d6f99f1e39a3dd00d298ebb2",
+        "scene_sha256": "d2db67c6020a1a715b1d740c863ad738a95063f228b6a71378fd6b0d0de31f30",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 0.851,
+            "frame_sha256": "0ac9fe73a697b827d04fd96a3e9f3347753117fc4593a0d073e42846a73139e2"
+          },
+          {
+            "at_seconds": 3.546,
+            "frame_sha256": "a4ad1b32a5fa7511a9acc167cedaf48fd0943410ec61b5dd0f541e9855b5eaa0"
+          },
+          {
+            "at_seconds": 6.241,
+            "frame_sha256": "be9bc9ec76e09f6c75c95e73c66d6d098ce553fde9249c64febf3daee41c09c2"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.851,
+              "observation": "A beige smart speaker with a circular top control surface sits on a white table in the foreground, while a blurred person stands in the background.",
+              "subject_box": [
+                0.1,
+                0.755,
+                0.72,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 3.546,
+              "observation": "The same smart speaker is visible with a faint blue light ring around its top edge, indicating activity.",
+              "subject_box": [
+                0.06,
+                0.7,
+                0.7,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 6.241,
+              "observation": "The smart speaker remains in the foreground with a brighter blue light ring around its top edge.",
+              "subject_box": [
+                0.1,
+                0.755,
+                0.72,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows a prominent smart speaker with wireless connectivity indicators, serving as an illustrative Wi-Fi router subject for the speed-throttling narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "15689201",
+      "stock_url": "https://www.pexels.com/video/close-up-view-of-a-person-using-a-smartphone-15689201/",
+      "stock_video_url": "https://videos.pexels.com/video-files/15689201/15689201-hd_1080_1920_24fps.mp4",
+      "stock_title": "close up view of a person using a smartphone 15689201",
+      "stock_description": "",
+      "stock_author": "Ali  Alc\u00e1ntara",
+      "stock_author_url": "https://www.pexels.com/@alialcantara",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "using smartphone",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "002192d0d483c5644fdf8d2ac9f71c834b50c070e37a2e06c511af608df6ff57",
+        "scene_sha256": "4db05d41ca194ed2784a8cef3e64d6d267fbf2b615d34464c80143999784a512",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 0.964,
+            "frame_sha256": "83097be7bab9d5000ea7de13c19544e442ed746616be4148d8dc47788cb1298f"
+          },
+          {
+            "at_seconds": 4.015,
+            "frame_sha256": "428495c8d9af7f1bfdbdf8327d23689dc8b989567ab349643783c20874d6ebe6"
+          },
+          {
+            "at_seconds": 7.066,
+            "frame_sha256": "826385778151b97ab7735eb66b990ea74f707bff1a25fa078257703d33987d0b"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.964,
+              "observation": "A person holds a black smartphone horizontally with both hands, thumbs resting near the screen edge; the phone is clearly visible and occupies a large portion of the frame.",
+              "subject_box": [
+                0.0,
+                0.408,
+                0.68,
+                0.584
+              ]
+            },
+            {
+              "at_seconds": 4.015,
+              "observation": "The same black smartphone is held horizontally in both hands, with the screen facing upward and the device centered in the frame.",
+              "subject_box": [
+                0.0,
+                0.52,
+                0.9,
+                0.656
+              ]
+            },
+            {
+              "at_seconds": 7.066,
+              "observation": "The black smartphone remains held horizontally in both hands, visible across the lower center of the frame with no change in object identity.",
+              "subject_box": [
+                0.014,
+                0.512,
+                0.986,
+                0.616
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable smartphone being held, matching the required illustrative subject for the law narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "12611453",
+      "stock_url": "https://www.pexels.com/video/hand-holding-a-computer-processor-12611453/",
+      "stock_video_url": "https://videos.pexels.com/video-files/12611453/12611453-sd_960_540_25fps.mp4",
+      "stock_title": "hand holding a computer processor 12611453",
+      "stock_description": "",
+      "stock_author": "Sasha Poberailo",
+      "stock_author_url": "https://www.pexels.com/@sasha-poberailo-113008664",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "CPU close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "9b1b58568c877e242c6c084def47b63ac911ca5ec666f4bc0e216e40c2e68f7d",
+        "scene_sha256": "afce6004849df2124f5ca31df4ec165f903edd6cf01c16e6bb10fb785b84a8d4",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 0.693,
+            "frame_sha256": "594f0c0683f8381fd1642515e6f5a0d30892dc0ff77f9b2552d2d9afcb459621"
+          },
+          {
+            "at_seconds": 2.888,
+            "frame_sha256": "b22fb976bb59c38a5245f2aa4d19b106263f2c8edd93978921cd4e204de7c0a7"
+          },
+          {
+            "at_seconds": 5.082,
+            "frame_sha256": "14a826977fc60ea684d502881ad2f36256051be0e99d2a398a733fab18ed45c6"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.693,
+              "observation": "A hand holds a square computer processor/CPU with a gold-colored integrated heat spreader against a blurred background.",
+              "subject_box": [
+                0.27,
+                0.09,
+                0.635,
+                0.92
+              ]
+            },
+            {
+              "at_seconds": 2.888,
+              "observation": "The same processor is shown flipped over, revealing the AMD branding and model markings on the metal lid.",
+              "subject_box": [
+                0.235,
+                0.18,
+                0.655,
+                0.92
+              ]
+            },
+            {
+              "at_seconds": 5.082,
+              "observation": "The processor remains held in hand with the AMD logo and part number clearly visible on its surface.",
+              "subject_box": [
+                0.235,
+                0.18,
+                0.655,
+                0.92
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent, recognizable computer processor/CPU close-up held by a hand, matching the required illustrative subject for the physical context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
