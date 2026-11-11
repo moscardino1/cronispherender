@@ -1,7 +1,7 @@
 {
   "date": "2026-11-11",
   "edition": "tech_backup",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-11 / afternoon]",
   "title": "Nvidia board holds urgent talks as FBI investigates CEO affair.",
   "narration": "Nvidia\u2019s board is holding urgent talks after the FBI opened an investigation into CEO Jensen Huang\u2019s alleged affair. The board hired a former federal prosecutor to run the internal probe. Nvidia shares fell over 8 percent in after\u2011hours trading after the New York Times reported the relationship. A shareholder lawsuit says Nvidia misled investors about Huang\u2019s link to Alice Huang, a former Megaspeed exec suspected of spying. The suit seeks class\u2011action status for anyone who bought Nvidia stock from Oct 9 to Nov 8, the period of the reports. Despite the scandal, the board has backed Huang to remain CEO, leaving the firm\u2019s leadership and share price uncertain.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18003229380048724",
+  "ok": true,
+  "published": true
 }
