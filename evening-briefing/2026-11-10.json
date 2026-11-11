@@ -1,7 +1,7 @@
 {
   "date": "2026-11-10",
   "edition": "after_close",
-  "state": "publishing",
+  "state": "published",
   "marker": "[After the Close: 2026-11-10]",
   "title": "Nvidia board probes CEO Huang amid AI sector volatility.",
   "narration": "Nvidia's stock dropped sharply after its board launched a probe into CEO Jensen Huang. The investigation focuses on a personal relationship with an executive at a Singapore-based cloud company. Wedbush analysts warn that removing Huang would be the worst outcome for the chipmaker's direction. They argue his hands-on style is critical to Nvidia's role in the broader AI ecosystem. This governance risk coincides with Democratic state victories raising fears of new data-center regulations. Such policy shifts could restrict the construction of the infrastructure powering modern AI models. Meanwhile, Anthropic filed to sell shares, adding to concerns about high valuations in the sector. Investors now watch how these governance and policy signals affect the entire AI industry.",
@@ -344,5 +344,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18117790862584414",
+  "ok": true,
+  "published": true
 }
