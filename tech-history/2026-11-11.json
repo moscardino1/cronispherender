@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-11",
+  "edition": "tech_backup",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-11 / afternoon]",
+  "title": "Nvidia board holds urgent talks as FBI investigates CEO affair.",
+  "narration": "Nvidia\u2019s board is holding urgent talks after the FBI opened an investigation into CEO Jensen Huang\u2019s alleged affair. The board hired a former federal prosecutor to run the internal probe. Nvidia shares fell over 8 percent in after\u2011hours trading after the New York Times reported the relationship. A shareholder lawsuit says Nvidia misled investors about Huang\u2019s link to Alice Huang, a former Megaspeed exec suspected of spying. The suit seeks class\u2011action status for anyone who bought Nvidia stock from Oct 9 to Nov 8, the period of the reports. Despite the scandal, the board has backed Huang to remain CEO, leaving the firm\u2019s leadership and share price uncertain.",
+  "editorial_sources": [
+    "https://arstechnica.com/gadgets/2026/11/ceo-jensen-huangs-job-is-suddenly-on-the-line-at-nvidia/",
+    "https://www.engadget.com/2312947/nvidia-shareholders-are-suing-the-company-and-ceo-jensen-huang/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-11T18:56:51.781751-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "concrete_opening",
+    "date": "2026-11-11",
+    "edition": "tech_backup",
+    "instruction": "Open with the named subject and the most concrete source-supported action or consequence. Aim for 8\u201312 ordinary words, keeping attribution and uncertainty even if that needs a longer sentence. Move secondary context to sentence two. Prefer a detail a viewer could retell over a list of announcements. No invented surprise, mystery, hype or unsupported claim. Keep the rest of the established explanation, visual format and duration policy.",
+    "opening_words": 18
+  },
+  "video_sha256": "437c6cc0a34bdecaaf198cbc95b8ea23db1df466821944942f47e916a8e494ed",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6754824",
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-a-printed-circuit-board-6754824/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6754824/6754824-sd_960_540_25fps.mp4",
+      "stock_title": "close up shot of a printed circuit board 6754824",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "66339b262cb12a4b95cb1247d70098cbd34e2ab531627a09af6e8700e7521851",
+        "scene_sha256": "a8d853ae3464c29d85f1093cfe13b412add033322b29cfec2971345f70c462ee",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 0.949,
+            "frame_sha256": "0fdf7003a60c0aefcee961874c55106df74483f90fe7e87897ac33485dad6181"
+          },
+          {
+            "at_seconds": 3.952,
+            "frame_sha256": "438b044d10c5d57a3ade83d6620d6d32ce61cc66364af7fe92e0bc7ab8c71244"
+          },
+          {
+            "at_seconds": 6.956,
+            "frame_sha256": "df96c0d755d7ecd94107ac5cefe969de332dfbd0bec9462da2f8b216a7468f7f"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.949,
+              "observation": "Close-up of a green PCB with surface-mount chips, capacitors, and traces; a beige component sits on the right.",
+              "subject_box": [
+                0.43,
+                0.45,
+                0.59,
+                0.9
+              ]
+            },
+            {
+              "at_seconds": 3.952,
+              "observation": "Same PCB view with the beige component more visible on the right and board markings near the bottom left.",
+              "subject_box": [
+                0.62,
+                0.4,
+                0.9,
+                0.9
+              ]
+            },
+            {
+              "at_seconds": 6.956,
+              "observation": "PCB close-up showing RP15 RP27 labels, CA2 marking, and the beige component on the right.",
+              "subject_box": [
+                0.6,
+                0.28,
+                0.83,
+                0.7
+              ]
+            }
+          ],
+          "reason": "All three frames show a real electronic circuit board with prominent chips and components, matching the illustrative chip/processor contract for Nvidia board context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "1085656",
+      "stock_url": "https://www.pexels.com/video/blue-colored-cables-1085656/",
+      "stock_video_url": "https://videos.pexels.com/video-files/1085656/1085656-sd_960_540_25fps.mp4",
+      "stock_title": "blue colored cables 1085656",
+      "stock_description": "",
+      "stock_author": "Dima Krivoy",
+      "stock_author_url": "https://www.pexels.com/@dima-krivoy-413413",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "a41d100a0969f037152e0caa0decaf5275840ff782539fb4982e90a2a4e53eea",
+        "scene_sha256": "863584f81b5811dd75f3e09245c3b6344a5fd23fc6b1342ad43c5be2c72548df",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.334,
+            "frame_sha256": "0f61221c84559c5edc3a0a2bd5c347acfbabab5f92bd4df9b66e1793c5068704"
+          },
+          {
+            "at_seconds": 5.559,
+            "frame_sha256": "8c3f0d9e494860c89f0cb2f7942c3585c674762532967784ada943cb243d034f"
+          },
+          {
+            "at_seconds": 9.783,
+            "frame_sha256": "09fbf77063b34dd9521797b32ef3d082c06bbadf294583f253c55947f078d43d"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 1.334,
+              "observation": "Server rack with blue ambient lighting, rows of green blinking activity lights, and bundled network cables plugged into switch ports.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 5.559,
+              "observation": "Same server rack and cabling with green port indicator lights visible along the front panel.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 9.783,
+              "observation": "Continued view of server rack equipment with green blinking lights and dense cable runs.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable data center server rack with active network ports and cabling, matching the illustrative physical context required by the contract."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6700020",
+      "stock_url": "https://www.pexels.com/video/woman-busy-working-6700020/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6700020/6700020-sd_960_540_25fps.mp4",
+      "stock_title": "woman busy working 6700020",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "reading financial report",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "361c37d941ad6c112534d02893d6c25e4956878392def3180011b1094129b96f",
+        "scene_sha256": "cd5da2a16d98bec49d3a4443da4f10d659c74b18153a5a0350aadc803630d743",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 2.017,
+            "frame_sha256": "454074b6d51a546088872321b0498fee5b6f20bcd27bdc2407bce948b1583bdd"
+          },
+          {
+            "at_seconds": 8.403,
+            "frame_sha256": "360414e54430aebde878901f0ed25161502f23594f31adda35f4d79a28da22fc"
+          },
+          {
+            "at_seconds": 14.788,
+            "frame_sha256": "bac2e2276ff3bc84933c69822ff2b780df377da04e6f6372c64e284d31e07cca"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.017,
+              "observation": "A person in a grey sweater sits at a wooden desk covered with printed financial reports containing charts and tables, holding a pen over one document while a laptop sits to the right.",
+              "subject_box": [
+                0.0,
+                0.1,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 8.403,
+              "observation": "The same desk scene continues with multiple financial report pages spread out, bar charts visible on the papers, and the person's hand still positioned over a document near the laptop.",
+              "subject_box": [
+                0.0,
+                0.1,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 14.788,
+              "observation": "The camera angle shifts slightly but still shows the desk covered with financial paperwork, charts, the person writing, and the open laptop beside the documents.",
+              "subject_box": [
+                0.0,
+                0.1,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent illustrative financial-documents desk scene matching the contract, with real footage rather than generated or still imagery."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "852313",
+      "stock_url": "https://www.pexels.com/video/android-phone-with-green-screen-chroma-key-852313/",
+      "stock_video_url": "https://videos.pexels.com/video-files/852313/852313-hd_1280_720_24fps.mp4",
+      "stock_title": "android phone with green screen chroma key 852313",
+      "stock_description": "",
+      "stock_author": "BRoll.io",
+      "stock_author_url": "https://www.pexels.com/@brollio",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "b3d150b7124124b1c63aa22eac7c63388dfc9c34cc3ad7390ff4d704f410d881",
+        "scene_sha256": "a7e4a7862c0f0fe13df78009f023b1349a92179581dac8c4c28b0ed4ace895be",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 0.835,
+            "frame_sha256": "d83f86c3f9395e5bcb0cbf6df4ed7b68d0d61da59a580ddf5752aeedc224df0d"
+          },
+          {
+            "at_seconds": 3.481,
+            "frame_sha256": "15fc54c00b624967d518b8ccd30db9b26948f6611597875f145175d391019a9e"
+          },
+          {
+            "at_seconds": 6.127,
+            "frame_sha256": "4eae6f1ba94c0af5f39316989c91523313644764a658910cf1b69369d984b0a8"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.835,
+              "observation": "A hand holds a black smartphone with a green screen showing five black-and-white circles against a blurred bokeh background.",
+              "subject_box": [
+                0.095,
+                0.17,
+                0.35,
+                0.94
+              ]
+            },
+            {
+              "at_seconds": 3.481,
+              "observation": "The same smartphone is held steady, displaying the green screen with five circles.",
+              "subject_box": [
+                0.2,
+                0.18,
+                0.45,
+                0.93
+              ]
+            },
+            {
+              "at_seconds": 6.127,
+              "observation": "The smartphone remains visible with the green screen and five circles, held in a hand.",
+              "subject_box": [
+                0.29,
+                0.21,
+                0.54,
+                0.93
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a smartphone screen being held, matching the required illustrative subject."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
