@@ -1,7 +1,7 @@
 {
   "date": "2026-11-11",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-11]",
   "title": "T\u2011Mobile capped low\u2011income home internet at 50 GB.",
   "narration": "New York officials say T-Mobile capped its low-income home internet plan at 50 gigabytes per month. After that limit, the company cut download speeds from 25 megabits per second to 600 kilobits per second. The state law requires providers to offer at least 25 megabits per second for $15 a month to eligible households. T-Mobile did not admit to any violation, while New York can sue if the settlement is broken.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18134619739664143",
+  "ok": true,
+  "published": true
 }
