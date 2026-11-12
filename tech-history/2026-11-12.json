@@ -1,7 +1,7 @@
 {
   "date": "2026-11-12",
   "edition": "tech_backup",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-12 / afternoon]",
   "title": "Roku ends smart home hardware sales to focus on streaming.",
   "narration": "Roku is ending sales of its smart\u2011home hardware. The decision comes after Fox\u2019s $22 billion takeover and reflects a stated goal to focus on being the top streaming platform. Roku says it will continue to support existing smart\u2011home products while winding down further sales. Third\u2011party retailers like Amazon now offer only refurbished Roku smart\u2011home items or have removed the listings entirely. Roku\u2019s latest earnings show device revenue up 33 % year\u2011over\u2011year, while hardware losses more than doubled from $22.9 million to $48.6 million, mainly due to higher memory component costs.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17915542086509148",
+  "ok": true,
+  "published": true
 }
