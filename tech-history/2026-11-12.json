@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-12",
+  "edition": "tech_backup",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-12 / afternoon]",
+  "title": "Roku ends smart home hardware sales to focus on streaming.",
+  "narration": "Roku is ending sales of its smart\u2011home hardware. The decision comes after Fox\u2019s $22 billion takeover and reflects a stated goal to focus on being the top streaming platform. Roku says it will continue to support existing smart\u2011home products while winding down further sales. Third\u2011party retailers like Amazon now offer only refurbished Roku smart\u2011home items or have removed the listings entirely. Roku\u2019s latest earnings show device revenue up 33 % year\u2011over\u2011year, while hardware losses more than doubled from $22.9 million to $48.6 million, mainly due to higher memory component costs.",
+  "editorial_sources": [
+    "https://www.engadget.com/2313802/roku-will-stop-selling-smart-home-devices-and-refocus-on-streaming/",
+    "https://www.zdnet.com/home-and-office/roku-discontinues-smart-home-products/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-12T17:58:02.631450-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "control",
+    "date": "2026-11-12",
+    "edition": "tech_backup",
+    "instruction": "Use the established factual opening.",
+    "opening_words": 8
+  },
+  "video_sha256": "e04f919d5b77877db1ed93389fba0ba3a54733823bca9bf3d05b0627a929c68a",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6855615",
+      "stock_url": "https://www.pexels.com/video/smart-speaker-turns-on-with-voice-command-6855615/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6855615/6855615-hd_1080_2048_25fps.mp4",
+      "stock_title": "smart speaker turns on with voice command 6855615",
+      "stock_description": "",
+      "stock_author": "cottonbro studio",
+      "stock_author_url": "https://www.pexels.com/@cottonbro",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smart home camera",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "c0a515263802eaf1b03c083cab0d9ecca0fd7810d6f99f1e39a3dd00d298ebb2",
+        "scene_sha256": "4cc28e9e54dac30dc5488dd2a2ae657d2e91d596b36b9c78afee4cf7e5b5ec0a",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.369,
+            "frame_sha256": "879231a5480ce196ee1c1ecb55c4be7cab3652072f97e5a7289e2f6ff139e5b0"
+          },
+          {
+            "at_seconds": 5.703,
+            "frame_sha256": "5ea5c121cb96f069056ff76c0b2f5983bb2269d8078b9f06b33cacf0cc0c7471"
+          },
+          {
+            "at_seconds": 10.036,
+            "frame_sha256": "af9359e31f156498a65ae7482406160e897ac3e469863624625d9bffdcb9674e"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.369,
+              "observation": "A beige smart home speaker with a circular top control panel sits on a table in the foreground, while a blurred person stands in the background.",
+              "subject_box": [
+                0.1,
+                0.735,
+                0.72,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 5.703,
+              "observation": "The same smart home speaker now shows a blue light ring around its top edge, indicating active status.",
+              "subject_box": [
+                0.1,
+                0.735,
+                0.72,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 10.036,
+              "observation": "The smart home speaker remains in the foreground with its blue light ring illuminated.",
+              "subject_box": [
+                0.1,
+                0.735,
+                0.72,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows a prominent recognizable smart home speaker in a real home setting across all three frames, matching the illustrative contract for smart home hardware context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7055397",
+      "stock_url": "https://www.pexels.com/video/the-word-office-on-a-smartphone-screen-7055397/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7055397/7055397-sd_960_540_30fps.mp4",
+      "stock_title": "the word office on a smartphone screen 7055397",
+      "stock_description": "",
+      "stock_author": "Kindel Media",
+      "stock_author_url": "https://www.pexels.com/@kindelmedia",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "75cee4a255951751eb76d2828535a1bb0889749e648265a1a2d9566b894da6db",
+        "scene_sha256": "ed8043f3170c86028f2160e407595aa6584d7bf0cf4aa42bcc49b818a905c027",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 0.722,
+            "frame_sha256": "3dd9419e87939a617f2cff33df5b920ae304cb8a68dbf4b0a38747d38ff42188"
+          },
+          {
+            "at_seconds": 3.009,
+            "frame_sha256": "330ab693971338953facade97f0281dca89910038c666f96a39821f11e030ade"
+          },
+          {
+            "at_seconds": 5.295,
+            "frame_sha256": "e5319a8b1517f35a435b96c9b1785527afc5f3dc32760f2f6f26493546210140"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.722,
+              "observation": "Smartphone home screen with blurred app icons and the word Office visible",
+              "subject_box": [
+                0.34,
+                0.46,
+                0.73,
+                0.8
+              ]
+            },
+            {
+              "at_seconds": 3.009,
+              "observation": "Smartphone home screen with blurred app icons and the word Office visible",
+              "subject_box": [
+                0.4,
+                0.22,
+                0.74,
+                0.62
+              ]
+            },
+            {
+              "at_seconds": 5.295,
+              "observation": "Smartphone home screen with blurred app icons and the word Office visible",
+              "subject_box": [
+                0.34,
+                0.26,
+                0.6,
+                0.76
+              ]
+            }
+          ],
+          "reason": "Illustrative smartphone screen footage matches the required physical context for the Roku smart-home narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7568745",
+      "stock_url": "https://www.pexels.com/video/person-browsing-on-online-store-7568745/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7568745/7568745-sd_960_540_25fps.mp4",
+      "stock_title": "person browsing on online store 7568745",
+      "stock_description": "",
+      "stock_author": "Ivan S",
+      "stock_author_url": "https://www.pexels.com/@ivan-s",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "online shopping interface",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "7b6f6851139a02ee881250590e9d7c1c10111b7b499152f26f128e14495462da",
+        "scene_sha256": "35e8a10927481a64963756803aa218bca6c14ff015b102dbbfbc8c7930f63280",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 0.943,
+            "frame_sha256": "b316ea8a2ac1e4f8af520e2aa4e83102be623f4c56f2a771a8900ab3393ce1aa"
+          },
+          {
+            "at_seconds": 3.928,
+            "frame_sha256": "dd93bd4b5d9dec706bbcb2416229c81b67d5e55fb076d7b2bd3d71cc5095ac3c"
+          },
+          {
+            "at_seconds": 6.912,
+            "frame_sha256": "280d9e568e8214a3d4a97832cdc483c474056e81a2f0a89b7fec45f303027456"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.943,
+              "observation": "A hand scrolls a smartphone screen showing an online shopping app with clothing product listings and prices, next to a credit card on a wooden surface.",
+              "subject_box": [
+                0.222,
+                0.225,
+                0.386,
+                0.831
+              ]
+            },
+            {
+              "at_seconds": 3.928,
+              "observation": "The smartphone screen continues to display an online shopping interface with apparel items and prices as the hand taps the screen.",
+              "subject_box": [
+                0.222,
+                0.19,
+                0.386,
+                0.825
+              ]
+            },
+            {
+              "at_seconds": 6.912,
+              "observation": "The phone screen shows more clothing products in an online shopping app while the hand interacts with the display beside a credit card.",
+              "subject_box": [
+                0.222,
+                0.225,
+                0.386,
+                0.831
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a prominent online shopping interface on a smartphone, matching the illustrative contract for retailer listings."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6754818",
+      "stock_url": "https://www.pexels.com/video/close-up-view-of-a-motherboard-6754818/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6754818/6754818-sd_960_540_25fps.mp4",
+      "stock_title": "close up view of a motherboard 6754818",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "RAM memory modules",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "b477bf578bf06f8aa498f219e73bff683e5e5ad259e24c674eaece0acb23493e",
+        "scene_sha256": "5973d81ed114727c3d39e6585bb6c03c940b6664294cdaf63d87c9627e0fc3bd",
+        "policy_sha256": "9101373849a8ff5a0195eb9c99ff0d3c1dab22f015f75d10deb14b06c303ab70",
+        "frames": [
+          {
+            "at_seconds": 1.736,
+            "frame_sha256": "d079f2e9d1a3e0e382ed90887a3bb1d9b3e9eb5cae94c23ce3646da86a69b4f7"
+          },
+          {
+            "at_seconds": 7.231,
+            "frame_sha256": "243cd17ce13602ab48d3ab583ee55b994324b9b4d21f275399350d598d35c83d"
+          },
+          {
+            "at_seconds": 12.727,
+            "frame_sha256": "4240611e2a578a831a20216f078035631c96f9b05cfb3dd3ccbe6074cd008a57"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.736,
+              "observation": "Green circuit board populated with black integrated circuits, electrolytic capacitors, and surface-mount components; two LGS GM72V chips are legible in the center.",
+              "subject_box": [
+                0.22,
+                0.54,
+                0.57,
+                0.72
+              ]
+            },
+            {
+              "at_seconds": 7.231,
+              "observation": "Same populated circuit board with LGS memory chips and capacitors; camera angle shifts slightly but components remain clearly visible.",
+              "subject_box": [
+                0.22,
+                0.54,
+                0.57,
+                0.72
+              ]
+            },
+            {
+              "at_seconds": 12.727,
+              "observation": "Circuit board with multiple LGS GM72V memory modules and surrounding capacitors; framing shifts downward but the memory modules remain prominent.",
+              "subject_box": [
+                0.22,
+                0.54,
+                0.57,
+                0.72
+              ]
+            }
+          ],
+          "reason": "All three frames show real, populated circuit boards with recognizable memory modules, matching the illustrative RAM requirement for the memory-cost narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
