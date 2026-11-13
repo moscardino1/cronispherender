@@ -18,12 +18,14 @@ def artifact(tmp_path, monkeypatch):
     from tools.tech_video_editor import digest, policy_digest, VERSION
     episode = load_catalog()["episodes"][0]
     original = deepcopy(episode)
+    # The edited caption needs a reviewed consequence distinct from its final paragraph.
+    episode["share_reason"] = "The picture let researchers see whether coffee was available from their desks."
     for i, scene in enumerate(episode["scenes"]):
         scene["headline"] = "Checking the coffee pot"
         scene["visual_queries"] = [[f"coffee pot {suffix}", ["coffee"]] for suffix in ("brewing", "pouring", "close up")]
         scene["visual_contract"] = {"must_show": "A visible coffee pot brewing", "reject": ["empty office"], "context": "illustrative"}
     narration = " ".join(s["narration"] for s in episode["scenes"])
-    timing = [{"start": i * 8, "end": (i + 1) * 8} for i in range(3)]
+    timing = [{"start": i * 7, "end": (i + 1) * 7} for i in range(3)]
     (tmp_path / "script.json").write_text(json.dumps({**episode, "date": "2026-09-28", "narration": narration, "scene_timing": timing}))
     (tmp_path / "tech-history.mp4").write_bytes(b"fake-video")
     Image.new("RGB", (1080, 1920), "white").save(tmp_path / "reel_cover.jpg")
@@ -37,7 +39,7 @@ def artifact(tmp_path, monkeypatch):
         "caption_sha256": hashlib.sha256(caption.encode()).hexdigest(),
         "cover_sha256": hashlib.sha256((tmp_path / "reel_cover.jpg").read_bytes()).hexdigest(),
         "source_end_card": {"version": __import__("tools.reel_credits", fromlist=["VERSION"]).VERSION, "font_size": 36,
-            "placement": "after_narration", "narration_duration": 24, "start_seconds": 28,
+            "placement": "after_narration", "narration_duration": 21, "start_seconds": 23,
             "duration_seconds": 4, "video_sha256": hashlib.sha256(b"fake-video").hexdigest(),
             "sources": [episode["source"]["url"]], "entries": [episode["source"]["url"]],
             "card_sha256": hashlib.sha256((tmp_path / "source_end_card.png").read_bytes()).hexdigest()}}
@@ -45,7 +47,7 @@ def artifact(tmp_path, monkeypatch):
     quality["cover_contract"] = cover_contract(episode)
     quality["source_end_card"]["series_card"] = {**outro_copy("Tech Origins"),
         "card_sha256": hashlib.sha256((tmp_path / "series_end_card.png").read_bytes()).hexdigest(),
-        "background_sha256": "1" * 64, "start_seconds": 26}
+        "background_sha256": "1" * 64, "start_seconds": 21}
     quality["source_end_card"].update(style=CARD_STYLE, background_sha256="1" * 64,
         opening_cover=opening_cover_report(tmp_path / "reel_cover.jpg"),
         scene_visuals=[{"scene": i, "kind": "video", "stock_url": f"https://www.pexels.com/video/{i}",
@@ -59,7 +61,7 @@ def artifact(tmp_path, monkeypatch):
         "episode_sha256": digest(episode), "policy_sha256": policy_digest(), "verdict": verdict}
     records = []
     for i, scene in enumerate(episode["scenes"]):
-        stamps = [2 + i * 8 + t for t in (1, 4, 6)]
+        stamps = [i * 7 + t for t in (1, 3, 5)]
         records.append({"media_sha256": quality["sha256"], "scene_sha256": digest({**scene, **timing[i]}),
             "policy_sha256": policy_digest(), "model": "fixture/free",
             "frames": [{"at_seconds": t, "frame_sha256": "a" * 64} for t in stamps],
@@ -88,11 +90,14 @@ def test_longer_origins_scene_reviews_pass_the_receiver_timing_gate(artifact):
     script["scene_timing"] = timing
     quality["source_end_card"]["narration_duration"] = 44
     for scene, clock, record in zip(script["scenes"], timing, quality["automated_review"]["final_scenes"]):
-        stamps = [3 + clock["start"] + (clock["end"] - clock["start"]) * f for f in (.3, .5, .8)]
+        stamps = [clock["start"] + (clock["end"] - clock["start"]) * f for f in (.3, .5, .8)]
         record["scene_sha256"] = digest({**scene, **clock})
         for frame, evidence, stamp in zip(record["frames"], record["verdict"]["evidence"], stamps):
             frame["at_seconds"] = evidence["at_seconds"] = stamp
     assert require_automated_review(load_catalog()["episodes"][0], script, quality)["id"] == script["id"]
+    # A complete longer story remains acceptable when timing is coherent.
+    from tools.reel_runtime import require_reel_runtime
+    require_reel_runtime(50, 44, series="Tech Origins")
 
 
 @pytest.mark.parametrize("filename", ["tech-history.mp4", "reel_cover.jpg", "caption.txt", "series_end_card.png", "source_end_card.png"])
@@ -140,7 +145,7 @@ def test_missing_video_provenance_is_rejected(artifact, field, value):
     quality = json.loads(path.read_text())
     quality["source_end_card"][field] = value
     path.write_text(json.dumps(quality))
-    with pytest.raises(ValueError, match="video.*every scene"):
+    with pytest.raises(ValueError, match="video.*every.*scene"):
         validate_artifact(artifact, "2026-09-28")
 
 

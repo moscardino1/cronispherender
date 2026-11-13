@@ -33,7 +33,7 @@ def key(kind, day):
         raise ValueError("Unsupported checkpoint kind")
     date.fromisoformat(day)
     paths = [ROOT / "tools" / name for name in (
-        "reel_checkpoint.py", "tech_history.py", "tech_video_editor.py", "tech_video_review.py", "reel_visuals.py",
+        "reel_checkpoint.py", "tech_history.py", "tech_video_editor.py", "tech_video_review.py", "reel_visuals.py", "reel_opening.py",
         "evening_script.py", "evening_render.py", "evening_sources.py", "daily_news_sources.py", "reel_formats.py",
         "video_briefing.py", "reel_credits.py", "tech_history_branding.py", "narration_pacing.py", "reel_speech.py",
         "openrouter_client.py", "groq_client.py", "brand.py", "prepublish_qa.py", "post_contract.py",

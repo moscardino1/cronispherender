@@ -12,7 +12,7 @@ COVER_VERSION = "subject_first_v2"
 BODY_LAYOUT = "timed_captions_only_v1"
 OUTRO_VERSION = "tech_series_outro_v6_blue_glass"
 OUTRO_SECONDS = FOLLOW_SECONDS
-OPENING_VERSION = "silent_cover_intro_v5"
+OPENING_VERSION = "motion_title_v1"
 HANDLE = "@cronispherenews"
 TAGLINES = {
     "Tech Files": "one idea. clearly explained.",
@@ -30,7 +30,9 @@ def validate_cover_title(value):
             or re.match(r"^(how|why|who|what|when|where|which)\b", title, re.I)):
         raise ValueError("Cover title must be a factual complete sentence in 3–24 words")
     from tools.title_quality import terminal_fragment_error
-    if terminal_fragment_error(title, field="cover title"):
+    # A complete year is a normal ending, not a truncated numeric list.
+    dated_sentence = re.search(r"\bin\s+(?:18|19|20)\d{2}[.!]?$", title, re.I)
+    if terminal_fragment_error(title, field="cover title") and not dated_sentence:
         raise ValueError("Cover title must be complete, never truncated")
     return title
 
@@ -41,7 +43,8 @@ def cover_contract(episode):
     if not scenes or not scenes[0].get("narration"):
         raise ValueError("Cover title requires the reviewed opening narration")
     try:
-        title = validate_cover_title(first_sentence(scenes[0]["narration"]))
+        title = validate_cover_title(episode.get("cover_title") if episode.get("cover_title_version") == "fact_title_v1"
+                                     else first_sentence(scenes[0]["narration"]))
     except ValueError as exc:
         raise ValueError("Cover title requires a factual complete opening sentence") from exc
     subtitle = str(episode.get("cover_subtitle") or "").strip()
@@ -82,7 +85,7 @@ def require_video_sequence(report, scenes):
                    or not all(r.get(k) for k in ("stock_url", "stock_author", "stock_license", "stock_license_url"))
                    or r.get("stock_query") not in {q for q, _ in scenes[i]["visual_queries"]}
                    for i, r in enumerate(records))):
-        raise ValueError("Tech Files requires reviewed video for every scene after the opening cover")
+        raise ValueError("Tech Files requires reviewed video for every narrated scene")
 
 
 def render_series_outro(folder: Path, series: str, photo: Path, *, footer="Sources and footage credits in caption", subject_box=None, placement=None):
@@ -103,12 +106,13 @@ def opening_frame_time(opening):
     if not isinstance(opening, dict):
         raise ValueError("Missing or stale opening title")
     supported = ((OPENING_VERSION, OPENING_SECONDS, OPENING_SECONDS),
+                 ("silent_cover_intro_v5", 2.0, 2.0),
                  ("silent_cover_intro_v4", 3.0, 3.0),
                  ("spoken_cover_hold_v3", 3.0, 0.0), ("spoken_cover_hold_v2", 1.5, 0.0))
     if ((opening.get("version"), opening.get("duration_seconds"), opening.get("narration_starts_at"))
             not in supported or opening.get("start_seconds") != 0):
         raise ValueError("Missing or stale opening title")
-    return opening["duration_seconds"] - .1
+    return .1 if opening.get("version") == OPENING_VERSION else opening["duration_seconds"] - .1
 
 
 def narration_offset(opening):

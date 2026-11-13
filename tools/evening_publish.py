@@ -12,7 +12,7 @@ from tools.evening_script import VERSION, validate_draft
 from tools.evening_render import digest, build_caption
 from tools.tech_history_state import HistoryLedger, find_published
 
-ARTIFACT_VERSION = 6  # Publisher validates feed-safe photo cards.
+ARTIFACT_VERSION = 7  # Publisher validates motion openings.
 FILES = {"video": ("evening-briefing.mp4", 80_000_000), "cover": ("reel_cover.jpg", 5_000_000),
          "follow_card": ("series_end_card.png", 5_000_000), "credits_card": ("source_end_card.png", 5_000_000),
          "script": ("script.json", 150_000), "quality": ("video_quality.json", 150_000),
@@ -167,9 +167,11 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False):
     from tools.prepublish_qa import check_reel
     check_reel(folder, quality=quality, script=script)
     measured = verify_media(video, shutil.which("ffmpeg"), shutil.which("ffprobe"), end_card=quality.get("source_end_card"))
-    from tools.reel_runtime import MIN_NARRATION_SECONDS, require_reel_runtime
-    require_reel_runtime(measured["duration"], measured.get("narration_duration", measured["duration"]),
-                         minimum_narration=MIN_NARRATION_SECONDS)
+    from tools.reel_runtime import require_reel_runtime
+    from tools.reel_formats import series_for
+    if quality["source_end_card"]["series_card"].get("series") != series_for(script):
+        raise ValueError("Series ending must match the script lane")
+    require_reel_runtime(measured["duration"], measured.get("narration_duration", measured["duration"]))
     return {"video": str(video), "cover": str(cover), "caption": caption, "script": script, "quality": quality}
 
 

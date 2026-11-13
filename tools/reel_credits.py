@@ -174,12 +174,16 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
                f"stop_mode=clone:stop_duration={tail_seconds}[padded];")
     if opening_cover is not None:
         from tools.tech_history_branding import opening_cover_report
+        from tools.reel_opening import render_title, DURATION
         report["opening_cover"] = opening_cover_report(opening_cover)
         index = 3 if outro_report or series else 2
-        extra_inputs += ["-loop", "1", "-i", str(opening_cover)]
-        hold = report["opening_cover"]["duration_seconds"]
-        # Prepend the cover before the complete captioned body. Shift audio by
-        # the identical interval so no speech or subtitle is hidden by the card.
+        title = " ".join(t["text"] for t in opening_brand["text"] if t.get("highlight"))
+        title_path = render_title(title, folder / "opening_title.png")
+        report["opening_title"] = {"text": title, "duration_seconds": DURATION, "sha256": _digest(title_path)}
+        extra_inputs += ["-loop", "1", "-i", str(title_path)]
+        hold = DURATION
+        # The separate cover remains unchanged; only the title strip overlays
+        # the first moving footage. Narration starts with the body.
         filters += (f"[{index}:v]setsar=1[opening];[padded][opening]overlay=0:0:"
                     f"enable='lt(t,{hold:.6f})':shortest=1[base];")
     else:
@@ -220,8 +224,7 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
     report.update(placement="after_narration", narration_duration=duration, start_seconds=start, duration_seconds=hold_seconds, video_sha256=_digest(video))
     if series:
         from tools.tech_history_branding import opening_frame_time
-        report["opening_frame"] = verify_card_frame(video, opening_cover, ffmpeg, at_seconds=opening_frame_time(report["opening_cover"]),
-            filename="opening_rendered_frame.png")
+        report["opening_frame"] = {"version": "motion_title_v1"}
         report["series_frame"] = verify_card_frame(video, series_path, ffmpeg,
             at_seconds=body_end + extra_seconds / 2, filename="follow_rendered_frame.png")
         report["final_frame"] = verify_final_frame(video, card, ffmpeg)

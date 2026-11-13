@@ -2,7 +2,45 @@
 from __future__ import annotations
 
 import re
+from difflib import SequenceMatcher
 from tools.brand import first_sentence
+
+
+def require_distinct_why(fact, why):
+    """Reject a paraphrase that mostly repeats the preceding caption paragraph."""
+    def tokens(value):
+        return re.findall(r"\w+", str(value).casefold())
+    previous, candidate = tokens(fact), tokens(why)
+    if not previous or not candidate:
+        raise ValueError("Caption needs a distinct why-it-matters sentence")
+    matches = sum(block.size for block in SequenceMatcher(None, candidate, previous, autojunk=False).get_matching_blocks())
+    if matches / len(candidate) > .70:
+        raise ValueError("Why-it-matters repeats the previous fact paragraph; generate a distinct supported consequence")
+    # Detect a repeated individual sentence even when the paragraph contains
+    # other sentences and the rewrite adds a few extra words.
+    from tools.spoken_text import complete_sentences
+    stop = {"a", "an", "and", "are", "as", "at", "by", "for", "from", "his", "in", "is", "it", "of", "on", "or", "still", "the", "to", "was", "with"}
+    aliases = {"merge": "show", "merg": "show", "combine": "show", "combin": "show", "display": "show"}
+    def meaningful(text):
+        result = set()
+        for word in tokens(text):
+            if word in stop:
+                continue
+            stem = word[:-1] if len(word) > 3 and word.endswith("s") else word
+            result.add(aliases.get(stem, stem))
+        return result
+    new = meaningful(why)
+    for sentence in complete_sentences(fact):
+        old = meaningful(sentence)
+        shared = new & old
+        if len(shared) >= 4 and len(shared) / min(len(new), len(old)) > .70:
+            raise ValueError("Why-it-matters repeats the previous fact paragraph; generate a distinct supported consequence")
+
+
+def require_unique_content(blocks):
+    normalized = [" ".join(re.findall(r"\w+", str(block).casefold())) for block in blocks]
+    if any(not text for text in normalized) or len(normalized) != len(set(normalized)):
+        raise ValueError("Caption contains duplicate content paragraphs")
 
 
 def caption(hook, facts, why, question, publishers, *, marker="", credits=()):
@@ -29,6 +67,8 @@ def caption(hook, facts, why, question, publishers, *, marker="", credits=()):
     names = list(dict.fromkeys(name.strip() for name in publishers if name.strip()))
     if not names or not why.strip():
         raise ValueError("Caption requires stored publishers and a why-it-matters line")
+    require_distinct_why(facts[-1], why)
+    require_unique_content([hook.strip(), *facts, why.strip()])
     lines = [hook.strip(), *facts, "Why it matters: " + why.strip()]
     if marker:
         lines.append(marker)
@@ -46,6 +86,8 @@ def require_caption(text, *, publishers=None):
     if (not 7 <= len(blocks) or not blocks[-2].endswith("?") or not blocks[-1].startswith("Source: ")
             or why not in (4, 5)):
         raise ValueError("Caption must end with a viewer question and verified Source line")
+    require_distinct_why(blocks[why - 1], blocks[why][len("Why it matters: "):])
+    require_unique_content([*blocks[:why], blocks[why][len("Why it matters: "):]])
     if publishers is not None:
         expected = "Source: " + "; ".join(dict.fromkeys(publishers))
         if blocks[-1] != expected:

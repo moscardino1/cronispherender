@@ -22,7 +22,7 @@ def artifact_name(day):
     episode, _ = select_episode(day, load_catalog())
     # An unrelated catalog append does not invalidate an already prepared day.
     # Any relevant editor/renderer/protocol change does invalidate its video.
-    files = ("tech_history.py", "tech_video_editor.py", "tech_video_review.py", "reel_visuals.py",
+    files = ("tech_history.py", "tech_video_editor.py", "tech_video_review.py", "reel_visuals.py", "reel_opening.py",
              "video_briefing.py", "reel_credits.py", "tech_history_branding.py", "tech_history_artifact.py",
              "youtube_daily.py", "openrouter_client.py", "compositor.py", "narration_pacing.py", "wikipedia_origins.py")
     fingerprint = digest([episode, policy_digest(), *[(ROOT / "tools" / p).read_text() for p in files]])

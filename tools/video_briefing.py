@@ -159,7 +159,7 @@ async def synthesize(text: str, path: Path, *, voice: str | None = None, rate: s
     # edge-tts 7.3.1 supplies the v2 token for its own supported endpoint.
     # The old 7.2.8 host override breaks this pairing (HTTP 200, no upgrade).
     # https://github.com/rany2/edge-tts/pull/492
-    voice = voice or os.getenv("YOUTUBE_TTS_VOICE", "en-US-AndrewNeural")
+    voice = voice or os.getenv("REEL_VOICE_ID", os.getenv("YOUTUBE_TTS_VOICE", "en-US-AndrewNeural"))
     if not voice.startswith("en-"):
         voice = "en-US-AndrewNeural"
     from aiohttp import ClientConnectionError, ClientResponseError, WSServerHandshakeError
@@ -307,12 +307,14 @@ def verify_media(path: Path, ffmpeg: str, ffprobe: str, *, end_card=None) -> dic
             opening = end_card.get("opening_cover", {})
             if end_card.get("outro"):
                 raise RuntimeError("Tech Files requires an opening title and final series card")
-            require_card_frame(path, end_card.get("opening_frame", {}), ffmpeg, at_seconds=opening_frame_time(opening),
-                expected=path.parent / "reel_cover.jpg")
+            from tools.reel_opening import require_title
+            title = end_card.get("opening_title", {})
+            if title.get("duration_seconds") != 3.0:
+                raise ValueError("Missing three-second opening title overlay")
+            require_title(path, title.get("text"), path.parent, ffmpeg)
             require_card_frame(path, end_card.get("series_frame", {}), ffmpeg,
                 at_seconds=body_end + OUTRO_SECONDS / 2, expected=path.parent / "series_end_card.png")
-            if (end_card["opening_frame"].get("card_sha256") != opening.get("cover_sha256")
-                    or end_card["series_frame"].get("card_sha256") != series_card["card_sha256"]
+            if (end_card["series_frame"].get("card_sha256") != series_card["card_sha256"]
                     or end_card["final_frame"].get("card_sha256") != end_card.get("card_sha256")):
                 raise ValueError("Rendered cards do not match their packaging reports")
             outro_seconds = OUTRO_SECONDS
@@ -320,13 +322,10 @@ def verify_media(path: Path, ffmpeg: str, ffprobe: str, *, end_card=None) -> dic
         if (abs(end_card["start_seconds"] - credits_start) > 0.1
                 or abs(duration - body_end - card_seconds - outro_seconds) > 0.1):
             raise RuntimeError("Credits must follow the complete narration for the exact card/series hold duration")
-    timing_ok = 45 <= content_duration <= 60.1
-    if series_card:
-        from tools.reel_runtime import require_reel_runtime
-        require_reel_runtime(duration, content_duration, opening_seconds=intro_seconds)
-        timing_ok = True
-    if not timing_ok or not videos or (videos[0]["width"], videos[0]["height"]) != (1080, 1920):
-        raise RuntimeError("Final video failed duration or vertical-resolution checks")
+    from tools.reel_runtime import require_reel_runtime
+    require_reel_runtime(duration, content_duration, opening_seconds=intro_seconds)
+    if not videos or (videos[0]["width"], videos[0]["height"]) != (1080, 1920):
+        raise RuntimeError("Final video failed vertical-resolution checks")
     if not any(s["codec_type"] == "audio" for s in info["streams"]):
         raise RuntimeError("Final video has no audio track")
     assert_audible(path, ffmpeg)

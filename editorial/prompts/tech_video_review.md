@@ -20,9 +20,9 @@ storage without claiming the cassette player itself caused the processing delay.
 Consider the full narration before saying a fact/name is absent. Do not repeat
 one issue in multiple ways. Use issues ONLY for material factual errors, confusing
 or redundant speech, an empty moral, or an unobtainable/mismatched shot plan.
-Only the cover title is displayed; scene headlines are internal planning labels,
-not spoken text or visible overlays. A clear direct explanation does not need a
-surprise, curiosity gap or cliffhanger to pass. Never criticize words
+The factual cover title overlays the first moving footage; scene headlines are internal planning labels, not spoken text or visible overlays. The first spoken
+sentence must present a source-supported tension, problem, or curious detail.
+Do not demand invented suspense or unsupported claims. Never criticize words
 that do not occur in the proposed scene. Every negative issue must identify its
 scene and field and copy an exact quote from that field. If no concrete defect
 can be quoted, do not invent one. General preferences are not material defects.

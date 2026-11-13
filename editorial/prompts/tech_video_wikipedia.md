@@ -1,4 +1,7 @@
 This episode starts from a Wikipedia excerpt, not a previously reviewed script.
+Do not name specific products, places or people absent from the supplied excerpt,
+even if they are commonly associated with the topic. The first sentence itself
+must be directly supported by the excerpt.
 Explain one concrete idea in natural, original language and stay within the supplied
 excerpt. Do not invent an origin story, date, inventor or significance. Aim for at
 least four short complete spoken sentences across the three scenes so the caption

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import subprocess
 from pathlib import Path
 
@@ -59,7 +60,9 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         title = " ".join(t["text"] for t in contract["cover"]["text"] if t.get("highlight"))
         if title != claim["text"]:
             raise ValueError("Displayed headline differs from its source-bound claim")
-        publishers = [source["newsroom"] for source in script.get("sources", [])] or [ref["publisher"] for ref in claim["evidence"]]
+        publishers = ([source["newsroom"] for source in script.get("sources", [])]
+                      or ([script["source"]["name"]] if script.get("source", {}).get("name") else
+                          [ref["publisher"] for ref in claim["evidence"]]))
         require_caption((folder / "caption.txt").read_text(), publishers=publishers)
         visuals = quality.get("scene_visuals") or quality["source_end_card"]["scene_visuals"]
         if not visuals or len(visuals) != len(script["scenes"]):
@@ -73,14 +76,16 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
                     or not review.get("media_sha256") or not review.get("frame_models")
                     or not all(meta.get(k) for k in ("stock_url", "stock_author", "stock_license_url"))):
                 raise ValueError(f"Scene {i} lacks licensed, relevant, reviewed moving video")
-            from tools.tech_video_review import require_frame_verdict, known_subject_mismatch
+            from tools.tech_video_review import require_frame_verdict, known_subject_mismatch, require_consistent_observations
             require_frame_verdict(verdict, [f["at_seconds"] for f in review["frames"]], i, stage="source")
-            subject = script["scenes"][i].get("visual_contract")
+            scene = script["scenes"][i]
+            subject = scene.get("visual_contract")
+            plans = scene.get("visual_queries")
             if not subject:
                 from tools.evening_render import query_plan
-                scene = script["scenes"][i]
-                subject = {"must_show": "; ".join(q for q, _ in query_plan(
-                    scene["visual_query"], scene["narration"], context=script["narration"]))}
+                plans = query_plan(scene["visual_query"], scene["narration"], context=script["narration"])
+                subject = {"must_show": "; ".join(q for q, _ in plans)}
+            require_consistent_observations({**scene, "visual_queries": plans or []}, verdict)
             if known_subject_mismatch({"visual_contract": subject}, meta):
                 raise ValueError("Footage metadata contradicts the required subject")
         # The cover is extracted from the reviewed opening clip: bind its actual
@@ -103,18 +108,41 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
             raise ValueError("Missing encoded-scene timing for the moving-footage check")
         if abs(timings[-1]["end"] - quality["source_end_card"]["narration_duration"]) > .05:
             raise ValueError("Encoded-scene timing does not cover the complete narration")
-        from tools.tech_history_branding import opening_frame_time, narration_offset
-        opening_seconds = opening_frame_time(quality["source_end_card"].get("opening_cover", {})) + .1
+        from tools.tech_history_branding import narration_offset, OPENING_VERSION
+        opening = quality["source_end_card"].get("opening_cover", {})
+        if opening.get("version") != OPENING_VERSION or narration_offset(opening) != 0:
+            raise ValueError("Reel must start on moving footage with immediate narration")
+        opening_seconds = 0
         motion = require_moving_scenes(video, timings, folder, opening_seconds=opening_seconds,
             narration_starts_at=narration_offset(quality["source_end_card"]["opening_cover"]))
-        from tools.reel_credits import require_final_frame, require_card_frame, verify_card_frame
+        from tools.reel_credits import require_final_frame
+        from tools.reel_opening import require_title
+        from tools.tech_video_review import sample_sheet
         import shutil
         end = quality["source_end_card"]
+        from tools.reel_runtime import require_reel_runtime
+        from tools.reel_formats import series_for
+        expected_series = (series_for(script) if script.get("sources") else script.get("series", "Tech Origins"))
+        if end["series_card"].get("series") != expected_series:
+            raise ValueError("Series ending must match the script lane")
+        info = subprocess.run([shutil.which("ffprobe"), "-v", "error", "-show_entries", "format=duration",
+                               "-of", "default=noprint_wrappers=1:nokey=1", str(video)],
+                              check=True, capture_output=True, text=True)
+        require_reel_runtime(float(info.stdout.strip()), end["narration_duration"],
+                             series=expected_series)
         require_final_frame(video, end, shutil.which("ffmpeg"))
-        require_card_frame(video, end["opening_frame"], shutil.which("ffmpeg"), at_seconds=opening_frame_time(end.get("opening_cover", {})),
-                           expected=folder / "reel_cover.jpg")
-        first = verify_card_frame(video, folder / "reel_cover.jpg", shutil.which("ffmpeg"),
-                                  at_seconds=0.0, filename="first_rendered_frame.png")
+        if end.get("opening_title", {}).get("text") != claim["text"]:
+            raise ValueError("Opening title differs from the factual cover title")
+        require_title(video, claim["text"], folder, shutil.which("ffmpeg"))
+        _, first = sample_sheet(video, [0.0, .25, .5], folder / "prepublish_motion" / "opening.jpg")
+        if not 0 <= script.get("speech_start_seconds", 999) <= .5:
+            raise ValueError("Narration must start within half a second")
+        measured = subprocess.run([shutil.which("ffmpeg"), "-hide_banner", "-i", str(video), "-t", "0.5",
+                                   "-vn", "-af", "volumedetect", "-f", "null", "-"],
+                                  check=True, capture_output=True, text=True).stderr
+        peak = re.search(r"max_volume:\s*(-?[\d.]+|-inf) dB", measured)
+        if not peak or peak.group(1) == "-inf" or float(peak.group(1)) < -45:
+            raise ValueError("The first half-second of narration is silent")
         if contract["end"].get("kind") != "series_end" or contract["end"].get("lane") not in brand.LANES:
             raise ValueError("The last frame must be the lane's series card")
         result = {"passed": True, "brand": brand.VERSION, "kind": "reel", "video_sha256": brand.sha(video), "first_frame": first, "moving_scenes": motion}

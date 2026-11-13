@@ -17,6 +17,10 @@ because a computer, scientist, building or phone is present. Emoji must visibly
 show emoji; a cassette must not be confused with a reel-to-reel recorder.
 Reject cartoons, generated scenes, still-photo pans, and misleading archival
 identity. Modern illustrative footage is allowed when the contract says so.
+The first three seconds can include an intentional static factual title strip
+over moving licensed footage. Judge the underlying scene as video; the strip is
+not a still-photo scene. The separate final follow card is an intentional brand
+graphic and is outside these narrated-scene checks.
 Computer-rendered product rotations are synthetic too, even if they accurately
 resemble the required device. An untextured object floating in empty space is not
 evidence of a filmed physical product. Inspect surfaces, lighting and contact

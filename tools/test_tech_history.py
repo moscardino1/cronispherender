@@ -78,7 +78,8 @@ def test_catalog_quality_gates(tmp_path, mutation):
 
 
 def test_history_caption_is_clean_and_preserves_duplicate_marker():
-    episode = history.load_catalog()["episodes"][0]
+    episode = {**history.load_catalog()["episodes"][0],
+               "share_reason": "The researchers could see whether coffee was available without leaving their desks."}
     caption = history.build_caption(episode, "2026-09-28")
     assert episode["source"]["url"] not in caption
     assert history.marker_for("2026-09-28", episode) in caption
@@ -94,7 +95,9 @@ def test_every_complete_story_fits_instagram_caption_limit():
     catalog = history.load_catalog()
     for index, episode in enumerate(history.all_episodes(catalog)):
         day = date.fromisoformat(catalog["launch_date"]) + timedelta(days=index)
-        caption = history.build_caption(episode, day.isoformat())
+        # The editor supplies a distinct, reviewed consequence before production.
+        prepared = {**episode, "share_reason": "This story explains a practical use of technology."}
+        caption = history.build_caption(prepared, day.isoformat())
         assert len(caption) <= 2200
         assert all(scene["narration"] in " ".join(caption.split()) for scene in episode["scenes"])
 
@@ -130,21 +133,13 @@ def test_preview_never_constructs_remote_ledger_or_publishes(tmp_path):
     publish.assert_not_called()
 
 
-@pytest.mark.parametrize("persistent", [False, True])
-def test_long_origin_is_rewritten_once_before_any_footage_work(tmp_path, persistent):
+def test_origin_is_not_rewritten_solely_for_its_duration(tmp_path):
     episode = history.load_catalog()["episodes"][0]
     result = fake_render(tmp_path)
-    effects = [history.NarrationDurationError(75), history.NarrationDurationError(74) if persistent else result]
     with patch("tools.tech_video_editor.prepare_episode", return_value=(episode, {})) as prepare, \
-         patch.object(history, "_render_episode", side_effect=effects) as render:
-        if persistent:
-            with pytest.raises(history.NarrationDurationError):
-                history.render_episode(episode, "2026-09-28", tmp_path)
-        else:
-            assert history.render_episode(episode, "2026-09-28", tmp_path) == result
-    assert render.call_count == prepare.call_count == 2
-    correction = prepare.call_args.kwargs["correction"]
-    assert "75.00s" in correction and "51s at normal speech speed" in correction
+         patch.object(history, "_render_episode", return_value=result) as render:
+        assert history.render_episode(episode, "2026-09-28", tmp_path) == result
+    assert render.call_count == prepare.call_count == 1
 
 
 def test_old_or_future_date_cannot_publish(today):

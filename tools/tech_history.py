@@ -9,6 +9,7 @@ import argparse
 import asyncio
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -16,19 +17,15 @@ import subprocess
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
-from tools.reel_runtime import MAX_NARRATION_SECONDS, MAX_WORDS, TARGET_NARRATION_SECONDS
+from tools.reel_runtime import MAX_WORDS
 
 CATALOG = Path(__file__).resolve().parents[1] / "editorial/tech_history.json"
 TZ = ZoneInfo("America/New_York")
 VERSION = "tech_history_v2"
-MAX_NARRATION = MAX_NARRATION_SECONDS  # Reserve the silent opening and full ending inside the 80s export.
 
 
-class NarrationDurationError(RuntimeError):
-    def __init__(self, duration):
-        self.duration = duration
-        super().__init__(f"History narration lasts {duration:.1f}s; revise the script to fit the complete ending "
-                         "inside 80s, never cut off or accelerate speech")
+class HeadlineEvidenceError(ValueError):
+    """The opening needs a source-bound revision before media work."""
 
 
 def catalog_sha256():
@@ -123,19 +120,24 @@ def marker_for(day, episode):
 
 def synthesize_episode(episode: dict, folder: Path, *, stem: str = "narration"):
     from tools.video_briefing import synthesize
-    from tools.narration_pacing import punctuated_words, apply_syntax_pauses
+    from tools.narration_pacing import punctuated_words, apply_syntax_pauses, trim_opening
     narration = " ".join(scene["narration"] for scene in episode["scenes"])
     from tools.reel_speech import load, save
-    cached = load(folder, narration, "en-US-AndrewNeural/+0%/+0Hz", stem=stem)
+    voice = os.getenv("REEL_VOICE_ID", "en-US-AvaMultilingualNeural")
+    provider = os.getenv("REEL_VOICE_PROVIDER", "edge").lower()
+    if provider != "edge":
+        raise ValueError("Unsupported free voice provider")
+    voice_key = provider + "/" + voice + "/+0%/+0Hz"
+    cached = load(folder, narration, voice_key, stem=stem)
     if cached:
-        return cached
+        return trim_opening(*cached, shutil.which("ffmpeg"))
     source = folder / f"{stem}.mp3"
     audio = folder / f"{stem}.wav"
-    words = asyncio.run(synthesize(narration, source, voice="en-US-AndrewNeural", rate="+0%", pitch="+0Hz"))
+    words = asyncio.run(synthesize(narration, source, voice=voice, rate="+0%", pitch="+0Hz"))
     words = punctuated_words(narration, words, episode["scenes"])
     words = apply_syntax_pauses(source, words, audio, shutil.which("ffmpeg"))
-    save(folder, narration, "en-US-AndrewNeural/+0%/+0Hz", audio, words, stem=stem)
-    return audio, words
+    save(folder, narration, voice_key, audio, words, stem=stem)
+    return trim_opening(audio, words, shutil.which("ffmpeg"))
 
 
 def check_queue_audio(folder: Path) -> list[dict]:
@@ -150,7 +152,7 @@ def check_queue_audio(folder: Path) -> list[dict]:
         duration = _media_duration(audio, shutil.which("ffprobe"))
         align_scenes({**episode, "narration": narration}, words, duration)
         assert_audible(audio, shutil.which("ffmpeg"))
-        report = {"id": episode["id"], "duration": duration, "passed": 0 < duration <= MAX_NARRATION,
+        report = {"id": episode["id"], "duration": duration, "passed": math.isfinite(duration) and 0 < duration,
                   "script_sha256": hashlib.sha256(narration.encode()).hexdigest()}
         reports.append(report)
         print(json.dumps(report), flush=True)
@@ -179,19 +181,17 @@ def render_episode(episode, day: str, folder: Path) -> dict:
             pass
     with review_request_budget():
         correction = ""
-        for attempt in range(2):
+        for attempt in range(3):
             prepared, editorial = prepare_episode(episode, folder, correction=correction)
             try:
                 return _render_episode(prepared, day, folder, editorial)
-            except NarrationDurationError as exc:
-                if attempt or exc.duration <= 0:
+            except HeadlineEvidenceError:
+                if attempt >= 2:
                     raise
-                target = round(sum(len(s["narration"].split()) for s in prepared["scenes"])
-                               * TARGET_NARRATION_SECONDS / exc.duration)
-                correction = (f"Previous recording lasted {exc.duration:.2f}s. Rewrite for "
-                              f"{TARGET_NARRATION_SECONDS:g}s at normal speech speed, about {target} words total. "
-                              "Keep the same reviewed facts, hook and three subjects. No padding or new claims. "
-                              "Previous narration: " + " ".join(s["narration"] for s in prepared["scenes"]))
+                correction = ("The opening headline could not be bound to the supplied source excerpt. "
+                              "Rewrite cover_title as a short, complete factual statement directly supported "
+                              "by those facts. Do not introduce a device, person or claim absent from the "
+                              "excerpt. Preserve the spoken hook and rest where possible.")
 
 
 def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
@@ -221,11 +221,15 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
         from tools.post_evidence import historical_source
         source_record = historical_source(episode["source"])
         evidence_path.write_text(json.dumps(source_record))
-    script["headline_claim"] = bind_headline(first_sentence(episode["scenes"][0]["narration"]), [source_record], folder)
+    try:
+        script["headline_claim"] = bind_headline(cover_contract(episode)["title"], [source_record], folder)
+    except ValueError as exc:
+        raise HeadlineEvidenceError("Opening headline did not pass source evidence verification") from exc
     audio, words = synthesize_episode(episode, folder)
+    script["speech_start_seconds"] = words[0]["start"]
     duration = _media_duration(audio, ffprobe)
-    if not 0 < duration <= MAX_NARRATION:
-        raise NarrationDurationError(duration)
+    if not math.isfinite(duration) or not 0 < duration:
+        raise ValueError("Narration has no measurable duration")
     scenes = align_scenes(script, words, duration)
     script["scene_timing"] = [{"start": s["start"], "end": s["end"]} for s in scenes]
     (folder / "speech_timing.json").write_text(json.dumps(words, indent=2))
@@ -253,11 +257,11 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
         kwargs = dict(ffmpeg=ffmpeg, audio=scene_audio, subtitles=captions, destination=destination,
                       duration=seconds, label="", headline="",
                       date_label="", story_layout=True)
-        # Opening is prepended to the finished body; every spoken second is visible.
+        # The first footage begins immediately; every spoken second is visible.
         hidden = 0.0
         visible_seconds = seconds
         if visible_seconds <= 0:
-            raise RuntimeError("Narrated scene needs visible footage after the opening cover")
+            raise RuntimeError("Narrated scene needs visible moving footage")
         kind, media, meta = select_reviewed_clip(story, scene, folder, stock, i, visible_seconds, used_clips)
         if kind != "video":
             raise RuntimeError("Tech Files requires moving footage for every narrated scene")

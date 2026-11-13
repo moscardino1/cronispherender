@@ -2,23 +2,44 @@
   "version": "tech_video_editor_v1",
   "audience": "Curious English-speaking viewers who use everyday technology but are not specialists",
   "voice": "A precise person sharing one surprising, concrete detail with a friend",
-  "word_range": [45, 125],
-  "preferred_word_range": [90, 115],
-  "max_total_seconds": 60,
+  "word_range": [
+    40,
+    180
+  ],
+  "preferred_word_range": [
+    55,
+    110
+  ],
   "max_script_attempts": 3,
   "max_visual_candidates_per_scene": 6,
   "min_visual_score": 4,
   "min_subject_area": 0.06,
   "prepare_days": 1,
-  "banned_phrases": ["changed everything", "the future is here", "game changer", "game-changer", "the lesson is simple", "that's why this matters", "more than just", "small problem. useful invention", "useful beats spectacular", "a strange beginning for a familiar habit", "remained a challenge", "remained tough", "remained a problem", "proof yet", "lasting impact"],
+  "banned_phrases": [
+    "changed everything",
+    "the future is here",
+    "game changer",
+    "game-changer",
+    "the lesson is simple",
+    "that's why this matters",
+    "more than just",
+    "small problem. useful invention",
+    "useful beats spectacular",
+    "a strange beginning for a familiar habit",
+    "remained a challenge",
+    "remained tough",
+    "remained a problem",
+    "proof yet",
+    "lasting impact"
+  ],
   "requirements": [
-    "Name a familiar object in the opening and state a concrete reviewed fact. Never manufacture suspense or a surprise.",
     "Every sentence adds a supported fact, mechanism or consequence. End with a concrete payoff, not a moral.",
-    "Aim for 45–55 seconds overall when the reviewed facts support it. The entire export, including the series end card and its source footer, must fit 60 seconds. Never pad a sparse story.",
     "Use only the supplied source-reviewed facts. Preserve attribution, uncertainty and historical caveats.",
     "Each scene must specify what is visibly required, what would be misleading, and three distinct same-subject video searches.",
     "Use real licensed moving footage. Never fill a narrated scene with a photo, generated scene or unrelated stock.",
     "Illustrative footage must never be identified as the actual historical person, device or event.",
-    "Use the shared cover with one factual subject title and no teaser subtitle; then show moving footage with highlighted Roboto spoken captions only, no scene headlines or badges. Hold the opening title for 1.5 seconds over immediate natural-speed narration and end with the shared series card and source footer."
+    "Begin with a source-supported tension or curiosity; establish context from sentence two without inventing facts.",
+    "Keep each story concise and clear, but allow more time when needed to explain it naturally.",
+    "Show the factual title strip over the first moving footage for three seconds; start narration immediately. Keep the separate grid cover unchanged."
   ]
 }

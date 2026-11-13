@@ -859,8 +859,8 @@ def _render_daily_stock_segment(
     hidden_lead_in: float = 0.0,
 ) -> None:
     safe_duration = float(duration)
-    if not 0 < safe_duration < 600:
-        raise ValueError("Scene duration must be positive and bounded")
+    if not math.isfinite(safe_duration) or safe_duration <= 0:
+        raise ValueError("Scene duration must be finite and positive")
     if not 0 <= hidden_lead_in <= 3 or hidden_lead_in >= safe_duration:
         raise ValueError("Hidden video lead-in must fit the three-second opening cover")
     from tools.reel_visuals import render_editorial_overlay, story_media_filter

@@ -48,6 +48,17 @@ def test_unknown_company_query_does_not_match_generic_factory_or_plant():
     assert not any(representative("Metalworking fab shops and plants", anchors) for _, anchors in plan)
 
 
+def test_emoji_search_keeps_its_subject_even_in_software_context():
+    from tools.reel_visuals import representative
+    plan = query_plan("emoji phone screen", "Software brought emoji to mobile phones.",
+                      context="A software update changed how people use emoji.")
+    assert len(plan) == 3
+    assert all("emoji" in query for query, _ in plan)
+    assert all(representative("Emoji on a phone screen", anchors) for _, anchors in plan)
+    assert not any(representative("Office building exterior", anchors) for _, anchors in plan)
+    assert query_plan(plan[0][0]) == plan
+
+
 def test_proposed_vehicle_lamps_search_real_lighting_hardware_not_an_unbuilt_product():
     from tools.reel_visuals import representative
     plan = query_plan("cyan car marker light", "NHTSA proposes cyan marker lamps for robotaxis.")
@@ -168,6 +179,7 @@ def draft():
         "Higher bond returns give investors an alternative to stocks. Shares then face tougher competition for their money.",
         "Cheaper energy alone could not lift the market. The close showed that borrowing costs still mattered to investors."]
     return {"title": "Stocks Fell Despite Cheaper Oil", "caption": "Oil offered relief while borrowing costs weighed on shares.",
+            "why_it_matters": "Higher yields can make alternatives to stocks more attractive.",
             "question": "Which pressure are you watching?", "cover_query": "Federal Reserve building",
             "scenes": [{"role": role, "headline": "Borrowing costs matter", "narration": speech,
                         "visual_query": "Federal Reserve building", "evidence": [{"source_id": "s1" if i == 1 else "s0",
@@ -180,6 +192,17 @@ def test_titles_are_written_not_truncated():
     for title in ["Stocks fell because…", "Stocks fell because...", "What happened in all the global markets today", "Stocks fell with"]:
         with pytest.raises(ValueError):
             short_title(title)
+
+
+def test_after_close_short_rewrite_is_not_blocked_by_old_sixty_word_floor(draft, reports):
+    from tools.evening_script import draft_errors
+    # A natural-speed recording is still measured; packaging must not force
+    # 60+ words after a duration-driven rewrite.
+    draft["scenes"][0]["narration"] = "Oil fell while rising borrowing costs pressured stocks. Investors watched bond markets closely."
+    draft["scenes"][1]["narration"] = "Cheaper oil gave businesses some relief. Bond yields still weighed on shares."
+    draft["scenes"][2]["narration"] = "Higher bond returns give investors an alternative to stocks. That creates competition for investment."
+    draft["scenes"][3]["narration"] = "Borrowing costs still mattered to investors as the market closed. Cheaper energy did not reverse the decline."
+    assert not any("Total spoken words" in issue for issue in draft_errors(draft, reports))
 
 
 def test_source_requires_exact_et_session_completed_close_and_byline(reports):
@@ -343,7 +366,7 @@ def test_tech_files_cover_comes_from_opening_footage_and_uses_origins_layout(dra
         report["edition"] = "tech_files"
     script = validate_draft(draft, reports, DAY)
     script["fact_review"] = {key: True for key in ("supported", "natural_spoken", "coherent", "visuals_relevant")}
-    scenes = [{**scene, "start": i * 11, "end": (i + 1) * 11} for i, scene in enumerate(script["scenes"])]
+    scenes = [{**scene, "start": i * 8, "end": (i + 1) * 8} for i, scene in enumerate(script["scenes"])]
     def export(command, **kwargs):
         path = Path(command[-1])
         if path.suffix == ".jpg":
@@ -357,8 +380,8 @@ def test_tech_files_cover_comes_from_opening_footage_and_uses_origins_layout(dra
     def extract(media, review, destination):
         Image.new("RGB", (1280, 720), (40, 80, 120)).save(destination)
         return {"reviewed": True}
-    with patch("tools.reel_speech.load", return_value=(tmp_path / "narration.wav", [])), \
-         patch("tools.youtube_daily._media_duration", return_value=44), \
+    with patch("tools.reel_speech.load", return_value=(tmp_path / "narration.wav", [{"text": "Oil", "start": .1, "end": .4}])), \
+         patch("tools.youtube_daily._media_duration", return_value=32), \
          patch("tools.video_briefing.align_scenes", return_value=scenes), \
          patch("tools.tech_video_review.select_reviewed_clip", side_effect=select) as select_clip, \
          patch("tools.tech_video_review.extract_reviewed_cover", side_effect=extract), \
@@ -373,7 +396,7 @@ def test_tech_files_cover_comes_from_opening_footage_and_uses_origins_layout(dra
          patch("tools.video_briefing.verify_media", return_value={"passed": True}):
         quality = render(script, tmp_path)
     photo_search.assert_not_called()
-    assert select_clip.call_args_list[0].args[5] == 11.0  # The whole spoken scene is visible after the silent intro.
+    assert select_clip.call_args_list[0].args[5] == 8.0  # The whole spoken scene starts immediately.
     assert cover.call_args.args[0] == tmp_path / "cover_footage_frame.jpg"
     assert cover.call_args.kwargs == {"series": "Tech Files"}
     assert (tmp_path / "reel_cover.jpg").is_file()
@@ -399,7 +422,7 @@ def test_paid_model_never_called(reports, tmp_path, monkeypatch):
         generate.assert_not_called()
 
 
-def test_factual_opening_can_explain_context_and_word_estimate_does_not_replace_duration_qa(draft, reports):
+def test_factual_opening_can_explain_context_without_a_runtime_cap(draft, reports):
     draft["scenes"][0]["narration"] = (
         "Oil prices fell during the session, but stocks still struggled as borrowing became more expensive for businesses. "
         "Investors watched government bonds closely.")
@@ -409,10 +432,9 @@ def test_factual_opening_can_explain_context_and_word_estimate_does_not_replace_
     script = validate_draft(draft, reports, DAY)
     assert 125 < len(script["narration"].split()) <= 135
     assert len(script["title"].split()) == 17
-    # This is only editorial admission. Long recorded audio still cannot ship.
+    # Longer recorded audio is allowed when the video contains the whole narration.
     from tools.reel_runtime import require_reel_runtime
-    with pytest.raises(ValueError, match="at most 80 seconds"):
-        require_reel_runtime(81, 75)
+    require_reel_runtime(81, 75)
 
 
 @pytest.mark.parametrize("cover_title", [
@@ -425,7 +447,7 @@ def test_writer_preserves_approved_narration_and_uses_ranked_free_model(draft, r
     metadata = copy.deepcopy(draft)
     metadata["title"] = cover_title
     metadata["caption"] = "The model returned a full Instagram caption. " * 30
-    metadata["why_it_matters"] = "This unsupported prediction must not enter the caption."
+    metadata["why_it_matters"] = "Higher yields can make alternatives to stocks more attractive."
     for i, scene in enumerate(metadata["scenes"]):
         scene["narration"] = "The packaging model must not replace approved speech."
         scene["evidence"] = [{"source_id": "s1" if i == 1 else "s0", "evidence_id": "0"}]
@@ -442,7 +464,8 @@ def test_writer_preserves_approved_narration_and_uses_ranked_free_model(draft, r
     from tools.post_contract import news_headline
     assert news_headline(script)["text"] == expected_title
     assert news_headline(script)["evidence"]
-    assert script["caption"] == draft["scenes"][-1]["narration"].split(". ")[0] + "."
+    assert script["why_it_matters"] == metadata["why_it_matters"]
+    assert json.loads(generate.call_args.kwargs["user"])["script"]["why_it_matters"] == metadata["why_it_matters"]
     caption = build_caption(script)
     assert caption.endswith("Which pressure are you watching?\n\nSource: Reuters; AP")
     assert generate.call_count == 3
@@ -591,7 +614,7 @@ def artifact(tmp_path, draft, reports, monkeypatch):
                "caption_sha256": digest(tmp_path / "caption.txt")}
     quality["source_end_card"] = {"version": __import__("tools.reel_credits", fromlist=["VERSION"]).VERSION, "font_size": 36,
         "card_sha256": digest(tmp_path / "source_end_card.png"),
-        "series_card": {"card_sha256": digest(tmp_path / "series_end_card.png")},
+        "series_card": {"card_sha256": digest(tmp_path / "series_end_card.png"), "series": "After the Close"},
         "duration_seconds": 4, "video_sha256": quality["sha256"],
         "sources": [s["url"] for s in reports], "entries": ["Source and licence credits"]}
     dump(tmp_path / "video_quality.json", quality)
@@ -605,6 +628,16 @@ def test_receiver_rechecks_final_media_and_exact_pilot_label(artifact):
         assert "PILOT — 2026-09-29" in result["caption"]
     with pytest.raises(ValueError, match="pilot mismatch"):
         validate_artifact(artifact, DAY, pilot=False)
+
+
+def test_receiver_cannot_use_another_lane_to_change_the_runtime_limit(artifact):
+    path = artifact / "video_quality.json"
+    quality = json.loads(path.read_text())
+    quality["source_end_card"]["series_card"]["series"] = "Tech Scandals"
+    path.write_text(json.dumps(quality))
+    with patch("tools.video_briefing.verify_media", return_value={"duration": 30}):
+        with pytest.raises(ValueError, match="must match the script lane"):
+            validate_artifact(artifact, DAY, pilot=True)
 
 
 def test_upload_to_clean_receiver_carries_both_cards_for_actual_frame_rechecks(artifact, tmp_path):

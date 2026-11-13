@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from pathlib import Path
 import re
 import shutil
@@ -109,6 +110,20 @@ def normalize_boxes(verdict):
     return verdict
 
 
+def require_consistent_observations(scene, verdict):
+    """Do not accept a positive verdict when a sampled observation says the subject is absent."""
+    anchors = {str(anchor).strip() for plan in scene.get("visual_queries", [])
+               if isinstance(plan, (list, tuple)) and len(plan) == 2 and isinstance(plan[1], list)
+               for anchor in plan[1] if isinstance(anchor, str) and len(anchor.strip()) >= 3}
+    for evidence in verdict.get("evidence", []):
+        observation = str(evidence.get("observation", ""))
+        for anchor in anchors:
+            escaped = re.escape(anchor)
+            if (re.search(r"\bno\s+(?:recognizable\s+|visible\s+)?" + escaped + r"\b", observation, re.I)
+                    or re.search(r"\b" + escaped + r"\b.{0,35}\b(?:not visible|absent|not present)\b", observation, re.I)):
+                raise VisualPlanRejected("Frame observation says the required subject is absent")
+
+
 def review_frames(video, scene, index, times, folder, *, stage):
     from tools.openrouter_client import review_json
     times = [round(t, 3) for t in times]
@@ -143,6 +158,7 @@ def review_frames(video, scene, index, times, folder, *, stage):
                 raise ValueError(str(exc)) from exc
             if len(verdict.get("evidence", [])) != len(times):
                 raise ValueError("Missing timestamped frames")
+            require_consistent_observations(scene, verdict)
             models = [response.get("_review_model")]
             if not models[0]:
                 raise ValueError("Visual review model missing")
@@ -389,7 +405,7 @@ def review_final_cut(video, scenes, folder):
         start = scene["start"] + OPENING_SECONDS + .1
         end = scene["end"] + OPENING_SECONDS - .15
         if end <= start:
-            raise VisualPlanRejected("Narrated scene has no visible footage after the opening cover")
+            raise VisualPlanRejected("Narrated scene has no visible moving footage")
         times = [start + (end - start) * f for f in (.1, .5, .9)]
         reports.append(review_frames(video, scene, index, times, folder / "final_review", stage="finished"))
     return reports
@@ -397,14 +413,14 @@ def review_final_cut(video, scenes, folder):
 
 def require_automated_review(original, script, quality):
     from tools.tech_video_editor import require_prepared_episode
-    from tools.reel_runtime import MAX_NARRATION_SECONDS, OPENING_SECONDS
+    from tools.reel_runtime import OPENING_SECONDS
     from tools.tech_history_branding import opening_frame_time, narration_offset
     if not quality.get("source_end_card"):
         raise ValueError("Missing source end card")
     opening_seconds = opening_frame_time(quality["source_end_card"].get("opening_cover")) + .1
     offset = narration_offset(quality["source_end_card"]["opening_cover"])
     # Runtime fields are outside the immutable editorial episode.
-    episode = {k: v for k, v in script.items() if k not in {"version", "date", "narration", "scene_timing", "headline_claim", "visual_credits", "delivery_queue_id"}}
+    episode = {k: v for k, v in script.items() if k not in {"version", "date", "narration", "scene_timing", "headline_claim", "visual_credits", "delivery_queue_id", "speech_start_seconds"}}
     review = quality.get("automated_review")
     if not isinstance(review, dict) or review.get("passed") is not True:
         raise ValueError("Missing automated editorial and visual review")
@@ -418,13 +434,15 @@ def require_automated_review(original, script, quality):
     previous = 0.0
     for item in timing:
         if (not isinstance(item, dict) or set(item) != {"start", "end"}
-                or any(type(item.get(k)) not in (float, int) for k in ("start", "end"))
+                or any(type(item.get(k)) not in (float, int) or not math.isfinite(item[k])
+                       for k in ("start", "end"))
                 or abs(item["start"] - previous) > .05
-                or not 0 <= item["start"] < item["end"] <= MAX_NARRATION_SECONDS + OPENING_SECONDS - offset):
+                or not 0 <= item["start"] < item["end"]):
             raise ValueError("Invalid narrated scene timing")
         previous = item["end"]
     duration = (quality.get("source_end_card") or {}).get("narration_duration")
-    if type(duration) not in (int, float) or abs(previous - duration) > .05:
+    if (type(duration) not in (int, float) or not math.isfinite(duration)
+            or abs(previous - duration) > .05):
         raise ValueError("Scene timing does not cover the complete end card narration")
     for i, record in enumerate(records):
         scene = {**episode["scenes"][i], **timing[i]}
@@ -437,4 +455,5 @@ def require_automated_review(original, script, quality):
                 or (i == 0 and any(f["at_seconds"] < opening_seconds for f in frames))):
             raise ValueError("Final review must inspect footage inside each scene")
         require_frame_verdict(record["verdict"], [f["at_seconds"] for f in frames], i)
+        require_consistent_observations(scene, record["verdict"])
     return episode

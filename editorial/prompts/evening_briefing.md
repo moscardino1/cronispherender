@@ -19,12 +19,15 @@ Quotes belong ONLY in evidence fields. Write the narration in fresh phrasing;
 even a factually accurate ten-word copy must be rewritten for this format.
 
 title: preferably 6–10 words, at most 12, a factual complete subject-first sentence.
-No question or How/Why teaser. It is displayed only on the opening cover. No
+No question or How/Why teaser. It is displayed on the separate cover and as a
+three-second strip over the first moving footage. No
 ellipsis, clipped headline, generic 'stories that matter', or date. Name the
 specific subject or tension; do not write a bundle of market headlines. Each scene's
 headline: 2–6 complete words, <=48 characters, internal planning metadata only;
 never display it over the footage. Caption: 1–2 original sentences
 about the actual explanation, without citation URLs (credits appear on the video).
+why_it_matters: one distinct, concrete, source-supported consequence that does
+not restate the final narration paragraph or add an unsupported prediction.
 Distinguish revenue/profit growth from share-price gains in headlines. If sales
 rose while shares fell, name sales explicitly; 'Company gains' is misleading.
 question: an honest, specific question someone can answer about this story;
@@ -52,6 +55,7 @@ and never replace them with still photos, generic stock or invented graphics.
 
 Schema:
 {"title":"Specific accurate session title","caption":"Original summary.",
+ "why_it_matters":"A distinct source-supported consequence.",
  "question":"Specific question?","cover_query":"Federal Reserve building",
  "scenes":[{"role":"hook","headline":"Short complete title",
  "visual_query":"Federal Reserve building",
@@ -75,4 +79,4 @@ Respect evidence_constraints for each immutable narrated passage. If a passage
 contains a number, choose a supporting excerpt from an eligible_source_id; never
 try to remove or rewrite that number in narration. Return metadata only.
 
-The cover is held for three seconds. Summarize the first approved passage in a concise factual headline; keep essential attribution and uncertainty. Do not copy the whole spoken opening, add new facts, or write an attention-gap teaser. This title receives the same factual review as the narration.
+The cover is a separate asset; its factual title overlays the first three seconds of moving footage. Summarize the first approved passage in a concise factual headline; keep essential attribution and uncertainty. Do not copy the whole spoken opening, add new facts, or write an attention-gap teaser. This title receives the same factual review as the narration.

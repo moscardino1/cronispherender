@@ -17,8 +17,7 @@ Respect evidence_constraints and preserve attribution, uncertainty and timing.
 Name revenue or profit explicitly instead of implying share-price gains.
 Write one clear title about the chosen story, never a comma-separated list of
 headlines. Use a factual subject-first statement, not a question or 'How/Why'
-teaser. Only this cover title is displayed; scene headlines are internal planning
-labels, never visible overlays. Timed spoken captions carry the explanation.
+teaser. The cover title also appears over the first three seconds of moving footage; scene headlines remain internal labels. Timed spoken captions carry the explanation.
 The cover is sampled from the first approved video; cover_query is copied from
 that first scene by code. Keep scene searches to short physical subjects, such
 as 'car infotainment screen', 'smartphone screen' or 'smartphone email'. Do not
@@ -37,6 +36,10 @@ illustrative video searches; never request a named private lab, exact historical
 device, invented chart, simulated interface, still photo or unrelated filler.
 Keep the subject prominent. Narration and captions explain the mechanism; footage
 does not need to reenact a financial result. Use the same format in all four scenes.
+For the first scene, search first for the recognizable object or action named in
+the first spoken sentence. For example, a story about emoji should search for an
+emoji visible on a real phone, not an unrelated office, building or generic typing.
+Describe footage that could plausibly exist; avoid requiring an exact historic UI.
 For software security and AI agents, show real computers, keyboards or a relevant
 visible software interface. Do not substitute microchips, RAM or processors for
 software merely because it is an AI story. For an unannounced robot, do not search
@@ -53,4 +56,4 @@ field is ONLY one short summary sentence. Do not add paragraphs, a question,
 Source lines, credits, or a Why it matters prefix inside that field.
 The shared black, white and translucent-blue template owns all graphics; no per-format palette or layout.
 
-The cover is held for three seconds. Summarize the first approved passage in a concise factual headline; keep essential attribution and uncertainty. Do not copy the whole spoken opening, add new facts, or write an attention-gap teaser. This title receives the same factual review as the narration.
+The separate cover is not held in the video; its factual title overlays moving footage for three seconds. Summarize the first approved passage in a concise factual headline; keep essential attribution and uncertainty. Do not copy the whole spoken opening, add new facts, or write an attention-gap teaser. This title receives the same factual review as the narration.

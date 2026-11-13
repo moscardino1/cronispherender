@@ -7,6 +7,19 @@ import wave
 from pathlib import Path
 
 
+def trim_opening(audio, words, ffmpeg):
+    """Trim only leading silence, keeping word boundaries synchronized."""
+    if not words:
+        raise ValueError("Narration has no word timings")
+    shift = max(0.0, float(words[0]["start"]) - .1)
+    if shift <= .001:
+        return audio, words
+    destination = Path(audio).with_name(Path(audio).stem + "-immediate.wav")
+    subprocess.run([ffmpeg, "-y", "-ss", f"{shift:.6f}", "-i", str(audio), "-c:a", "pcm_s16le", str(destination)],
+                   check=True, capture_output=True)
+    return destination, [{**word, "start": max(0, word["start"] - shift), "end": word["end"] - shift} for word in words]
+
+
 def punctuated_words(text: str, words: list[dict], scenes: list[dict]) -> list[dict]:
     from tools.video_briefing import normalized
     if not words or normalized("".join(w["text"] for w in words)) != normalized(text):

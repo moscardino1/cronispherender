@@ -4,12 +4,12 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import math
 import re
 import shutil
 import subprocess
 from datetime import datetime
 from pathlib import Path
-from tools.reel_runtime import MIN_NARRATION_SECONDS, MAX_NARRATION_SECONDS, TARGET_NARRATION_SECONDS
 
 
 def dump(path, value):
@@ -28,6 +28,13 @@ def source_credits(sources):
 
 def query_plan(query, narration="", *, context=""):
     lower = query.lower()
+    if re.search(r"\b(?:emoji|emojis|emoticons?)\b", lower):
+        # Keep the visible subject even when the wider story mentions software;
+        # generic typing footage does not show an emoji. Frame review still
+        # requires real moving footage and rejects animated-only stock.
+        anchors = ("emoji", "emojis", "emoticon")
+        return [(q, anchors) for q in
+                ("emoji phone screen", "emoji keyboard phone", "typing emoji smartphone")]
     if re.search(r"\b(?:coin[ -]?cell|button[ -]?(?:cell|battery)|cr2032)\b", lower):
         anchors = ("coin cell", "button cell", "button battery", "cr2032")
         return [(q, anchors) for q in ("CR2032 battery", "button battery", "lithium coin battery")]
@@ -162,13 +169,12 @@ def query_plan(query, narration="", *, context=""):
 def render(script, folder, *, pilot=False, recent_assets=()):
     from tools.reel_formats import series_for
     series = series_for(script)
-    from tools.evening_script import build_script
     from tools.youtube_daily import DailyStory, _media_duration, _render_daily_stock_segment
     from tools.video_briefing import synthesize, align_scenes, write_captions, verify_media
     from tools.tech_history_branding import render_reel_cover, BODY_LAYOUT
     from tools.tech_video_review import select_reviewed_clip, subject_bounds
     from tools.reel_credits import apply_end_card
-    from tools.narration_pacing import punctuated_words, apply_syntax_pauses
+    from tools.narration_pacing import punctuated_words, apply_syntax_pauses, trim_opening
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
     if not ffmpeg or not ffprobe:
         raise RuntimeError("ffmpeg and ffprobe are required")
@@ -177,34 +183,27 @@ def render(script, folder, *, pilot=False, recent_assets=()):
     audio = folder / "narration.wav"
     from tools.reel_speech import load, save
     import os
-    voice_key = os.getenv("YOUTUBE_TTS_VOICE", "en-US-AndrewNeural") + "/+0%/+0Hz/tail0.2"
-    for attempt in range(2):
-        cached = load(folder, script["narration"], voice_key)
-        if cached:
-            audio, words = cached
-        else:
-            words = asyncio.run(synthesize(script["narration"], source_audio, rate="+0%", pitch="+0Hz"))
-            words = punctuated_words(script["narration"], words, script["scenes"])
-            # The follow card already supplies a pause. A long artificial tail
-            # made otherwise sufficient ten-second clips fail the scene gate.
-            words[-1]["pause_after"] = .2
-            words = apply_syntax_pauses(source_audio, words, audio, ffmpeg)
-            save(folder, script["narration"], voice_key, audio, words)
-        duration = _media_duration(audio, ffprobe)
-        print(f"Measured narration: {duration:.2f}s / {len(script['narration'].split())} words", flush=True)
-        if MIN_NARRATION_SECONDS <= duration <= MAX_NARRATION_SECONDS:
-            break
-        if attempt:
-            raise RuntimeError(f"Voice lasts {duration:.2f}s; requires {MIN_NARRATION_SECONDS:g}–{MAX_NARRATION_SECONDS:g}s "
-                               "to fit the complete ending inside 60s without cutting/speeding up")
-        if script.get("delivery_queue_id"):
-            raise RuntimeError("Queued narration has an invalid measured duration and cannot be silently rewritten")
-        target_words = round(len(script["narration"].split()) * TARGET_NARRATION_SECONDS / duration)
-        script = build_script(script["sources"], script["date"], folder / "duration-revision", word_target=target_words,
-            replay=script.get("replay", False),
-            correction=f"Previous recording was {duration:.2f}s. Rewrite for {TARGET_NARRATION_SECONDS:g}s at normal speech speed. "
-            f"Aim for {target_words} words. Previous text: " + script["narration"])
+    voice = os.getenv("REEL_VOICE_ID", "en-US-AvaMultilingualNeural")
+    provider = os.getenv("REEL_VOICE_PROVIDER", "edge").lower()
+    if provider != "edge":
+        raise ValueError("Unsupported free voice provider")
+    voice_key = provider + "/" + voice + "/+0%/+0Hz/tail0.2"
+    cached = load(folder, script["narration"], voice_key)
+    if cached:
+        audio, words = cached
+    else:
+        words = asyncio.run(synthesize(script["narration"], source_audio, voice=voice, rate="+0%", pitch="+0Hz"))
+        words = punctuated_words(script["narration"], words, script["scenes"])
+        words[-1]["pause_after"] = .2
+        words = apply_syntax_pauses(source_audio, words, audio, ffmpeg)
+        save(folder, script["narration"], voice_key, audio, words)
+    audio, words = trim_opening(audio, words, ffmpeg)
+    duration = _media_duration(audio, ffprobe)
+    print(f"Measured narration: {duration:.2f}s / {len(script['narration'].split())} words", flush=True)
+    if not math.isfinite(duration) or not 0 < duration:
+        raise ValueError("Narration has no measurable duration")
     script["pilot"] = pilot
+    script["speech_start_seconds"] = words[0]["start"]
     day = script["date"]
     from tools.post_contract import news_headline, require_headline
     script["headline_claim"] = require_headline(news_headline(script))
@@ -238,11 +237,11 @@ def render(script, folder, *, pilot=False, recent_assets=()):
                 ". This illustrates the physical context; narration and captions explain the invisible software or financial mechanism. "
                 "Do not require a named company logo, private facility, AI reasoning, a real breach, key recovery or today's actual event.",
             "reject": ["unrelated stock", "generated or animated scenes", "still photographs"]}}
-        # Opening is prepended to the finished body; every spoken second is visible.
+        # The first footage begins immediately; every spoken second is visible.
         hidden = 0.0
         visible_seconds = seconds
         if visible_seconds <= 0:
-            raise RuntimeError("Narrated scene needs visible footage after the opening cover")
+            raise RuntimeError("Narrated scene needs visible moving footage")
         kind, media, meta = select_reviewed_clip(story, visual_scene, folder, stock, i, visible_seconds, used_clips)
         if kind != "video":
             raise RuntimeError("A narrated scene requires real licensed moving video")
