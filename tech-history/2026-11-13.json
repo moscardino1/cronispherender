@@ -1,7 +1,7 @@
 {
   "date": "2026-11-13",
   "edition": "tech_backup",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-13 / afternoon]",
   "title": "OpenAI\u2019s new ChatGPT Wallet lets its Dots agents purchase items for you after you approve each checkout.",
   "narration": "OpenAI\u2019s new ChatGPT Wallet lets its Dots agents purchase items for you after you approve each checkout. The feature rolls out today for U.S. ChatGPT Pro subscribers aged 18 + who add an eligible American Express, Chase, Mastercard or Visa card. Before a transaction completes, users must confirm the purchase with a biometric security check such as Face ID or a fingerprint. When approved, the wallet substitutes the card\u2019s details with a payment token, so the agent and merchant never see the actual credit\u2011card number. The merchant still receives the necessary shipping address and contact info, and shoppers keep their card rewards and dispute protections. OpenAI notes that some retailers may block AI agents, meaning the wallet might not work everywhere.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17955976995339930",
+  "ok": true,
+  "published": true
 }
