@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-13",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-13]",
+  "title": "NVIDIA CEO Jensen Huang Resigns, Interim Leader Named.",
+  "narration": "Jensen Huang has resigned as NVIDIA\u2019s chief executive, effective immediately. The board also removed him from the board and named CFO Colette Kress as interim CEO. NVIDIA says the leadership team will keep operations and the product roadmap uninterrupted. Huang had been a vocal champion of open\u2011source AI models and the Nemotron project. His departure raises questions about whether the company will maintain that open\u2011source commitment. The board has started a search for a permanent CEO while Kress continues her CFO duties.",
+  "editorial_sources": [
+    "https://www.engadget.com/2314584/jensen-huang-is-out-as-nvidia-ceo/",
+    "https://techcrunch.com/2026/11/12/jensen-huangs-exit-puts-nvidias-support-for-open-source-in-question/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-13T20:21:00.320870-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "control",
+    "date": "2026-11-13",
+    "edition": "tech_files",
+    "instruction": "Use the established factual opening.",
+    "opening_words": 10
+  },
+  "video_sha256": "21d54bbc542c77d2bd68bfc9d7b488626b84c06d93749ca37dfe1052046cf12c",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "854167",
+      "stock_url": "https://www.pexels.com/video/black-and-white-video-of-person-typing-on-keyboard-854167/",
+      "stock_video_url": "https://videos.pexels.com/video-files/854167/854167-sd_960_540_25fps.mp4",
+      "stock_title": "black and white video of person typing on keyboard 854167",
+      "stock_description": "",
+      "stock_author": "Coverr",
+      "stock_author_url": "https://www.pexels.com/@coverr",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "e87e8a2e92b3e26c80ab881dc705d9c4373fec8ad5626d0dc8c0ee5f9482576e",
+        "scene_sha256": "4920bf0339c5b95cf6b0f268261540bb830f25c276209a25a799a34e92b38b96",
+        "policy_sha256": "b31e20346fabc8f5b40fa8f4b1c6a28d136a987a3cb6969552a1789a30a5591a",
+        "frames": [
+          {
+            "at_seconds": 1.339,
+            "frame_sha256": "6db780fd8bbfd9985542b7569b9cbcf117fb1886d16b097851ad28a3da7e2abf"
+          },
+          {
+            "at_seconds": 5.578,
+            "frame_sha256": "187ceea02ebf3b2d4ebda7813ac242f52e9348df270a2ecf5bd7615770a8de52"
+          },
+          {
+            "at_seconds": 9.816,
+            "frame_sha256": "f065ef537825c6efc13911bec6bbbc25292addc40832c02432a81a82391df63f"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.339,
+              "observation": "MacBook Pro laptop keyboard with visible keys and screen bezel",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 5.578,
+              "observation": "MacBook Pro keyboard with a finger entering from the right edge",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 9.816,
+              "observation": "MacBook Pro keyboard with fingers actively pressing keys",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "Illustrative laptop keyboard footage matches the required typing/computer subject across all three sampled frames."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5970673",
+      "stock_url": "https://www.pexels.com/video/a-close-up-view-of-a-person-typing-on-the-keyboard-of-a-laptop-5970673/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5970673/5970673-sd_960_506_25fps.mp4",
+      "stock_title": "a close up view of a person typing on the keyboard of a laptop 5970673",
+      "stock_description": "",
+      "stock_author": "https://kaboompics.com/",
+      "stock_author_url": "https://www.pexels.com/@karola-g",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "41fa6a47e0c9836ad874096b2ba054023051baf17e4aa7cf315a0497f2176a72",
+        "scene_sha256": "f502b132bb5655415b80a8e8476d9d7fc3d3e92a9f8703be5777de5c1201e31f",
+        "policy_sha256": "b31e20346fabc8f5b40fa8f4b1c6a28d136a987a3cb6969552a1789a30a5591a",
+        "frames": [
+          {
+            "at_seconds": 0.68,
+            "frame_sha256": "53f5ee91e2fb757751a5ea66896e5af9666449b60631d8c40b44b999129a62fa"
+          },
+          {
+            "at_seconds": 2.834,
+            "frame_sha256": "543ee122f9d37d2f3c4fb0e1da4a98faf03a4ea62293d8369614f0c8f247f5eb"
+          },
+          {
+            "at_seconds": 4.987,
+            "frame_sha256": "c7ccbce208e6db8b73d86b180fa4c45ed0da5f68f9c5bb70da8b26cf9ee2d861"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.68,
+              "observation": "Hands typing on a silver laptop keyboard with black keys; fingers press keys across the frame.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 2.834,
+              "observation": "Same hands continue typing on the laptop keyboard; slight finger position change between frames.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 4.987,
+              "observation": "Hands still typing on the laptop keyboard; visible key labels and keycaps remain sharp.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                0.998
+              ]
+            }
+          ],
+          "reason": "All three frames show a real laptop keyboard being typed on, matching the illustrative contract for physical computing context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "3196637",
+      "stock_url": "https://www.pexels.com/video/person-typing-slowly-on-a-laptop-3196637/",
+      "stock_video_url": "https://videos.pexels.com/video-files/3196637/3196637-sd_960_540_25fps.mp4",
+      "stock_title": "person typing slowly on a laptop 3196637",
+      "stock_description": "",
+      "stock_author": "Pressmaster",
+      "stock_author_url": "https://www.pexels.com/@pressmaster",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "6f96a0022a23c8564ce70ef575d61d7b85f5be66f2f868a8e18f702fc311b64c",
+        "scene_sha256": "0c30eb353d4c85d65a12a5c4288c38f793c7d3c07e70479f7d4e485df11defe2",
+        "policy_sha256": "b31e20346fabc8f5b40fa8f4b1c6a28d136a987a3cb6969552a1789a30a5591a",
+        "frames": [
+          {
+            "at_seconds": 1.318,
+            "frame_sha256": "0e35120364c03c1677966bbdee894b6d6aacd2d3bdee06091707dd2b3ab21a15"
+          },
+          {
+            "at_seconds": 5.49,
+            "frame_sha256": "d69808c8708b80744feb112cb15aa00e5495d227df9892d5f02003775a2ef6a6"
+          },
+          {
+            "at_seconds": 9.662,
+            "frame_sha256": "6fd6d5340bc3c2b9d44c8edc814eafceee45e5cae49ef230fb044e78153c6a35"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.318,
+              "observation": "Hands typing on a silver laptop keyboard with screen visible behind",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 5.49,
+              "observation": "Hands typing on a silver laptop keyboard with screen visible behind",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 9.662,
+              "observation": "Hands typing on a silver laptop keyboard with screen visible behind",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show hands actively typing on a laptop keyboard, matching the required illustrative subject for the open-source AI narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "4974884",
+      "stock_url": "https://www.pexels.com/video/close-up-view-of-a-person-using-a-laptop-4974884/",
+      "stock_video_url": "https://videos.pexels.com/video-files/4974884/4974884-sd_960_540_25fps.mp4",
+      "stock_title": "close up view of a person using a laptop 4974884",
+      "stock_description": "",
+      "stock_author": "olia danilevich",
+      "stock_author_url": "https://www.pexels.com/@olia-danilevich",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "c4d4e3dd750cc9b7643f51aea4a14fae4e53ee91e1563c0574c357b2092958bd",
+        "scene_sha256": "44b28f1bf8a5653b237399ecdc623924528cc4ca1e214f22be726316857fa148",
+        "policy_sha256": "b31e20346fabc8f5b40fa8f4b1c6a28d136a987a3cb6969552a1789a30a5591a",
+        "frames": [
+          {
+            "at_seconds": 0.711,
+            "frame_sha256": "88d74a9215e31d65cc32952e1f906b5f2cd630e80b772107a2209fc7a2db4ab6"
+          },
+          {
+            "at_seconds": 2.964,
+            "frame_sha256": "e8b5781f63b20a91217cd70d2108e77cfb4fe889f08a6c7e8cb06bcc35c6c057"
+          },
+          {
+            "at_seconds": 5.218,
+            "frame_sha256": "bffe896a8a3735ced8118d872d8abedc571f3db98b1bfbaad807c4c1c4304f00"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.711,
+              "observation": "A person's hands type on a silver laptop keyboard while code is visible on the laptop screen and a monitor behind it.",
+              "subject_box": [
+                0.112,
+                0.08,
+                0.912,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 2.964,
+              "observation": "The same hands continue typing on the laptop keyboard with code displayed on the screen.",
+              "subject_box": [
+                0.112,
+                0.08,
+                0.93,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 5.218,
+              "observation": "Hands remain on the laptop keyboard typing, with code visible on the laptop screen.",
+              "subject_box": [
+                0.112,
+                0.108,
+                0.95,
+                0.998
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows typing on a laptop keyboard and computer screen, matching the illustrative contract for the CEO search narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
