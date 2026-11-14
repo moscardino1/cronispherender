@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-13",
+  "edition": "tech_backup",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-13 / afternoon]",
+  "title": "OpenAI\u2019s new ChatGPT Wallet lets its Dots agents purchase items for you after you approve each checkout.",
+  "narration": "OpenAI\u2019s new ChatGPT Wallet lets its Dots agents purchase items for you after you approve each checkout. The feature rolls out today for U.S. ChatGPT Pro subscribers aged 18 + who add an eligible American Express, Chase, Mastercard or Visa card. Before a transaction completes, users must confirm the purchase with a biometric security check such as Face ID or a fingerprint. When approved, the wallet substitutes the card\u2019s details with a payment token, so the agent and merchant never see the actual credit\u2011card number. The merchant still receives the necessary shipping address and contact info, and shoppers keep their card rewards and dispute protections. OpenAI notes that some retailers may block AI agents, meaning the wallet might not work everywhere.",
+  "editorial_sources": [
+    "https://www.theverge.com/ai-artificial-intelligence/1033425/openai-chatgpt-wallet",
+    "https://techcrunch.com/2026/11/13/chatgpts-new-wallet-lets-ai-agents-shop-and-check-out-for-you/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-13T20:10:13.022252-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "concrete_opening",
+    "date": "2026-11-13",
+    "edition": "tech_backup",
+    "instruction": "Open with the named subject and the most concrete source-supported action or consequence. Aim for 8\u201312 ordinary words, keeping attribution and uncertainty even if that needs a longer sentence. Move secondary context to sentence two. Prefer a detail a viewer could retell over a list of announcements. No invented surprise, mystery, hype or unsupported claim. Keep the rest of the established explanation, visual format and duration policy.",
+    "opening_words": 17
+  },
+  "video_sha256": "e4ceba1343936ee469406ae0244517ea85da5b503c3baa45f449d7d7f4f521d4",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "34453413",
+      "stock_url": "https://www.pexels.com/video/cryptocurrency-trading-on-smartphone-screen-34453413/",
+      "stock_video_url": "https://videos.pexels.com/video-files/34453413/14599279_1080_1920_25fps.mp4",
+      "stock_title": "cryptocurrency trading on smartphone screen 34453413",
+      "stock_description": "",
+      "stock_author": "Jakub Zerdzicki",
+      "stock_author_url": "https://www.pexels.com/@jakubzerdzicki",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "cryptocurrency smartphone",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "4079dd3ee64f2e844cc032f4d13adae3ab72da0bdb30a08e546a270ff87da49a",
+        "scene_sha256": "03261a2b5b42bdf00c3dce0853d033b1f28a66b2fbb6e346eb8cba76a45ff204",
+        "policy_sha256": "b31e20346fabc8f5b40fa8f4b1c6a28d136a987a3cb6969552a1789a30a5591a",
+        "frames": [
+          {
+            "at_seconds": 0.794,
+            "frame_sha256": "9811ba7d43795413697e418d4d9836224ae20a877b151186f1c7710290d3cedd"
+          },
+          {
+            "at_seconds": 3.309,
+            "frame_sha256": "c8b9ab66084ad798ae439752411148994849752dbcb8a61377bb7df07973b6cc"
+          },
+          {
+            "at_seconds": 5.823,
+            "frame_sha256": "e76bed730c58aaab748401607af35069e52ba9dd39524a53f127d1ed806bb271"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.794,
+              "observation": "A hand holds a smartphone displaying a BTC-USD cryptocurrency price chart with candlestick data and a finger touching the screen, with trading monitors visible in the background.",
+              "subject_box": [
+                0.058,
+                0.24,
+                0.9,
+                0.85
+              ]
+            },
+            {
+              "at_seconds": 3.309,
+              "observation": "The same smartphone continues to show the BTC-USD crypto chart as the finger moves slightly across the graph, maintaining the cryptocurrency trading context.",
+              "subject_box": [
+                0.04,
+                0.235,
+                0.9,
+                0.845
+              ]
+            },
+            {
+              "at_seconds": 5.823,
+              "observation": "The smartphone still displays the BTC-USD cryptocurrency interface with the finger resting on the chart, confirming the crypto wallet illustration across the sampled frames.",
+              "subject_box": [
+                0.035,
+                0.25,
+                0.9,
+                0.84
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a smartphone running a recognizable cryptocurrency trading/wallet app with BTC-USD data, satisfying the illustrative visual contract for a crypto wallet subject."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5647324",
+      "stock_url": "https://www.pexels.com/video/close-up-view-of-a-person-s-fingers-using-an-apple-keyboard-for-typing-5647324/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5647324/5647324-hd_1080_1920_25fps.mp4",
+      "stock_title": "close up view of a person s fingers using an apple keyboard for typing 5647324",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "04058db896b5c3552689d830dd3ded8ded9f57856c0dc4610be3283374377a25",
+        "scene_sha256": "d0dfa6608c45fe955df1c33c76cdaef1ff9c89eb13da7c9b72a9e4ad50fccde6",
+        "policy_sha256": "b31e20346fabc8f5b40fa8f4b1c6a28d136a987a3cb6969552a1789a30a5591a",
+        "frames": [
+          {
+            "at_seconds": 2.224,
+            "frame_sha256": "039a312185987a7b92595be7a96689640af03b725a162278f781aa4515338a24"
+          },
+          {
+            "at_seconds": 9.269,
+            "frame_sha256": "6c6bf04a0385f79b5bf64d0216e8e6e13e75c098b3e8289bd8a732732563eaa6"
+          },
+          {
+            "at_seconds": 16.313,
+            "frame_sha256": "08ed1d56dbeb6e40c0e467ff220d3920f921e0eb5263b214531c47b6b94b6b86"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.224,
+              "observation": "Close-up of white laptop keyboard keys including backspace, B, X, and 3 with fingers partially visible above",
+              "subject_box": [
+                0.0,
+                0.44,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 9.269,
+              "observation": "Blurred close-up of white laptop keyboard keys with a finger or hand entering from the left edge",
+              "subject_box": [
+                0.0,
+                0.4,
+                0.42,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 16.313,
+              "observation": "Fingers pressing down on white laptop keyboard keys including T, E, R, K, Y, H, G, F, D, and C",
+              "subject_box": [
+                0.0,
+                0.26,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a real laptop keyboard with typing activity, matching the illustrative physical context contract for the ChatGPT Pro rollout narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "35124442",
+      "stock_url": "https://www.pexels.com/video/dynamic-stock-trading-with-crypto-charts-35124442/",
+      "stock_video_url": "https://videos.pexels.com/video-files/35124442/14879993_960_540_25fps.mp4",
+      "stock_title": "dynamic stock trading with crypto charts 35124442",
+      "stock_description": "",
+      "stock_author": "Jakub Zerdzicki",
+      "stock_author_url": "https://www.pexels.com/@jakubzerdzicki",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "cryptocurrency smartphone",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "1e2922b1e5eae2dde7c3e9deb4641f6586d53addc89407955df900a4522b6702",
+        "scene_sha256": "f5c4fbedcfbc48bc4cdb31947ecb22044d7d19b2f01efba485eea06208bd94e4",
+        "policy_sha256": "b31e20346fabc8f5b40fa8f4b1c6a28d136a987a3cb6969552a1789a30a5591a",
+        "frames": [
+          {
+            "at_seconds": 1.09,
+            "frame_sha256": "13f954fc2187af9408ff91cc71ac5ff256b63213e2ec99593d6028eca1937b32"
+          },
+          {
+            "at_seconds": 4.54,
+            "frame_sha256": "9aa51ec4ce77326b36f434c36f2ba5f79b522ff6616baa956b28ff67210e6bbc"
+          },
+          {
+            "at_seconds": 7.99,
+            "frame_sha256": "83afa06f1b73ebc1d76727581fd26ce5fd793865b30acbb6e6c102b7d604c882"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.09,
+              "observation": "A hand holds a smartphone displaying a crypto trading app with BTC-USD price and chart, positioned in front of a monitor showing candlestick charts.",
+              "subject_box": [
+                0.498,
+                0.222,
+                0.782,
+                0.836
+              ]
+            },
+            {
+              "at_seconds": 4.54,
+              "observation": "The same smartphone remains held in hand, showing BTC-USD trading interface with price and graph, while trading charts are visible on the background monitor.",
+              "subject_box": [
+                0.494,
+                0.174,
+                0.788,
+                0.874
+              ]
+            },
+            {
+              "at_seconds": 7.99,
+              "observation": "The smartphone continues to display the BTC-USD crypto app with price and chart, held against the backdrop of financial trading screens.",
+              "subject_box": [
+                0.496,
+                0.158,
+                0.822,
+                0.864
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable cryptocurrency smartphone app with BTC-USD trading data, satisfying the illustrative crypto wallet subject requirement."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "34473008",
+      "stock_url": "https://www.pexels.com/video/dynamic-smartphone-crypto-trading-visualization-34473008/",
+      "stock_video_url": "https://videos.pexels.com/video-files/34473008/14607117_960_540_25fps.mp4",
+      "stock_title": "dynamic smartphone crypto trading visualization 34473008",
+      "stock_description": "",
+      "stock_author": "Jakub Zerdzicki",
+      "stock_author_url": "https://www.pexels.com/@jakubzerdzicki",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "cryptocurrency smartphone",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "59849de3f816ff3cd73ce4233405e7a851b1ab83a9956f6583dbf020b387ab12",
+        "scene_sha256": "07d3991db6e7b7ee175229b1c117750fb69d0a62fc68cb47b4e186b69212d8f9",
+        "policy_sha256": "b31e20346fabc8f5b40fa8f4b1c6a28d136a987a3cb6969552a1789a30a5591a",
+        "frames": [
+          {
+            "at_seconds": 1.689,
+            "frame_sha256": "329faf9d8ea957f7a2ddb7eec6b7556fda621bc55ad60cf99963b7135343d310"
+          },
+          {
+            "at_seconds": 7.037,
+            "frame_sha256": "afdabc0b817f25ecc76adb1a0e2ed93d737ac4669e2c088053bd3faddfadb9d0"
+          },
+          {
+            "at_seconds": 12.386,
+            "frame_sha256": "115d10d0165da3c40d92f2836d6299d85e5f43c5437a4505097c66b8d1a752e4"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.689,
+              "observation": "A person holds a modern smartphone displaying a candlestick trading chart with red and green candles and moving-average lines, while a finger touches the screen; a larger monitor behind shows a similar chart.",
+              "subject_box": [
+                0.302,
+                0.15,
+                0.608,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 7.037,
+              "observation": "The same smartphone remains held and shows an updated candlestick chart with a finger pointing at the price line; background monitors continue displaying trading data.",
+              "subject_box": [
+                0.312,
+                0.18,
+                0.598,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 12.386,
+              "observation": "The smartphone screen now shows a bar chart with time labels such as 16:50, held by hands with one finger touching the display; trading charts remain visible on monitors behind.",
+              "subject_box": [
+                0.312,
+                0.21,
+                0.598,
+                0.998
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable smartphone running trading/crypto-wallet-style charts, matching the illustrative contract for a cryptocurrency smartphone; the footage is live video, not a still or generated scene."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
