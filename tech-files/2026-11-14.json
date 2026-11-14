@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-14",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-14]",
+  "title": "Microsoft\u2019s Global Outage Disrupts Email and Cloud Services.",
+  "narration": "Microsoft\u2019s global outage forced governments, hospitals and courts to scramble as email and cloud services went down. The problem began Thursday midday when a portion of infrastructure experienced elevated load that caused servers to fail automated health checks. Because the health checks failed, Microsoft isolated and restarted affected components while extending email timeout to 48 hours to protect delayed messages. The outage quickly spread worldwide, turning an Outlook and Teams issue into a full\u2011blown cloud failure that also knocked out Copilot AI tools and Defender security software. Engineers reported that some revived servers became unresponsive again once traffic returned, leading to intermittent access problems for users. By Friday morning, traffic was returning and Microsoft said it saw broader improvements in North America, Europe and Asia\u2011Pacific, though some delayed email delivery could still occur.",
+  "editorial_sources": [
+    "https://arstechnica.com/tech-policy/2026/11/microsoft-blames-failed-server-health-checks-not-hackers-for-global-outage/",
+    "https://techcrunch.com/2026/11/13/microsoft-latest-email-outage-turned-into-a-full-blown-global-cloud-crisis/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-14T16:41:11.622623-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "concrete_opening",
+    "date": "2026-11-14",
+    "edition": "tech_files",
+    "instruction": "Open with the named subject and the most concrete source-supported action or consequence. Aim for 8\u201312 ordinary words, keeping attribution and uncertainty even if that needs a longer sentence. Move secondary context to sentence two. Prefer a detail a viewer could retell over a list of announcements. No invented surprise, mystery, hype or unsupported claim. Keep the rest of the established explanation, visual format and duration policy.",
+    "opening_words": 17
+  },
+  "video_sha256": "d16e55eb92a480012af978ec7c32f692027b6df28d928b5e7dbd5c31fa2e9a31",
+  "visual_assets": [
+    {
+      "stock_provider": "Wikimedia Commons",
+      "stock_remote_id": "188712800",
+      "stock_url": "https://commons.wikimedia.org/wiki/File:Hunt_and_peck_typing_%E2%80%94_Monkeytype_benchmark.webm",
+      "stock_video_url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d0/Hunt_and_peck_typing_%E2%80%94_Monkeytype_benchmark.webm/Hunt_and_peck_typing_%E2%80%94_Monkeytype_benchmark.webm.480p.vp9.webm",
+      "stock_title": "Hunt and peck typing \u2014 Monkeytype benchmark.webm",
+      "stock_description": "This is taken while I was doing a 15 second Monkeytype benchmark (in English) on a 2025 15\" MacBook Air, with a final average score of 113 words per minute. In the video I demonstrate finger plus arm movements in hunt and peck typing\u2014a form of typing in which only the index fingers are used\u2014and also how fast it can be. I did not look at the keyboard at all during the test. Video is recorded using a Samsung S24 FE. Audio is recorded from the laptop because my phone's microphone is terrible. Cutting and audio processing were done on Adobe Premiere 2026. Transcoded from MP4 to WebM using FFmpeg.",
+      "stock_author": "C40115",
+      "stock_author_url": "",
+      "stock_license": "CC BY 4.0",
+      "stock_license_url": "https://creativecommons.org/licenses/by/4.0",
+      "stock_context": "Illustrative archive footage",
+      "stock_capture_date": "2026-04-10",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "4b8329165e1ca050a7b7beea622de2df1367f6ed8d87cdfb0d3ad526434a3008",
+        "scene_sha256": "f9f96b7ef46966f78bf749d192b80e7c3a94329e9592557fb4c4b4d966ff96ff",
+        "policy_sha256": "b31e20346fabc8f5b40fa8f4b1c6a28d136a987a3cb6969552a1789a30a5591a",
+        "frames": [
+          {
+            "at_seconds": 1.946,
+            "frame_sha256": "41007ce7370b5d2d41a041bea4905eb8b07618b08d39573d294e02b5bd9aa68a"
+          },
+          {
+            "at_seconds": 8.109,
+            "frame_sha256": "e23edd59fb76f095210a0ccb8f6b749198a667f438598d7aaf111cbbd55b9eec"
+          },
+          {
+            "at_seconds": 14.271,
+            "frame_sha256": "4db66fc7c1ab6993edc9cb49600657bc221df9e54202b8f7e1d3d1666f39fc29"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.946,
+              "observation": "A person's hands are typing on a black laptop keyboard resting on a wooden table; fingers press keys while the laptop screen edge is visible at left.",
+              "subject_box": [
+                0.16,
+                0.16,
+                0.95,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 8.109,
+              "observation": "The same hands continue typing on the laptop keyboard; slight finger repositioning indicates active typing rather than a static photo.",
+              "subject_box": [
+                0.16,
+                0.16,
+                0.95,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 14.271,
+              "observation": "Hands remain on the laptop keyboard with fingers pressing keys; the laptop and wooden table setting are unchanged across the samples.",
+              "subject_box": [
+                0.16,
+                0.16,
+                0.95,
+                0.99
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows typing on a laptop keyboard, matching the required illustrative subject for the Microsoft outage narration; the three frames show detectable hand movement and no contradiction."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7252685",
+      "stock_url": "https://www.pexels.com/video/a-person-using-a-laptop-7252685/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7252685/7252685-sd_960_540_25fps.mp4",
+      "stock_title": "a person using a laptop 7252685",
+      "stock_description": "",
+      "stock_author": "Ivan S",
+      "stock_author_url": "https://www.pexels.com/@ivan-s",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "98205dd8c1a422706244a1a0f3754b7ef29c7632fa2b5584ea3b7b775731949b",
+        "scene_sha256": "f747fe247586320c056b2b591a8305ab07b566dbf8b534279ec214f8f8caa7d6",
+        "policy_sha256": "b31e20346fabc8f5b40fa8f4b1c6a28d136a987a3cb6969552a1789a30a5591a",
+        "frames": [
+          {
+            "at_seconds": 1.192,
+            "frame_sha256": "a04028b635e645218b8bf83febab0bed078520118b40ae492a28841ec7b1dc3c"
+          },
+          {
+            "at_seconds": 4.965,
+            "frame_sha256": "75fb0b552d9266751ae258d0f286ff59f29852ef0e959679baa32a632b2f2ff9"
+          },
+          {
+            "at_seconds": 8.738,
+            "frame_sha256": "eaa908abc7a845b38b64c6241f204bd32111f167e7e7f05e5dc57bc5841226e5"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.192,
+              "observation": "A person types on a silver laptop keyboard while both hands rest on the keyboard and trackpad area; a smartphone and coffee cups sit on the white desk nearby.",
+              "subject_box": [
+                0.248,
+                0.08,
+                0.84,
+                0.94
+              ]
+            },
+            {
+              "at_seconds": 4.965,
+              "observation": "The same person continues typing on the laptop keyboard with both hands visible over the keys and trackpad; desk items remain in the background.",
+              "subject_box": [
+                0.28,
+                0.06,
+                0.85,
+                0.92
+              ]
+            },
+            {
+              "at_seconds": 8.738,
+              "observation": "The person is still typing on the laptop keyboard, hands positioned over the keys and trackpad, illustrating computer use for email or system work.",
+              "subject_box": [
+                0.23,
+                0.08,
+                0.83,
+                0.94
+              ]
+            }
+          ],
+          "reason": "All three frames show a person typing on a laptop keyboard, satisfying the illustrative physical context for the email-timeout narration; the footage is live video, not a still or generated scene."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8480685",
+      "stock_url": "https://www.pexels.com/video/close-up-video-of-a-person-using-a-laptop-8480685/",
+      "stock_video_url": "https://videos.pexels.com/video-files/8480685/8480685-hd_1080_1920_25fps.mp4",
+      "stock_title": "close up video of a person using a laptop 8480685",
+      "stock_description": "",
+      "stock_author": "ArtHouse Studio",
+      "stock_author_url": "https://www.pexels.com/@arthousestudio",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "laptop keyboard",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "e8580b44e2558c042d9ebc54d57365ee3bacf702fd3293cb40a0f713c5e02a4c",
+        "scene_sha256": "b3d20d3eef6de8e4f7a7bb107af5166c468869cab87a109bd7134cf82830cf43",
+        "policy_sha256": "b31e20346fabc8f5b40fa8f4b1c6a28d136a987a3cb6969552a1789a30a5591a",
+        "frames": [
+          {
+            "at_seconds": 2.378,
+            "frame_sha256": "75ee9591d823f5d47e9d8760c56c6f13dad5aaccd43761a52a0f85835c47f6a4"
+          },
+          {
+            "at_seconds": 9.909,
+            "frame_sha256": "f5630953784c52b12c5dadbca9ec21aa3db9c978cabbaccb1628a7db02802023"
+          },
+          {
+            "at_seconds": 17.439,
+            "frame_sha256": "ec0d783b0b58e15dfdae8091070c1bb1e75bd3804d00bc007d9c2bb9b2459539"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.378,
+              "observation": "A laptop screen displays a spreadsheet-like interface while a hand rests over the keyboard area.",
+              "subject_box": [
+                0.0,
+                0.0,
+                0.906,
+                0.704
+              ]
+            },
+            {
+              "at_seconds": 9.909,
+              "observation": "Fingers actively type on the laptop keyboard while the screen remains visible above.",
+              "subject_box": [
+                0.0,
+                0.494,
+                0.998,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 17.439,
+              "observation": "A hand continues typing on the laptop keyboard with the screen showing the same interface.",
+              "subject_box": [
+                0.0,
+                0.494,
+                0.998,
+                0.998
+              ]
+            }
+          ],
+          "reason": "The footage shows a person typing on a laptop keyboard with a visible computer screen, matching the required illustrative subject for cloud-services disruption context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "31031473",
+      "stock_url": "https://www.pexels.com/video/close-up-of-hands-typing-on-laptop-keyboard-31031473/",
+      "stock_video_url": "https://videos.pexels.com/video-files/31031473/13263014_960_540_25fps.mp4",
+      "stock_title": "close up of hands typing on laptop keyboard 31031473",
+      "stock_description": "",
+      "stock_author": "Jakub Zerdzicki",
+      "stock_author_url": "https://www.pexels.com/@jakubzerdzicki",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "typing on computer",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "0f5a3a388d1e77d0029a48b47ecf18130036038ff9480f57a64aba29ecafbcc6",
+        "scene_sha256": "ab6e4de1736a9d00aa1d33ac08aacd43e0a996ba00bc4c495ef41fad2e429d69",
+        "policy_sha256": "b31e20346fabc8f5b40fa8f4b1c6a28d136a987a3cb6969552a1789a30a5591a",
+        "frames": [
+          {
+            "at_seconds": 1.33,
+            "frame_sha256": "5e3403fbf74e6520d123ee533bee3adc8b70c3be04dee939616bab01978be076"
+          },
+          {
+            "at_seconds": 5.542,
+            "frame_sha256": "ac1dd209a803f8fc41bca1f1807ac467450757615b2cfc7c93cf7b5fd5029e81"
+          },
+          {
+            "at_seconds": 9.754,
+            "frame_sha256": "6d012b3d57c5017713182913b30458bc367fc0ee7cf1efa3af5336e6ece22ff3"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.33,
+              "observation": "A person's hands are typing on a silver laptop keyboard on a wooden desk, with a potted plant and smartphone nearby.",
+              "subject_box": [
+                0.22,
+                0.38,
+                0.59,
+                0.59
+              ]
+            },
+            {
+              "at_seconds": 5.542,
+              "observation": "The same hands continue typing on the laptop keyboard, showing ongoing computer use.",
+              "subject_box": [
+                0.23,
+                0.39,
+                0.59,
+                0.6
+              ]
+            },
+            {
+              "at_seconds": 9.754,
+              "observation": "The hands remain on the laptop keyboard, fingers pressing keys as typing continues.",
+              "subject_box": [
+                0.24,
+                0.38,
+                0.61,
+                0.59
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show typing on a laptop keyboard, matching the required illustrative subject for the service recovery narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
