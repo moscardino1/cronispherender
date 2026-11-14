@@ -1,7 +1,7 @@
 {
   "date": "2026-11-13",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-13]",
   "title": "NVIDIA CEO Jensen Huang Resigns, Interim Leader Named.",
   "narration": "Jensen Huang has resigned as NVIDIA\u2019s chief executive, effective immediately. The board also removed him from the board and named CFO Colette Kress as interim CEO. NVIDIA says the leadership team will keep operations and the product roadmap uninterrupted. Huang had been a vocal champion of open\u2011source AI models and the Nemotron project. His departure raises questions about whether the company will maintain that open\u2011source commitment. The board has started a search for a permanent CEO while Kress continues her CFO duties.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17991851946114690",
+  "ok": true,
+  "published": true
 }
