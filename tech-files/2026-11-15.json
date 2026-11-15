@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-15",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-15]",
+  "title": "Congress moves to tighten AI chip export rules.",
+  "narration": "Congress is moving to tighten export rules on AI chips after the Nvidia spy scandal. Lawmakers from both parties have voiced support for bills that would restrict chip shipments to China. House Speaker Mike Johnson said there is a growing consensus to limit AI chip exports to China. The push follows reports that former Nvidia CEO Jensen Huang was targeted by a Chinese spy, prompting an independent board investigation. Asian governments are reacting; South Korea confirmed it will still receive 260,000 advanced GPUs despite the leadership change. China\u2019s foreign ministry says it knows of no link between restricted Nvidia chips and any Shanghai data center, highlighting uncertainty over enforcement.",
+  "editorial_sources": [
+    "https://www.theverge.com/ai-artificial-intelligence/1033984/congress-export-rules-ai-chips-china",
+    "https://techcrunch.com/2026/11/14/asian-governments-react-to-nvidia-ceo-jensen-huangs-exit/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-15T16:59:43.114121-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "control",
+    "date": "2026-11-15",
+    "edition": "tech_files",
+    "instruction": "Use the established factual opening.",
+    "opening_words": 15
+  },
+  "video_sha256": "775cd9421ce9ee9965d0d0ccf7d7d6891c37785fe53aeda48e1de4976d229752",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "29188235",
+      "stock_url": "https://www.pexels.com/video/iconic-view-of-the-united-states-capitol-29188235/",
+      "stock_video_url": "https://videos.pexels.com/video-files/29188235/12603636_960_540_30fps.mp4",
+      "stock_title": "iconic view of the united states capitol 29188235",
+      "stock_description": "",
+      "stock_author": "In Old News LLC",
+      "stock_author_url": "https://www.pexels.com/@in-old-news-llc-338724185",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "US Capitol building exterior",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "486a86322a1137944992498c34ef49cbef576f5e8d57f9b88baa4f20585d6044",
+        "scene_sha256": "9dd255d6f1e9b31c75c3b80de3d4bf291db664eca00070c904a16678fae5cb52",
+        "policy_sha256": "b31e20346fabc8f5b40fa8f4b1c6a28d136a987a3cb6969552a1789a30a5591a",
+        "frames": [
+          {
+            "at_seconds": 1.355,
+            "frame_sha256": "65655f217b5242068f3bcec8eeae325f4f8752c7b704a02e4c69ecc7455cadd6"
+          },
+          {
+            "at_seconds": 5.646,
+            "frame_sha256": "cd01a8aedeca1fb4a404dece11e0105938479b320fea985ca109261bbe21de4d"
+          },
+          {
+            "at_seconds": 9.937,
+            "frame_sha256": "6433b5437e6e6550771802686faea03ce2a4edb24cf434da615d039d15855253"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.355,
+              "observation": "US Capitol building exterior with dome and columns visible behind trees and lawn",
+              "subject_box": [
+                0.0,
+                0.208,
+                0.635,
+                0.775
+              ]
+            },
+            {
+              "at_seconds": 5.646,
+              "observation": "US Capitol building exterior with dome and columns visible behind trees and lawn",
+              "subject_box": [
+                0.0,
+                0.208,
+                0.635,
+                0.775
+              ]
+            },
+            {
+              "at_seconds": 9.937,
+              "observation": "US Capitol building exterior with dome and columns visible behind trees and lawn",
+              "subject_box": [
+                0.0,
+                0.208,
+                0.635,
+                0.775
+              ]
+            }
+          ],
+          "reason": "The US Capitol building exterior is prominently shown across all three frames, matching the illustrative contract for Congress tightening AI chip export rules."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "4474272",
+      "stock_url": "https://www.pexels.com/video/tracking-shot-of-the-texas-house-of-representatives-chamber-4474272/",
+      "stock_video_url": "https://videos.pexels.com/video-files/4474272/4474272-sd_960_540_30fps.mp4",
+      "stock_title": "tracking shot of the texas house of representatives chamber 4474272",
+      "stock_description": "",
+      "stock_author": "Hirsh Philippe",
+      "stock_author_url": "https://www.pexels.com/@hirsh-philippe-2816636",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "US House of Representatives chamber",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "786f469253b564226119fcd3e9eaa10d60c78e9946eb17276a0ed549ff4c9872",
+        "scene_sha256": "5977bd083105bf36dc2a52e5d59aaceb489da923f3e54e892956cf52614ed217",
+        "policy_sha256": "b31e20346fabc8f5b40fa8f4b1c6a28d136a987a3cb6969552a1789a30a5591a",
+        "frames": [
+          {
+            "at_seconds": 0.755,
+            "frame_sha256": "a8b0fdc092ab6248f01480ec9b77fa6db2e2efbaf608a7fa0181ac48c08bd9f2"
+          },
+          {
+            "at_seconds": 3.146,
+            "frame_sha256": "9cd5910c2e5569fd0842587f59a900f2fd8849a4ae80254aff05f4164dd1a267"
+          },
+          {
+            "at_seconds": 5.537,
+            "frame_sha256": "f84a33204b1bd91eadcf7e5cda3850d974c841f6d7670cfb5efd8aabc2367c4a"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.755,
+              "observation": "Rows of wooden desks and leather chairs fill a formal legislative chamber with tall windows and an upper gallery.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 3.146,
+              "observation": "The same House chamber is shown from a slightly different angle, with empty desks and chairs arranged in rows.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 5.537,
+              "observation": "The chamber view continues with rows of wooden desks, chairs, windows, and gallery railing visible.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show the US House of Representatives chamber, matching the required illustrative subject for the narration about export consensus."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6755158",
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-electronic-chip-6755158/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6755158/6755158-sd_960_540_25fps.mp4",
+      "stock_title": "close up shot of electronic chip 6755158",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "65891b324ab4418fdb533ad588fdde80a1c15afb5c8d534e7df0001a52fb84d7",
+        "scene_sha256": "eff4087ceff5379556b85e19fdc3fa34924277ec71ecb92e681462b13c1b3895",
+        "policy_sha256": "b31e20346fabc8f5b40fa8f4b1c6a28d136a987a3cb6969552a1789a30a5591a",
+        "frames": [
+          {
+            "at_seconds": 2.164,
+            "frame_sha256": "b783eb2e09f8470534d9262876473b15e7925e57437307787726a84574d050b2"
+          },
+          {
+            "at_seconds": 9.015,
+            "frame_sha256": "e3f45f8bc9188986fe0f8df2870bacb059962f996711370e4eb81c61d87ca8a1"
+          },
+          {
+            "at_seconds": 15.866,
+            "frame_sha256": "26f277a9a5dd20e6c0a73d3ed7aea965aa1da12559d361332e29803b97f0184e"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.164,
+              "observation": "A square electronic chip with a grid of solder balls sits on a dark surface, showing visible circuit traces and metallic bumps.",
+              "subject_box": [
+                0.365,
+                0.292,
+                0.638,
+                0.667
+              ]
+            },
+            {
+              "at_seconds": 9.015,
+              "observation": "The same square electronic chip remains centered on the dark surface, with solder balls and copper traces clearly visible.",
+              "subject_box": [
+                0.365,
+                0.292,
+                0.638,
+                0.667
+              ]
+            },
+            {
+              "at_seconds": 15.866,
+              "observation": "The square electronic chip is still shown on the dark surface, retaining its grid of solder balls and circuit pattern.",
+              "subject_box": [
+                0.365,
+                0.292,
+                0.638,
+                0.667
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable electronic chip close-up, matching the illustrative visual contract for semiconductor context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5028622",
+      "stock_url": "https://www.pexels.com/video/database-storage-of-a-server-5028622/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5028622/5028622-sd_960_540_25fps.mp4",
+      "stock_title": "database storage of a server 5028622",
+      "stock_description": "",
+      "stock_author": "ALL IZ Well",
+      "stock_author_url": "https://www.pexels.com/@all-iz-well-3182153",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "c34cc80c788d15898a1246c6ada27f0ea9540d331cb975f213b93c22f29c5440",
+        "scene_sha256": "536d0823d59f8fe5593f5595a909c79609da9ee87dce6e94da8a7637df886170",
+        "policy_sha256": "b31e20346fabc8f5b40fa8f4b1c6a28d136a987a3cb6969552a1789a30a5591a",
+        "frames": [
+          {
+            "at_seconds": 1.198,
+            "frame_sha256": "1265dc1efebf45787ca430d6f6a17e92e4c6614c05eb7d6c42a0325dee374e3d"
+          },
+          {
+            "at_seconds": 4.992,
+            "frame_sha256": "255399b642a3d9ce7fa9afe819537a1f1a50018a13cc8e92f838ef11927b51fb"
+          },
+          {
+            "at_seconds": 8.786,
+            "frame_sha256": "7956017c97cad28a86b3bef67fa55da1a707aa0ce24c7863ce9dad7fcb812b88"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.198,
+              "observation": "Server racks filled with rack-mounted units, blinking status lights, and dense cabling in a server room.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.998,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 4.992,
+              "observation": "Server racks filled with rack-mounted units, blinking status lights, and dense cabling in a server room.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.998,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 8.786,
+              "observation": "Server racks filled with rack-mounted units, blinking status lights, and dense cabling in a server room.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.998,
+                0.998
+              ]
+            }
+          ],
+          "reason": "The footage shows prominent server racks in a server room, matching the required illustrative subject for the China chip-link narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
