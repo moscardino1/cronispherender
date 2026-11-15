@@ -1,7 +1,7 @@
 {
   "date": "2026-11-14",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-14]",
   "title": "Microsoft\u2019s Global Outage Disrupts Email and Cloud Services.",
   "narration": "Microsoft\u2019s global outage forced governments, hospitals and courts to scramble as email and cloud services went down. The problem began Thursday midday when a portion of infrastructure experienced elevated load that caused servers to fail automated health checks. Because the health checks failed, Microsoft isolated and restarted affected components while extending email timeout to 48 hours to protect delayed messages. The outage quickly spread worldwide, turning an Outlook and Teams issue into a full\u2011blown cloud failure that also knocked out Copilot AI tools and Defender security software. Engineers reported that some revived servers became unresponsive again once traffic returned, leading to intermittent access problems for users. By Friday morning, traffic was returning and Microsoft said it saw broader improvements in North America, Europe and Asia\u2011Pacific, though some delayed email delivery could still occur.",
@@ -351,5 +351,6 @@
         ]
       }
     }
-  ]
+  ],
+  "instagram_reel_media_id": "18113127014634190"
 }
