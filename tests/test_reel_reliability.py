@@ -718,15 +718,16 @@ def test_selected_failure_restores_only_checksummed_stages_for_the_same_slot_and
     assert not (tmp_path / "cold").exists()
 
 
-@pytest.mark.parametrize("temporary", ["speech", "review", "rejected_story"])
-def test_origins_keeps_completed_stages_on_provider_outage_and_falls_back_only_for_rejected_content(tmp_path, monkeypatch, temporary):
+@pytest.mark.parametrize("temporary", ["speech", "review", "rejected_story", "legacy_failure"])
+def test_origins_keeps_completed_stages_and_never_substitutes_news(tmp_path, monkeypatch, temporary):
     from tools import run_tech_history_job as runner
     from tools.openrouter_client import ReviewUnavailable
     from tools.video_briefing import SpeechUnavailable
     from tools.tech_video_review import VisualPlanRejected
     errors = {"speech": SpeechUnavailable("Speech temporarily unavailable"),
               "review": ReviewUnavailable("Review temporarily unavailable"),
-              "rejected_story": VisualPlanRejected("No suitable footage for this story")}
+              "rejected_story": VisualPlanRejected("No suitable footage for this story"),
+              "legacy_failure": VisualPlanRejected("No suitable footage for this story")}
     monkeypatch.chdir(tmp_path)
     for name, value in {"CRONISPHERE_PUBLIC_URL": "https://example.com", "SCHEDULED_POST_SECRET": "fake",
                         "GITHUB_TOKEN": "fake", "PUBLISH_HISTORY": "true", "RECOVER_HISTORY": "false",
@@ -735,28 +736,29 @@ def test_origins_keeps_completed_stages_on_provider_outage_and_falls_back_only_f
     for name in ["RESTORE_REEL_RUN", "REUSE_HISTORY_ARTIFACT", "GITHUB_EVENT_NAME"]:
         monkeypatch.delenv(name, raising=False)
     def failed_render(episode, day, folder):
-        folder.mkdir(parents=True)
+        folder.mkdir(parents=True, exist_ok=True)
         (folder / "narration.wav").write_bytes(b"completed recording")
         raise errors[temporary]
+    def restore_checkpoint(kind, day, folder):
+        if temporary == "legacy_failure":
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / "production_failure.json").write_text('{"fallback":"tech_backup"}')
+        return True
     with patch.object(runner, "datetime", Mock(now=Mock(return_value=datetime.fromisoformat("2026-10-23T17:00:00-04:00")))), \
          patch("tools.tech_history_state.HistoryLedger", return_value=Mock(read=Mock(return_value=(None, None)))), \
-         patch("tools.reel_checkpoint.restore", return_value=False), \
+         patch("tools.reel_checkpoint.restore", side_effect=restore_checkpoint), \
          patch("tools.tech_video_queue.restore_ready", return_value=False), \
          patch.object(runner, "wait_for_deployment"), \
          patch("tools.tech_history.render_episode", side_effect=failed_render), \
          patch.object(runner, "run_tech_backup") as fallback, \
          patch.object(runner.requests, "post") as publish:
-        if temporary == "rejected_story":
+        with pytest.raises(type(errors[temporary])):
             runner.main()
-            fallback.assert_called_once_with("2026-10-23", True)
-        else:
-            with pytest.raises(type(errors[temporary])):
-                runner.main()
-            fallback.assert_not_called()
+        fallback.assert_not_called()
         publish.assert_not_called()
     saved = tmp_path / "output/tech_history/2026-10-23"
     assert (saved / "narration.wav").read_bytes() == b"completed recording"
-    assert (saved / "production_failure.json").exists() == (temporary == "rejected_story")
+    assert not (saved / "production_failure.json").exists()
 
 
 def test_provider_code_update_does_not_invalidate_an_unchanged_recording(tmp_path, monkeypatch):

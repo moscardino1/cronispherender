@@ -142,18 +142,17 @@ def main():
         restore_run("origins", stamp, folder, os.environ["RESTORE_REEL_RUN"])
     else:
         restore("origins", stamp, folder)
-    if publish and not recovery and not previous and (folder / "production_failure.json").exists():
-        return run_tech_backup(stamp, publish)
+    # Older checkpoints used this marker to redirect the slot to news. Keep
+    # the historical assignment and retry it instead of silently replacing it.
+    failure_marker = folder / "production_failure.json"
+    if failure_marker.exists():
+        failure_marker.unlink()
+        print("Prior Origins production failure restored; retrying the historical episode.", flush=True)
     try:
         episode, _ = select_episode(day, load_catalog())
     except CatalogExhausted:
-        if not publish:
-            raise
-        if recovery:
-            # Resume the original fallback's reporting, never fetch today's
-            # news and pretend it belongs to the missing historical date.
-            return run_tech_backup(stamp, publish, replay=True)
-        return run_tech_backup(stamp, publish)
+        print("::error::No historical episode is assigned to this date; Origins was not published.", flush=True)
+        raise
     wait_for_deployment(base, headers, recovery=recovery)
     # Actions retains the publication-date directory inside the artifact.
     if not reuse:
@@ -177,13 +176,9 @@ def main():
             # An outage says nothing about the story. Retain editorial approval,
             # audio and accepted clips; the completion watchdog resumes them.
             raise
-        except (RuntimeError, ValueError) as exc:
-            if recovery or not publish:
-                raise
-            folder.mkdir(parents=True, exist_ok=True)
-            (folder / "production_failure.json").write_text(json.dumps({
-                "episode_id": episode["id"], "failure_type": type(exc).__name__, "fallback": "tech_backup"}))
-            return run_tech_backup(stamp, publish)
+        except (RuntimeError, ValueError):
+            print("::error::Origins production failed; the historical slot remains unpublished for bounded recovery.", flush=True)
+            raise
         from tools.tech_history_artifact import validate_artifact
         validate_artifact(folder, stamp)
     if queued:

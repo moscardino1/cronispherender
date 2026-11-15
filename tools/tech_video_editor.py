@@ -47,6 +47,31 @@ def catalog_shot_plan(scene):
                 "context": "illustrative", "reject": ["unrelated objects or facilities", "synthetic or animated footage", "still photographs"]}}
 
 
+def clarify_shared_subject(scenes):
+    """Keep both the writer's requirement and its shared search subject visible."""
+    if not isinstance(scenes, list):
+        return
+    for scene in scenes:
+        if not isinstance(scene, dict):
+            continue
+        plans, contract = scene.get("visual_queries"), scene.get("visual_contract")
+        if (not isinstance(plans, list) or len(plans) != 3 or not isinstance(contract, dict)
+                or not isinstance(contract.get("must_show"), str)):
+            continue
+        if any(not isinstance(plan, list) or len(plan) != 2 or not isinstance(plan[1], list)
+               or not all(isinstance(a, str) and a.strip() for a in plan[1]) for plan in plans):
+            continue
+        shared = set.intersection(*(set(a.strip().lower() for a in plan[1]) for plan in plans))
+        if not shared or any(re.search(r"\b" + re.escape(a) + r"\b", contract["must_show"], re.I)
+                             for a in shared):
+            continue
+        # Only append a short literal subject, never erase or weaken the
+        # writer's own requirements. The independent review still assesses it.
+        safe = [a for a in shared if re.fullmatch(r"[a-z0-9][a-z0-9 -]{1,49}", a)]
+        if safe:
+            contract["must_show"] = contract["must_show"].rstrip() + " The shot must prominently show " + min(safe, key=lambda a: (len(a), a)) + "."
+
+
 def validate_scenes(scenes):
     rules = policy()
     if not isinstance(scenes, list) or len(scenes) != 3 or not all(isinstance(s, dict) for s in scenes):
@@ -210,6 +235,8 @@ def prepare_episode(original, folder: Path, *, correction=""):
                 # physical subjects remain fixed to their reviewed shot plans.
                 for scene, source in zip(scenes, original["scenes"]):
                     scene.update(catalog_shot_plan(source))
+            if wikipedia:
+                clarify_shared_subject(scenes)
             (folder / f"editorial_draft_{attempt + 1}.json").write_text(json.dumps(draft, indent=2))
             validate_scenes(scenes)
             require_visual_subjects(scenes, original)

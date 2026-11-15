@@ -65,6 +65,22 @@ def test_automatic_plan_cannot_replace_scene_subject_with_another_device(edited)
         require_prepared_episode(original, episode, report)
 
 
+def test_wikipedia_visual_subject_clarification_keeps_original_requirement(edited):
+    from tools.tech_video_editor import clarify_shared_subject
+    scenes = deepcopy(edited[1]["scenes"])
+    scenes[0]["visual_contract"]["must_show"] = "A working kitchen appliance shown close up"
+    with pytest.raises(ValueError, match="name its searched subject"):
+        validate_scenes(scenes)
+    clarify_shared_subject(scenes)
+    assert "working kitchen appliance" in scenes[0]["visual_contract"]["must_show"]
+    assert "coffee" in scenes[0]["visual_contract"]["must_show"]
+    validate_scenes(scenes)
+    scenes[0]["visual_contract"]["must_show"] = "one observable object/action; plausible licensed stock"
+    clarify_shared_subject(scenes)
+    with pytest.raises(ValueError, match="schema placeholder"):
+        validate_scenes(scenes)
+
+
 @pytest.mark.parametrize("mutation", ["made_up_quote", "missing_scene", "string_boolean", "negative"])
 def test_editor_needs_real_evidence_and_explicit_approval(edited, mutation):
     original, _, report = edited

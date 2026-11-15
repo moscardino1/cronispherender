@@ -88,7 +88,7 @@ def load_catalog(path: Path = CATALOG) -> dict:
 
 
 class CatalogExhausted(RuntimeError):
-    """No reviewed episode exists for this slot; use its reviewed fallback."""
+    """No historical episode is assigned to this slot."""
 
 
 def select_episode(day: date, catalog: dict) -> tuple[dict, int]:

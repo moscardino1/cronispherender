@@ -31,6 +31,7 @@ jobs:
           tests/test_november_reel_failures.py
           tests/test_openrouter_json.py
           tests/test_wikipedia_tech_stories.py
+          tests/test_wikipedia_origins.py
           tests/test_story_cooldown.py
           tests/test_reel_reliability.py::test_numerical_edit_preserves_boundary_claims_and_evidence_without_rounding
           tests/test_reel_reliability.py::test_numerical_edit_cannot_remove_only_corroborating_source_or_short_story
@@ -60,3 +61,5 @@ jobs:
           tests/test_reel_reliability.py::test_packaging_retry_reuses_fresh_original_reports_and_rejects_wrong_slot_or_used_story
           tests/test_reel_reliability.py::test_interactive_world_story_searches_real_creative_workflow_instead_of_hardware
           tests/test_reel_reliability.py::test_wrong_physical_objects_cannot_pass_a_software_or_financial_scene_even_with_positive_review
+          tests/test_reel_reliability.py::test_origins_keeps_completed_stages_and_never_substitutes_news
+          tools/test_tech_video_pipeline.py::test_wikipedia_visual_subject_clarification_keeps_original_requirement

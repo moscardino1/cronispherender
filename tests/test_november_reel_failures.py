@@ -89,7 +89,7 @@ def test_retries_remember_only_exhausted_live_content(tmp_path, failure, replay,
 
 
 @pytest.mark.parametrize("existing_intent", [False, True])
-def test_exhausted_origins_recovery_preserves_intent_or_replays_original_backup(tmp_path, monkeypatch, existing_intent):
+def test_exhausted_origins_recovery_preserves_intent_or_reports_missing_history(tmp_path, monkeypatch, existing_intent):
     from tools import run_tech_history_job as runner
     from tools.tech_history import CatalogExhausted
     monkeypatch.chdir(tmp_path)
@@ -107,14 +107,18 @@ def test_exhausted_origins_recovery_preserves_intent_or_replays_original_backup(
          patch.object(runner, "wait_for_deployment"), \
          patch.object(runner, "wait_for_publication") as receipt, \
          patch.object(runner.requests, "post", return_value=Mock(status_code=202, json=Mock(return_value={"job_id": "original"}))) as post:
-        runner.main()
+        if existing_intent:
+            runner.main()
+        else:
+            with pytest.raises(CatalogExhausted):
+                runner.main()
     if existing_intent:
         select.assert_not_called()
         backup.assert_not_called()
         receipt.assert_called_once()
         assert post.call_args.kwargs["json"]["recovery"] is True
     else:
-        backup.assert_called_once_with("2026-10-31", True, replay=True)
+        backup.assert_not_called()
         post.assert_not_called()
 
 
