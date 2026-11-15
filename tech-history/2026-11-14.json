@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-14",
+  "edition": "tech_backup",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-14 / afternoon]",
+  "title": "Microsoft\u2019s global outage stemmed from server health\u2011check failures.",
+  "narration": "Microsoft servers failed automated health checks, triggering a global outage. The problem started as an email issue but spread to cloud and AI services. A core process overwhelmed affected servers, causing them to lose capacity. Engineers struggled because servers became unresponsive again after receiving traffic. Microsoft extended email timeouts to 48 hours to prevent message loss. Traffic returned to services after roughly 18 hours of significant downtime.",
+  "editorial_sources": [
+    "https://arstechnica.com/tech-policy/2026/11/microsoft-blames-failed-server-health-checks-not-hackers-for-global-outage/",
+    "https://techcrunch.com/2026/11/13/microsoft-latest-email-outage-turned-into-a-full-blown-global-cloud-crisis/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-14T19:17:51.979300-05:00",
+  "replay_source_run": null,
+  "creative_experiment": {
+    "id": "opening_clarity_v1",
+    "variant": "control",
+    "date": "2026-11-14",
+    "edition": "tech_backup",
+    "instruction": "Use the established factual opening.",
+    "opening_words": 10
+  },
+  "video_sha256": "3b9493d5908fe38911d0fa5cb947ef34db067b2467a8021ad5df4debe0fb1211",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7140928",
+      "stock_url": "https://www.pexels.com/video/close-up-of-a-cpu-7140928/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7140928/7140928-sd_960_540_24fps.mp4",
+      "stock_title": "close up of a cpu 7140928",
+      "stock_description": "",
+      "stock_author": "MrColo",
+      "stock_author_url": "https://www.pexels.com/@mrcolo-12653218",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "6c08a13485956cfa5ed6e3e092cfca90e19a84dd01f498cf6d0caa57c3ac50bd",
+        "scene_sha256": "f154c7a686bc21867b1f4cfeccb6c571f335e0f2a340a666249077023a14914c",
+        "policy_sha256": "b31e20346fabc8f5b40fa8f4b1c6a28d136a987a3cb6969552a1789a30a5591a",
+        "frames": [
+          {
+            "at_seconds": 0.62,
+            "frame_sha256": "c94cd66b4293043eb764dc5bc903c6156f13e671af2b3572355f3f89d396d6ae"
+          },
+          {
+            "at_seconds": 2.584,
+            "frame_sha256": "5f7e6a78223e53d67453648968af79f97d31e3e4d3467d86ed7b6c4aceb0fbbe"
+          },
+          {
+            "at_seconds": 4.547,
+            "frame_sha256": "1136e72437453eb14e9dd14177a1a24621efc40ec720d019bacbb6c8b4a8ef04"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.62,
+              "observation": "Server rack with multiple drive bays and green status lights visible in a dim blue-lit data center environment.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 2.584,
+              "observation": "Server rack units with SAS labels and green indicator lights mounted in a rack enclosure.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 4.547,
+              "observation": "Server rack bays with green status LEDs and ventilation slots in a data center rack.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show recognizable server rack hardware with status lights, matching the illustrative data center contract for the health-check failure narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7140937",
+      "stock_url": "https://www.pexels.com/video/a-close-up-video-of-cable-wires-connected-on-a-motherboard-7140937/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7140937/7140937-sd_960_540_24fps.mp4",
+      "stock_title": "a close up video of cable wires connected on a motherboard 7140937",
+      "stock_description": "",
+      "stock_author": "MrColo",
+      "stock_author_url": "https://www.pexels.com/@mrcolo-12653218",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "83ab6141aeca320ed89ed240d0a90f050326df890b3531a4da512d9344358f74",
+        "scene_sha256": "9d9fed1642722e8c2500ae0143216d11d1230db9a1998892645b7a4013356c81",
+        "policy_sha256": "b31e20346fabc8f5b40fa8f4b1c6a28d136a987a3cb6969552a1789a30a5591a",
+        "frames": [
+          {
+            "at_seconds": 1.153,
+            "frame_sha256": "f2756952217559b6bf3c585ddf79c2049a40332edeb3755c88394ec346793eb3"
+          },
+          {
+            "at_seconds": 4.803,
+            "frame_sha256": "3361bab705806f1bfbd253c0fdad083df27e03ceb6e9db4f0789cc6a8ce764f5"
+          },
+          {
+            "at_seconds": 8.452,
+            "frame_sha256": "7a7dfdd1f566a91007ba7f623bf53924746045799ccadae69ddd86fdfe08d049"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.153,
+              "observation": "Close-up of a black network switch with green status LEDs and white Ethernet cables plugged into front ports, with yellow cables coiled nearby.",
+              "subject_box": [
+                0.0,
+                0.22,
+                1.0,
+                0.995
+              ]
+            },
+            {
+              "at_seconds": 4.803,
+              "observation": "Same network switch with blinking green LEDs and white Ethernet cables connected, yellow patch cables visible in foreground.",
+              "subject_box": [
+                0.0,
+                0.22,
+                1.0,
+                0.995
+              ]
+            },
+            {
+              "at_seconds": 8.452,
+              "observation": "Network switch front panel with active green indicator lights and white Ethernet cables plugged in, yellow cables resting beside it.",
+              "subject_box": [
+                0.0,
+                0.22,
+                1.0,
+                0.995
+              ]
+            }
+          ],
+          "reason": "The footage shows a recognizable server-room networking device with status lights and connected cables, matching the illustrative data-center/server context required by the contract."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "38496190",
+      "stock_url": "https://www.pexels.com/video/operating-dual-hard-drive-bays-in-close-up-38496190/",
+      "stock_video_url": "https://videos.pexels.com/video-files/38496190/16348854_960_540_25fps.mp4",
+      "stock_title": "operating dual hard drive bays in close up 38496190",
+      "stock_description": "",
+      "stock_author": "Media Hopper Studio",
+      "stock_author_url": "https://www.pexels.com/@media-hopper-studio-328305910",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "e60afe2233d8c25f9eea2847fe21e00f14bed53743d679ba6b1777f60b8471f9",
+        "scene_sha256": "c8be98cb1672d9136ed84c5a9b91810a7d684ffb9f8f811a0a11f0c3ca6e5088",
+        "policy_sha256": "b31e20346fabc8f5b40fa8f4b1c6a28d136a987a3cb6969552a1789a30a5591a",
+        "frames": [
+          {
+            "at_seconds": 1.238,
+            "frame_sha256": "db278eb1a6625398c9b5c0eb3e9aa4819acc134cec5195fddd780ec5161280f1"
+          },
+          {
+            "at_seconds": 5.159,
+            "frame_sha256": "2cfbcf746ace91a6cb4f8dd5724601bf38090d0ce81d2a8e7f210723782a341b"
+          },
+          {
+            "at_seconds": 9.079,
+            "frame_sha256": "b89b592e8fe0fd1681aaa2e441a12a92ddf020c0a0536e0f3c6a8266200696fb"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.238,
+              "observation": "Two server rack units with drive bays, front panels, and circular buttons are visible in a dark room.",
+              "subject_box": [
+                0.0,
+                0.16,
+                1.0,
+                0.94
+              ]
+            },
+            {
+              "at_seconds": 5.159,
+              "observation": "A hand pulls out a server drive tray from the left rack unit while the right unit remains installed.",
+              "subject_box": [
+                0.0,
+                0.16,
+                1.0,
+                0.94
+              ]
+            },
+            {
+              "at_seconds": 9.079,
+              "observation": "A hand grips the front handle of the partially removed server drive tray, showing server hardware being serviced.",
+              "subject_box": [
+                0.0,
+                0.16,
+                1.0,
+                0.94
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows server rack hardware with drive bays and a technician removing a drive tray, matching the data center/server room visual contract for traffic overload context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "38779098",
+      "stock_url": "https://www.pexels.com/video/high-tech-control-room-for-traffic-monitoring-38779098/",
+      "stock_video_url": "https://videos.pexels.com/video-files/38779098/16477649_960_540_25fps.mp4",
+      "stock_title": "high tech control room for traffic monitoring 38779098",
+      "stock_description": "",
+      "stock_author": "Kiwi and Camera",
+      "stock_author_url": "https://www.pexels.com/@kiwi-and-camera-2158354883",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "network traffic monitor screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "a1090a09f7a4bed4b7136978af477421f47e67696945093fe2a82b1fd37afe3a",
+        "scene_sha256": "3add13dde15bb9aef3c570194a88577ab066bf371db6ab1ecc46ee4643844d67",
+        "policy_sha256": "b31e20346fabc8f5b40fa8f4b1c6a28d136a987a3cb6969552a1789a30a5591a",
+        "frames": [
+          {
+            "at_seconds": 0.588,
+            "frame_sha256": "00c7f2e3390abcee64445ff5885157b076e1976b808ad2a70370dda5a7c03c0e"
+          },
+          {
+            "at_seconds": 2.45,
+            "frame_sha256": "3b198cacb7581c4ea9216c23e033b9f0854e673cf7e47e219bf75bfb840e98f0"
+          },
+          {
+            "at_seconds": 4.312,
+            "frame_sha256": "f7926aab1a3f2467aa9cd38ee2ee6ee1ff9d0ef2cc819850b5487a86be016c4c"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.588,
+              "observation": "A video wall displays a grid of live CCTV camera feeds showing streets, parking lots, bus stops, and building entrances, with a person watching from below and a server connection message visible on one panel.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 2.45,
+              "observation": "The same multi-camera monitoring wall continues showing traffic and transit camera feeds, with the connection status panel now reading 'Connection to server failed! Retrying...'.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 4.312,
+              "observation": "The network traffic monitor screen remains visible with multiple camera feeds and the server retry message, while the observer watches the wall.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows a prominent network traffic monitor screen with multiple camera feeds, matching the illustrative contract for service recovery context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
