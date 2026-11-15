@@ -51,7 +51,7 @@ jobs:
           tests/test_reel_reliability.py::test_data_centers_alone_do_not_join_unrelated_ram_and_satellite_stories
           tests/test_reel_reliability.py::test_feed_matching_finds_corroboration_below_latest_articles_without_more_fetches
           tools/test_evening_briefing.py::test_failed_fact_review_repairs_spoken_claim_before_repackaging
-          tools/test_evening_briefing.py::test_factual_opening_can_explain_context_and_word_estimate_does_not_replace_duration_qa
+          tools/test_evening_briefing.py::test_factual_opening_can_explain_context_without_a_runtime_cap
           tools/test_evening_briefing.py::test_writer_preserves_approved_narration_and_uses_ranked_free_model
           tools/test_evening_briefing.py::test_supported_style_variation_reaches_review_without_writer_retry
           tools/test_evening_briefing.py::test_writer_rejects_numeric_headline_list_before_tts
