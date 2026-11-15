@@ -1,7 +1,7 @@
 {
   "date": "2026-11-14",
   "edition": "tech_backup",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-14 / afternoon]",
   "title": "Microsoft\u2019s global outage stemmed from server health\u2011check failures.",
   "narration": "Microsoft servers failed automated health checks, triggering a global outage. The problem started as an email issue but spread to cloud and AI services. A core process overwhelmed affected servers, causing them to lose capacity. Engineers struggled because servers became unresponsive again after receiving traffic. Microsoft extended email timeouts to 48 hours to prevent message loss. Traffic returned to services after roughly 18 hours of significant downtime.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17936793918407043",
+  "ok": true,
+  "published": true
 }
