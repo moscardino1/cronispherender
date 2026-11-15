@@ -1,7 +1,7 @@
 {
   "date": "2026-11-15",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-15]",
   "title": "Congress moves to tighten AI chip export rules.",
   "narration": "Congress is moving to tighten export rules on AI chips after the Nvidia spy scandal. Lawmakers from both parties have voiced support for bills that would restrict chip shipments to China. House Speaker Mike Johnson said there is a growing consensus to limit AI chip exports to China. The push follows reports that former Nvidia CEO Jensen Huang was targeted by a Chinese spy, prompting an independent board investigation. Asian governments are reacting; South Korea confirmed it will still receive 260,000 advanced GPUs despite the leadership change. China\u2019s foreign ministry says it knows of no link between restricted Nvidia chips and any Shanghai data center, highlighting uncertainty over enforcement.",
@@ -351,5 +351,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18040798583896827",
+  "ok": true,
+  "published": true
 }
