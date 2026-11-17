@@ -72,6 +72,35 @@ def clarify_shared_subject(scenes):
             contract["must_show"] = contract["must_show"].rstrip() + " The shot must prominently show " + min(safe, key=lambda a: (len(a), a)) + "."
 
 
+def repair_footage_queries(scenes):
+    """Replace unusable search phrases while retaining their shared subject."""
+    if not isinstance(scenes, list):
+        return
+    banned = re.compile(r"\b(animation|animated|diagram|map|rendering|AI generated)\b", re.I)
+    for scene in scenes:
+        plans = scene.get("visual_queries") if isinstance(scene, dict) else None
+        if (not isinstance(plans, list) or len(plans) != 3
+                or any(not isinstance(p, list) or len(p) != 2 or not isinstance(p[0], str)
+                       or not isinstance(p[1], list) or not p[1]
+                       or not all(isinstance(a, str) and a.strip() for a in p[1]) for p in plans)):
+            continue
+        shared = set.intersection(*(set(a.strip().lower() for a in p[1]) for p in plans))
+        subjects = [a for a in shared if re.fullmatch(r"[a-z0-9][a-z0-9 -]{1,39}", a)
+                    and not banned.search(a)]
+        if not subjects:
+            continue
+        subject = min(subjects, key=lambda a: (len(a), a))
+        used = {p[0].strip().lower() for p in plans if not banned.search(p[0])}
+        alternatives = [f"{subject} close up", f"{subject} in use", f"{subject} real world",
+                        f"{subject} equipment", f"{subject} demonstration"]
+        for plan in plans:
+            if banned.search(plan[0]):
+                replacement = next((q for q in alternatives if q.lower() not in used), None)
+                if replacement:
+                    plan[0] = replacement
+                    used.add(replacement.lower())
+
+
 def validate_scenes(scenes):
     rules = policy()
     if not isinstance(scenes, list) or len(scenes) != 3 or not all(isinstance(s, dict) for s in scenes):
@@ -80,8 +109,6 @@ def validate_scenes(scenes):
     lo, hi = rules["word_range"]
     if not lo <= len(text.split()) <= hi:
         raise ValueError(f"Narration needs {lo}–{hi} words; got {len(text.split())}")
-    if len(re.split(r"[.!?]", scenes[0]["narration"])[0].split()) > 14:
-        raise ValueError("Opening sentence exceeds 14 words")
     for scene in scenes:
         for field in ("headline", "narration", "visual_note"):
             if not isinstance(scene.get(field), str) or not scene[field].strip():
@@ -236,6 +263,7 @@ def prepare_episode(original, folder: Path, *, correction=""):
                 for scene, source in zip(scenes, original["scenes"]):
                     scene.update(catalog_shot_plan(source))
             if wikipedia:
+                repair_footage_queries(scenes)
                 clarify_shared_subject(scenes)
             (folder / f"editorial_draft_{attempt + 1}.json").write_text(json.dumps(draft, indent=2))
             validate_scenes(scenes)

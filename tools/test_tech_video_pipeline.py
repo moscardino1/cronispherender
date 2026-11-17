@@ -81,6 +81,31 @@ def test_wikipedia_visual_subject_clarification_keeps_original_requirement(edite
         validate_scenes(scenes)
 
 
+def test_longer_clear_opening_does_not_fail_an_arbitrary_word_limit(edited):
+    scenes = deepcopy(edited[1]["scenes"])
+    scenes[0]["narration"] = ("The first camera showed researchers whether the coffee pot was empty before they walked across the building. "
+                              "It sent pictures over a network.")
+    validate_scenes(scenes)
+
+
+def test_unusable_wikipedia_searches_are_replaced_without_changing_the_subject(edited):
+    from tools.tech_video_editor import repair_footage_queries
+    scenes = deepcopy(edited[1]["scenes"])
+    scene = scenes[0]
+    scene["visual_queries"][0][0] = "coffee animation"
+    scene["visual_queries"][1][0] = "coffee diagram"
+    repair_footage_queries(scenes)
+    assert all("coffee" in q and not ("animation" in q or "diagram" in q)
+               for q, _ in scene["visual_queries"])
+    assert all(anchors == ["coffee"] for _, anchors in scene["visual_queries"])
+    validate_scenes(scenes)
+    scene["visual_queries"] = [[f"animation {suffix}", ["animation"]]
+                               for suffix in ("close up", "in use", "example")]
+    repair_footage_queries(scenes)
+    with pytest.raises(ValueError, match="real moving footage"):
+        validate_scenes(scenes)
+
+
 @pytest.mark.parametrize("mutation", ["made_up_quote", "missing_scene", "string_boolean", "negative"])
 def test_editor_needs_real_evidence_and_explicit_approval(edited, mutation):
     original, _, report = edited

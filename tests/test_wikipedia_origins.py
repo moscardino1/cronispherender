@@ -56,6 +56,7 @@ def test_wikipedia_seed_must_be_written_and_independently_reviewed(tmp_path):
             'visual_note': 'A transistor on a circuit board illustrates the component.',
             'visual_contract': {'must_show': 'A visible transistor on a circuit board', 'context': 'illustrative', 'reject': ['unrelated objects']}})
     scenes[0]['visual_contract']['must_show'] = 'A visible component on a circuit board'
+    scenes[0]['visual_queries'][0][0] = 'transistor animation'
     verdict = {'supported': True, 'clear': True, 'specific_hook': True, 'concrete_payoff': True,
         'filmable': True, 'issues': [], '_review_model': 'critic/free',
         'scene_evidence': [{'scene': i, 'quotes': [original['fact_notes'][:60]]} for i in range(3)]}
@@ -66,6 +67,7 @@ def test_wikipedia_seed_must_be_written_and_independently_reviewed(tmp_path):
     assert review['facts_basis'] == 'wikipedia_snapshot'
     assert 'transistor' in episode['scenes'][0]['visual_contract']['must_show']
     assert 'visible component on a circuit board' in episode['scenes'][0]['visual_contract']['must_show']
+    assert all('animation' not in query for query, _ in episode['scenes'][0]['visual_queries'])
     require_prepared_episode(original, episode, review)
     caption = build_caption(episode, START.isoformat())
     assert 'Wikipedia contributors' in caption and 'adapted' in caption
