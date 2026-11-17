@@ -192,6 +192,26 @@ def resolve_evidence(draft, sources):
     return draft
 
 
+def clean_packaging_citations(draft, sources):
+    """Remove leaked internal labels, never factual numbers or attribution.
+
+    Only the exact publisher/source/evidence tuple supplied to the writer is
+    eligible. The public Source line is built separately from verified records;
+    all factual validation and review still run on the resulting public copy.
+    """
+    draft = dict(draft)
+    for source in sources:
+        evidence_ids = {item["id"] for item in evidence_catalog(source)}
+        pattern = (rf"[ \t]*\({re.escape(source['newsroom'])},\s*"
+                   rf"{re.escape(source['id'])}\s+evidence\s+(\d+)\)")
+        for field in ("title", "caption", "why_it_matters", "question"):
+            if isinstance(draft.get(field), str):
+                draft[field] = re.sub(
+                    pattern, lambda match: "" if match[1] in evidence_ids else match[0],
+                    draft[field], flags=re.I).strip()
+    return draft
+
+
 def narration_scenes(narration):
     sentences = complete_sentences(narration)
     if len(sentences) < 4:
@@ -626,6 +646,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         try:
             if not isinstance(draft.get("scenes"), list) or len(draft["scenes"]) != 4:
                 raise ValueError("Provide metadata for exactly the four supplied scenes")
+            draft = clean_packaging_citations(draft, sources)
             for scene, approved in zip(draft["scenes"], approved_scenes):
                 scene.update(approved)
                 # Review the obtainable physical subject that the renderer

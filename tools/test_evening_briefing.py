@@ -441,13 +441,15 @@ def test_factual_opening_can_explain_context_without_a_runtime_cap(draft, report
     "A second competing model headline with far too many words should fall back to the factual opening.",
     "Stocks fell despite cheaper oil.",
 ])
-def test_writer_preserves_approved_narration_and_uses_ranked_free_model(draft, reports, tmp_path, monkeypatch, cover_title):
+@pytest.mark.parametrize("citation_tag", ["", " (Reuters, s0 evidence 4)"])
+def test_writer_preserves_approved_narration_and_uses_ranked_free_model(draft, reports, tmp_path, monkeypatch, cover_title, citation_tag):
     monkeypatch.delenv("EVENING_SCRIPT_MODEL", raising=False)
     narration = " ".join(scene["narration"] for scene in draft["scenes"])
     metadata = copy.deepcopy(draft)
     metadata["title"] = cover_title
     metadata["caption"] = "The model returned a full Instagram caption. " * 30
-    metadata["why_it_matters"] = "Higher yields can make alternatives to stocks more attractive."
+    expected_why = "Higher yields can make alternatives to stocks more attractive."
+    metadata["why_it_matters"] = expected_why[:-1] + citation_tag + "."
     for i, scene in enumerate(metadata["scenes"]):
         scene["narration"] = "The packaging model must not replace approved speech."
         scene["evidence"] = [{"source_id": "s1" if i == 1 else "s0", "evidence_id": "0"}]
@@ -464,14 +466,29 @@ def test_writer_preserves_approved_narration_and_uses_ranked_free_model(draft, r
     from tools.post_contract import news_headline
     assert news_headline(script)["text"] == expected_title
     assert news_headline(script)["evidence"]
-    assert script["why_it_matters"] == metadata["why_it_matters"]
-    assert json.loads(generate.call_args.kwargs["user"])["script"]["why_it_matters"] == metadata["why_it_matters"]
+    assert script["why_it_matters"] == expected_why
+    assert json.loads(generate.call_args.kwargs["user"])["script"]["why_it_matters"] == expected_why
     caption = build_caption(script)
     assert caption.endswith("Which pressure are you watching?\n\nSource: Reuters; AP")
+    assert "s0 evidence" not in caption
     assert generate.call_count == 3
     assert all(call.kwargs["model"] == "capable/writer:free" for call in generate.call_args_list)
     assert all(item["quote"] in next(s["text"] for s in reports if s["id"] == item["source_id"])
                for scene in script["scenes"] for item in scene["evidence"])
+
+
+def test_packaging_citation_cleanup_never_removes_factual_numbers_or_unknown_references(draft, reports):
+    from tools.evening_script import clean_packaging_citations
+    draft["caption"] = "Reuters reports a 99 percent rise (Reuters, s0 evidence 4)."
+    cleaned = clean_packaging_citations(draft, reports)
+    assert cleaned["caption"] == "Reuters reports a 99 percent rise."
+    assert "s0 evidence 4" in draft["caption"]  # Keep raw model output for diagnostics.
+    with pytest.raises(ValueError, match="unsupported number"):
+        validate_draft(cleaned, reports, DAY)
+    for label in ("(Reuters, s0 evidence 999)", "(AP, s0 evidence 4)",
+                  "(Reuters, s9 evidence 4)", "(Reuters, 4 percent)"):
+        original = {"why_it_matters": "Reported consequence " + label + "."}
+        assert clean_packaging_citations(original, reports) == original
 
 
 @pytest.mark.parametrize("explicit_narration_issues", [True, False, "hook", "empty"])

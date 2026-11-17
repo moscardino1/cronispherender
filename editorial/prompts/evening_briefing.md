@@ -37,6 +37,9 @@ Each scene must select at least one supplied evidence_id and source_id. Code
 copies the exact excerpt; do not type, combine or shorten quotations. Across the
 script use at least two INDEPENDENT newsrooms (two Reuters
 reprints count as one). Evidence quotes are internal only, never read aloud.
+Source/evidence IDs belong only in scenes[].evidence. Never put internal labels
+such as '(Reuters, s0 evidence 4)' in the title, caption, why_it_matters or
+question. The final caption gets publisher attribution from verified source data.
 Paraphrase the reporting; do not copy ten-word runs or an author's distinctive
 metaphors. Do not mimic another host's wording or voice.
 

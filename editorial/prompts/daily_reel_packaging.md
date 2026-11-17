@@ -11,6 +11,9 @@ question (one honest specific question), cover_query (2–6 words), and
 scenes (four objects in approved order). Each scene supplies headline (2–6 words,
 <=48 characters), visual_query, evidence:[{source_id,evidence_id}]. Select supplied
 IDs; code copies the exact passage. Use two independent newsrooms across scenes.
+Source/evidence IDs belong only in scenes[].evidence. Never put internal labels
+such as '(The Verge, s0 evidence 4)' in the title, caption, why_it_matters or
+question. The final caption gets publisher attribution from verified source data.
 When approved_scenes already contain evidence, preserve it: those references
 were bound to each spoken sentence before packaging and code will restore them.
 Respect evidence_constraints and preserve attribution, uncertainty and timing.
