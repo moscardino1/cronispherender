@@ -1,7 +1,7 @@
 {
   "date": "2026-11-16",
   "edition": "after_close",
-  "state": "publishing",
+  "state": "published",
   "marker": "[After the Close: 2026-11-16]",
   "title": "Nvidia\u2019s CEO Resignation Triggers Massive Market Drop.",
   "narration": "Nvidia\u2019s stock slid 4.1% on Monday after Jensen Huang resigned, rattling the AI chip market. The fall wiped out roughly $735 billion in value, highlighting leadership concerns. Concerns are rising that Nvidia\u2019s financing model for AI startups could persist but with reduced risk appetite. Without Huang, the cash\u2011flow engine could slow, making chip financing harder for partners. The broader AI sell\u2011off dragged other chip makers lower, reflecting sector\u2011wide unease. Investors are watching the market for any impact on Anthropic\u2019s upcoming IPO.",
@@ -344,5 +344,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17919930102496934",
+  "ok": true,
+  "published": true
 }
