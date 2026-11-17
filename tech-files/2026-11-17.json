@@ -1,0 +1,348 @@
+{
+  "date": "2026-11-17",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-17]",
+  "title": "Jensen Huang Offers to Return as NVIDIA CEO.",
+  "narration": "Jensen Huang announced he would be honored to return as NVIDIA CEO if the board asks him back. He said employees, investors and customers have been urging his comeback since his resignation. Huang is scheduled to testify before three House committees on December 1. NVIDIA has formed an export\u2011control committee to review chip sales and enforce U.S. export rules. The board has said it is not currently considering reinstating Huang, leaving the leadership question unresolved. That committee is tasked with ensuring compliance while investigations probe alleged chip smuggling to China\u2011linked firms.",
+  "editorial_sources": [
+    "https://www.engadget.com/2319382/jensen-huang-said-hed-be-honored-to-return-as-nvidia-ceo-because-of-course-he-would/",
+    "https://techcrunch.com/2026/11/17/jensen-huang-says-he-would-be-honored-if-allowed-to-return-as-nvidia-ceo/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-17T18:59:37.065998-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "1db23d105b8d77f12776cd642c9df68bec0591a36b96d694f0f7b807c8889f4e",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6611948",
+      "stock_url": "https://www.pexels.com/video/person-touching-mobile-screen-6611948/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6611948/6611948-sd_960_540_25fps.mp4",
+      "stock_title": "person touching mobile screen 6611948",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "11c14d07b43f92ae0738f31a6a65595eb17d67df426e9ec567a76ab41726ac80",
+        "scene_sha256": "b4e8ed56994e90a65f21c7668c82c6e053775e9a0e2614450085126106fa6918",
+        "policy_sha256": "64b0092b3347d9648459f83ea88182411d4b3fefa855e4600a84e878d4bbf94a",
+        "frames": [
+          {
+            "at_seconds": 0.713,
+            "frame_sha256": "b6e4948c02813f49d381232a483a17f3d8723e7d4b30ee35461e9482b2250b3c"
+          },
+          {
+            "at_seconds": 2.971,
+            "frame_sha256": "f9ad5e7c2fa4dbc8c4aad42d1e9e568b02705c655369ac4cb9760bf2d2823c47"
+          },
+          {
+            "at_seconds": 5.229,
+            "frame_sha256": "a4ded273c5a33eb31846b7b93208d5333424528ba5f6201d8957f67fcdafa518"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.713,
+              "observation": "A person holds a bright rectangular smartphone screen in front of their face, viewed over the shoulder with glasses visible.",
+              "subject_box": [
+                0.35,
+                0.28,
+                0.7,
+                0.64
+              ]
+            },
+            {
+              "at_seconds": 2.971,
+              "observation": "The same person continues holding the bright smartphone screen steady in the same position.",
+              "subject_box": [
+                0.35,
+                0.28,
+                0.7,
+                0.64
+              ]
+            },
+            {
+              "at_seconds": 5.229,
+              "observation": "The person holds the bright smartphone screen while a finger appears to touch or tap the screen surface.",
+              "subject_box": [
+                0.35,
+                0.28,
+                0.7,
+                0.64
+              ]
+            }
+          ],
+          "reason": "Illustrative footage clearly shows a person using a smartphone touchscreen, matching the required physical context for the CEO announcement narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "1085656",
+      "stock_url": "https://www.pexels.com/video/blue-colored-cables-1085656/",
+      "stock_video_url": "https://videos.pexels.com/video-files/1085656/1085656-sd_960_540_25fps.mp4",
+      "stock_title": "blue colored cables 1085656",
+      "stock_description": "",
+      "stock_author": "Dima Krivoy",
+      "stock_author_url": "https://www.pexels.com/@dima-krivoy-413413",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "a41d100a0969f037152e0caa0decaf5275840ff782539fb4982e90a2a4e53eea",
+        "scene_sha256": "bb0a0d9e8000ca3bbbf02c5981689fd1ddf95182934ba567079a33a49d5698b4",
+        "policy_sha256": "64b0092b3347d9648459f83ea88182411d4b3fefa855e4600a84e878d4bbf94a",
+        "frames": [
+          {
+            "at_seconds": 1.283,
+            "frame_sha256": "117297b27b53328cbe2bb6b028208cdc09bf650568613d1db8b686e6f40d527e"
+          },
+          {
+            "at_seconds": 5.346,
+            "frame_sha256": "79d5faec1fd3f0c5473e1867506b3f6c97d7277ab531b81b727fb2dbd3a6503d"
+          },
+          {
+            "at_seconds": 9.409,
+            "frame_sha256": "1ee71d6de4cdb679b44f18546df36b02cbb3068f7722c68d05a4bedd5e0716e7"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.283,
+              "observation": "Server rack with blue ambient lighting, bundled network cables, and blinking green status lights on switch ports.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 5.346,
+              "observation": "Same server rack and cabling with green link lights visible on the front panel ports.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 9.409,
+              "observation": "Continued view of server rack equipment, cables, and illuminated green port indicators.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable server rack environment with network cabling and active port lights, matching the illustrative data-center contract."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6754824",
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-a-printed-circuit-board-6754824/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6754824/6754824-sd_960_540_25fps.mp4",
+      "stock_title": "close up shot of a printed circuit board 6754824",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "66339b262cb12a4b95cb1247d70098cbd34e2ab531627a09af6e8700e7521851",
+        "scene_sha256": "1ee768b8fe0b6cf68dd674dc88c47295e22eec829baec0e98cf84f0dbbfb9a55",
+        "policy_sha256": "64b0092b3347d9648459f83ea88182411d4b3fefa855e4600a84e878d4bbf94a",
+        "frames": [
+          {
+            "at_seconds": 1.583,
+            "frame_sha256": "c518e33776c9f0ffb2cd8ec06cb0d0310b9a0387eb4878ba6d1c7328230f54ef"
+          },
+          {
+            "at_seconds": 6.594,
+            "frame_sha256": "ff0c740f543f32493002e4e816c121a2a3014926b358036ff64a512973fc94da"
+          },
+          {
+            "at_seconds": 11.605,
+            "frame_sha256": "ac150cc5f8d779938010ac57629bb09450163db0026a127482c320c5b5b873b2"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.583,
+              "observation": "Close-up of a green circuit board populated with surface-mount chips, resistors, and a brown rectangular component; board markings such as \"A\" are visible.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 6.594,
+              "observation": "The same circuit board with additional board labels including \"RP15 RP27\" and \"C42\" visible; electronic components remain in focus.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 11.605,
+              "observation": "Continued close-up of the populated circuit board showing rows of chips and solder pads; the board surface and components are clearly visible.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows a prominent electronic circuit board with chips and components, satisfying the illustrative chip/processor visual contract for the export-control narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "11537353",
+      "stock_url": "https://www.pexels.com/video/installing-a-processor-in-a-motherboard-socket-11537353/",
+      "stock_video_url": "https://videos.pexels.com/video-files/11537353/11537353-sd_960_540_30fps.mp4",
+      "stock_title": "installing a processor in a motherboard socket 11537353",
+      "stock_description": "",
+      "stock_author": "Joshua Malic",
+      "stock_author_url": "https://www.pexels.com/@joshua-malic-25131152",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "CPU close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "7320a63be95e56a3f6f4ea229e1db3d10791128de2eda91860307896108fb6ee",
+        "scene_sha256": "c002533d1ba63fe59c1a28c0f0fb2bf9524309d964c10b32ea244503cec916f7",
+        "policy_sha256": "64b0092b3347d9648459f83ea88182411d4b3fefa855e4600a84e878d4bbf94a",
+        "frames": [
+          {
+            "at_seconds": 0.85,
+            "frame_sha256": "4a77ca5e7c12d94f0bf7e16135a1182caa485d5e4b47174bff84d9d672903eba"
+          },
+          {
+            "at_seconds": 3.541,
+            "frame_sha256": "9030ef53e03ae8f7cbd76f0484c92bdaa81d7cd3b84c672d81c65fec750a35c3"
+          },
+          {
+            "at_seconds": 6.232,
+            "frame_sha256": "d0d5a54294932165212930f0d2b126fe9e1c9703844d67d23b877652e11ffc8e"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.85,
+              "observation": "A CPU processor sits in its socket on a motherboard, with a metal retention bracket above it and a hand visible at the top edge.",
+              "subject_box": [
+                0.355,
+                0.46,
+                0.65,
+                0.76
+              ]
+            },
+            {
+              "at_seconds": 3.541,
+              "observation": "Two hands lower a CPU processor into the motherboard socket, showing the processor package and surrounding board components.",
+              "subject_box": [
+                0.335,
+                0.45,
+                0.61,
+                0.77
+              ]
+            },
+            {
+              "at_seconds": 6.232,
+              "observation": "Two hands press the CPU processor into the motherboard socket, with the processor clearly seated and retention hardware visible.",
+              "subject_box": [
+                0.34,
+                0.45,
+                0.605,
+                0.765
+              ]
+            }
+          ],
+          "reason": "All three frames show a real, prominent CPU processor being installed on a motherboard, matching the illustrative physical context for chip smuggling compliance narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
