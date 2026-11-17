@@ -65,3 +65,5 @@ jobs:
           tools/test_tech_video_pipeline.py::test_wikipedia_visual_subject_clarification_keeps_original_requirement
           tools/test_tech_video_pipeline.py::test_longer_clear_opening_does_not_fail_an_arbitrary_word_limit
           tools/test_tech_video_pipeline.py::test_unusable_wikipedia_searches_are_replaced_without_changing_the_subject
+          tools/test_video_briefing.py::test_cleanly_closed_incomplete_speech_retries_before_caption_alignment
+          tools/test_video_briefing.py::test_repeated_incomplete_metadata_preserves_no_partial_audio

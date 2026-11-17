@@ -178,9 +178,12 @@ async def synthesize(text: str, path: Path, *, voice: str | None = None, rate: s
                     elif chunk["type"] == "WordBoundary":
                         words.append({"text": chunk["text"], "start": chunk["offset"] / 1e7,
                                       "end": (chunk["offset"] + chunk["duration"]) / 1e7})
+            if (path.stat().st_size < 1024 or not words
+                    or normalized("".join(word["text"] for word in words)) != normalized(text)):
+                raise SpeechUnavailable("Speech service returned incomplete audio or word metadata")
             break
         except (ClientResponseError, ClientConnectionError, asyncio.TimeoutError,
-                NoAudioReceived, WebSocketError) as exc:
+                NoAudioReceived, WebSocketError, SpeechUnavailable) as exc:
             path.unlink(missing_ok=True)
             status = getattr(exc, "status", None)
             transient = (not isinstance(exc, ClientResponseError)
@@ -200,8 +203,6 @@ async def synthesize(text: str, path: Path, *, voice: str | None = None, rate: s
                 raise SpeechUnavailable("Speech throttle exceeds the bounded retry window") from None
             print(f"Speech service temporary failure ({status or type(exc).__name__}); retrying in {delay:g}s", flush=True)
             await asyncio.sleep(delay)
-    if path.stat().st_size < 1024 or not words:
-        raise RuntimeError("Narration failed: audio and speech timestamps are required")
     return words
 
 

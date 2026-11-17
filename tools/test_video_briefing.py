@@ -287,6 +287,41 @@ def test_speech_throttle_is_bounded_and_leaves_no_partial_file(tmp_path):
     assert not path.exists()
 
 
+@pytest.mark.parametrize("failure", ["missing_words", "wrong_words", "short_audio"])
+def test_cleanly_closed_incomplete_speech_retries_before_caption_alignment(tmp_path, failure):
+    from unittest.mock import MagicMock
+    async def incomplete():
+        yield {"type": "audio", "data": b"bad" if failure == "short_audio" else b"b" * 2048}
+        if failure != "missing_words":
+            yield {"type": "WordBoundary", "text": "Wrong" if failure == "wrong_words" else "Hello",
+                   "offset": 0, "duration": 1000000}
+    async def complete():
+        yield {"type": "audio", "data": b"a" * 2048}
+        yield {"type": "WordBoundary", "text": "Hello", "offset": 0, "duration": 1000000}
+    path = tmp_path / "speech.mp3"
+    with patch("edge_tts.Communicate", side_effect=[MagicMock(stream=incomplete), MagicMock(stream=complete)]), \
+         patch("tools.video_briefing.asyncio.sleep", new_callable=AsyncMock) as sleep:
+        words = asyncio.run(synthesize("Hello.", path))
+    assert path.read_bytes() == b"a" * 2048
+    assert [word["text"] for word in words] == ["Hello"]
+    sleep.assert_awaited_once_with(8)
+
+
+def test_repeated_incomplete_metadata_preserves_no_partial_audio(tmp_path):
+    from unittest.mock import MagicMock
+    from tools.video_briefing import SpeechUnavailable
+    async def incomplete():
+        yield {"type": "audio", "data": b"b" * 2048}
+        yield {"type": "WordBoundary", "text": "Hello", "offset": 0, "duration": 1000000}
+    path = tmp_path / "speech.mp3"
+    with patch("edge_tts.Communicate", return_value=MagicMock(stream=incomplete)) as client, \
+         patch("tools.video_briefing.asyncio.sleep", new_callable=AsyncMock):
+        with pytest.raises(SpeechUnavailable, match="three attempts"):
+            asyncio.run(synthesize("Hello there.", path))
+    assert client.call_count == 3
+    assert not path.exists()
+
+
 @pytest.mark.parametrize("failure", ["handshake", "disconnect", "timeout", "no_audio"])
 def test_transient_speech_errors_restart_the_complete_recording(tmp_path, failure):
     from aiohttp import ClientConnectionError, WSServerHandshakeError
