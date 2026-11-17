@@ -1,0 +1,348 @@
+{
+  "date": "2026-11-16",
+  "edition": "after_close",
+  "state": "publishing",
+  "marker": "[After the Close: 2026-11-16]",
+  "title": "Nvidia\u2019s CEO Resignation Triggers Massive Market Drop.",
+  "narration": "Nvidia\u2019s stock slid 4.1% on Monday after Jensen Huang resigned, rattling the AI chip market. The fall wiped out roughly $735 billion in value, highlighting leadership concerns. Concerns are rising that Nvidia\u2019s financing model for AI startups could persist but with reduced risk appetite. Without Huang, the cash\u2011flow engine could slow, making chip financing harder for partners. The broader AI sell\u2011off dragged other chip makers lower, reflecting sector\u2011wide unease. Investors are watching the market for any impact on Anthropic\u2019s upcoming IPO.",
+  "editorial_sources": [
+    "https://wtaq.com/2026/11/16/trading-day-ai-jitters-slam-wall-street/",
+    "https://www.wptf.com/2026/11/16/the-closing-bell-stocks-tumble-on-wall-street-as-nvidia-leads-another-sell-off-in-technology-companies/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-16T19:50:08.034025-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "f24341d6972cdf60740e3ba23dbf6f9bef88ae8ec39152b4481679625cd2140b",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5466792",
+      "stock_url": "https://www.pexels.com/video/close-up-video-of-a-computer-graphics-card-5466792/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5466792/5466792-sd_960_540_30fps.mp4",
+      "stock_title": "close up video of a computer graphics card 5466792",
+      "stock_description": "",
+      "stock_author": "Atakan Ozkan",
+      "stock_author_url": "https://www.pexels.com/@atakan-ozkan-1068907",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Nvidia graphics card",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "ab2925e1dbc461d1bfc40cfae3404aca1bbcd1039a53ccc7b18fbf2d3f0d0089",
+        "scene_sha256": "73ff9370354a4eb6dacdb16c7ba1ced70aae7650667cce171caf2d10de51b217",
+        "policy_sha256": "64b0092b3347d9648459f83ea88182411d4b3fefa855e4600a84e878d4bbf94a",
+        "frames": [
+          {
+            "at_seconds": 0.883,
+            "frame_sha256": "107d4dbe39a5f2f85ac633a770eef32d787ffd264d11e4937ca6d9a5a1fecd93"
+          },
+          {
+            "at_seconds": 3.678,
+            "frame_sha256": "bed84564bdd4f382cb243c53316f94a8ad0f837add9c71134a8f2f0010a01ed9"
+          },
+          {
+            "at_seconds": 6.472,
+            "frame_sha256": "171270d3fad714525a9ed9306f468c1a1da80d4f26df9fdb06db7a73e96b6ede"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.883,
+              "observation": "Close-up of a white Nvidia GeForce RTX graphics card with pink GALAX branding, mounted inside a PC case with green and red RGB lighting.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 3.678,
+              "observation": "Same Nvidia GeForce RTX graphics card, now with blue GALAX backlighting, showing the card remains installed and visible.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 6.472,
+              "observation": "Same Nvidia GeForce RTX graphics card, now with green GALAX backlighting, confirming continuous footage of the GPU subject.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable Nvidia GeForce RTX graphics card, satisfying the illustrative visual contract for the AI chip market narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7579561",
+      "stock_url": "https://www.pexels.com/video/stock-market-exchanges-on-display-7579561/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7579561/7579561-hd_1080_2048_25fps.mp4",
+      "stock_title": "stock market exchanges on display 7579561",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "stock exchange",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "51b7e05d1f2d26846f82483cc89e88edf932571420360a154ca4aa502d1806b1",
+        "scene_sha256": "4c30b5f553af85a20cacc93dc48f65eaa042668e97c9ca568e82bddd82c325d8",
+        "policy_sha256": "64b0092b3347d9648459f83ea88182411d4b3fefa855e4600a84e878d4bbf94a",
+        "frames": [
+          {
+            "at_seconds": 1.639,
+            "frame_sha256": "7bc3851146bbfccde4b1335854a7edce8e49d358898e99dd9ccdea6aece73727"
+          },
+          {
+            "at_seconds": 6.827,
+            "frame_sha256": "226d84e4ac01f2971aa0f6de79fd2dd70813eed00b6c2e4d5022216eb9674064"
+          },
+          {
+            "at_seconds": 12.016,
+            "frame_sha256": "8cc53bddab45207228cf102a7e70ee96d5f082eb3b2af1e764efa97ec0f0e9f7"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.639,
+              "observation": "A dark stock-market ticker screen displays scrolling white financial figures such as 3,006.486, 21.583 and 1,379.480, illustrating a trading floor or exchange display.",
+              "subject_box": [
+                0.12,
+                0.0,
+                0.9,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 6.827,
+              "observation": "The same stock ticker continues scrolling with values including 3,000.836, 731.496 and 1,358.103, maintaining the stock-market trading context.",
+              "subject_box": [
+                0.12,
+                0.0,
+                0.9,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 12.016,
+              "observation": "The ticker screen shows more financial numbers such as 1,395.371, 4,203.273 and 48.586, reinforcing the stock-exchange illustration.",
+              "subject_box": [
+                0.12,
+                0.0,
+                0.9,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable stock-market ticker with scrolling financial data, satisfying the illustrative stock-exchange contract; the subject is prominent and readable throughout."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5028622",
+      "stock_url": "https://www.pexels.com/video/database-storage-of-a-server-5028622/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5028622/5028622-sd_960_540_25fps.mp4",
+      "stock_title": "database storage of a server 5028622",
+      "stock_description": "",
+      "stock_author": "ALL IZ Well",
+      "stock_author_url": "https://www.pexels.com/@all-iz-well-3182153",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "c34cc80c788d15898a1246c6ada27f0ea9540d331cb975f213b93c22f29c5440",
+        "scene_sha256": "f64755d9edbb4140832765b6e293712fc971d22c7f9e4b0b23f70c04763706c5",
+        "policy_sha256": "64b0092b3347d9648459f83ea88182411d4b3fefa855e4600a84e878d4bbf94a",
+        "frames": [
+          {
+            "at_seconds": 1.397,
+            "frame_sha256": "9f1a3f787c1f3a5ad1c59f08c6958171d3b0c36886956ede19c587f5925cabe2"
+          },
+          {
+            "at_seconds": 5.821,
+            "frame_sha256": "8ce282fb29cf9a640d43decfda51a3a82d2ba9346f4f030ab9e8824724aa0325"
+          },
+          {
+            "at_seconds": 10.245,
+            "frame_sha256": "b897f95d32b9bec8535826f73f90ed01580f279ddf13724104036ec2d7d4f710"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.397,
+              "observation": "Server racks filled with rack-mounted units, blinking status lights, and dense cabling in a server room.",
+              "subject_box": [
+                0.06,
+                0.01,
+                0.59,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 5.821,
+              "observation": "Server racks filled with rack-mounted units, blinking status lights, and dense cabling in a server room.",
+              "subject_box": [
+                0.06,
+                0.01,
+                0.59,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 10.245,
+              "observation": "Server racks filled with rack-mounted units, blinking status lights, and dense cabling in a server room.",
+              "subject_box": [
+                0.06,
+                0.01,
+                0.59,
+                0.99
+              ]
+            }
+          ],
+          "reason": "The footage shows prominent server racks in a server room, matching the required illustrative subject for chip financing context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8124005",
+      "stock_url": "https://www.pexels.com/video/an-elderly-person-working-with-the-paperwork-8124005/",
+      "stock_video_url": "https://videos.pexels.com/video-files/8124005/8124005-sd_960_540_30fps.mp4",
+      "stock_title": "an elderly person working with the paperwork 8124005",
+      "stock_description": "",
+      "stock_author": "RDNE Stock project",
+      "stock_author_url": "https://www.pexels.com/@rdne",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "reading financial report",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "900f166a061f2d9709b232d5b6653a80c49f3764f25a1242523087c05436084d",
+        "scene_sha256": "32292c8d16f5841002427ef16006a5eab4bbb0508ac8c89f044cc81c56bda613",
+        "policy_sha256": "64b0092b3347d9648459f83ea88182411d4b3fefa855e4600a84e878d4bbf94a",
+        "frames": [
+          {
+            "at_seconds": 0.606,
+            "frame_sha256": "d0a82750b903632f448c88bb4fde91a41e18cae53a978f593d234a65b2ae9823"
+          },
+          {
+            "at_seconds": 2.526,
+            "frame_sha256": "98d826a6e0fff9f8953bf319ef5ce35b8c6ae848d462b011c1f6d8ce90398d97"
+          },
+          {
+            "at_seconds": 4.446,
+            "frame_sha256": "eb04b779cef8dfed824a331be8ef641f3b447ce7717a3c2f4e4a29c0fbd8207f"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.606,
+              "observation": "A person in a grey blazer and red shirt holds a pen and writes on a document titled Financial Reports with bar charts and line graphs visible.",
+              "subject_box": [
+                0.41,
+                0.375,
+                0.96,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 2.526,
+              "observation": "The same person continues writing on the financial report document, with charts and the Financial Reports title clearly visible.",
+              "subject_box": [
+                0.41,
+                0.31,
+                0.995,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 4.446,
+              "observation": "The person writes on the financial report document, which displays bar charts, line graphs, and the Financial Reports heading.",
+              "subject_box": [
+                0.41,
+                0.18,
+                0.96,
+                0.998
+              ]
+            }
+          ],
+          "reason": "The footage shows a person actively reviewing and writing on financial report paperwork with visible charts, matching the illustrative contract for investors watching an IPO market impact."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
