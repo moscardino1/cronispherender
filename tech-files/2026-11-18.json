@@ -1,7 +1,7 @@
 {
   "date": "2026-11-18",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-18]",
   "title": "Snapchat and Microsoft launch new AI development tools.",
   "narration": "Snapchat launched Easy Lens CLI, letting creators build AR Lenses with AI assistants. Creators give a plain description; the AI uses 100+ AR blocks and 50 generators. Microsoft introduced Licensed Weights, enabling businesses to fine\u2011tune models with their data. The customized model runs securely in Azure under the customer\u2019s control. Access requires a Microsoft rep, and data stays with the customer unless shared.",
@@ -344,5 +344,10 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17924096076457846",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-11-18T17:36:28.679733-05:00"
 }
