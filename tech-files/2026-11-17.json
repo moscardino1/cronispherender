@@ -1,7 +1,7 @@
 {
   "date": "2026-11-17",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-17]",
   "title": "Jensen Huang Offers to Return as NVIDIA CEO.",
   "narration": "Jensen Huang announced he would be honored to return as NVIDIA CEO if the board asks him back. He said employees, investors and customers have been urging his comeback since his resignation. Huang is scheduled to testify before three House committees on December 1. NVIDIA has formed an export\u2011control committee to review chip sales and enforce U.S. export rules. The board has said it is not currently considering reinstating Huang, leaving the leadership question unresolved. That committee is tasked with ensuring compliance while investigations probe alleged chip smuggling to China\u2011linked firms.",
@@ -344,5 +344,9 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18157590517536179",
+  "ok": true,
+  "published": true
 }
