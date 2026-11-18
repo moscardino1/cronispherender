@@ -595,6 +595,36 @@ def test_echoed_request_retries_review_without_rewriting_episode(edited, tmp_pat
     assert review.call_args_list[1].kwargs["exclude_models"] == ["bad/free"]
 
 
+@pytest.mark.parametrize("change", [None, "bytes", "scene", "times", "policy", "verdict"])
+def test_finished_review_resumes_only_identical_approved_media(edited, tmp_path, change):
+    scene = edited[1]["scenes"][0]
+    valid = {"scenes": [{**frame_verdict(), "coordinate_space": "normalized_1"}], "_review_model": "critic/free"}
+    with patch("tools.reel_credits.decoded_frame", side_effect=sample_frames()), \
+         patch("tools.tech_video_review.file_digest", return_value="original-sha"), \
+         patch("tools.openrouter_client.review_json", return_value=valid):
+        saved = review_frames(tmp_path / "v.mp4", scene, 0, [1, 4, 7], tmp_path, stage="finished")
+    times = [1, 4, 7]
+    if change == "scene":
+        scene = {**scene, "narration": "A corrected sentence."}
+    if change == "times":
+        times = [2, 4, 7]
+    if change in {"policy", "verdict"}:
+        corrupted = deepcopy(saved)
+        if change == "policy": corrupted['policy_sha256'] = 'old-policy'
+        else: corrupted['verdict']['subject_visible'] = False
+        (tmp_path / "finished_0.json").write_text(json.dumps(corrupted))
+    with patch("tools.tech_video_review.file_digest", return_value="changed-sha" if change == "bytes" else "original-sha"), \
+         patch("tools.tech_video_review.sample_sheet", side_effect=RuntimeError("Fresh QA required")) as samples, \
+         patch("tools.openrouter_client.review_json") as review:
+        if change:
+            with pytest.raises(RuntimeError, match="Fresh QA required"):
+                review_frames(tmp_path / "v.mp4", scene, 0, times, tmp_path, stage="finished")
+        else:
+            assert review_frames(tmp_path / "v.mp4", scene, 0, times, tmp_path, stage="finished") == saved
+            samples.assert_not_called()
+        review.assert_not_called()
+
+
 def test_editor_cannot_copy_a_schema_placeholder_into_shot_contract(edited):
     scenes = edited[1]["scenes"]
     scenes[0]["visual_contract"]["must_show"] = "one observable object/action; plausible licensed stock"

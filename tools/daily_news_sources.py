@@ -76,9 +76,8 @@ def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_
                 diagnostics.append(feed["newsroom"] + ": " + type(exc).__name__)
     # Rank cheap feed metadata before spending the same bounded article-fetch
     # budget. Corroborating coverage is often below the five newest articles.
-    subjects = {s["url"]: headline_words(s) for s in catalog}
     def corroboration(source):
-        overlap = max((len(subjects[source["url"]] & subjects[other["url"]])
+        overlap = max((len(shared_development_words(source, other))
                        for other in catalog if other["newsroom"] != source["newsroom"]), default=0)
         return overlap - 100 * (source["url"] in excluded_urls)
     for feed in config["feeds"]:
@@ -115,6 +114,7 @@ def ignored_words():
     # Zelda/GTA industry analysis and Claude's game-copying restrictions share
     # only the generic phrase "video games".
     ignored.update({"video", "videos", "game", "games", "gaming"})
+    ignored.update({"ceo", "founder", "chief", "executive", "president", "boss"})
     return ignored
 
 
@@ -124,9 +124,23 @@ def headline_words(source):
             for word in re.findall(r"[a-z]{3,}", source["title"].lower()) if word not in ignored}
 
 
+def shared_development_words(a, b):
+    """A quoted person's name alone cannot join two different developments."""
+    names = set()
+    attribution = r"says|said|warns|warned|claims|claimed|tells|told|calls|called|argues|argued"
+    name = r"[A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,2}"
+    for source in (a, b):
+        for match in re.finditer(rf"\b({name})(?:['’]s)?\s+(?i:{attribution})\b", source["title"]):
+            names.update(headline_words({"title": match[1]}))
+        for match in re.finditer(rf"\b(?i:CEO|founder|chief|president)\s+({name})\b", source["title"]):
+            names.update(headline_words({"title": match[1]}))
+    return (headline_words(a) & headline_words(b)) - names
+
+
 def story_words(text):
     """Conservative event terms, with a few common news paraphrases normalized."""
     aliases = {"chinese": "china", "jensen": "nvidia", "huang": "nvidia",
+               "reinstated": "return", "reinstatement": "return", "comeback": "return",
                "spying": "espionage", "spy": "espionage", "spie": "espionage",
                "surveillance": "espionage", "espionage": "espionage"}
     brands = {"apple", "google", "microsoft", "amazon", "meta", "samsung"}
@@ -147,6 +161,13 @@ def repeated_story(source, recent_stories):
             return True
         for previous in (story.get("title", ""), re.split(r"[.!?]", story.get("narration", ""))[0]):
             shared = words & story_words(previous)
+            # Alias collapse turns Jensen/Huang/Nvidia into one identity. Two
+            # independent headlines about that CEO's return then share only
+            # identity + event, which must not evade the three-token heuristic.
+            if ({"nvidia", "return"} <= shared
+                    and all(re.search(r"\b(?:ceo|jensen|huang)\b", title, re.I)
+                            for title in (source.get("title", ""), previous))):
+                return True
             if len(shared) >= 3 and len(shared - entities) >= 1 and len(shared & entities) >= 1:
                 return True
             if len(shared) >= 4 and len(shared - entities) >= 3:
@@ -167,7 +188,7 @@ def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostic
     ignored = ignored_words()
     # A broad theme or a headline word such as "problem" cannot corroborate
     # a story. Filter before repeat penalties can promote an unrelated pair.
-    pairs = [(a, b) for a, b in pairs if headline_words(a) & headline_words(b)]
+    pairs = [(a, b) for a, b in pairs if shared_development_words(a, b)]
     if not pairs:
         raise RuntimeError("Need two independent reports sharing a concrete headline subject; "
                            "refusing to combine unrelated stories")
@@ -186,8 +207,7 @@ def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostic
         overlap = len(words(a) & words(b)) + 20 * len(themes_for(a) & themes_for(b))
         # Shared body vocabulary ("AI", access, security) can join unrelated
         # events. Prefer independent coverage naming the same headline subject.
-        headline_a, headline_b = headline_words(a), headline_words(b)
-        overlap += 50 * len(headline_a & headline_b)
+        overlap += 50 * len(shared_development_words(a, b))
         used = set(re.findall(r"[a-z]{4,}", previous_reel.lower())) - ignored
         repeated = len((words(a) | words(b)) & used)
         return overlap - 3 * repeated - 100 * sum(s["url"] in excluded_urls for s in pair)

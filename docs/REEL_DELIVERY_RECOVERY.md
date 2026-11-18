@@ -29,6 +29,22 @@ The historical slot stays historical. Earlier references below to replacing
 Origins with Tech Files describe superseded behavior; new failures preserve
 the Origins assignment for recovery.
 
+## November 18 source and review recovery
+
+The morning Tech Files run revisited the already-covered Nvidia CEO comeback;
+its next attempt paired two unrelated Palmer Luckey stories using only his name.
+The selector now excludes attributed speaker names when comparing headline
+developments, including during cheap feed ranking. The CEO-return cooldown also
+handles name aliases collapsing to a single company token and reinstatement
+paraphrases. Neither repair weakens the two-independent-newsroom requirement.
+
+The November 17 Origins export completed, but its third final-scene review hit
+the existing 24-request allowance. Final scene approvals now resume only when
+video bytes, scene text, timestamps and review policy all match, and the stored
+verdict still passes validation. The two approvals in run 44230419510 were replayed
+locally against its actual export without issuing a model request. Changed bytes
+or evidence require fresh review; the request allowance remains unchanged.
+
 ## Failure handling
 
 | Failure | Recovery |

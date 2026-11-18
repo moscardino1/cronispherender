@@ -127,6 +127,22 @@ def require_consistent_observations(scene, verdict):
 def review_frames(video, scene, index, times, folder, *, stage):
     from tools.openrouter_client import review_json
     times = [round(t, 3) for t in times]
+    cached = folder / f"{stage}_{index}.json"
+    if cached.exists():
+        try:
+            report = json.loads(cached.read_text())
+            if (report["stage"] == stage and report["scene"] == index
+                    and report["media_sha256"] == file_digest(video)
+                    and report["scene_sha256"] == digest(scene)
+                    and report["policy_sha256"] == policy_digest()
+                    and [f["at_seconds"] for f in report["frames"]] == times
+                    and all(f.get("frame_sha256") for f in report["frames"])
+                    and isinstance(report["model"], str) and report["model"].strip()):
+                require_frame_verdict(report["verdict"], times, index, stage=stage)
+                require_consistent_observations(scene, report["verdict"])
+                return report
+        except (KeyError, TypeError, ValueError, OSError, VisualPlanRejected):
+            pass  # Changed bytes/timing/policy or corrupt review requires fresh QA.
     _, frames = sample_sheet(video, times, folder / f"{stage}_{index}.jpg")
     # Send individual native-aspect images, never a padded portrait canvas.
     # One request covers all three timestamps; missing evidence fails closed.
