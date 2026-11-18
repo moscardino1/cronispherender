@@ -20,6 +20,10 @@ accept a concrete factual example without demanding invented drama or mechanisms
 All quoted reviewer defects are fed back intact. At most two malformed-review
 retries are separate from the three script attempts, within the existing provider
 budget. A malformed review never approves the script or forces a fourth rewrite.
+Wikipedia writing now uses its own source-to-story instructions, instead of also
+inheriting the catalog editor's contradictory requirement to preserve three
+existing beats. A string-valued footage subject is normalized to a one-item
+anchor list without regenerating otherwise valid narration.
 
 The historical slot stays historical. Earlier references below to replacing
 Origins with Tech Files describe superseded behavior; new failures preserve

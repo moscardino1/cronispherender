@@ -79,6 +79,13 @@ def repair_footage_queries(scenes):
     banned = re.compile(r"\b(animation|animated|diagram|map|rendering|AI generated)\b", re.I)
     for scene in scenes:
         plans = scene.get("visual_queries") if isinstance(scene, dict) else None
+        # A single named anchor is semantically identical to a one-item list.
+        # Repair this common JSON shape locally, without rewriting the story.
+        if isinstance(plans, list):
+            for plan in plans:
+                if (isinstance(plan, list) and len(plan) == 2 and isinstance(plan[1], str)
+                        and re.fullmatch(r"[\w][\w -]{0,49}", plan[1])):
+                    plan[1] = [plan[1]]
         if (not isinstance(plans, list) or len(plans) != 3
                 or any(not isinstance(p, list) or len(p) != 2 or not isinstance(p[0], str)
                        or not isinstance(p[1], list) or not p[1]
@@ -257,9 +264,19 @@ def prepare_episode(original, folder: Path, *, correction=""):
             # a rewrite and changing its reviewed footage subjects.
             draft = {"scenes": deepcopy(original["scenes"]), "_review_model": "source-reviewed-catalog"}
         elif not review_only:
-            instructions = (PROMPTS / "tech_video_editor.md").read_text()
+            instructions = (PROMPTS / ("tech_video_wikipedia.md" if wikipedia else "tech_video_editor.md")).read_text()
             if wikipedia:
-                instructions += "\n" + (PROMPTS / "tech_video_wikipedia.md").read_text()
+                # Wikipedia lead paragraphs are evidence, not an approved
+                # three-beat script with fixed catalog subjects to preserve.
+                request.pop("original_scenes")
+                request["topic"] = original["title"]
+                request["output_schema"] = {"cover_title": "factual full-sentence title",
+                    "share_reason": "one distinct supported consequence", "scenes": [{
+                        "headline": "short internal label", "narration": "complete spoken sentences",
+                        "visual_queries": [["search phrase", ["visible subject"]]],
+                        "visual_note": "visible connection to the narration",
+                        "visual_contract": {"must_show": "recognizable visible object or action",
+                                            "reject": ["misleading substitutes"], "context": "illustrative"}}]}
             draft = review_json(system=instructions,
                                 user=json.dumps(request), max_tokens=3000)
         (folder / f"editorial_draft_{attempt + 1}.json").write_text(json.dumps(draft, indent=2))

@@ -106,6 +106,19 @@ def test_unusable_wikipedia_searches_are_replaced_without_changing_the_subject(e
         validate_scenes(scenes)
 
 
+def test_single_subject_string_is_normalized_without_rewriting_supported_speech(edited):
+    from tools.tech_video_editor import repair_footage_queries
+    _, episode, _ = edited
+    scenes = episode["scenes"]
+    before = deepcopy(scenes)
+    for scene in scenes:
+        for plan in scene["visual_queries"]:
+            plan[1] = plan[1][0]
+    repair_footage_queries(scenes)
+    assert scenes == before
+    validate_scenes(scenes)
+
+
 @pytest.mark.parametrize("mutation", ["made_up_quote", "missing_scene", "string_boolean", "negative"])
 def test_editor_needs_real_evidence_and_explicit_approval(edited, mutation):
     original, _, report = edited

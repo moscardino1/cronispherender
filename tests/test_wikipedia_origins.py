@@ -63,6 +63,10 @@ def test_wikipedia_seed_must_be_written_and_independently_reviewed(tmp_path):
     with patch('tools.openrouter_client.review_json', side_effect=[{'scenes': scenes, '_review_model': 'writer/free'}, verdict]) as model:
         episode, review = prepare_episode(original, tmp_path)
     assert model.call_count == 2
+    writing = json.loads(model.call_args_list[0].kwargs['user'])
+    assert 'original_scenes' not in writing  # Research paragraphs are not fixed story beats.
+    assert writing['topic'] == original['title'] and original['fact_notes'] in writing['reviewed_facts']
+    assert 'Keep the same three factual beats' not in model.call_args_list[0].kwargs['system']
     assert model.call_args_list[1].kwargs['exclude_models'] == ['writer/free']
     assert review['facts_basis'] == 'wikipedia_snapshot'
     assert 'transistor' in episode['scenes'][0]['visual_contract']['must_show']
