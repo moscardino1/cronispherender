@@ -1,0 +1,348 @@
+{
+  "date": "2026-11-18",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-18]",
+  "title": "Snapchat and Microsoft launch new AI development tools.",
+  "narration": "Snapchat launched Easy Lens CLI, letting creators build AR Lenses with AI assistants. Creators give a plain description; the AI uses 100+ AR blocks and 50 generators. Microsoft introduced Licensed Weights, enabling businesses to fine\u2011tune models with their data. The customized model runs securely in Azure under the customer\u2019s control. Access requires a Microsoft rep, and data stays with the customer unless shared.",
+  "editorial_sources": [
+    "https://techcrunch.com/2026/11/18/snapchat-now-lets-developers-build-ar-lenses-with-ai-coding-assistants-like-claude-code-and-cursor/",
+    "https://www.zdnet.com/innovation/microsoft-licensed-weights-ai-models-ignite-2026/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-18T17:34:48.619740-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "8d0cde29159c1034b0ddb03d158f2af7c25d7f2ab2f84d2d3f3f5e060dc23978",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "852313",
+      "stock_url": "https://www.pexels.com/video/android-phone-with-green-screen-chroma-key-852313/",
+      "stock_video_url": "https://videos.pexels.com/video-files/852313/852313-hd_1280_720_24fps.mp4",
+      "stock_title": "android phone with green screen chroma key 852313",
+      "stock_description": "",
+      "stock_author": "BRoll.io",
+      "stock_author_url": "https://www.pexels.com/@brollio",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "b3d150b7124124b1c63aa22eac7c63388dfc9c34cc3ad7390ff4d704f410d881",
+        "scene_sha256": "1ee1bcbdcdfb1351db127a18c1272c3173a8bd740c97903eb883d893c1486643",
+        "policy_sha256": "dcfddcddedb72cc913f0ea6ba00793206193b5660f41d3b86a432b939021b112",
+        "frames": [
+          {
+            "at_seconds": 0.791,
+            "frame_sha256": "d3c9655616b41dba6cf07df541404f8daa60feddaae82c556a1f130c077cd472"
+          },
+          {
+            "at_seconds": 3.296,
+            "frame_sha256": "f7b3d388be4f9e50bd70d79af316c11545bfe4023155a147661280dfadeb00ad"
+          },
+          {
+            "at_seconds": 5.801,
+            "frame_sha256": "6092db71a9aefa93783b88c2079232c71c48918b4d636c360428d8df9607274d"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.791,
+              "observation": "A hand holds a smartphone with a green screen showing five black-and-white circular targets against bokeh lights.",
+              "subject_box": [
+                0.095,
+                0.17,
+                0.35,
+                0.93
+              ]
+            },
+            {
+              "at_seconds": 3.296,
+              "observation": "The same smartphone screen remains visible with the five circular targets, held steadily in front of blurred background lights.",
+              "subject_box": [
+                0.195,
+                0.2,
+                0.445,
+                0.92
+              ]
+            },
+            {
+              "at_seconds": 5.801,
+              "observation": "The smartphone screen with five circular targets is still held by a hand, maintaining the same framing and lighting.",
+              "subject_box": [
+                0.28,
+                0.19,
+                0.535,
+                0.93
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a smartphone screen being held, satisfying the illustrative visual contract for Snapchat's Easy Lens CLI narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7581246",
+      "stock_url": "https://www.pexels.com/video/woman-typing-on-keyboard-7581246/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7581246/7581246-sd_960_540_30fps.mp4",
+      "stock_title": "woman typing on keyboard 7581246",
+      "stock_description": "",
+      "stock_author": "RDNE Stock project",
+      "stock_author_url": "https://www.pexels.com/@rdne",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer keyboard",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "461bc16c9ca63ddabfc203313c8dad7c1a5a128732c8deb1ce40d320fad9a14c",
+        "scene_sha256": "9c8e30aff2ac6b111d14fab69107c6e9af8bb8a5fb13a4d8e6afebbbab2432cf",
+        "policy_sha256": "dcfddcddedb72cc913f0ea6ba00793206193b5660f41d3b86a432b939021b112",
+        "frames": [
+          {
+            "at_seconds": 0.794,
+            "frame_sha256": "816d5e7beb25dedad6a03592ebf7d5630eca596520230f6c4b1c2a4122d9d6d4"
+          },
+          {
+            "at_seconds": 3.309,
+            "frame_sha256": "4493c6718a62f6cbcb4035d91efb905679c8db3ed5253bd00254045a68696d45"
+          },
+          {
+            "at_seconds": 5.823,
+            "frame_sha256": "fbf0aeded4991a8b9022a06bd6e6b6588e00ddf79793b5a7802f42c092dd3de0"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.794,
+              "observation": "A person with light green nails types on a black computer keyboard on a wooden desk, wearing a watch on the left wrist.",
+              "subject_box": [
+                0.0,
+                0.375,
+                0.714,
+                0.933
+              ]
+            },
+            {
+              "at_seconds": 3.309,
+              "observation": "The same person continues typing on the black keyboard, hands positioned over the keys.",
+              "subject_box": [
+                0.0,
+                0.394,
+                0.718,
+                0.933
+              ]
+            },
+            {
+              "at_seconds": 5.823,
+              "observation": "The person keeps typing on the black keyboard with both hands visible on the desk.",
+              "subject_box": [
+                0.026,
+                0.375,
+                0.744,
+                0.944
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent computer keyboard being typed on, matching the required illustrative subject."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7140937",
+      "stock_url": "https://www.pexels.com/video/a-close-up-video-of-cable-wires-connected-on-a-motherboard-7140937/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7140937/7140937-sd_960_540_24fps.mp4",
+      "stock_title": "a close up video of cable wires connected on a motherboard 7140937",
+      "stock_description": "",
+      "stock_author": "MrColo",
+      "stock_author_url": "https://www.pexels.com/@mrcolo-12653218",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "83ab6141aeca320ed89ed240d0a90f050326df890b3531a4da512d9344358f74",
+        "scene_sha256": "64bf2d4342db0cbad37044236c6ac98829d0285eb5364697a9fad8007b634f23",
+        "policy_sha256": "dcfddcddedb72cc913f0ea6ba00793206193b5660f41d3b86a432b939021b112",
+        "frames": [
+          {
+            "at_seconds": 1.25,
+            "frame_sha256": "36dee6f708689173171a4aacbe44f6841cb5cf9196fdc6ee39bdcfd41db9851d"
+          },
+          {
+            "at_seconds": 5.209,
+            "frame_sha256": "5a04727d55ab13c94b9c843bee4cad7db8e0608737fe5ecf0ac695830d8af5da"
+          },
+          {
+            "at_seconds": 9.167,
+            "frame_sha256": "1de8cc19b20e2d3ce9111b4f3853d84295670adb934d4d3a86a08eda01ca8b25"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.25,
+              "observation": "Close-up of a black network switch with green and amber status LEDs and white Ethernet cables plugged into front ports, with yellow cables coiled nearby.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 5.209,
+              "observation": "Same network switch with active port LEDs and multiple white Ethernet cables connected, illustrating server-room networking hardware.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 9.167,
+              "observation": "Network switch front panel with blinking green and amber lights and white Ethernet patch cables inserted into ports.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows a recognizable network switch with Ethernet cabling and status lights, which is an acceptable illustrative server-room/data-center subject for the Licensed Weights narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5377697",
+      "stock_url": "https://www.pexels.com/video/codes-on-computer-screen-5377697/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5377697/5377697-hd_1080_1920_25fps.mp4",
+      "stock_title": "codes on computer screen 5377697",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer monitor",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "795cf0e1df6e855338b0f30f841142ce9ae5190e25d2227ee5ffef8a530e150e",
+        "scene_sha256": "647540cfeef9a155a65a9075a17e0250dddcea086a2c354408a8ca0917aa7280",
+        "policy_sha256": "dcfddcddedb72cc913f0ea6ba00793206193b5660f41d3b86a432b939021b112",
+        "frames": [
+          {
+            "at_seconds": 0.648,
+            "frame_sha256": "8fa3bba4671839a06ae7c11de343635bd162fe95cfe475227550bf6331721216"
+          },
+          {
+            "at_seconds": 2.7,
+            "frame_sha256": "d4f136abc48b4b9910762e4f3a978d605f9a00060afc75d41adc9f7236ad38cc"
+          },
+          {
+            "at_seconds": 4.752,
+            "frame_sha256": "d575b5942f71486319d87605e7aabd650e6b53d82578aeac50e3839b7a4c3caf"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.648,
+              "observation": "A computer monitor displays a dark dashboard with bar charts, line graphs, circular status indicators, and columns of technical text.",
+              "subject_box": [
+                0.17,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 2.7,
+              "observation": "The same computer monitor continues showing the dashboard interface with graphs, status circles, and data columns.",
+              "subject_box": [
+                0.265,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 4.752,
+              "observation": "The computer monitor remains visible with the dashboard layout, graphs, indicators, and text columns.",
+              "subject_box": [
+                0.155,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable computer monitor dashboard, matching the illustrative visual contract for secure customer data context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
