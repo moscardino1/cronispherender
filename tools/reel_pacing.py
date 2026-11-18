@@ -1,0 +1,75 @@
+"""One atomic publication clock for all reel lanes, on the existing state branch."""
+import base64
+from datetime import datetime, timedelta
+import json
+from pathlib import Path
+
+from tools.publishing_window import TZ
+from tools.tech_history_state import HistoryLedger
+
+CONFIG = Path(__file__).resolve().parents[1] / "editorial/reel_schedule.json"
+PATH = "/contents/reel-pacing/current.json"
+
+
+class PublicationClock(HistoryLedger):
+    def read(self):
+        response = self._request("GET", PATH, allowed=(200, 404), params={"ref": self.branch})
+        if response.status_code == 404:
+            return None, None
+        file = response.json()
+        record = json.loads(base64.b64decode(file["content"]))
+        if (record.get("state") not in {"reserved", "published"} or not record.get("key")
+                or datetime.fromisoformat(record["not_before"]).tzinfo is None):
+            raise ValueError("Invalid shared publication clock; cannot safely space posts")
+        return record, file["sha"]
+
+    def write(self, record, sha):
+        self._ensure_branch()
+        body = {"message": "Space reel publication: " + record["key"], "branch": self.branch,
+                "content": base64.b64encode(json.dumps(record).encode()).decode()}
+        if sha:
+            body["sha"] = sha
+        response = self._request("PUT", PATH, allowed=(200, 201, 409, 422), json=body)
+        return response.status_code in (200, 201)
+
+
+def gap():
+    return timedelta(minutes=json.loads(CONFIG.read_text())["minimum_publish_gap_minutes"])
+
+
+def ready_at(token, *, now=None, key=None, reserve=False):
+    """Return the next available time, or atomically reserve an available slot.
+
+    A reservation spans the publish attempt plus the gap. A confirmed receipt
+    resets it to exactly three hours after publication. Unknown outcomes retain
+    the reservation; the existing per-episode ledger still reconciles duplicates.
+    """
+    now = now or datetime.now(TZ)
+    clock = PublicationClock(token)
+    for _ in range(3):
+        record, sha = clock.read()
+        own_reservation = record and record["state"] == "reserved" and record["key"] == key
+        if record and not own_reservation and datetime.fromisoformat(record["not_before"]) > now:
+            return datetime.fromisoformat(record["not_before"])
+        if not reserve or own_reservation:
+            return None
+        if not key:
+            raise ValueError("A publication reservation needs an episode identity")
+        reservation = {"key": key, "state": "reserved", "reserved_at": now.isoformat(),
+                       "not_before": (now + gap() + timedelta(minutes=20)).isoformat()}
+        if clock.write(reservation, sha):
+            return None
+        # A competing lane won the compare-and-swap. Re-read its clock and queue.
+    raise RuntimeError("Publication clock changed repeatedly; no publication attempted")
+
+
+def confirm(token, key, media_id, *, now=None):
+    now = now or datetime.now(TZ)
+    clock = PublicationClock(token)
+    record, sha = clock.read()
+    if not record or record["key"] != key:
+        raise RuntimeError("Published receipt saved, but shared publication reservation changed")
+    if not clock.write({"key": key, "state": "published", "published_at": now.isoformat(),
+                        "instagram_reel_media_id": media_id,
+                        "not_before": (now + gap()).isoformat()}, sha):
+        raise RuntimeError("Published receipt saved; retain conservative publication spacing")

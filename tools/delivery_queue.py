@@ -43,13 +43,22 @@ class DeliveryQueue(HistoryLedger):
         return response.json()["content"]["sha"]
 
 
-def defer(folder, slot, day, token, *, now=None):
+def defer(folder, slot, day, token, *, now=None, reserve=False):
+    now = now or datetime.now(TZ)
+    key = f"{day}-{slot}"
+    reason = "outside_publishing_window"
+    due = next_window(now)
     if in_window(now):
-        return None
+        from tools.reel_pacing import ready_at
+        due = ready_at(token, now=now, key=key, reserve=reserve) if slot != "carousel" else None
+        if due is None:
+            return None
+        reason = "minimum_publish_gap"
+        if not in_window(due):
+            due = next_window(due)
     from pathlib import Path
     folder = Path(folder)
     script = json.loads((folder / ("content.json" if slot == "carousel" else "script.json")).read_text())
-    key = f"{day}-{slot}"
     quality_path = folder / "video_quality.json"
     quality = json.loads(quality_path.read_text()) if quality_path.exists() else {}
     run_id = quality.get("render_run_id") or os.getenv("GITHUB_RUN_ID", "")
@@ -57,8 +66,8 @@ def defer(folder, slot, day, token, *, now=None):
     previous, previous_sha = queue.read(key)
     if previous:
         record = previous
-        if record["state"] == "queued" and datetime.fromisoformat(record["not_before"]) < next_window(now):
-            record = {**record, "not_before": next_window(now).isoformat()}
+        if record["state"] == "queued" and datetime.fromisoformat(record["not_before"]) < due:
+            record = {**record, "not_before": due.isoformat(), "reason": reason}
         # A corrected, fully validated export of the SAME approved story must
         # replace its obsolete media checkpoint. Never replace another story,
         # its reporting, or an episode already acknowledged by Instagram.
@@ -74,7 +83,7 @@ def defer(folder, slot, day, token, *, now=None):
             queue.write(record, previous_sha)
     else:
         record = {"id": key, "slot": slot, "date": day, "state": "queued",
-            "reason": "outside_12_21_America_Toronto", "not_before": next_window(now).isoformat(),
+            "reason": reason, "not_before": due.isoformat(),
             "created_at": (now or datetime.now(TZ)).isoformat(), "script": script,
             "source_run_id": run_id,
             "dispatches": []}

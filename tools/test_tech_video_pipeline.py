@@ -206,6 +206,35 @@ def test_repeated_invalid_reviews_never_become_approval(edited, tmp_path):
     assert not (tmp_path / "editorial_plan.json").exists()
 
 
+def test_invalid_review_on_final_rewrite_retries_same_script_with_independent_budget(edited, tmp_path):
+    original, episode, report = edited
+    good = {"scenes": episode["scenes"], "share_reason": original["share_reason"], "_review_model": "writer/free"}
+    bad_draft = {**good, "share_reason": "Only this camera let researchers check their coffee."}
+    bad_review = {**report["verdict"], "filmable": False, "_review_model": "bad-critic/free", "issues": [{
+        "scene": 0, "field": "visual_contract", "quote": 'must_show":"coffee pot"',
+        "defect": "The reviewer used a JSON fragment instead of an exact scene field."}]}
+    with patch("tools.openrouter_client.review_json", side_effect=[bad_draft, bad_draft, good, bad_review, report["verdict"]]) as model:
+        result, approval = prepare_episode(original, tmp_path, correction="Repair the previous draft")
+    assert model.call_count == 5  # Three drafts, two reviews of the identical final draft.
+    assert json.loads(model.call_args_list[3].kwargs["user"]) == json.loads(model.call_args_list[4].kwargs["user"])
+    assert "bad-critic/free" in model.call_args_list[4].kwargs["exclude_models"]
+    assert result["share_reason"] == original["share_reason"]
+    require_prepared_episode(original, result, approval)
+
+
+def test_rewrite_receives_every_quoted_fact_defect_without_truncated_feedback(edited, tmp_path):
+    original, episode, report = edited
+    draft = {"scenes": episode["scenes"], "share_reason": original["share_reason"], "_review_model": "writer/free"}
+    issues = [{"scene": i, "field": "narration", "quote": s["narration"],
+               "defect": "Unsupported detail must be removed. " * 8 + f"Distinct correction {i}."}
+              for i, s in enumerate(episode["scenes"])]
+    rejected = {**report["verdict"], "supported": False, "issues": issues}
+    with patch("tools.openrouter_client.review_json", side_effect=[draft, rejected, draft, report["verdict"]]) as model:
+        prepare_episode(original, tmp_path, correction="Check the facts")
+    feedback = json.loads(model.call_args_list[2].kwargs["user"])["corrections"][-1]
+    assert all(f"Distinct correction {i}." in feedback for i in range(3))
+
+
 def test_catalog_shot_contract_cannot_be_replaced_by_an_unfilmable_editor_plan(edited, tmp_path):
     original, episode, report = edited
     original["scenes"][0]["visual_contract"] = deepcopy(episode["scenes"][0]["visual_contract"])

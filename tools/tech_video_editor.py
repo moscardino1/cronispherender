@@ -173,7 +173,7 @@ def require_editor_verdict(verdict, original, scenes=None):
             quote = issue.get("quote")
             if not isinstance(quote, str) or len(quote.strip()) < 8 or quote not in text:
                 raise InvalidEditorialReview("Reviewer criticized text absent from the identified scene field")
-        raise ValueError("Editorial review rejected: " + str(verdict.get("issues", "incomplete verdict"))[:500])
+        raise ValueError("Editorial review rejected: " + json.dumps(issues, ensure_ascii=False))
     evidence = verdict.get("scene_evidence")
     if not isinstance(evidence, list) or [e.get("scene") for e in evidence if isinstance(e, dict)] != [0, 1, 2]:
         raise InvalidEditorialReview("Editorial review needs evidence for every scene")
@@ -235,7 +235,15 @@ def prepare_episode(original, folder: Path, *, correction=""):
             pass
     failures = [correction] if correction else []
     review_only, invalid_reviewers, draft = False, [], None
-    for attempt in range(policy()["max_script_attempts"]):
+    script_attempts = invalid_reviews = 0
+    max_scripts, max_invalid_reviews = policy()["max_script_attempts"], 2
+    # A malformed critic response gets a separate, bounded retry allowance.
+    # Even the final rewrite can be re-reviewed without rewriting it again.
+    for attempt in range(max_scripts + max_invalid_reviews):
+        if not review_only:
+            if script_attempts >= max_scripts:
+                break
+            script_attempts += 1
         request = {"policy": policy(), "series": original.get("series", "Tech Origins"),
                    "reviewed_facts": reviewed_facts(original),
                    "source": original["source"], "original_scenes": original["scenes"],
@@ -331,13 +339,18 @@ def prepare_episode(original, folder: Path, *, correction=""):
                 invalid_reviewers.append(verdict["_review_model"])
             failures.append(str(exc)[:600])
             (folder / "editorial_failures.json").write_text(json.dumps(failures, indent=2))
+            invalid_reviews += 1
+            if invalid_reviews > max_invalid_reviews:
+                break
         except (ValueError, KeyError, TypeError) as exc:
             review_only = False
             detail = str(exc)
             if "Caption needs three or four short fact paragraphs" in detail:
                 detail += (" Add at least one short source-supported complete sentence to an existing scene, "
                            "so the narration has at least four sentences after the hook without exceeding the word limit.")
-            failures.append(detail[:600])
+            # Preserve all cited defects; truncated feedback caused later
+            # drafts to repeat unsupported claims beyond the first issue.
+            failures.append(detail[:6000])
             (folder / "editorial_failures.json").write_text(json.dumps(failures, indent=2))
     raise RuntimeError("Automatic editorial revision exhausted: " + failures[-1])
 

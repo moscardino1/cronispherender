@@ -2,7 +2,7 @@ name: Tech Files — daily practical explainer Reel
 
 on:
   schedule:
-    - cron: "15 12 * * *"
+    - cron: "15 9 * * *"
       timezone: America/Toronto
   workflow_dispatch:
     inputs:

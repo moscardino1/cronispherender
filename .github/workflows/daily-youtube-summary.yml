@@ -2,10 +2,9 @@ name: After the Close — evening news Reel
 
 on:
   schedule:
-    - cron: "15 19 * * *"
+    - cron: "30 17 * * *"
       timezone: America/Toronto
-    - cron: "15 20-21 * * *"
-      timezone: America/Toronto
+    # The shared 20:30 watchdog owns recovery across all lanes.
   workflow_dispatch:
     inputs:
       queue_id:

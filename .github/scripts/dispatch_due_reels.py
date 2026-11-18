@@ -188,13 +188,17 @@ def recover_queue(api, now, config, *, workflow_runs=None):
             # slots; an active lease still serializes publisher use above.
             statuses.append({**status, "status": "queued_not_due"})
             continue
+        elif (record["date"] < now.astimezone(ZoneInfo(config["timezone"])).date().isoformat()
+              and now.astimezone(ZoneInfo(config["timezone"])).time() < time.fromisoformat(config.get("recovery_time", "20:30"))):
+            statuses.append({**status, "status": "queued_for_night_recovery"})
+            continue
         else:
             runs = workflow_runs[slot["workflow"]]
             if active:
                 statuses.append({**status, "status": "already_running"})
                 continue
             day = now.astimezone(ZoneInfo(config["timezone"])).date()
-            # Builds/recoveries before noon cannot publish. Do not let them
+            # Builds/recoveries before the window cannot publish. Do not let them
             # exhaust the delivery budget of an already validated queued reel.
             # Keep the existing cap on actual in-window workflow attempts and
             # on this queue item's own dispatches.
@@ -224,6 +228,12 @@ def recover_queue(api, now, config, *, workflow_runs=None):
 
 
 def recover_due(api, now, config, *, trigger_id=None):
+    if in_window(now):
+        clock = api.request("/contents/reel-pacing/current.json", ref="cronisphere-history-state")
+        if clock:
+            record = json.loads(base64.b64decode(clock["content"]))
+            if datetime.fromisoformat(record["not_before"]) > now:
+                return [{"slot": "publisher", "status": "spacing_wait", "not_before": record["not_before"]}]
     runs = {slot["workflow"]: api.request(f"/actions/workflows/{slot['workflow']}/runs", per_page=30)
             for slot in config["slots"]}
     statuses = recover_queue(api, now, config, workflow_runs=runs)

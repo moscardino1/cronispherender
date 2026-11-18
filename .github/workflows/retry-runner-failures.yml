@@ -11,7 +11,10 @@ on:
     branches: [main]
   schedule:
     # Recover missed completion events or a watchdog that itself lacked a runner.
-    - cron: '10 12,16,20,22 * * *'
+    - cron: '50 9,13,17 * * *'
+      timezone: America/Toronto
+    # A second light check covers the three-hour gap after a delayed evening post.
+    - cron: '30,50 20 * * *'
       timezone: America/Toronto
   workflow_dispatch:
 

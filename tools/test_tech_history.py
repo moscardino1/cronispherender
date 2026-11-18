@@ -113,6 +113,8 @@ def today(monkeypatch):
     # delivery_queue imports the function directly; patch its bound reference
     # too so these publication tests do not depend on the real time of day.
     monkeypatch.setattr("tools.delivery_queue.in_window", lambda *a, **k: True)
+    monkeypatch.setattr("tools.reel_pacing.ready_at", lambda *a, **k: None)
+    monkeypatch.setattr("tools.reel_pacing.confirm", lambda *a, **k: None)
     monkeypatch.setenv("IG_GRAPH_ACCESS_TOKEN", "fake-token")
     monkeypatch.setenv("IG_GRAPH_USER_ID", "fake-id")
     return "2026-09-28"
@@ -327,7 +329,7 @@ def test_history_worker_releases_render_lock_on_failure(monkeypatch, tmp_path):
 def test_schedule_is_additional_eastern_and_dst_aware():
     from pathlib import Path
     workflow = Path(".github/workflows/daily-tech-history.yml").read_text()
-    assert 'cron: "30 15 * * *"' in workflow
+    assert 'cron: "30 13 * * *"' in workflow
     assert 'timezone: "America/Toronto"' in workflow
     assert "group: cronisphere-tech-origins" in workflow
     assert Path(".github/workflows/daily-youtube-summary.yml").exists()
@@ -337,9 +339,9 @@ def test_schedule_is_additional_eastern_and_dst_aware():
 
 @pytest.mark.parametrize("stamp,event,skip", [
     ("2026-10-15T00:41:00-04:00", "schedule", True),
-    ("2026-10-15T15:29:59-04:00", "schedule", True),
+    ("2026-10-15T13:29:59-04:00", "schedule", True),
     ("2026-11-05T00:41:00-05:00", "schedule", True),
-    ("2026-10-15T15:30:00-04:00", "schedule", False),
+    ("2026-10-15T13:30:00-04:00", "schedule", False),
     ("2026-10-15T20:15:00-04:00", "schedule", False),
     ("2026-10-15T00:41:00-04:00", "workflow_dispatch", False),
 ])

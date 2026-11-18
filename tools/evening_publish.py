@@ -71,7 +71,8 @@ def publication_guard(day, pilot=False, *, now=None, edition="after_close", repl
         if day != APPROVED_PILOT_DAY:
             raise ValueError("Only the explicitly approved September 29 pilot may use an archived session")
         return
-    earliest = time(12, 0) if edition == "tech_files" else time(15, 30) if edition == "tech_backup" else time(16)
+    from tools.publishing_window import slot_time
+    earliest = slot_time("tech_files" if edition == "tech_files" else "origins") if edition in {"tech_files", "tech_backup"} else time(16)
     if date.fromisoformat(day) != now.astimezone(TZ).date() or now.astimezone(TZ).time() < earliest:
         raise ValueError("Live briefings require today's completed Eastern session")
 
@@ -205,7 +206,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False):
     if not os.getenv("IG_GRAPH_ACCESS_TOKEN") or not os.getenv("IG_GRAPH_USER_ID"):
         raise RuntimeError("Instagram credentials missing")
     artifact = validate_artifact(folder, day, pilot=pilot, replay=replay)
-    deferred = defer(folder, "tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news", day, token)
+    deferred = defer(folder, "tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news", day, token, reserve=True)
     if deferred:
         return deferred
     publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued)
@@ -232,8 +233,11 @@ def publish(folder, day, token, *, pilot=False, youtube=False):
     media_id = posted.get("instagram_reel_media_id")
     if not media_id:
         raise RuntimeError("No Instagram media ID returned; durable intent retained")
-    result = {**intent, **posted, "state": "published", "ok": True, "published": True}
+    result = {**intent, **posted, "state": "published", "ok": True, "published": True,
+              "published_at": datetime.now(TZ).isoformat()}
     sha = ledger.write(result, sha)
+    from tools.reel_pacing import confirm
+    confirm(token, f"{day}-{'tech_files' if edition == 'tech_files' else 'origins' if edition == 'tech_backup' else 'news'}", media_id)
     acknowledge(token, saved.get("delivery_queue_id"), media_id)
     if youtube:
         from tools.youtube_daily import youtube_credentials_configured, upload_youtube_video

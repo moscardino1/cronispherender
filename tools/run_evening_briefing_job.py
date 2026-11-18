@@ -258,8 +258,9 @@ def main():
     edition = os.getenv("REEL_EDITION", "after_close")
     if edition == "after_close" and now.weekday() >= 5:
         edition = "daily_news"
-    earliest = (12, 0) if edition == "tech_files" else (15, 30) if edition == "tech_backup" else (16, 0)
-    if os.getenv("GITHUB_EVENT_NAME") == "schedule" and (now.hour, now.minute) < earliest:
+    from tools.publishing_window import slot_time
+    earliest = slot_time("tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news")
+    if os.getenv("GITHUB_EVENT_NAME") == "schedule" and now.time() < earliest:
         print("Scheduled trigger arrived outside a completed weekday session; skipping stale news.", flush=True)
         return
     base = os.environ["CRONISPHERE_PUBLIC_URL"].rstrip("/")

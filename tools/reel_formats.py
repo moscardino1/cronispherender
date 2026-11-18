@@ -1,10 +1,10 @@
 """The three daily slots share one renderer and one visual identity."""
-from datetime import time
+from tools.publishing_window import slot_time
 
-EDITIONS = {"after_close": ("After the Close", time(19, 15)),
-            "daily_news": ("Daily Brief", time(19, 15)),
-            "tech_files": ("Tech Files", time(11, 30)),
-            "tech_backup": ("Tech Files", time(15, 30))}
+EDITIONS = {"after_close": ("After the Close", slot_time("news")),
+            "daily_news": ("Daily Brief", slot_time("news")),
+            "tech_files": ("Tech Files", slot_time("tech_files")),
+            "tech_backup": ("Tech Files", slot_time("origins"))}
 
 
 def edition_for(sources):

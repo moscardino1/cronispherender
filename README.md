@@ -108,19 +108,25 @@ from the selected run before the normal validation and publishing checks.
 
 GitHub Actions targets three daily Instagram Reels at these Eastern times:
 
-- Tech Files: `11:30 ET`, one practical explainer.
-- Tech Origins: `15:30 ET`, with reviewed Scandals when available; Reel + Story.
-- News: `19:15 ET`, including weekends. YouTube upload is an explicit manual option.
+- Tech Files: `09:15 ET`, one practical explainer.
+- Tech Origins: `13:30 ET`, with reviewed Scandals when available; Reel + Story.
+- News: `17:30 ET`, including weekends. YouTube upload is an explicit manual option.
 
-Recovery reacts to failed production runs and checks missing slots at `12:10`,
-`16:10`, `20:10` and `22:10 ET`. The first failure's completion event can immediately
+The shared schedule is `editorial/reel_schedule.json`, using America/Toronto.
+Publication is allowed from 09:00 until 21:00 ET. An atomic clock on the existing
+state branch enforces three hours between reels across all lanes, including
+manual retries. A job that is too early or late retains its exact episode in the
+delivery queue; a green queued run is not a published post.
+
+Recovery reacts to failed production runs and checks missing slots at `09:50`,
+`13:50`, `17:50`, `20:30` and `20:50 ET`. Older queued episodes wait for the night
+recovery slot, protecting today's three new stories. The first failure's completion event can immediately
 resume its stages; later attempts retain the cooldown to avoid exhausting the
 daily budget in a short outage. Production stays
 within three runs per slot/day. Retries receive the failed run's checkpoint,
 then validate restored stages with current code. Temporary speech/review outages
-retain completed work. Origins changes to a reviewed alternative only when its
-worker rejects the story or exhausts the catalog, rather than because the
-scheduler counted two failures. Confirmed publications and active runs are skipped;
+retain completed work. Origins retains its historical assignment; it is never
+silently replaced with a news explainer. Confirmed publications and active runs are skipped;
 uncertain publication intents are reconciled before any new upload. The separate
 runner-allocation recovery still permits at most two infrastructure reruns.
 See [delivery recovery](docs/REEL_DELIVERY_RECOVERY.md) for validation and limits.

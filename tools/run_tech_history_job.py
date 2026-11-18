@@ -77,8 +77,9 @@ def wait_for_publication(base, headers, job_id):
 
 def main():
     now = datetime.now(ZoneInfo("America/New_York"))
-    if os.getenv("GITHUB_EVENT_NAME") == "schedule" and (now.hour, now.minute) < (15, 30):
-        print("Delayed scheduled trigger arrived before today's 15:30 slot; skipping before rendering.", flush=True)
+    from tools.publishing_window import slot_time
+    if os.getenv("GITHUB_EVENT_NAME") == "schedule" and now.time() < slot_time("origins"):
+        print("Delayed scheduled trigger arrived before today's Origins slot; skipping before rendering.", flush=True)
         return
     from tools.tech_history import CatalogExhausted, load_catalog, select_episode, render_episode
     from tools.tech_history_state import HistoryLedger

@@ -144,9 +144,9 @@ def test_morning_explainer_and_weekend_news_have_valid_time_guards():
     publication_guard("2026-10-18", edition="tech_files", now=datetime.fromisoformat("2026-10-18T12:15:00-04:00"))
     publication_guard("2026-10-18", edition="daily_news", now=NOW)
     with pytest.raises(ValueError):
-        publication_guard("2026-10-18", edition="tech_files", now=datetime.fromisoformat("2026-10-18T11:59:59-04:00"))
+        publication_guard("2026-10-18", edition="tech_files", now=datetime.fromisoformat("2026-10-18T09:14:59-04:00"))
     with pytest.raises(ValueError):
-        publication_guard("2026-10-18", edition="tech_backup", now=datetime.fromisoformat("2026-10-18T15:29:59-04:00"))
+        publication_guard("2026-10-18", edition="tech_backup", now=datetime.fromisoformat("2026-10-18T13:29:59-04:00"))
 
 
 def test_receiver_rejects_artifact_for_another_slot(artifact):
@@ -301,7 +301,7 @@ def test_schedule_has_three_daily_slots_and_no_48_times_daily_watchdog():
     c = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
     assert [s["id"] for s in c["slots"]] == ["tech_files", "origins", "news"]
     news = (ROOT / ".github/workflows/daily-youtube-summary.yml").read_text()
-    assert 'cron: "15 19 * * *"' in news
+    assert 'cron: "30 17 * * *"' in news
     watchdog = (ROOT / ".github/workflows/retry-runner-failures.yml").read_text()
     assert "11,41 * * * *" not in watchdog
     assert "dispatch_due_reels.py" in watchdog

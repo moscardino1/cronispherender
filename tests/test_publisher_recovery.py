@@ -155,6 +155,41 @@ def test_validated_catchup_export_is_saved_before_transport_and_cannot_replace_a
         assert queue.write.call_count == 1
 
 
+def test_watchdog_waits_for_spacing_without_starting_another_renderer():
+    config = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
+    record = {"key": "2026-11-17-origins", "state": "published", "not_before": "2026-11-17T17:00:00-05:00"}
+    api = Mock()
+    api.request.return_value = {"content": base64.b64encode(json.dumps(record).encode()).decode()}
+    statuses = scheduler.recover_due(api, datetime.fromisoformat("2026-11-17T14:15:00-05:00"), config)
+    assert statuses[0]["status"] == "spacing_wait"
+    assert api.request.call_count == 1
+
+
+def test_older_queue_waits_for_night_without_blocking_todays_origins():
+    config = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
+    record = {"id": "2026-11-16-news", "date": "2026-11-16", "slot": "news",
+              "state": "queued", "not_before": "2026-11-17T09:00:00-05:00"}
+    def encoded(value):
+        return {"content": base64.b64encode(json.dumps(value).encode()).decode(), "sha": "sha"}
+    def request(path, **kwargs):
+        if path.endswith('/runs'):
+            return {"workflow_runs": []}
+        if path == '/contents/reel-delivery-queue':
+            return [{"name": record["id"] + '.json'}]
+        if path.endswith('/2026-11-16-news.json'):
+            return encoded(record)
+        if path == '/contents/tech-files/2026-11-17.json':
+            return encoded({"date": "2026-11-17", "state": "published", "instagram_reel_media_id": "42"})
+        return None
+    api = Mock(request=Mock(side_effect=request))
+    statuses = scheduler.recover_due(api, datetime.fromisoformat("2026-11-17T13:50:00-05:00"), config)
+    assert statuses[0]["status"] == "queued_for_night_recovery"
+    sent = [call for call in api.request.call_args_list if call.kwargs.get('method') == 'POST']
+    assert len(sent) == 1 and 'daily-tech-history.yml' in sent[0].args[0]
+    assert sent[0].kwargs['body']['inputs'] == {"publish": "true"}
+    assert record['state'] == 'queued'
+
+
 @pytest.mark.parametrize("active", [False, True])
 def test_watchdog_dispatches_one_saved_episode_and_no_competing_daily_slot(active):
     config = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
@@ -176,7 +211,7 @@ def test_watchdog_dispatches_one_saved_episode_and_no_competing_daily_slot(activ
             sent.append(body)
         return None
     api = Mock(request=Mock(side_effect=request))
-    now = datetime.fromisoformat("2026-10-28T19:45:00-04:00")
+    now = datetime.fromisoformat("2026-10-28T20:30:00-04:00")
     statuses = scheduler.recover_due(api, now, config)
     assert len(sent) == (0 if active else 1)
     assert all(r["state"] == "queued" for r in records.values())

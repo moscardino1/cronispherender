@@ -2,12 +2,9 @@ name: Tech Files — daily Origins and weekly Scandals
 
 on:
   schedule:
-    - cron: "30 15 * * *"
+    - cron: "30 13 * * *"
       timezone: "America/Toronto"
-    # Catch up if a schedule event is delayed/dropped. The durable ledger skips
-    # an already-published day before rendering or media searches.
-    - cron: "15 20 * * *"
-      timezone: "America/Toronto"
+    # The shared 20:30 watchdog owns recovery across all lanes.
   workflow_dispatch:
     inputs:
       queue_id:

@@ -3,6 +3,28 @@
 The objective is confirmed delivery of the three scheduled slots. Passing a unit
 test or completing a watchdog run is not evidence that a reel was published.
 
+## November 17 reliability and cadence
+
+Three new reels remain scheduled: Tech Files 09:15, Origins 13:30, Daily Brief
+17:30 America/Toronto. Older queued episodes use the 20:30 recovery window with
+a light 20:50 follow-up. An atomic shared publication clock reserves the publish
+attempt before Instagram is called and records a three-hour gap after a receipt.
+Competing lanes queue instead of racing; uncertain outcomes retain a conservative
+reservation and the existing per-episode reconciliation protection. Queue entries
+are retained after 21:00. Morning publishing now begins at 09:00.
+
+The November 17 Origins failures came from unsupported details added to a broad
+Wikipedia lead, followed by malformed reviewer feedback on the last rewrite.
+Writers now focus on a single explicit source example; reviewer instructions
+accept a concrete factual example without demanding invented drama or mechanisms.
+All quoted reviewer defects are fed back intact. At most two malformed-review
+retries are separate from the three script attempts, within the existing provider
+budget. A malformed review never approves the script or forces a fourth rewrite.
+
+The historical slot stays historical. Earlier references below to replacing
+Origins with Tech Files describe superseded behavior; new failures preserve
+the Origins assignment for recovery.
+
 ## Failure handling
 
 | Failure | Recovery |

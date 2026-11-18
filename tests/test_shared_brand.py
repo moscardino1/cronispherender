@@ -105,12 +105,12 @@ def test_still_scene_is_blocked_before_any_publish_or_video_decode(deck):
 
 
 def test_publish_window_and_dst_keep_deferred_work_in_toronto_daytime():
-    assert not in_window(datetime.fromisoformat("2026-10-26T11:59:59-04:00"))
-    assert in_window(datetime.fromisoformat("2026-10-26T12:00:00-04:00"))
+    assert not in_window(datetime.fromisoformat("2026-10-26T08:59:59-04:00"))
+    assert in_window(datetime.fromisoformat("2026-10-26T09:00:00-04:00"))
     assert in_window(datetime.fromisoformat("2026-10-26T20:59:59-04:00"))
     assert not in_window(datetime.fromisoformat("2026-10-26T21:00:00-04:00"))
     tomorrow = next_window(datetime.fromisoformat("2026-10-31T21:01:00-04:00"))
-    assert tomorrow.isoformat() == "2026-11-01T12:00:00-05:00"
+    assert tomorrow.isoformat() == "2026-11-01T09:00:00-05:00"
 
 
 def test_nine_pm_race_stops_before_instagrams_irreversible_request():
@@ -133,7 +133,7 @@ def test_late_episode_is_durable_and_idempotent_with_original_sources(tmp_path):
     now = datetime.fromisoformat("2026-10-26T21:05:00-04:00")
     with patch("tools.delivery_queue.DeliveryQueue", return_value=queue):
         result = defer(tmp_path, "news", "2026-10-26", "test", now=now)
-        assert result["queued"] is True and result["not_before"] == "2026-10-27T12:00:00-04:00"
+        assert result["queued"] is True and result["not_before"] == "2026-10-27T09:00:00-04:00"
         assert storage[result["queue_id"]]["script"] == script
         assert storage[result["queue_id"]]["source_run_id"] == "123"
         defer(tmp_path, "news", "2026-10-26", "test", now=now)
@@ -183,7 +183,7 @@ def test_queue_dispatch_is_leased_and_never_acknowledged_without_a_receipt(prior
             sent.append(body); return {}
         return None
     api.request.side_effect=request
-    now=datetime.fromisoformat("2026-10-26T12:10:00-04:00")
+    now=datetime.fromisoformat("2026-10-26T20:30:00-04:00")
     assert scheduler.recover_queue(api,now,config)[0]["status"] == expected
     if expected == "queued_daily_budget_retained":
         assert not sent and record["state"] == "queued"

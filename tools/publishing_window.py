@@ -3,7 +3,14 @@ from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo("America/Toronto")
-START, CUTOFF = time(12), time(21)
+START, CUTOFF = time(9), time(21)
+
+
+def slot_time(slot):
+    import json
+    from pathlib import Path
+    config = json.loads((Path(__file__).resolve().parents[1] / "editorial/reel_schedule.json").read_text())
+    return time.fromisoformat(next(s["time"] for s in config["slots"] if s["id"] == slot))
 
 
 class WindowClosedBeforePublish(RuntimeError):

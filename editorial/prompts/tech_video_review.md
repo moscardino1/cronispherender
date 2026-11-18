@@ -26,6 +26,11 @@ Do not demand invented suspense or unsupported claims. Never criticize words
 that do not occur in the proposed scene. Every negative issue must identify its
 scene and field and copy an exact quote from that field. If no concrete defect
 can be quoted, do not invent one. General preferences are not material defects.
+A concrete application explicitly named in a short Wikipedia excerpt is a valid
+hook and payoff when its connection to the stated purpose is clearly explained.
+Do not demand extra mechanisms, usage statistics or drama absent from the facts.
+Never require a hidden sensor, invisible software process or exact measurement
+to be visibly proven by illustrative footage of the source-mentioned subject.
 
 Return {"supported": bool, "clear": bool, "specific_hook": bool,
 "concrete_payoff": bool, "filmable": bool,

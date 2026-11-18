@@ -610,6 +610,8 @@ def test_supported_style_variation_reaches_review_without_writer_retry(case, dra
 @pytest.fixture
 def artifact(tmp_path, draft, reports, monkeypatch):
     monkeypatch.setattr("tools.publishing_window.in_window", lambda *a, **k: True)
+    monkeypatch.setattr("tools.reel_pacing.ready_at", lambda *a, **k: None)
+    monkeypatch.setattr("tools.reel_pacing.confirm", lambda *a, **k: None)
     # Fake-media unit fixture: full shared QA is covered by real renders and test_shared_brand.
     monkeypatch.setattr("tools.prepublish_qa.check_reel", lambda *a, **k: {"passed": True})
     script = validate_draft(draft, reports, DAY)

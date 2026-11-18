@@ -45,8 +45,9 @@ def series_name(episode):
 def load_catalog(path: Path = CATALOG) -> dict:
     catalog = json.loads(path.read_text(encoding="utf-8"))
     date.fromisoformat(catalog["launch_date"])
-    if catalog.get("timezone") != "America/New_York" or catalog.get("publication_time") != "15:30":
-        raise ValueError("History schedule must agree with the 15:30 Eastern workflow")
+    from tools.publishing_window import slot_time
+    if catalog.get("timezone") not in {"America/New_York", "America/Toronto"} or catalog.get("publication_time") != slot_time("origins").strftime("%H:%M"):
+        raise ValueError("History schedule must agree with the shared Eastern reel schedule")
     weekly = catalog.get("weekly_series")
     if weekly:
         start = date.fromisoformat(weekly["start_date"])
@@ -372,7 +373,7 @@ def run_tech_history(date_value=None, *, publish=False, output_dir=None, state_t
     if remaining <= 3:
         result["warning"] = f"Only {remaining} reviewed episodes remain after this one. Add more before the queue runs out."
     if publish:
-        deferred = defer(folder, "origins", stamp, state_token)
+        deferred = defer(folder, "origins", stamp, state_token, reserve=True)
         if deferred:
             return deferred
         publication_day_guard(day, datetime.now(TZ).date(), recovery, queued=queued is not None)
@@ -389,8 +390,10 @@ def run_tech_history(date_value=None, *, publish=False, output_dir=None, state_t
             return deferred
         if not posted.get("instagram_reel_media_id"):
             raise RuntimeError("Instagram returned no media ID; durable intent retained for reconciliation")
-        record = {**intent, **posted, "state": "published"}
+        record = {**intent, **posted, "state": "published", "published_at": datetime.now(TZ).isoformat()}
         sha = ledger.write(record, sha)
+        from tools.reel_pacing import confirm
+        confirm(state_token, f"{stamp}-origins", posted["instagram_reel_media_id"])
         result.update(posted, published=True)
         acknowledge(state_token, queue_key, posted["instagram_reel_media_id"])
         # A separate durable intent prevents a Story error from retrying the Reel
