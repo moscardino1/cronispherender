@@ -1,7 +1,7 @@
 {
   "date": "2026-11-19",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-19]",
   "title": "Google partners with Blue Origin to launch orbital data centers in 2029.",
   "narration": "Google\u2019s Project Suncatcher is a \u201clong\u2011term moonshot\u201d to launch data\u2011center\u2011sized satellites using Blue Origin\u2019s New Glenn rocket in 2029. Each satellite will carry computing capacity roughly equal to a rack of servers and Google\u2019s Tensor Processing Units, and will sit in a sun\u2011synchronous orbit that receives near\u2011continuous solar power. The 2029 flight will use the 7\u00d72 variant of New Glenn, the smaller version that has flown three times, to demonstrate networking of solar\u2011powered, AI\u2011chip\u2011equipped satellites. Google hopes the abundant orbital sunlight will supply power, avoiding the massive electricity and cooling demands of terrestrial data centers. Standard heat\u2011dissipation doesn\u2019t work in vacuum, so cooling must rely on pipes and radiating panels, and space radiation can cause bit\u2011flips in binary code. Experts say without ultra\u2011low\u2011cost, heavy\u2011lift launch capability\u2014currently only SpaceX\u2019s Starship aims for about $200 per kilogram\u2014orbital data centers remain far more expensive than ground\u2011based ones.",
@@ -344,5 +344,10 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17990691141078494",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-11-19T17:24:57.240210-05:00"
 }
