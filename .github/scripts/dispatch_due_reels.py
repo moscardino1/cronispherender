@@ -149,7 +149,7 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None):
     return statuses
 
 
-def recover_queue(api, now, config, *, workflow_runs=None):
+def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=None):
     """Oldest due saved episode first; cap attempts, retain every pending item."""
     if not in_window(now):
         return [{"slot": "queue", "date": now.date().isoformat(), "status": "outside_publishing_window"}]
@@ -182,6 +182,10 @@ def recover_queue(api, now, config, *, workflow_runs=None):
             record.update(state="published", instagram_reel_media_id=delivered["instagram_reel_media_id"], delivered_at=now.isoformat())
         elif dispatched or leased:
             statuses.append({**status, "status": "queued_waiting"})
+            continue
+        elif publish_not_before and publish_not_before > now:
+            statuses.append({**status, "status": "queued_spacing_wait",
+                             "not_before": publish_not_before.isoformat()})
             continue
         elif datetime.fromisoformat(record["not_before"]) > now:
             # A future queue item must not suppress today's otherwise-due
@@ -228,15 +232,23 @@ def recover_queue(api, now, config, *, workflow_runs=None):
 
 
 def recover_due(api, now, config, *, trigger_id=None):
+    publish_not_before = None
     if in_window(now):
         clock = api.request("/contents/reel-pacing/current.json", ref="cronisphere-history-state")
         if clock:
             record = json.loads(base64.b64decode(clock["content"]))
             if datetime.fromisoformat(record["not_before"]) > now:
-                return [{"slot": "publisher", "status": "spacing_wait", "not_before": record["not_before"]}]
+                publish_not_before = datetime.fromisoformat(record["not_before"])
     runs = {slot["workflow"]: api.request(f"/actions/workflows/{slot['workflow']}/runs", per_page=30)
             for slot in config["slots"]}
-    statuses = recover_queue(api, now, config, workflow_runs=runs)
+    # Spacing gates delivery of saved episodes, not preparation of missing ones.
+    # Workers validate first, then durably queue without contacting Render when
+    # publication is not due. Keep serialization and bounded attempt budgets.
+    statuses = recover_queue(api, now, config, workflow_runs=runs,
+                             publish_not_before=publish_not_before)
+    if publish_not_before:
+        statuses.append({"slot": "publisher", "status": "spacing_wait",
+                         "not_before": publish_not_before.isoformat()})
     # A just-dispatched job may not yet appear in GitHub's list. Its queue lease
     # still prevents another dispatch from replacing the workflow's pending job.
     if any(s["status"] in {"queued_episode_dispatched", "queued_waiting", "already_running"} for s in statuses):

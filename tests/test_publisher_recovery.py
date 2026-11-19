@@ -155,14 +155,36 @@ def test_validated_catchup_export_is_saved_before_transport_and_cannot_replace_a
         assert queue.write.call_count == 1
 
 
-def test_watchdog_waits_for_spacing_without_starting_another_renderer():
+@pytest.mark.parametrize("active", [False, True])
+def test_spacing_holds_saved_delivery_but_allows_one_missing_reel_to_prepare(active):
     config = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
     record = {"key": "2026-11-17-origins", "state": "published", "not_before": "2026-11-17T17:00:00-05:00"}
-    api = Mock()
-    api.request.return_value = {"content": base64.b64encode(json.dumps(record).encode()).decode()}
+    queued = {"id": "2026-11-17-news", "date": "2026-11-17", "slot": "news",
+              "state": "queued", "not_before": "2026-11-17T14:00:00-05:00"}
+    def encoded(value):
+        return {"content": base64.b64encode(json.dumps(value).encode()).decode(), "sha": "sha"}
+    def request(path, **kwargs):
+        if path == '/contents/reel-pacing/current.json':
+            return encoded(record)
+        if path.endswith('/runs'):
+            return {"workflow_runs": [{"head_branch": "main", "status": "in_progress"}] if active else []}
+        if path == '/contents/reel-delivery-queue':
+            return [{"name": queued["id"] + '.json'}]
+        if path.endswith('/2026-11-17-news.json'):
+            return encoded(queued)
+        if path == '/contents/tech-files/2026-11-17.json':
+            return encoded({"date": "2026-11-17", "state": "published", "instagram_reel_media_id": "42"})
+        return None
+    api = Mock(request=Mock(side_effect=request))
     statuses = scheduler.recover_due(api, datetime.fromisoformat("2026-11-17T14:15:00-05:00"), config)
-    assert statuses[0]["status"] == "spacing_wait"
-    assert api.request.call_count == 1
+    assert statuses[0]["status"] == "queued_spacing_wait"
+    sent = [call for call in api.request.call_args_list if call.kwargs.get('method') == 'POST']
+    assert len(sent) == (0 if active else 1)
+    if not active:
+        assert 'daily-tech-history.yml' in sent[0].args[0]
+        assert sent[0].kwargs['body']['inputs'] == {"publish": "true"}
+        assert any(s['status'] == 'recovery_dispatched' for s in statuses)
+    assert not any(call.kwargs.get('method') == 'PUT' for call in api.request.call_args_list)
 
 
 def test_older_queue_waits_for_night_without_blocking_todays_origins():
@@ -279,3 +301,84 @@ def test_ambiguous_queue_dispatch_timestamps_do_not_evade_retry_limit():
     api = Mock(request=Mock(side_effect=[[{"name": "2026-10-30-origins.json"}], payload]))
     runs = [{"id": i, "event": "workflow_dispatch", "created_at": "2026-11-01T21:10:32Z"} for i in (1, 2)]
     assert scheduler.older_queue_run_ids(api, "origins", "2026-11-01", runs) == set()
+
+
+@pytest.mark.parametrize('lane', ['origins', 'tech_files', 'daily_news'])
+@pytest.mark.parametrize('qa_passes', [True, False])
+def test_preparation_queues_validated_export_without_contacting_render(tmp_path, monkeypatch, lane, qa_passes):
+    """A sleeping/deploying publisher cannot prevent preparation during spacing."""
+    from contextlib import ExitStack
+    from tools import run_tech_history_job as history
+    runner = history if lane == 'origins' else worker
+    now = datetime.fromisoformat('2026-11-18T19:00:00-05:00')
+    script = {'date': '2026-11-18', 'edition': lane, 'narration': 'Approved reporting.',
+              'sources': [{'url': 'https://example.org/report'}]}
+    monkeypatch.chdir(tmp_path)
+    for name in ['RESTORE_REEL_RUN', 'REPLAY_SOURCE_RUN', 'REUSE_HISTORY_ARTIFACT', 'REUSE_EVENING_ARTIFACT',
+                 'DELIVERY_QUEUE_ID', 'EDITORIAL_DATE', 'EVENING_PILOT', 'REPLAY_EVENING']:
+        monkeypatch.delenv(name, raising=False)
+    for name, value in {'CRONISPHERE_PUBLIC_URL': 'https://publisher.example', 'SCHEDULED_POST_SECRET': 'test',
+                        'GITHUB_TOKEN': 'test', 'PUBLISH_HISTORY': 'true', 'PUBLISH_EVENING': 'true',
+                        'RECOVER_HISTORY': 'false', 'REEL_EDITION': lane, 'PEXELS_API_KEY': 'test',
+                        'GITHUB_EVENT_NAME': 'workflow_dispatch', 'GITHUB_RUN_ID': '123'}.items():
+        monkeypatch.setenv(name, value)
+    queue = Mock(read=Mock(return_value=(None, None)))
+    ledger = Mock(read=Mock(return_value=(None, None)))
+    def render(*args, **kwargs):
+        folder = args[2] if lane == 'origins' else args[1]
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / 'script.json').write_text(json.dumps(script))
+        (folder / 'video_quality.json').write_text('{"render_run_id":"123"}')
+    with ExitStack() as stack:
+        def mocked(target, **kwargs):
+            return stack.enter_context(patch(target, **kwargs))
+        stack.enter_context(patch.object(runner, 'datetime', Mock(now=Mock(return_value=now))))
+        stack.enter_context(patch.object(runner, 'wait_for_deployment', side_effect=AssertionError('Render must not be needed')))
+        get = stack.enter_context(patch.object(runner.requests, 'get', side_effect=AssertionError('No Render request')))
+        post = stack.enter_context(patch.object(runner.requests, 'post', side_effect=AssertionError('No publication')))
+        mocked('tools.delivery_queue.request', return_value=None)
+        mocked('tools.delivery_queue.DeliveryQueue', return_value=queue)
+        mocked('tools.delivery_queue.datetime', new=Mock(now=Mock(return_value=now)))
+        mocked('tools.reel_pacing.ready_at', return_value=now.replace(hour=20, minute=36))
+        mocked('tools.reel_checkpoint.restore')
+        if lane == 'origins':
+            mocked('tools.tech_history_state.HistoryLedger', return_value=ledger)
+            mocked('tools.tech_history.select_episode', return_value=({'id': 'history'}, None))
+            mocked('tools.tech_video_queue.restore_ready', return_value=False)
+            render_call = mocked('tools.tech_history.render_episode', side_effect=render)
+            validate = mocked('tools.tech_history_artifact.validate_artifact')
+        else:
+            mocked('tools.evening_publish.ledger_for', return_value=ledger)
+            stack.enter_context(patch.object(worker, 'resume_script', return_value=script))
+            stack.enter_context(patch.object(worker, 'recent_story_context', return_value=[]))
+            render_call = stack.enter_context(patch.object(worker, 'render_with_visual_recovery', side_effect=render))
+            validate = stack.enter_context(patch.object(worker, 'validate_artifact'))
+        if not qa_passes:
+            validate.side_effect = ValueError('bad footage')
+            with pytest.raises(ValueError, match='bad footage'):
+                runner.main()
+            queue.write.assert_not_called()
+        else:
+            assert runner.main()['queued']
+            saved = queue.write.call_args.args[0]
+            assert saved['script'] == script and saved['source_run_id'] == '123'
+            assert saved['not_before'] == '2026-11-18T20:36:00-05:00'
+        render_call.assert_called_once()
+        get.assert_not_called()
+        post.assert_not_called()
+
+
+@pytest.mark.parametrize('receipt', [None, {'state': 'publishing'},
+    {'state': 'published', 'instagram_reel_media_id': '42'}])
+def test_origins_restart_reconciles_receipt_without_republishing(receipt):
+    from tools import run_tech_history_job as runner
+    ledger = Mock(read=Mock(return_value=(receipt, 'sha')))
+    with patch.object(runner.time, 'sleep'), \
+         patch.object(runner.requests, 'get', return_value=response(job_id='new-process')), \
+         patch.object(runner.requests, 'post') as post:
+        if receipt and receipt.get('instagram_reel_media_id'):
+            assert runner.wait_for_publication('https://publisher.example', {}, 'old-process', ledger, '2026-11-18') == receipt
+        else:
+            with pytest.raises(RuntimeError, match='restarted'):
+                runner.wait_for_publication('https://publisher.example', {}, 'old-process', ledger, '2026-11-18')
+        post.assert_not_called()

@@ -49,7 +49,7 @@ def wait_for_deployment(base, headers, recovery=False):
     raise RuntimeError("Render artifact endpoint is not ready; no publication attempted")
 
 
-def wait_for_publication(base, headers, job_id):
+def wait_for_publication(base, headers, job_id, ledger=None, day=None):
     for _ in range(30):
         time.sleep(15)
         try:
@@ -60,6 +60,9 @@ def wait_for_publication(base, headers, job_id):
             continue
         status = response.json()
         if status.get("job_id") != job_id:
+            confirmed = ledger.read(day)[0] if ledger and day else None
+            if confirmed and confirmed.get("state") == "published" and confirmed.get("instagram_reel_media_id"):
+                return confirmed
             raise RuntimeError("Publisher restarted; the next catch-up checks the durable intent before trying again")
         print("History publication: " + status.get("state", "unknown"), flush=True)
         if status.get("state") == "failed":
@@ -124,7 +127,7 @@ def main():
                                  json={"date": stamp, "publish": True, "recovery": recovery}, timeout=(10, 45))
         if response.status_code != 202:
             raise RuntimeError(f"Reconciliation HTTP {response.status_code}")
-        wait_for_publication(base, headers, response.json()["job_id"])
+        wait_for_publication(base, headers, response.json()["job_id"], ledger, stamp)
         return
     folder = Path("output/tech_history") / stamp
     reuse = os.getenv("REUSE_HISTORY_ARTIFACT", "false").lower() == "true"
@@ -154,7 +157,6 @@ def main():
     except CatalogExhausted:
         print("::error::No historical episode is assigned to this date; Origins was not published.", flush=True)
         raise
-    wait_for_deployment(base, headers, recovery=recovery)
     # Actions retains the publication-date directory inside the artifact.
     if not reuse:
         from tools.tech_video_queue import restore_ready
@@ -192,6 +194,7 @@ def main():
         deferred = defer(folder, "origins", stamp, token)
         if deferred:
             return deferred
+    wait_for_deployment(base, headers, recovery=recovery)
     # A Render restart cannot erase the expensive render. The workflow retains
     # the finished files as a private, short-lived Actions artifact as well.
     for _ in range(6):
@@ -210,7 +213,7 @@ def main():
         return
     if response.status_code != 202:
         raise RuntimeError(f"Artifact upload HTTP {response.status_code}: {response.text[:600]}")
-    result = wait_for_publication(base, headers, response.json()["job_id"])
+    result = wait_for_publication(base, headers, response.json()["job_id"], ledger, stamp)
     (folder / "publication.json").write_text(json.dumps(result, indent=2))
 
 

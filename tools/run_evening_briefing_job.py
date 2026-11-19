@@ -253,6 +253,23 @@ def upload_artifact(base, headers, params, ledger, folder):
     raise RuntimeError(last_error + "; approved export retained in the workflow checkpoint")
 
 
+def wait_for_deployment(base, headers, *, replay=False):
+    for _ in range(20):
+        try:
+            response = requests.get(base + "/api/evening-briefing-capabilities", headers=headers, timeout=(10, 30))
+            if (response.status_code == 200 and response.json().get("artifact_upload") == ARTIFACT_VERSION
+                    and response.json().get("script_version") == VERSION
+                    and "publisher_busy" in response.json()
+                    and (not replay or response.json().get("archived_replay") == 1)):
+                break
+        except (requests.RequestException, ValueError):
+            pass
+        print("Waiting for the evening publisher deployment...", flush=True)
+        time.sleep(20)
+    else:
+        raise RuntimeError("Evening publisher is not deployed; nothing published")
+
+
 def main():
     now = datetime.now(TZ)
     edition = os.getenv("REEL_EDITION", "after_close")
@@ -287,21 +304,8 @@ def main():
     if previous and previous["state"] == "published":
         print("Already published; skipping before source/model/media requests.", flush=True)
         return
-    for _ in range(20):
-        try:
-            response = requests.get(base + "/api/evening-briefing-capabilities", headers=headers, timeout=(10, 30))
-            if (response.status_code == 200 and response.json().get("artifact_upload") == ARTIFACT_VERSION
-                    and response.json().get("script_version") == VERSION
-                    and "publisher_busy" in response.json()
-                    and (not replay or response.json().get("archived_replay") == 1)):
-                break
-        except (requests.RequestException, ValueError):
-            pass
-        print("Waiting for the evening publisher deployment...", flush=True)
-        time.sleep(20)
-    else:
-        raise RuntimeError("Evening publisher is not deployed; nothing published")
     if previous:
+        wait_for_deployment(base, headers, replay=replay)
         response = requests.post(base + "/api/evening-briefing-reconcile", headers=headers,
                                  params={"date": day, "edition": edition}, timeout=(10, 90))
         if response.status_code != 200 or not response.json().get("published"):
@@ -406,6 +410,7 @@ def main():
         if deferred:
             return deferred
         publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued)
+    wait_for_deployment(base, headers, replay=replay)
     result = upload_artifact(base, headers,
         {"date": day, "edition": edition, "publish": str(publish).lower(), "pilot": str(pilot).lower(),
          "replay": str(replay).lower(), "youtube": str(youtube).lower(), "queue_id": queued["id"] if queued else ""},

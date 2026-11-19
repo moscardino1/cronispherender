@@ -3,6 +3,21 @@
 The objective is confirmed delivery of the three scheduled slots. Passing a unit
 test or completing a watchdog run is not evidence that a reel was published.
 
+## Preparation independent of publication
+
+The three-hour publication clock now holds delivery of saved episodes without
+blocking preparation of a missing daily reel. The watchdog still starts at most
+one production workflow at a time and keeps the existing per-slot attempt cap.
+Workers validate the completed export before queuing it; failed QA cannot become
+a ready episode. During a publication gap, neither worker needs to contact Render.
+Deployment compatibility is checked when delivery is eligible, or before
+reconciling an uncertain existing publication intent.
+
+If Origins loses its Render job status, it now checks the durable receipt before
+reporting a restart failure. An absent or uncertain receipt still blocks blind
+republication. These changes do not guarantee GitHub cron punctuality or bypass
+source/footage rejection, provider outages, or free-tier quotas.
+
 ## November 17 reliability and cadence
 
 Three new reels remain scheduled: Tech Files 09:15, Origins 13:30, Daily Brief

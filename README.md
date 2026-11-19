@@ -117,6 +117,11 @@ Publication is allowed from 09:00 until 21:00 ET. An atomic clock on the existin
 state branch enforces three hours between reels across all lanes, including
 manual retries. A job that is too early or late retains its exact episode in the
 delivery queue; a green queued run is not a published post.
+The publication clock does not block preparation: recovery can render and validate
+the next missing reel during the gap, then save it for delivery. Render deployment
+availability is checked only when transferring an eligible export or reconciling
+an existing publication intent. Saved queue entries wait without re-rendering
+while the shared publication clock is blocked.
 
 Recovery reacts to failed production runs and checks missing slots at `09:50`,
 `13:50`, `17:50`, `20:30` and `20:50 ET`. Older queued episodes wait for the night
