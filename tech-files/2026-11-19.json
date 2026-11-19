@@ -1,0 +1,348 @@
+{
+  "date": "2026-11-19",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-19]",
+  "title": "Google partners with Blue Origin to launch orbital data centers in 2029.",
+  "narration": "Google\u2019s Project Suncatcher is a \u201clong\u2011term moonshot\u201d to launch data\u2011center\u2011sized satellites using Blue Origin\u2019s New Glenn rocket in 2029. Each satellite will carry computing capacity roughly equal to a rack of servers and Google\u2019s Tensor Processing Units, and will sit in a sun\u2011synchronous orbit that receives near\u2011continuous solar power. The 2029 flight will use the 7\u00d72 variant of New Glenn, the smaller version that has flown three times, to demonstrate networking of solar\u2011powered, AI\u2011chip\u2011equipped satellites. Google hopes the abundant orbital sunlight will supply power, avoiding the massive electricity and cooling demands of terrestrial data centers. Standard heat\u2011dissipation doesn\u2019t work in vacuum, so cooling must rely on pipes and radiating panels, and space radiation can cause bit\u2011flips in binary code. Experts say without ultra\u2011low\u2011cost, heavy\u2011lift launch capability\u2014currently only SpaceX\u2019s Starship aims for about $200 per kilogram\u2014orbital data centers remain far more expensive than ground\u2011based ones.",
+  "editorial_sources": [
+    "https://arstechnica.com/space/2026/11/google-turns-to-blue-origin-for-a-rocket-but-its-long-term-problem-remains/",
+    "https://www.engadget.com/2321988/google-signs-deal-with-blue-origin-to-send-satellite-data-centers-into-orbit/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-11-19T17:22:45.053329-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "b1aacd93cdd2664b1e779b91511bb03393f3c306b220136d1cce665617cad8d5",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "854259",
+      "stock_url": "https://www.pexels.com/video/rocket-take-off-countdown-854259/",
+      "stock_video_url": "https://videos.pexels.com/video-files/854259/854259-sd_960_540_24fps.mp4",
+      "stock_title": "rocket take off countdown 854259",
+      "stock_description": "",
+      "stock_author": "Pixabay",
+      "stock_author_url": "https://www.pexels.com/@pixabay",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "rocket launch",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "a61fb4bf84c752a32ee08b29db80ef195610d0b649ee411af92f2b01d36e7b6f",
+        "scene_sha256": "8c48822736b05bbb620bbca6b9fef28a454e43beed92f017f157c4370b70f3e7",
+        "policy_sha256": "dcfddcddedb72cc913f0ea6ba00793206193b5660f41d3b86a432b939021b112",
+        "frames": [
+          {
+            "at_seconds": 1.147,
+            "frame_sha256": "f0a6b248467d195da3d4907ecba2366ceecec6bbb87af1d220a8afbbe8150484"
+          },
+          {
+            "at_seconds": 4.777,
+            "frame_sha256": "fc390ab7cb80c5b9afc98ddb1734a95f805b581eb523d45a70f3243dca916c5b"
+          },
+          {
+            "at_seconds": 8.408,
+            "frame_sha256": "4de56c330772391604a657f3508fff04c43e0e1178162461a65104cb9f3261c7"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.147,
+              "observation": "A rocket engine assembly at launch with bright exhaust flames and sparks beneath the vehicle, flanked by white launch structures.",
+              "subject_box": [
+                0.16,
+                0.0,
+                0.71,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 4.777,
+              "observation": "The same rocket launch continues with intense fire and sparks spreading outward from the engine nozzles.",
+              "subject_box": [
+                0.16,
+                0.0,
+                0.71,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 8.408,
+              "observation": "The rocket engines remain firing with bright exhaust and sparks around the base of the vehicle.",
+              "subject_box": [
+                0.16,
+                0.0,
+                0.71,
+                0.998
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable rocket launch with engines firing, matching the illustrative contract for a rocket launch scene."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5467612",
+      "stock_url": "https://www.pexels.com/video/close-up-view-of-rgb-computer-fans-5467612/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5467612/5467612-sd_960_540_30fps.mp4",
+      "stock_title": "close up view of rgb computer fans 5467612",
+      "stock_description": "",
+      "stock_author": "Atakan Ozkan",
+      "stock_author_url": "https://www.pexels.com/@atakan-ozkan-1068907",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "CPU close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "cc53698533ea448e86ce3df7c4388eed5ae42dd35044ff024f2cb9cbefaf0075",
+        "scene_sha256": "2e79dedbc5985918496f76b4855eb2c016b88bfc946751fba064a38558616fa6",
+        "policy_sha256": "dcfddcddedb72cc913f0ea6ba00793206193b5660f41d3b86a432b939021b112",
+        "frames": [
+          {
+            "at_seconds": 2.816,
+            "frame_sha256": "fc85fec9e1d737203b550688999d91c85c0ae2d4b947d6808e9643472efa9efa"
+          },
+          {
+            "at_seconds": 11.734,
+            "frame_sha256": "032a5c6f2971a2730b0874f2d99e0a5f01bf4f6c853840c2c572f77ac694d911"
+          },
+          {
+            "at_seconds": 20.651,
+            "frame_sha256": "703d7ede7562e72000f451faad2bd1af8e078070ce60986c59533d947b0a710c"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.816,
+              "observation": "Two large computer cooling fans with orange LED rings spin side by side inside a PC case, illustrating processor cooling hardware.",
+              "subject_box": [
+                0.0,
+                0.12,
+                1.0,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 11.734,
+              "observation": "The same dual-fan computer cooling assembly continues spinning, showing the physical computer hardware context.",
+              "subject_box": [
+                0.0,
+                0.12,
+                1.0,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 20.651,
+              "observation": "The dual orange-ringed computer fans remain visible and spinning, maintaining the processor-cooling illustration.",
+              "subject_box": [
+                0.0,
+                0.12,
+                1.0,
+                0.99
+              ]
+            }
+          ],
+          "reason": "The footage shows recognizable computer cooling hardware associated with processors, satisfying the illustrative physical-context contract even though a bare CPU die is not shown."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "36005246",
+      "stock_url": "https://www.pexels.com/video/aerial-view-of-circular-solar-panel-array-36005246/",
+      "stock_video_url": "https://videos.pexels.com/video-files/36005246/15267983_960_540_30fps.mp4",
+      "stock_title": "aerial view of circular solar panel array 36005246",
+      "stock_description": "",
+      "stock_author": "Giant Asparagus",
+      "stock_author_url": "https://www.pexels.com/@giantasparagus",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "satellite solar panels",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "41378fadf27f23187c1afcdc36df2a813a4bb4cd4e3026e961e1742eab8e1658",
+        "scene_sha256": "95286dc41d6d4801f22e91607970856b7cc122bd7e7baffacf08abc07b07872a",
+        "policy_sha256": "dcfddcddedb72cc913f0ea6ba00793206193b5660f41d3b86a432b939021b112",
+        "frames": [
+          {
+            "at_seconds": 2.27,
+            "frame_sha256": "b9ea4006fc0e766e7adc628a9ad3a9b14ba95d9d979832b2ac2fa31512d7d6d4"
+          },
+          {
+            "at_seconds": 9.459,
+            "frame_sha256": "b226f9644eefc774f0dbc4673216dfbac961874a8f37f9e9ddfa4a5df4735888"
+          },
+          {
+            "at_seconds": 16.647,
+            "frame_sha256": "4c680e51c75ea5e075d17c7b9c27ecc2cec870c297d7feb6ead11eee4449e166"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.27,
+              "observation": "Aerial view of a large circular solar panel array on grass, with rows of dark photovoltaic panels and a central concrete pad.",
+              "subject_box": [
+                0.25,
+                0.04,
+                0.85,
+                0.98
+              ]
+            },
+            {
+              "at_seconds": 9.459,
+              "observation": "Aerial view of solar panel rows on a concrete pad, with bright reflective panels and a small object near the center.",
+              "subject_box": [
+                0.04,
+                0.02,
+                0.99,
+                0.98
+              ]
+            },
+            {
+              "at_seconds": 16.647,
+              "observation": "Close aerial view of solar panel arrays arranged in rows around a central concrete area.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows prominent solar panel arrays, matching the required illustrative subject for orbital sunlight power context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "854262",
+      "stock_url": "https://www.pexels.com/video/rocket-lift-off-854262/",
+      "stock_video_url": "https://videos.pexels.com/video-files/854262/854262-sd_960_540_24fps.mp4",
+      "stock_title": "rocket lift off 854262",
+      "stock_description": "",
+      "stock_author": "Pixabay",
+      "stock_author_url": "https://www.pexels.com/@pixabay",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "rocket launch",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "11504693410d0a5ee31986bce61124c10536791ee1e07b7cae68885d6907ed63",
+        "scene_sha256": "8186c21f2c06aab5d5f53eb9ad0ffa9f50fc6923da0f0ac0dd7f2643c13374c3",
+        "policy_sha256": "dcfddcddedb72cc913f0ea6ba00793206193b5660f41d3b86a432b939021b112",
+        "frames": [
+          {
+            "at_seconds": 1.632,
+            "frame_sha256": "1c7f9010c6fdcc600bf36bcff6f00be3e3971e2a930be8fb608c0dc40e546b12"
+          },
+          {
+            "at_seconds": 6.802,
+            "frame_sha256": "41ae59dc1528f529b7d340dc19821e96f12241dc60d850edbe56f5434776dc35"
+          },
+          {
+            "at_seconds": 11.972,
+            "frame_sha256": "1b55d9c98e46f6e85a0273ea3fc81b4d077e95e3dc0cb569dedf6f9e0a407f56"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.632,
+              "observation": "A rocket lifts off from a launch pad with bright exhaust flames and large smoke clouds billowing around the base.",
+              "subject_box": [
+                0.3,
+                0.1,
+                0.91,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 6.802,
+              "observation": "A slender rocket ascends vertically against a pale sky, leaving a bright exhaust plume at its base.",
+              "subject_box": [
+                0.45,
+                0.19,
+                0.59,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 11.972,
+              "observation": "A rocket continues climbing through a cloudy sky with its engine exhaust glowing brightly below.",
+              "subject_box": [
+                0.41,
+                0.23,
+                0.6,
+                0.99
+              ]
+            }
+          ],
+          "reason": "All three frames show a real rocket launch in progress, matching the required illustrative subject for launch-cost narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
