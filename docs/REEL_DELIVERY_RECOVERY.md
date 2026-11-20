@@ -25,6 +25,11 @@ test or completing a watchdog run is not evidence that a reel was published.
 - Render returned HTTP 200 on `/health`; no deploy coincided with these failures.
   This does not establish that every hosting request succeeds, but does rule out
   attributing these pre-upload production errors to a Render deployment.
+- The November 19 Origins checkpoint omitted its 30,519,751-byte finished video:
+  raw clips were packed first, leaving insufficient room within the 40 MB cap.
+  Approved final exports now precede replaceable clips. Repacking the real
+  episode retained the identical MP4 in a 37,682,505-byte payload and passed
+  full artifact validation after restoration, without new model calls.
 
 ## Preparation independent of publication
 

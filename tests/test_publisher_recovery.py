@@ -429,3 +429,26 @@ def test_ready_history_fills_missed_daytime_slot_without_night_only_trap(conditi
         assert sent[0]['inputs'] == {'publish': 'true', 'queue_id': queued['id']}
         scheduler.recover_queue(api, now, config)
         assert len(sent) == 1  # A lease prevents duplicate delivery before the run appears.
+
+
+@pytest.mark.parametrize('filename', ['tech-history.mp4', 'evening-briefing.mp4'])
+@pytest.mark.parametrize('approved', [True, False])
+def test_checkpoint_keeps_approved_export_before_replaceable_clips(tmp_path, monkeypatch, filename, approved):
+    from tools import reel_checkpoint as checkpoint
+    folder = tmp_path / 'episode'
+    (folder / 'stock').mkdir(parents=True)
+    metadata = {'script.json': b'{"narration":"Approved speech"}',
+                'video_quality.json': json.dumps({'passed': approved}).encode()}
+    for name, data in metadata.items():
+        (folder / name).write_bytes(data)
+    (folder / filename).write_bytes(b'final video' * 5)
+    (folder / 'stock/clip_00.mp4').write_bytes(b'raw footage' * 5)
+    monkeypatch.setattr(checkpoint, 'LIMIT', sum(map(len, metadata.values())) + 60)
+    archive = tmp_path / 'checkpoint.zip'
+    checkpoint.pack(folder, archive, 'fixture')
+    restored = tmp_path / 'restored'
+    checkpoint.unpack(archive.read_bytes(), restored, 'fixture')
+    assert (restored / filename).exists() is approved
+    assert (restored / 'stock/clip_00.mp4').exists() is not approved
+    for name, data in metadata.items():
+        assert (restored / name).read_bytes() == data

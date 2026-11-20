@@ -54,13 +54,23 @@ def pack(folder, destination, name):
     publication = folder / "publication.json"
     if publication.exists() and json.loads(publication.read_text()).get("published"):
         return False
-    # Prefer script, audio and approved sources; intermediate encodes can be
-    # recreated cheaply. Never include candidate downloads, tokens or cookies.
+    # Prefer script/audio metadata, then a finished approved export before raw
+    # clips. Otherwise a ready reel can silently lose its MP4 at the size cap
+    # and need another encode/review merely to publish later.
     paths = [p for p in folder.rglob("*") if p.is_file() and not p.is_symlink() and allowed(p.relative_to(folder).as_posix())]
     if (folder / "production_failure.json").exists():
         # Retry the alternative story, not an already exhausted footage plan.
         paths = [folder / "production_failure.json"]
-    paths.sort(key=lambda p: (p.suffix == ".mp4", p.name not in {"script.json", "editorial_plan.json"}, str(p)))
+    try:
+        finished = json.loads((folder / "video_quality.json").read_text()).get("passed") is True
+    except (OSError, ValueError, AttributeError):
+        finished = False
+    def priority(path):
+        if path.suffix != ".mp4":
+            return (0, path.name not in {"script.json", "editorial_plan.json"}, str(path))
+        is_export = path.parent == folder and path.name in {"tech-history.mp4", "evening-briefing.mp4"}
+        return (1 if finished and is_export else 3 if is_export else 2, False, str(path))
+    paths.sort(key=priority)
     manifest, size = {}, 0
     destination.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(destination, "w", zipfile.ZIP_DEFLATED) as archive:
