@@ -2,6 +2,7 @@
   "timezone": "America/Toronto",
   "max_attempts_per_slot_per_day": 3,
   "retry_cooldown_minutes": 20,
+  "queue_fallback_grace_minutes": 20,
   "minimum_publish_gap_minutes": 180,
   "recovery_time": "20:30",
   "slots": [

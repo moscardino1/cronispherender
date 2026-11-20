@@ -349,6 +349,7 @@ def test_preparation_queues_validated_export_without_contacting_render(tmp_path,
             validate = mocked('tools.tech_history_artifact.validate_artifact')
         else:
             mocked('tools.evening_publish.ledger_for', return_value=ledger)
+            mocked('tools.evening_publish.datetime', new=Mock(now=Mock(return_value=now)))
             stack.enter_context(patch.object(worker, 'resume_script', return_value=script))
             stack.enter_context(patch.object(worker, 'recent_story_context', return_value=[]))
             render_call = stack.enter_context(patch.object(worker, 'render_with_visual_recovery', side_effect=render))
@@ -382,3 +383,49 @@ def test_origins_restart_reconciles_receipt_without_republishing(receipt):
             with pytest.raises(RuntimeError, match='restarted'):
                 runner.wait_for_publication('https://publisher.example', {}, 'old-process', ledger, '2026-11-18')
         post.assert_not_called()
+
+
+@pytest.mark.parametrize('condition,expected', [
+    ('missed', 'queued_episode_dispatched'),
+    ('early', 'queued_for_night_recovery'),
+    ('published_today', 'queued_for_night_recovery'),
+    ('uncertain_intent', 'queued_for_night_recovery'),
+    ('lane_already_filled', 'queued_for_night_recovery'),
+    ('active', 'already_running'),
+    ('spacing', 'queued_spacing_wait'),
+])
+def test_ready_history_fills_missed_daytime_slot_without_night_only_trap(condition, expected):
+    config = json.loads((ROOT / 'editorial/reel_schedule.json').read_text())
+    queued = {'id': '2026-11-19-origins', 'slot': 'origins', 'date': '2026-11-19',
+              'state': 'queued', 'not_before': '2026-11-19T20:24:58-05:00'}
+    records = {queued['id']: queued}
+    if condition == 'lane_already_filled':
+        records['2026-11-18-origins'] = {'id': '2026-11-18-origins', 'slot': 'origins',
+            'state': 'published', 'delivered_at': '2026-11-20T10:00:00-05:00'}
+    sent = []
+    def request(path, *, method='GET', body=None, **kwargs):
+        if path.endswith('/runs'):
+            return {'workflow_runs': [{'head_branch': 'main', 'status': 'in_progress'}]
+                    if condition == 'active' else []}
+        if path == '/contents/reel-delivery-queue':
+            return [{'name': key + '.json'} for key in records]
+        if path.startswith('/contents/reel-delivery-queue/'):
+            if method == 'PUT':
+                records[Path(path).stem] = json.loads(base64.b64decode(body['content']))
+                return {}
+            return {'content': base64.b64encode(json.dumps(records[Path(path).stem]).encode()).decode(), 'sha': 'sha'}
+        if path == '/contents/tech-history/2026-11-20.json' and condition in {'published_today', 'uncertain_intent'}:
+            return {'content': base64.b64encode(json.dumps({'state': 'published' if condition == 'published_today' else 'publishing'}).encode()).decode()}
+        if path.endswith('/dispatches'):
+            sent.append(body)
+        return None
+    api = Mock(request=Mock(side_effect=request))
+    now = datetime.fromisoformat('2026-11-20T13:49:00-05:00' if condition == 'early' else '2026-11-20T13:50:00-05:00')
+    statuses = scheduler.recover_queue(api, now, config,
+        publish_not_before=now.replace(hour=17) if condition == 'spacing' else None)
+    assert statuses[-1]['status'] == expected
+    assert len(sent) == (1 if condition == 'missed' else 0)
+    if sent:
+        assert sent[0]['inputs'] == {'publish': 'true', 'queue_id': queued['id']}
+        scheduler.recover_queue(api, now, config)
+        assert len(sent) == 1  # A lease prevents duplicate delivery before the run appears.

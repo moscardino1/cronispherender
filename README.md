@@ -124,8 +124,11 @@ an existing publication intent. Saved queue entries wait without re-rendering
 while the shared publication clock is blocked.
 
 Recovery reacts to failed production runs and checks missing slots at `09:50`,
-`13:50`, `17:50`, `20:30` and `20:50 ET`. Older queued episodes wait for the night
-recovery slot, protecting today's three new stories. The first failure's completion event can immediately
+`13:50`, `17:50`, `20:30` and `20:50 ET`. A saved episode can fill its lane once
+that lane is 20 minutes overdue and has no current-day receipt or uncertain intent.
+Active jobs and publication spacing still block delivery. A lane already filled
+by queue recovery waits until night before another backlog delivery. This avoids
+stranding every older episode behind the narrow 20:30–21:00 window. The first failure's completion event can immediately
 resume its stages; later attempts retain the cooldown to avoid exhausting the
 daily budget in a short outage. Production stays
 within three runs per slot/day. Retries receive the failed run's checkpoint,

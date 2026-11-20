@@ -5,6 +5,14 @@ test or completing a watchdog run is not evidence that a reel was published.
 
 ## Preparation independent of publication
 
+November 20 audit: five queue records had zero dispatches because older episodes
+were restricted to 20:30–21:00 while GitHub's scheduled recovery arrived after
+22:30 or before 09:00. Saved episodes can now fill a lane 20 minutes after its
+scheduled time if the lane has no current-day publication or uncertain intent.
+An active worker, queue lease, publication gap, or existing daily retry cap still
+prevents dispatch. A previously delivered queue episode also fills that lane for
+daytime recovery. The night slot remains available for additional backlog.
+
 The three-hour publication clock now holds delivery of saved episodes without
 blocking preparation of a missing daily reel. The watchdog still starts at most
 one production workflow at a time and keeps the existing per-slot attempt cap.

@@ -149,6 +149,23 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None):
     return statuses
 
 
+def daytime_queue_fallback(api, slot, local, config, delivered_slots):
+    """A saved episode can fill an overdue, empty lane before night recovery."""
+    due = datetime.combine(local.date(), time.fromisoformat(slot["time"]), tzinfo=local.tzinfo)
+    if (slot["id"] in delivered_slots
+            or local < due + timedelta(minutes=config.get("queue_fallback_grace_minutes", 20))):
+        return False
+    # A completed current-day post keeps its lane; unknown publication intent
+    # also needs reconciliation instead of a different episode.
+    current = api.request(f"/contents/{slot['ledger']}/{local.date().isoformat()}.json",
+                          ref="cronisphere-history-state")
+    if current:
+        data = json.loads(base64.b64decode(current["content"]))
+        if data.get("state") != "deferred":
+            return False
+    return True
+
+
 def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=None):
     """Oldest due saved episode first; cap attempts, retain every pending item."""
     if not in_window(now):
@@ -169,6 +186,10 @@ def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=No
                  and datetime.fromisoformat(record["lease_until"]) > now
                  for _, _, record in saved)
     statuses, dispatched = [], set()
+    local = now.astimezone(ZoneInfo(config["timezone"]))
+    delivered_slots = {record["slot"] for _, _, record in saved
+                       if record.get("state") == "published" and record.get("delivered_at")
+                       and datetime.fromisoformat(record["delivered_at"]).astimezone(local.tzinfo).date() == local.date()}
     for item, file, record in saved:
         if record.get("state") != "queued":
             continue
@@ -180,6 +201,7 @@ def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=No
         delivered = json.loads(base64.b64decode(receipt["content"])) if receipt else {}
         if delivered.get("state") == "published" and delivered.get("instagram_reel_media_id"):
             record.update(state="published", instagram_reel_media_id=delivered["instagram_reel_media_id"], delivered_at=now.isoformat())
+            delivered_slots.add(slot["id"])
         elif dispatched or leased:
             statuses.append({**status, "status": "queued_waiting"})
             continue
@@ -192,8 +214,9 @@ def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=No
             # slots; an active lease still serializes publisher use above.
             statuses.append({**status, "status": "queued_not_due"})
             continue
-        elif (record["date"] < now.astimezone(ZoneInfo(config["timezone"])).date().isoformat()
-              and now.astimezone(ZoneInfo(config["timezone"])).time() < time.fromisoformat(config.get("recovery_time", "20:30"))):
+        elif (record["date"] < local.date().isoformat()
+              and local.time() < time.fromisoformat(config.get("recovery_time", "20:30"))
+              and not daytime_queue_fallback(api, slot, local, config, delivered_slots)):
             statuses.append({**status, "status": "queued_for_night_recovery"})
             continue
         else:
