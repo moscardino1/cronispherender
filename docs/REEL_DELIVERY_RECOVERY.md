@@ -3,6 +3,29 @@
 The objective is confirmed delivery of the three scheduled slots. Passing a unit
 test or completing a watchdog run is not evidence that a reel was published.
 
+## November 19–20 delivery audit (Eastern time)
+
+- November 19 Tech Files was scheduled for 09:15 but the scheduled run was created
+  at 17:11. It published at 17:24 (run `44626161098`). Origins was ready at 19:55
+  but queued until 20:24 because of spacing. The next scheduled recovery arrived
+  at 22:45, outside the 21:00 cutoff. News was also prepared after the cutoff.
+- November 20 Tech Files was scheduled for 09:15; the run was created at 16:51:12
+  and its runner started at 16:51:14. This isolates the long delay to trigger
+  creation, not runner startup or Render. No account quota exhaustion was reported.
+- Its first attempt (`44823946072`) failed visual planning: every scene used
+  typing footage for a screenshot/privacy story. Its next (`44824402965`) failed
+  licensed-footage search for Mac app windows, photo folders, and changing icons.
+  Neither reached publication. These are content feasibility failures.
+- The November 19 Origins first attempt lacked required visual-contract fields;
+  its next export passed. News first rejected unsupported numbers, then produced
+  a validated export. Those successes were queued, not published.
+- Five retained records (November 17 news, November 18 news/Origins, November 19
+  news/Origins) had zero queue dispatches at audit time. They were gated until
+  20:30 during the day, and blocked after 21:00 when recovery finally ran.
+- Render returned HTTP 200 on `/health`; no deploy coincided with these failures.
+  This does not establish that every hosting request succeeds, but does rule out
+  attributing these pre-upload production errors to a Render deployment.
+
 ## Preparation independent of publication
 
 November 20 audit: five queue records had zero dispatches because older episodes
