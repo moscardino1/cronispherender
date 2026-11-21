@@ -1,0 +1,348 @@
+{
+  "date": "2026-11-20",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-20]",
+  "title": "Google Gemini Mac app automates repetitive tasks.",
+  "narration": "Google's Mac app now handles repetitive tasks. It sees your screen to click and type. The app works in a background window. You can ask it to list eBay items. It researches pricing from your local photos. Gemini asks for approval before key actions. A separate Mac app displays live AI usage. IconSwapper draws directly on system icons. This lets icons show real-time data updates.",
+  "editorial_sources": [
+    "https://www.engadget.com/2322728/google-boosts-geminis-ability-to-do-repetitive-tasks-on-its-mac-app/",
+    "https://techcrunch.com/2026/11/19/want-to-see-your-live-ai-usage-on-your-macs-icons-this-clever-new-app-lets-you/"
+  ],
+  "pilot": false,
+  "replay": true,
+  "created_at": "2026-11-21T18:40:45.357131-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "575e3a9ea306132528cd6f7fd360c9fb396235cd92fb7cf8d204a9032043fc69",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6251092",
+      "stock_url": "https://www.pexels.com/video/a-white-computer-monitor-6251092/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6251092/6251092-sd_960_540_25fps.mp4",
+      "stock_title": "a white computer monitor 6251092",
+      "stock_description": "",
+      "stock_author": "Pete Wales",
+      "stock_author_url": "https://www.pexels.com/@pete-wales-13141149",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "mac computer screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "2772132af2ed99906c1b2bec8889fd83effb78c6a402ad91e10ba52eedf3f118",
+        "scene_sha256": "5d4de7de20c8047b99c88fcb5becb9e52793f9a4d2aab899d70d652c82303c8b",
+        "policy_sha256": "dcfddcddedb72cc913f0ea6ba00793206193b5660f41d3b86a432b939021b112",
+        "frames": [
+          {
+            "at_seconds": 0.746,
+            "frame_sha256": "8b2cace4143dd1e2c6ec2ada6cd1242425726519006c6821a0c9ee496913c5c2"
+          },
+          {
+            "at_seconds": 3.109,
+            "frame_sha256": "42d544755ff7b660bd62053f59612e58f306aad83f812f2b6d2faa63dee59383"
+          },
+          {
+            "at_seconds": 5.471,
+            "frame_sha256": "b28d125ce0f3a38cd56eb479bdfe813e24be32438020f3791166dd7a4e8da86b"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.746,
+              "observation": "A white iMac G3 computer sits on a wooden surface with its screen on, showing colorful light streaks, surrounded by purple plants.",
+              "subject_box": [
+                0.287,
+                0.194,
+                0.681,
+                0.933
+              ]
+            },
+            {
+              "at_seconds": 3.109,
+              "observation": "The same white iMac G3 remains visible with its screen displaying yellow-orange light streaks and a small amber indicator light lit below.",
+              "subject_box": [
+                0.287,
+                0.194,
+                0.681,
+                0.933
+              ]
+            },
+            {
+              "at_seconds": 5.471,
+              "observation": "The white iMac G3 is still shown with its screen on, displaying multicolored light streaks and the amber indicator light illuminated.",
+              "subject_box": [
+                0.287,
+                0.194,
+                0.681,
+                0.933
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a prominent Mac computer screen as required by the illustrative contract, with detectable visual change across the sampled frames."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6251100",
+      "stock_url": "https://www.pexels.com/video/a-screen-of-an-emac-computer-6251100/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6251100/6251100-sd_960_540_25fps.mp4",
+      "stock_title": "a screen of an emac computer 6251100",
+      "stock_description": "",
+      "stock_author": "Pete Wales",
+      "stock_author_url": "https://www.pexels.com/@pete-wales-13141149",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "mac computer screen",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "ed0136fe33a373df5176038364e632732a063630cbffb150ec6e6d7745dd877e",
+        "scene_sha256": "142a2a6ba83c8374ba6c36141fe310803b19162799fe7d4e8430da2a65b32370",
+        "policy_sha256": "dcfddcddedb72cc913f0ea6ba00793206193b5660f41d3b86a432b939021b112",
+        "frames": [
+          {
+            "at_seconds": 0.584,
+            "frame_sha256": "f695613588b0b18bba8edbc903ba11bab65e46c4aef23f43cedc7560e3370343"
+          },
+          {
+            "at_seconds": 2.434,
+            "frame_sha256": "7b5e3b8e6923950983a2af133235a53f52a06ebc35fb6d3244c76bf0d6b3bc8c"
+          },
+          {
+            "at_seconds": 4.283,
+            "frame_sha256": "4451b792e24055a22cf22d23420741cabfcdad29a3c22f5d5eebd52dedd861ac"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.584,
+              "observation": "A white iMac G3 sits on a wooden deck at night among potted plants, its screen showing a bright abstract light pattern.",
+              "subject_box": [
+                0.21,
+                0.2,
+                0.57,
+                0.89
+              ]
+            },
+            {
+              "at_seconds": 2.434,
+              "observation": "The same iMac G3 remains visible with a different bright abstract screen pattern, confirming it is a functioning computer rather than a still photo.",
+              "subject_box": [
+                0.21,
+                0.2,
+                0.57,
+                0.89
+              ]
+            },
+            {
+              "at_seconds": 4.283,
+              "observation": "The iMac G3 is still present on the deck with another screen pattern, maintaining the background-window illustrative context.",
+              "subject_box": [
+                0.21,
+                0.2,
+                0.57,
+                0.89
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a recognizable Mac computer in a physical setting, satisfying the illustrative background-window contract even though eBay items are not visible."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "3256547",
+      "stock_url": "https://www.pexels.com/video/person-working-and-looking-at-pictures-on-a-laptop-3256547/",
+      "stock_video_url": "https://videos.pexels.com/video-files/3256547/3256547-sd_960_540_25fps.mp4",
+      "stock_title": "person working and looking at pictures on a laptop 3256547",
+      "stock_description": "",
+      "stock_author": "fauxels",
+      "stock_author_url": "https://www.pexels.com/@fauxels",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Mac photo folder",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "00cc6d8c229823c26b927d9fb6e4196843313a46006d46a4d74c69c8293c4e9e",
+        "scene_sha256": "d97e58cd7eeb67178c067acf1bac272bfdfdf69734821949f359153087928303",
+        "policy_sha256": "dcfddcddedb72cc913f0ea6ba00793206193b5660f41d3b86a432b939021b112",
+        "frames": [
+          {
+            "at_seconds": 1.136,
+            "frame_sha256": "adbd5b000c4b9a8e13bfd5d458438edae3972a91daa19bc6bbd399cd6dd3d2f9"
+          },
+          {
+            "at_seconds": 4.734,
+            "frame_sha256": "21eeae076113e817e6562f1f14911edfffa2238cfc2660240f9de8ce415ccb9d"
+          },
+          {
+            "at_seconds": 8.331,
+            "frame_sha256": "5fcbcbf320ab061f0c49864efa5e7f3ed8a451d7bf53f5d26257b9cc6f0f3ce3"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.136,
+              "observation": "A MacBook Air on a wooden desk displays a grid of photo thumbnails, including portraits and interiors, while a hand rests on the keyboard.",
+              "subject_box": [
+                0.29,
+                0.13,
+                0.78,
+                0.72
+              ]
+            },
+            {
+              "at_seconds": 4.734,
+              "observation": "The same MacBook Air shows a single portrait photo open in a viewer window with a hand on the keyboard.",
+              "subject_box": [
+                0.29,
+                0.13,
+                0.78,
+                0.72
+              ]
+            },
+            {
+              "at_seconds": 8.331,
+              "observation": "The MacBook Air displays another photo of a person sitting on a chair, with a hand visible on the keyboard.",
+              "subject_box": [
+                0.29,
+                0.13,
+                0.78,
+                0.72
+              ]
+            }
+          ],
+          "reason": "The MacBook Air with photo content is clearly visible across all three frames, matching the required Mac photo folder context; the narration's software actions are invisible but the physical context is illustrated."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "26109748",
+      "stock_url": "https://www.pexels.com/video/macbook-floating-video-mockup-26109748/",
+      "stock_video_url": "https://videos.pexels.com/video-files/26109748/11932336_960_720_60fps.mp4",
+      "stock_title": "macbook floating video mockup 26109748",
+      "stock_description": "",
+      "stock_author": "Arpit Brandings",
+      "stock_author_url": "https://www.pexels.com/@arpit-brandings-1363149455",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Mac app icon",
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "01967690eafa0c2263e9c6814898cde87e7bf3cbb4809902f1392d3765bd45a5",
+        "scene_sha256": "23e029b313685af2634da955f1d7fa1a3b95b48afe2108ce25120b6b077e0a29",
+        "policy_sha256": "dcfddcddedb72cc913f0ea6ba00793206193b5660f41d3b86a432b939021b112",
+        "frames": [
+          {
+            "at_seconds": 0.813,
+            "frame_sha256": "9fe44bb2308f09ca8c5f2433a860e50b04a1e190a75833cc1331cc9661ad58c0"
+          },
+          {
+            "at_seconds": 3.387,
+            "frame_sha256": "7b6aa1d69322dd2bd48eeb2321a5a4333e919ff63e05fca0a9392c721451c47d"
+          },
+          {
+            "at_seconds": 5.961,
+            "frame_sha256": "fa5dc2d295561ab8bcc87108985f540fc8dfc340e53ac435120f6e2770c7651c"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.813,
+              "observation": "A silver laptop with a bright white screen sits centered on a dark surface against a black background; no app icon is visible on the blank screen.",
+              "subject_box": [
+                0.292,
+                0.255,
+                0.672,
+                0.722
+              ]
+            },
+            {
+              "at_seconds": 3.387,
+              "observation": "The same silver laptop remains centered with its screen still blank white; lighting shifts slightly but no icon appears.",
+              "subject_box": [
+                0.292,
+                0.255,
+                0.672,
+                0.722
+              ]
+            },
+            {
+              "at_seconds": 5.961,
+              "observation": "The laptop is still centered with a blank white screen; subtle shadow movement indicates video footage rather than a still photo.",
+              "subject_box": [
+                0.292,
+                0.255,
+                0.672,
+                0.722
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a Mac-style laptop as the required illustrative subject, but the screen is blank and no app icon is visible, so it only broadly supports the narration about IconSwapper rather than showing the specific icon behavior."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
