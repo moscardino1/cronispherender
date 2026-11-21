@@ -85,3 +85,30 @@ def test_missing_key_or_unapproved_model_never_sends_request(monkeypatch):
     with pytest.raises(RuntimeError, match="Free-plan model list"):
         client.generate_json(system="JSON", user="Facts")
     post.assert_not_called()
+
+
+@pytest.mark.parametrize('status', [429, 502, 503, 504])
+def test_temporary_http_without_retry_header_retries_same_model(status, monkeypatch):
+    post = Mock(side_effect=[reply(status=status), reply({'ok': True})])
+    monkeypatch.setattr(client.requests, 'post', post)
+    sleep = Mock()
+    monkeypatch.setattr(client.time, 'sleep', sleep)
+    assert client.generate_json(system='JSON', user='Facts') == {'ok': True}
+    sleep.assert_called_once_with(8)
+    assert post.call_args_list[0].kwargs['json']['model'] == post.call_args_list[1].kwargs['json']['model']
+
+
+def test_persistent_temporary_http_is_bounded_and_never_returns_placeholder(monkeypatch):
+    monkeypatch.setattr(client.requests, 'post', post := Mock(side_effect=lambda *a, **kw: reply(status=503)))
+    monkeypatch.setattr(client.time, 'sleep', sleep := Mock())
+    with pytest.raises(RuntimeError, match='unavailable'):
+        client.generate_json(system='JSON', user='Facts')
+    assert post.call_count == 4 and sleep.call_count == 2
+
+
+def test_timeout_retries_once_then_preserves_success(monkeypatch):
+    import requests
+    monkeypatch.setattr(client.requests, 'post', Mock(side_effect=[requests.Timeout(), reply({'ok': True})]))
+    monkeypatch.setattr(client.time, 'sleep', sleep := Mock())
+    assert client.generate_json(system='JSON', user='Facts') == {'ok': True}
+    sleep.assert_called_once_with(8)

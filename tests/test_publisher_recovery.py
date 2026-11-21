@@ -184,10 +184,10 @@ def test_spacing_holds_saved_delivery_but_allows_one_missing_reel_to_prepare(act
         assert 'daily-tech-history.yml' in sent[0].args[0]
         assert sent[0].kwargs['body']['inputs'] == {"publish": "true"}
         assert any(s['status'] == 'recovery_dispatched' for s in statuses)
-    assert not any(call.kwargs.get('method') == 'PUT' for call in api.request.call_args_list)
+    assert any(call.kwargs.get('method') == 'PUT' for call in api.request.call_args_list)  # Persist the next eligible time.
 
 
-def test_older_queue_waits_for_night_without_blocking_todays_origins():
+def test_stale_news_expires_without_blocking_todays_origins():
     config = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
     record = {"id": "2026-11-16-news", "date": "2026-11-16", "slot": "news",
               "state": "queued", "not_before": "2026-11-17T09:00:00-05:00"}
@@ -205,7 +205,7 @@ def test_older_queue_waits_for_night_without_blocking_todays_origins():
         return None
     api = Mock(request=Mock(side_effect=request))
     statuses = scheduler.recover_due(api, datetime.fromisoformat("2026-11-17T13:50:00-05:00"), config)
-    assert statuses[0]["status"] == "queued_for_night_recovery"
+    assert statuses[0]["status"] == "expired"
     sent = [call for call in api.request.call_args_list if call.kwargs.get('method') == 'POST']
     assert len(sent) == 1 and 'daily-tech-history.yml' in sent[0].args[0]
     assert sent[0].kwargs['body']['inputs'] == {"publish": "true"}
@@ -216,7 +216,7 @@ def test_older_queue_waits_for_night_without_blocking_todays_origins():
 def test_watchdog_dispatches_one_saved_episode_and_no_competing_daily_slot(active):
     config = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
     records = {f"2026-10-27-{slot}": {"id": f"2026-10-27-{slot}", "slot": slot, "date": "2026-10-27",
-               "state": "queued", "not_before": "2026-10-28T12:00:00-04:00"} for slot in ("news", "tech_files")}
+               "state": "queued", "not_before": "2026-10-28T12:00:00-04:00"} for slot in ("origins", "tech_files")}
     sent = []
     def request(path, *, method="GET", body=None, **params):
         if path.endswith("/runs"):
@@ -238,7 +238,7 @@ def test_watchdog_dispatches_one_saved_episode_and_no_competing_daily_slot(activ
     assert len(sent) == (0 if active else 1)
     assert all(r["state"] == "queued" for r in records.values())
     if not active:
-        assert sent[0]["inputs"]["queue_id"] == "2026-10-27-news"
+        assert sent[0]["inputs"]["queue_id"] == "2026-10-27-origins"
         scheduler.recover_due(api, now, config)
         assert len(sent) == 1  # The new run is not visible yet; lease protects it.
     else:
@@ -247,7 +247,7 @@ def test_watchdog_dispatches_one_saved_episode_and_no_competing_daily_slot(activ
 
 def test_future_queue_entry_does_not_block_todays_due_slots():
     config = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
-    record = {"id": "2026-10-27-news", "slot": "news", "date": "2026-10-27",
+    record = {"id": "2026-10-27-origins", "slot": "origins", "date": "2026-10-27",
               "state": "queued", "not_before": "2026-10-29T12:00:00-04:00"}
     def request(path, **kwargs):
         if path.endswith("/runs"):
@@ -259,7 +259,7 @@ def test_future_queue_entry_does_not_block_todays_due_slots():
         return None
     api = Mock(request=Mock(side_effect=request))
     now = datetime.fromisoformat("2026-10-28T19:45:00-04:00")
-    with patch.object(scheduler, "recover", return_value=[{"slot": "news", "status": "recovery_dispatched"}]) as recover:
+    with patch.object(scheduler, "recover", return_value=[{"slot": "origins", "status": "recovery_dispatched"}]) as recover:
         statuses = scheduler.recover_due(api, now, config)
     assert statuses[0]["status"] == "queued_not_due"
     recover.assert_called_once()
@@ -305,8 +305,9 @@ def test_ambiguous_queue_dispatch_timestamps_do_not_evade_retry_limit():
 
 @pytest.mark.parametrize('lane', ['origins', 'tech_files', 'daily_news'])
 @pytest.mark.parametrize('qa_passes', [True, False])
-def test_preparation_queues_validated_export_without_contacting_render(tmp_path, monkeypatch, lane, qa_passes):
-    """A sleeping/deploying publisher cannot prevent preparation during spacing."""
+@pytest.mark.parametrize('clock_free', [True, False])
+def test_preparation_queues_validated_export_without_contacting_render(tmp_path, monkeypatch, lane, qa_passes, clock_free):
+    """Every producer queues approved work, even with an immediately free clock."""
     from contextlib import ExitStack
     from tools import run_tech_history_job as history
     runner = history if lane == 'origins' else worker
@@ -339,7 +340,7 @@ def test_preparation_queues_validated_export_without_contacting_render(tmp_path,
         mocked('tools.delivery_queue.request', return_value=None)
         mocked('tools.delivery_queue.DeliveryQueue', return_value=queue)
         mocked('tools.delivery_queue.datetime', new=Mock(now=Mock(return_value=now)))
-        mocked('tools.reel_pacing.ready_at', return_value=now.replace(hour=20, minute=36))
+        mocked('tools.reel_pacing.ready_at', return_value=None if clock_free else now.replace(hour=20, minute=36))
         mocked('tools.reel_checkpoint.restore')
         if lane == 'origins':
             mocked('tools.tech_history_state.HistoryLedger', return_value=ledger)
@@ -363,7 +364,7 @@ def test_preparation_queues_validated_export_without_contacting_render(tmp_path,
             assert runner.main()['queued']
             saved = queue.write.call_args.args[0]
             assert saved['script'] == script and saved['source_run_id'] == '123'
-            assert saved['not_before'] == '2026-11-18T20:36:00-05:00'
+            assert saved['not_before'] == (now.isoformat() if clock_free else '2026-11-18T20:36:00-05:00')
         render_call.assert_called_once()
         get.assert_not_called()
         post.assert_not_called()
@@ -387,14 +388,14 @@ def test_origins_restart_reconciles_receipt_without_republishing(receipt):
 
 @pytest.mark.parametrize('condition,expected', [
     ('missed', 'queued_episode_dispatched'),
-    ('early', 'queued_for_night_recovery'),
-    ('published_today', 'queued_for_night_recovery'),
-    ('uncertain_intent', 'queued_for_night_recovery'),
-    ('lane_already_filled', 'queued_for_night_recovery'),
+    ('early', 'queued_episode_dispatched'),
+    ('published_today', 'queued_episode_dispatched'),
+    ('uncertain_intent', 'queued_episode_dispatched'),
+    ('lane_already_filled', 'queued_episode_dispatched'),
     ('active', 'already_running'),
     ('spacing', 'queued_spacing_wait'),
 ])
-def test_ready_history_fills_missed_daytime_slot_without_night_only_trap(condition, expected):
+def test_ready_history_dispatch_does_not_depend_on_lane_time(condition, expected):
     config = json.loads((ROOT / 'editorial/reel_schedule.json').read_text())
     queued = {'id': '2026-11-19-origins', 'slot': 'origins', 'date': '2026-11-19',
               'state': 'queued', 'not_before': '2026-11-19T20:24:58-05:00'}
@@ -424,7 +425,7 @@ def test_ready_history_fills_missed_daytime_slot_without_night_only_trap(conditi
     statuses = scheduler.recover_queue(api, now, config,
         publish_not_before=now.replace(hour=17) if condition == 'spacing' else None)
     assert statuses[-1]['status'] == expected
-    assert len(sent) == (1 if condition == 'missed' else 0)
+    assert len(sent) == (1 if expected == 'queued_episode_dispatched' else 0)
     if sent:
         assert sent[0]['inputs'] == {'publish': 'true', 'queue_id': queued['id']}
         scheduler.recover_queue(api, now, config)

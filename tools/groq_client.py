@@ -38,11 +38,14 @@ def generate_json(*, system: str, user: str, max_tokens: int = 6000, exclude_mod
                                    timeout=(10, 45), stream=True) as response:
                     if response.status_code in {401, 403}:
                         raise RuntimeError(f"Groq credentials rejected (HTTP {response.status_code}); check GROQ_API_KEY")
-                    if response.status_code == 429:
-                        wait = float(response.headers.get("retry-after", "0"))
+                    if response.status_code in {408, 425, 429, 500, 502, 503, 504}:
+                        try:
+                            wait = float(response.headers.get("retry-after", "8"))
+                        except (ValueError, TypeError):
+                            wait = 8
                         remaining = response.headers.get("x-ratelimit-remaining-requests")
-                        if attempt == 0 and remaining != "0" and 0 < wait <= 45 and time.monotonic() + wait < deadline:
-                            print(f"   Groq temporary rate limit; retrying in {wait:.1f}s", flush=True)
+                        if attempt == 0 and remaining != "0" and 0 < wait <= 45 and time.monotonic() + wait + 5 < deadline:
+                            print(f"   Groq temporary HTTP {response.status_code}; retrying in {wait:.1f}s", flush=True)
                             time.sleep(wait)
                             continue
                     if response.status_code != 200:
@@ -61,6 +64,13 @@ def generate_json(*, system: str, user: str, max_tokens: int = 6000, exclude_mod
                     if not isinstance(result, dict):
                         raise ValueError("Groq JSON is not an object")
                     return {**result, "_review_model": "groq/" + model} if include_model else result
+            except (requests.ConnectionError, requests.Timeout):
+                if attempt == 0 and time.monotonic() + 13 < deadline:
+                    print("   Groq temporary connection failure; retrying in 8s", flush=True)
+                    time.sleep(8)
+                    continue
+                failures.append(f"{model}: transport unavailable")
+                break
             except (requests.RequestException, ValueError, KeyError, IndexError, TypeError):
                 failures.append(f"{model}: unusable JSON response")
                 break

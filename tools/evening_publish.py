@@ -62,6 +62,13 @@ def publication_guard(day, pilot=False, *, now=None, edition="after_close", repl
     if edition not in EDITIONS:
         raise ValueError("Unknown reel edition")
     now = now or datetime.now(TZ)
+    if queue_record:
+        from tools.reel_delivery_policy import DeliveryExpired, stale_news
+        if stale_news(queue_record, now):
+            raise DeliveryExpired("stale_news " + queue_record.get("id", day))
+        slot = "tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news"
+        if queue_record.get("date") == day and queue_record.get("slot") == slot and queue_record.get("state") == "queued":
+            return  # Window/pacing remain enforced at the actual publication boundary.
     if replay:
         age = (now.astimezone(TZ).date() - date.fromisoformat(day)).days
         if pilot or not (1 <= age <= 2 or queue_record and queue_record.get("date") == day and age >= 1):

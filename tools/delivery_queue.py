@@ -14,6 +14,7 @@ import re
 
 from tools.tech_history_state import HistoryLedger
 from tools.publishing_window import TZ, in_window, next_window
+from tools.reel_delivery_policy import DeliveryExpired, stale_news, expired_record
 
 
 class DeliveryQueue(HistoryLedger):
@@ -29,7 +30,7 @@ class DeliveryQueue(HistoryLedger):
             return None, None
         data = response.json()
         record = json.loads(base64.b64decode(data["content"]))
-        if record.get("id") != key or record.get("state") not in {"queued", "published"}:
+        if record.get("id") != key or record.get("state") not in {"queued", "published", "expired"}:
             raise ValueError("Invalid durable delivery queue record")
         return record, data["sha"]
 
@@ -43,17 +44,27 @@ class DeliveryQueue(HistoryLedger):
         return response.json()["content"]["sha"]
 
 
-def defer(folder, slot, day, token, *, now=None, reserve=False):
+def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False):
     now = now or datetime.now(TZ)
     key = f"{day}-{slot}"
+    if stale_news({"slot": slot, "date": day}, now):
+        queue = DeliveryQueue(token)
+        previous, sha = queue.read(key)
+        if previous and previous["state"] == "published":
+            return {"ok": True, "published": True, **previous}
+        if not previous or previous["state"] != "expired":
+            queue.write(expired_record(previous or {"id": key, "slot": slot, "date": day,
+                "state": "queued", "dispatches": []}, now), sha)
+        return {"ok": True, "skipped": True, "reason": "stale_news", "queue_id": key}
     reason = "outside_publishing_window"
     due = next_window(now)
     if in_window(now):
         from tools.reel_pacing import ready_at
         due = ready_at(token, now=now, key=key, reserve=reserve) if slot != "carousel" else None
-        if due is None:
+        if due is None and not enqueue:
             return None
-        reason = "minimum_publish_gap"
+        reason = "minimum_publish_gap" if due else "ready_for_delivery"
+        due = due or now
         if not in_window(due):
             due = next_window(due)
     from pathlib import Path
@@ -125,7 +136,12 @@ def request(token, key=None):
     key = key or os.getenv("DELIVERY_QUEUE_ID", "")
     if not key:
         return None
-    record, _ = DeliveryQueue(token).read(key)
+    queue = DeliveryQueue(token)
+    record, sha = queue.read(key)
+    if record and (record["state"] == "expired" or record["state"] == "queued" and stale_news(record, datetime.now(TZ))):
+        if record["state"] != "expired":
+            queue.write(expired_record(record, datetime.now(TZ)), sha)
+        raise DeliveryExpired("stale_news " + key)
     if not record or record["state"] != "queued":
         raise ValueError("Deferred episode missing or already acknowledged")
     if datetime.fromisoformat(record["not_before"]) > datetime.now(TZ):

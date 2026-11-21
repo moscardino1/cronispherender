@@ -471,6 +471,32 @@ def generate_json(*, system: str, user: str, max_tokens: int = 6000, model: str 
         return groq_json(system=system, user=user, max_tokens=max_tokens, **routing)
 
 
+def _json_post_with_retry(*, deadline, **kwargs):
+    """Retry the same writing request once; daily exhaustion is never retried."""
+    for attempt in range(2):
+        response = None
+        try:
+            response = requests.post(_BASE_URL, **kwargs)
+            if response.status_code == 429:
+                _check_daily_quota(response)
+            if response.status_code not in {408, 425, 429, 500, 502, 503, 504}:
+                return response
+            try:
+                delay = float(response.headers.get("Retry-After", "8"))
+            except (ValueError, TypeError):
+                delay = 8
+        except (requests.ConnectionError, requests.Timeout):
+            delay = 8
+            if attempt or deadline - time.monotonic() < delay + 5:
+                raise
+        if attempt or not 0 < delay <= 30 or deadline - time.monotonic() < delay + 5:
+            return response
+        if response is not None:
+            response.close()
+        print(f"OpenRouter temporary writing failure; retrying in {delay:g}s", flush=True)
+        time.sleep(delay)
+
+
 def _generate_json_openrouter(*, system: str, user: str, max_tokens: int = 6000, model: str | None = None,
                   exclude_models=(), include_model=False) -> dict:
     """Generic JSON completion; callers own editorial schemas and validation."""
@@ -489,7 +515,7 @@ def _generate_json_openrouter(*, system: str, user: str, max_tokens: int = 6000,
             break
         console.print(f"   [dim]JSON request: {model}[/dim]")
         try:
-            response = requests.post(_BASE_URL,
+            response = _json_post_with_retry(deadline=deadline,
                 headers={"Authorization": f"Bearer {_API_KEY}"},
                 json={"model": model, "messages": [{"role": "system", "content": system},
                       {"role": "user", "content": user}], "temperature": 0.2,

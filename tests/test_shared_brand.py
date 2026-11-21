@@ -164,7 +164,7 @@ def test_queue_dispatch_is_leased_and_never_acknowledged_without_a_receipt(prior
     scheduler = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(scheduler)
     config = json.loads((root / "editorial/reel_schedule.json").read_text())
-    record = {"id":"2026-10-25-news","date":"2026-10-25","slot":"news","state":"queued",
+    record = {"id":"2026-10-25-origins","date":"2026-10-25","slot":"origins","state":"queued",
               "not_before":"2026-10-26T12:00:00-04:00","dispatches":[]}
     sent=[]
     api=Mock()

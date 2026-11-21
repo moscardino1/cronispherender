@@ -57,7 +57,8 @@ def test_daily_free_limit_stops_model_fallback_and_reports_reset(monkeypatch):
     limited.close.assert_called_once()
 
 
-def test_provider_rate_limit_can_still_try_another_free_model(monkeypatch):
+def test_provider_rate_limit_retries_same_free_model_once(monkeypatch):
+    monkeypatch.setattr(client.time, "sleep", Mock())
     setup(monkeypatch)
     limited = Mock(status_code=429, json=Mock(return_value={"error": {"metadata": {
         "provider_name": "Busy provider"}}}))
@@ -149,3 +150,16 @@ def test_router_rotation_excludes_failed_model_and_retains_zero_price(monkeypatc
     assert payload["model"] == "fallback"
     assert all(price == 0 for price in payload["provider"]["max_price"].values())
     assert result["_review_model"] == "fallback"
+
+
+@pytest.mark.parametrize('status', [429, 502, 503, 504])
+def test_temporary_json_failure_retries_with_backoff_before_model_fallback(monkeypatch, status):
+    setup(monkeypatch)
+    limited = Mock(status_code=status, headers={}, json=Mock(return_value={'error': {}}))
+    post = Mock(side_effect=[limited, response('{"ok":true}')])
+    monkeypatch.setattr(client.requests, 'post', post)
+    monkeypatch.setattr(client.time, 'sleep', sleep := Mock())
+    assert client.generate_json(system='JSON', user='Facts', model='preferred') == {'ok': True}
+    assert all(call.kwargs['json']['model'] == 'preferred' for call in post.call_args_list)
+    sleep.assert_called_once_with(8)
+    limited.close.assert_called_once()

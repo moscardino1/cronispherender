@@ -790,12 +790,17 @@ def test_work_saved_after_midnight_keeps_its_original_editorial_date(tmp_path):
     assert checkpoint_target("origins", origins, "2026-10-24") == ("2026-10-23", origins / "2026-10-23")
 
 
-def test_delayed_last_watchdog_resumes_yesterdays_news_with_original_date():
+def test_delayed_last_watchdog_expires_news_but_resumes_yesterdays_evergreen():
     c = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
     c["slots"] = [c["slots"][2]]
     failed = [run(id=40149238908, created_at="2026-10-25T01:05:14Z", updated_at="2026-10-25T01:11:03Z"),
               run(id=40149636119, created_at="2026-10-25T01:11:14Z", updated_at="2026-10-25T01:13:00Z")]
     now = datetime.fromisoformat("2026-10-25T04:31:24+00:00")
+    api = api_for(failed)
+    status = delivery.recover(api, now, c, editorial_day="2026-10-24")[0]
+    assert status["status"] == "stale_news_not_regenerated"
+    assert not any(call.kwargs.get("method") == "POST" for call in api.request.call_args_list)
+    c["slots"] = [json.loads((ROOT / "editorial/reel_schedule.json").read_text())["slots"][0]]
     api = api_for(failed)
     status = delivery.recover(api, now, c, editorial_day="2026-10-24")[0]
     assert status["date"] == "2026-10-24" and status["attempt"] == 3

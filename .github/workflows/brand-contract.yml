@@ -30,6 +30,8 @@ jobs:
           python -m pytest -q
           tests/test_november_reel_failures.py
           tests/test_openrouter_json.py
+          tests/test_groq_json.py
+          tests/test_reel_queue_drain.py
           tests/test_wikipedia_tech_stories.py
           tests/test_wikipedia_origins.py
           tests/test_story_cooldown.py

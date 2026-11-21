@@ -12,7 +12,8 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from tools.publishing_window import in_window
+from tools.publishing_window import in_window, next_window
+from tools.reel_delivery_policy import stale_news, expired_record, queue_priority
 
 
 class GitHub:
@@ -75,6 +76,9 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None):
     for slot in config["slots"]:
         earliest = datetime.combine(target, time.fromisoformat(slot["time"]), tzinfo=local.tzinfo)
         status = {"slot": slot["id"], "date": day, "status": "not_due"}
+        if slot["id"] == "news" and day != local.date().isoformat():
+            statuses.append({**status, "status": "stale_news_not_regenerated"})
+            continue
         if local < earliest:
             statuses.append(status)
             continue
@@ -149,27 +153,8 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None):
     return statuses
 
 
-def daytime_queue_fallback(api, slot, local, config, delivered_slots):
-    """A saved episode can fill an overdue, empty lane before night recovery."""
-    due = datetime.combine(local.date(), time.fromisoformat(slot["time"]), tzinfo=local.tzinfo)
-    if (slot["id"] in delivered_slots
-            or local < due + timedelta(minutes=config.get("queue_fallback_grace_minutes", 20))):
-        return False
-    # A completed current-day post keeps its lane; unknown publication intent
-    # also needs reconciliation instead of a different episode.
-    current = api.request(f"/contents/{slot['ledger']}/{local.date().isoformat()}.json",
-                          ref="cronisphere-history-state")
-    if current:
-        data = json.loads(base64.b64decode(current["content"]))
-        if data.get("state") != "deferred":
-            return False
-    return True
-
-
 def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=None):
-    """Oldest due saved episode first; cap attempts, retain every pending item."""
-    if not in_window(now):
-        return [{"slot": "queue", "date": now.date().isoformat(), "status": "outside_publishing_window"}]
+    """Expire old news, then drain current news and oldest evergreen episodes."""
     listing = api.request("/contents/reel-delivery-queue", ref="cronisphere-history-state") or []
     workflow_runs = workflow_runs if workflow_runs is not None else {
         slot["workflow"]: api.request(f"/actions/workflows/{slot['workflow']}/runs", per_page=30)
@@ -182,14 +167,11 @@ def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=No
         if item["name"].endswith(".json"):
             file = api.request("/contents/reel-delivery-queue/" + item["name"], ref="cronisphere-history-state")
             saved.append((item, file, json.loads(base64.b64decode(file["content"]))))
-    leased = any(record.get("state") == "queued" and record.get("lease_until")
+    saved.sort(key=lambda entry: queue_priority(entry[2], now))
+    leased = any(record.get("state") == "queued" and not stale_news(record, now) and record.get("lease_until")
                  and datetime.fromisoformat(record["lease_until"]) > now
                  for _, _, record in saved)
     statuses, dispatched = [], set()
-    local = now.astimezone(ZoneInfo(config["timezone"]))
-    delivered_slots = {record["slot"] for _, _, record in saved
-                       if record.get("state") == "published" and record.get("delivered_at")
-                       and datetime.fromisoformat(record["delivered_at"]).astimezone(local.tzinfo).date() == local.date()}
     for item, file, record in saved:
         if record.get("state") != "queued":
             continue
@@ -201,23 +183,31 @@ def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=No
         delivered = json.loads(base64.b64decode(receipt["content"])) if receipt else {}
         if delivered.get("state") == "published" and delivered.get("instagram_reel_media_id"):
             record.update(state="published", instagram_reel_media_id=delivered["instagram_reel_media_id"], delivered_at=now.isoformat())
-            delivered_slots.add(slot["id"])
+        elif stale_news(record, now):
+            if delivered.get("state") == "publishing":
+                statuses.append({**status, "status": "queued_publication_uncertain"})
+                continue
+            record = expired_record(record, now)
+        elif not in_window(now):
+            statuses.append({**status, "status": "outside_publishing_window"})
+            continue
         elif dispatched or leased:
             statuses.append({**status, "status": "queued_waiting"})
             continue
         elif publish_not_before and publish_not_before > now:
+            due = publish_not_before if in_window(publish_not_before) else next_window(publish_not_before)
+            if datetime.fromisoformat(record["not_before"]) < due:
+                record["not_before"] = due.isoformat()
+                api.request("/contents/reel-delivery-queue/" + item["name"], method="PUT", body={
+                    "message": "Roll queued delivery to available publication window", "branch": "cronisphere-history-state",
+                    "sha": file["sha"], "content": base64.b64encode(json.dumps(record).encode()).decode()})
             statuses.append({**status, "status": "queued_spacing_wait",
-                             "not_before": publish_not_before.isoformat()})
+                             "not_before": record["not_before"]})
             continue
         elif datetime.fromisoformat(record["not_before"]) > now:
             # A future queue item must not suppress today's otherwise-due
             # slots; an active lease still serializes publisher use above.
             statuses.append({**status, "status": "queued_not_due"})
-            continue
-        elif (record["date"] < local.date().isoformat()
-              and local.time() < time.fromisoformat(config.get("recovery_time", "20:30"))
-              and not daytime_queue_fallback(api, slot, local, config, delivered_slots)):
-            statuses.append({**status, "status": "queued_for_night_recovery"})
             continue
         else:
             runs = workflow_runs[slot["workflow"]]
@@ -250,7 +240,7 @@ def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=No
             api.request(f"/actions/workflows/{slot['workflow']}/dispatches", method="POST",
                 body={"ref": "main", "inputs": {slot["publish_input"]: "true", "queue_id": record["id"]}})
             dispatched.add(slot["id"])
-        statuses.append({**status, "status": "queued_episode_dispatched" if record["state"] == "queued" else "published"})
+        statuses.append({**status, "status": "queued_episode_dispatched" if record["state"] == "queued" else record["state"]})
     return statuses
 
 

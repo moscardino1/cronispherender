@@ -279,7 +279,7 @@ def main():
     earliest = slot_time("tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news")
     if os.getenv("GITHUB_EVENT_NAME") == "schedule" and now.time() < earliest:
         print("Scheduled trigger arrived outside a completed weekday session; skipping stale news.", flush=True)
-        return
+        return {"skipped": True, "reason": "before_slot"}
     base = os.environ["CRONISPHERE_PUBLIC_URL"].rstrip("/")
     secret, token = os.environ["SCHEDULED_POST_SECRET"], os.environ["GITHUB_TOKEN"]
     if not base.startswith("https://") or not secret or not token:
@@ -303,7 +303,7 @@ def main():
         previous = None
     if previous and previous["state"] == "published":
         print("Already published; skipping before source/model/media requests.", flush=True)
-        return
+        return {"date": day, "skipped": True, "reason": "already_published"}
     if previous:
         wait_for_deployment(base, headers, replay=replay)
         response = requests.post(base + "/api/evening-briefing-reconcile", headers=headers,
@@ -311,7 +311,7 @@ def main():
         if response.status_code != 200 or not response.json().get("published"):
             raise RuntimeError("Previous intent is uncertain; inspect Instagram, no blind retry")
         print(json.dumps(response.json()), flush=True)
-        return
+        return response.json()
     folder = Path("output/" + edition if edition in {"tech_files", "tech_backup"} else "output/evening_briefing")
     folder.mkdir(parents=True, exist_ok=True)
     original_sources = queued["script"]["sources"] if queued else None
@@ -406,7 +406,7 @@ def main():
         retain_validated_export(folder, queued["id"], token)
     if publish:
         from tools.delivery_queue import defer
-        deferred = defer(folder, "tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news", day, token)
+        deferred = defer(folder, "tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news", day, token, enqueue=queued is None)
         if deferred:
             return deferred
         publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued)
@@ -416,7 +416,10 @@ def main():
          "replay": str(replay).lower(), "youtube": str(youtube).lower(), "queue_id": queued["id"] if queued else ""},
         ledger, folder)
     print(json.dumps(result), flush=True)
+    return result
 
 
 if __name__ == "__main__":
-    main()
+    from tools.reel_run_result import report
+    edition = os.getenv("REEL_EDITION", "after_close")
+    report(main, "tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news")

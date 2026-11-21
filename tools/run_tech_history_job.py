@@ -83,7 +83,7 @@ def main():
     from tools.publishing_window import slot_time
     if os.getenv("GITHUB_EVENT_NAME") == "schedule" and now.time() < slot_time("origins"):
         print("Delayed scheduled trigger arrived before today's Origins slot; skipping before rendering.", flush=True)
-        return
+        return {"skipped": True, "reason": "before_slot"}
     from tools.tech_history import CatalogExhausted, load_catalog, select_episode, render_episode
     from tools.tech_history_state import HistoryLedger
     from tools.tech_history_artifact import FILES
@@ -116,7 +116,7 @@ def main():
         previous = None
     if previous and previous["state"] == "published":
         print("Already published; catch-up skipped before rendering.", flush=True)
-        return
+        return {"date": stamp, "skipped": True, "reason": "already_published"}
     if previous and previous.get("edition") == "tech_backup":
         return run_tech_backup(stamp, publish, replay=recovery)
     if previous:
@@ -127,8 +127,7 @@ def main():
                                  json={"date": stamp, "publish": True, "recovery": recovery}, timeout=(10, 45))
         if response.status_code != 202:
             raise RuntimeError(f"Reconciliation HTTP {response.status_code}")
-        wait_for_publication(base, headers, response.json()["job_id"], ledger, stamp)
-        return
+        return wait_for_publication(base, headers, response.json()["job_id"], ledger, stamp)
     folder = Path("output/tech_history") / stamp
     reuse = os.getenv("REUSE_HISTORY_ARTIFACT", "false").lower() == "true"
     from tools.reel_checkpoint import restore, restore_run
@@ -191,7 +190,7 @@ def main():
         saved_path.write_text(json.dumps(saved, indent=2))
     if publish:
         from tools.delivery_queue import defer
-        deferred = defer(folder, "origins", stamp, token)
+        deferred = defer(folder, "origins", stamp, token, enqueue=queued is None)
         if deferred:
             return deferred
     wait_for_deployment(base, headers, recovery=recovery)
@@ -215,7 +214,9 @@ def main():
         raise RuntimeError(f"Artifact upload HTTP {response.status_code}: {response.text[:600]}")
     result = wait_for_publication(base, headers, response.json()["job_id"], ledger, stamp)
     (folder / "publication.json").write_text(json.dumps(result, indent=2))
+    return result
 
 
 if __name__ == "__main__":
-    main()
+    from tools.reel_run_result import report
+    report(main, "origins")
