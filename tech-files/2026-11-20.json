@@ -1,7 +1,7 @@
 {
   "date": "2026-11-20",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-20]",
   "title": "Google Gemini Mac app automates repetitive tasks.",
   "narration": "Google's Mac app now handles repetitive tasks. It sees your screen to click and type. The app works in a background window. You can ask it to list eBay items. It researches pricing from your local photos. Gemini asks for approval before key actions. A separate Mac app displays live AI usage. IconSwapper draws directly on system icons. This lets icons show real-time data updates.",
@@ -344,5 +344,10 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18082238969475228",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-11-21T18:42:46.503505-05:00"
 }
