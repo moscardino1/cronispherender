@@ -66,12 +66,12 @@ def older_queue_run_ids(api, slot_id, day, runs):
     return result
 
 
-def recover(api, now, config, *, trigger_id=None, editorial_day=None):
+def recover(api, now, config, *, trigger_id=None, editorial_day=None, only_review_holds=False):
     local = now.astimezone(ZoneInfo(config["timezone"]))
     target = date.fromisoformat(editorial_day) if editorial_day else local.date()
     overnight = target != local.date()
-    if overnight and (target != local.date() - timedelta(days=1) or local.hour >= 6):
-        raise ValueError("Automatic overnight recovery is limited to the previous day before 06:00")
+    if overnight and target != local.date() - timedelta(days=1):
+        raise ValueError("Automatic dated recovery is limited to the previous day")
     day, statuses = target.isoformat(), []
     for slot in config["slots"]:
         earliest = datetime.combine(target, time.fromisoformat(slot["time"]), tzinfo=local.tzinfo)
@@ -82,6 +82,18 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None):
         if local < earliest:
             statuses.append(status)
             continue
+        hold = api.request(f"/contents/review-retry/{day}-{slot['id']}.json", ref="cronisphere-history-state")
+        if only_review_holds and (not hold or slot["id"] == "news"):
+            statuses.append({**status, "status": "no_review_retry_hold"})
+            continue
+        if hold:
+            retry = json.loads(base64.b64decode(hold["content"]))
+            if only_review_holds and retry.get("reason") == "review_recovered":
+                statuses.append({**status, "status": "review_already_recovered"})
+                continue
+            if retry.get("not_before") and datetime.fromisoformat(retry["not_before"]) > now:
+                statuses.append({**status, "status": "review_retry_wait", "not_before": retry["not_before"]})
+                continue
         queued = api.request(f"/contents/reel-delivery-queue/{day}-{slot['id']}.json", ref="cronisphere-history-state")
         if queued and json.loads(base64.b64decode(queued["content"])).get("state") == "queued":
             statuses.append({**status, "status": "queued_for_window"})
@@ -114,7 +126,8 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None):
             older_runs = older_queue_run_ids(api, slot["id"], day, attempts)
             attempts = [r for r in attempts if str(r.get("id", "")) not in older_runs]
         workflow = slot["workflow"]
-        if len(attempts) >= config["max_attempts_per_slot_per_day"]:
+        daily_attempts = [r for r in attempts if datetime.fromisoformat(r["created_at"].replace("Z", "+00:00")).astimezone(local.tzinfo).date() == local.date()] if overnight else attempts
+        if len(daily_attempts) >= config["max_attempts_per_slot_per_day"]:
             statuses.append({**status, "status": "attempt_budget_reached"})
             continue
         if attempts:
@@ -210,6 +223,12 @@ def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=No
             statuses.append({**status, "status": "queued_not_due"})
             continue
         else:
+            hold = api.request(f"/contents/review-retry/{record['id']}.json", ref="cronisphere-history-state")
+            if hold:
+                retry = json.loads(base64.b64decode(hold["content"]))
+                if retry.get("not_before") and datetime.fromisoformat(retry["not_before"]) > now:
+                    statuses.append({**status, "status": "review_retry_wait", "not_before": retry["not_before"]})
+                    continue
             runs = workflow_runs[slot["workflow"]]
             if active:
                 statuses.append({**status, "status": "already_running"})
@@ -270,9 +289,9 @@ def recover_due(api, now, config, *, trigger_id=None):
                               if r.get("head_branch") == "main") for response in runs.values()):
         return statuses + [{"slot": "publisher", "status": "already_running"}]
     local = now.astimezone(ZoneInfo(config["timezone"]))
-    if local.hour < 6:
-        statuses.extend(recover(api, now, config, trigger_id=trigger_id,
-                                editorial_day=(local.date() - timedelta(days=1)).isoformat()))
+    statuses.extend(recover(api, now, config, trigger_id=trigger_id,
+                            editorial_day=(local.date() - timedelta(days=1)).isoformat(),
+                            only_review_holds=local.hour >= 6))
     if not any(s["status"] == "recovery_dispatched" for s in statuses):
         statuses.extend(recover(api, now, config, trigger_id=trigger_id))
     return statuses

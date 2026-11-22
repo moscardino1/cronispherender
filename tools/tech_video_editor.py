@@ -77,6 +77,8 @@ def repair_footage_queries(scenes):
     if not isinstance(scenes, list):
         return
     banned = re.compile(r"\b(animation|animated|diagram|map|rendering|AI generated)\b", re.I)
+    generic = re.compile(r"^(?:typing on computer|person using laptop|laptop keyboard|computer screen|office desk|computer|laptop|keyboard|screen|office|person|hands|technology|typing)$", re.I)
+    used_primary = set()
     for scene in scenes:
         plans = scene.get("visual_queries") if isinstance(scene, dict) else None
         # A single named anchor is semantically identical to a one-item list.
@@ -93,22 +95,43 @@ def repair_footage_queries(scenes):
             continue
         shared = set.intersection(*(set(a.strip().lower() for a in p[1]) for p in plans))
         subjects = [a for a in shared if re.fullmatch(r"[a-z0-9][a-z0-9 -]{1,39}", a)
-                    and not banned.search(a)]
+                    and not banned.search(a) and not generic.fullmatch(a)]
+        if not subjects:
+            contract = scene.get("visual_contract") or {}
+            must_show = str(contract.get("must_show", ""))
+            # Use only a subject the writer explicitly named. Ambiguous
+            # contracts go back to the correction loop rather than guessing.
+            for match in re.finditer(r"\b(?:show|recognizable|visible)\s+(?:an?\s+)?([a-z][a-z0-9 -]{2,39})", must_show, re.I):
+                candidate = re.split(r"[,.;(]", match.group(1))[0].strip().lower()
+                if 1 <= len(candidate.split()) <= 3 and not generic.fullmatch(candidate):
+                    subjects.append(candidate)
+                    break
         if not subjects:
             continue
         subject = min(subjects, key=lambda a: (len(a), a))
-        used = {p[0].strip().lower() for p in plans if not banned.search(p[0])}
+        counts = [p[0].strip().casefold() for p in plans]
+        used = {q for q in counts if counts.count(q) == 1 and not banned.search(q) and not generic.fullmatch(q)}
         alternatives = [f"{subject} close up", f"{subject} in use", f"{subject} real world",
                         f"{subject} equipment", f"{subject} demonstration"]
         for plan in plans:
-            if banned.search(plan[0]):
+            if banned.search(plan[0]) or generic.fullmatch(plan[0].strip()) or counts.count(plan[0].strip().casefold()) > 1:
                 replacement = next((q for q in alternatives if q.lower() not in used), None)
                 if replacement:
                     plan[0] = replacement
                     used.add(replacement.lower())
+            if not shared or subject not in shared or any(banned.search(a) or generic.fullmatch(a) for a in shared):
+                plan[1] = [subject]
+        primary = plans[0][0].strip().casefold()
+        if primary in used_primary:
+            occupied = {p[0].strip().casefold() for p in plans[1:]} | used_primary
+            replacement = next((q for q in alternatives if q.casefold() not in occupied), None)
+            if replacement:
+                plans[0][0] = replacement
+                primary = replacement.casefold()
+        used_primary.add(primary)
 
 
-def validate_scenes(scenes):
+def validate_scenes(scenes, facts="", *, generated_plan=False):
     rules = policy()
     if not isinstance(scenes, list) or len(scenes) != 3 or not all(isinstance(s, dict) for s in scenes):
         raise ValueError("Exactly three complete scene objects are required")
@@ -116,7 +139,8 @@ def validate_scenes(scenes):
     lo, hi = rules["word_range"]
     if not lo <= len(text.split()) <= hi:
         raise ValueError(f"Narration needs {lo}–{hi} words; got {len(text.split())}")
-    for scene in scenes:
+    primary_queries = set()
+    for index, scene in enumerate(scenes, 1):
         for field in ("headline", "narration", "visual_note"):
             if not isinstance(scene.get(field), str) or not scene[field].strip():
                 raise ValueError("Missing concrete scene text")
@@ -134,10 +158,18 @@ def validate_scenes(scenes):
                        or not p[1] or not all(isinstance(a, str) and a.strip() for a in p[1]) for p in plans)
                 or len({p[0].lower() for p in plans}) != 3):
             raise ValueError("Three distinct, specific video searches are required")
+        primary = plans[0][0].strip().casefold()
+        if generated_plan and primary in primary_queries:
+            raise ValueError(f"Scene {index} repeats another scene's primary video search: {plans[0][0]}")
+        primary_queries.add(primary)
         if any(re.search(r"\b(animation|animated|diagram|map|rendering|AI generated)\b", p[0], re.I) for p in plans):
             raise ValueError("Search for real moving footage, never animation, diagrams or maps")
-        if not set.intersection(*(set(a.lower() for a in p[1]) for p in plans)):
+        shared = set.intersection(*(set(a.lower() for a in p[1]) for p in plans))
+        if not shared:
             raise ValueError("All alternative searches must retain a shared specific subject anchor")
+        spoken_or_reviewed = scene["narration"] + " " + scene["headline"] + " " + facts
+        if generated_plan and not any(re.search(r"\b" + re.escape(anchor) + r"\b", spoken_or_reviewed, re.I) for anchor in shared):
+            raise ValueError(f"Scene {index} footage subject must appear in its speech, headline, or reviewed facts: {', '.join(sorted(shared))}")
         contract = scene.get("visual_contract", {})
         if (not isinstance(contract, dict) or contract.get("context") != "illustrative"
                 or not isinstance(contract.get("must_show"), str) or len(contract["must_show"].strip()) < 12
@@ -291,7 +323,7 @@ def prepare_episode(original, folder: Path, *, correction=""):
                 repair_footage_queries(scenes)
                 clarify_shared_subject(scenes)
             (folder / f"editorial_draft_{attempt + 1}.json").write_text(json.dumps(draft, indent=2))
-            validate_scenes(scenes)
+            validate_scenes(scenes, reviewed_facts(original), generated_plan=wikipedia)
             require_visual_subjects(scenes, original)
             require_factual_ceiling({"scenes": scenes}, original)
             from tools.tech_history import build_caption
@@ -383,7 +415,8 @@ def require_prepared_episode(original, episode, report):
     if not isinstance(episode.get("share_reason"), str) or not episode["share_reason"].strip():
         raise ValueError("Missing reviewed why-it-matters sentence")
     require_supported_reason(episode["share_reason"], original)
-    validate_scenes(episode.get("scenes"))
+    validate_scenes(episode.get("scenes"), reviewed_facts(original),
+                    generated_plan=original.get("source_basis") == "wikipedia_snapshot_v1")
     require_visual_subjects(episode["scenes"], original)
     require_factual_ceiling(episode, original)
     if (report.get("version") != VERSION or report.get("passed") is not True

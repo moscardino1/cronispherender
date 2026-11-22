@@ -44,6 +44,18 @@ def generate_json(*, system: str, user: str, max_tokens: int = 6000, exclude_mod
                         except (ValueError, TypeError):
                             wait = 8
                         remaining = response.headers.get("x-ratelimit-remaining-requests")
+                        if response.status_code == 429 and remaining == "0":
+                            from tools.review_retry_state import remember_provider
+                            # Groq's remaining-request header identifies daily
+                            # exhaustion; an absent reset gets a bounded hold.
+                            reset = response.headers.get("x-ratelimit-reset-requests", "")
+                            import re
+                            hours = re.search(r"(\d+)h", reset)
+                            minutes = re.search(r"(\d+)m", reset)
+                            seconds = re.search(r"(\d+)s", reset)
+                            delay = (int(hours[1]) * 3600 if hours else 0) + (int(minutes[1]) * 60 if minutes else 0) + (int(seconds[1]) if seconds else 0)
+                            if delay:
+                                remember_provider("groq", time.time() + delay)
                         if attempt == 0 and remaining != "0" and 0 < wait <= 45 and time.monotonic() + wait + 5 < deadline:
                             print(f"   Groq temporary HTTP {response.status_code}; retrying in {wait:.1f}s", flush=True)
                             time.sleep(wait)

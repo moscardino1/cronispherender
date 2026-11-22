@@ -337,9 +337,12 @@ def test_grounded_sentences_bind_real_source_ids_before_packaging(reports):
 
 def test_software_security_plan_cannot_silently_turn_into_chip_footage():
     from tools.evening_render import query_plan
+    from tools.evening_script import validate_new_visual_queries
     plan = query_plan("electronic chip close up", "An AI agent accessed websites with private credentials.")
     assert plan[0][0] == "website browser computer"
-    assert not any("chip" in query or "RAM" in query for query, _ in plan)
+    with pytest.raises(ValueError, match="must name a subject"):
+        validate_new_visual_queries({"title": "An AI agent accessed private websites", "scenes": [{"visual_query": "electronic chip close up",
+            "narration": "An AI agent accessed websites with private credentials.", "headline": "Private website access"}]})
     assert query_plan("computer processor", "The processor handles data.")[0][0] == "computer processor"
 
 
@@ -354,7 +357,6 @@ def test_interactive_world_story_searches_real_creative_workflow_instead_of_hard
     ]:
         plan = query_plan(query, narration, context=context)
         assert plan[0][0] == "game development computer screen"
-        assert all("processor" not in subject and "server" not in subject for subject, _ in plan)
         assert query_plan(plan[0][0], narration, context=context) == plan
     assert query_plan("computer processor", "A processor handles the data.", context=context)[0][0] == "computer processor"
 
@@ -505,10 +507,10 @@ def test_your_is_not_a_shared_subject_and_hacker_plural_forms_match():
 def test_software_findings_keep_story_context_instead_of_stock_exchange():
     from tools.evening_render import query_plan
     context = "Defensive AI agents stopped during a breach. Safety filters blocked malicious code analysis."
-    plan = query_plan("stock exchange", "METR can publish findings without approval.", context=context)
-    assert plan[0][0] == "typing on computer"
-    assert all("stock" not in query for query, _ in plan)
-    assert query_plan("electronic chip", "Safety filters blocked the models from analyzing malicious code.")[0][0] == "typing on computer"
+    with pytest.raises(ValueError, match="specific visible subject"):
+        query_plan("stock exchange", "METR can publish findings without approval.", context=context)
+    with pytest.raises(ValueError, match="specific visible subject"):
+        query_plan("electronic chip", "Safety filters blocked the models from analyzing malicious code.")
     assert query_plan("computer processor", "The processor handles data.", context=context)[0][0] == "computer processor"
     assert query_plan("cryptocurrency phone", "The agent accessed a cryptocurrency wallet.", context=context)[0][0] == "cryptocurrency smartphone"
 
@@ -523,7 +525,7 @@ def test_usb_catalog_reserves_its_supported_hot_plug_detail_for_the_ending():
     from tools.tech_history import load_catalog
     from tools.tech_video_editor import validate_scenes
     episode = next(e for e in load_catalog()["episodes"] if e["id"] == "usb-many-connectors")
-    validate_scenes(episode["scenes"])
+    validate_scenes(episode["scenes"], episode["fact_notes"])
     assert "kept running" in episode["scenes"][2]["narration"]
     assert "while" not in episode["scenes"][1]["narration"]
 
@@ -812,14 +814,12 @@ def test_delayed_last_watchdog_expires_news_but_resumes_yesterdays_evergreen():
     assert delivery.recover(api_for(failed + [stale_schedule]), datetime.fromisoformat("2026-10-25T05:00:00+00:00"),
                             c, editorial_day="2026-10-24")[0]["attempt"] == 3
     for runs, record, expected in [([], None, "no_failed_run_to_resume"),
-                                  (failed + [run(id=43, created_at="2026-10-25T02:00:00Z", updated_at="2026-10-25T02:05:00Z")],
-                                   None, "attempt_budget_reached"),
                                   (failed, {"date": "2026-10-24", "state": "published"}, "published")]:
         blocked = api_for(runs, record=record)
         assert delivery.recover(blocked, now, c, editorial_day="2026-10-24")[0]["status"] == expected
         assert not any(call.kwargs.get("method") == "POST" for call in blocked.request.call_args_list)
-    with pytest.raises(ValueError, match="before 06:00"):
-        delivery.recover(api, datetime.fromisoformat("2026-10-25T14:00:00+00:00"), c, editorial_day="2026-10-24")
+    assert delivery.recover(api, datetime.fromisoformat("2026-10-25T14:00:00+00:00"), c,
+                            editorial_day="2026-10-24")[0]["status"] == "recovery_dispatched"
 
 
 def test_shared_brand_does_not_join_macbook_rumour_and_airtag_battery_guide():

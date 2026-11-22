@@ -328,7 +328,13 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
     # Reserve attempts for alternative queries; a noisy first search cannot use
     # the whole budget. Review two candidates per query, max six per pass.
     # The episode-wide model request cap still applies across all scenes.
-    for query, anchors in subject_queries(story):
+    planned = subject_queries(story)
+    shared = set.intersection(*(set(a.casefold() for a in anchors) for _, anchors in planned)) if planned else set()
+    anchor = min(shared, key=lambda a: (len(a), a)) if shared else ""
+    broadened_queries = [(f"{anchor} {suffix}", (anchor,)) for suffix in ("close up", "in use", "real world")
+                         if anchor and f"{anchor} {suffix}".casefold() not in {q.casefold() for q, _ in planned}]
+    for query, anchors, broadened in [*[(q, a, False) for q, a in planned],
+                           *[(q, a, True) for q, a in broadened_queries[:3]]]:
         try:
             candidates = _search_stock_video_candidates(query, limit=12)
         except (requests.RequestException, RuntimeError, ValueError):
@@ -353,7 +359,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
         # rank first, but weak metadata may reach the unchanged frame gate.
         # An unlabelled real e-reader must not be discarded before inspection.
         eligible.sort(key=lambda c: not representative(str(c.get("title", "")) + " " + str(c.get("description", "")), anchors))
-        searches.append({"query": query, "returned": len(candidates), "eligible": len(eligible),
+        searches.append({"query": query, "broadened": broadened, "returned": len(candidates), "eligible": len(eligible),
                          "too_short": sum(not long_enough(candidate) for candidate in candidates),
                          "providers": sorted({str(c.get("provider", "unknown")) for c in eligible})})
         (review_folder / "searches.json").write_text(json.dumps(searches, indent=2))
@@ -362,11 +368,11 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
             key = _stock_video_memory_key(candidate)
             if key in seen:
                 continue
-            if query_attempts >= 2 or len(attempts) >= limit:
+            if query_attempts >= (1 if broadened else 2) or len(attempts) >= limit + (3 if broadened else 0):
                 break
             seen.add(key)
             query_attempts += 1
-            attempt = {"query": query, "source_url": candidate["source_url"], "accepted": False,
+            attempt = {"query": query, "broadened": broadened, "source_url": candidate["source_url"], "accepted": False,
                        "scene_sha256": digest(scene), "policy_sha256": policy_digest(), "required_seconds": round(seconds, 3)}
             attempts.append(attempt)
             trial = review_folder / f"candidate_{len(attempts)}"

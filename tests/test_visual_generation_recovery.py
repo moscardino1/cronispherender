@@ -1,0 +1,117 @@
+"""Generation repairs and durable review holds keep approved delivery separate."""
+from datetime import datetime, timedelta
+from unittest.mock import Mock
+import base64
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+from tools.evening_script import validate_new_visual_queries
+from tools.tech_video_editor import repair_footage_queries, validate_scenes
+from tools import review_retry_state
+
+
+def test_new_queries_reject_generic_repetition_and_wrong_subject():
+    draft = {"title": "Emoji changed phone messages", "scenes": [
+        {"narration": "Emoji appeared on phones.", "headline": "Emoji on phones",
+         "visual_query": "typing on computer"},
+        {"narration": "People used emoji in messages.", "headline": "Messages gained emoji",
+         "visual_query": "typing on computer"}]}
+    with pytest.raises(ValueError, match="no concrete filmable subject"):
+        validate_new_visual_queries(draft)
+    draft["scenes"][0]["visual_query"] = "emoji phone screen"
+    draft["scenes"][1]["visual_query"] = "emoji phone screen"
+    with pytest.raises(ValueError, match="repeats another scene"):
+        validate_new_visual_queries(draft)
+    draft["scenes"][1]["visual_query"] = "skyscraper office video"
+    with pytest.raises(ValueError, match="must name a subject"):
+        validate_new_visual_queries(draft)
+
+
+def test_generated_origins_repairs_duplicates_from_named_subject():
+    scenes = [{"headline": f"Coffee scene {i}", "narration": "The coffee pot showed whether it was empty.",
+               "visual_note": "A coffee pot in use", "visual_contract": {"must_show": "A clearly visible coffee pot",
+               "context": "illustrative", "reject": ["unrelated offices"]},
+               "visual_queries": [["typing on computer", ["computer"]],
+                                  ["typing on computer", ["computer"]],
+                                  ["person using laptop", ["computer"]]]} for i in range(3)]
+    # Keep this test on the query repair, independent of the narration word floor.
+    repair_footage_queries(scenes)
+    assert len({scene["visual_queries"][0][0] for scene in scenes}) == 3
+    assert all(len({q for q, _ in scene["visual_queries"]}) == 3 for scene in scenes)
+    assert all(anchors == ["coffee pot"] for scene in scenes for _, anchors in scene["visual_queries"])
+
+
+def test_broadened_search_can_find_same_subject_clip_after_primary_misses(tmp_path, monkeypatch):
+    import json
+    from tools.tech_video_review import _select_reviewed_clip_once
+    from tools.youtube_daily import DailyStory
+    from tools import youtube_daily, tech_video_review
+    story = DailyStory("tech_history", "Coffee pot", "A coffee pot was filmed.", [], "2026-11-22",
+                       visual_queries=[("coffee brewing", ("coffee",))])
+    candidate = {"provider": "pexels", "remote_id": "42", "title": "Coffee pot close up",
+                 "source_url": "https://www.pexels.com/video/42/", "video_url": "https://videos.pexels.com/42.mp4",
+                 "author": "Camera operator", "license": "Pexels License", "license_url": "https://www.pexels.com/license/"}
+    searched = []
+    def search(query, limit):
+        searched.append(query)
+        return [candidate] if query == "coffee close up" else []
+    monkeypatch.setattr(youtube_daily, "_search_stock_video_candidates", search)
+    monkeypatch.setattr(youtube_daily, "_download_stock_video", lambda url, path: path.write_bytes(b"moving-video"))
+    monkeypatch.setattr(youtube_daily, "_media_duration", lambda *a: 9)
+    monkeypatch.setattr(youtube_daily, "_recent_stock_video_keys", lambda *a: set())
+    monkeypatch.setattr(youtube_daily, "_record_stock_video_use", lambda *a: None)
+    monkeypatch.setattr(tech_video_review, "review_frames", lambda *a, **k: {"verdict": {"score": 4},
+        "media_sha256": "reviewed"})
+    kind, clip, _ = _select_reviewed_clip_once(story, {"headline": "Coffee pot"}, tmp_path,
+                                               tmp_path / "stock", 0, 6, set())
+    attempts = json.loads((tmp_path / "visual_review/scene_0/attempts.json").read_text())
+    assert kind == "video" and clip.exists()
+    assert searched[:2] == ["coffee brewing", "coffee close up"]
+    assert attempts[0]["broadened"] is True and attempts[0]["accepted"] is True
+
+
+def test_review_failure_holds_checkpoint_without_creating_delivery(monkeypatch):
+    records = {}
+    class Store:
+        def read_path(self, path):
+            return dict(records.get(path, {})), "sha" if path in records else None
+        def write_path(self, path, record, sha):
+            records[path] = dict(record)
+    monkeypatch.setattr(review_retry_state, "_store", lambda token=None: Store())
+    monkeypatch.setattr(review_retry_state, "provider_reset", lambda provider, token=None: 0)
+    now = datetime.fromisoformat("2026-11-22T14:00:00-05:00")
+    first = review_retry_state.record_unavailable("2026-11-22", "origins", "token", now)
+    second = review_retry_state.record_unavailable("2026-11-22", "origins", "token", now)
+    third = review_retry_state.record_unavailable("2026-11-22", "origins", "token", now)
+    assert first["not_before"] == (now + timedelta(hours=2)).isoformat()
+    assert second["defers"] == 2
+    assert third["not_before"].startswith("2026-11-23T09:00")
+    assert all("review-retry" in path for path in records)
+
+
+def test_watchdog_waits_for_review_reset_then_resumes_the_same_slot():
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location("review_recovery", root / ".github/scripts/dispatch_due_reels.py")
+    scheduler = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(scheduler)
+    config = json.loads((root / "editorial/reel_schedule.json").read_text())
+    config["slots"] = [config["slots"][1]]
+    hold = {"not_before": "2026-11-22T16:00:00-05:00", "reason": "review_quota"}
+    calls = []
+    def request(path, *, method="GET", **kwargs):
+        calls.append((method, path))
+        if path.endswith("/review-retry/2026-11-22-origins.json"):
+            return {"content": base64.b64encode(json.dumps(hold).encode()).decode()}
+        if path.endswith("/runs"):
+            return {"workflow_runs": []}
+        return None
+    api = Mock(request=Mock(side_effect=request))
+    before = scheduler.recover(api, datetime.fromisoformat("2026-11-22T15:00:00-05:00"), config)[0]
+    assert before["status"] == "review_retry_wait"
+    assert not any(method == "POST" for method, _ in calls)
+    after = scheduler.recover(api, datetime.fromisoformat("2026-11-22T16:01:00-05:00"), config)[0]
+    assert after["status"] == "recovery_dispatched"
+    assert any(method == "POST" for method, _ in calls)

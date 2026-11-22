@@ -107,7 +107,8 @@ def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, ex
     """
     import base64
     from decimal import Decimal, InvalidOperation
-    if not images and os.getenv("REVIEW_PRIMARY_PROVIDER") == "groq" and os.getenv("GROQ_API_KEY"):
+    from tools.review_retry_state import provider_reset
+    if not images and os.getenv("REVIEW_PRIMARY_PROVIDER") == "groq" and os.getenv("GROQ_API_KEY") and provider_reset("groq") <= time.time():
         if _REVIEW_REQUESTS.get() >= _REVIEW_REQUEST_LIMIT:
             raise ReviewUnavailable("Free review request budget exhausted; retry on a later run")
         _REVIEW_REQUESTS.set(_REVIEW_REQUESTS.get() + 1)
@@ -120,7 +121,7 @@ def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, ex
             # paid model or silently re-use an excluded writer.
             pass
     key = (os.getenv("OPENROUTER_API_KEY") or os.getenv("OPENROUTERKEY", "")).strip()
-    if not key or _DAILY_QUOTA_RESET > time.time():
+    if not key or max(_DAILY_QUOTA_RESET, provider_reset("openrouter")) > time.time():
         raise ReviewUnavailable("Free review credentials/quota unavailable")
     vision = bool(images)
     models = _CACHED_REVIEW_MODELS.get(vision)
@@ -214,6 +215,8 @@ def _check_daily_quota(response):
         return
     response.close()
     _DAILY_QUOTA_RESET = int(reset) / 1000 if reset else (time.time() // 86400 + 1) * 86400
+    from tools.review_retry_state import remember_provider
+    remember_provider("openrouter", _DAILY_QUOTA_RESET)
     _DAILY_QUOTA_MESSAGE = f"OpenRouter daily free quota exhausted ({limit} requests/day); resets at {reset_at}. " \
                            "Model fallback cannot bypass this account-wide limit."
     raise DailyFreeQuotaExhausted(_DAILY_QUOTA_MESSAGE)

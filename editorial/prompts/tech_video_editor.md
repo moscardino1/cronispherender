@@ -58,7 +58,9 @@ devices, animated symbols, maps, diagrams, or a staged vintage terminal with
 custom text. A modern close-up of an email address is enough to explain the at
 sign. Search phrases must be SHORT (2–6 words, e.g. 'typing email address').
 All three queries must retain a shared specific subject anchor; change
-wording and action, not to generic server racks/offices. Spell 'at sign' in
+wording and action, not to generic server racks/offices. Never use generic office
+or typing searches unless computer use itself is the subject; every alternate
+must name the scene's specific visible subject. Spell 'at sign' in
 narration; do not use a literal @ in speech. Do not import specialist program
 names/acronyms from fact_notes into the voiceover. Balance the three passages,
 usually about 15–22 words each. Count them before returning. Avoid redundant

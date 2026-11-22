@@ -20,9 +20,11 @@ def edited():
     original = load_catalog()["episodes"][0]
     original["share_reason"] = "The camera let researchers check coffee availability without leaving their desks."
     episode = deepcopy(original)
-    for scene in episode["scenes"]:
+    for index, scene in enumerate(episode["scenes"]):
         scene["headline"] = "Checking the coffee pot"
-        scene["visual_queries"] = [[f"coffee pot {v}", ["coffee"]] for v in ("brewing", "pouring", "close up")]
+        variants = [("brewing", "pouring", "close up"), ("pouring", "close up", "brewing"),
+                    ("close up", "brewing", "pouring")][index]
+        scene["visual_queries"] = [[f"coffee pot {v}", ["coffee"]] for v in variants]
         scene["visual_contract"] = {"must_show": "A clearly visible coffee pot", "reject": ["empty offices"], "context": "illustrative"}
     episode["visual_queries"] = episode["scenes"][0]["visual_queries"]
     verdict = {"supported": True, "clear": True, "specific_hook": True, "concrete_payoff": True,
@@ -102,8 +104,7 @@ def test_unusable_wikipedia_searches_are_replaced_without_changing_the_subject(e
     scene["visual_queries"] = [[f"animation {suffix}", ["animation"]]
                                for suffix in ("close up", "in use", "example")]
     repair_footage_queries(scenes)
-    with pytest.raises(ValueError, match="real moving footage"):
-        validate_scenes(scenes)
+    validate_scenes(scenes)  # The named coffee-pot contract repairs the bad anchor.
 
 
 def test_single_subject_string_is_normalized_without_rewriting_supported_speech(edited):
@@ -474,7 +475,8 @@ def test_empty_visual_searches_leave_diagnostics_without_model_calls(edited, tmp
             select_reviewed_clip(story, scene, tmp_path, tmp_path / "stock", 0, 8, set())
     review.assert_not_called()
     searches = json.loads((tmp_path / "visual_review/scene_0/searches.json").read_text())
-    assert len(searches) == 3
+    assert len(searches) == 6
+    assert sum(bool(search.get("broadened")) for search in searches) == 3
     assert all(s["returned"] == s["eligible"] == 0 for s in searches)
 
 

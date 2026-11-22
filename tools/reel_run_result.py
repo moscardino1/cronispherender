@@ -7,8 +7,9 @@ from tools.reel_delivery_policy import DeliveryExpired
 
 
 def report(main, slot):
-    day = os.getenv("EDITORIAL_DATE") or datetime.now(TZ).date().isoformat()
-    episode = os.getenv("DELIVERY_QUEUE_ID") or f"{day}-{slot}"
+    queue_id = os.getenv("DELIVERY_QUEUE_ID", "")
+    day = os.getenv("EDITORIAL_DATE") or (queue_id[:10] if queue_id else datetime.now(TZ).date().isoformat())
+    episode = queue_id or f"{day}-{slot}"
     def emit(line):
         print(line, flush=True)
         if path := os.getenv("GITHUB_STEP_SUMMARY"):
@@ -20,9 +21,24 @@ def report(main, slot):
         emit("SKIPPED " + str(exc))
         return {"skipped": True, "reason": "stale_news"}
     except Exception as exc:
+        from tools.openrouter_client import ReviewUnavailable
+        if isinstance(exc, ReviewUnavailable):
+            try:
+                from tools.review_retry_state import record_unavailable
+                hold = record_unavailable(day, slot, os.getenv("GITHUB_TOKEN"))
+                if hold:
+                    emit(f"REVIEW_RETRY {episode} after {hold['not_before']} ({hold['reason']})")
+            except (RuntimeError, ValueError, OSError) as state_error:
+                emit(f"REVIEW_RETRY_STATE_FAILED {episode} {type(state_error).__name__}")
         emit(f"FAILED {episode} {type(exc).__name__}")
         raise
     episode = result.get("queue_id") or (f"{result['date']}-{slot}" if result.get("date") else episode)
+    if result.get("queued") or ((result.get("published") or result.get("state") == "published") and result.get("instagram_reel_media_id")):
+        try:
+            from tools.review_retry_state import clear_unavailable
+            clear_unavailable(episode[:10], slot, os.getenv("GITHUB_TOKEN"))
+        except (RuntimeError, ValueError, OSError) as state_error:
+            emit(f"REVIEW_RETRY_CLEAR_FAILED {episode} {type(state_error).__name__}")
     if result.get("skipped"):
         emit(f"SKIPPED {result.get('reason') or result.get('skip_reason') or 'already_handled'} {episode}")
     elif (result.get("published") or result.get("state") == "published") and result.get("instagram_reel_media_id"):

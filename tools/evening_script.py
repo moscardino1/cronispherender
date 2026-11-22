@@ -366,6 +366,24 @@ def short_title(value, *, minimum=2):
     return text
 
 
+def validate_new_visual_queries(draft):
+    """Correct new shot plans before approval; retain already approved exports."""
+    from tools.evening_render import concrete_query_tokens
+    seen = set()
+    for index, scene in enumerate(draft.get("scenes", []), 1):
+        query = str(scene.get("visual_query", "")).strip()
+        key = " ".join(query.casefold().split())
+        if key in seen:
+            raise ValueError(f"Scene {index} repeats another scene's visual query: {query!r}")
+        seen.add(key)
+        anchors = concrete_query_tokens(query)
+        if not anchors:
+            raise ValueError(f"Scene {index} visual query {query!r} names no concrete filmable subject")
+        subject = scene.get("narration", "") + " " + scene.get("headline", "") + " " + str(draft.get("title", ""))
+        if not any(re.search(r"\b" + re.escape(anchor) + r"\b", subject, re.I) for anchor in anchors):
+            raise ValueError(f"Scene {index} visual query {query!r} must name a subject in its speech, headline, or story title")
+
+
 def validate_draft(draft, sources, day):
     from tools.reel_formats import edition_for
     edition = edition_for(sources)
@@ -649,11 +667,6 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             draft = clean_packaging_citations(draft, sources)
             for scene, approved in zip(draft["scenes"], approved_scenes):
                 scene.update(approved)
-                # Review the obtainable physical subject that the renderer
-                # will actually search, not a model-invented private facility.
-                if isinstance(scene.get("visual_query"), str):
-                    from tools.evening_render import query_plan
-                    scene["visual_query"] = query_plan(scene["visual_query"], scene["narration"], context=narration)[0][0]
             draft["replay"] = replay
             if replay:
                 if has_immediate_time_wording(narration):
@@ -683,6 +696,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             mechanical = draft_errors(draft, sources)
             if mechanical:
                 raise ValueError("\n".join(mechanical))
+            validate_new_visual_queries(draft)
             script = validate_draft(draft, sources, day)
             from tools.evening_render import build_caption
             build_caption(script)  # Feed duplication back into this bounded packaging retry.

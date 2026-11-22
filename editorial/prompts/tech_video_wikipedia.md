@@ -43,7 +43,9 @@ The share_reason is a distinct supported consequence, not a repeat of the ending
 Scene headlines are short internal labels (at most eight words), never spoken.
 Each scene needs exactly THREE different short visual_queries, each shaped as
 ["search phrase", ["subject"]]. Keep the SAME specific visible subject anchor
-in all three alternatives and name it in visual_contract.must_show. The contract
+in all three alternatives and name it in visual_contract.must_show. Never use
+generic office or typing searches unless computer use itself is the subject;
+every alternate must name the scene's specific visible subject. The contract
 must require one obtainable illustrative real-video shot, reject misleading
 substitutes, and set context to "illustrative". No animation, diagram, photo,
 montage, exact historical reconstruction or requirement for tiny readable text.

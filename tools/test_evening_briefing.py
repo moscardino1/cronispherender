@@ -182,7 +182,7 @@ def draft():
             "why_it_matters": "Higher yields can make alternatives to stocks more attractive.",
             "question": "Which pressure are you watching?", "cover_query": "Federal Reserve building",
             "scenes": [{"role": role, "headline": "Borrowing costs matter", "narration": speech,
-                        "visual_query": "Federal Reserve building", "evidence": [{"source_id": "s1" if i == 1 else "s0",
+                        "visual_query": ["oil stock market", "oil business prices", "borrowing bond returns", "borrowing market close"][i], "evidence": [{"source_id": "s1" if i == 1 else "s0",
                         "quote": "Oil prices fell during the session" if i == 1 else "Bond yields weighed on stocks"}]}
                        for i, (role, speech) in enumerate(zip(["hook", "development", "explanation", "takeaway"], passages))]}
 
@@ -739,9 +739,9 @@ def test_editor_reviews_normalized_footage_subject_before_rendering(draft, repor
     with patch("tools.openrouter_client.generate_json", side_effect=[{"narration": narration}, metadata, review]) as generate:
         script = build_script(reports, DAY, tmp_path)
     reviewed = json.loads(generate.call_args.kwargs["user"])["script"]
-    assert reviewed["scenes"][0]["visual_query"] == "oil refinery"
-    assert script["scenes"][0]["visual_query"] == "oil refinery"
-    assert reviewed["cover_query"] == script["cover_query"] == "oil refinery"
+    assert reviewed["scenes"][0]["visual_query"] == "oil refinery plant"
+    assert script["scenes"][0]["visual_query"] == "oil refinery plant"
+    assert reviewed["cover_query"] == script["cover_query"] == "oil refinery plant"
 
 
 @pytest.mark.parametrize("query,subject", [

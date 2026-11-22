@@ -26,6 +26,16 @@ def source_credits(sources):
             for source in sources]
 
 
+GENERIC_VISUAL_WORDS = {"building", "room", "photo", "photograph", "portrait", "close", "people", "real",
+    "fab", "plant", "factory", "facility", "headquarters", "typing", "computer", "laptop",
+    "keyboard", "screen", "office", "person", "hands", "technology", "using", "on", "desk"}
+
+
+def concrete_query_tokens(query):
+    return tuple(w.lower() for w in re.findall(r"[A-Za-z]{3,}", str(query))
+                 if w.lower() not in GENERIC_VISUAL_WORDS)
+
+
 def query_plan(query, narration="", *, context=""):
     lower = query.lower()
     if re.search(r"\b(?:emoji|emojis|emoticons?)\b", lower):
@@ -67,9 +77,15 @@ def query_plan(query, narration="", *, context=""):
     software = r"\b(?:agents?|permissions?|credentials?|passwords?|login|log[ -]?in|sign[ -]?in|reddit|config(?:uration)?|cybersecurity|software|websites?|breach|malicious code|safety filters?|AI models?|AI research|coding tools?)\b"
     worlds = r"\b(?:world models?|interactive (?:worlds?|scenes?)|Genie\s*\d|3[ -]?D environments?)\b"
     physical = r"\b(?:chips?|processors?|manufactur\w*|memory|storage|ssd|hard drive|robots?|routers?|cables?|banknotes?|stock exchange|oil)\b"
-    if ((re.search(software, narration + " " + context, re.I) or re.search(worlds, narration + " " + context, re.I))
+    scene_cue = bool(re.search(software, narration, re.I) or re.search(worlds, narration, re.I)
+                     or re.search(physical, narration, re.I))
+    software_context = narration if scene_cue else narration + " " + context
+    query_matches_scene = any(re.search(r"\b" + re.escape(anchor) + r"\b", narration, re.I)
+                              for anchor in concrete_query_tokens(query))
+    if (not query_matches_scene
+            and (re.search(software, software_context, re.I) or re.search(worlds, software_context, re.I))
             and not re.search(physical, narration, re.I)):
-        if re.search(worlds, narration + " " + context, re.I):
+        if re.search(worlds, software_context, re.I):
             # Film the actual creative workflow on a real computer. Neither
             # server racks nor anonymous typing explains an interactive world.
             # The frame reviewer still rejects rendered-only/animated stock
@@ -79,13 +95,12 @@ def query_plan(query, narration="", *, context=""):
                         ("audio editing computer", "music production computer", "audio workstation")]
             return [(q, ("game development", "game engine", "3d modeling", "3d modelling", "level editor")) for q in
                     ("game development computer screen", "3d modeling computer screen", "game engine editor")]
-        if re.search(r"\b(?:login|log[ -]?in|sign[ -]?in|passwords?|credentials?|reddit)\b", narration + " " + context, re.I):
+        if re.search(r"\b(?:login|log[ -]?in|sign[ -]?in|passwords?|credentials?|reddit)\b", software_context, re.I):
             return [(q, ("browser", "website", "login", "password")) for q in
                     ("website browser computer", "login computer screen", "password laptop screen")]
         # Later sentences can refer only to "findings" or "approval". Keep
         # their software context instead of trusting an invented stock query.
-        return [(q, ("computer", "laptop", "keyboard")) for q in
-                ("typing on computer", "laptop keyboard", "computer screen")]
+        raise ValueError("Generic software scene needs a specific visible subject query")
     if re.search(r"\b(?:smartphone|phone|mobile)\b", lower):
         if re.search(r"\b(?:email|mail)\b", lower):
             return [(q, ("email", "mail", "smartphone", "phone")) for q in
@@ -157,10 +172,9 @@ def query_plan(query, narration="", *, context=""):
                        "keyboard": "keyboard typing", "smartphone": "smartphone screen",
                        "phone": "smartphone screen", "router": "Wi-Fi router"}
     if lower.strip() in single_subjects:
-        return query_plan(single_subjects[lower.strip()])
-    generic = {"building", "room", "photo", "photograph", "portrait", "close", "people", "real",
-               "fab", "plant", "factory", "facility", "headquarters"}
-    anchors = tuple(w.lower() for w in re.findall(r"[A-Za-z]{3,}", query) if w.lower() not in generic)
+        physical = single_subjects[lower.strip()]
+        return [(physical, (lower.strip(),))]
+    anchors = concrete_query_tokens(query)
     if not anchors:
         raise ValueError("Visual query has no concrete subject")
     return [(query, anchors)]
