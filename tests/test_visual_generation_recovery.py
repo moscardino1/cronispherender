@@ -92,6 +92,24 @@ def test_review_failure_holds_checkpoint_without_creating_delivery(monkeypatch):
     assert all("review-retry" in path for path in records)
 
 
+def test_known_free_reset_defers_only_five_minutes_past_reset(monkeypatch):
+    records = {}
+    class Store:
+        def read_path(self, path):
+            return dict(records.get(path, {})), None
+        def write_path(self, path, record, sha):
+            records[path] = dict(record)
+    monkeypatch.setattr(review_retry_state, "_store", lambda token=None: Store())
+    now = datetime.fromisoformat("2026-11-22T14:00:00-05:00")
+    reset = (now + timedelta(minutes=50)).timestamp()
+    monkeypatch.setattr(review_retry_state, "provider_reset",
+                        lambda provider, token=None: reset if provider == "openrouter" else 0)
+    hold = review_retry_state.record_unavailable("2026-11-22", "tech_files", "token", now)
+    assert datetime.fromisoformat(hold["not_before"]) == now + timedelta(minutes=55)
+    assert hold["reason"] == "review_quota"
+    assert not any("reel-delivery-queue" in path for path in records)
+
+
 def test_watchdog_waits_for_review_reset_then_resumes_the_same_slot():
     root = Path(__file__).resolve().parents[1]
     spec = importlib.util.spec_from_file_location("review_recovery", root / ".github/scripts/dispatch_due_reels.py")
