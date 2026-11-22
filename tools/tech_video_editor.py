@@ -133,8 +133,11 @@ def repair_footage_queries(scenes):
 
 def subject_words_supported(shared, text):
     """A precise shot may add camera detail absent from the reviewed fact."""
+    if any("web browser" in anchor for anchor in shared) and re.search(
+            r"\b(?:web|website|webpage|internet|online|domain)(?:s)?\b", text, re.I):
+        return True
     words = {word for anchor in shared for word in re.findall(r"[a-z0-9]+", anchor)
-             if len(word) >= 3 and word not in {"web", "bar", "computer", "laptop", "screen", "person", "people",
+             if len(word) >= 3 and word not in {"bar", "computer", "laptop", "screen", "person", "people",
                  "using", "real", "world", "close", "visible", "video", "office", "technology"}}
     return any(re.search(r"\b" + re.escape(word) + r"(?:s|es)?\b", text, re.I) for word in words)
 

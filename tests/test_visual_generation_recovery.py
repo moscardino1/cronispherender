@@ -50,6 +50,8 @@ def test_generated_anchor_can_name_a_specific_shot_of_the_reviewed_subject():
     original, _ = select_episode(datetime.fromisoformat("2026-11-20T09:00:00-05:00").date(), load_catalog())
     assert "address" in reviewed_facts(original).lower()
     assert subject_words_supported({"web browser address bar"}, reviewed_facts(original))
+    assert subject_words_supported({"web browser on a computer screen"}, "Every web request depends on this translation.")
+    assert subject_words_supported({"web browser on a computer screen"}, "A domain name resolves through DNS servers.")
     assert not subject_words_supported({"office computer screen"}, reviewed_facts(original))
     next_story, _ = select_episode(datetime.fromisoformat("2026-11-21T09:00:00-05:00").date(), load_catalog())
     assert subject_words_supported({"pdp-11 computer"}, reviewed_facts(next_story))
