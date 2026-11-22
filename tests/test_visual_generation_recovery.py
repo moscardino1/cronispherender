@@ -44,6 +44,17 @@ def test_generated_origins_repairs_duplicates_from_named_subject():
     assert all(anchors == ["coffee pot"] for scene in scenes for _, anchors in scene["visual_queries"])
 
 
+def test_generated_anchor_can_name_a_specific_shot_of_the_reviewed_subject():
+    from tools.tech_history import load_catalog, select_episode
+    from tools.tech_video_editor import reviewed_facts, subject_words_supported
+    original, _ = select_episode(datetime.fromisoformat("2026-11-20T09:00:00-05:00").date(), load_catalog())
+    assert "address" in reviewed_facts(original).lower()
+    assert subject_words_supported({"web browser address bar"}, reviewed_facts(original))
+    assert not subject_words_supported({"office computer screen"}, reviewed_facts(original))
+    next_story, _ = select_episode(datetime.fromisoformat("2026-11-21T09:00:00-05:00").date(), load_catalog())
+    assert subject_words_supported({"pdp-11 computer"}, reviewed_facts(next_story))
+
+
 def test_broadened_search_can_find_same_subject_clip_after_primary_misses(tmp_path, monkeypatch):
     import json
     from tools.tech_video_review import _select_reviewed_clip_once

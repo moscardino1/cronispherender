@@ -131,6 +131,14 @@ def repair_footage_queries(scenes):
         used_primary.add(primary)
 
 
+def subject_words_supported(shared, text):
+    """A precise shot may add camera detail absent from the reviewed fact."""
+    words = {word for anchor in shared for word in re.findall(r"[a-z0-9]+", anchor)
+             if len(word) >= 3 and word not in {"web", "bar", "computer", "laptop", "screen", "person", "people",
+                 "using", "real", "world", "close", "visible", "video", "office", "technology"}}
+    return any(re.search(r"\b" + re.escape(word) + r"(?:s|es)?\b", text, re.I) for word in words)
+
+
 def validate_scenes(scenes, facts="", *, generated_plan=False):
     rules = policy()
     if not isinstance(scenes, list) or len(scenes) != 3 or not all(isinstance(s, dict) for s in scenes):
@@ -168,8 +176,8 @@ def validate_scenes(scenes, facts="", *, generated_plan=False):
         if not shared:
             raise ValueError("All alternative searches must retain a shared specific subject anchor")
         spoken_or_reviewed = scene["narration"] + " " + scene["headline"] + " " + facts
-        if generated_plan and not any(re.search(r"\b" + re.escape(anchor) + r"\b", spoken_or_reviewed, re.I) for anchor in shared):
-            raise ValueError(f"Scene {index} footage subject must appear in its speech, headline, or reviewed facts: {', '.join(sorted(shared))}")
+        if generated_plan and not subject_words_supported(shared, spoken_or_reviewed):
+            raise ValueError(f"Scene {index} footage subject needs a named word in its speech, headline, or reviewed facts: {', '.join(sorted(shared))}")
         contract = scene.get("visual_contract", {})
         if (not isinstance(contract, dict) or contract.get("context") != "illustrative"
                 or not isinstance(contract.get("must_show"), str) or len(contract["must_show"].strip()) < 12
