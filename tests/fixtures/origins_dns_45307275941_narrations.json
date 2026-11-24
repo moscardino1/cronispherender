@@ -1,0 +1,35 @@
+[
+  [
+    {
+      "narration": "The Domain Name System is a hierarchical, distributed naming service for computers and other internet resources. It lets us use easy-to-remember domain names instead of numeric IP addresses."
+    },
+    {
+      "narration": "DNS organizes names in a tree-like hierarchy, allowing distributed servers to resolve parts of the address step by step."
+    },
+    {
+      "narration": "Since 1985, DNS has been essential for the Internet’s functionality, enabling seamless navigation to services worldwide."
+    }
+  ],
+  [
+    {
+      "narration": "When you type a website name, DNS instantly turns that easy-to-remember address into the numeric IP address a computer needs. That conversion lets the browser locate the right server without you ever seeing the numbers."
+    },
+    {
+      "narration": "DNS works as a layered tree, passing the request from a local resolver up through root and top‑level servers until the address is found."
+    },
+    {
+      "narration": "Because it has operated since 1985, DNS remains the backbone that makes everyday web browsing possible."
+    }
+  ],
+  [
+    {
+      "narration": "When you type a familiar website name, DNS quietly finds the hidden numeric address that points to its server."
+    },
+    {
+      "narration": "The system works as a layered tree, passing the query from local resolvers up through root and top‑level servers until the address is found."
+    },
+    {
+      "narration": "Since 1985, DNS has been the essential backbone that lets everyday browsing happen without us seeing the numbers."
+    }
+  ]
+]

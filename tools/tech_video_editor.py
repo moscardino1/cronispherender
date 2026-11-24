@@ -17,6 +17,23 @@ class InvalidEditorialReview(ValueError):
     """A malformed or ungrounded verdict cannot approve or rewrite a script."""
 
 
+class CaptionStructureError(ValueError):
+    """The spoken script cannot form the required caption paragraphs."""
+
+
+def require_caption_sentence_floor(scenes):
+    from tools.brand import first_sentence
+    from tools.spoken_text import complete_sentences
+    if not isinstance(scenes, list) or len(scenes) != 3:
+        raise CaptionStructureError("Exactly three scenes are required for the caption")
+    narrations = [str(scene.get("narration", "")) for scene in scenes]
+    hook = first_sentence(narrations[0])
+    remaining = narrations[0][len(hook):].strip() if narrations[0].startswith(hook) else ""
+    after_hook = complete_sentences(" ".join([remaining, *narrations[1:]]))
+    if not hook or len(after_hook) < 3:
+        raise CaptionStructureError("Caption needs three or four short fact paragraphs: use at least four complete sentences total, including at least three after the opening hook; add a short source-supported context sentence without padding.")
+
+
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
@@ -285,22 +302,37 @@ def prepare_episode(original, folder: Path, *, correction=""):
             pass
     failures = [correction] if correction else []
     review_only, invalid_reviewers, draft = False, [], None
+    structure_repair = False
     script_attempts = invalid_reviews = 0
     max_scripts, max_invalid_reviews = policy()["max_script_attempts"], 2
     # A malformed critic response gets a separate, bounded retry allowance.
     # Even the final rewrite can be re-reviewed without rewriting it again.
-    for attempt in range(max_scripts + max_invalid_reviews):
+    for attempt in range(max_scripts + max_invalid_reviews + 1):
         if not review_only:
             if script_attempts >= max_scripts:
-                break
-            script_attempts += 1
+                if structure_repair or not failures or not failures[-1].startswith("Caption needs three or four short fact paragraphs"):
+                    break
+                structure_repair = True
+            else:
+                script_attempts += 1
         request = {"policy": policy(), "series": original.get("series", "Tech Origins"),
                    "reviewed_facts": reviewed_facts(original),
                    "source": original["source"], "original_scenes": original["scenes"],
-                   "corrections": failures[-2:], "previous_draft": draft}
+                   "corrections": failures[-2:], "previous_draft": draft,
+                   "caption_contract": "Exactly three scenes and at least four complete narration sentences total, with at least three after the opening hook; keep each extra sentence source-supported."}
         original_words = sum(len(s["narration"].split()) for s in original["scenes"])
         wikipedia = original.get("source_basis") == "wikipedia_snapshot_v1"
-        if (attempt == 0 and not correction and not wikipedia
+        if structure_repair and not review_only:
+            addition = review_json(system=("Add exactly one short complete context sentence supported by the supplied facts. "
+                "Return JSON {sentence:string}. Do not rewrite existing text or invent facts."),
+                user=json.dumps({"facts": reviewed_facts(original), "scenes": draft["scenes"]}), max_tokens=300)
+            sentence = str(addition.get("sentence", "")).strip()
+            from tools.spoken_text import complete_sentences
+            if len(complete_sentences(sentence)) != 1 or complete_sentences(sentence)[0] != sentence:
+                raise CaptionStructureError("Targeted repair did not return one complete sentence")
+            draft = deepcopy(draft)
+            draft["scenes"][0]["narration"] += " " + sentence
+        elif (attempt == 0 and not correction and not wikipedia
                 and policy()["word_range"][0] <= original_words <= policy()["word_range"][1]):
             # A source-reviewed catalog story may already have a
             # strong hook. Let the independent critic decide before spending
@@ -335,6 +367,7 @@ def prepare_episode(original, folder: Path, *, correction=""):
                 clarify_shared_subject(scenes)
             (folder / f"editorial_draft_{attempt + 1}.json").write_text(json.dumps(draft, indent=2))
             validate_scenes(scenes, reviewed_facts(original), generated_plan=wikipedia)
+            require_caption_sentence_floor(scenes)
             require_visual_subjects(scenes, original)
             require_factual_ceiling({"scenes": scenes}, original)
             from tools.tech_history import build_caption
@@ -407,7 +440,7 @@ def prepare_episode(original, folder: Path, *, correction=""):
             detail = str(exc)
             if "Caption needs three or four short fact paragraphs" in detail:
                 detail += (" Add at least one short source-supported complete sentence to an existing scene, "
-                           "so the narration has at least four sentences after the hook without exceeding the word limit.")
+                           "so the narration has at least four sentences total and three after the hook without exceeding the word limit.")
             # Preserve all cited defects; truncated feedback caused later
             # drafts to repeat unsupported claims beyond the first issue.
             failures.append(detail[:6000])

@@ -90,6 +90,51 @@ def test_longer_clear_opening_does_not_fail_an_arbitrary_word_limit(edited):
     validate_scenes(scenes)
 
 
+def test_dns_archived_drafts_enforce_caption_sentence_floor():
+    from pathlib import Path
+    from tools.tech_video_editor import CaptionStructureError, require_caption_sentence_floor
+    from tools.post_contract import caption
+    from tools.brand import first_sentence
+    drafts = json.loads((Path(__file__).resolve().parents[1] / 'tests/fixtures/origins_dns_45307275941_narrations.json').read_text())
+    def make_caption(scenes):
+        return caption(first_sentence(scenes[0]['narration']), [s['narration'] for s in scenes],
+                       'This naming service helps people reach online resources.', 'What should we explore next?', ['Wikipedia'])
+    for scenes in drafts[:2]:
+        require_caption_sentence_floor(scenes)
+        make_caption(scenes)
+    with pytest.raises(CaptionStructureError, match='three after the opening hook'):
+        require_caption_sentence_floor(drafts[2])
+    with pytest.raises(ValueError, match='three or four short fact paragraphs'):
+        make_caption(drafts[2])
+    drafts[2][0]['narration'] += ' DNS translates memorable names into numeric IP addresses.'
+    require_caption_sentence_floor(drafts[2])
+    make_caption(drafts[2])
+
+
+def test_last_structure_failure_gets_one_repair_then_independent_review(edited, tmp_path):
+    from tools import tech_video_editor as editor
+    original, episode, report = edited
+    scenes = deepcopy(episode['scenes'])
+    from tools.spoken_text import complete_sentences
+    for scene in scenes:
+        scene['narration'] = complete_sentences(scene['narration'])[0]
+    draft = {'scenes': scenes, 'share_reason': episode['share_reason'], '_review_model': 'writer/free'}
+    addition = 'The camera sent pictures over a network.'
+    actual_policy = editor.policy()
+    actual_policy['max_script_attempts'] = 1
+    with patch.object(editor, 'policy', return_value=actual_policy), \
+         patch.object(editor, 'validate_scenes'), patch.object(editor, 'require_visual_subjects'), \
+         patch.object(editor, 'require_factual_ceiling'), patch.object(editor, 'require_supported_reason'), \
+         patch.object(editor, 'require_editor_verdict') as review_gate, \
+         patch('tools.tech_history.build_caption') as caption_gate, \
+         patch('tools.openrouter_client.review_json', side_effect=[draft, {'sentence': addition}, report['verdict']]) as model:
+        result, _ = prepare_episode(original, tmp_path, correction='Keep the same story')
+    assert result['scenes'][0]['narration'] == scenes[0]['narration'] + ' ' + addition
+    assert [s['narration'] for s in result['scenes'][1:]] == [s['narration'] for s in scenes[1:]]
+    assert model.call_count == 3 and review_gate.called and caption_gate.called
+    editor.require_caption_sentence_floor(result['scenes'])
+
+
 def test_unusable_wikipedia_searches_are_replaced_without_changing_the_subject(edited):
     from tools.tech_video_editor import repair_footage_queries
     scenes = deepcopy(edited[1]["scenes"])
