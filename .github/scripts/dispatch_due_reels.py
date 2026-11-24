@@ -229,20 +229,18 @@ def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=No
                 if retry.get("not_before") and datetime.fromisoformat(retry["not_before"]) > now:
                     statuses.append({**status, "status": "review_retry_wait", "not_before": retry["not_before"]})
                     continue
-            runs = workflow_runs[slot["workflow"]]
             if active:
                 statuses.append({**status, "status": "already_running"})
                 continue
             day = now.astimezone(ZoneInfo(config["timezone"])).date()
-            # Builds/recoveries before the window cannot publish. Do not let them
-            # exhaust the delivery budget of an already validated queued reel.
-            # Keep the existing cap on actual in-window workflow attempts and
-            # on this queue item's own dispatches.
-            today_runs = [run for run in runs.get("workflow_runs", [])
-                          if run.get("head_branch") == "main"
-                          and in_window(datetime.fromisoformat(run["created_at"].replace("Z", "+00:00")))
-                          and datetime.fromisoformat(run["created_at"].replace("Z", "+00:00")).astimezone(ZoneInfo(config["timezone"])).date() == day]
-            if len(today_runs) >= config["max_attempts_per_slot_per_day"]:
+            # Limit watchdog queue dispatches per lane and day using durable
+            # records. Manual and scheduled runs have a separate budget; they
+            # must not exhaust the budget for an already queued episode.
+            today_dispatches = [stamp for _, _, queued_item in saved
+                                if queued_item.get("slot") == slot["id"]
+                                for stamp in queued_item.get("dispatches", [])
+                                if datetime.fromisoformat(stamp).astimezone(ZoneInfo(config["timezone"])).date() == day]
+            if len(today_dispatches) >= config["max_attempts_per_slot_per_day"]:
                 statuses.append({**status, "status": "queued_daily_budget_retained"})
                 continue
             attempts = [stamp for stamp in record.get("dispatches", [])

@@ -88,6 +88,30 @@ def test_full_drain_prioritizes_todays_news_then_oldest_evergreen_across_cutoff(
     assert len(state.sent) == 3
 
 
+def test_review_held_queue_retries_after_reset_despite_manual_repair_runs():
+    queued = episode('2026-11-20', 'origins')
+    queued['dispatches'] = ['2026-11-22T09:02:14-05:00']
+    state = State([queued])
+    state.records['/contents/review-retry/2026-11-20-origins.json'] = {
+        'not_before': '2026-11-22T11:52:53-05:00', 'reason': 'review_unavailable'}
+    runs = {slot['workflow']: {'workflow_runs': []} for slot in CONFIG['slots']}
+    origins_workflow = next(slot['workflow'] for slot in CONFIG['slots'] if slot['id'] == 'origins')
+    runs[origins_workflow] = {'workflow_runs': [
+        {'status': 'completed', 'head_branch': 'main'} for _ in range(4)]}
+    now = datetime.fromisoformat('2026-11-22T13:50:00-05:00')
+    statuses = drain.recover_queue(state, now, CONFIG, workflow_runs=runs)
+    assert statuses[0]['status'] == 'queued_episode_dispatched'
+    assert state.sent == [{'publish': 'true', 'queue_id': queued['id']}]
+    saved = state.records['/contents/reel-delivery-queue/2026-11-20-origins.json']
+    assert len(saved['dispatches']) == 2
+    saved['dispatches'].append('2026-11-22T14:00:00-05:00')
+    saved.pop('lease_until')
+    statuses = drain.recover_queue(state, datetime.fromisoformat('2026-11-22T14:10:00-05:00'),
+                                   CONFIG, workflow_runs=runs)
+    assert statuses[0]['status'] == 'queued_daily_budget_retained'
+    assert len(state.sent) == 1
+
+
 def test_stale_news_expires_even_outside_window_and_evergreen_does_not():
     old_news = episode('2026-11-19', 'news')
     state = State([old_news, episode('2026-11-18', 'origins'), episode('2026-11-20', 'tech_files')])
