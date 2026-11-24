@@ -17,6 +17,11 @@ on:
     - cron: '30,50 20 * * *'
       timezone: America/Toronto
   workflow_dispatch:
+    inputs:
+      source:
+        description: External trigger identifier
+        required: false
+        default: manual
 
 permissions:
   actions: write
@@ -45,4 +50,7 @@ jobs:
       - name: Recover due slots without a confirmed publication
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python3 .github/scripts/dispatch_due_reels.py
+          TRIGGER_SOURCE: ${{ github.event_name }} / ${{ inputs.source || 'n/a' }}
+        run: |
+          echo "trigger=$TRIGGER_SOURCE"
+          python3 .github/scripts/dispatch_due_reels.py
