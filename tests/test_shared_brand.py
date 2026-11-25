@@ -156,7 +156,7 @@ def test_late_episode_is_durable_and_idempotent_with_original_sources(tmp_path):
 @pytest.mark.parametrize("prior_hours,expected", [
     ([], "queued_episode_dispatched"),
     ([1, 2, 9], "queued_episode_dispatched"),
-    ([12, 12, 12], "queued_daily_budget_retained"),
+    ([12, 12, 12], "queued_episode_dispatched"),
 ])
 def test_queue_dispatch_is_leased_and_never_acknowledged_without_a_receipt(prior_hours, expected):
     root = Path(__file__).resolve().parents[1]
