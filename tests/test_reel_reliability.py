@@ -392,7 +392,7 @@ def test_weak_stock_title_can_reach_the_frame_gate_but_never_bypass_it(tmp_path)
          patch("tools.youtube_daily._recent_stock_video_keys", return_value=set()), \
          patch("tools.tech_video_review.review_frames", side_effect=VisualPlanRejected("Wrong object")) as review:
         with pytest.raises(VisualPlanRejected):
-            select_reviewed_clip(story, {"headline": "An e-reader"}, tmp_path, tmp_path / "stock", 0, 8, set())
+            select_reviewed_clip(story, {"headline": "An e-reader", "visual_queries": story.visual_queries}, tmp_path, tmp_path / "stock", 0, 8, set())
     review.assert_called_once()
 
 
@@ -405,7 +405,8 @@ def test_each_scene_retries_new_candidates_instead_of_repeating_rejected_ones(tm
     second = {**base, "remote_id": "2", "source_url": "https://www.pexels.com/video/2/", "video_url": "https://videos.pexels.com/2.mp4"}
     third = {**base, "remote_id": "3", "source_url": "https://www.pexels.com/video/3/", "video_url": "https://videos.pexels.com/3.mp4"}
     story = DailyStory("tech_history", "USB cable", "A USB cable.", [], "2026-10-19", visual_queries=[("USB cable", ("usb",))])
-    scene = {"headline": "A USB cable"}
+    scene = {"headline": "A USB cable", "visual_queries": story.visual_queries}
+    from tools.tech_video_editor import digest
     def download(url, target):
         target.write_bytes(b"fixture video")
     with patch("tools.youtube_daily._search_stock_video_candidates", return_value=[first, second, third]) as search, \
@@ -414,7 +415,8 @@ def test_each_scene_retries_new_candidates_instead_of_repeating_rejected_ones(tm
          patch("tools.youtube_daily._recent_stock_video_keys", return_value=set()), \
          patch("tools.youtube_daily._record_stock_video_use"), \
          patch("tools.tech_video_review.review_frames", side_effect=[VisualPlanRejected("Wrong object"),
-               VisualPlanRejected("Wrong object"), {"verdict": {"score": 4}}]):
+               VisualPlanRejected("Wrong object"), {"verdict": {"score": 4}, "scene": 0,
+                   "scene_sha256": digest(scene), "media_sha256": "fixture"}]):
         _, _, meta = select_reviewed_clip(story, scene, tmp_path, tmp_path / "stock", 0, 6, set())
     assert meta["stock_remote_id"] == "3"
     assert search.call_count == 2
@@ -850,6 +852,8 @@ def test_short_clips_do_not_consume_the_long_stylus_scenes_candidate_budget(tmp_
     from tools.youtube_daily import DailyStory
     story = DailyStory("evening_briefing", "Stylus", "The pen works on the tablet.", [], "2026-10-24",
                        visual_queries=[("laptop stylus", ("stylus",))])
+    scene = {"headline": "Stylus", "visual_queries": story.visual_queries}
+    from tools.tech_video_editor import digest
     candidates = [{"provider": "pexels", "remote_id": str(i), "source_url": f"https://www.pexels.com/video/{i}/",
                    "video_url": f"https://videos.pexels.com/{i}.mp4", "title": "Using a stylus tablet",
                    "license": "Pexels License", "license_url": "https://www.pexels.com/license/", "author": "Operator",
@@ -861,8 +865,9 @@ def test_short_clips_do_not_consume_the_long_stylus_scenes_candidate_budget(tmp_
          patch("tools.youtube_daily._media_duration", return_value=15), \
          patch("tools.youtube_daily._recent_stock_video_keys", return_value=set()), \
          patch("tools.youtube_daily._record_stock_video_use"), \
-         patch("tools.tech_video_review.review_frames", return_value={"verdict": {"score": 4}}) as reviewed:
-        _, _, meta = select_reviewed_clip(story, {"headline": "Stylus"}, tmp_path, tmp_path / "stock", 1, 12.542, set())
+         patch("tools.tech_video_review.review_frames", return_value={"verdict": {"score": 4}, "scene": 1,
+             "scene_sha256": digest(scene), "media_sha256": "fixture"}) as reviewed:
+        _, _, meta = select_reviewed_clip(story, scene, tmp_path, tmp_path / "stock", 1, 12.542, set())
     assert meta["stock_remote_id"] == "3"
     downloaded.assert_called_once()
     reviewed.assert_called_once()

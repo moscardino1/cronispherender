@@ -277,6 +277,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
     from tools.youtube_daily import (_search_stock_video_candidates, _download_stock_video,
         _media_duration, _stock_video_memory_key, _recent_stock_video_keys, _stock_target_date,
         _record_stock_video_use)
+    from tools.tech_video_query_plan import provenance, query_plan
     stock.mkdir(parents=True, exist_ok=True)
     final = stock / f"clip_{index:02d}.mp4"
     sidecar = final.with_suffix(".json")
@@ -304,6 +305,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
                         folder / "visual_review" / f"scene_{index}" / "cached", stage="source")
                     cached_review.write_text(json.dumps(report, indent=2))
                 require_frame_verdict(report["verdict"], [f["at_seconds"] for f in report["frames"]], index, stage="source")
+                meta["query_provenance"] = provenance(scene, index, meta["stock_query"], report)
                 used.add(key)
                 return "video", final, {**meta, "visual_review": report}
         except (VisualPlanRejected, ValueError, KeyError, TypeError):
@@ -329,12 +331,9 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
     # the whole budget. Review two candidates per query, max six per pass.
     # The episode-wide model request cap still applies across all scenes.
     planned = subject_queries(story)
-    shared = set.intersection(*(set(a.casefold() for a in anchors) for _, anchors in planned)) if planned else set()
-    anchor = min(shared, key=lambda a: (len(a), a)) if shared else ""
-    broadened_queries = [(f"{anchor} {suffix}", (anchor,)) for suffix in ("close up", "in use", "real world")
-                         if anchor and f"{anchor} {suffix}".casefold() not in {q.casefold() for q, _ in planned}]
-    for query, anchors, broadened in [*[(q, a, False) for q, a in planned],
-                           *[(q, a, True) for q, a in broadened_queries[:3]]]:
+    if [(q, tuple(a)) for q, a in scene.get('visual_queries', [])] != planned:
+        raise VisualPlanRejected('Scene and search plans do not match')
+    for query, anchors, broadened in query_plan(planned):
         try:
             candidates = _search_stock_video_candidates(query, limit=12)
         except (requests.RequestException, RuntimeError, ValueError):
@@ -412,6 +411,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
                "license_url": "license_url", "context": "context", "capture_date": "capture_date"}
     meta = {"stock_" + target: str(candidate.get(source) or "") for target, source in mapping.items()}
     meta["stock_query"] = query
+    meta["query_provenance"] = provenance(scene, index, query, report)
     shutil.copyfile(video, final)
     sidecar.write_text(json.dumps(meta, indent=2))
     cached_review.write_text(json.dumps(report, indent=2))

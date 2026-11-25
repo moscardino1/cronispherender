@@ -37,7 +37,7 @@ def key(kind, day):
         "evening_script.py", "evening_render.py", "evening_sources.py", "daily_news_sources.py", "reel_formats.py",
         "video_briefing.py", "reel_credits.py", "tech_history_branding.py", "narration_pacing.py", "reel_speech.py",
         "openrouter_client.py", "groq_client.py", "brand.py", "prepublish_qa.py", "post_contract.py",
-        "reel_editorial_retry.py", "reel_creative.py", "visual_subject_plan.py")]
+        "reel_editorial_retry.py", "reel_creative.py", "visual_subject_plan.py", "tech_video_query_plan.py")]
     paths += list((ROOT / "editorial/prompts").glob("*reel*.md"))
     paths += list((ROOT / "editorial/prompts").glob("tech_video*.md"))
     paths += list((ROOT / "editorial/prompts").glob("evening*.md"))

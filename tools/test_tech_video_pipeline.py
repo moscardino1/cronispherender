@@ -500,7 +500,8 @@ def test_visual_selector_retries_wrong_subject_and_keeps_approved_file(edited, t
          patch("tools.youtube_daily._recent_stock_video_keys", return_value=set()), \
          patch("tools.youtube_daily._record_stock_video_use"), \
          patch("tools.tech_video_review.review_frames", side_effect=[VisualPlanRejected("Wrong visible subject"),
-            {"verdict": {"score": 5}, "model": "vision/free"}]) as inspect:
+            {"verdict": {"score": 5}, "model": "vision/free", "scene": 0,
+             "scene_sha256": digest(scene), "media_sha256": "fixture"}]) as inspect:
         kind, path, meta = select_reviewed_clip(story, scene, tmp_path, tmp_path / "stock", 0, 8, set())
     assert inspect.call_count == 2
     assert kind == "video" and path.read_bytes() == b"https://videos.pexels.com/2.mp4"
@@ -534,8 +535,9 @@ def test_revised_scene_rereviews_own_cached_clip_instead_of_excluding_it(edited,
     stock.mkdir()
     clip = stock / "clip_00.mp4"
     clip.write_bytes(b"fixture video")
-    clip.with_suffix(".json").write_text(json.dumps({"stock_provider": "pexels", "stock_remote_id": "42"}))
-    report = {"media_sha256": file_digest(clip), "scene_sha256": "old-headline",
+    clip.with_suffix(".json").write_text(json.dumps({"stock_provider": "pexels", "stock_remote_id": "42",
+        "stock_query": edited[1]["scenes"][0]["visual_queries"][0][0]}))
+    report = {"media_sha256": file_digest(clip), "scene": 0, "scene_sha256": "old-headline",
               "policy_sha256": policy_digest(), "frames": [{"at_seconds": t} for t in (1, 4, 7)],
               "verdict": frame_verdict(), "model": "fixture/free"}
     (stock / "clip_00.review.json").write_text(json.dumps(report))

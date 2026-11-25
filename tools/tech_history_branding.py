@@ -79,11 +79,13 @@ def outro_copy(series):
 
 
 def require_video_sequence(report, scenes):
+    from tools.tech_video_query_plan import validate_provenance
     records = report.get("scene_visuals", [])
     if (len(records) != len(scenes)
             or any(r.get("kind") != "video" or r.get("scene") != i
                    or not all(r.get(k) for k in ("stock_url", "stock_author", "stock_license", "stock_license_url"))
-                   or r.get("stock_query") not in {q for q, _ in scenes[i]["visual_queries"]}
+                   or (not validate_provenance(r, scenes[i], i) if r.get("query_provenance")
+                       else r.get("stock_query") not in {q for q, _ in scenes[i]["visual_queries"]})
                    for i, r in enumerate(records))):
         raise ValueError("Tech Files requires reviewed video for every narrated scene")
 

@@ -1,0 +1,374 @@
+{
+  "scenes": [
+    {
+      "headline": "Handheld Call",
+      "narration": "A mobile phone or cell phone is a portable wireless telephone that allows users to make and receive calls over a radio frequency link while moving within a designated service area. This lets a person walk down a street and stay connected without a landline.",
+      "visual_queries": [
+        [
+          "person using mobile phone on sidewalk",
+          [
+            "mobile phone"
+          ]
+        ],
+        [
+          "close-up of a mobile phone in hand",
+          [
+            "mobile phone"
+          ]
+        ],
+        [
+          "someone walking while holding a mobile phone",
+          [
+            "mobile phone"
+          ]
+        ]
+      ],
+      "visual_note": "Shows a real person holding a mobile phone while walking.",
+      "visual_contract": {
+        "must_show": "mobile phone",
+        "reject": [
+          "generic office scene",
+          "animation of signals"
+        ],
+        "context": "illustrative"
+      },
+      "visual_kind": "video"
+    },
+    {
+      "headline": "Network Link",
+      "narration": "The radio frequency link connects to the switching systems of a mobile phone operator, providing access to the public switched telephone network. That connection is why a call can reach any landline or other phone worldwide.",
+      "visual_queries": [
+        [
+          "mobile phone displaying signal bars",
+          [
+            "mobile phone"
+          ]
+        ],
+        [
+          "hand holding mobile phone with network icon",
+          [
+            "mobile phone"
+          ]
+        ],
+        [
+          "person checking mobile phone reception outdoors",
+          [
+            "mobile phone"
+          ]
+        ]
+      ],
+      "visual_note": "Focuses on the phone\u2019s signal indicator as a visual cue of the link.",
+      "visual_contract": {
+        "must_show": "mobile phone",
+        "reject": [
+          "diagram of network architecture",
+          "stock footage of towers only"
+        ],
+        "context": "illustrative"
+      },
+      "visual_kind": "video"
+    },
+    {
+      "headline": "Cellular Architecture",
+      "narration": "Modern mobile telephony relies on a cellular network architecture, which is why they are often called cell phones in North America.",
+      "visual_queries": [
+        [
+          "person using mobile phone in city",
+          [
+            "mobile phone"
+          ]
+        ],
+        [
+          "close-up of mobile phone screen showing cellular icon",
+          [
+            "mobile phone"
+          ]
+        ],
+        [
+          "individual texting with mobile phone on a bus",
+          [
+            "mobile phone"
+          ]
+        ]
+      ],
+      "visual_note": "Shows the phone in everyday use, implying the underlying cellular system.",
+      "visual_contract": {
+        "must_show": "mobile phone",
+        "reject": [
+          "animated cell tower map",
+          "static infographic"
+        ],
+        "context": "illustrative"
+      },
+      "visual_kind": "video"
+    }
+  ],
+  "records": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7280532",
+      "stock_url": "https://www.pexels.com/video/close-up-footage-of-messages-on-a-screen-of-a-cellphone-7280532/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7280532/7280532-sd_960_540_25fps.mp4",
+      "stock_title": "close up footage of messages on a screen of a cellphone 7280532",
+      "stock_description": "",
+      "stock_author": "MART  PRODUCTION",
+      "stock_author_url": "https://www.pexels.com/@mart-production",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "mobile phone close up",
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "c0f9ab91d5b0f491f761e3fe6bc1e251e10caa85a21117f4720cef2ff2c5a443",
+        "scene_sha256": "815a479f51319f4880f155f94e94a04e9d89fd6fc2455445191badb746398ce9",
+        "policy_sha256": "f1c79a28a82f7e90761e70406b6029a0609b612232628e3515d5734124baa3e1",
+        "frames": [
+          {
+            "at_seconds": 1.757,
+            "frame_sha256": "893eee1d6f6701f53165a5074d5c65468c684135baeaebd3f456227e77302028"
+          },
+          {
+            "at_seconds": 7.321,
+            "frame_sha256": "769bcfb2a8f37d0065e014393de0298b963efc9e609a8266c6a52c0dda59c8e8"
+          },
+          {
+            "at_seconds": 12.885,
+            "frame_sha256": "b0ee8749464266fe16d5701fcede311233fb8cf33d3cfd6cd02c321650cd673e"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.757,
+              "observation": "A hand holds a smartphone displaying a messaging app with the message bubble \"We can not be together\" visible on screen.",
+              "subject_box": [
+                0.055,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 7.321,
+              "observation": "The same smartphone screen shows additional message bubbles reading \"It's not you, it's me\" while being held by a hand.",
+              "subject_box": [
+                0.1,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 12.885,
+              "observation": "The smartphone continues to display the conversation with \"I'm sorry\" appearing as the latest message bubble.",
+              "subject_box": [
+                0.16,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a mobile phone being held and used for messaging, directly illustrating the handheld call narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      },
+      "scene": 0,
+      "kind": "video"
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6414244",
+      "stock_url": "https://www.pexels.com/video/a-person-holding-a-smartphone-6414244/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6414244/6414244-sd_960_540_24fps.mp4",
+      "stock_title": "a person holding a smartphone 6414244",
+      "stock_description": "",
+      "stock_author": "RDNE Stock project",
+      "stock_author_url": "https://www.pexels.com/@rdne",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "mobile phone displaying signal bars",
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "bb60598f8f25b902eddb2efe353d8a6ede6764fcc104e5f08a2d002a61e69eed",
+        "scene_sha256": "829c1a5ef0f6b9672450b6078df0984dc9d70aea07c87f458424a808cd2d04e5",
+        "policy_sha256": "f1c79a28a82f7e90761e70406b6029a0609b612232628e3515d5734124baa3e1",
+        "frames": [
+          {
+            "at_seconds": 1.628,
+            "frame_sha256": "68325f4f2a562cd46d4a15792a228c983f7b3c5f0fcf6ea1bfa1c2d667766cf1"
+          },
+          {
+            "at_seconds": 6.784,
+            "frame_sha256": "8dcf768444cec3b5befd3fe80eb0002f2713512c8ae6f59105a8e3df4ec5dad1"
+          },
+          {
+            "at_seconds": 11.939,
+            "frame_sha256": "97d8a8d65112267c901297a1468734fc120d17e2c867a80dd9befcf38ed9a22d"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.628,
+              "observation": "A hand holds a dark smartphone in low light, with blurry circular lights visible on its screen.",
+              "subject_box": [
+                0.18,
+                0.0,
+                0.81,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 6.784,
+              "observation": "The smartphone screen is illuminated showing a lock screen with time 5:35, date Wednesday, December 25, and a photo of a woman and child.",
+              "subject_box": [
+                0.21,
+                0.0,
+                0.79,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 11.939,
+              "observation": "The same smartphone remains held in hand with its lock screen visible, displaying the time and photo wallpaper.",
+              "subject_box": [
+                0.22,
+                0.0,
+                0.8,
+                0.998
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a mobile phone being held and its screen active across all three frames, satisfying the illustrative mobile phone requirement for the network link narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      },
+      "scene": 1,
+      "kind": "video"
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7966845",
+      "stock_url": "https://www.pexels.com/video/close-up-of-a-woman-using-a-cellphone-7966845/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7966845/7966845-sd_960_540_25fps.mp4",
+      "stock_title": "close up of a woman using a cellphone 7966845",
+      "stock_description": "",
+      "stock_author": "Darlene Alderson",
+      "stock_author_url": "https://www.pexels.com/@darlene-alderson",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "person using mobile phone in city",
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "10eab5fdb442d0feb394872b1e7f715712fc43d412e105ec78b859c1ab27b19b",
+        "scene_sha256": "afd0913ee7bd01d3d4fe3d12620b46890d4309b6630f64694b50bd6f43350f7f",
+        "policy_sha256": "f1c79a28a82f7e90761e70406b6029a0609b612232628e3515d5734124baa3e1",
+        "frames": [
+          {
+            "at_seconds": 0.863,
+            "frame_sha256": "1b9bf7d3162d7c840bdab77af05c7ecf91fbf0d7cd893087febbd2fe29e3da61"
+          },
+          {
+            "at_seconds": 3.596,
+            "frame_sha256": "684a546562860aaac3f8a359fbba719f4208884885ad8a3a5a82c85cb83a3bb1"
+          },
+          {
+            "at_seconds": 6.329,
+            "frame_sha256": "7c06551481c69228d526b6d4a65cdd21a34b152823034cc2163f14d986d9c58e"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.863,
+              "observation": "A person in a light coat holds a black smartphone in both hands and taps the screen with their right thumb while standing outdoors on a paved area.",
+              "subject_box": [
+                0.575,
+                0.4,
+                0.815,
+                0.798
+              ]
+            },
+            {
+              "at_seconds": 3.596,
+              "observation": "The same person continues holding the black smartphone and tapping its screen with their right index finger in an outdoor urban setting.",
+              "subject_box": [
+                0.4,
+                0.43,
+                0.66,
+                0.8
+              ]
+            },
+            {
+              "at_seconds": 6.329,
+              "observation": "The person holds the black smartphone in both hands and taps the screen with their right thumb while standing outdoors near grass and buildings.",
+              "subject_box": [
+                0.465,
+                0.465,
+                0.69,
+                0.85
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a real mobile phone being used outdoors, matching the narration about modern mobile telephony without animation or infographic."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      },
+      "scene": 2,
+      "kind": "video"
+    }
+  ],
+  "timing": [
+    {
+      "start": 0.0,
+      "end": 14.6425
+    },
+    {
+      "start": 14.6425,
+      "end": 28.21
+    },
+    {
+      "start": 28.21,
+      "end": 35.4025
+    }
+  ]
+}

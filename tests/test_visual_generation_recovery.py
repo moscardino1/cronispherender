@@ -142,9 +142,11 @@ def test_broadened_search_can_find_same_subject_clip_after_primary_misses(tmp_pa
     monkeypatch.setattr(youtube_daily, "_media_duration", lambda *a: 9)
     monkeypatch.setattr(youtube_daily, "_recent_stock_video_keys", lambda *a: set())
     monkeypatch.setattr(youtube_daily, "_record_stock_video_use", lambda *a: None)
+    scene = {"headline": "Coffee pot", "visual_queries": story.visual_queries}
+    from tools.tech_video_editor import digest
     monkeypatch.setattr(tech_video_review, "review_frames", lambda *a, **k: {"verdict": {"score": 4},
-        "media_sha256": "reviewed"})
-    kind, clip, _ = _select_reviewed_clip_once(story, {"headline": "Coffee pot"}, tmp_path,
+        "scene": 0, "scene_sha256": digest(scene), "media_sha256": "reviewed"})
+    kind, clip, _ = _select_reviewed_clip_once(story, scene, tmp_path,
                                                tmp_path / "stock", 0, 6, set())
     attempts = json.loads((tmp_path / "visual_review/scene_0/attempts.json").read_text())
     assert kind == "video" and clip.exists()
