@@ -113,19 +113,31 @@ def test_export_preserves_narration_then_credits_then_series_message(tmp_path, p
         require_cover_sequence(report, cover)
 
 
-@pytest.mark.parametrize("duration", [21, 85])
-def test_episode_wires_video_from_frame_zero_at_natural_duration(tmp_path, photo, duration):
+@pytest.mark.parametrize("duration,repair_scene", [(21, None), (85, None), (21, 1), (21, 0)])
+def test_episode_wires_video_from_frame_zero_at_natural_duration(tmp_path, photo, duration, repair_scene):
     from tools.tech_history import render_episode
     from tools.tech_history_branding import require_video_sequence
     episode = {**load_catalog()["episodes"][0], "share_reason": "The camera made it possible to check coffee from a desk."}
     scenes = [{**scene, "start": i * duration / 3, "end": (i + 1) * duration / 3}
               for i, scene in enumerate(episode["scenes"])]
+    selected, counts = {}, {}
     def select(story, scene, folder, stock, i, *args, **kwargs):
-        return "video", tmp_path / f"clip_{i}.mp4", {
-            "stock_url": f"https://www.pexels.com/video/{i}/", "stock_author": "Camera operator",
+        from tools.tech_video_editor import digest
+        counts[i] = counts.get(i, 0) + 1
+        media_hash = str(counts[i] if i == repair_scene else 0) * 64
+        meta = {
+            "stock_url": f"https://www.pexels.com/video/{i}-{counts[i] if i == repair_scene else 0}/", "stock_author": "Camera operator",
+            "stock_provider": "pexels", "stock_remote_id": f"{i}-{counts[i] if i == repair_scene else 0}",
             "stock_license": "Pexels License", "stock_license_url": "https://www.pexels.com/license/",
             "stock_query": scene["visual_queries"][0][0],
-            "visual_review": {"media_sha256": "0"*64, "verdict": {"evidence": [{"subject_box": [.2, .2, .8, .8]}]}}}
+            "visual_review": {"scene_sha256": digest(scene), "media_sha256": media_hash, "verdict": {"evidence": [{"subject_box": [.2, .2, .8, .8]}]}}}
+        if i == repair_scene:
+            from tools.tech_video_attempts import SceneAttempts
+            ledger = SceneAttempts(folder, scene, i, scene['end'] - scene['start'])
+            assert ledger.begin(meta, meta['stock_query'], False)
+            ledger.finish(meta, 'source_approved', media_sha256=media_hash)
+        selected[i] = meta
+        return "video", tmp_path / f"clip_{i}.mp4", meta
     def export(command, **kwargs):
         if command[-1].endswith(".jpg"):
             Image.open(photo).save(command[-1])
@@ -142,25 +154,33 @@ def test_episode_wires_video_from_frame_zero_at_natural_duration(tmp_path, photo
         return {"opening_cover": opening_cover_report(kwargs["opening_cover"]),
             "style": CARD_STYLE, "background_sha256": background,
             "series_card": {"background_sha256": background}}
+    def final_review(video, scene_list, folder, sources):
+        from tools.tech_video_review import FinalSceneRejected
+        from tools.tech_video_editor import digest
+        if repair_scene is not None and counts.get(repair_scene) == 1:
+            raise FinalSceneRejected(repair_scene, selected[repair_scene], digest(scene_list[repair_scene]), 'export', 'hidden', [])
+        return [{"passed": True}]
     with patch("tools.tech_history.shutil.which", side_effect=lambda name: name), \
          patch("tools.tech_video_editor.prepare_episode", return_value=(episode, {"passed": True})), \
-         patch("tools.tech_video_review.review_final_cut", return_value=[{"passed": True}]) as frame_review, \
-         patch("tools.tech_video_review.extract_reviewed_cover", side_effect=extract), \
+         patch("tools.tech_video_review.review_final_cut", side_effect=final_review) as frame_review, \
+         patch("tools.tech_video_review.extract_reviewed_cover", side_effect=extract) as cover_extract, \
          patch("tools.post_evidence.historical_source", return_value={"text": "Fixture primary document"}), \
          patch("tools.post_evidence.bind_headline", return_value={"reviewed": True}), \
          patch("tools.prepublish_qa.check_reel"), \
          patch("tools.tech_history.synthesize_episode", return_value=(tmp_path / "voice.wav", [{"text": "A", "start": .1, "end": .3}])), \
          patch("tools.video_briefing.align_scenes", return_value=scenes), \
-         patch("tools.video_briefing.write_captions"), \
+         patch("tools.video_briefing.write_captions", side_effect=lambda words, path, **kwargs: path.write_text('caption fixture')), \
          patch("tools.video_briefing.verify_media", return_value={"passed": True}), \
          patch("tools.youtube_daily._media_duration", return_value=duration), \
          patch("tools.reel_credits.apply_end_card", side_effect=cards) as card, \
          patch("tools.tech_video_review.select_reviewed_clip", side_effect=select) as selection, \
-         patch("tools.youtube_daily._render_daily_stock_segment") as scene_render, \
+         patch("tools.youtube_daily._render_daily_stock_segment", side_effect=lambda **kwargs: kwargs['destination'].write_bytes(b'scene fixture')) as scene_render, \
          patch("tools.tech_history.subprocess.run", side_effect=export):
         result = render_episode(episode, "2026-09-28", tmp_path)
-    assert selection.call_count == 3
-    frame_review.assert_called_once()
+    assert selection.call_count == (6 if repair_scene is not None else 3)
+    assert frame_review.call_count == (2 if repair_scene is not None else 1)
+    assert scene_render.call_count == (4 if repair_scene is not None else 3)
+    assert cover_extract.call_count == (2 if repair_scene is not None else 1)
     assert result["quality"]["automated_review"]["passed"]
     assert all(c.kwargs["source_credit"] == c.kwargs["headline"] == c.kwargs["label"] == ""
                for c in scene_render.call_args_list)

@@ -51,6 +51,11 @@ class ReviewUnavailable(RuntimeError):
     """No review was obtained; callers must not turn this into an approval."""
 
 
+def remaining_review_requests():
+    """Remaining request allowance in the current episode review context."""
+    return max(0, _REVIEW_REQUEST_LIMIT - _REVIEW_REQUESTS.get())
+
+
 @contextmanager
 def review_request_budget():
     """Bound one episode, including revisions, without sharing concurrent counters."""

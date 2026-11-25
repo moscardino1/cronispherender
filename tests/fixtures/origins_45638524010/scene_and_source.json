@@ -1,0 +1,136 @@
+{
+  "scene": {
+    "headline": "Essential since 1985",
+    "narration": "Since 1985 DNS has been an essential component of Internet functionality, allowing users to reach services by remembering easy names instead of numbers. Every time you enter a website, DNS performs the translation behind the scenes.",
+    "visual_queries": [
+      [
+        "browser window with a URL bar highlighted",
+        [
+          "web address bar on a computer screen"
+        ]
+      ],
+      [
+        "person clicking a link in a web page",
+        [
+          "web address bar on a computer screen"
+        ]
+      ],
+      [
+        "screen capture of a domain name being resolved",
+        [
+          "web address bar on a computer screen"
+        ]
+      ]
+    ],
+    "visual_note": "Illustrates everyday browsing where DNS works invisibly",
+    "visual_contract": {
+      "must_show": "web address bar on a computer screen",
+      "reject": [
+        "animated flowchart of DNS",
+        "historical footage of early internet labs"
+      ],
+      "context": "illustrative"
+    },
+    "visual_kind": "video"
+  },
+  "source": {
+    "stock_provider": "pexels",
+    "stock_remote_id": "8937989",
+    "stock_url": "https://www.pexels.com/video/close-up-video-of-a-person-using-laptop-8937989/",
+    "stock_video_url": "https://videos.pexels.com/video-files/8937989/8937989-hd_1080_1920_30fps.mp4",
+    "stock_title": "close up video of a person using laptop 8937989",
+    "stock_description": "",
+    "stock_author": "Leeloo The First",
+    "stock_author_url": "https://www.pexels.com/@leeloothefirst",
+    "stock_license": "Pexels License",
+    "stock_license_url": "https://www.pexels.com/license/",
+    "stock_context": "Illustrative footage",
+    "stock_capture_date": "",
+    "stock_query": "person clicking a link in a web page",
+    "query_provenance": {
+      "version": 1,
+      "scene": 1,
+      "scene_sha256": "a90d5cb634cdcc8f01787dd01e0a2d7fb385676ecb1b334490a907370b9fa59f",
+      "timing": {
+        "start": 12.205,
+        "end": 27.585
+      },
+      "query": "person clicking a link in a web page",
+      "anchors": [
+        "web address bar on a computer screen"
+      ],
+      "broadened": false,
+      "review_scene_sha256": "cb78a90859987d07716dcedaec716d07573622980ec78eebf1e3802a5b771c67",
+      "review_media_sha256": "1f482581f302db1462dd913ab0d08c8745bc1c3f1f26f631eb38e957c5dcafcb"
+    },
+    "visual_review": {
+      "stage": "source",
+      "scene": 1,
+      "media_sha256": "1f482581f302db1462dd913ab0d08c8745bc1c3f1f26f631eb38e957c5dcafcb",
+      "scene_sha256": "cb78a90859987d07716dcedaec716d07573622980ec78eebf1e3802a5b771c67",
+      "policy_sha256": "f1c79a28a82f7e90761e70406b6029a0609b612232628e3515d5734124baa3e1",
+      "frames": [
+        {
+          "at_seconds": 1.846,
+          "frame_sha256": "622f578312e3417ca805b65d388f71471cf725ceaa2acc92f5832a02bfe4bc23"
+        },
+        {
+          "at_seconds": 7.69,
+          "frame_sha256": "b92bdb84be7e3ffd972b7135d4a3421ea704497a891016799e77510396226ea0"
+        },
+        {
+          "at_seconds": 13.534,
+          "frame_sha256": "4f84cd68745840f0870c56a9cdaf25d3a3a3e52fd1cf70d0c51d02cc7295bd3b"
+        }
+      ],
+      "verdict": {
+        "scene": 1,
+        "score": 4,
+        "coordinate_space": "normalized_1",
+        "subject_visible": true,
+        "contradiction": false,
+        "synthetic_or_still": false,
+        "text_readable": false,
+        "evidence": [
+          {
+            "at_seconds": 1.846,
+            "observation": "A laptop screen shows a web page with a map and thumbnail grid; a hand rests on the keyboard near a green card.",
+            "subject_box": [
+              0.0,
+              0.262,
+              0.843,
+              0.644
+            ]
+          },
+          {
+            "at_seconds": 7.69,
+            "observation": "The same laptop screen displays a web address bar area and page content while the hand remains on the keyboard.",
+            "subject_box": [
+              0.0,
+              0.262,
+              0.843,
+              0.644
+            ]
+          },
+          {
+            "at_seconds": 13.534,
+            "observation": "The laptop screen continues showing a web interface with a map and thumbnails as the hand shifts slightly on the keyboard.",
+            "subject_box": [
+              0.0,
+              0.262,
+              0.843,
+              0.644
+            ]
+          }
+        ],
+        "reason": "The footage clearly shows a computer screen with a web address bar and webpage content, illustrating DNS-enabled website access; the subject is visible in all three frames."
+      },
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "frame_models": [
+        "nvidia/nemotron-3.5-super-vl:free"
+      ]
+    },
+    "scene": 1,
+    "kind": "video"
+  }
+}

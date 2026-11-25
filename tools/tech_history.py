@@ -174,28 +174,54 @@ def build_caption(episode, day, *, credits=()):
 def render_episode(episode, day: str, folder: Path) -> dict:
     from tools.openrouter_client import review_request_budget
     from tools.tech_video_editor import prepare_episode
+    from tools.tech_video_review import FinalSceneRejected
     if (folder / "video_quality.json").exists():
         try:
             from tools.tech_history_artifact import validate_artifact
             return validate_artifact(folder, day)
         except (ValueError, RuntimeError, OSError, KeyError, TypeError):
             pass
+    for stale in ('video_quality.json', 'prepublish_qa.json'):
+        (folder / stale).unlink(missing_ok=True)
     with review_request_budget():
         correction = ""
+        reusable_parts = {}
         for attempt in range(3):
             prepared, editorial = prepare_episode(episode, folder, correction=correction)
-            try:
-                return _render_episode(prepared, day, folder, editorial)
-            except HeadlineEvidenceError:
-                if attempt >= 2:
-                    raise
-                correction = ("The opening headline could not be bound to the supplied source excerpt. "
-                              "Rewrite cover_title as a short, complete factual statement directly supported "
-                              "by those facts. Do not introduce a device, person or claim absent from the "
-                              "excerpt. Preserve the spoken hook and rest where possible.")
+            while True:
+                try:
+                    return _render_episode(prepared, day, folder, editorial, reusable_parts=reusable_parts)
+                except FinalSceneRejected as exc:
+                    from tools.tech_video_attempts import SceneAttempts
+                    from tools.tech_video_editor import digest
+                    scene = exc.scene_data
+                    if (digest(scene) != exc.scene_sha256 or
+                            exc.candidate.get('visual_review', {}).get('scene_sha256') != exc.scene_sha256):
+                        raise ValueError('Final rejection does not match the selected reviewed scene') from exc
+                    ledger = SceneAttempts(folder, scene, exc.scene, scene['end'] - scene['start'])
+                    ledger.reject_finished(exc.candidate, exc.candidate['visual_review']['media_sha256'],
+                        review_media_sha256=exc.media_sha256, reason=exc.reason, evidence=exc.evidence)
+                    reusable_parts = exc.reusable_parts
+                    reusable_parts.pop(exc.scene, None)
+                    for stale in ('video_quality.json', 'prepublish_qa.json'):
+                        (folder / stale).unlink(missing_ok=True)
+                    if ledger.approved_count() >= 3:
+                        ledger.exhausted('three_finished_candidates_rejected')
+                        raise
+                    from tools.openrouter_client import remaining_review_requests, ReviewUnavailable
+                    if remaining_review_requests() < len(prepared['scenes']) + 1:
+                        raise ReviewUnavailable('Insufficient review budget for a replacement and the complete finished-cut review') from exc
+                except HeadlineEvidenceError:
+                    if attempt >= 2:
+                        raise
+                    correction = ("The opening headline could not be bound to the supplied source excerpt. "
+                                  "Rewrite cover_title as a short, complete factual statement directly supported "
+                                  "by those facts. Do not introduce a device, person or claim absent from the "
+                                  "excerpt. Preserve the spoken hook and rest where possible.")
+                    break
 
 
-def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
+def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusable_parts=None) -> dict:
     from tools.youtube_daily import (DailyStory, _media_duration,
         _render_daily_stock_segment)
     from tools.video_briefing import align_scenes, write_captions, verify_media
@@ -240,6 +266,7 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
     cover_photo = folder / "cover_footage_frame.jpg"
     stock = folder / "stock"
     stock.mkdir(exist_ok=True)
+    reusable_parts = reusable_parts or {}
     # Three scene-specific shots; the single original voice track is restored at
     # final mux, so shot boundaries never splice, repeat or truncate a sentence.
     for i, scene in enumerate(scenes):
@@ -270,8 +297,16 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
         if i == 0:
             from tools.tech_video_review import extract_reviewed_cover
             cover_relevance = extract_reviewed_cover(media, meta["visual_review"], cover_photo)
-        _render_daily_stock_segment(clip=media, source_credit="",
-                                    subject_box=subject_bounds(meta), hidden_lead_in=hidden, **kwargs)
+        from tools.tech_video_review import file_digest
+        binding = {'scene_sha256': meta['visual_review']['scene_sha256'],
+                   'media_sha256': meta['visual_review']['media_sha256'],
+                   'captions_sha256': file_digest(captions), 'audio_sha256': file_digest(scene_audio)}
+        old = reusable_parts.get(i)
+        if not (old and old['binding'] == binding and destination.exists() and
+                file_digest(destination) == old['part_sha256']):
+            _render_daily_stock_segment(clip=media, source_credit="",
+                                        subject_box=subject_bounds(meta), hidden_lead_in=hidden, **kwargs)
+        reusable_parts[i] = {'binding': binding, 'part_sha256': file_digest(destination)}
         parts.append(destination)
     cover = render_reel_cover(cover_photo, cover_spec["title"], folder / "reel_cover.jpg", series=cover_spec["series"])
     (folder / "video_sources.json").write_text(json.dumps(sources, indent=2))
@@ -296,6 +331,13 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
     require_video_sequence(end_card, episode["scenes"])
     require_cover_sequence(end_card, cover)
     quality = verify_media(video, ffmpeg, ffprobe, end_card=end_card)
+    from tools.tech_video_review import FinalSceneRejected
+    try:
+        final_reviews = review_final_cut(video, scenes, folder, sources)
+    except FinalSceneRejected as exc:
+        exc.scene_data = scenes[exc.scene]
+        exc.reusable_parts = reusable_parts
+        raise
     quality.update({"version": VERSION, "episode_id": episode["id"], "caption_timing": "speech_word_boundaries",
                     "body_layout": BODY_LAYOUT,
                     "narration_pacing": "syntax_pauses_v1",
@@ -306,7 +348,7 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict) -> dict:
                     "source_end_card": end_card,
                     "editorial_review": episode["reviewed_at"], "human_video_review": "not_performed",
                     "automated_review": {"passed": True, "editorial": editorial,
-                        "final_scenes": review_final_cut(video, scenes, folder)}})
+                        "final_scenes": final_reviews}})
     from tools import brand
     quality["render_run_id"] = os.getenv("GITHUB_RUN_ID", "")
     quality["brand"] = {"caption_tokens": brand.tokens(), "cover": brand.manifest(cover), "end": brand.manifest(folder / "source_end_card.png"),

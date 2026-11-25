@@ -1,0 +1,47 @@
+{
+  "scenes": [
+    {
+      "scene": 1,
+      "score": 3,
+      "coordinate_space": "normalized_1000",
+      "subject_visible": true,
+      "contradiction": false,
+      "synthetic_or_still": false,
+      "text_readable": true,
+      "evidence": [
+        {
+          "at_seconds": 13.818,
+          "observation": "Laptop screen displays a website with thumbnail images and a map; caption reads 'Since 1985 DNS has been an'",
+          "subject_box": [
+            0,
+            270,
+            880,
+            720
+          ]
+        },
+        {
+          "at_seconds": 19.87,
+          "observation": "Same laptop screen with website content; caption reads 'by remembering easy names'",
+          "subject_box": [
+            0,
+            270,
+            880,
+            720
+          ]
+        },
+        {
+          "at_seconds": 25.922,
+          "observation": "Same laptop screen with website content; caption reads 'DNS performs the translation'",
+          "subject_box": [
+            0,
+            270,
+            880,
+            720
+          ]
+        }
+      ],
+      "reason": "The footage shows a computer screen with a website, but the address bar is not clearly visible, so it only broadly illustrates web browsing rather than specifically showing a web address bar."
+    }
+  ],
+  "_review_model": "nvidia/nemotron-3.5-super-vl:free"
+}
