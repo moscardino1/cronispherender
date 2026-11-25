@@ -213,7 +213,8 @@ def validate_scenes(scenes, facts="", *, generated_plan=False):
         from tools.visual_subject_plan import domain_browser_plan
         browser_context = ("web browser" in shared and domain_browser_plan(
             scene["narration"], facts, str(scene.get("visual_contract", {}).get("must_show", ""))))
-        if generated_plan and not (subject_words_supported(shared, scene["narration"]) or browser_context):
+        supported_context = scene["narration"] + " " + facts
+        if generated_plan and not (subject_words_supported(shared, supported_context) or browser_context):
             from tools.evening_render import concrete_query_tokens
             tokens = tuple(token for anchor in sorted(shared) for token in concrete_query_tokens(anchor)
                            if token not in {'the', 'and', 'for', 'with', 'from', 'showing', 'video'})

@@ -1,0 +1,106 @@
+{
+  "cover_title": "Mobile phones let you make calls while moving through a service area",
+  "share_reason": "They connect wirelessly to operators and the public telephone network, enabling voice communication on the go",
+  "scenes": [
+    {
+      "headline": "Walking call",
+      "narration": "A mobile phone lets you place a call while walking down the street. It does this by using a radio\u2011frequency link that stays connected as you move.",
+      "visual_queries": [
+        [
+          "person using a mobile phone on a city sidewalk",
+          [
+            "mobile phone"
+          ]
+        ],
+        [
+          "pedestrian holding a smartphone while crossing a street",
+          [
+            "mobile phone"
+          ]
+        ],
+        [
+          "urban commuter talking on a cell phone outdoors",
+          [
+            "mobile phone"
+          ]
+        ]
+      ],
+      "visual_note": "Shows a visible mobile phone being held and used while the person walks.",
+      "visual_contract": {
+        "must_show": "a recognizable mobile phone in a hand",
+        "reject": [
+          "static images of phones only",
+          "animation of signal waves"
+        ],
+        "context": "illustrative"
+      }
+    },
+    {
+      "headline": "Network link",
+      "narration": "That radio link connects to the operator\u2019s switching system, which then routes the call through the public switched telephone network.",
+      "visual_queries": [
+        [
+          "mobile phone close up",
+          [
+            "mobile phone"
+          ]
+        ],
+        [
+          "pedestrian holding a smartphone while crossing a street",
+          [
+            "mobile phone"
+          ]
+        ],
+        [
+          "urban commuter talking on a cell phone outdoors",
+          [
+            "mobile phone"
+          ]
+        ]
+      ],
+      "visual_note": "Continues the same walking user to keep the subject consistent.",
+      "visual_contract": {
+        "must_show": "the same mobile phone being used outdoors",
+        "reject": [
+          "close\u2011up of circuitry",
+          "screen graphics of network diagrams"
+        ],
+        "context": "illustrative"
+      }
+    },
+    {
+      "headline": "Cellular architecture",
+      "narration": "Modern phones rely on a cellular network architecture, which is why they are called cell phones, and they now support many digital services beyond voice.",
+      "visual_queries": [
+        [
+          "mobile phone in use",
+          [
+            "mobile phone"
+          ]
+        ],
+        [
+          "pedestrian holding a smartphone while crossing a street",
+          [
+            "mobile phone"
+          ]
+        ],
+        [
+          "urban commuter talking on a cell phone outdoors",
+          [
+            "mobile phone"
+          ]
+        ]
+      ],
+      "visual_note": "Shows the same user, emphasizing the device\u2019s everyday role.",
+      "visual_contract": {
+        "must_show": "the mobile phone in active use outdoors",
+        "reject": [
+          "indoor studio shots",
+          "illustrations of cell towers"
+        ],
+        "context": "illustrative"
+      }
+    }
+  ],
+  "_review_model": "groq/openai/gpt-oss-120b"
+}
