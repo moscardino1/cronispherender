@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+from tools.visual_subject_plan import VisualPlanError
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = ROOT / "editorial/tech_video_policy.json"
@@ -209,9 +210,16 @@ def validate_scenes(scenes, facts="", *, generated_plan=False):
         shared = set.intersection(*(set(a.lower() for a in p[1]) for p in plans))
         if not shared:
             raise ValueError("All alternative searches must retain a shared specific subject anchor")
-        spoken_or_reviewed = scene["narration"] + " " + scene["headline"] + " " + facts
-        if generated_plan and not subject_words_supported(shared, spoken_or_reviewed):
-            raise ValueError(f"Scene {index} footage subject needs a named word in its speech, headline, or reviewed facts: {', '.join(sorted(shared))}")
+        from tools.visual_subject_plan import domain_browser_plan
+        browser_context = ("web browser" in shared and domain_browser_plan(
+            scene["narration"], facts, str(scene.get("visual_contract", {}).get("must_show", ""))))
+        if generated_plan and not (subject_words_supported(shared, scene["narration"]) or browser_context):
+            from tools.evening_render import concrete_query_tokens
+            tokens = tuple(token for anchor in sorted(shared) for token in concrete_query_tokens(anchor)
+                           if token not in {'the', 'and', 'for', 'with', 'from', 'showing', 'video'})
+            raise VisualPlanError(index, ', '.join(sorted(shared)), tokens, 'scene narration',
+                                  'generic metadata needs a specific visual subject' if not tokens else
+                                  'choose a specific subject supported by this scene')
         contract = scene.get("visual_contract", {})
         if (not isinstance(contract, dict) or contract.get("context") != "illustrative"
                 or not isinstance(contract.get("must_show"), str) or len(contract["must_show"].strip()) < 12
@@ -316,6 +324,7 @@ def prepare_episode(original, folder: Path, *, correction=""):
             pass
     failures = [correction] if correction else []
     review_only, invalid_reviewers, draft = False, [], None
+    visual_repair_used = False
     structure_repair = False
     script_attempts = invalid_reviews = 0
     max_scripts, max_invalid_reviews = policy()["max_script_attempts"], 2
@@ -380,7 +389,26 @@ def prepare_episode(original, folder: Path, *, correction=""):
                 repair_footage_queries(scenes, str(original.get("fact_notes", "")))
                 clarify_shared_subject(scenes)
             (folder / f"editorial_draft_{attempt + 1}.json").write_text(json.dumps(draft, indent=2))
-            validate_scenes(scenes, reviewed_facts(original), generated_plan=wikipedia)
+            try:
+                validate_scenes(scenes, reviewed_facts(original), generated_plan=wikipedia)
+            except VisualPlanError as defect:
+                if not wikipedia or visual_repair_used:
+                    raise
+                visual_repair_used = True
+                affected = scenes[defect.scene - 1]
+                request = {"scene": defect.scene, "narration": affected["narration"],
+                           "facts": original.get("fact_notes", ""), "visual_error": str(defect),
+                           "current_plan": {k: affected.get(k) for k in ("visual_queries", "visual_note", "visual_contract")}}
+                replacement = review_json(system=("Repair only visual metadata for this exact scene. Return JSON with visual_queries "
+                    "(three [query,[shared specific visible subject]] pairs), visual_note and visual_contract "
+                    "(must_show, reject, context=illustrative). Choose a visible subject supported by the scene and facts. "
+                    "No invented devices, exact interface, tiny text, animation, diagrams or stills. Do not rewrite narration."),
+                    user=json.dumps(request), max_tokens=1000)
+                from tools.visual_subject_plan import save_visual_diagnostic
+                save_visual_diagnostic(folder, f"visual_repair_{attempt + 1}_{defect.scene}.json", {"request": request, "response": replacement})
+                for field in ("visual_queries", "visual_note", "visual_contract"):
+                    affected[field] = replacement.get(field)
+                validate_scenes(scenes, reviewed_facts(original), generated_plan=True)
             require_caption_sentence_floor(scenes)
             require_visual_subjects(scenes, original)
             require_factual_ceiling({"scenes": scenes}, original)
@@ -437,6 +465,11 @@ def prepare_episode(original, folder: Path, *, correction=""):
                       "verdict": verdict, "attempt": attempt + 1}
             cache.write_text(json.dumps({"episode": episode, "review": report}, indent=2))
             return episode, report
+        except VisualPlanError as exc:
+            from tools.visual_subject_plan import save_visual_diagnostic
+            save_visual_diagnostic(folder, "visual_plan_failure.json", {"scene": exc.scene, "subject": exc.subject,
+                "tokens": exc.tokens, "evidence_scope": exc.evidence_scope, "reason": exc.reason})
+            raise RuntimeError(f"Scene visual metadata could not be repaired: {exc}") from exc
         except InvalidEditorialReview as exc:
             # Re-review the same protected script with another free model.
             # A critic inventing words is not evidence that the writer should

@@ -9,6 +9,7 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field, StrictStr, ValidationError, field_validator, model_validator
 
 from tools.spoken_text import complete_sentences
+from tools.visual_subject_plan import VisualPlanError
 from tools.video_briefing import numbers, normalized
 from tools.reel_runtime import (TARGET_WORDS, MAX_WORDS, MAX_OPENING_WORDS,
                                 MAX_SENTENCE_WORDS, MAX_NUMERICAL_FACTS)
@@ -19,6 +20,10 @@ VERSION = "daily_reels_v8_source_bound"
 
 class EditorialRejected(RuntimeError):
     """The bounded editorial repair budget is exhausted, not a provider outage."""
+
+
+class VisualMetadataUnavailable(RuntimeError):
+    """A scene could not be illustrated; do not blacklist its source reports."""
 
 
 def has_immediate_time_wording(text):
@@ -369,19 +374,47 @@ def short_title(value, *, minimum=2):
 def validate_new_visual_queries(draft):
     """Correct new shot plans before approval; retain already approved exports."""
     from tools.evening_render import concrete_query_tokens
+    from tools.visual_subject_plan import SubjectPlan, VisualPlanError
     seen = set()
     for index, scene in enumerate(draft.get("scenes", []), 1):
         query = str(scene.get("visual_query", "")).strip()
         key = " ".join(query.casefold().split())
         if key in seen:
-            raise ValueError(f"Scene {index} repeats another scene's visual query: {query!r}")
+            raise VisualPlanError(index, query, (), 'scene narration', 'repeats another scene query')
         seen.add(key)
-        anchors = concrete_query_tokens(query)
+        anchors = tuple(word for word in concrete_query_tokens(query)
+                        if word not in {'the', 'and', 'for', 'with', 'from', 'showing', 'shows', 'using', 'video'})
         if not anchors:
-            raise ValueError(f"Scene {index} visual query {query!r} names no concrete filmable subject")
-        subject = scene.get("narration", "") + " " + scene.get("headline", "") + " " + str(draft.get("title", ""))
-        if not any(re.search(r"\b" + re.escape(anchor) + r"\b", subject, re.I) for anchor in anchors):
-            raise ValueError(f"Scene {index} visual query {query!r} must name a subject in its speech, headline, or story title")
+            raise VisualPlanError(index, query, anchors, 'scene narration', 'no concrete filmable subject')
+        plan = SubjectPlan(query, str(scene.get("narration", "")))
+        for pattern in (r'\b(?:smartphones?|phones?|mobiles?)\b', r'\b(?:chips?|processors?)\b',
+                        r'\b(?:data\s+centers?|servers?)\b'):
+            if re.search(pattern, query, re.I) and not re.search(pattern, plan.scene_reference, re.I):
+                raise VisualPlanError(index, query, anchors, 'scene narration', 'must name a subject in this scene; physical device is absent')
+        literal = any(re.search(r"\b" + re.escape(anchor) + r"\b", plan.scene_reference, re.I) for anchor in anchors)
+        finance = (re.search(r'\b(?:bond|stocks?|shares?|investors?|market|trading|borrowing|yields?|oil|prices?|business)\b', query, re.I)
+                   and re.search(r'\b(?:bond|stocks?|shares?|investors?|market|trading|borrowing|yields?)\b', plan.scene_reference, re.I))
+        if not literal and not finance:
+            raise VisualPlanError(index, query, anchors, 'scene narration', 'must name a subject in this scene')
+
+
+def repair_visual_metadata(draft, error, model, folder, attempt):
+    """One scene-only model request; never change the approved speech."""
+    index = error.scene - 1
+    scene = draft['scenes'][index]
+    request = {'scene': error.scene, 'narration': scene['narration'], 'rejected_query': scene.get('visual_query'),
+               'other_queries': [s.get('visual_query') for i, s in enumerate(draft['scenes']) if i != index],
+               'defect': str(error)}
+    from tools.openrouter_client import generate_json
+    answer = generate_json(system=('Return JSON {visual_query:string} naming a real visible subject explicitly in this scene narration. '
+        'Use no invented devices, exact UI, tiny text, diagrams, animation or stills. Do not rewrite narration.'),
+        user=json.dumps(request), model=model, max_tokens=250)
+    query = str(answer.get('visual_query', '')).strip()
+    from tools.visual_subject_plan import save_visual_diagnostic
+    save_visual_diagnostic(folder, f'visual_repair_{attempt}_{error.scene}.json', {'request': request, 'response': answer})
+    if not query or query.casefold() == str(scene.get('visual_query', '')).strip().casefold():
+        raise VisualMetadataUnavailable(f'Visual repair repeated an unusable subject: {error}')
+    scene['visual_query'] = query
 
 
 def validate_draft(draft, sources, day):
@@ -658,6 +691,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             "approved_scenes": approved_scenes, "evidence_constraints": evidence_constraints,
             "packaging_instruction": "Add metadata to these four immutable passages. Supply short titles, relevant real-video queries and supporting source_id/evidence_id selections. Never rewrite narration or write quotations."}
     user, errors = json.dumps(base, ensure_ascii=False), []
+    last_visual_error = None
     for attempt in range(2 if edition != "after_close" else 4):
         draft = generate_json(system=packaging_system, user=user, model=model, max_tokens=1800)
         (folder / f"draft_{attempt}.json").write_text(json.dumps(draft, indent=2, ensure_ascii=False))
@@ -696,7 +730,17 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             mechanical = draft_errors(draft, sources)
             if mechanical:
                 raise ValueError("\n".join(mechanical))
-            validate_new_visual_queries(draft)
+            repaired_scenes = set()
+            while True:
+                try:
+                    validate_new_visual_queries(draft)
+                    break
+                except VisualPlanError as visual_error:
+                    if visual_error.scene in repaired_scenes:
+                        raise VisualMetadataUnavailable(f'Visual metadata still needs repair: {visual_error}') from visual_error
+                    repaired_scenes.add(visual_error.scene)
+                    repair_visual_metadata(draft, visual_error, model, folder, attempt)
+            draft['cover_query'] = draft['scenes'][0]['visual_query']
             script = validate_draft(draft, sources, day)
             from tools.evening_render import build_caption
             build_caption(script)  # Feed duplication back into this bounded packaging retry.
@@ -772,6 +816,9 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 script["creative_experiment"] = {**creative, "opening_words": len(first_sentence(narration).split())}
             return script
         except (ValueError, TypeError, KeyError) as exc:
+            last_visual_error = exc if isinstance(exc, VisualPlanError) else None
             errors.append(str(exc))
             user = json.dumps(base) + "\nPrevious draft:\n" + json.dumps(draft) + "\nCorrect ALL issues:\n" + "\n".join(errors)
+    if last_visual_error:
+        raise VisualMetadataUnavailable("Visual metadata repair exhausted: " + " | ".join(errors))
     raise EditorialRejected("Evening script failed review; no caption fallback: " + " | ".join(errors))

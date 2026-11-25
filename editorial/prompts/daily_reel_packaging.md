@@ -22,8 +22,7 @@ Write one clear title about the chosen story, never a comma-separated list of
 headlines. Use a factual subject-first statement, not a question or 'How/Why'
 teaser. The cover title also appears over the first three seconds of moving footage; scene headlines remain internal labels. Timed spoken captions carry the explanation.
 The cover is sampled from the first approved video; cover_query is copied from
-that first scene by code. Keep scene searches to short physical subjects, such
-as 'car infotainment screen', 'smartphone screen' or 'smartphone email'. Do not
+that first scene by code. Keep scene searches to short physical subjects explicitly named in that scene's narration. Do not
 describe a specific unreadable email, a made-up branded interface or private data.
 Keep each company's capabilities and attribution separate in the caption;
 never transfer a feature from one company's product to another.
@@ -31,10 +30,8 @@ Use the full narration to interpret short final passages about
 reports, findings or approval: they retain the same software or device context.
 Do not choose stock-exchange screens or banknotes for publishing research.
 
-Choose one concrete physical subject per scene that explains its spoken passage:
-'electronic chip', 'data center servers', 'computer processor', 'RAM memory
-modules', 'Wi-Fi router', 'stock exchange', 'US dollar banknotes', 'smartphone
-screen'. Use only subjects discussed in the passage. These are real licensed
+Choose one concrete physical subject per scene that is named in its spoken passage.
+These are real licensed
 illustrative video searches; never request a named private lab, exact historical
 device, invented chart, simulated interface, still photo or unrelated filler.
 Keep the subject prominent. Narration and captions explain the mechanism; footage

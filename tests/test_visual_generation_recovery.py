@@ -13,6 +13,72 @@ from tools.tech_video_editor import repair_footage_queries, validate_scenes
 from tools import review_retry_state
 
 
+def test_dns_failed_drafts_repair_only_visual_metadata():
+    from copy import deepcopy
+    from tools.visual_subject_plan import VisualPlanError
+    from tools.tech_history import load_catalog, select_episode
+    from tools.tech_video_editor import reviewed_facts
+    source, _ = select_episode(datetime.fromisoformat('2026-11-20T09:00:00-05:00').date(), load_catalog())
+    folder = Path(__file__).parent / 'fixtures' / 'origins_45526264695'
+    for path in sorted(folder.glob('editorial_draft_*.json')):
+        scenes = json.loads(path.read_text())['scenes']
+        before = deepcopy(scenes)
+        with pytest.raises(VisualPlanError) as failure:
+            validate_scenes(scenes, reviewed_facts(source), generated_plan=True)
+        assert failure.value.scene == 1 and failure.value.subject == 'computer screen'
+        repair_footage_queries(scenes, source['fact_notes'])
+        validate_scenes(scenes, reviewed_facts(source), generated_plan=True)
+        assert [s['narration'] for s in scenes] == [s['narration'] for s in before]
+        assert all(s['visual_queries'][0][1] == ['web browser'] for s in scenes)
+        assert all('no readable text' in s['visual_contract']['must_show'] for s in scenes)
+
+
+def test_global_title_and_headline_cannot_authorize_another_scenes_subject():
+    from tools.visual_subject_plan import VisualPlanError
+    draft = {'title': 'Smartphone chip at a data center', 'scenes': [
+        {'headline': 'Smartphone chip data center', 'narration': 'A new policy restricts online access.',
+         'visual_query': 'smartphone chip'}]}
+    with pytest.raises(VisualPlanError) as exc:
+        validate_new_visual_queries(draft)
+    assert exc.value.scene == 1 and exc.value.evidence_scope == 'scene narration'
+
+
+def test_visual_repair_changes_only_query_and_records_provenance(tmp_path, monkeypatch):
+    from copy import deepcopy
+    from tools.evening_script import repair_visual_metadata, VisualMetadataUnavailable
+    from tools.visual_subject_plan import VisualPlanError
+    draft = {'scenes': [{'narration': 'Emoji changed messages on phones.', 'visual_query': 'electronic chip'}]}
+    original = deepcopy(draft)
+    error = VisualPlanError(1, 'electronic chip', ('electronic', 'chip'), 'scene narration', 'wrong subject')
+    monkeypatch.setattr('tools.openrouter_client.generate_json', lambda **kwargs: {'visual_query': 'emoji phone screen'})
+    repair_visual_metadata(draft, error, 'writer:free', tmp_path, 0)
+    validate_new_visual_queries(draft)
+    assert draft['scenes'][0]['narration'] == original['scenes'][0]['narration']
+    assert json.loads((tmp_path / 'visual_diagnostics/local/visual_repair_0_1.json').read_text())['request']['rejected_query'] == 'electronic chip'
+    with pytest.raises(VisualMetadataUnavailable):
+        repair_visual_metadata(draft, error, 'writer:free', tmp_path, 1)
+
+
+def test_visual_metadata_failure_does_not_blacklist_sources(tmp_path):
+    from tools.evening_script import VisualMetadataUnavailable
+    from tools.reel_editorial_retry import write_story, rejected_urls
+    def fail(*args, **kwargs):
+        raise VisualMetadataUnavailable('no filmable subject')
+    sources = [{'edition': 'tech_files', 'url': 'https://example.org/report'}]
+    with pytest.raises(VisualMetadataUnavailable):
+        write_story(fail, sources, '2026-11-24', tmp_path)
+    assert not rejected_urls(tmp_path, '2026-11-24')
+
+
+def test_generic_subject_failure_is_typed_and_has_empty_tokens():
+    from tools.visual_subject_plan import VisualPlanError
+    draft = {'scenes': [{'narration': 'A web address locates an internet service.', 'visual_query': 'computer screen'}]}
+    with pytest.raises(VisualPlanError) as exc:
+        validate_new_visual_queries(draft)
+    assert exc.value.scene == 1 and exc.value.tokens == ()
+    assert exc.value.subject == 'computer screen'
+
+
 def test_new_queries_reject_generic_repetition_and_wrong_subject():
     draft = {"title": "Emoji changed phone messages", "scenes": [
         {"narration": "Emoji appeared on phones.", "headline": "Emoji on phones",
