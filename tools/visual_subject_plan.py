@@ -37,8 +37,8 @@ def save_visual_diagnostic(folder, name, data):
 
 def domain_browser_plan(scene_text, source_text, contract):
     """Map a named browser in the shot to a DNS scene, without requiring UI text."""
-    if (re.search(r"\b(?:dns|domain|internet|web|website)\b", scene_text, re.I)
+    if (re.search(r"\b(?:dns|domain|internet|web|website|name|ip address)\b", scene_text, re.I)
             and re.search(r"\b(?:domain name system|dns)\b", source_text, re.I)
-            and re.search(r"\b(?:browser|webpage|website)\b", contract, re.I)):
+            and re.search(r"\b(?:browser|webpage|website|web address)\b", contract, re.I)):
         return SubjectPlan("web browser", scene_text, "illustrative browser for domain naming", source_text)
     return None
