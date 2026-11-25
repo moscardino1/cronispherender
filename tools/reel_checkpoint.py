@@ -25,7 +25,7 @@ FILES = {"tech-history.mp4", "evening-briefing.mp4", "reel_cover.jpg", "script.j
 def allowed(name):
     return (name in FILES or bool(re.fullmatch(r"stock/clip_\d{2}(?:\.review)?\.(?:mp4|json)", name))
             or bool(re.fullmatch(r"(?:writing/)?(?:[a-z0-9_-]+/)*[a-z0-9_-]+\.json", name))
-            and name.split("/")[0] in {"writing", "visual_review", "final_review"})
+            and name.split("/")[0] in {"writing", "visual_review", "final_review", "visual_diagnostics"})
 
 
 def key(kind, day):
@@ -37,7 +37,7 @@ def key(kind, day):
         "evening_script.py", "evening_render.py", "evening_sources.py", "daily_news_sources.py", "reel_formats.py",
         "video_briefing.py", "reel_credits.py", "tech_history_branding.py", "narration_pacing.py", "reel_speech.py",
         "openrouter_client.py", "groq_client.py", "brand.py", "prepublish_qa.py", "post_contract.py",
-        "reel_editorial_retry.py", "reel_creative.py")]
+        "reel_editorial_retry.py", "reel_creative.py", "visual_subject_plan.py")]
     paths += list((ROOT / "editorial/prompts").glob("*reel*.md"))
     paths += list((ROOT / "editorial/prompts").glob("tech_video*.md"))
     paths += list((ROOT / "editorial/prompts").glob("evening*.md"))

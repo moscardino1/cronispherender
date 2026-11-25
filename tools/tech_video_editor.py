@@ -89,14 +89,14 @@ def clarify_shared_subject(scenes):
             contract["must_show"] = contract["must_show"].rstrip() + " The shot must prominently show " + min(safe, key=lambda a: (len(a), a)) + "."
 
 
-def repair_footage_queries(scenes):
+def repair_footage_queries(scenes, source_text=""):
     """Replace unusable search phrases while retaining their shared subject."""
     if not isinstance(scenes, list):
         return
     banned = re.compile(r"\b(animation|animated|diagram|map|rendering|AI generated)\b", re.I)
     generic = re.compile(r"^(?:typing on computer|person using laptop|laptop keyboard|computer screen|office desk|computer|laptop|keyboard|screen|office|person|hands|technology|typing)$", re.I)
     used_primary = set()
-    for scene in scenes:
+    for index, scene in enumerate(scenes):
         plans = scene.get("visual_queries") if isinstance(scene, dict) else None
         # A single named anchor is semantically identical to a one-item list.
         # Repair this common JSON shape locally, without rewriting the story.
@@ -111,6 +111,20 @@ def repair_footage_queries(scenes):
                        or not all(isinstance(a, str) and a.strip() for a in p[1]) for p in plans)):
             continue
         shared = set.intersection(*(set(a.strip().lower() for a in p[1]) for p in plans))
+        if shared and all(generic.fullmatch(a) for a in shared):
+            from tools.visual_subject_plan import domain_browser_plan
+            contract = scene.get("visual_contract") or {}
+            plan = domain_browser_plan(str(scene.get("narration", "")), source_text,
+                                       str(contract.get("must_show", "")))
+            if plan:
+                variants = (("web browser on computer", "web browser in use", "web browser close up"),
+                            ("web browser on laptop", "web browser in use", "web browser close up"),
+                            ("web browser on monitor", "web browser in use", "web browser close up"))
+                for entry, query in zip(plans, variants[index % len(variants)]):
+                    entry[:] = [query, [plan.subject]]
+                contract["must_show"] = "A recognizable web browser in use; no readable text or exact interface is required."
+                scene["visual_note"] = "Illustrative footage of a web browser used to reach internet resources."
+                shared = {plan.subject}
         subjects = [a for a in shared if re.fullmatch(r"[a-z0-9][a-z0-9 -]{1,39}", a)
                     and not banned.search(a) and not generic.fullmatch(a)]
         if not subjects:
@@ -151,7 +165,7 @@ def repair_footage_queries(scenes):
 def subject_words_supported(shared, text):
     """A precise shot may add camera detail absent from the reviewed fact."""
     if any("web browser" in anchor for anchor in shared) and re.search(
-            r"\b(?:web|website|webpage|internet|online|domain)(?:s)?\b", text, re.I):
+            r"\b(?:web|website|webpage|internet|online|domain|dns)(?:s)?\b", text, re.I):
         return True
     words = {word for anchor in shared for word in re.findall(r"[a-z0-9]+", anchor)
              if len(word) >= 3 and word not in {"bar", "computer", "laptop", "screen", "person", "people",
@@ -363,7 +377,7 @@ def prepare_episode(original, folder: Path, *, correction=""):
                 for scene, source in zip(scenes, original["scenes"]):
                     scene.update(catalog_shot_plan(source))
             if wikipedia:
-                repair_footage_queries(scenes)
+                repair_footage_queries(scenes, str(original.get("fact_notes", "")))
                 clarify_shared_subject(scenes)
             (folder / f"editorial_draft_{attempt + 1}.json").write_text(json.dumps(draft, indent=2))
             validate_scenes(scenes, reviewed_facts(original), generated_plan=wikipedia)

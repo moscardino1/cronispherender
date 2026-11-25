@@ -1,0 +1,107 @@
+{
+  "cover_title": "The Domain Name System translates domain names into IP addresses for computers",
+  "share_reason": "It enables devices to locate services without remembering numeric addresses",
+  "scenes": [
+    {
+      "headline": "How DNS works",
+      "narration": "The Domain Name System is a hierarchical, distributed naming service that lets computers locate each other on the Internet. It translates the human\u2011readable domain name you type into the numeric IP address needed by network protocols.",
+      "visual_queries": [
+        [
+          "computer screen showing a web browser address bar with a domain name",
+          [
+            "computer screen"
+          ]
+        ],
+        [
+          "laptop screen displaying a typed website URL",
+          [
+            "computer screen"
+          ]
+        ],
+        [
+          "desktop monitor with a browser window loading a site",
+          [
+            "computer screen"
+          ]
+        ]
+      ],
+      "visual_note": "Shows a visible computer screen where a domain name appears in a browser, illustrating the naming service.",
+      "visual_contract": {
+        "must_show": "computer screen displaying a domain name in a web browser",
+        "reject": [
+          "animated diagrams",
+          "code screenshots",
+          "abstract network graphics"
+        ],
+        "context": "illustrative"
+      }
+    },
+    {
+      "headline": "Since 1985",
+      "narration": "Since its introduction in 1985, DNS has been essential for the Internet\u2019s operation.",
+      "visual_queries": [
+        [
+          "vintage computer screen with a URL in a browser",
+          [
+            "computer screen"
+          ]
+        ],
+        [
+          "retro desktop monitor showing a website address",
+          [
+            "computer screen"
+          ]
+        ],
+        [
+          "old\u2011style laptop screen displaying a domain name",
+          [
+            "computer screen"
+          ]
+        ]
+      ],
+      "visual_note": "Depicts a real computer screen from the era, reinforcing DNS\u2019s long\u2011standing role.",
+      "visual_contract": {
+        "must_show": "computer screen displaying a domain name in a web browser",
+        "reject": [
+          "animated timelines",
+          "illustrated history charts"
+        ],
+        "context": "illustrative"
+      }
+    },
+    {
+      "headline": "More than addresses",
+      "narration": "Beyond simple address translation, DNS can also hold other records, such as service information linked to a domain name.",
+      "visual_queries": [
+        [
+          "network utility window on a computer screen showing DNS records",
+          [
+            "computer screen"
+          ]
+        ],
+        [
+          "system settings page on a laptop screen displaying DNS information",
+          [
+            "computer screen"
+          ]
+        ],
+        [
+          "browser developer tools panel on a desktop monitor listing DNS data",
+          [
+            "computer screen"
+          ]
+        ]
+      ],
+      "visual_note": "Shows a visible screen where DNS\u2011related data appears, highlighting additional information DNS can store.",
+      "visual_contract": {
+        "must_show": "computer screen displaying a domain name in a web browser",
+        "reject": [
+          "animated schematics of DNS zones",
+          "text\u2011only diagrams"
+        ],
+        "context": "illustrative"
+      }
+    }
+  ],
+  "_review_model": "groq/openai/gpt-oss-120b"
+}
