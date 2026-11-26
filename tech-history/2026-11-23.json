@@ -1,8 +1,11 @@
 {
   "date": "2026-11-23",
   "episode_id": "wikipedia-45871",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Origins: 2026-11-23 / wikipedia-45871]",
   "created_at": "2026-11-26T10:01:04.290329-05:00",
-  "video_sha256": "0f93bbc31bb0be9f97965b95f3f1a40681cee095756b91608341f8a5fd23603b"
+  "video_sha256": "0f93bbc31bb0be9f97965b95f3f1a40681cee095756b91608341f8a5fd23603b",
+  "reel_posted": true,
+  "instagram_reel_media_id": "18107791916366452",
+  "published_at": "2026-11-26T10:02:49.836667-05:00"
 }
