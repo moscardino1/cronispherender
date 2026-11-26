@@ -1,0 +1,423 @@
+{
+  "date": "2026-11-23",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-11-23]",
+  "title": "Nvidia reinstates Jensen Huang as CEO.",
+  "narration": "Nvidia reinstated Jensen Huang as CEO on November 23rd. His return came eleven days after he resigned over reported affairs and ties to a suspected Chinese intelligence operative. The board said its unanimous vote followed discussions that left it satisfied with Huang's candor and ability to lead. Nvidia said its board heard from senior U.S. government officials and concluded the move posed no national security risk. A committee of independent directors with independent counsel will continue its investigation to conclusion. Huang said he supports that investigation and will cooperate with it.",
+  "editorial_sources": [
+    "https://www.theverge.com/ai-artificial-intelligence/1030422/nvidia-jensen-huang-ai-china-alice-huang",
+    "https://www.zdnet.com/innovation/jensen-huang-is-back-as-nvidia-ceo-after-a-stunning-reversal/"
+  ],
+  "pilot": false,
+  "replay": true,
+  "created_at": "2026-11-26T13:58:56.565165-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "eff634323fde6e3fb3fb9a82f58a8101c1cdf783d13c7f2a37be39941c3aadac",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5466792",
+      "stock_url": "https://www.pexels.com/video/close-up-video-of-a-computer-graphics-card-5466792/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5466792/5466792-sd_960_540_30fps.mp4",
+      "stock_title": "close up video of a computer graphics card 5466792",
+      "stock_description": "",
+      "stock_author": "Atakan Ozkan",
+      "stock_author_url": "https://www.pexels.com/@atakan-ozkan-1068907",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Nvidia graphics card",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "009050fa734e4314b5566c90f7ba9a1066cf381c418ce3705f63c4ab53e6445f",
+        "timing": {
+          "start": 0.0,
+          "end": 12.7675
+        },
+        "query": "Nvidia graphics card",
+        "anchors": [
+          "nvidia",
+          "geforce",
+          "rtx",
+          "graphics card",
+          "gpu"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "a4e1ef1ce30113dfe7bcbe48b78daaf7e0c6bce1b105dfc1370dc7d617140b1e",
+        "review_media_sha256": "ab2925e1dbc461d1bfc40cfae3404aca1bbcd1039a53ccc7b18fbf2d3f0d0089"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "ab2925e1dbc461d1bfc40cfae3404aca1bbcd1039a53ccc7b18fbf2d3f0d0089",
+        "scene_sha256": "a4e1ef1ce30113dfe7bcbe48b78daaf7e0c6bce1b105dfc1370dc7d617140b1e",
+        "policy_sha256": "f1c79a28a82f7e90761e70406b6029a0609b612232628e3515d5734124baa3e1",
+        "frames": [
+          {
+            "at_seconds": 1.532,
+            "frame_sha256": "de20360f9d40cbd7e3ff6456ec28244415fcc72db5cc137f414e5b96a542c20c"
+          },
+          {
+            "at_seconds": 6.384,
+            "frame_sha256": "7130aad7c4af304d8df5d3d20867ab8f0d685719ed5de8feb7b8f798e7cee4ce"
+          },
+          {
+            "at_seconds": 11.235,
+            "frame_sha256": "e0839c5a52bfb886bb0eb8ac6c195d5ae49acaebee337de973ed540fea2a60cc"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.532,
+              "observation": "Close-up of a white Nvidia GeForce RTX graphics card with GALAX branding, mounted inside a PC case with green and red RGB lighting visible behind it.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 6.384,
+              "observation": "Same Nvidia GeForce RTX GALAX graphics card remains in frame, with the card's branding and RTX lettering clearly legible against the dark case interior.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 11.235,
+              "observation": "The Nvidia GeForce RTX graphics card is still visible, now with cyan accent lighting along the GALAX strip while RGB fans glow in the background.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable Nvidia graphics card, satisfying the illustrative visual contract for the CEO reinstatement narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8731585",
+      "stock_url": "https://www.pexels.com/video/people-signing-documents-8731585/",
+      "stock_video_url": "https://videos.pexels.com/video-files/8731585/8731585-hd_1080_1920_25fps.mp4",
+      "stock_title": "people signing documents 8731585",
+      "stock_description": "",
+      "stock_author": "Mikhail Nilov",
+      "stock_author_url": "https://www.pexels.com/@mikhail-nilov",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "boardroom table with documents",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "a9088994ab0fd9a768defeda628e23aea4419bddd6b53afe35022593205bbf52",
+        "timing": {
+          "start": 12.7675,
+          "end": 19.66
+        },
+        "query": "boardroom table with documents",
+        "anchors": [
+          "boardroom",
+          "table",
+          "with",
+          "documents"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "4071ea784a0d881a998274f80e6dd3deec4368d976fd82d56c6ce9a5d00f637d",
+        "review_media_sha256": "bc64af7bcd7fe5852ab21fb8e3a8636669c8d89659cfbf5920265e8b21c979cc"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "bc64af7bcd7fe5852ab21fb8e3a8636669c8d89659cfbf5920265e8b21c979cc",
+        "scene_sha256": "4071ea784a0d881a998274f80e6dd3deec4368d976fd82d56c6ce9a5d00f637d",
+        "policy_sha256": "f1c79a28a82f7e90761e70406b6029a0609b612232628e3515d5734124baa3e1",
+        "frames": [
+          {
+            "at_seconds": 0.827,
+            "frame_sha256": "23fdc913d358f73cb37bbe0ca48c3d9470758c90af773cf5d9e566504fdc549a"
+          },
+          {
+            "at_seconds": 3.446,
+            "frame_sha256": "45cf1270965a4858fb751a3ff7e9d2d543ab02e2f3ed76ea99c6ad27db99722c"
+          },
+          {
+            "at_seconds": 6.065,
+            "frame_sha256": "608fc2cf944616d0f0971c4d8c3f5fc37078773b82b679e5bdae8777e5d32883"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 0.827,
+              "observation": "Two people sit at a table signing documents with pens; papers with text and a circular chart lie on the surface, with small flags in the background.",
+              "subject_box": [
+                0.1,
+                0.45,
+                0.95,
+                0.62
+              ]
+            },
+            {
+              "at_seconds": 3.446,
+              "observation": "The same table scene continues with hands resting on and turning pages of printed documents; the documents remain the central illustrative subject.",
+              "subject_box": [
+                0.18,
+                0.46,
+                0.99,
+                0.61
+              ]
+            },
+            {
+              "at_seconds": 6.065,
+              "observation": "Hands continue to hold pens over the documents on the table; the boardroom-table-with-documents setting is consistent across the sampled frames.",
+              "subject_box": [
+                0.1,
+                0.56,
+                0.99,
+                0.75
+              ]
+            }
+          ],
+          "reason": "The footage shows a boardroom table with documents being signed, matching the illustrative contract for a board vote context; the subject is visible in all three frames and the scene is live video rather than a still photograph."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "34779953",
+      "stock_url": "https://www.pexels.com/video/american-flag-waves-in-front-of-government-building-34779953/",
+      "stock_video_url": "https://videos.pexels.com/video-files/34779953/14744645_1080_540_24fps.mp4",
+      "stock_title": "american flag waves in front of government building 34779953",
+      "stock_description": "",
+      "stock_author": "Andretti Brown",
+      "stock_author_url": "https://www.pexels.com/@andrettibrown",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "US government building exterior",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "5b02930a2be8d6409356e6cbcec06cc757196f5b582457cfb5fdec658ad01edc",
+        "timing": {
+          "start": 19.66,
+          "end": 27.747500000000002
+        },
+        "query": "US government building exterior",
+        "anchors": [
+          "government",
+          "exterior"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "dda20e94fa9de7b7e430a2b56094c29f4a5b0b84bcaa5cfcff1088cd40b61e95",
+        "review_media_sha256": "f108b7aceb5bc3a698f10ee8a99adc41856f24b0586f98ff8f45ce3f72f21722"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "f108b7aceb5bc3a698f10ee8a99adc41856f24b0586f98ff8f45ce3f72f21722",
+        "scene_sha256": "dda20e94fa9de7b7e430a2b56094c29f4a5b0b84bcaa5cfcff1088cd40b61e95",
+        "policy_sha256": "f1c79a28a82f7e90761e70406b6029a0609b612232628e3515d5734124baa3e1",
+        "frames": [
+          {
+            "at_seconds": 0.971,
+            "frame_sha256": "08e78ec3c4251f4e9d6efbc0ba255bf09a5cf242148cc35a1369e2e222504558"
+          },
+          {
+            "at_seconds": 4.044,
+            "frame_sha256": "801331acdd8dc1fe434cb149b1a8b99e1b73b3d7af27f8d345d82482e2f09437"
+          },
+          {
+            "at_seconds": 7.117,
+            "frame_sha256": "f7090b2e163484ef514d52b8bf3cbfa125aedc84004998289b2c1617c0408099"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.971,
+              "observation": "A large American flag waves on a flagpole in front of a modern glass-and-stone government building with a state seal visible on the facade.",
+              "subject_box": [
+                0.44,
+                0.0,
+                0.83,
+                0.95
+              ]
+            },
+            {
+              "at_seconds": 4.044,
+              "observation": "The same flag continues waving against the government building exterior, with the seal and glass windows clearly visible.",
+              "subject_box": [
+                0.335,
+                0.0,
+                0.505,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 7.117,
+              "observation": "The flag remains prominent in front of the government building, maintaining the illustrative US government building exterior context.",
+              "subject_box": [
+                0.44,
+                0.0,
+                0.64,
+                0.998
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable US government building exterior with a waving American flag, satisfying the illustrative visual contract for government input."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8061610",
+      "stock_url": "https://www.pexels.com/video/lawyer-in-a-meeting-with-his-customers-8061610/",
+      "stock_video_url": "https://videos.pexels.com/video-files/8061610/8061610-sd_960_540_25fps.mp4",
+      "stock_title": "lawyer in a meeting with his customers 8061610",
+      "stock_description": "",
+      "stock_author": "Pavel Danilyuk",
+      "stock_author_url": "https://www.pexels.com/@pavel-danilyuk",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "conference room with legal counsel",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "8311984e870152091c3a3079d4d084eb8f896864b679404f4b2c95d1ecad1f57",
+        "timing": {
+          "start": 27.747500000000002,
+          "end": 38.217
+        },
+        "query": "conference room with legal counsel",
+        "anchors": [
+          "conference",
+          "with",
+          "legal",
+          "counsel"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "9bdb9a932e07ac4fcbd1fc7fc63149d2714e0d01f1f036bc0d8272bcd8166835",
+        "review_media_sha256": "747a8e8514e81d16e0d48151f90ce5441140b644ca09497ac6a785915fc46b35"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "747a8e8514e81d16e0d48151f90ce5441140b644ca09497ac6a785915fc46b35",
+        "scene_sha256": "9bdb9a932e07ac4fcbd1fc7fc63149d2714e0d01f1f036bc0d8272bcd8166835",
+        "policy_sha256": "f1c79a28a82f7e90761e70406b6029a0609b612232628e3515d5734124baa3e1",
+        "frames": [
+          {
+            "at_seconds": 1.256,
+            "frame_sha256": "78a301c87f53f2a1b92dc65385f3a497d51895557c307339ab328ce89eb51972"
+          },
+          {
+            "at_seconds": 5.235,
+            "frame_sha256": "663584610a752daa534d8acb5cc42ddff7228b9473aa6a8d37e69a8017f58fab"
+          },
+          {
+            "at_seconds": 9.213,
+            "frame_sha256": "c2dde54bda1fb841222e9a29f248eb9a6f3e6f91bf1982021bef1325faa2be87"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.256,
+              "observation": "Three people sit around a wooden conference table in an office with bookshelves; a laptop, coffee cups, and papers are on the table, and the man on the right wears a suit like legal counsel.",
+              "subject_box": [
+                0.235,
+                0.472,
+                0.725,
+                0.8
+              ]
+            },
+            {
+              "at_seconds": 5.235,
+              "observation": "The same conference-room meeting continues; the man on the left gestures while speaking, the woman listens, and the suited man on the right holds a pen near documents.",
+              "subject_box": [
+                0.235,
+                0.472,
+                0.725,
+                0.8
+              ]
+            },
+            {
+              "at_seconds": 9.213,
+              "observation": "The meeting persists with all three participants visible around the table; the suited man clasps his hands while facing the other two, maintaining the legal-counsel context.",
+              "subject_box": [
+                0.235,
+                0.472,
+                0.725,
+                0.8
+              ]
+            }
+          ],
+          "reason": "The footage shows a recognizable conference room with legal counsel and clients, matching the illustrative contract for an independent investigation scene."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
