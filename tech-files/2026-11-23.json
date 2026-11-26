@@ -1,7 +1,7 @@
 {
   "date": "2026-11-23",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-11-23]",
   "title": "Nvidia reinstates Jensen Huang as CEO.",
   "narration": "Nvidia reinstated Jensen Huang as CEO on November 23rd. His return came eleven days after he resigned over reported affairs and ties to a suspected Chinese intelligence operative. The board said its unanimous vote followed discussions that left it satisfied with Huang's candor and ability to lead. Nvidia said its board heard from senior U.S. government officials and concluded the move posed no national security risk. A committee of independent directors with independent counsel will continue its investigation to conclusion. Huang said he supports that investigation and will cooperate with it.",
@@ -419,5 +419,10 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18139229167781809",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-11-26T14:00:59.205952-05:00"
 }
