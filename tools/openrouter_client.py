@@ -50,6 +50,19 @@ class DailyFreeQuotaExhausted(RuntimeError):
 class ReviewUnavailable(RuntimeError):
     """No review was obtained; callers must not turn this into an approval."""
 
+    def __init__(self, message, *, provider=None, modality=None, reset_at=None):
+        super().__init__(message)
+        self.provider, self.modality, self.reset_at = provider, modality, reset_at
+
+
+def require_vision_review_available():
+    """Avoid starting footage work while the required free vision quota is known exhausted."""
+    from tools.review_retry_state import provider_reset
+    reset = max(_DAILY_QUOTA_RESET, provider_reset('openrouter'))
+    if reset > time.time():
+        raise ReviewUnavailable('OpenRouter free vision review quota is exhausted',
+                                provider='openrouter', modality='vision', reset_at=reset)
+
 
 def remaining_review_requests():
     """Remaining request allowance in the current episode review context."""
@@ -126,8 +139,10 @@ def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, ex
             # paid model or silently re-use an excluded writer.
             pass
     key = (os.getenv("OPENROUTER_API_KEY") or os.getenv("OPENROUTERKEY", "")).strip()
-    if not key or max(_DAILY_QUOTA_RESET, provider_reset("openrouter")) > time.time():
-        raise ReviewUnavailable("Free review credentials/quota unavailable")
+    reset = max(_DAILY_QUOTA_RESET, provider_reset("openrouter"))
+    if not key or reset > time.time():
+        raise ReviewUnavailable("Free review credentials/quota unavailable", provider='openrouter',
+                                modality='vision' if images else 'text', reset_at=reset if reset > time.time() else None)
     vision = bool(images)
     models = _CACHED_REVIEW_MODELS.get(vision)
     if models is None:
@@ -196,7 +211,8 @@ def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, ex
                 return {**result, "_review_model": actual_model}
             failures.append(f"{model}: non-object or excluded-model response")
         except DailyFreeQuotaExhausted as exc:
-            raise ReviewUnavailable("Daily free review quota exhausted") from exc
+            raise ReviewUnavailable("Daily free review quota exhausted", provider='openrouter',
+                                    modality='vision' if vision else 'text', reset_at=_DAILY_QUOTA_RESET or None) from exc
         except (requests.RequestException, ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
             # Report status/type only: response bodies, prompts and image bytes
             # can contain private data and are not needed to diagnose an outage.

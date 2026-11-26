@@ -1,0 +1,11 @@
+{
+  "sentences": [
+    "Wall Street steadied after a sharp early dip as AI\u2011related shares softened following Nvidia\u2019s CEO reinstatement.",
+    "Jensen\u202fHuang\u2019s surprise return lifted the leadership overhang, yet investors stay wary of investigations and AI spending.",
+    "Nvidia fell 4.9% in afternoon trading, easing its earlier 9.1% intraday plunge.",
+    "Broadcom slipped 1.5%, indicating the chip sector\u2019s modest rebound.",
+    "Anthropic\u2019s stock fell below its IPO price, underscoring lingering doubts about frontier\u2011AI valuations.",
+    "Overall, the market\u2019s modest recovery shows traders are weighing leadership clarity against broader regulatory and spending concerns."
+  ],
+  "_review_model": "groq/openai/gpt-oss-120b"
+}

@@ -25,7 +25,7 @@ def report(main, slot):
         if isinstance(exc, ReviewUnavailable):
             try:
                 from tools.review_retry_state import record_unavailable
-                hold = record_unavailable(day, slot, os.getenv("GITHUB_TOKEN"))
+                hold = record_unavailable(day, slot, os.getenv("GITHUB_TOKEN"), error=exc)
                 if hold:
                     emit(f"REVIEW_RETRY {episode} after {hold['not_before']} ({hold['reason']})")
             except (RuntimeError, ValueError, OSError) as state_error:

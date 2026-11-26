@@ -26,6 +26,14 @@ class VisualMetadataUnavailable(RuntimeError):
     """A scene could not be illustrated; do not blacklist its source reports."""
 
 
+class EvidenceBindingUnavailable(RuntimeError):
+    """Valid source excerpts could not be bound to the immutable scene."""
+
+
+class UnsupportedNarrationEvidence(ValueError):
+    """The scene contains a number absent from every supplied source."""
+
+
 def has_immediate_time_wording(text):
     """Disallow stale news labels without mistaking 'record-breaking' for one."""
     return bool(re.search(r"\b(?:today|tonight|just announced)\b|(?<![\w\-‑–—])breaking\b", text, re.I))
@@ -346,11 +354,11 @@ def draft_errors(draft, sources):
                 errors.append(f"scenes[{i}].evidence: quote is not exact or too short: {quote!r}")
             if source:
                 supporting.append(source["text"])
-        extra = numbers(text + " " + scene.get("headline", "")) - numbers(" ".join(supporting))
+        extra = numbers(text + " " + scene.get("headline", "")) - numbers(' '.join(supporting))
         if extra:
-            eligible = [source["id"] for source in sources if extra <= numbers(source["text"])]
-            if eligible and extra <= numbers(text):
-                errors.append(f"scenes[{i}]: narration is immutable. Select evidence from source_id {eligible} to support its exact values {sorted(extra)}; do not rewrite speech")
+            eligible = {value: [source["id"] for source in sources if value in numbers(source["text"])] for value in extra}
+            if all(eligible.values()) and extra <= numbers(text):
+                errors.append(f"scenes[{i}]: narration is immutable. Select exact evidence for each value from these source IDs {eligible}; values may require multiple sources. Do not rewrite speech")
             else:
                 errors.append(f"scenes[{i}]: remove unsupported/rounded numbers {sorted(extra)}")
         tokens = copy_tokens(" ".join(supporting))
@@ -377,7 +385,10 @@ def validate_new_visual_queries(draft):
     from tools.visual_subject_plan import SubjectPlan, VisualPlanError
     seen = set()
     for index, scene in enumerate(draft.get("scenes", []), 1):
+        scene.pop('visual_subject_plan', None)
         query = str(scene.get("visual_query", "")).strip()
+        if not 2 <= len(query.split()) <= 6:
+            raise VisualPlanError(index, query, (), 'scene narration', 'visual query must contain 2–6 words')
         key = " ".join(query.casefold().split())
         if key in seen:
             raise VisualPlanError(index, query, (), 'scene narration', 'repeats another scene query')
@@ -387,6 +398,16 @@ def validate_new_visual_queries(draft):
         if not anchors:
             raise VisualPlanError(index, query, anchors, 'scene narration', 'no concrete filmable subject')
         plan = SubjectPlan(query, str(scene.get("narration", "")))
+        text = plan.scene_reference
+        quote = ' '.join(str(item.get('quote', '')) for item in scene.get('evidence', []) if isinstance(item, dict))
+        court = bool(re.search(r'\bcourt(?:s|room)?\b', text, re.I)
+                     and re.search(r'\b(?:court|legal|filing)\b', quote, re.I)
+                     and re.search(r'\bcourtroom\b', query, re.I))
+        chat = bool(re.search(r'\b(?:chat|messages?|messaging|privacy|private)\b', text, re.I)
+                    and re.search(r'\b(?:chat|messages?|messaging|privacy|private|conversations?)\b', quote, re.I)
+                    and re.search(r'\b(?:browser|chat|messaging)\b', query, re.I)
+                    and re.search(r'\b(?:interface|browser|messaging|chat)\b', query, re.I)
+                    and not re.search(r'\b(?:phone|smartphone|chip|server|leaked|actual)\b', query, re.I))
         for pattern in (r'\b(?:smartphones?|phones?|mobiles?)\b', r'\b(?:chips?|processors?)\b',
                         r'\b(?:data\s+centers?|servers?)\b'):
             if re.search(pattern, query, re.I) and not re.search(pattern, plan.scene_reference, re.I):
@@ -394,8 +415,11 @@ def validate_new_visual_queries(draft):
         literal = any(re.search(r"\b" + re.escape(anchor) + r"\b", plan.scene_reference, re.I) for anchor in anchors)
         finance = (re.search(r'\b(?:bond|stocks?|shares?|investors?|market|trading|borrowing|yields?|oil|prices?|business)\b', query, re.I)
                    and re.search(r'\b(?:bond|stocks?|shares?|investors?|market|trading|borrowing|yields?)\b', plan.scene_reference, re.I))
-        if not literal and not finance:
+        if not literal and not finance and not court and not chat:
             raise VisualPlanError(index, query, anchors, 'scene narration', 'must name a subject in this scene')
+        if court or chat:
+            scene['visual_subject_plan'] = {'scene': index, 'subject': query, 'scene_reference': text,
+                'source_reference': quote, 'relationship': 'illustrative legal venue' if court else 'illustrative messaging interface'}
 
 
 def repair_visual_metadata(draft, error, model, folder, attempt):
@@ -412,9 +436,97 @@ def repair_visual_metadata(draft, error, model, folder, attempt):
     query = str(answer.get('visual_query', '')).strip()
     from tools.visual_subject_plan import save_visual_diagnostic
     save_visual_diagnostic(folder, f'visual_repair_{attempt}_{error.scene}.json', {'request': request, 'response': answer})
+    if query.casefold() == 'courtroom' and re.search(r'\bcourt(?:s)?\b', scene['narration'], re.I):
+        query = 'courtroom interior'
     if not query or query.casefold() == str(scene.get('visual_query', '')).strip().casefold():
-        raise VisualMetadataUnavailable(f'Visual repair repeated an unusable subject: {error}')
+        raise VisualPlanError(error.scene, query, (), 'scene narration', 'repair returned an empty or unchanged query')
     scene['visual_query'] = query
+
+
+def repair_visual_plans(draft, model, folder, attempt, counters):
+    """Repair scene metadata with one shared two-attempt budget per scene."""
+    while True:
+        try:
+            validate_new_visual_queries(draft)
+            return
+        except VisualPlanError as visual_error:
+            scene = draft['scenes'][visual_error.scene - 1]
+            quote = ' '.join(str(item.get('quote', '')) for item in scene.get('evidence', []) if isinstance(item, dict))
+            if (re.search(r'\b(?:chat|messages?|messaging)\b', scene.get('narration', ''), re.I)
+                    and re.search(r'\b(?:chat|messages?|messaging|privacy|private|conversations?)\b', quote, re.I)
+                    and re.search(r'\b(?:phone|smartphone)\b', str(scene.get('visual_query', '')), re.I)
+                    and not re.search(r'\b(?:phone|smartphone)\b', scene.get('narration', ''), re.I)):
+                scene['visual_query'] = 'messaging interface'
+                continue
+            while True:
+                count = counters.get(visual_error.scene, 0)
+                if count >= 2:
+                    raise VisualMetadataUnavailable(f'Visual metadata repair exhausted after two attempts: {visual_error}') from visual_error
+                counters[visual_error.scene] = count + 1
+                try:
+                    repair_visual_metadata(draft, visual_error, model, folder, attempt)
+                    break
+                except VisualPlanError as next_error:
+                    visual_error = next_error
+
+
+def repair_numeric_bindings(draft, sources, model, folder):
+    """Select exact source passages for missing values; factual review remains mandatory."""
+    from tools.openrouter_client import generate_json
+    def units(text, value):
+        pattern = r'(?<![\d.,])' + re.escape(value) + r'\s*(%|percent(?:age)?\b|billion\b|million\b|thousand\b|dollars?\b|euros?\b|pounds?\b)'
+        matches = re.findall(pattern, text, re.I)
+        found = {('percent' if match.lower() in {'%', 'percent', 'percentage'} else match.lower().rstrip('s')) for match in matches}
+        if re.search(r'\$\s*' + re.escape(value) + r'(?![\d.,])', text):
+            found.add('dollar')
+        return found
+    catalog = {source['id']: source for source in sources}
+    for index, scene in enumerate(draft.get('scenes', [])):
+        present = ' '.join(catalog[item['source_id']]['text'] for item in scene.get('evidence', [])
+                           if item.get('source_id') in catalog)
+        missing = numbers(scene.get('narration', '')) - numbers(present)
+        if not missing:
+            continue
+        candidates = [{'source_id': source['id'], 'evidence_id': excerpt['id'], 'quote': excerpt['quote']}
+                      for source in sources for excerpt in evidence_catalog(source)
+                      if numbers(excerpt['quote']) & missing]
+        if not candidates or missing - numbers(' '.join(item['quote'] for item in candidates)):
+            raise UnsupportedNarrationEvidence(f'Scene {index + 1} has unsupported numeric values: {sorted(missing)}')
+        request = {'scene': index, 'narration': scene['narration'], 'missing_values': sorted(missing),
+                   'candidate_evidence': candidates}
+        answer = generate_json(system=('Select exact source_id/evidence_id pairs supporting each numeric claim in this scene. '
+            'Match the entity, unit and time period; do not treat an intraday figure as a closing figure. '
+            'Return JSON {evidence:[{source_id,evidence_id}]}. Do not rewrite narration.'),
+            user=json.dumps(request), model=model, max_tokens=500)
+        from tools.visual_subject_plan import save_visual_diagnostic
+        save_visual_diagnostic(folder, f'numeric_binding_{index}.json', {'request': request, 'response': answer})
+        references = answer.get('evidence')
+        valid = {(item['source_id'], item['evidence_id']) for item in candidates}
+        if (not isinstance(references, list) or not references or
+                any(not isinstance(item, dict) or (item.get('source_id'), str(item.get('evidence_id', ''))) not in valid for item in references)):
+            raise EvidenceBindingUnavailable(f'Scene {index + 1} numeric evidence selection was invalid')
+        selected = [(item['source_id'], str(item['evidence_id'])) for item in references]
+        chosen = [item for item in candidates if (item['source_id'], item['evidence_id']) in selected]
+        if missing - numbers(' '.join(item['quote'] for item in chosen)):
+            raise EvidenceBindingUnavailable(f'Scene {index + 1} numeric evidence does not cover all values')
+        # A selected number is not enough when the speech explicitly calls it
+        # a closing figure: require that value in a closing passage, rather than
+        # attaching an intraday or afternoon quote with the same digits.
+        for sentence in complete_sentences(scene['narration']):
+            for value in numbers(sentence) & missing:
+                claim_units = units(sentence, value)
+                if claim_units and not any(value in numbers(item['quote']) and claim_units & units(item['quote'], value) for item in chosen):
+                    raise EvidenceBindingUnavailable(f'Scene {index + 1} value {value} lacks a matching unit')
+                names = re.findall(r'\b(?:Nvidia|AMD|Apple|Microsoft|Amazon|Google|Alphabet|Meta|Tesla|Broadcom|Anthropic)\b', sentence, re.I)
+                if names and not any(value in numbers(item['quote']) and any(re.search(r'\b' + re.escape(name) + r'\b', item['quote'], re.I) for name in names) for item in chosen):
+                    raise EvidenceBindingUnavailable(f'Scene {index + 1} value {value} lacks a passage naming its company')
+                escaped = re.escape(value)
+                closing_claim = re.search(r'\b(?:closed|closing|at the close)\b[^.!?0-9]{0,45}\b' + escaped + r'\b|\b' + escaped + r'\b[^.!?0-9]{0,25}\b(?:at the close|closing)\b', sentence, re.I)
+                if closing_claim and not any(value in numbers(item['quote']) and re.search(r'\b(?:closed|closing|at the close)\b', item['quote'], re.I) for item in chosen):
+                    raise EvidenceBindingUnavailable(f'Scene {index + 1} closing figure {value} lacks a matching closing passage')
+        existing = scene.setdefault('evidence', [])
+        known = {(item.get('source_id'), str(item.get('evidence_id', ''))) for item in existing}
+        existing.extend(item for item in chosen if (item['source_id'], item['evidence_id']) not in known)
 
 
 def validate_draft(draft, sources, day):
@@ -450,7 +562,7 @@ def validate_draft(draft, sources, day):
                 raise ValueError("Evidence must be an exact passage in a supplied report")
             used.add(source["newsroom"])
             supporting.append(source["text"])
-        extra = numbers(text + " " + scene["headline"]) - numbers(" ".join(supporting))
+        extra = numbers(text + " " + scene["headline"]) - numbers(' '.join(supporting))
         if extra:
             raise ValueError("Narration/headline includes unsupported numbers: " + repr(sorted(extra)))
         tokens = copy_tokens(" ".join(supporting))
@@ -685,13 +797,15 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             refs = [e for claim in claims if claim["text"] in scene["narration"] for e in claim["evidence"]]
             scene["evidence"] = list({(e["source_id"], e["evidence_id"]): e for e in refs}.values())
     evidence_constraints = [{"scene": i, "eligible_source_ids": [s["id"] for s in sources
-        if numbers(scene["narration"]) <= numbers(s["text"])]}
+        if not numbers(scene["narration"]) or numbers(scene["narration"]) & numbers(s["text"])],
+        "sources_by_value": {n: [s["id"] for s in sources if n in numbers(s["text"])] for n in numbers(scene["narration"])}}
         for i, scene in enumerate(approved_scenes)]
     base = {"session_date": day, "reports": packaging_sources, "correction": correction,
             "approved_scenes": approved_scenes, "evidence_constraints": evidence_constraints,
             "packaging_instruction": "Add metadata to these four immutable passages. Supply short titles, relevant real-video queries and supporting source_id/evidence_id selections. Never rewrite narration or write quotations."}
     user, errors = json.dumps(base, ensure_ascii=False), []
     last_visual_error = None
+    visual_repairs = {}
     for attempt in range(2 if edition != "after_close" else 4):
         draft = generate_json(system=packaging_system, user=user, model=model, max_tokens=1800)
         (folder / f"draft_{attempt}.json").write_text(json.dumps(draft, indent=2, ensure_ascii=False))
@@ -727,19 +841,21 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 raise ValueError("Generate one distinct, source-supported why-it-matters sentence")
             draft.update(caption=why, why_it_matters=why)
             draft = resolve_evidence(draft, sources)
+            if edition == 'after_close':
+                try:
+                    repair_numeric_bindings(draft, sources, model, folder)
+                except UnsupportedNarrationEvidence as exc:
+                    if _narrative_revision >= 2:
+                        raise EditorialRejected('Narration still contains unsupported numbers after bounded repairs: ' + str(exc)) from exc
+                    revised = repair_narration(narration, writing_sources, [str(exc)], model)
+                    return build_script(sources, day, folder / 'narration-revision',
+                        correction=correction + '\nFix unsupported numeric claims: ' + str(exc),
+                        word_target=word_target, _narrative_revision=_narrative_revision + 1,
+                        _revised_narration=revised, previous_reel=previous_reel, replay=replay)
             mechanical = draft_errors(draft, sources)
             if mechanical:
                 raise ValueError("\n".join(mechanical))
-            repaired_scenes = set()
-            while True:
-                try:
-                    validate_new_visual_queries(draft)
-                    break
-                except VisualPlanError as visual_error:
-                    if visual_error.scene in repaired_scenes:
-                        raise VisualMetadataUnavailable(f'Visual metadata still needs repair: {visual_error}') from visual_error
-                    repaired_scenes.add(visual_error.scene)
-                    repair_visual_metadata(draft, visual_error, model, folder, attempt)
+            repair_visual_plans(draft, model, folder, attempt, visual_repairs)
             draft['cover_query'] = draft['scenes'][0]['visual_query']
             script = validate_draft(draft, sources, day)
             from tools.evening_render import build_caption

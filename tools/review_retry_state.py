@@ -62,7 +62,7 @@ def remember_provider(provider, reset, token=None):
         pass
 
 
-def record_unavailable(day, slot, token=None, now=None):
+def record_unavailable(day, slot, token=None, now=None, error=None):
     """Hold a failed checkpoint; never create an approved delivery record."""
     store = _store(token)
     if not store:
@@ -72,7 +72,9 @@ def record_unavailable(day, slot, token=None, now=None):
     record, sha = store.read_path(path)
     today = now.astimezone(TZ).date().isoformat()
     count = record.get("defers", 0) + 1 if record.get("count_date") == today else 1
-    resets = [provider_reset(provider, token) for provider in ("groq", "openrouter")]
+    provider = getattr(error, 'provider', None)
+    reset_at = getattr(error, 'reset_at', None)
+    resets = [reset_at or provider_reset(provider, token)] if provider in {'groq', 'openrouter'} else [provider_reset(provider, token) for provider in ("groq", "openrouter")]
     future = [r for r in resets if r > now.timestamp()]
     if future:
         due = datetime.fromtimestamp(min(future), TZ) + timedelta(minutes=5)
@@ -86,6 +88,8 @@ def record_unavailable(day, slot, token=None, now=None):
         reason = "review_unavailable_daily_limit"
     record.update(id=f"{day}-{slot}", count_date=today, defers=count,
                   not_before=due.isoformat(), reason=reason)
+    if provider:
+        record.update(provider=provider, modality=getattr(error, 'modality', None))
     store.write_path(path, record, sha)
     return record
 

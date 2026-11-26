@@ -1,0 +1,16 @@
+{
+  "request": {
+    "scene": 3,
+    "narration": "Because the buyer can resell the data without honoring Character.AI's privacy policy, the AGs argue the sale would let sensitive information be passed to any future owner. The auction is scheduled for December 1, and the AGs are asking the court to block it and to prevent a $350,000 break‑up fee.",
+    "rejected_query": "computer keyboard typing",
+    "other_queries": [
+      "attorneys general press conference",
+      "bankruptcy court documents",
+      "smartphone chat app screen"
+    ],
+    "defect": "Scene 3 visual subject 'computer keyboard typing': no concrete filmable subject; tokens=[]; evidence=scene narration"
+  },
+  "response": {
+    "visual_query": "courtroom"
+  }
+}

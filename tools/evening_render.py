@@ -36,6 +36,15 @@ def concrete_query_tokens(query):
                  if w.lower() not in GENERIC_VISUAL_WORDS)
 
 
+def approved_scene_queries(scene, narration):
+    plan = scene.get('visual_subject_plan') or {}
+    if (plan.get('relationship') == 'illustrative messaging interface'
+            and plan.get('subject') == scene.get('visual_query') == 'messaging interface'):
+        anchors = ('messaging interface', 'messaging app', 'chat interface')
+        return [(query, anchors) for query in ('messaging interface', 'messaging app interface', 'chat interface')]
+    return query_plan(scene['visual_query'], scene['narration'], context=narration)
+
+
 def query_plan(query, narration="", *, context=""):
     lower = query.lower()
     if re.search(r"\b(?:emoji|emojis|emoticons?)\b", lower):
@@ -241,16 +250,22 @@ def render(script, folder, *, pilot=False, recent_assets=()):
                        for w in words if scene["start"] <= w["start"] < scene["end"]]
         write_captions(scene_words, captions, post_style=True, story_layout=True)
         story = DailyStory("evening_briefing", f"{script['title']} / {i}", scene["narration"], [], day,
-                           visual_queries=query_plan(scene["visual_query"], scene["narration"], context=script["narration"]))
+                           visual_queries=approved_scene_queries(scene, script["narration"]))
         destination = folder / f"scene_{i}.mp4"
         kwargs = dict(ffmpeg=ffmpeg, audio=segment_audio, subtitles=captions, destination=destination,
                       duration=seconds, label="", headline="", date_label="", story_layout=True)
-        visual_scene = {**scene, "visual_contract": {
+        visual_scene = {**scene, "visual_queries": story.visual_queries, "visual_contract": {
             "context": "illustrative", "must_show": "A prominent recognizable illustrative subject from these alternatives: " +
                 "; ".join(query for query, _ in story.visual_queries) +
                 ". This illustrates the physical context; narration and captions explain the invisible software or financial mechanism. "
                 "Do not require a named company logo, private facility, AI reasoning, a real breach, key recovery or today's actual event.",
             "reject": ["unrelated stock", "generated or animated scenes", "still photographs"]}}
+        if scene.get('visual_subject_plan'):
+            plan = scene['visual_subject_plan']
+            visual_scene['visual_contract']['must_show'] = (
+                'A recognizable ' + plan['subject'] + '. Illustrative only: ' + plan['relationship'] +
+                '; do not imply this is an actual venue, private conversation or specific event. '
+                'No readable text or exact interface is required.')
         # The first footage begins immediately; every spoken second is visible.
         hidden = 0.0
         visible_seconds = seconds

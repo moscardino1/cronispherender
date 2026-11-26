@@ -55,7 +55,7 @@ def test_visual_repair_changes_only_query_and_records_provenance(tmp_path, monke
     validate_new_visual_queries(draft)
     assert draft['scenes'][0]['narration'] == original['scenes'][0]['narration']
     assert json.loads((tmp_path / 'visual_diagnostics/local/visual_repair_0_1.json').read_text())['request']['rejected_query'] == 'electronic chip'
-    with pytest.raises(VisualMetadataUnavailable):
+    with pytest.raises(VisualPlanError):
         repair_visual_metadata(draft, error, 'writer:free', tmp_path, 1)
 
 
@@ -68,6 +68,67 @@ def test_visual_metadata_failure_does_not_blacklist_sources(tmp_path):
     with pytest.raises(VisualMetadataUnavailable):
         write_story(fail, sources, '2026-11-24', tmp_path)
     assert not rejected_urls(tmp_path, '2026-11-24')
+
+
+def test_visual_repair_empty_then_grounded_courtroom_preserves_speech(tmp_path, monkeypatch):
+    from tools.evening_script import repair_visual_plans
+    scene = {'narration': 'The court heard the case.', 'visual_query': 'computer keyboard typing',
+             'evidence': [{'quote': 'The court heard the case during proceedings.'}]}
+    responses = iter([{'visual_query': ''}, {'visual_query': 'courtroom'}])
+    monkeypatch.setattr('tools.openrouter_client.generate_json', lambda **kwargs: next(responses))
+    counters = {}
+    repair_visual_plans({'scenes': [scene]}, 'free:free', tmp_path, 0, counters)
+    assert scene['narration'] == 'The court heard the case.'
+    assert scene['visual_query'] == 'courtroom interior'
+    assert scene['visual_subject_plan']['relationship'] == 'illustrative legal venue'
+    assert counters == {1: 2}
+
+
+def test_visual_repair_budget_persists_between_packaging_rounds(tmp_path, monkeypatch):
+    from tools.evening_script import repair_visual_plans, VisualMetadataUnavailable
+    scene = {'narration': 'A chip was released.', 'visual_query': 'person using laptop'}
+    monkeypatch.setattr('tools.openrouter_client.generate_json', lambda **kwargs: {'visual_query': ''})
+    counters = {}
+    with pytest.raises(VisualMetadataUnavailable):
+        repair_visual_plans({'scenes': [scene]}, 'free:free', tmp_path, 0, counters)
+    assert counters == {1: 2}
+    with pytest.raises(VisualMetadataUnavailable):
+        repair_visual_plans({'scenes': [scene]}, 'free:free', tmp_path, 1, counters)
+    assert counters == {1: 2}
+
+
+def test_courtroom_alias_cannot_illustrate_unrelated_chip():
+    from tools.visual_subject_plan import VisualPlanError
+    with pytest.raises(VisualPlanError):
+        validate_new_visual_queries({'scenes': [{'narration': 'A new chip was released.',
+                                                 'visual_query': 'courtroom interior'}]})
+
+
+def test_archived_chat_scene_gets_grounded_interface_without_model_call(tmp_path, monkeypatch):
+    from tools.evening_script import repair_visual_plans
+    from tools.evening_render import approved_scene_queries
+    fixture = Path(__file__).parent / 'fixtures/tech_files_45718898149/visual_repair.json'
+    item = json.loads(fixture.read_text())
+    scene = {'narration': item['request']['narration'], 'visual_query': item['request']['rejected_query'],
+             'evidence': [{'quote': 'What happens to your private conversations when an AI company goes bankrupt?'}]}
+    monkeypatch.setattr('tools.openrouter_client.generate_json', lambda **kwargs: pytest.fail('unexpected model call'))
+    repair_visual_plans({'scenes': [scene]}, 'free:free', tmp_path, 0, {})
+    assert scene['visual_query'] == 'messaging interface'
+    assert scene['narration'] == item['request']['narration']
+    assert scene['visual_subject_plan']['relationship'] == 'illustrative messaging interface'
+    assert approved_scene_queries(scene, scene['narration'])[0][0] == 'messaging interface'
+
+
+def test_archived_court_scene_repairs_single_word_query(tmp_path, monkeypatch):
+    from tools.evening_script import repair_visual_plans
+    fixture = Path(__file__).parent / 'fixtures/tech_files_45716635996/visual_repair.json'
+    item = json.loads(fixture.read_text())
+    scene = {'narration': item['request']['narration'], 'visual_query': item['request']['rejected_query'],
+             'evidence': [{'quote': 'The AGs are asking the bankruptcy court to block the sale.'}]}
+    monkeypatch.setattr('tools.openrouter_client.generate_json', lambda **kwargs: item['response'])
+    repair_visual_plans({'scenes': [scene]}, 'free:free', tmp_path, 0, {})
+    assert scene['visual_query'] == 'courtroom interior'
+    assert scene['narration'] == item['request']['narration']
 
 
 def test_generic_subject_failure_is_typed_and_has_empty_tokens():
@@ -189,6 +250,35 @@ def test_known_free_reset_defers_only_five_minutes_past_reset(monkeypatch):
     assert datetime.fromisoformat(hold["not_before"]) == now + timedelta(minutes=55)
     assert hold["reason"] == "review_quota"
     assert not any("reel-delivery-queue" in path for path in records)
+
+
+def test_vision_quota_preflight_is_typed_and_uses_vision_reset(monkeypatch):
+    import time
+    from tools import openrouter_client
+    reset = time.time() + 3600
+    monkeypatch.setattr(openrouter_client, '_DAILY_QUOTA_RESET', 0)
+    monkeypatch.setattr(review_retry_state, 'provider_reset', lambda provider, token=None: reset if provider == 'openrouter' else time.time() + 60)
+    with pytest.raises(openrouter_client.ReviewUnavailable) as error:
+        openrouter_client.require_vision_review_available()
+    assert error.value.provider == 'openrouter' and error.value.modality == 'vision' and error.value.reset_at == reset
+    class Store:
+        def read_path(self, path): return {}, None
+        def write_path(self, path, record, sha): pass
+    monkeypatch.setattr(review_retry_state, '_store', lambda token=None: Store())
+    now = datetime.fromtimestamp(reset - 3600, review_retry_state.TZ)
+    hold = review_retry_state.record_unavailable('2026-11-25', 'origins', 'token', now, error=error.value)
+    assert datetime.fromisoformat(hold['not_before']).timestamp() == pytest.approx(reset + 300)
+
+
+def test_origins_known_vision_quota_stops_before_writer_or_render(tmp_path, monkeypatch):
+    import time
+    from tools import openrouter_client, tech_history, tech_video_editor
+    monkeypatch.setattr(openrouter_client, '_DAILY_QUOTA_RESET', time.time() + 1800)
+    monkeypatch.setattr(tech_video_editor, 'prepare_episode', lambda *a, **k: pytest.fail('writer should not run'))
+    monkeypatch.setattr(tech_history, '_render_episode', lambda *a, **k: pytest.fail('render should not run'))
+    with pytest.raises(openrouter_client.ReviewUnavailable) as exc:
+        tech_history.render_episode({'id': 'same-episode'}, '2026-11-25', tmp_path)
+    assert exc.value.modality == 'vision' and exc.value.provider == 'openrouter'
 
 
 def test_watchdog_waits_for_review_reset_then_resumes_the_same_slot():

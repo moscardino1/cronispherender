@@ -183,6 +183,8 @@ def render_episode(episode, day: str, folder: Path) -> dict:
             pass
     for stale in ('video_quality.json', 'prepublish_qa.json'):
         (folder / stale).unlink(missing_ok=True)
+    from tools.openrouter_client import require_vision_review_available
+    require_vision_review_available()
     with review_request_budget():
         correction = ""
         reusable_parts = {}

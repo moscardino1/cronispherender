@@ -1,0 +1,16 @@
+{
+  "request": {
+    "scene": 1,
+    "narration": "Character.AI, now in Chapter 11 bankruptcy, plans to auction its users' private chat histories, including explicit conversations with children.",
+    "rejected_query": "smartphone screen showing text messages",
+    "other_queries": [
+      "person typing on laptop keyboard",
+      "computer monitor displaying code",
+      "courthouse exterior columns"
+    ],
+    "defect": "Scene 1 visual subject 'smartphone screen showing text messages': must name a subject in this scene; physical device is absent; tokens=['smartphone', 'text', 'messages']; evidence=scene narration"
+  },
+  "response": {
+    "visual_query": ""
+  }
+}

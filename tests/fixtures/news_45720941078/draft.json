@@ -1,0 +1,48 @@
+{
+  "title": "AI leadership shift steadies Wall Street after early dip",
+  "caption": "Wall Street recovered most of its early losses as AI‑related shares softened after Nvidia’s CEO was reinstated, while chip makers and frontier‑AI firms showed mixed moves.",
+  "why_it_matters": "The clarified leadership at Nvidia limited the broader market decline, allowing the Dow to post a modest gain despite ongoing regulatory and spending concerns.",
+  "question": "How did Jensen Huang’s reinstatement influence AI‑related stock movements on Wednesday?",
+  "cover_query": "Wall Street trading floor",
+  "scenes": [
+    {
+      "role": "hook",
+      "headline": "Wall Street steadies",
+      "visual_query": "Wall Street trading floor",
+      "evidence": [
+        {
+          "source_id": "s0",
+          "evidence_id": "0"
+        }
+      ]
+    },
+    {
+      "role": "development",
+      "headline": "Leadership overhang lifts",
+      "visual_query": "Nvidia headquarters signage",
+      "evidence": []
+    },
+    {
+      "role": "explanation",
+      "headline": "Chip sector modest rebound",
+      "visual_query": "semiconductor chip manufacturing line",
+      "evidence": [
+        {
+          "source_id": "s0",
+          "evidence_id": "8"
+        }
+      ]
+    },
+    {
+      "role": "takeaway",
+      "headline": "Recovery weighs clarity vs risk",
+      "visual_query": "stock exchange display board",
+      "evidence": [
+        {
+          "source_id": "s1",
+          "evidence_id": "1"
+        }
+      ]
+    }
+  ]
+}

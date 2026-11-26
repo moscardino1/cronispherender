@@ -374,6 +374,7 @@ def test_tech_files_cover_comes_from_opening_footage_and_uses_origins_layout(dra
         else:
             path.write_bytes(b"test media")
     def select(story, scene, folder, stock, i, seconds, used):
+        assert scene['visual_queries'] == story.visual_queries
         return "video", tmp_path / f"clip_{i}.mp4", {"stock_url": f"https://pexels.com/video/{i}",
             "stock_author": "Camera operator", "stock_license": "Pexels License",
             "stock_license_url": "https://pexels.com/license/", "visual_review": {"media_sha256": "fixture"}}
@@ -903,7 +904,7 @@ def test_wrong_numeric_source_feedback_repairs_evidence_not_immutable_speech(dra
     reports[0]["text"] += " Shares fell 5.1% at the close."
     draft["scenes"][1]["narration"] = "Shares fell 5.1% at the close. Investors watched borrowing costs closely."
     errors = draft_errors(draft, reports)
-    assert any("Select evidence from source_id ['s0']" in e for e in errors)
+    assert any("Select exact evidence for each value" in e and "'s0'" in e for e in errors)
 
 
 def test_ai_focus_retains_abbreviated_mechanism_after_market_lead(reports):
