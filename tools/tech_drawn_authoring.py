@@ -194,6 +194,9 @@ def author(topic, sources, *, writer=None, reviewer=None):
             'Each scene has id, narration, base_state {persistent_id,label,heat,game,cross_section,protection,chip_activity}, events and phrase_anchor. '
             'The persistent_id is phone. heat is low, medium or high; game is smooth or stepped. '
             'cross_section and protection are booleans; chip_activity is high or low. '
+            'The top-level labels field is a JSON array of unique labels; every label must contain one to three '
+            'UPPERCASE ENGLISH WORDS using A through Z only, e.g. ["HEAT BUILDS", "LOWER POWER"]. '
+            'Do not include the special value none in that array. '
             'Each label is none or an uppercase label from the declared labels list; labelled scenes must have '
             'a reveal event for target label and phrase_anchor must occur exactly once in that scene narration. '
             'Each event has exactly action, target, start_fraction, end_fraction and params. Fractions must be '
@@ -207,7 +210,11 @@ def author(topic, sources, *, writer=None, reviewer=None):
     writer_model=answer.pop('_review_model',None) or answer.pop('_model',None)
     if not writer_model:
         raise ValueError('Writer model identity unavailable; cannot require independent review')
-    validate_plan(answer,topic)
+    try:
+        validate_plan(answer,topic)
+    except ValueError:
+        print('Tech, Drawn authoring rejected; declared labels:',repr(answer.get('labels'))[:300],flush=True)
+        raise
     verdict=reviewer(system=('Review every narrated scene against the supplied sources; reject invented causality, '
                               'numbers and guarantees. Confirm the final scene answers the opening question and '
                               'the phone illustration and title fit the source and whole story. Return JSON {supported:boolean, '
