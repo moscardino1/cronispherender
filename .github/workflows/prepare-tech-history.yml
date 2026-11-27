@@ -37,7 +37,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.prepare.outputs.artifact_name }}
-          retention-days: 2
+          retention-days: 1
           if-no-files-found: error
           path: |
             output/tech_history/${{ steps.prepare.outputs.date }}/tech-history.mp4
@@ -52,7 +52,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: tech-review-${{ github.run_id }}
-          retention-days: 2
+          retention-days: 1
           if-no-files-found: ignore
           path: |
             output/tech_history/*/editorial_*.json
