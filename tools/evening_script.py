@@ -423,24 +423,40 @@ def validate_new_visual_queries(draft):
 
 
 def repair_visual_metadata(draft, error, model, folder, attempt):
-    """One scene-only model request; never change the approved speech."""
+    """Repair one scene's search metadata without changing approved speech."""
     index = error.scene - 1
     scene = draft['scenes'][index]
     request = {'scene': error.scene, 'narration': scene['narration'], 'rejected_query': scene.get('visual_query'),
                'other_queries': [s.get('visual_query') for i, s in enumerate(draft['scenes']) if i != index],
                'defect': str(error)}
     from tools.openrouter_client import generate_json
-    answer = generate_json(system=('Return JSON {visual_query:string} naming a real visible subject explicitly in this scene narration. '
-        'Use no invented devices, exact UI, tiny text, diagrams, animation or stills. Do not rewrite narration.'),
-        user=json.dumps(request), model=model, max_tokens=250)
-    query = str(answer.get('visual_query', '')).strip()
     from tools.visual_subject_plan import save_visual_diagnostic
-    save_visual_diagnostic(folder, f'visual_repair_{attempt}_{error.scene}.json', {'request': request, 'response': answer})
-    if query.casefold() == 'courtroom' and re.search(r'\bcourt(?:s)?\b', scene['narration'], re.I):
-        query = 'courtroom interior'
-    if not query or query.casefold() == str(scene.get('visual_query', '')).strip().casefold():
-        raise VisualPlanError(error.scene, query, (), 'scene narration', 'repair returned an empty or unchanged query')
-    scene['visual_query'] = query
+    system = ('Return JSON {visual_query:string} naming a real visible subject explicitly in this scene narration. '
+              'The visual query must contain 2–6 whitespace-delimited words and must not repeat any other scene query supplied. '
+              'Use no invented devices, exact UI, tiny text, diagrams, animation or stills. Do not rewrite narration.')
+    others = {' '.join(str(value or '').casefold().split()) for value in request['other_queries']}
+    for reprompt in range(3):
+        answer = generate_json(system=system, user=json.dumps(request), model=model, max_tokens=250)
+        query = str(answer.get('visual_query', '')).strip()
+        suffix = f'_shape_{reprompt}' if reprompt else ''
+        save_visual_diagnostic(folder, f'visual_repair_{attempt}_{error.scene}{suffix}.json',
+                               {'request': request, 'response': answer})
+        if query.casefold() == 'courtroom' and re.search(r'\bcourt(?:s)?\b', scene['narration'], re.I):
+            query = 'courtroom interior'
+        if not query:
+            raise VisualPlanError(error.scene, query, (), 'scene narration', 'repair returned an empty or unchanged query')
+        key = ' '.join(query.casefold().split())
+        if not 2 <= len(query.split()) <= 6:
+            shape_defect = 'visual query must contain 2–6 whitespace-delimited words'
+        elif key in others:
+            shape_defect = 'visual query duplicates another scene query'
+        elif key == ' '.join(str(scene.get('visual_query', '')).casefold().split()):
+            raise VisualPlanError(error.scene, query, (), 'scene narration', 'repair returned an empty or unchanged query')
+        else:
+            scene['visual_query'] = query
+            return
+        request['shape_defect'] = shape_defect
+    raise VisualPlanError(error.scene, query, (), 'scene narration', 'repair returned out-of-shape query')
 
 
 def repair_visual_plans(draft, model, folder, attempt, counters):
