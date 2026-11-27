@@ -387,6 +387,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
         ledger.exhausted('three_source_approved_clips')
         raise VisualPlanRejected(f"Scene {index}: three source-approved clips exhausted")
     search_errors = []
+    limited_providers = set()
     for query, anchors, broadened in query_plan(planned):
         try:
             candidates = _search_stock_video_candidates(query, limit=12)
@@ -421,10 +422,14 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
         (review_folder / "searches.json").write_text(json.dumps(searches, indent=2))
         query_attempts = 0
         for candidate in interleave_sources(eligible):
+            provider = str(candidate.get('provider') or 'unknown')
+            if provider in limited_providers:
+                continue
             key = _stock_video_memory_key(candidate)
             if key in seen:
                 continue
-            if query_attempts >= (1 if broadened else 2) or len(attempts) >= limit + (3 if broadened else 0):
+            charged_attempts = sum(a.get('failure_type') != 'provider_rate_limited' for a in attempts)
+            if query_attempts >= (1 if broadened else 2) or charged_attempts >= limit + (3 if broadened else 0):
                 break
             seen.add(key)
             if not ledger.begin(candidate, query, broadened):
@@ -436,8 +441,10 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
             trial = review_folder / f"candidate_{len(attempts)}"
             trial.mkdir(exist_ok=True)
             video = trial / "clip.mp4"
+            downloading = True
             try:
                 _download_stock_video(candidate["video_url"], video)
+                downloading = False
                 if ledger.rejected(candidate, file_digest(video)):
                     raise VisualPlanRejected("Candidate bytes match a clip rejected in the finished scene")
                 if _media_duration(video, shutil.which("ffprobe")) + .05 < seconds:
@@ -458,7 +465,13 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
             except requests.HTTPError as exc:
                 if exc.response is not None and exc.response.status_code == 429:
                     ledger.uncharge_pending(candidate)
-                    raise ReviewUnavailable('Footage provider rate limited') from exc
+                    if not downloading:
+                        raise ReviewUnavailable('Visual review provider rate limited') from exc
+                    attempt['failure_type'] = 'provider_rate_limited'
+                    attempt['http_status'] = 429
+                    limited_providers.add(provider)
+                    query_attempts -= 1
+                    continue
                 ledger.finish(candidate, 'source_rejected', failure_type=type(exc).__name__)
                 attempt['failure_type'] = type(exc).__name__
             except (VisualPlanRejected, requests.RequestException, OSError, subprocess.SubprocessError) as exc:
@@ -477,6 +490,8 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
         if accepted:
             break
     if not accepted:
+        if limited_providers:
+            raise ReviewUnavailable('Footage provider rate limited: ' + ', '.join(sorted(limited_providers)))
         if search_errors:
             raise ReviewUnavailable('Footage search temporarily unavailable: ' + ', '.join(sorted(set(search_errors))))
         ledger.exhausted('no_acceptable_clip_within_candidate_budget')

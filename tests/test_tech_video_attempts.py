@@ -194,3 +194,43 @@ def test_selector_provider_outage_does_not_mark_candidate_rejected(tmp_path, mon
         tech_video_review.select_reviewed_clip(story, scene, tmp_path, tmp_path / 'stock', 0, 6, set())
     ledger = SceneAttempts(tmp_path, scene, 0, 6)
     assert not ledger.data['candidates'] and not ledger.data['finished_rejections']
+
+
+@pytest.mark.parametrize('other_provider_available', [True, False])
+def test_rate_limited_footage_provider_falls_back_or_defers(tmp_path, monkeypatch, other_provider_available):
+    import requests
+    from tools import youtube_daily, tech_video_review
+    from tools.openrouter_client import ReviewUnavailable
+    from tools.tech_video_editor import digest
+    from tools.youtube_daily import DailyStory
+
+    queries = [['phone close', ['phone']]]
+    scene = {'headline': 'Phone', 'narration': 'A phone.', 'visual_queries': queries}
+    story = DailyStory('tech_history', 'Phone', 'A phone.', [], '2026-11-25', visual_queries=queries)
+    def item(provider, number):
+        return {'provider': provider, 'remote_id': str(number), 'title': 'phone',
+                'source_url': f'https://example.org/{provider}/{number}',
+                'video_url': f'https://example.org/{provider}/{number}.mp4',
+                'author': 'Operator', 'license': 'licensed', 'license_url': 'https://example.org/license'}
+    candidates = [item('commons', 1)] + ([item('pexels', 2)] if other_provider_available else [])
+    monkeypatch.setattr(youtube_daily, '_search_stock_video_candidates', lambda *a, **k: candidates)
+    def download(url, path):
+        if '/commons/' in url:
+            response = requests.Response()
+            response.status_code = 429
+            raise requests.HTTPError(response=response)
+        path.write_bytes(b'video')
+    monkeypatch.setattr(youtube_daily, '_download_stock_video', download)
+    monkeypatch.setattr(youtube_daily, '_media_duration', lambda *a: 9)
+    monkeypatch.setattr(youtube_daily, '_recent_stock_video_keys', lambda *a: set())
+    monkeypatch.setattr(youtube_daily, '_record_stock_video_use', lambda *a: None)
+    monkeypatch.setattr(tech_video_review, 'review_frames', lambda *a, **k: {
+        'verdict': {'score': 4}, 'scene': 0, 'scene_sha256': digest(scene), 'media_sha256': 'reviewed'})
+    if other_provider_available:
+        kind, _, meta = tech_video_review._select_reviewed_clip_once(story, scene, tmp_path, tmp_path / 'stock', 0, 6, set())
+        assert kind == 'video' and meta['stock_provider'] == 'pexels'
+    else:
+        with pytest.raises(ReviewUnavailable, match='rate limited'):
+            tech_video_review._select_reviewed_clip_once(story, scene, tmp_path, tmp_path / 'stock', 0, 6, set())
+    ledger = SceneAttempts(tmp_path, scene, 0, 6)
+    assert not ledger.rejected(candidates[0])
