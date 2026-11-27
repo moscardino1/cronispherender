@@ -201,6 +201,7 @@ def author(topic, sources, *, writer=None, reviewer=None):
             'Do not include the special value none in that array. '
             'Each label is none or an uppercase label from the declared labels list; labelled scenes must have '
             'a reveal event for target label and phrase_anchor must occur exactly once in that scene narration. '
+            'If base_state.label is none, phrase_anchor must be the empty string, even if the narration has a useful phrase. '
             'Each event has exactly action, target, start_fraction, end_fraction and params. Fractions must be '
             'between zero and one and start before end. Use only listed action-target combinations and parameter keys. '
             'Use empty events when no change is needed. Example narration illustrates the schema only: never repeat it. '

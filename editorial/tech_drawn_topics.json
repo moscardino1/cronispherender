@@ -1,8 +1,6 @@
 {
   "version": 1,
   "topics": [
-    {"id":"phone_heat","question":"Why does your phone slow down when it gets hot?","angle":"Explain thermal throttling as protective workload management; distinguish it from battery aging.","sources":["https://developer.android.com/games/optimize/power","https://developer.android.com/games/optimize/adpf/thermal","https://support.apple.com/en-us/118431"],"status":"available","used_date":null},
-    {"id":"phone_battery","question":"Why does a phone battery run down so quickly?","angle":"Explain that screen brightness and background activity affect battery use, and that device behavior varies.","sources":["https://support.google.com/android/answer/7664692","https://developer.android.com/games/optimize/power"],"status":"available","used_date":null},
-    {"id":"battery_age","question":"Why can an old phone battery affect performance?","angle":"Explain aging battery capacity and device-specific peak-power management without confusing it with heat-related throttling.","sources":["https://support.apple.com/en-us/101575","https://support.apple.com/en-us/106348"],"status":"available","used_date":null}
+    {"id":"phone_heat","question":"Why does your phone slow down when it gets hot?","angle":"Explain thermal throttling as protective workload management; distinguish it from battery aging.","sources":["https://developer.android.com/games/optimize/power","https://developer.android.com/games/optimize/adpf/thermal","https://support.apple.com/en-us/118431"],"status":"available","used_date":null}
   ]
 }
