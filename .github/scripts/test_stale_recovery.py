@@ -86,6 +86,22 @@ class Tests(unittest.TestCase):
         api=API([self.old],{self.old['id']:[artifact()]})
         self.assertEqual(self.stale(api)[0]['status'],'recovery_dispatched')
         self.assertEqual(api.sent[0][1]['inputs'],{'publish':'true','source_run_id':str(self.old['id']),'date':DAY,'replay':'true'})
+    def test_origins_checkpoint_matches_the_kind_its_worker_restores(self):
+        origin = next(s for s in CONFIG['slots'] if s['id'] == 'origins')
+        self.assertEqual(origin['checkpoint_kind'], 'origins')
+        api = API([self.old], {self.old['id']: [artifact(kind='origins')]})
+        self.assertEqual(watchdog.verified_replay_source(api, [self.old], origin['checkpoint_kind'], DAY), str(self.old['id']))
+        original_request = api.request
+        def origins_request(path, **kwargs):
+            if path == '/actions/workflows/daily-tech-history.yml/runs':
+                return {'workflow_runs': [self.old]}
+            return original_request(path, **kwargs)
+        with patch.object(api, 'request', side_effect=origins_request):
+            result = watchdog.recover(api, NOW, {**CONFIG, 'slots': [origin]}, editorial_day=DAY)
+        self.assertEqual(result[0]['status'], 'recovery_dispatched')
+        self.assertEqual(api.sent[0][1]['inputs'], {'publish':'true', 'source_run_id':str(self.old['id']), 'date':DAY, 'recovery':'true'})
+        api = API([self.old], {self.old['id']: [artifact(kind='tech_backup')]})
+        self.assertIsNone(watchdog.verified_replay_source(api, [self.old], origin['checkpoint_kind'], DAY))
     def test_archived_failure_shapes_do_not_block_fresh(self):
         runs=[self.old,self.new,fail(46019553359,'2026-11-27T14:00:00Z')]
         api=API(runs,{self.old['id']:[artifact('2026-11-25')]},holds={self.hold_path:{'reason':'review_unavailable'}})
