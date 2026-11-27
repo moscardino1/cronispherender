@@ -214,6 +214,10 @@ def author(topic, sources, *, writer=None, reviewer=None):
         validate_plan(answer,topic)
     except ValueError:
         print('Tech, Drawn authoring rejected; declared labels:',repr(answer.get('labels'))[:300],flush=True)
+        scenes=answer.get('scenes')
+        if isinstance(scenes,list):
+            print('Scene structure:',repr([{'id':s.get('id'),'keys':sorted(s)} if isinstance(s,dict)
+                                           else {'type':type(s).__name__} for s in scenes])[:1000],flush=True)
         raise
     verdict=reviewer(system=('Review every narrated scene against the supplied sources; reject invented causality, '
                               'numbers and guarantees. Confirm the final scene answers the opening question and '
