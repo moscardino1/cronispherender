@@ -1,0 +1,240 @@
+{
+  "schema_version": 1,
+  "episode_id": "phone_heat",
+  "title": "Why does your phone slow down when it gets hot?",
+  "sources": [
+    "https://developer.android.com/games/optimize/power",
+    "https://developer.android.com/games/optimize/adpf/thermal",
+    "https://support.apple.com/en-us/118431"
+  ],
+  "fps": 24,
+  "width": 1080,
+  "height": 1920,
+  "voice": "en-US-AndrewNeural",
+  "rate": "+0%",
+  "scenes": [
+    {
+      "id": 1,
+      "narration": "Your game starts stuttering just as your phone gets hot. Why?",
+      "base_state": {
+        "label": "none",
+        "heat": "medium",
+        "game": "stepped"
+      },
+      "events": []
+    },
+    {
+      "id": 2,
+      "narration": "Busy processors generate heat. Keep pushing them, and that heat can build up.",
+      "base_state": {
+        "label": "HEAT BUILDS",
+        "heat": "medium",
+        "game": "stepped"
+      },
+      "events": [
+        {
+          "action": "cross_section",
+          "target": "phone",
+          "start_fraction": 0.04,
+          "end_fraction": 0.25,
+          "params": {}
+        },
+        {
+          "action": "pulse",
+          "target": "chip",
+          "start_fraction": 0.1,
+          "end_fraction": 0.9,
+          "params": {
+            "scale": 1.04
+          }
+        },
+        {
+          "action": "draw_path",
+          "target": "arrow",
+          "start_fraction": 0.2,
+          "end_fraction": 0.55,
+          "params": {
+            "points": [
+              [
+                0.62,
+                0.45
+              ],
+              [
+                0.8,
+                0.27
+              ]
+            ]
+          }
+        },
+        {
+          "action": "before_after",
+          "target": "gauge",
+          "start_fraction": 0.15,
+          "end_fraction": 0.8,
+          "params": {
+            "state_from": "medium",
+            "state_to": "high"
+          }
+        },
+        {
+          "action": "reveal",
+          "target": "label",
+          "start_fraction": 0.15,
+          "end_fraction": 0.3,
+          "params": {
+            "opacity": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "narration": "When the phone gets too hot, it can lower processor speeds to use less power.",
+      "base_state": {
+        "label": "LOWER POWER",
+        "heat": "high",
+        "game": "stepped"
+      },
+      "events": [
+        {
+          "action": "cross_section",
+          "target": "phone",
+          "start_fraction": 0,
+          "end_fraction": 0.1,
+          "params": {}
+        },
+        {
+          "action": "before_after",
+          "target": "chip",
+          "start_fraction": 0.2,
+          "end_fraction": 0.65,
+          "params": {
+            "state_from": "high",
+            "state_to": "low"
+          }
+        },
+        {
+          "action": "reveal",
+          "target": "label",
+          "start_fraction": 0.15,
+          "end_fraction": 0.3,
+          "params": {
+            "opacity": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "narration": "That protection is called thermal throttling. Your game may run at a lower frame rate.",
+      "base_state": {
+        "label": "THERMAL THROTTLING",
+        "heat": "high",
+        "game": "stepped"
+      },
+      "events": [
+        {
+          "action": "cross_section",
+          "target": "phone",
+          "start_fraction": 0,
+          "end_fraction": 0.1,
+          "params": {}
+        },
+        {
+          "action": "reveal",
+          "target": "label",
+          "start_fraction": 0.1,
+          "end_fraction": 0.2,
+          "params": {
+            "opacity": 1.0
+          }
+        },
+        {
+          "action": "reveal",
+          "target": "protection",
+          "start_fraction": 0.35,
+          "end_fraction": 0.5,
+          "params": {
+            "opacity": 1.0
+          }
+        },
+        {
+          "action": "before_after",
+          "target": "game_dot",
+          "start_fraction": 0.4,
+          "end_fraction": 0.65,
+          "params": {
+            "state_from": "stepped",
+            "state_to": "stepped"
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "narration": "Ease the workload and let the phone cool. Performance can recover as temperatures fall.",
+      "base_state": {
+        "label": "LESS WORKLOAD",
+        "heat": "high",
+        "game": "stepped"
+      },
+      "events": [
+        {
+          "action": "cross_section",
+          "target": "phone",
+          "start_fraction": 0,
+          "end_fraction": 0.1,
+          "params": {}
+        },
+        {
+          "action": "reveal",
+          "target": "label",
+          "start_fraction": 0.08,
+          "end_fraction": 0.2,
+          "params": {
+            "opacity": 1.0
+          }
+        },
+        {
+          "action": "before_after",
+          "target": "gauge",
+          "start_fraction": 0.25,
+          "end_fraction": 0.85,
+          "params": {
+            "state_from": "high",
+            "state_to": "low"
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "narration": "So heat can cause lag, but it is not the only cause. The slowdown can be protection, not a broken phone.",
+      "base_state": {
+        "label": "PROTECTION",
+        "heat": "low",
+        "game": "smooth"
+      },
+      "events": [
+        {
+          "action": "reveal",
+          "target": "protection",
+          "start_fraction": 0,
+          "end_fraction": 0.12,
+          "params": {
+            "opacity": 1.0
+          }
+        },
+        {
+          "action": "reveal",
+          "target": "label",
+          "start_fraction": 0.6,
+          "end_fraction": 0.75,
+          "params": {
+            "opacity": 1.0
+          }
+        }
+      ]
+    }
+  ]
+}
