@@ -3,6 +3,7 @@ import base64
 from datetime import date, datetime, time, timedelta, timezone
 import json
 import os
+import re
 import sys
 from pathlib import Path
 from urllib.error import HTTPError
@@ -66,7 +67,39 @@ def older_queue_run_ids(api, slot_id, day, runs):
     return result
 
 
-def recover(api, now, config, *, trigger_id=None, editorial_day=None, only_review_holds=False):
+def verified_replay_source(api, failed, kind, day):
+    """Return the newest failed run with a retained checkpoint for this exact slot/day."""
+    pattern = re.compile(rf"reel-work-{re.escape(kind)}-{re.escape(day)}-[a-f0-9]{{16}}")
+    for run in sorted(failed, key=lambda r: r['updated_at'], reverse=True):
+        page = 1
+        while True:
+            response = api.request(f"/actions/runs/{run['id']}/artifacts", per_page=100, page=page)
+            if response is None:
+                break
+            artifacts = response.get('artifacts', [])
+            if any(not a.get('expired', False) and pattern.fullmatch(str(a.get('name', ''))) for a in artifacts):
+                return str(run['id'])
+            if len(artifacts) < 100:
+                break
+            page += 1
+    return None
+
+
+def record_missing_checkpoint(api, path, hold, now, cap):
+    record = json.loads(base64.b64decode(hold['content'])) if hold else {}
+    record['replay_skips'] = int(record.get('replay_skips', 0)) + 1
+    record.update(last_skip_reason='checkpoint_missing', updated_at=now.isoformat())
+    if record['replay_skips'] >= cap:
+        record.update(dropped=True, dropped_at=now.isoformat())
+    body = {'message': 'Record missing stale reel checkpoint', 'branch': 'cronisphere-history-state',
+            'content': base64.b64encode(json.dumps(record).encode()).decode()}
+    if hold:
+        body['sha'] = hold['sha']
+    api.request(path, method='PUT', body=body)
+    return record
+
+
+def recover(api, now, config, *, trigger_id=None, editorial_day=None, only_review_holds=False, fresh_slots=()):
     local = now.astimezone(ZoneInfo(config["timezone"]))
     target = date.fromisoformat(editorial_day) if editorial_day else local.date()
     overnight = target != local.date()
@@ -88,6 +121,9 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None, only_revie
             continue
         if hold:
             retry = json.loads(base64.b64decode(hold["content"]))
+            if overnight and retry.get('dropped'):
+                statuses.append({**status, 'status': 'stale_slot_dropped'})
+                continue
             if only_review_holds and retry.get("reason") == "review_recovered":
                 statuses.append({**status, "status": "review_already_recovered"})
                 continue
@@ -125,6 +161,15 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None, only_revie
         if attempts:
             older_runs = older_queue_run_ids(api, slot["id"], day, attempts)
             attempts = [r for r in attempts if str(r.get("id", "")) not in older_runs]
+        failed = [r for r in attempts if r.get("conclusion") == "failure" and str(r.get("id", "")).isdigit()]
+        stale_source = None
+        if overnight and failed:
+            stale_source = verified_replay_source(api, failed, slot['checkpoint_kind'], day)
+            if not stale_source:
+                path = f"/contents/review-retry/{day}-{slot['id']}.json"
+                saved = record_missing_checkpoint(api, path, hold, now, config.get('max_stale_replay_skips', 3))
+                statuses.append({**status, 'status': 'stale_slot_dropped' if saved.get('dropped') else 'stale_checkpoint_missing'})
+                continue
         workflow = slot["workflow"]
         daily_attempts = [r for r in attempts if datetime.fromisoformat(r["created_at"].replace("Z", "+00:00")).astimezone(local.tzinfo).date() == local.date()] if overnight else attempts
         if len(daily_attempts) >= config["max_attempts_per_slot_per_day"]:
@@ -145,11 +190,16 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None, only_revie
             statuses.append({**status, "status": "published"})
             continue
         inputs = {slot["publish_input"]: "true"}
-        failed = [r for r in attempts if r.get("conclusion") == "failure" and str(r.get("id", "")).isdigit()]
         if overnight and not failed:
             statuses.append({**status, "status": "no_failed_run_to_resume"})
             continue
-        if failed:
+        if failed and (overnight or slot['id'] in fresh_slots):
+            source = stale_source if overnight else verified_replay_source(api, failed, slot['checkpoint_kind'], day)
+            if source:
+                inputs['source_run_id'] = source
+            # A skipped stale replay may otherwise be mistaken for today's run.
+            # With no current-day checkpoint, start fresh within existing budgets.
+        elif failed:
             # Restore this slot's verified stages, even after a code fix changes
             # the checkpoint fingerprint. Workers revalidate with current code.
             inputs["source_run_id"] = str(max(failed, key=lambda r: r["updated_at"])["id"])
@@ -291,7 +341,8 @@ def recover_due(api, now, config, *, trigger_id=None):
                             editorial_day=(local.date() - timedelta(days=1)).isoformat(),
                             only_review_holds=local.hour >= 6))
     if not any(s["status"] == "recovery_dispatched" for s in statuses):
-        statuses.extend(recover(api, now, config, trigger_id=trigger_id))
+        fresh_slots = {s['slot'] for s in statuses if s['status'] in {'stale_checkpoint_missing', 'stale_slot_dropped'}}
+        statuses.extend(recover(api, now, config, trigger_id=trigger_id, fresh_slots=fresh_slots))
     return statuses
 
 
