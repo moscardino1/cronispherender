@@ -8,6 +8,7 @@
   "slots": [
     {"id": "tech_files", "time": "09:15", "workflow": "daily-tech-files.yml", "ledger": "tech-files", "publish_input": "publish", "checkpoint_kind": "tech_files"},
     {"id": "origins", "time": "13:30", "workflow": "daily-tech-history.yml", "ledger": "tech-history", "publish_input": "publish", "checkpoint_kind": "origins"},
-    {"id": "news", "time": "17:30", "workflow": "daily-youtube-summary.yml", "ledger": "evening-briefing", "publish_input": "publish", "checkpoint_kind": "news"}
+    {"id": "news", "time": "17:30", "workflow": "daily-youtube-summary.yml", "ledger": "evening-briefing", "publish_input": "publish", "checkpoint_kind": "news"},
+    {"id": "tech_drawn", "time": "20:30", "workflow": "tech-drawn.yml", "ledger": "tech-drawn", "publish_input": "publish", "checkpoint_kind": "tech_drawn", "weekly": true, "weekday": 5}
   ]
 }

@@ -179,3 +179,88 @@ def check_carousel(folder, paths, caption):
         reject(folder, exc)
     (folder / "prepublish_qa.json").write_text(json.dumps(result, indent=2))
     return result
+
+
+def check_drawn_reel(folder, *, quality=None, script=None, video_path=None, caption=None, cover_path=None):
+    """Fail closed on source-bound diagram reels, without weakening footage QA."""
+    import hashlib
+    import shutil
+    import tempfile
+    from PIL import ImageStat
+    from tools.tech_drawn_render import (validate, validate_words, align, write_ass, source_publishers,
+                                         build_caption, probe)
+    from tools.reel_credits import decoded_frame, verify_card_frame
+    from tools import brand
+    folder=Path(folder)
+    try:
+        quality=quality or json.loads((folder/'video_quality.json').read_text())
+        script=script or json.loads((folder/'script.json').read_text())
+        if quality.get('edition')!='tech_drawn' or script.get('edition')!='tech_drawn':
+            raise ValueError('Drawn QA accepts only the Tech, Drawn edition')
+        episode=validate(script['episode']); narration=' '.join(s['narration'] for s in episode['scenes'])
+        if script['narration']!=narration or script['title']!=episode['title'] or script['question']!=episode['question']:
+            raise ValueError('Script differs from the reviewed fixture')
+        video=folder/'tech-drawn.mp4'; cover=folder/'reel_cover.jpg'; end=folder/'source_end_card.png'; series=folder/'series_end_card.png'
+        if any(not p.is_file() or p.is_symlink() for p in (video,cover,end,series)):
+            raise ValueError('Required drawn reel media missing')
+        for path,key in [(video,'sha256'),(folder/'script.json','script_sha256'),
+                         (folder/'caption.txt','caption_sha256'),(series,'series_card_sha256')]:
+            if hashlib.sha256(path.read_bytes()).hexdigest()!=quality.get(key):
+                raise ValueError(f'Drawn artifact digest mismatch: {path.name}')
+        if video_path is not None and brand.sha(video_path)!=brand.sha(video): raise ValueError('Outgoing video differs from verified video')
+        if cover_path is not None and brand.sha(cover_path)!=brand.sha(cover): raise ValueError('Outgoing cover differs from verified cover')
+        contract=quality['brand']
+        if not brand.supported_tokens(contract['caption_tokens']): raise ValueError('Invalid drawn caption brand tokens')
+        brand.validate_card(cover,contract['cover']); brand.validate_card(end,contract['end'])
+        if contract['cover'].get('layout')!='drawn_cover_v1' or contract['end'].get('layout')!='drawn_series_v1':
+            raise ValueError('Drawn reel needs its own cover and ending layouts')
+        if contract['end'].get('kind')!='series_end' or contract['end'].get('lane')!='TECH, DRAWN':
+            raise ValueError('Missing Tech, Drawn series ending')
+        if brand.sha(end)!=brand.sha(series): raise ValueError('Series and source cards do not match')
+        title=' '.join(t['text'] for t in contract['cover']['text'] if t.get('highlight'))
+        if title!=episode['title']: raise ValueError('Drawn cover title differs from reviewed episode')
+        posted_caption=(folder/'caption.txt').read_text()
+        if caption is not None and caption!=posted_caption: raise ValueError('Outgoing caption differs from verified caption')
+        if posted_caption!=build_caption(episode,script['date']): raise ValueError('Caption differs from reviewed episode')
+        require_caption(posted_caption,publishers=source_publishers(episode['sources']))
+        report=quality['run_report']; words=script['words']; duration=report['audio_seconds']
+        if report.get('authoring')!=episode['authoring'] or report.get('caption_word_coverage')!=len(words):
+            raise ValueError('Missing or mismatched provenance and caption coverage')
+        if (json.loads(script['fixture_json'])!=episode
+                or hashlib.sha256(script['fixture_json'].encode()).hexdigest()!=report.get('fixture_sha256')
+                or hashlib.sha256(narration.encode()).hexdigest()!=report.get('script_sha256')):
+            raise ValueError('Fixture or narration provenance digest mismatch')
+        spoken=[s['narration'] for s in episode['scenes']]
+        validate_words(words,duration,spoken)
+        if script['scene_timing']!=align(words,duration,spoken) or report.get('scenes')!=script['scene_timing']:
+            raise ValueError('Scene boundaries do not match the reviewed narration')
+        if not words or words[0]['start']>.5: raise ValueError('Narration starts too late')
+        with tempfile.TemporaryDirectory(prefix='drawn-caption-') as tmp:
+            generated=Path(tmp)/'expected.ass'; write_ass(generated,words)
+            if generated.read_text()!=script['captions_ass']: raise ValueError('Caption coverage or timing mismatch')
+        actual=probe(video); streams=actual['streams']; v=[s for s in streams if s['codec_type']=='video']; a=[s for s in streams if s['codec_type']=='audio']
+        if (len(v)!=1 or len(a)!=1 or any(s['codec_type']=='subtitle' for s in streams)
+                or (v[0]['width'],v[0]['height'])!=(1080,1920) or v[0]['codec_name']!='h264'
+                or v[0]['pix_fmt']!='yuv420p' or v[0]['r_frame_rate']!='24/1' or a[0]['codec_name']!='aac'
+                or not 30<=float(actual['format']['duration'])<=40):
+            raise ValueError('Drawn reel codec, stream or duration check failed')
+        if abs(float(actual['format']['duration'])-float(report['video_seconds']))>.1:
+            raise ValueError('Encoded duration does not match its render report')
+        measured=subprocess.run([shutil.which('ffmpeg'),'-hide_banner','-i',str(video),'-t','0.5','-vn',
+                                 '-af','volumedetect','-f','null','-'],check=True,capture_output=True,text=True).stderr
+        peak=re.search(r'max_volume:\s*(-?[\d.]+|-inf) dB',measured)
+        if not peak or peak.group(1)=='-inf' or float(peak.group(1)) < -45: raise ValueError('Opening narration is silent')
+        early=[decoded_frame(video,shutil.which('ffmpeg'),t) for t in (0,.25,.5)]
+        if len({hashlib.sha256(frame.tobytes()).hexdigest() for frame in early})!=3:
+            raise ValueError('Opening frames are static')
+        if any(max(ImageStat.Stat(frame).extrema[c][1] for c in range(3))<15 for frame in early):
+            raise ValueError('Opening frame is blank')
+        for bound in script['scene_timing'][1:]:
+            when=bound['start']; before=decoded_frame(video,shutil.which('ffmpeg'),max(0,when-.08)); after=decoded_frame(video,shutil.which('ffmpeg'),when+.08)
+            if before.tobytes()==after.tobytes(): raise ValueError('Static frame across scene boundary')
+        verify_card_frame(video,end,shutil.which('ffmpeg'))
+        result={'passed':True,'brand':brand.VERSION,'kind':'drawn_reel','video_sha256':brand.sha(video)}
+    except (ValueError,KeyError,TypeError,OSError,RuntimeError,subprocess.SubprocessError) as exc:
+        reject(folder,exc)
+    (folder/'prepublish_qa.json').write_text(json.dumps(result,indent=2))
+    return result

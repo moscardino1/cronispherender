@@ -188,10 +188,12 @@ def publish_story(image_path: str, output_dir: str, prepare: bool = True) -> dic
     }
 
 
-def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: str | None = None) -> dict:
+def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: str | None = None, qa: str = 'footage') -> dict:
     """Publish a vertical MP4 as an Instagram Reel."""
-    from tools.prepublish_qa import check_reel
-    check_reel(output_dir, video_path=video_path, caption=caption, cover_path=cover_path)
+    from tools.prepublish_qa import check_reel, check_drawn_reel
+    if qa not in {'footage','drawn'}:
+        raise ValueError('Unsupported Reel QA mode')
+    (check_drawn_reel if qa == 'drawn' else check_reel)(output_dir, video_path=video_path, caption=caption, cover_path=cover_path)
     token = os.getenv("IG_GRAPH_ACCESS_TOKEN", "").strip()
     ig_user_id = os.getenv("IG_GRAPH_USER_ID", "").strip()
     api_version = os.getenv("IG_GRAPH_API_VERSION", "v23.0").strip()
@@ -200,6 +202,8 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
         raise InstagramGraphError("Missing IG_GRAPH_ACCESS_TOKEN or IG_GRAPH_USER_ID")
 
     if os.getenv("IG_VIDEO_UPLOAD_MODE", "url") == "resumable":
+        if qa == 'drawn' and cover_path:
+            raise InstagramGraphError('Drawn reels need URL upload to preserve their separate cover')
         # Recover from media-host outages without changing the reviewed cover.
         # The validated opening hold is also the Reels thumbnail.
         if cover_path:

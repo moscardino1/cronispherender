@@ -20,7 +20,7 @@ from tools.reel_delivery_policy import DeliveryExpired, stale_news, expired_reco
 class DeliveryQueue(HistoryLedger):
     @staticmethod
     def _path(key):
-        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}-(?:origins|tech_files|news|carousel)", key):
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}-(?:origins|tech_files|news|carousel|tech_drawn)", key):
             raise ValueError("Invalid delivery queue identity")
         return "/contents/reel-delivery-queue/" + key + ".json"
 

@@ -23,6 +23,15 @@ jobs:
             sudo apt-get install -y -qq ffmpeg
           fi
       - run: python -m pytest -q tests/test_shared_brand.py
+      - name: Check illustrated-reel integration
+        run: >-
+          python -m pytest -q
+          tests/test_tech_drawn_authoring.py
+          tests/test_tech_drawn_render.py
+          tests/test_tech_drawn_integration.py
+          tests/test_tech_drawn_api.py
+          tests/test_tech_drawn_qa.py
+          tests/test_tech_drawn_recovery.py
       - name: Check offline editorial and retry regressions
         env:
           PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'

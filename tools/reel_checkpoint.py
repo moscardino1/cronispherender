@@ -15,8 +15,8 @@ import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 40_000_000
-KINDS = {"origins", "news", "tech_files", "tech_backup"}
-FILES = {"tech-history.mp4", "evening-briefing.mp4", "reel_cover.jpg", "script.json", "sources.json",
+KINDS = {"origins", "news", "tech_files", "tech_backup", "tech_drawn"}
+FILES = {"tech-history.mp4", "evening-briefing.mp4", "tech-drawn.mp4", "episode.json", "words.json", "aligned_scenes.json", "captions.ass", "audio_manifest.json", "reel_cover.jpg", "script.json", "sources.json",
          "video_quality.json", "caption.txt", "editorial_plan.json", "speech_timing.json", "narration.mp3",
          "narration.wav", "narration_cache.json", "source_end_card.png", "source_end_card.json", "series_end_card.png", "production_failure.json",
          "visual_revision.json", "headline_evidence.json", "source_evidence.json", "prepublish_qa.json", "delivery_queue.json"}
@@ -45,6 +45,8 @@ def key(kind, day):
     paths += [ROOT / "editorial" / name for name in ("tech_history.json", "tech_video_policy.json", "daily_news.json", "reel_creative_experiment.json")]
     if kind == "origins":
         paths += [ROOT / "editorial/research/wikipedia_technology_stories.json", ROOT / "tools/wikipedia_origins.py"]
+    if kind == "tech_drawn":
+        paths += [ROOT / 'editorial/tech_drawn_topics.json', ROOT / 'tools/tech_drawn_authoring.py', ROOT / 'tools/tech_drawn_render.py']
     fingerprint = hashlib.sha256(b"".join(p.read_bytes() for p in sorted(set(paths)))).hexdigest()[:16]
     return f"reel-work-{kind}-{day}-{fingerprint}"
 
@@ -207,7 +209,7 @@ def restore(kind, day, folder):
 
 def checkpoint_target(kind, folder, requested_day):
     """A late job must archive its actual work day, not the clock after midnight."""
-    if kind == "origins":
+    if kind in {"origins", "tech_drawn"}:
         selected = folder / requested_day
         if not selected.exists() and folder.exists():
             candidates = []

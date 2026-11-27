@@ -37,6 +37,7 @@ youtube_daily_status = {
     "updated_at": None,
 }
 tech_history_status = {"state": "idle", "result": None, "error": None, "updated_at": None}
+tech_drawn_status = {"state": "idle", "result": None, "error": None, "updated_at": None}
 evening_briefing_status = {"state": "idle", "result": None, "error": None, "updated_at": None}
 youtube_instagram_lock = threading.Lock()
 instagram_insights_lock = threading.Lock()
@@ -352,6 +353,73 @@ def tech_history_artifact():
         if not worker_started:
             youtube_daily_lock.release()
 
+@app.route('/api/tech-drawn-capabilities')
+def tech_drawn_capabilities():
+    if not _scheduled_authorized(_scheduled_token()):
+        return jsonify({'ok':False}),404
+    from tools.tech_drawn_artifact import ARTIFACT_VERSION, capabilities_digest
+    return jsonify({'ok':True,'artifact_upload':ARTIFACT_VERSION,'fixture_digest':capabilities_digest()})
+
+
+@app.route('/api/tech-drawn-status')
+def tech_drawn_status_route():
+    if not _scheduled_authorized(_scheduled_token()):
+        return jsonify({'ok':False}),404
+    return jsonify({'ok':True,**_read_job_status('tech_drawn',tech_drawn_status)})
+
+
+@app.route('/api/tech-drawn',methods=['POST'])
+def tech_drawn_reconcile():
+    if not _scheduled_authorized(_scheduled_token()): return jsonify({'ok':False}),404
+    from datetime import date
+    from uuid import uuid4
+    payload=request.get_json(silent=True) or {}
+    day=str(request.args.get('date') or payload.get('date') or '')
+    try: date.fromisoformat(day)
+    except ValueError: return jsonify({'ok':False,'error':'Invalid date'}),400
+    if not youtube_daily_lock.acquire(blocking=False): return jsonify({'ok':False,'state':'busy'}),409
+    job_id=uuid4().hex
+    _update_job_status(tech_drawn_status,'tech_drawn',{'state':'queued','job_id':job_id,'date':day,'result':None,'error':None,'updated_at':time.time()})
+    token=request.headers.get('X-Content-History-Token','').strip()
+    threading.Thread(target=_run_tech_drawn,args=(day,True,token,None,True),daemon=True).start()
+    return jsonify({'ok':True,'state':'started','job_id':job_id,'date':day}),202
+
+
+@app.route('/api/tech-drawn-artifact',methods=['POST'])
+def tech_drawn_artifact():
+    if not _scheduled_authorized(_scheduled_token()): return jsonify({'ok':False}),404
+    from datetime import date
+    from uuid import uuid4
+    import shutil
+    from tools.tech_drawn_artifact import MAX_UPLOAD, save_upload, validate_artifact
+    if request.content_length is None or request.content_length>MAX_UPLOAD:
+        return jsonify({'ok':False,'error':'Missing or excessive upload size'}),413
+    day=request.args.get('date',''); publish=_request_bool('publish',{},default=False)
+    recovery=_request_bool('recovery',{},default=False)
+    try: date.fromisoformat(day)
+    except ValueError: return jsonify({'ok':False,'error':'Invalid date'}),400
+    if not youtube_daily_lock.acquire(blocking=False): return jsonify({'ok':False,'state':'busy'}),409
+    job_id=uuid4().hex; folder=Path('output/tech_drawn')/day/job_id; started=False; created=False
+    try:
+        folder.mkdir(parents=True,exist_ok=False); created=True
+        save_upload(request.files,folder); artifact=validate_artifact(folder,day)
+        token=request.headers.get('X-Content-History-Token','').strip()
+        if publish:
+            from tools.tech_drawn_state import TechDrawnState
+            retained,_=TechDrawnState(token).read_path(TechDrawnState.episode_path(day))
+            if retained!=artifact['script']['episode']: raise ValueError('Artifact does not match retained reviewed episode')
+        if not publish: return jsonify({'ok':True,'published':False,'date':day,'quality':artifact['quality']})
+        _update_job_status(tech_drawn_status,'tech_drawn',{'state':'queued','job_id':job_id,'date':day,'result':None,'error':None,'updated_at':time.time()})
+        threading.Thread(target=_run_tech_drawn,args=(day,True,token,str(folder),recovery),daemon=True).start()
+        started=True
+        return jsonify({'ok':True,'state':'started','job_id':job_id,'date':day}),202
+    except (ValueError,RuntimeError,OSError) as exc:
+        if created: shutil.rmtree(folder,ignore_errors=True)
+        return jsonify({'ok':False,'error':str(exc)}),400
+    finally:
+        if not started: youtube_daily_lock.release()
+
+
 @app.route('/api/evening-briefing-capabilities')
 def evening_briefing_capabilities():
     if not _scheduled_authorized(_scheduled_token()):
@@ -660,6 +728,18 @@ def _run_instagram_insights(content_history_token: str = "") -> None:
             else:
                 os.environ["GITHUB_CONTENT_LOG_TOKEN"] = previous_content_history_token
         instagram_insights_lock.release()
+
+def _run_tech_drawn(date_value: str, publish: bool, state_token: str = '', prepared_dir=None, recovery=False) -> None:
+    try:
+        _update_job_status(tech_drawn_status,'tech_drawn',{'state':'running','updated_at':time.time()})
+        from tools.tech_drawn import run_tech_drawn
+        result=run_tech_drawn(date_value,publish=publish,state_token=state_token,prepared_dir=prepared_dir,recovery=recovery)
+        _update_job_status(tech_drawn_status,'tech_drawn',{'state':'completed','result':result,'error':None,'updated_at':time.time()})
+    except Exception as exc:
+        _update_job_status(tech_drawn_status,'tech_drawn',{'state':'failed','result':None,'error':str(exc),'updated_at':time.time()})
+    finally:
+        youtube_daily_lock.release()
+
 
 def _run_tech_history(date_value: str, publish: bool, state_token: str = "", prepared_dir=None, recovery=False) -> None:
     try:

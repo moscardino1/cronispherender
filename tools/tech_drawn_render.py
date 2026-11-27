@@ -16,24 +16,12 @@ import time
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent.parent
+ROOT = HERE.parent
 FONT = ROOT / 'assets/Roboto-Bold.ttf'
-FIXTURE = HERE / 'pilot.json'
-SCRIPT = (
-    'Your game starts stuttering just as your phone gets hot. Why?',
-    'Busy processors generate heat. Keep pushing them, and that heat can build up.',
-    'When the phone gets too hot, it can lower processor speeds to use less power.',
-    'That protection is called thermal throttling. Your game may run at a lower frame rate.',
-    'Ease the workload and let the phone cool. Performance can recover as temperatures fall.',
-    'So heat can cause lag, but it is not the only cause. The slowdown can be protection, not a broken phone.',
-)
-SOURCES = ('https://developer.android.com/games/optimize/power', 'https://developer.android.com/games/optimize/adpf/thermal', 'https://support.apple.com/en-us/118431')
-LABELS = ('none', 'HEAT BUILDS', 'LOWER POWER', 'THERMAL THROTTLING', 'LESS WORKLOAD', 'PROTECTION')
 TARGETS = {'phone', 'chip', 'battery', 'router', 'packet', 'server', 'cable', 'game_dot', 'gauge', 'heat_wave', 'arrow', 'protection', 'label'}
 PARAMS = {'reveal': {'opacity'}, 'pulse': {'scale'}, 'slide': {'from', 'to'}, 'draw_path': {'points'}, 'cross_section': set(), 'before_after': {'state_from', 'state_to'}}
 ACTION_TARGETS = {'reveal': {'label','protection'}, 'pulse': {'chip'}, 'slide': {'phone'}, 'draw_path': {'arrow'}, 'cross_section': {'phone'}, 'before_after': {'chip','gauge','game_dot'}}
 STATES = {'chip': {'high', 'low'}, 'gauge': {'low', 'medium', 'high'}, 'game_dot': {'smooth', 'stepped'}}
-PHRASES = {3: 'use less power', 4: 'thermal throttling', 6: 'protection not a broken phone'}
 BG = '#07090D'; WHITE = '#FFFFFF'; BLUE = '#65A9FF'; MUTED = '#B8C6D9'; HEAT = '#FF9B54'
 
 
@@ -51,37 +39,46 @@ def point(value):
 
 
 def validate(data):
-    check_keys(data, {'schema_version','episode_id','title','sources','fps','width','height','voice','rate','scenes'})
-    for key, value in {'schema_version':1,'episode_id':'phone_heat','title':'Why does your phone slow down when it gets hot?', 'fps':24,'width':1080,'height':1920,'voice':'en-US-AndrewNeural','rate':'+0%'}.items():
+    from tools.tech_drawn_authoring import NeedsAsset, canonical_model, validate_plan, validate_source_url
+    check_keys(data, {'schema_version','episode_id','title','question','sources','fps','width','height','voice','rate','labels','scenes','authoring'})
+    for key,value in {'schema_version':2,'fps':24,'width':1080,'height':1920,'voice':'en-US-AndrewNeural','rate':'+0%'}.items():
         if type(data[key]) is not type(value) or data[key] != value: raise ValueError(f'Invalid {key}')
-    if data['sources'] != list(SOURCES): raise ValueError('Unexpected source URLs')
-    if not isinstance(data['scenes'], list) or len(data['scenes']) != 6: raise ValueError('Expected six scenes')
-    for i, scene in enumerate(data['scenes']):
-        check_keys(scene, {'id','narration','base_state','events'})
-        if type(scene['id']) is not int or scene['id'] != i+1 or scene['narration'] != SCRIPT[i]: raise ValueError('Unexpected narration or scene id')
-        state = scene['base_state']; check_keys(state, {'label','heat','game'})
-        if state['label'] != LABELS[i] or state['heat'] not in STATES['gauge'] or state['game'] not in STATES['game_dot']: raise ValueError('Unexpected scene state')
-        if not isinstance(scene['events'], list) or len(scene['events']) > 8: raise ValueError('Invalid event count')
-        for event in scene['events']:
-            check_keys(event, {'action','target','start_fraction','end_fraction','params'})
-            action, target, params = event['action'], event['target'], event['params']
-            if action not in PARAMS or target not in TARGETS: raise ValueError('Unknown action or target')
-            if target not in ACTION_TARGETS[action]: raise ValueError('Unsupported action and target combination')
-            check_keys(params, PARAMS[action])
-            a,b = event['start_fraction'],event['end_fraction']
-            if not number(a) or not number(b) or a >= b: raise ValueError('Invalid event bounds')
-            if action == 'reveal' and not number(params['opacity']): raise ValueError('Invalid opacity')
-            if action == 'pulse' and not number(params['scale'],1,1.05): raise ValueError('Invalid pulse scale')
-            if action == 'slide' and not all(point(params[k]) for k in ('from','to')): raise ValueError('Invalid slide coordinates')
-            if action == 'draw_path' and (not isinstance(params['points'],list) or not 2 <= len(params['points']) <= 8 or not all(point(p) for p in params['points'])): raise ValueError('Invalid path')
-            if action == 'before_after' and (target not in STATES or any(params[k] not in STATES[target] for k in ('state_from','state_to'))): raise ValueError('Invalid state transition')
+    if not re.fullmatch(r'[a-z0-9_]{1,64}',str(data['episode_id'])): raise ValueError('Invalid episode id')
+    if not isinstance(data['sources'],list) or not data['sources']: raise ValueError('Missing sources')
+    for url in data['sources']: validate_source_url(url)
+    provenance=data['authoring']
+    if not isinstance(provenance,dict) or provenance.get('topic_id')!=data['episode_id']:
+        raise ValueError('Missing authoring provenance')
+    verdict=provenance.get('review_verdicts',{})
+    if (any(verdict.get(k) is not True for k in ('supported','answers_question','illustration_relevant','title_supported'))
+            or verdict.get('issues') != [] or not verdict.get('_review_model') or not provenance.get('model')
+            or canonical_model(verdict['_review_model']) == canonical_model(provenance['model'])):
+        raise ValueError('Missing successful independent fact review')
+    if set(provenance.get('source_hashes',{})) != set(data['sources']): raise ValueError('Missing source hashes')
+    if any(not re.fullmatch(r'[a-f0-9]{64}',str(value)) for value in provenance['source_hashes'].values()):
+        raise ValueError('Invalid source hash')
+    texts=provenance.get('source_texts',{})
+    if set(texts)!=set(data['sources']) or any(hashlib.sha256(str(texts[url]).encode()).hexdigest()!=provenance['source_hashes'][url] for url in data['sources']):
+        raise ValueError('Stored source text does not match its reviewed hash')
+    support=verdict.get('scene_support',[])
+    if {p.get('scene') for p in support if isinstance(p,dict)} != set(range(1,len(data['scenes'])+1)):
+        raise ValueError('Missing per-scene review evidence')
+    for item in support:
+        url=item.get('source_url'); quote=item.get('quote','')
+        if (url not in texts or not isinstance(quote,str) or len(quote.split())<4
+                or ' '.join(quote.split()).casefold() not in ' '.join(texts[url].split()).casefold()):
+            raise ValueError('Review passage does not match its stored source')
+    plan={key:data[key] for key in ('title','question','labels','scenes')}
+    validate_plan(plan,{'question':data['question']})
+    if any(scene['base_state']['persistent_id']!='phone' for scene in data['scenes']):
+        raise NeedsAsset('needs_asset: persistent objects other than phone require a reviewed renderer function and tests')
     return data
 
 
 def norm(s): return re.sub(r'[^a-z0-9]+', '', s.lower())
 def words_of(s): return [norm(x) for x in s.split() if norm(x)]
-def validate_words(words, duration):
-    expected = words_of(' '.join(SCRIPT)); actual = [norm(w['text']) for w in words]
+def validate_words(words, duration, script):
+    expected = words_of(' '.join(script)); actual = [norm(w['text']) for w in words]
     if actual != expected: raise ValueError('Word metadata does not exactly cover narration')
     last = 0
     for w in words:
@@ -89,22 +86,22 @@ def validate_words(words, duration):
         last = w['end']
 
 
-def restore_punctuation(words):
+def restore_punctuation(words, script):
     # Edge word boundaries omit punctuation. Use the locked script's spelling,
     # retaining only the timing from the provider.
-    tokens=' '.join(SCRIPT).split()
+    tokens=' '.join(script).split()
     if [norm(x) for x in tokens] != [norm(w['text']) for w in words]:
         raise ValueError('Cannot map word timings to locked narration')
     return [{**word, 'text': token} for word, token in zip(words, tokens)]
 
 
-def align(words, duration):
-    validate_words(words, duration)
+def align(words, duration, script):
+    validate_words(words, duration, script)
     starts=[]; offset=0
-    for i, sentence in enumerate(SCRIPT):
+    for i, sentence in enumerate(script):
         starts.append(0.0 if i == 0 else words[offset]['start'])
         offset += len(words_of(sentence))
-    return [{'id':i+1,'start':s,'end':starts[i+1] if i < 5 else duration} for i,s in enumerate(starts)]
+    return [{'id':i+1,'start':s,'end':starts[i+1] if i + 1 < len(starts) else duration} for i,s in enumerate(starts)]
 
 
 def phrase_time(words, scene, phrase):
@@ -124,9 +121,17 @@ def caption_chunks(words, font):
     chunks=[]; group=[]
     for w in words:
         group.append(w)
-        if len(group) >= 5 or re.search(r'[.!?]$', w['text']) or (len(group) >= 3 and re.search(r'[,;:]$', w['text'])):
+        if len(group) >= 5 or (len(group) >= 3 and re.search(r'[.!?,;:]$', w['text'])):
             chunks.append(group); group=[]
-    if group: chunks.append(group)
+    if group:
+        if len(group)<3 and chunks:
+            if len(chunks[-1])+len(group)<=5:
+                chunks[-1].extend(group); group=[]
+            else:
+                while len(group)<3 and len(chunks[-1])>3:
+                    group.insert(0,chunks[-1].pop())
+        if group: chunks.append(group)
+    if any(not 3<=len(chunk)<=5 for chunk in chunks): raise ValueError('Caption chunks must contain three to five words')
     result=[]
     for group in chunks:
         lines=['']
@@ -165,8 +170,8 @@ def preflight():
 def probe(path):
     return json.loads(subprocess.run(['ffprobe','-v','error','-show_format','-show_streams','-of','json',str(path)],capture_output=True,text=True,check=True).stdout)
 def duration(path): return float(probe(path)['format']['duration'])
-def audio_key(voice, rate):
-    return hashlib.sha256(json.dumps({'script':SCRIPT,'voice':voice,'rate':rate,'timing_schema':1},sort_keys=True).encode()).hexdigest()
+def audio_key(voice, rate, script):
+    return hashlib.sha256(json.dumps({'script':script,'voice':voice,'rate':rate,'timing_schema':1},sort_keys=True).encode()).hexdigest()
 
 
 async def speech(text, path, voice, rate):
@@ -205,20 +210,21 @@ def progress(event, frac): return ease((frac-event['start_fraction'])/(event['en
 
 def visual_state(scene, elapsed, span, absolute, words, bounds):
     frac=max(0,min(1,elapsed/max(span,.001)))
-    state={'heat':scene['base_state']['heat'],'game':scene['base_state']['game'], 'label':scene['base_state']['label'],
-           'label_alpha':0.,'cross':1. if scene['id'] in (3,4,5) else max(0,1-elapsed/.35) if scene['id']==6 else 0.,
-           'shield':1. if scene['id'] in (5,6) else 0.,'arrow':0.,'arrow_points':None,'chip_activity':'low' if scene['id'] in (4,5,6) else 'high','scale':1.,'offset':(0.,0.),'game_steps':3.}
+    base=scene['base_state']
+    state={'heat':base['heat'],'game':base['game'], 'label':base['label'],
+           'label_alpha':0.,'cross':float(base['cross_section']), 'shield':float(base['protection']),
+           'arrow':0.,'arrow_points':None,'chip_activity':base['chip_activity'],'scale':1.,'offset':(0.,0.),'game_steps':3.}
     for event in scene['events']:
         p=progress(event,frac); action,target,params=event['action'],event['target'],event['params']
         if action=='reveal': p=ease((elapsed-event['start_fraction']*span)/.35)
-        if action=='cross_section' and target=='phone' and scene['id']==2: state['cross']=p
+        if action=='cross_section' and target=='phone': state['cross']=max(state['cross'],p)
         elif action=='pulse' and target=='chip': state['scale']=1+(params['scale']-1)*(.5+.5*math.sin(absolute*3))*p
         elif action=='draw_path' and target=='arrow': state['arrow']=p; state['arrow_points']=params['points']
         elif action=='slide' and target=='phone': state['offset']=tuple(params['from'][j]+(params['to'][j]-params['from'][j])*p for j in (0,1))
-        elif action=='reveal' and target=='protection': state['shield']=p*params['opacity']
+        elif action=='reveal' and target=='protection': state['shield']=max(state['shield'],p*params['opacity'])
         elif action=='reveal' and target=='label':
-            if scene['id'] in PHRASES:
-                begin=phrase_time(words,bounds,PHRASES[scene['id']]); p=ease((absolute-begin)/.35)
+            if scene.get('phrase_anchor'):
+                begin=phrase_time(words,bounds,scene['phrase_anchor']); p=ease((absolute-begin)/.35)
             state['label_alpha']=p*params['opacity']
         elif action=='before_after':
             value=params['state_to'] if p>=.5 else params['state_from']
@@ -324,7 +330,7 @@ def filter_escape(path):
     return str(path).replace('\\','\\\\').replace(':',r'\:').replace("'",r"\'").replace(',',r'\,').replace('[',r'\[').replace(']',r'\]')
 
 
-def render_video(out, data, words, bounds, length, preview):
+def render_video(out, data, words, bounds, length, preview, *, outro=None, narration_duration=None):
     size=(540,960) if preview else (1080,1920); mp4=out/'pilot.mp4'; log=out/'ffmpeg.log'
     sub=filter_escape((out/'captions.ass').resolve()); fonts=filter_escape(FONT.parent.resolve())
     vf=f"subtitles=filename='{sub}':fontsdir='{fonts}'"
@@ -335,8 +341,11 @@ def render_video(out, data, words, bounds, length, preview):
             proc=subprocess.Popen(cmd,stdin=subprocess.PIPE,stderr=err,stdout=subprocess.DEVNULL)
             try:
                 for index in range(n):
-                    t=index/24; i=next((j for j,b in enumerate(bounds) if t < b['end']),5)
-                    proc.stdin.write(draw_frame(data['scenes'][i],bounds[i],words,t,size).tobytes())
+                    t=index/24; i=next((j for j,b in enumerate(bounds) if t < b['end']),len(bounds)-1)
+                    frame=(outro if outro is not None and narration_duration is not None and t>=narration_duration
+                           else draw_frame(data['scenes'][i],bounds[i],words,t,size))
+                    if frame.size!=size: frame=frame.resize(size,Image.Resampling.LANCZOS)
+                    proc.stdin.write(frame.tobytes())
                 proc.stdin.close(); code=proc.wait()
             except BaseException:
                 proc.stdin.close(); proc.wait(); raise
@@ -359,20 +368,31 @@ def sheet(out, bounds, length):
     canvas.save(out/'contact_sheet.jpg',quality=88)
 
 
+def tts_retry_delay(exc, attempt):
+    headers=getattr(exc,'headers',None) or getattr(getattr(exc,'response',None),'headers',None) or {}
+    try:
+        delay=float(headers.get('Retry-After',2**(attempt+1)))
+        if not math.isfinite(delay): raise ValueError('Invalid retry delay')
+    except (ValueError,TypeError):
+        delay=2**(attempt+1)
+    return max(0,min(delay,30))
+
+
 def get_audio(out,data,reuse,natural_rate=False):
+    script=[scene['narration'] for scene in data['scenes']]
     audio=out/'narration.mp3'; wordfile=out/'words.json'; cache=out/'audio_manifest.json'
     if reuse:
         if not all(p.exists() for p in (audio,wordfile,cache)): raise ValueError('Audio cache incomplete')
         saved=json.loads(cache.read_text()); rate=saved['rate']
         if natural_rate and rate != '+0%': raise ValueError('Cached audio does not use the requested natural rate')
         if not re.fullmatch(r'[+-]\d{1,2}%', rate) or abs(int(rate[:-1])) > 15: raise ValueError('Invalid cached voice rate')
-        if saved.get('hash') != audio_key(data['voice'],rate) or saved.get('audio_sha256') != hashlib.sha256(audio.read_bytes()).hexdigest() or saved.get('words_sha256') != hashlib.sha256(wordfile.read_bytes()).hexdigest(): raise ValueError('Audio cache does not match narration, voice, rate or timing')
-        words=json.loads(wordfile.read_text()); validate_words(words,duration(audio)); return words,saved,saved.get('network_requests',[])
+        if saved.get('hash') != audio_key(data['voice'],rate,script) or saved.get('audio_sha256') != hashlib.sha256(audio.read_bytes()).hexdigest() or saved.get('words_sha256') != hashlib.sha256(wordfile.read_bytes()).hexdigest(): raise ValueError('Audio cache does not match narration, voice, rate or timing')
+        words=json.loads(wordfile.read_text()); validate_words(words,duration(audio),script); return words,saved,saved.get('network_requests',[])
     if any(p.exists() for p in (audio,wordfile,cache)): raise ValueError('Audio already exists; use --reuse-audio or a new run directory')
-    text=' '.join(SCRIPT); attempts=[]; rate='+0%'; requests_made=[]
+    text=' '.join(script); attempts=[]; rate='+0%'; requests_made=[]
     for synthesis in range(2):
         tmp=out/f'_speech_{synthesis}.mp3'
-        for retry in range(2):
+        for retry in range(3):
             try:
                 requests_made.append({'kind':'edge_tts','rate':rate,'attempt':retry+1})
                 words=asyncio.run(speech(text,tmp,data['voice'],rate)); break
@@ -380,14 +400,15 @@ def get_audio(out,data,reuse,natural_rate=False):
                 tmp.unlink(missing_ok=True)
                 # Retry only ordinary connection or server/rate-limit failures.
                 msg=str(exc).lower(); retryable=isinstance(exc,(ConnectionError,TimeoutError,OSError)) or any(x in msg for x in ('429','503','502','500','connection','timeout'))
-                if not retryable or retry: raise RuntimeError(f'Edge TTS unavailable: {exc}') from exc
-                time.sleep(2)
+                if not retryable or retry==2: raise RuntimeError(f'Edge TTS unavailable: {exc}') from exc
+                time.sleep(tts_retry_delay(exc,retry))
         tmp_trim=out/f'_trimmed_{synthesis}.mp3'; trim,note=trim_silence(tmp,words,tmp_trim); tmp.unlink(missing_ok=True)
-        dur=duration(tmp_trim); validate_words(words,dur)
+        dur=duration(tmp_trim); validate_words(words,dur,script)
         attempts.append({'rate':rate,'duration':dur,'initial_trim':trim,'trim_note':note})
-        if (0 < dur <= 40 if natural_rate else 30 <= dur <= 40):
+        # Reserve 1.5 seconds for the series card in the 30–40 second cut.
+        if (0 < dur <= 38.4 if natural_rate else 28.5 <= dur <= 38.4):
             tmp_trim.replace(audio); wordfile.write_text(json.dumps(words,indent=2)+'\n')
-            manifest={'hash':audio_key(data['voice'],rate),'audio_sha256':hashlib.sha256(audio.read_bytes()).hexdigest(),'words_sha256':hashlib.sha256(wordfile.read_bytes()).hexdigest(),'rate':rate,'voice':data['voice'],'attempts':attempts,'network_requests':requests_made}
+            manifest={'hash':audio_key(data['voice'],rate,script),'audio_sha256':hashlib.sha256(audio.read_bytes()).hexdigest(),'words_sha256':hashlib.sha256(wordfile.read_bytes()).hexdigest(),'rate':rate,'voice':data['voice'],'attempts':attempts,'network_requests':requests_made}
             cache.write_text(json.dumps(manifest,indent=2)+'\n'); return words,manifest,requests_made
         tmp_trim.unlink(missing_ok=True)
         if natural_rate:
@@ -397,34 +418,94 @@ def get_audio(out,data,reuse,natural_rate=False):
     raise RuntimeError('Narration remained outside 30–40 seconds after one rate adjustment')
 
 
-def main():
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--check',action='store_true'); parser.add_argument('--preview',action='store_true'); parser.add_argument('--reuse-audio',action='store_true'); parser.add_argument('--overwrite',action='store_true'); parser.add_argument('--natural-rate',action='store_true',help='Keep the natural +0%% voice rate, even if shorter than 30 seconds')
-    parser.add_argument('--output-dir',type=Path,default=ROOT/'local_output/tech_drawn/phone_heat')
-    args=parser.parse_args(); data=validate(json.loads(FIXTURE.read_text())); version=preflight()
-    if args.check: print(f'Preflight OK: Python {sys.version.split()[0]}, edge-tts {version}, Pillow, font, FFmpeg encoders and subtitles filter'); return
-    out=args.output_dir.resolve(); out.mkdir(parents=True,exist_ok=True)
-    if (out/'pilot.mp4').exists() and not args.overwrite: raise RuntimeError('Output exists: use --overwrite or a new output directory')
-    words,manifest,requests_made=get_audio(out,data,args.reuse_audio,args.natural_rate)
-    words=restore_punctuation(words)
-    audioduration=duration(out/'narration.mp3'); bounds=align(words,audioduration)
-    for scene_id,phrase in PHRASES.items(): phrase_time(words,bounds[scene_id-1],phrase)
+def source_publishers(urls):
+    from urllib.parse import urlsplit
+    names={'developer.android.com':'Android Developers','support.apple.com':'Apple Support',
+           'support.google.com':'Google Android Help'}
+    return list(dict.fromkeys(names[urlsplit(url).hostname] for url in urls))
+
+
+def build_caption(data, day):
+    from tools.post_contract import caption
+    from tools.reel_formats import marker_for
+    scenes=data['scenes']
+    return caption(scenes[0]['narration'], [s['narration'] for s in scenes[1:-1]],
+                   scenes[-1]['narration'],data['question'],source_publishers(data['sources']),
+                   marker=marker_for(day,'tech_drawn'))
+
+
+def render(fixture_path, output_dir, *, preview=False, reuse_audio=False, overwrite=False):
+    from datetime import date
+    from tools import brand
+    fixture_path=Path(fixture_path); data=validate(json.loads(fixture_path.read_text())); preflight()
+    out=Path(output_dir).resolve(); out.mkdir(parents=True,exist_ok=True)
+    if (out/'tech-drawn.mp4').exists() and not overwrite: raise RuntimeError('Output exists; use a new directory')
+    day=date.fromisoformat(out.name).isoformat()
+    caption_text=build_caption(data,day)
+    publishers=source_publishers(data['sources'])
+    cover=brand.render_drawn_cover(out/'reel_cover.jpg',data['title'])
+    end=brand.render_drawn_end(out/'source_end_card.png','Source: '+', '.join(publishers))
+    brand.render_drawn_end(out/'series_end_card.png','Source: '+', '.join(publishers))
+    script=[scene['narration'] for scene in data['scenes']]
+    words,manifest,requests_made=get_audio(out,data,reuse_audio)
+    words=restore_punctuation(words,script)
+    audioduration=duration(out/'narration.mp3'); bounds=align(words,audioduration,script)
+    for scene,bound in zip(data['scenes'],bounds):
+        if scene['phrase_anchor']: phrase_time(words,bound,scene['phrase_anchor'])
     (out/'aligned_scenes.json').write_text(json.dumps(bounds,indent=2)+'\n')
     chunks=write_ass(out/'captions.ass',words)
-    (out/'sources.md').write_text('# Sources\n\n'+''.join(f'- {url}\n' for url in SOURCES)+'\nThe animation and gauge are qualitative illustrations, not measured device telemetry. Heat is one possible cause of lag, and recovery varies by device.\n')
-    length=math.ceil((audioduration+.25)*24)/24
-    wall=render_video(out,data,words,bounds,length,args.preview); info=probe(out/'pilot.mp4')
+    (out/'sources.md').write_text('# Sources\n\n'+''.join(f'- {url}\n' for url in data['sources'])+'\nDiagram elements are qualitative illustrations.\n')
+    length=math.ceil((audioduration+1.5)*24)/24
+    with Image.open(end) as image: outro=image.convert('RGB')
+    wall=render_video(out,data,words,bounds,length,preview,outro=outro,narration_duration=audioduration); info=probe(out/'pilot.mp4')
     video=next(s for s in info['streams'] if s['codec_type']=='video'); audio=next(s for s in info['streams'] if s['codec_type']=='audio')
-    expected_size=(540,960) if args.preview else (1080,1920)
-    min_duration=0 if args.natural_rate else 30
-    if (video['width'],video['height'])!=expected_size or not min_duration <= float(info['format']['duration']) <= 40 or video['codec_name']!='h264' or video['pix_fmt']!='yuv420p' or video['r_frame_rate']!='24/1' or audio['codec_name']!='aac' or any(s['codec_type']=='subtitle' for s in info['streams']): raise RuntimeError('Output duration, dimensions or codec validation failed')
+    expected=(540,960) if preview else (1080,1920)
+    if (video['width'],video['height'])!=expected or not 30<=float(info['format']['duration'])<=40 or video['codec_name']!='h264' or video['pix_fmt']!='yuv420p' or video['r_frame_rate']!='24/1' or audio['codec_name']!='aac' or any(s['codec_type']=='subtitle' for s in info['streams']):
+        raise RuntimeError('Output duration, dimensions or codec validation failed')
     volume=subprocess.run(['ffmpeg','-hide_banner','-i',str(out/'pilot.mp4'),'-af','volumedetect','-f','null','-'],capture_output=True,text=True,check=True).stderr
     peak=re.search(r'max_volume:\s*(-?[\d.]+) dB',volume)
     if not peak or float(peak.group(1)) < -60: raise RuntimeError('Rendered narration is silent or inaudible')
     sheet(out,bounds,length)
-    report={'fixture_sha256':hashlib.sha256(FIXTURE.read_bytes()).hexdigest(),'script_sha256':hashlib.sha256(' '.join(SCRIPT).encode()).hexdigest(), 'voice':data['voice'],'rate':manifest['rate'],'tts_attempts':manifest['attempts'],'network_requests':requests_made,'audio_seconds':audioduration,'video_seconds':float(info['format']['duration']),'width':video['width'],'height':video['height'],'fps':video['r_frame_rate'],'video_codec':video['codec_name'],'pixel_format':video['pix_fmt'],'audio_codec':audio['codec_name'],'audio_peak_db':float(peak.group(1)),'scenes':bounds,'caption_chunks':chunks,'caption_word_coverage':len(words),'render_wall_seconds':wall,'peak_memory_bytes':None,'peak_memory_note':'Not measured','model_calls':0,'token_usage':{'input':0,'output':0,'cached_input':0},'technical_checks':{'word_coverage':'passed','codec_and_caption_stream':'passed','audio_not_silent':'passed','human_visual_audio_review':'PENDING'},'files':{p.name:p.stat().st_size for p in out.iterdir() if p.is_file()}}
+    (out/'pilot.mp4').replace(out/'tech-drawn.mp4')
+    script_record={'date':day,'edition':'tech_drawn','narration':' '.join(script),'title':data['title'],
+                   'question':data['question'],'sources':[{'url':url,'publisher':source_publishers([url])[0]} for url in data['sources']],
+                   'episode':data,'fixture_json':fixture_path.read_text(), 'words':words,'captions_ass':(out/'captions.ass').read_text(),
+                   'scene_timing':bounds}
+    (out/'script.json').write_text(json.dumps(script_record,ensure_ascii=False,indent=2)+'\n')
+    (out/'caption.txt').write_text(caption_text,encoding='utf-8')
+    report={'fixture_sha256':hashlib.sha256(fixture_path.read_bytes()).hexdigest(),
+            'script_sha256':hashlib.sha256(' '.join(script).encode()).hexdigest(), 'voice':data['voice'],
+            'rate':manifest['rate'],'tts_attempts':manifest['attempts'],'network_requests':requests_made,
+            'audio_seconds':audioduration,'video_seconds':float(info['format']['duration']),
+            'width':video['width'],'height':video['height'],'fps':video['r_frame_rate'],
+            'video_codec':video['codec_name'],'pixel_format':video['pix_fmt'],'audio_codec':audio['codec_name'],
+            'audio_peak_db':float(peak.group(1)),'scenes':bounds,'caption_chunks':chunks,
+            'caption_word_coverage':len(words),'render_wall_seconds':wall,'peak_memory_bytes':None,
+            'peak_memory_note':'Not measured','model_calls':0,
+            'token_usage':{'input':0,'output':0,'cached_input':0},'authoring':data['authoring'],
+            'technical_checks':{'word_coverage':'passed','codec_and_caption_stream':'passed',
+                                'audio_not_silent':'passed','human_visual_audio_review':'PENDING'}}
     (out/'run_report.json').write_text(json.dumps(report,indent=2)+'\n')
-    print(f'Created {out / "pilot.mp4"}; visual and audio review pending.')
+    quality={'passed':True,'edition':'tech_drawn','render_run_id':os.getenv('GITHUB_RUN_ID',''),
+             'sha256':hashlib.sha256((out/'tech-drawn.mp4').read_bytes()).hexdigest(),
+             'script_sha256':hashlib.sha256((out/'script.json').read_bytes()).hexdigest(),
+             'caption_sha256':hashlib.sha256((out/'caption.txt').read_bytes()).hexdigest(),
+             'series_card_sha256':hashlib.sha256((out/'series_end_card.png').read_bytes()).hexdigest(),
+             'brand':{'cover':brand.manifest(cover),'end':brand.manifest(end),'caption_tokens':brand.tokens()},
+             'run_report':report}
+    (out/'video_quality.json').write_text(json.dumps(quality,indent=2)+'\n')
+    return report
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('fixture',nargs='?'); parser.add_argument('--output',type=Path)
+    parser.add_argument('--check',action='store_true'); parser.add_argument('--preview',action='store_true')
+    parser.add_argument('--reuse-audio',action='store_true'); parser.add_argument('--overwrite',action='store_true')
+    args=parser.parse_args()
+    if args.check: print('Preflight OK:', preflight()); return
+    if not args.fixture or not args.output: parser.error('fixture and --output are required')
+    render(args.fixture,args.output,preview=args.preview,reuse_audio=args.reuse_audio,overwrite=args.overwrite)
 
 
 if __name__=='__main__':
