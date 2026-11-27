@@ -204,6 +204,8 @@ def author(topic, sources, *, writer=None, reviewer=None):
             'If base_state.label is none, phrase_anchor must be the empty string, even if the narration has a useful phrase. '
             'Each event has exactly action, target, start_fraction, end_fraction and params. Fractions must be '
             'between zero and one and start before end. Use only listed action-target combinations and parameter keys. '
+            'For pulse, params.scale must be between 1.0 and 1.05 inclusive; for reveal, params.opacity must be between 0 and 1. '
+            'To avoid unsupported movement, prefer empty events for unlabelled scenes and only the example reveal for labelled scenes. '
             'Use empty events when no change is needed. Example narration illustrates the schema only: never repeat it. '
             'No unlisted assets or extra fields.')
     request={'topic':topic,'sources':sources,'assets':sorted(ASSETS),
