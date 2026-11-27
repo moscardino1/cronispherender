@@ -120,6 +120,9 @@ def validate_plan(plan, topic):
         raise ValueError('Invalid authored plan fields')
     if plan['question'] != topic['question'] or not isinstance(plan['title'],str) or not plan['title'].strip():
         raise ValueError('Authored plan title or question is invalid')
+    title = plan['title'].strip()
+    if not 3 <= len(title.split()) <= 24 or not title.endswith(('.', '!', '?')):
+        raise ValueError('Drawn cover requires a complete factual title of 3–24 words with final punctuation')
     labels=plan['labels']
     if (not isinstance(labels,list) or not labels or len(labels)>8
             or any(not isinstance(x,str) or not re.fullmatch(r'[A-Z]+(?: [A-Z]+){0,2}',x) for x in labels)
@@ -187,7 +190,8 @@ def author(topic, sources, *, writer=None, reviewer=None):
     from tools.openrouter_client import generate_json, review_json
     writer=writer or generate_json; reviewer=reviewer or review_json
     system=('Create a concise source-backed Tech, Drawn illustrated explainer. Return JSON with title, question, '
-            'labels and scenes. Provide exactly 6 scenes (4 to 8 are accepted). '
+            'labels and scenes. The title must be a complete factual sentence of 3–24 words ending in a period. '
+            'Provide exactly 6 scenes (4 to 8 are accepted). '
             'Narration totals 65–85 words; aim for 80–85 to support natural delivery. '
             'The first scene has a question and the final scene answers it. '
             'Keep one persistent object in every scene. Never invent facts, quantities or guarantees. '
