@@ -187,7 +187,8 @@ def author(topic, sources, *, writer=None, reviewer=None):
     from tools.openrouter_client import generate_json, review_json
     writer=writer or generate_json; reviewer=reviewer or review_json
     system=('Create a concise source-backed Tech, Drawn illustrated explainer. Return JSON with title, question, '
-            'labels and scenes. Narration totals 65–85 words; aim for 80–85 to support natural delivery. '
+            'labels and scenes. Provide exactly 6 scenes (4 to 8 are accepted). '
+            'Narration totals 65–85 words; aim for 80–85 to support natural delivery. '
             'The first scene has a question and the final scene answers it. '
             'Keep one persistent object in every scene. Never invent facts, quantities or guarantees. '
             'Use only supplied source passages and only approved asset IDs and action names. '
@@ -202,11 +203,18 @@ def author(topic, sources, *, writer=None, reviewer=None):
             'a reveal event for target label and phrase_anchor must occur exactly once in that scene narration. '
             'Each event has exactly action, target, start_fraction, end_fraction and params. Fractions must be '
             'between zero and one and start before end. Use only listed action-target combinations and parameter keys. '
-            'Use empty events when no change is needed. No unlisted assets or extra fields.')
+            'Use empty events when no change is needed. Example narration illustrates the schema only: never repeat it. '
+            'No unlisted assets or extra fields.')
     request={'topic':topic,'sources':sources,'assets':sorted(ASSETS),
              'action_targets':{k:sorted(v) for k,v in TARGET_ACTIONS.items()},
              'action_parameter_keys':{k:sorted(v) for k,v in PARAMS.items()},
-             'state_values':{k:sorted(v) for k,v in STATES.items()}}
+             'state_values':{k:sorted(v) for k,v in STATES.items()},
+             'scene_schema_example':{'id':1,'narration':'A source-backed question goes here?',
+                'base_state':{'persistent_id':'phone','label':'none','heat':'medium','game':'stepped',
+                              'cross_section':False,'protection':False,'chip_activity':'high'},
+                'events':[], 'phrase_anchor':''},
+             'label_event_example':{'action':'reveal','target':'label','start_fraction':0.1,
+                                    'end_fraction':0.4,'params':{'opacity':1.0}}}
     answer=writer(system=system,user=json.dumps(request),max_tokens=3000,include_model=True)
     writer_model=answer.pop('_review_model',None) or answer.pop('_model',None)
     if not writer_model:
@@ -217,7 +225,9 @@ def author(topic, sources, *, writer=None, reviewer=None):
         print('Tech, Drawn authoring rejected; declared labels:',repr(answer.get('labels'))[:300],flush=True)
         scenes=answer.get('scenes')
         if isinstance(scenes,list):
-            print('Scene structure:',repr([{'id':s.get('id'),'keys':sorted(s)} if isinstance(s,dict)
+            print('Scene structure:',repr([{'id':s.get('id'),'keys':sorted(s),
+                                            'base_keys':sorted(s['base_state']) if isinstance(s.get('base_state'),dict) else None,
+                                            'event_count':len(s['events']) if isinstance(s.get('events'),list) else None} if isinstance(s,dict)
                                            else {'type':type(s).__name__} for s in scenes])[:1000],flush=True)
         raise
     verdict=reviewer(system=('Review every narrated scene against the supplied sources; reject invented causality, '
