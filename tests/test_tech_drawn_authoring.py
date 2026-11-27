@@ -57,6 +57,12 @@ class TestAuthoring(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'65–85'): validate_plan(p,self.topic)
         p=sample();p['scenes'][0]['narration']=p['scenes'][0]['narration'].replace('?','.')
         with self.assertRaisesRegex(ValueError,'hook'): validate_plan(p,self.topic)
+    def test_invalid_cover_title_fails_before_review(self):
+        p=sample();p['title']='Phone heat'
+        reviewer=Mock()
+        with self.assertRaisesRegex(ValueError,'complete factual title'):
+            author(self.topic,[self.source],writer=Mock(return_value={**p,'_review_model':'writer:free'}),reviewer=reviewer)
+        reviewer.assert_not_called()
     def test_valid_authoring_provenance(self):
         p=sample(); self.assertTrue(65 <= sum(len(s['narration'].split()) for s in p['scenes']) <=85)
         result=author(self.topic,[self.source],writer=Mock(return_value={**copy.deepcopy(p),'_review_model':'writer:free'}),
