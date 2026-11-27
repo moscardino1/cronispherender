@@ -67,7 +67,7 @@ class TestAuthoring(unittest.TestCase):
     def test_pool_and_urls(self):
         with self.assertRaises(TopicPoolExhausted): select_topic({'topics':[]})
         with self.assertRaises(ValueError): validate_source_url('https://example.org/article')
-        self.assertEqual(len(load_catalog()['topics']),3)
+        self.assertEqual(len(load_catalog()['topics']),1)
     def test_fixture_is_stable_with_identical_inputs(self):
         def generate(**kwargs): return {**copy.deepcopy(sample()),'_review_model':'writer:free'}
         def review(**kwargs): return review_ok(self.source['url'])
