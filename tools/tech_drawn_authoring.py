@@ -192,6 +192,7 @@ def author(topic, sources, *, writer=None, reviewer=None):
             'Keep one persistent object in every scene. Never invent facts, quantities or guarantees. '
             'Use only supplied source passages and only approved asset IDs and action names. '
             'Each scene has id, narration, base_state {persistent_id,label,heat,game,cross_section,protection,chip_activity}, events and phrase_anchor. '
+            'Scene id must be the sequential JSON integer 1, 2, 3 and so on; never use strings such as s1. '
             'The persistent_id is phone. heat is low, medium or high; game is smooth or stepped. '
             'cross_section and protection are booleans; chip_activity is high or low. '
             'The top-level labels field is a JSON array of unique labels; every label must contain one to three '
