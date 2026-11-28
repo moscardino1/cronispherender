@@ -188,7 +188,7 @@ def check_drawn_reel(folder, *, quality=None, script=None, video_path=None, capt
     import tempfile
     from PIL import ImageStat
     from tools.tech_drawn_render import (validate, validate_words, align, write_ass, source_publishers,
-                                         build_caption, probe)
+                                         build_caption, probe, video_duration_ok)
     from tools.reel_credits import decoded_frame, verify_card_frame
     from tools import brand
     folder=Path(folder)
@@ -242,7 +242,7 @@ def check_drawn_reel(folder, *, quality=None, script=None, video_path=None, capt
         if (len(v)!=1 or len(a)!=1 or any(s['codec_type']=='subtitle' for s in streams)
                 or (v[0]['width'],v[0]['height'])!=(1080,1920) or v[0]['codec_name']!='h264'
                 or v[0]['pix_fmt']!='yuv420p' or v[0]['r_frame_rate']!='24/1' or a[0]['codec_name']!='aac'
-                or not 30<=float(actual['format']['duration'])<=40):
+                or not video_duration_ok(float(actual['format']['duration']))):
             raise ValueError('Drawn reel codec, stream or duration check failed')
         if abs(float(actual['format']['duration'])-float(report['video_seconds']))>.1:
             raise ValueError('Encoded duration does not match its render report')

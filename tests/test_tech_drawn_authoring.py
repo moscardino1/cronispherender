@@ -8,7 +8,7 @@ from tools.tech_drawn_authoring import (ASSETS, NeedsAsset, TopicPoolExhausted, 
 
 
 def scene(i):
-    words=['A phone runs a busy game and shows a simple moving ball clearly.']*6
+    words=['A phone runs a busy game and shows a simple moving ball clearly while its processor works on the demanding task.']*6
     words[0]='Your phone gets hot while the game slows down. Why?'
     words[-1]='Lower workloads can reduce heat so performance may recover again.'
     return {'id':i,'narration':words[i-1],
@@ -52,11 +52,20 @@ class TestAuthoring(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'anchor'): validate_plan(p,self.topic)
         with self.assertRaisesRegex(ValueError,'anchor'): anchor_index('hot phone and hot phone','hot phone')
     def test_word_band_and_hook(self):
-        for n in (2,100):
+        for n in (2,201):
             p=sample();p['scenes'][2]['narration']='word '*n
-            with self.assertRaisesRegex(ValueError,'65–85'): validate_plan(p,self.topic)
+            with self.assertRaisesRegex(ValueError,'90–200'): validate_plan(p,self.topic)
         p=sample();p['scenes'][0]['narration']=p['scenes'][0]['narration'].replace('?','.')
         with self.assertRaisesRegex(ValueError,'hook'): validate_plan(p,self.topic)
+    def test_word_band_boundaries(self):
+        for count in (89,90,150,200,201):
+            p=sample()
+            other=sum(len(s['narration'].split()) for s in p['scenes'] if s['id'] != 2)
+            p['scenes'][1]['narration']='word ' * (count-other)
+            if 90 <= count <= 200:
+                validate_plan(p,self.topic)
+            else:
+                with self.assertRaisesRegex(ValueError,'90–200'): validate_plan(p,self.topic)
     def test_invalid_cover_title_fails_before_review(self):
         p=sample();p['title']='Phone heat'
         reviewer=Mock()
@@ -64,7 +73,7 @@ class TestAuthoring(unittest.TestCase):
             author(self.topic,[self.source],writer=Mock(return_value={**p,'_review_model':'writer:free'}),reviewer=reviewer)
         reviewer.assert_not_called()
     def test_valid_authoring_provenance(self):
-        p=sample(); self.assertTrue(65 <= sum(len(s['narration'].split()) for s in p['scenes']) <=85)
+        p=sample(); self.assertTrue(90 <= sum(len(s['narration'].split()) for s in p['scenes']) <=200)
         result=author(self.topic,[self.source],writer=Mock(return_value={**copy.deepcopy(p),'_review_model':'writer:free'}),
                       reviewer=Mock(return_value=review_ok(self.source['url'])))
         self.assertIsNone(result['model_calls'])

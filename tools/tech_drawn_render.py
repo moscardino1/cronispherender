@@ -34,6 +34,10 @@ def number(value, low=0, high=1):
     return type(value) in (int, float) and math.isfinite(value) and low <= value <= high
 
 
+def video_duration_ok(seconds):
+    return number(seconds, 40, 90)
+
+
 def point(value):
     return isinstance(value, list) and len(value) == 2 and all(number(x) for x in value)
 
@@ -405,17 +409,17 @@ def get_audio(out,data,reuse,natural_rate=False):
         tmp_trim=out/f'_trimmed_{synthesis}.mp3'; trim,note=trim_silence(tmp,words,tmp_trim); tmp.unlink(missing_ok=True)
         dur=duration(tmp_trim); validate_words(words,dur,script)
         attempts.append({'rate':rate,'duration':dur,'initial_trim':trim,'trim_note':note})
-        # Reserve 1.5 seconds for the series card in the 30–40 second cut.
-        if (0 < dur <= 38.4 if natural_rate else 28.5 <= dur <= 38.4):
+        # Reserve 1.5 seconds for the series card in the 40–90 second cut.
+        if 38.5 <= dur <= 88.4:
             tmp_trim.replace(audio); wordfile.write_text(json.dumps(words,indent=2)+'\n')
             manifest={'hash':audio_key(data['voice'],rate,script),'audio_sha256':hashlib.sha256(audio.read_bytes()).hexdigest(),'words_sha256':hashlib.sha256(wordfile.read_bytes()).hexdigest(),'rate':rate,'voice':data['voice'],'attempts':attempts,'network_requests':requests_made}
             cache.write_text(json.dumps(manifest,indent=2)+'\n'); return words,manifest,requests_made
         tmp_trim.unlink(missing_ok=True)
         if natural_rate:
             break
-        adjustment=max(-15,min(15,round((dur/36-1)*100))); rate=f'{adjustment:+d}%'
+        adjustment=max(-15,min(15,round((dur/60-1)*100))); rate=f'{adjustment:+d}%'
     (out/'audio_diagnostics.json').write_text(json.dumps({'attempts':attempts,'network_requests':requests_made},indent=2))
-    raise RuntimeError('Narration remained outside 30–40 seconds after one rate adjustment')
+    raise RuntimeError('Narration remained outside the 40–90 second video window after one rate adjustment')
 
 
 def source_publishers(urls):
@@ -460,7 +464,7 @@ def render(fixture_path, output_dir, *, preview=False, reuse_audio=False, overwr
     wall=render_video(out,data,words,bounds,length,preview,outro=outro,narration_duration=audioduration); info=probe(out/'pilot.mp4')
     video=next(s for s in info['streams'] if s['codec_type']=='video'); audio=next(s for s in info['streams'] if s['codec_type']=='audio')
     expected=(540,960) if preview else (1080,1920)
-    if (video['width'],video['height'])!=expected or not 30<=float(info['format']['duration'])<=40 or video['codec_name']!='h264' or video['pix_fmt']!='yuv420p' or video['r_frame_rate']!='24/1' or audio['codec_name']!='aac' or any(s['codec_type']=='subtitle' for s in info['streams']):
+    if (video['width'],video['height'])!=expected or not video_duration_ok(float(info['format']['duration'])) or video['codec_name']!='h264' or video['pix_fmt']!='yuv420p' or video['r_frame_rate']!='24/1' or audio['codec_name']!='aac' or any(s['codec_type']=='subtitle' for s in info['streams']):
         raise RuntimeError('Output duration, dimensions or codec validation failed')
     volume=subprocess.run(['ffmpeg','-hide_banner','-i',str(out/'pilot.mp4'),'-af','volumedetect','-f','null','-'],capture_output=True,text=True,check=True).stderr
     peak=re.search(r'max_volume:\s*(-?[\d.]+) dB',volume)

@@ -18,6 +18,10 @@ from tools.tech_video_queue import artifact_name, extract_ready, restore_ready
 @pytest.fixture
 def edited():
     original = load_catalog()["episodes"][0]
+    original["scenes"][1]["narration"] += (" The coffee pot was downstairs, and the camera showed its picture"
+                                         " to researchers at their computer screens.")
+    original["scenes"][2]["narration"] += (" The network camera appeared in 1991, before it was later"
+                                         " connected to the Web.")
     original["share_reason"] = "The camera let researchers check coffee availability without leaving their desks."
     episode = deepcopy(original)
     for index, scene in enumerate(episode["scenes"]):

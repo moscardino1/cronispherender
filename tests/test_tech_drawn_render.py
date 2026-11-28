@@ -28,6 +28,9 @@ class ProductionFixtureTests(unittest.TestCase):
         self.assertEqual(render.validate(self.fixture),self.fixture)
         malformed=copy.deepcopy(self.fixture);malformed['__bad']='x'
         with self.assertRaises(ValueError): render.validate(malformed)
+    def test_duration_boundaries(self):
+        self.assertEqual([render.video_duration_ok(n) for n in (39,40,60,90,91)],
+                         [False,True,True,True,False])
     def test_scene_boundaries_and_punctuation(self):
         boundaries=render.align(self.words,self.duration,self.script)
         self.assertEqual(len(boundaries),len(self.script))

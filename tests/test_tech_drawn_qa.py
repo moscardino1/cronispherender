@@ -17,11 +17,11 @@ def rendered(tmp_path_factory):
     if not shutil.which('ffmpeg') or not shutil.which('ffprobe'): pytest.skip('FFmpeg unavailable')
     base=tmp_path_factory.mktemp('drawn-qa'); out=base/'2026-11-28'; out.mkdir()
     text=['Your game gets slow when the phone gets hot. Why?',
-          'Busy processors can produce heat as a demanding game keeps running.',
-          'The phone may reduce processor speed to lower the power it uses.',
-          'That safety response is called thermal throttling and performance can change.',
-          'Reducing the workload gives the phone a chance to cool gradually.',
-          'The slowdown can be a protective response rather than a broken phone.']
+          'Busy processors can produce heat as a demanding game keeps running for a while on your phone.',
+          'The phone may reduce processor speed to lower the power it uses and limit additional heat.',
+          'That safety response is called thermal throttling and performance can change while the device protects itself.',
+          'Reducing the workload gives the phone a chance to cool gradually as its power needs fall.',
+          'The slowdown can be a protective response rather than a sign that your phone is broken.']
     scenes=[{'id':i+1,'narration':line,'base_state':{'persistent_id':'phone','label':'none','heat':'medium','game':'smooth',
               'cross_section':False,'protection':False,'chip_activity':'high'},
              'events':[],'phrase_anchor':''} for i,line in enumerate(text)]
@@ -35,9 +35,9 @@ def rendered(tmp_path_factory):
         writer=lambda **kw:{**copy.deepcopy(plan),'_review_model':'writer:free'},
         reviewer=lambda **kw:review_ok(source['url']))
     fixture_path=base/'synthetic.json'; fixture_path.write_text(json.dumps(fixture,indent=2))
-    words=[{'text':w,'start':i*.34,'end':i*.34+.25} for i,w in enumerate(' '.join(text).split())]
+    words=[{'text':w,'start':i*.4,'end':i*.4+.25} for i,w in enumerate(' '.join(text).split())]
     def fake_audio(folder,data,reuse):
-        subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','sine=frequency=440:duration=30',
+        subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','sine=frequency=440:duration=42',
                         '-y',str(folder/'narration.mp3')],check=True)
         return words,{'rate':'+0%','attempts':[]},[]
     with patch.object(render,'get_audio',side_effect=fake_audio):

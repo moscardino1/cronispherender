@@ -174,14 +174,20 @@ def subject_words_supported(shared, text):
     return any(re.search(r"\b" + re.escape(word) + r"(?:s|es)?\b", text, re.I) for word in words)
 
 
-def validate_scenes(scenes, facts="", *, generated_plan=False):
+def require_word_range(text, word_range):
+    lo, hi = word_range
+    count = len(text.split())
+    if not lo <= count <= hi:
+        raise ValueError(f"Narration needs {lo}–{hi} words; got {count}")
+
+
+def validate_scenes(scenes, facts="", *, generated_plan=False, word_range=None):
     rules = policy()
     if not isinstance(scenes, list) or len(scenes) != 3 or not all(isinstance(s, dict) for s in scenes):
         raise ValueError("Exactly three complete scene objects are required")
     text = " ".join(str(s.get("narration", "")) for s in scenes)
-    lo, hi = rules["word_range"]
-    if not lo <= len(text.split()) <= hi:
-        raise ValueError(f"Narration needs {lo}–{hi} words; got {len(text.split())}")
+    lo, hi = word_range or rules["word_range"]
+    require_word_range(text, (lo, hi))
     primary_queries = set()
     for index, scene in enumerate(scenes, 1):
         for field in ("headline", "narration", "visual_note"):
@@ -323,6 +329,9 @@ def prepare_episode(original, folder: Path, *, correction=""):
             return saved["episode"], saved["review"]
         except (ValueError, KeyError, TypeError):
             pass
+    from tools.reel_runtime import WORD_BUDGETS
+    budget = WORD_BUDGETS["origins"] if original.get("series", "Tech Origins") == "Tech Origins" else None
+    word_range = (budget["min"], budget["max"]) if budget else tuple(policy()["word_range"])
     failures = [correction] if correction else []
     review_only, invalid_reviewers, draft = False, [], None
     visual_repair_used = False
@@ -344,6 +353,9 @@ def prepare_episode(original, folder: Path, *, correction=""):
                    "source": original["source"], "original_scenes": original["scenes"],
                    "corrections": failures[-2:], "previous_draft": draft,
                    "caption_contract": "Exactly three scenes and at least four complete narration sentences total, with at least three after the opening hook; keep each extra sentence source-supported."}
+        if budget:
+            request["policy"]["word_range"] = list(word_range)
+            request["policy"]["preferred_word_range"] = [135, 150]
         original_words = sum(len(s["narration"].split()) for s in original["scenes"])
         wikipedia = original.get("source_basis") == "wikipedia_snapshot_v1"
         if structure_repair and not review_only:
@@ -357,7 +369,7 @@ def prepare_episode(original, folder: Path, *, correction=""):
             draft = deepcopy(draft)
             draft["scenes"][0]["narration"] += " " + sentence
         elif (attempt == 0 and not correction and not wikipedia
-                and policy()["word_range"][0] <= original_words <= policy()["word_range"][1]):
+                and word_range[0] <= original_words <= word_range[1]):
             # A source-reviewed catalog story may already have a
             # strong hook. Let the independent critic decide before spending
             # a rewrite and changing its reviewed footage subjects.
@@ -391,7 +403,7 @@ def prepare_episode(original, folder: Path, *, correction=""):
                 clarify_shared_subject(scenes)
             (folder / f"editorial_draft_{attempt + 1}.json").write_text(json.dumps(draft, indent=2))
             try:
-                validate_scenes(scenes, reviewed_facts(original), generated_plan=wikipedia)
+                validate_scenes(scenes, reviewed_facts(original), generated_plan=wikipedia, word_range=word_range)
             except VisualPlanError as defect:
                 if not wikipedia or visual_repair_used:
                     raise
@@ -409,7 +421,7 @@ def prepare_episode(original, folder: Path, *, correction=""):
                 save_visual_diagnostic(folder, f"visual_repair_{attempt + 1}_{defect.scene}.json", {"request": request, "response": replacement})
                 for field in ("visual_queries", "visual_note", "visual_contract"):
                     affected[field] = replacement.get(field)
-                validate_scenes(scenes, reviewed_facts(original), generated_plan=True)
+                validate_scenes(scenes, reviewed_facts(original), generated_plan=True, word_range=word_range)
             require_caption_sentence_floor(scenes)
             require_visual_subjects(scenes, original)
             require_factual_ceiling({"scenes": scenes}, original)
@@ -507,8 +519,11 @@ def require_prepared_episode(original, episode, report):
     if not isinstance(episode.get("share_reason"), str) or not episode["share_reason"].strip():
         raise ValueError("Missing reviewed why-it-matters sentence")
     require_supported_reason(episode["share_reason"], original)
+    from tools.reel_runtime import WORD_BUDGETS
+    budget = WORD_BUDGETS["origins"] if original.get("series", "Tech Origins") == "Tech Origins" else None
     validate_scenes(episode.get("scenes"), reviewed_facts(original),
-                    generated_plan=original.get("source_basis") == "wikipedia_snapshot_v1")
+                    generated_plan=original.get("source_basis") == "wikipedia_snapshot_v1",
+                    word_range=(budget["min"], budget["max"]) if budget else None)
     require_visual_subjects(episode["scenes"], original)
     require_factual_ceiling(episode, original)
     if (report.get("version") != VERSION or report.get("passed") is not True

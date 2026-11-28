@@ -45,9 +45,9 @@ def test_invalid_pool_provenance_rejected(tmp_path, mutation):
 def test_wikipedia_seed_must_be_written_and_independently_reviewed(tmp_path):
     original, _ = seed_for(START)
     passages = [
-        'A transistor can switch or amplify electrical signals. It is a building block of modern electronics.',
-        'A transistor is made from semiconductor material. It usually has at least three terminals that connect it to a circuit.',
-        'A voltage or current applied to one pair of terminals controls the current through another pair. This lets the transistor switch or amplify a signal.',
+        'A transistor can switch or amplify electrical signals. It is a fundamental building block of modern electronics, used to control signals and power in an electronic circuit.',
+        'A transistor is made from semiconductor material. It usually has at least three terminals that connect it to a circuit. These terminals provide the connections through which the electrical signals and power flow.',
+        'A voltage or current applied to one pair of terminals controls the current through another pair. This control lets the transistor switch or amplify a signal in an electronic circuit, using its semiconductor material.',
     ]
     scenes = []
     for passage in passages:

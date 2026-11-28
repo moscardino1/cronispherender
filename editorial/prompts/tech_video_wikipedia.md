@@ -29,7 +29,11 @@ demonstration that stock footage cannot supply. Keep all three queries about
 that same visible subject. Narration explains the invisible mechanism only
 when the source actually explains it.
 
-Create exactly three scenes. Aim for 55–90 spoken words overall, with no padding;
+Create exactly three scenes. Adapt length to complexity: simple concepts need about
+90–110 words (40–50 seconds), average stories about 135–150 words (60 seconds),
+and complex explanations up to 200 words (90 seconds). Every added sentence must
+explain a source-supported detail or mechanism; never invent facts or pad. If the
+source lacks sufficient detail, do not invent a mechanism to reach the minimum.
 the total must stay within policy.word_range. The opening scene needs a named,
 source-supported concrete example, then one sentence of context. Each later
 scene adds a distinct fact about that same idea. Use at least four complete

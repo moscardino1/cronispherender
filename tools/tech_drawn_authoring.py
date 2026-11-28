@@ -174,7 +174,7 @@ def validate_plan(plan, topic):
                                         or not all(point(p) for p in params['points'])): raise ValueError('Invalid path')
             if action=='before_after' and any(not isinstance(params[x],str) or params[x] not in STATES[target] for x in ('state_from','state_to')):
                 raise ValueError('Invalid before/after state')
-    if not 65<=count<=85: raise ValueError('Narration must contain 65–85 words')
+    if not 90<=count<=200: raise ValueError('Narration must contain 90–200 words')
     if '?' not in scenes[0]['narration']: raise ValueError('Opening scene must contain a hook question')
     if len(normalized_words(scenes[-1]['narration']))<5: raise ValueError('Final scene needs an answer clause')
     return plan
@@ -192,7 +192,8 @@ def author(topic, sources, *, writer=None, reviewer=None):
     system=('Create a concise source-backed Tech, Drawn illustrated explainer. Return JSON with title, question, '
             'labels and scenes. The title must be a complete factual sentence of 3–24 words ending in a period. '
             'Provide exactly 6 scenes (4 to 8 are accepted). '
-            'Narration totals 65–85 words; aim for 80–85 to support natural delivery. '
+            'Narration totals 90–200 words. Adapt to the sourced concept: simple 90–110, '
+            'average 135–150, and complex up to 200 words. Add supported mechanisms, never filler. '
             'The first scene has a question and the final scene answers it. '
             'Keep one persistent object in every scene. Never invent facts, quantities or guarantees. '
             'Use only supplied source passages and only approved asset IDs and action names. '
