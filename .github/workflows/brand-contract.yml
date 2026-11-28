@@ -29,6 +29,7 @@ jobs:
           tests/test_tech_drawn_authoring.py
           tests/test_explainer_length.py
           tests/test_origins_depth.py
+          tests/test_origins_evidence.py
           tests/test_tech_drawn_render.py
           tests/test_tech_drawn_integration.py
           tests/test_tech_drawn_api.py

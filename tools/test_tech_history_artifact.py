@@ -60,7 +60,7 @@ def artifact(tmp_path, monkeypatch):
             "stock_query": s["visual_queries"][0][0]} for i, s in enumerate(episode["scenes"])])
     verdict = {"supported": True, "clear": True, "specific_hook": True, "concrete_payoff": True,
         "filmable": True, "adds_non_obvious_detail": True, "issues": [], "_review_model": "fixture/free",
-        "scene_evidence": [{"scene": i, "quotes": [s["narration"]]} for i, s in enumerate(original["scenes"])]}
+        "scene_evidence": [{"scene": i, "fact_indices": [1]} for i, s in enumerate(original["scenes"])]}
     editorial = {"version": VERSION, "passed": True, "original_sha256": digest(original),
         "episode_sha256": digest(episode), "policy_sha256": policy_digest(), "verdict": verdict}
     records = []

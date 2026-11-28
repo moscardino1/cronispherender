@@ -45,12 +45,15 @@ Return {"supported": bool, "clear": bool, "specific_hook": bool,
 "concrete_payoff": bool, "filmable": bool, "adds_non_obvious_detail": bool,
 "issues": [{"scene": 0, "field": "narration", "quote": "exact proposed text",
 "defect": "the specific material error"}],
-"scene_evidence": [{"scene": 0, "quotes": [exact excerpts from the supplied
-reviewed facts supporting this scene]}, ... for all three scenes]}.
-Issue fields are narration, headline, visual_note or visual_contract.must_show.
-For Origins approval return issues:[] and all six flags true. For other series
-the existing five flags are required.
-Approve only if the required flags are true and issues is empty. Each sentence
-must be supported; quotations must be copied exactly, not paraphrased. A source
-URL by itself is not evidence. This is a constrained rewrite review of previously
-reviewed facts, not a claim that you independently visited the historical source.
+"scene_evidence": [{"scene": 0, "fact_indices": [int, ...]}, ... for all three scenes]}.
+Issue fields are narration, headline, visual_note, visual_contract.must_show,
+proposed_why_it_matters or proposed_cover_title. For proposed_why_it_matters
+and proposed_cover_title issues, set scene to 0 and copy the quote from the
+proposed why-it-matters sentence or cover title. For Origins approval return
+issues:[] and all six flags true; for other series the existing five flags are
+required. Each sentence must be supported. Issue quotes must be copied exactly
+from the proposed text. Evidence is cited ONLY by 1-based index from the supplied
+numbered_facts list: never quote or paraphrase fact text in scene_evidence, and
+give every scene at least one index. A source URL by itself is not evidence.
+This is a constrained rewrite review of previously reviewed facts, not a claim
+that you independently visited the historical source.

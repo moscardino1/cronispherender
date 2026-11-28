@@ -76,6 +76,13 @@ def reviewed_facts(original):
     return "\n".join([original["fact_notes"], *(s["narration"] for s in original["scenes"])])
 
 
+def numbered_fact_sentences(original):
+    """Return the same deterministic 1-based evidence list to reviewer and validator."""
+    from tools.spoken_text import complete_sentences
+    parts = [original["fact_notes"], *(s["narration"] for s in original["scenes"])]
+    return [sentence for part in parts for sentence in complete_sentences(part)]
+
+
 def catalog_shot_plan(scene):
     """Compile a literal subject contract; models never invent required props."""
     keys = ("visual_queries", "visual_note", "visual_contract")
@@ -266,7 +273,7 @@ def validate_scenes(scenes, facts="", *, generated_plan=False, word_range=None):
             raise ValueError("Each scene needs one obtainable illustrative shot, not a montage or historical reconstruction")
 
 
-def require_editor_verdict(verdict, original, scenes=None):
+def require_editor_verdict(verdict, original, scenes=None, *, share_reason=None, cover_title=None):
     if not isinstance(verdict, dict):
         raise InvalidEditorialReview("Missing editorial verdict")
     flags = ("supported", "clear", "specific_hook", "concrete_payoff", "filmable")
@@ -288,6 +295,10 @@ def require_editor_verdict(verdict, original, scenes=None):
             scene = proposed[issue["scene"]]
             if field == "visual_contract.must_show":
                 text = scene.get("visual_contract", {}).get("must_show", "")
+            elif field == "proposed_why_it_matters":
+                text = share_reason or ""
+            elif field == "proposed_cover_title":
+                text = cover_title or ""
             elif isinstance(field, str) and field in {"narration", "headline", "visual_note"}:
                 text = scene.get(field, "")
             else:
@@ -299,12 +310,12 @@ def require_editor_verdict(verdict, original, scenes=None):
     evidence = verdict.get("scene_evidence")
     if not isinstance(evidence, list) or [e.get("scene") for e in evidence if isinstance(e, dict)] != [0, 1, 2]:
         raise InvalidEditorialReview("Editorial review needs evidence for every scene")
-    facts = reviewed_facts(original)
+    sentences = numbered_fact_sentences(original)
     for item in evidence:
-        quotes = item.get("quotes")
-        if (not isinstance(quotes, list) or not quotes
-                or any(not isinstance(q, str) or len(q.strip()) < 12 or q not in facts for q in quotes)):
-            raise InvalidEditorialReview("Editorial evidence must quote the supplied reviewed facts exactly")
+        indices = item.get("fact_indices")
+        if (not isinstance(indices, list) or not indices
+                or any(type(i) is not int or not 1 <= i <= len(sentences) for i in indices)):
+            raise InvalidEditorialReview("Editorial evidence must cite supplied numbered fact sentences by index")
 
 
 def require_factual_ceiling(episode, original):
@@ -494,10 +505,12 @@ def prepare_episode(original, folder: Path, *, correction=""):
             if budget:
                 review_policy["word_range"] = list(word_range)
                 review_policy["preferred_word_range"] = [135, 150]
+            title = cover_contract(candidate)["title"]
             review_input = {"policy": review_policy, "series": original.get("series", "Tech Origins"),
                             "reviewed_facts": reviewed_facts(original),
+                            "numbered_facts": numbered_fact_sentences(original),
                                  "proposed_scenes": scenes, "proposed_why_it_matters": reason,
-                                 "proposed_cover_title": cover_contract(candidate)["title"],
+                                 "proposed_cover_title": title,
                                  "instruction": "Also verify proposed_why_it_matters and proposed_cover_title are supported by the reviewed facts."}
             if budget:
                 # This is an estimate for editorial guidance, not measured TTS.
@@ -508,7 +521,7 @@ def prepare_episode(original, folder: Path, *, correction=""):
                 user=json.dumps(review_input), max_tokens=2500,
                                  exclude_models=list(dict.fromkeys([draft["_review_model"], *invalid_reviewers])))
             (folder / f"editorial_verdict_{attempt + 1}.json").write_text(json.dumps(verdict, indent=2))
-            require_editor_verdict(verdict, original, scenes)
+            require_editor_verdict(verdict, original, scenes, share_reason=reason, cover_title=title)
             episode = deepcopy(original)
             episode["share_reason"] = reason
             if candidate.get("cover_title_version") == "fact_title_v1":
@@ -577,4 +590,5 @@ def require_prepared_episode(original, episode, report):
         raise ValueError("Missing/stale automated editorial review")
     if original.get("source_basis") == "wikipedia_snapshot_v1" and report.get("facts_basis") != "wikipedia_snapshot":
         raise ValueError("Wikipedia episode lacks a snapshot-based editorial review")
-    require_editor_verdict(report.get("verdict"), original)
+    require_editor_verdict(report.get("verdict"), original, share_reason=episode.get("share_reason"),
+                           cover_title=episode.get("cover_title"))

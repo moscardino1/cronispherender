@@ -49,7 +49,7 @@ def test_depth_verdict_is_required_and_shallow_verdict_rejects():
     source = episode('The process takes 15 seconds to complete.')
     verdict = {'supported': True, 'clear': True, 'specific_hook': True, 'concrete_payoff': True,
                'filmable': True, 'issues': [], '_review_model': 'reviewer/free',
-               'scene_evidence': [{'scene': i, 'quotes': [source['fact_notes']]} for i in range(3)]}
+               'scene_evidence': [{'scene': i, 'fact_indices': [1]} for i in range(3)]}
     with pytest.raises(InvalidEditorialReview, match='explicit flags'):
         require_editor_verdict(verdict, source)
     verdict['adds_non_obvious_detail'] = True
