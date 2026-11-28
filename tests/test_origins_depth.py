@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 
-from tools.tech_video_editor import DepthMaterialMissing, InvalidEditorialReview, prepare_episode, require_depth_material, require_editor_verdict
+from tools.tech_video_editor import DepthMaterialMissing, InvalidEditorialReview, depth_detail_target, prepare_episode, require_depth_material, require_editor_verdict
 from tools.wikipedia_origins import START, load_pool, seed_for
 
 
@@ -58,3 +58,9 @@ def test_depth_verdict_is_required_and_shallow_verdict_rejects():
         'quote': source['fact_notes'], 'defect': 'This merely repeats the shallow definition.'}])
     with pytest.raises(ValueError, match='Editorial review rejected'):
         require_editor_verdict(verdict, source)
+
+
+def test_depth_target_scales_with_estimated_length():
+    assert depth_detail_target(59.9) == 1
+    assert depth_detail_target(60) == 2
+    assert depth_detail_target(65) == 2

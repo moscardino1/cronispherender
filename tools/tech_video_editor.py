@@ -42,6 +42,10 @@ def require_depth_material(original):
         raise DepthMaterialMissing(f"{original.get('id', 'Origins')}: needs_deeper_source; no quantity/unit, date, named entity, or specific causal/tradeoff/failure detail in reviewed facts")
 
 
+def depth_detail_target(estimated_seconds):
+    return 2 if estimated_seconds >= 60 else 1
+
+
 def require_caption_sentence_floor(scenes):
     from tools.brand import first_sentence
     from tools.spoken_text import complete_sentences
@@ -497,7 +501,9 @@ def prepare_episode(original, folder: Path, *, correction=""):
                                  "instruction": "Also verify proposed_why_it_matters and proposed_cover_title are supported by the reviewed facts."}
             if budget:
                 # This is an estimate for editorial guidance, not measured TTS.
-                review_input["estimated_narration_seconds"] = round(sum(len(s["narration"].split()) for s in scenes) / 2.6, 1)
+                estimate = round(sum(len(s["narration"].split()) for s in scenes) / 2.6, 1)
+                review_input["estimated_narration_seconds"] = estimate
+                review_input["required_non_obvious_details"] = depth_detail_target(estimate)
             verdict = review_json(system=(PROMPTS / "tech_video_review.md").read_text(),
                 user=json.dumps(review_input), max_tokens=2500,
                                  exclude_models=list(dict.fromkeys([draft["_review_model"], *invalid_reviewers])))
