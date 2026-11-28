@@ -1,0 +1,60 @@
+from copy import deepcopy
+import json
+from unittest.mock import patch
+
+import pytest
+
+from tools.tech_video_editor import DepthMaterialMissing, InvalidEditorialReview, prepare_episode, require_depth_material, require_editor_verdict
+from tools.wikipedia_origins import START, load_pool, seed_for
+
+
+def episode(facts):
+    return {'id': 'fixture', 'title': 'Technology', 'series': 'Tech Origins', 'fact_notes': facts,
+            'scenes': [{'narration': facts} for _ in range(3)]}
+
+
+@pytest.mark.parametrize('facts', [
+    'The process takes 15 seconds to complete.',
+    'The first prototype was built in 1978.',
+    'It was designed by Alexander Graham Bell for telephone experiments.',
+    'The device was built by Kodak for photography experiments.',
+    'It uses less power because the smaller circuit reduces heat.',
+])
+def test_possible_depth_material_categories(facts):
+    require_depth_material(episode(facts))
+
+
+def test_shallow_source_stops_before_model_and_records_diagnostic(tmp_path):
+    source = episode('A device is a tool. People can use this device for ordinary tasks.')
+    with patch('tools.openrouter_client.review_json') as reviewer:
+        with pytest.raises(DepthMaterialMissing, match='needs_deeper_source'):
+            prepare_episode(source, tmp_path)
+    reviewer.assert_not_called()
+    assert json.loads((tmp_path / 'editorial_depth_material.json').read_text())['needs_deeper_source']
+
+
+def test_shallow_seed_is_logged_without_reassigning_or_mutating_pool(tmp_path, capsys):
+    story = deepcopy(load_pool()[0])
+    story['summary'] = ('A device is a physical tool that people use for ordinary tasks and common activities. '
+                        'The device has a general purpose and is a familiar example of a useful tool.')
+    path = tmp_path / 'pool.json'; path.write_text(json.dumps({'stories': [story]}))
+    before = path.read_bytes()
+    selected, _ = seed_for(START, path=path)
+    assert selected['id'] == story['id'] and 'needs_deeper_source' not in selected
+    assert 'needs_deeper_source' in capsys.readouterr().out
+    assert path.read_bytes() == before
+
+
+def test_depth_verdict_is_required_and_shallow_verdict_rejects():
+    source = episode('The process takes 15 seconds to complete.')
+    verdict = {'supported': True, 'clear': True, 'specific_hook': True, 'concrete_payoff': True,
+               'filmable': True, 'issues': [], '_review_model': 'reviewer/free',
+               'scene_evidence': [{'scene': i, 'quotes': [source['fact_notes']]} for i in range(3)]}
+    with pytest.raises(InvalidEditorialReview, match='explicit flags'):
+        require_editor_verdict(verdict, source)
+    verdict['adds_non_obvious_detail'] = True
+    require_editor_verdict(verdict, source)
+    verdict.update(adds_non_obvious_detail=False, issues=[{'scene': 0, 'field': 'narration',
+        'quote': source['fact_notes'], 'defect': 'This merely repeats the shallow definition.'}])
+    with pytest.raises(ValueError, match='Editorial review rejected'):
+        require_editor_verdict(verdict, source)

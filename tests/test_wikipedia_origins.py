@@ -42,7 +42,8 @@ def test_invalid_pool_provenance_rejected(tmp_path, mutation):
         load_pool(path)
 
 
-def test_wikipedia_seed_must_be_written_and_independently_reviewed(tmp_path):
+@pytest.mark.parametrize('first_rejected', [False, True])
+def test_wikipedia_seed_must_be_written_and_independently_reviewed(tmp_path, first_rejected):
     original, _ = seed_for(START)
     passages = [
         'A transistor can switch or amplify electrical signals. It is a fundamental building block of modern electronics, used to control signals and power in an electronic circuit.',
@@ -58,16 +59,24 @@ def test_wikipedia_seed_must_be_written_and_independently_reviewed(tmp_path):
     scenes[0]['visual_contract']['must_show'] = 'A visible component on a circuit board'
     scenes[0]['visual_queries'][0][0] = 'transistor animation'
     verdict = {'supported': True, 'clear': True, 'specific_hook': True, 'concrete_payoff': True,
-        'filmable': True, 'issues': [], '_review_model': 'critic/free',
+        'filmable': True, 'adds_non_obvious_detail': True, 'issues': [], '_review_model': 'critic/free',
         'scene_evidence': [{'scene': i, 'quotes': [original['fact_notes'][:60]]} for i in range(3)]}
-    with patch('tools.openrouter_client.review_json', side_effect=[{'scenes': scenes, '_review_model': 'writer/free'}, verdict]) as model:
+    draft = {'scenes': scenes, '_review_model': 'writer/free'}
+    rejected = {**verdict, 'adds_non_obvious_detail': False, 'issues': [{'scene': 0, 'field': 'narration',
+        'quote': passages[0], 'defect': 'Use a specific source-supported mechanism rather than a generic definition.'}]}
+    responses = [draft, rejected, deepcopy(draft), verdict] if first_rejected else [draft, verdict]
+    with patch('tools.openrouter_client.review_json', side_effect=responses) as model:
         episode, review = prepare_episode(original, tmp_path)
-    assert model.call_count == 2
+    assert model.call_count == (4 if first_rejected else 2)
     writing = json.loads(model.call_args_list[0].kwargs['user'])
     assert 'original_scenes' not in writing  # Research paragraphs are not fixed story beats.
     assert writing['topic'] == original['title'] and original['fact_notes'] in writing['reviewed_facts']
     assert 'Keep the same three factual beats' not in model.call_args_list[0].kwargs['system']
     assert model.call_args_list[1].kwargs['exclude_models'] == ['writer/free']
+    if first_rejected:
+        assert review['attempt'] == 2
+        assert 'specific source-supported mechanism' in json.loads(model.call_args_list[2].kwargs['user'])['corrections'][-1]
+        assert (tmp_path / 'editorial_verdict_2.json').is_file()
     assert review['facts_basis'] == 'wikipedia_snapshot'
     assert 'transistor' in episode['scenes'][0]['visual_contract']['must_show']
     assert 'visible component on a circuit board' in episode['scenes'][0]['visual_contract']['must_show']

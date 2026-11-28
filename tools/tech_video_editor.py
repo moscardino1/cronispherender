@@ -22,6 +22,26 @@ class CaptionStructureError(ValueError):
     """The spoken script cannot form the required caption paragraphs."""
 
 
+class DepthMaterialMissing(ValueError):
+    """The locked source needs more evidence before an Origins script is written."""
+
+
+def require_depth_material(original):
+    """Screen for potentially useful details; independent review decides if they are meaningful."""
+    facts = reviewed_facts(original)
+    title = str(original.get("title", "")).casefold()
+    number = re.search(r"\b\d+(?:[.,]\d+)?\s*%|\b(?:\d+(?:[.,]\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|hundred|thousand|million|billion)\s+(?:[a-z]+\s+){0,2}(?:percent|per cent|seconds?|minutes?|hours?|days?|years?|bytes?|bits?|pixels?|volts?|watts?|meters?|metres?|times?|terminals?|units?|devices?|people|users?|components?|stages?|steps?|electrodes?|cells?)\b", facts, re.I)
+    date = re.search(r"\b(?:1[5-9]\d{2}|20\d{2})\b|\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}\b", facts)
+    # A multi-word proper name away from a sentence boundary is a conservative
+    # hint, not proof the fact will be interesting or even a named entity.
+    names = re.findall(r"(?<![.!?]\s)(?<!^)\b[A-Z][a-z]+(?:[ -][A-Z][a-z]+)+\b", facts)
+    names += re.findall(r"\b(?:by|at|from|company|invented by|designed by)\s+([A-Z][A-Za-z0-9-]{2,})\b", facts)
+    name = any(candidate.casefold() not in title for candidate in names)
+    causal = re.search(r"\b(?:because|so that|limited by|trade[ -]?off|failure|fails?|instead of|which (?:allows|prevents|limits|controls|reduces|increases))\b.{0,100}\b[a-z]{4,}\b", facts, re.I)
+    if not (number or date or name or causal):
+        raise DepthMaterialMissing(f"{original.get('id', 'Origins')}: needs_deeper_source; no quantity/unit, date, named entity, or specific causal/tradeoff/failure detail in reviewed facts")
+
+
 def require_caption_sentence_floor(scenes):
     from tools.brand import first_sentence
     from tools.spoken_text import complete_sentences
@@ -246,6 +266,8 @@ def require_editor_verdict(verdict, original, scenes=None):
     if not isinstance(verdict, dict):
         raise InvalidEditorialReview("Missing editorial verdict")
     flags = ("supported", "clear", "specific_hook", "concrete_payoff", "filmable")
+    if original.get("series", "Tech Origins") == "Tech Origins":
+        flags += ("adds_non_obvious_detail",)
     if any(type(verdict.get(f)) is not bool for f in flags) or not verdict.get("_review_model"):
         raise InvalidEditorialReview("Editorial verdict needs explicit flags and reviewer identity")
     if any(verdict[f] is False for f in flags) or verdict.get("issues") != []:
@@ -321,6 +343,13 @@ def require_visual_subjects(scenes, original):
 def prepare_episode(original, folder: Path, *, correction=""):
     from tools.openrouter_client import review_json
     folder.mkdir(parents=True, exist_ok=True)
+    if original.get("series", "Tech Origins") == "Tech Origins":
+        try:
+            require_depth_material(original)
+        except DepthMaterialMissing as exc:
+            (folder / "editorial_depth_material.json").write_text(json.dumps({"id": original.get("id"),
+                "needs_deeper_source": True, "reason": str(exc)}, indent=2) + "\n")
+            raise
     cache = folder / "editorial_plan.json"
     if cache.exists() and not correction:
         saved = json.loads(cache.read_text())
@@ -457,11 +486,20 @@ def prepare_episode(original, folder: Path, *, correction=""):
                 candidate["share_reason"] = reason
                 build_caption(candidate, "2000-01-01")
             require_supported_reason(reason, original)
-            verdict = review_json(system=(PROMPTS / "tech_video_review.md").read_text(),
-                user=json.dumps({"policy": policy(), "reviewed_facts": reviewed_facts(original),
+            review_policy = policy()
+            if budget:
+                review_policy["word_range"] = list(word_range)
+                review_policy["preferred_word_range"] = [135, 150]
+            review_input = {"policy": review_policy, "series": original.get("series", "Tech Origins"),
+                            "reviewed_facts": reviewed_facts(original),
                                  "proposed_scenes": scenes, "proposed_why_it_matters": reason,
                                  "proposed_cover_title": cover_contract(candidate)["title"],
-                                 "instruction": "Also verify proposed_why_it_matters and proposed_cover_title are supported by the reviewed facts."}), max_tokens=2500,
+                                 "instruction": "Also verify proposed_why_it_matters and proposed_cover_title are supported by the reviewed facts."}
+            if budget:
+                # This is an estimate for editorial guidance, not measured TTS.
+                review_input["estimated_narration_seconds"] = round(sum(len(s["narration"].split()) for s in scenes) / 2.6, 1)
+            verdict = review_json(system=(PROMPTS / "tech_video_review.md").read_text(),
+                user=json.dumps(review_input), max_tokens=2500,
                                  exclude_models=list(dict.fromkeys([draft["_review_model"], *invalid_reviewers])))
             (folder / f"editorial_verdict_{attempt + 1}.json").write_text(json.dumps(verdict, indent=2))
             require_editor_verdict(verdict, original, scenes)

@@ -32,7 +32,7 @@ def edited():
         scene["visual_contract"] = {"must_show": "A clearly visible coffee pot", "reject": ["empty offices"], "context": "illustrative"}
     episode["visual_queries"] = episode["scenes"][0]["visual_queries"]
     verdict = {"supported": True, "clear": True, "specific_hook": True, "concrete_payoff": True,
-        "filmable": True, "issues": [], "_review_model": "fixture/free",
+        "filmable": True, "adds_non_obvious_detail": True, "issues": [], "_review_model": "fixture/free",
         "scene_evidence": [{"scene": i, "quotes": [s["narration"]]} for i, s in enumerate(original["scenes"])]}
     report = {"version": VERSION, "passed": True, "original_sha256": digest(original),
               "episode_sha256": digest(episode), "policy_sha256": policy_digest(), "verdict": verdict}
@@ -226,7 +226,7 @@ def test_longer_origin_can_explain_all_beats_without_overwriting_the_reviewed_su
 def test_short_complete_instant_camera_catalog_story_is_reviewed_before_any_expansion(tmp_path):
     original = next(e for e in load_catalog()["episodes"] if e["id"] == "instant-camera-question")
     verdict = {"supported": True, "clear": True, "specific_hook": True, "concrete_payoff": True,
-        "filmable": True, "issues": [], "_review_model": "reviewer/free",
+        "filmable": True, "adds_non_obvious_detail": True, "issues": [], "_review_model": "reviewer/free",
         "scene_evidence": [{"scene": i, "quotes": [s["narration"]]} for i, s in enumerate(original["scenes"])]}
     reason = {"share_reason": "Instant photography avoided a separate wait for processing."}
     with patch("tools.openrouter_client.review_json", side_effect=[reason, verdict]) as review:
@@ -322,7 +322,7 @@ def test_ipod_plan_survives_placeholder_and_impossible_transfer_drafts(tmp_path)
     draft["scenes"][0]["visual_contract"]["must_show"] = "one observable object/action; plausible licensed stock"
     draft["scenes"][2]["visual_contract"]["must_show"] = "iPod connected to computer with visible FireWire cable"
     verdict = {"supported": True, "clear": True, "specific_hook": True, "concrete_payoff": True,
-        "filmable": True, "issues": [], "_review_model": "review/free",
+        "filmable": True, "adds_non_obvious_detail": True, "issues": [], "_review_model": "review/free",
         "scene_evidence": [{"scene": i, "quotes": [s["narration"]]} for i, s in enumerate(original["scenes"])]}
     with patch("tools.openrouter_client.review_json", side_effect=[draft, verdict]) as model:
         result, approval = prepare_episode(original, tmp_path, correction="An earlier shot plan copied placeholders")

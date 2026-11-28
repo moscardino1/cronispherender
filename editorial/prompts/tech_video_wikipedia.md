@@ -22,6 +22,10 @@ name that application but must not invent its training data, architecture,
 speed, prevalence, safety benefits or implementation. Prefer a shorter complete
 explanation over unsupported detail. A source-grounded consequence may explain
 the stated purpose without claiming impact on billions of people or every user.
+When the excerpt contains a surprising number, threshold, tradeoff, failure,
+named or dated detail, or causal chain, build the explanation around it. Explain
+why the subject is remarkable. Resolve the opening with a concrete takeaway
+the viewer can repeat; do not simply restate the definition or invent a detail.
 For invisible software or a sensor inside a device, choose a source-mentioned
 visible application or physical object. Never require hidden components,
 readable measurements, a particular algorithm running on screen or a staged
