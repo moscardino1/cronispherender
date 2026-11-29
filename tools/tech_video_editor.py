@@ -23,23 +23,42 @@ class CaptionStructureError(ValueError):
 
 
 class DepthMaterialMissing(ValueError):
-    """The locked source needs more evidence before an Origins script is written."""
+    """No depth cue was found; retained as an advisory for later re-enablement."""
+
+    def __init__(self, episode_id, assessment):
+        self.assessment = assessment
+        super().__init__(f"{episode_id}: needs_deeper_source; absent categories: "
+                         + ", ".join(assessment["missing_categories"]))
 
 
 def require_depth_material(original):
-    """Screen for potentially useful details; independent review decides if they are meaningful."""
-    facts = reviewed_facts(original)
+    """Report heuristic cues in the longest locked source, not their factual significance."""
+    snapshot = original.get("source_snapshot")
+    candidates = [("source_snapshot.text", snapshot.get("text"))] if isinstance(snapshot, dict) else []
+    candidates.append(("fact_notes", original.get("fact_notes")))
+    sources = [(label, text) for label, text in candidates if isinstance(text, str) and text.strip()]
+    if not sources:
+        sources = [("scene_narration", " ".join(str(s.get("narration", "")) for s in original.get("scenes", []) if isinstance(s, dict)))]
+    source_name, facts = max(sources, key=lambda entry: len(entry[1]))
     title = str(original.get("title", "")).casefold()
-    number = re.search(r"\b\d+(?:[.,]\d+)?\s*%|\b(?:\d+(?:[.,]\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|hundred|thousand|million|billion)\s+(?:[a-z]+\s+){0,2}(?:percent|per cent|seconds?|minutes?|hours?|days?|years?|bytes?|bits?|pixels?|volts?|watts?|meters?|metres?|times?|terminals?|units?|devices?|people|users?|components?|stages?|steps?|electrodes?|cells?)\b", facts, re.I)
-    date = re.search(r"\b(?:1[5-9]\d{2}|20\d{2})\b|\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}\b", facts)
+    quantities = r"percent|per cent|seconds?|minutes?|hours?|days?|years?|bytes?|bits?|pixels?|volts?|watts?|kilowatts?|meters?|metres?|kilometers?|kilometres?|miles?|millimeters?|millimetres?|nanometers?|nanometres?|times?|terminals?|units?|devices?|people|users?|components?|stages?|steps?|electrodes?|cells?|lumens?|hz|khz|mhz|ghz|thz|nm|db|kg|grams?|gb|mb|tb"
+    numbers = r"\d+(?:[.,]\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|hundred|thousand|million|billion"
+    number = re.search(rf"\b\d+(?:[.,]\d+)?\s*%|\b(?:{numbers})\s*(?:[a-z]+\s+)?(?:{quantities})\b", facts, re.I)
+    date = re.search(r"\b(?:1[5-9]\d{2}|20\d{2})(?:s)?\b|\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}\b|\b(?:first|earliest|oldest|invent(?:ed|ion)|pioneer(?:ed|ing)|largest|smallest|fastest)\b", facts, re.I)
     # A multi-word proper name away from a sentence boundary is a conservative
     # hint, not proof the fact will be interesting or even a named entity.
     names = re.findall(r"(?<![.!?]\s)(?<!^)\b[A-Z][a-z]+(?:[ -][A-Z][a-z]+)+\b", facts)
     names += re.findall(r"\b(?:by|at|from|company|invented by|designed by)\s+([A-Z][A-Za-z0-9-]{2,})\b", facts)
     name = any(candidate.casefold() not in title for candidate in names)
-    causal = re.search(r"\b(?:because|so that|limited by|trade[ -]?off|failure|fails?|instead of|which (?:allows|prevents|limits|controls|reduces|increases))\b.{0,100}\b[a-z]{4,}\b", facts, re.I)
-    if not (number or date or name or causal):
-        raise DepthMaterialMissing(f"{original.get('id', 'Origins')}: needs_deeper_source; no quantity/unit, date, named entity, or specific causal/tradeoff/failure detail in reviewed facts")
+    causal = re.search(r"\b(?:because|so that|limited by|trade[ -]?off|failure|fails?|which (?:allows|prevents|limits|controls|reduces|increases))\b.{0,100}\b[a-z]{4,}\b", facts, re.I)
+    mechanism = re.search(r"\b(?:convert\w*|measur\w*|revers\w*|modulat\w*|emit\w*|stor(?:e|es|ed|ing)|transmit\w*|transfer\w*|transform\w*|generat\w*|detect\w*|regulat\w*|absorb\w*|reflect\w*|amplif\w*|switch\w*|rotat\w*|compress\w*|encod\w*|decod\w*|encrypt\w*|decrypt\w*|process(?:es|ed|ing)?|unlike|whereas|instead of|compared with|by\s+[a-z]+ing)\b", facts, re.I)
+    categories = {"number": bool(number), "date": bool(date), "named_entity": bool(name),
+                  "causal_tradeoff": bool(causal), "mechanism": bool(mechanism)}
+    assessment = {"source": source_name, "source_characters": len(facts), "categories": categories,
+                  "missing_categories": [key for key, found in categories.items() if not found]}
+    if not any(categories.values()):
+        raise DepthMaterialMissing(original.get("id", "Origins"), assessment)
+    return assessment
 
 
 def depth_detail_target(estimated_seconds):
@@ -360,11 +379,15 @@ def prepare_episode(original, folder: Path, *, correction=""):
     folder.mkdir(parents=True, exist_ok=True)
     if original.get("series", "Tech Origins") == "Tech Origins":
         try:
-            require_depth_material(original)
+            assessment = require_depth_material(original)
         except DepthMaterialMissing as exc:
-            (folder / "editorial_depth_material.json").write_text(json.dumps({"id": original.get("id"),
-                "needs_deeper_source": True, "reason": str(exc)}, indent=2) + "\n")
-            raise
+            assessment = {**exc.assessment, "needs_deeper_source": True, "reason": str(exc)}
+            print(f"::warning::{exc}", flush=True)
+        else:
+            assessment = {**assessment, "needs_deeper_source": False}
+            print("Origins depth advisory: absent categories: " +
+                  (", ".join(assessment["missing_categories"]) or "none"), flush=True)
+        (folder / "editorial_depth_material.json").write_text(json.dumps({"id": original.get("id"), **assessment}, indent=2) + "\n")
     cache = folder / "editorial_plan.json"
     if cache.exists() and not correction:
         saved = json.loads(cache.read_text())

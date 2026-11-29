@@ -1,0 +1,155 @@
+{
+  "audit_date": "2026-11-29",
+  "source": "editorial/research/wikipedia_technology_stories.json",
+  "source_sha256": "05ce32d7e86c4e8497b502087403ac9d2ff8c927d734495c401a68e644090a47",
+  "source_scope": "Existing locked snapshot text (the pool summary); no external fetch.",
+  "total_topics": 200,
+  "flagged_count": 34,
+  "flagged_percent": 17.0,
+  "category_misses": {
+    "number": 181,
+    "date": 146,
+    "named_entity": 147,
+    "causal_tradeoff": 192,
+    "mechanism": 61
+  },
+  "flagged_topics": [
+    {
+      "id": "wikipedia-22194",
+      "topic": "Operating system"
+    },
+    {
+      "id": "wikipedia-167079",
+      "topic": "Smartphone"
+    },
+    {
+      "id": "wikipedia-4059023",
+      "topic": "Search engine"
+    },
+    {
+      "id": "wikipedia-15452708",
+      "topic": "Electric vehicle battery"
+    },
+    {
+      "id": "wikipedia-233488",
+      "topic": "Machine learning"
+    },
+    {
+      "id": "wikipedia-15323",
+      "topic": "Internet Protocol"
+    },
+    {
+      "id": "wikipedia-105803",
+      "topic": "Remote control"
+    },
+    {
+      "id": "wikipedia-8166749",
+      "topic": "Hybrid electric vehicle"
+    },
+    {
+      "id": "wikipedia-2041117",
+      "topic": "Social networking service"
+    },
+    {
+      "id": "wikipedia-507794",
+      "topic": "Video projector"
+    },
+    {
+      "id": "wikipedia-13790",
+      "topic": "Hash function"
+    },
+    {
+      "id": "wikipedia-4045710",
+      "topic": "Computer fan"
+    },
+    {
+      "id": "wikipedia-32629",
+      "topic": "Video game console"
+    },
+    {
+      "id": "wikipedia-22772421",
+      "topic": "Multi-factor authentication"
+    },
+    {
+      "id": "wikipedia-23442715",
+      "topic": "Videocassette recorder"
+    },
+    {
+      "id": "wikipedia-60023",
+      "topic": "Airbag"
+    },
+    {
+      "id": "wikipedia-21544",
+      "topic": "Nuclear fusion"
+    },
+    {
+      "id": "wikipedia-3895745",
+      "topic": "Smart meter"
+    },
+    {
+      "id": "wikipedia-267555",
+      "topic": "Cruise control"
+    },
+    {
+      "id": "wikipedia-113728",
+      "topic": "Geothermal energy"
+    },
+    {
+      "id": "wikipedia-4107858",
+      "topic": "Semiconductor fabrication plant"
+    },
+    {
+      "id": "wikipedia-6010",
+      "topic": "Computer worm"
+    },
+    {
+      "id": "wikipedia-232602",
+      "topic": "Decision tree"
+    },
+    {
+      "id": "wikipedia-15881",
+      "topic": "Java (programming language)"
+    },
+    {
+      "id": "wikipedia-66294",
+      "topic": "Reinforcement learning"
+    },
+    {
+      "id": "wikipedia-428364",
+      "topic": "Phishing"
+    },
+    {
+      "id": "wikipedia-147184",
+      "topic": "Broadband"
+    },
+    {
+      "id": "wikipedia-26173989",
+      "topic": "Firewall (computing)"
+    },
+    {
+      "id": "wikipedia-336014",
+      "topic": "Reusable launch vehicle"
+    },
+    {
+      "id": "wikipedia-85631",
+      "topic": "Augmented reality"
+    },
+    {
+      "id": "wikipedia-50595",
+      "topic": "Flash memory"
+    },
+    {
+      "id": "wikipedia-27683",
+      "topic": "Satellite"
+    },
+    {
+      "id": "wikipedia-735672",
+      "topic": "Cellular network"
+    },
+    {
+      "id": "wikipedia-27471338",
+      "topic": "Object-oriented programming"
+    }
+  ],
+  "category_misses_definition": "Number of topics without each cue; categories overlap and are not additive."
+}

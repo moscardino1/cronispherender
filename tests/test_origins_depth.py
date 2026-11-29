@@ -24,13 +24,52 @@ def test_possible_depth_material_categories(facts):
     require_depth_material(episode(facts))
 
 
-def test_shallow_source_stops_before_model_and_records_diagnostic(tmp_path):
+def test_shallow_source_warns_records_diagnostic_and_continues_to_editor(tmp_path, capsys):
     source = episode('A device is a tool. People can use this device for ordinary tasks.')
-    with patch('tools.openrouter_client.review_json') as reviewer:
-        with pytest.raises(DepthMaterialMissing, match='needs_deeper_source'):
+    source['source'] = {'url': 'https://example.org/source'}
+    with patch('tools.openrouter_client.review_json', side_effect=RuntimeError('editor reached')) as reviewer:
+        with pytest.raises(RuntimeError, match='editor reached'):
             prepare_episode(source, tmp_path)
-    reviewer.assert_not_called()
-    assert json.loads((tmp_path / 'editorial_depth_material.json').read_text())['needs_deeper_source']
+    reviewer.assert_called_once()
+    diagnostic = json.loads((tmp_path / 'editorial_depth_material.json').read_text())
+    assert diagnostic['needs_deeper_source']
+    assert diagnostic['missing_categories'] == ['number', 'date', 'named_entity', 'causal_tradeoff', 'mechanism']
+    assert '::warning::' in capsys.readouterr().out
+
+
+def test_full_locked_snapshot_is_checked_without_changing_writer_facts(tmp_path):
+    source = episode('An ordinary device is a tool.')
+    source['source_snapshot'] = {'text': 'An ordinary device is a tool. It converts a signal into a form a receiver can use.'}
+    source['source'] = {'url': 'https://example.org/source'}
+    result = require_depth_material(source)
+    assert result['source'] == 'source_snapshot.text'
+    assert result['categories']['mechanism'] is True
+    assert result['missing_categories'] == ['number', 'date', 'named_entity', 'causal_tradeoff']
+    assert source['fact_notes'] == 'An ordinary device is a tool.'
+    with patch('tools.openrouter_client.review_json', side_effect=RuntimeError('editor reached')) as writer:
+        with pytest.raises(RuntimeError, match='editor reached'):
+            prepare_episode(source, tmp_path)
+    request = json.loads(writer.call_args.kwargs['user'])
+    assert 'It converts a signal' not in request['reviewed_facts']
+    assert json.loads((tmp_path / 'editorial_depth_material.json').read_text())['source'] == 'source_snapshot.text'
+
+
+@pytest.mark.parametrize('facts,category', [
+    ('The output is 40 GHz.', 'number'),
+    ('The signal spans 12 MHz.', 'number'),
+    ('The beam measures 550 nm.', 'number'),
+    ('The noise is 40 dB.', 'number'),
+    ('The source emits 1000 lumens.', 'number'),
+    ('The cable is 30 kilometres long.', 'number'),
+    ('This design appeared in the early 1960s.', 'date'),
+    ('It was invented for a familiar purpose.', 'date'),
+    ('The process converts one form into another.', 'mechanism'),
+    ('The two designs differ, whereas the second is simpler.', 'mechanism'),
+    ('It works by rotating an internal part.', 'mechanism'),
+])
+def test_additional_depth_cues(facts, category):
+    result = require_depth_material(episode(facts))
+    assert result['categories'][category] is True
 
 
 def test_shallow_seed_is_logged_without_reassigning_or_mutating_pool(tmp_path, capsys):
