@@ -32,7 +32,10 @@ def allowed_visual_words(text, limit=12):
             'before', 'also', 'more', 'most', 'some', 'can', 'may', 'new', 'now',
             'how', 'why', 'which', 'each', 'other', 'over', 'through', 'says', 'said',
             'saying', 'show', 'shows', 'begins', 'begin', 'went', 'made', 'makes',
-            'used', 'use', 'only', 'all', 'any', 'text', 'code', 'data', 'system', 'ban'}
+            'used', 'use', 'only', 'all', 'any', 'text', 'code', 'data', 'system', 'ban',
+            'first', 'second', 'third', 'early', 'later', 'one', 'two', 'three', 'many',
+            'every', 'another', 'such', 'same', 'different', 'often', 'usually', 'just',
+            'able', 'possible', 'important', 'well', 'still', 'across', 'between', 'without'}
     result = []
     for word in concrete_query_tokens(text):
         if word not in stop and word not in result:
