@@ -17,3 +17,6 @@ data/scheduled_story_claims.json
 session/*.json
 
 .DS_Store
+
+# Local pinned-revision chart cache
+editorial/research/dataviz_cache/

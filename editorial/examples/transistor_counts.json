@@ -1,0 +1,55 @@
+{
+  "title": "Transistor counts in selected processors",
+  "x_label": "Year",
+  "y_label": "Transistor count",
+  "unit": "transistor count",
+  "kind": "line",
+  "series": [
+    {
+      "label": "Selected processors",
+      "points": [
+        {
+          "x": "1971",
+          "y": 2250,
+          "source_quote": "|[[Intel 4004]] (4-bit, 16-pin)<!--  46 instructions (of which 41 were 8 bits wide and 5 were 16 bits wide). Intel 4040 from 1974 had 60 instructions, added 14.-->\n|2,250 <!-- according to [[microprocessor chronology]] page. 2,300 according to the [[Intel 4004]] page until I updated it. -->\n|1971",
+          "source_url": "https://en.wikipedia.org/w/index.php?oldid=1386185810",
+          "revision_id": 1386185810
+        },
+        {
+          "x": "1972",
+          "y": 3500,
+          "source_quote": "|[[Intel 8008]] (8-bit, 18-pin)\n|3,500\n|1972",
+          "source_url": "https://en.wikipedia.org/w/index.php?oldid=1386185810",
+          "revision_id": 1386185810
+        },
+        {
+          "x": "1974",
+          "y": 6000,
+          "source_quote": "|[[Intel 8080]] (8-bit, 40-pin)\n|6,000 <!--according to its article and another, previously here 4,500-->\n|1974",
+          "source_url": "https://en.wikipedia.org/w/index.php?oldid=1386185810",
+          "revision_id": 1386185810
+        },
+        {
+          "x": "1975",
+          "y": 4528,
+          "source_quote": "|[[MOS Technology 6502]] (8-bit, 40-pin)\n|4,528{{efn|3,510 without depletion mode pull-up transistors}}<ref>{{Cite web|url=https://research.swtch.com/6502|title=<!-- research!rsc: --> The MOS 6502 and the Best Layout Guy in the World|website=research.swtch.com|date=January 3, 2011|access-date=2019-09-03}}</ref> <!-- later replica is smaller \"3218 transistors and 1019 resistors\" https://monster6502.com/ -->\n|1975",
+          "source_url": "https://en.wikipedia.org/w/index.php?oldid=1386185810",
+          "revision_id": 1386185810
+        },
+        {
+          "x": "1976",
+          "y": 8500,
+          "source_quote": "|[[Zilog Z80]] (8-bit, 4-bit [[arithmetic logic unit|ALU]], 40-pin) <!-- 252 instructions -->\n|8,500{{efn|6,813 without depletion mode pull-up transistors}}\n|1976",
+          "source_url": "https://en.wikipedia.org/w/index.php?oldid=1386185810",
+          "revision_id": 1386185810
+        }
+      ]
+    }
+  ],
+  "source": {
+    "name": "Wikipedia, rev 1386185810",
+    "url": "https://en.wikipedia.org/w/index.php?oldid=1386185810",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "retrieved_at": "2026-11-29"
+  }
+}
