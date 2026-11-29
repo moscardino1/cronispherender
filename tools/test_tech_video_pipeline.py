@@ -653,6 +653,7 @@ def test_echoed_request_retries_review_without_rewriting_episode(edited, tmp_pat
         report = review_frames(tmp_path / "v.mp4", edited[1]["scenes"][0], 0, [1, 4, 7], tmp_path, stage="finished")
     assert report["model"] == "good/free"
     assert review.call_args_list[1].kwargs["exclude_models"] == ["bad/free"]
+    assert "Missing typed verdict fields" in json.loads(review.call_args_list[1].kwargs["user"])["previous_format_error"]
 
 
 @pytest.mark.parametrize("change", [None, "bytes", "scene", "times", "policy", "verdict"])

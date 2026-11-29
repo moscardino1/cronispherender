@@ -288,6 +288,20 @@ def test_recovery_respects_active_jobs_cooldown_and_daily_budget(runs, backups, 
     assert not any(call.kwargs.get("method") == "POST" for call in api.request.call_args_list)
 
 
+def test_completed_previews_do_not_consume_attempts_or_supply_replay_source():
+    previews = [run(id=i, display_title="[preview] Tech Origins") for i in range(1, 4)]
+    api = api_for(previews)
+    status = delivery.recover(api, NOW, config())[0]
+    assert status["status"] == "recovery_dispatched"
+    assert status["attempt"] == 1
+    assert status["source_run_id"] is None
+
+
+def test_running_preview_still_prevents_concurrent_lane_dispatch():
+    api = api_for([run(status="in_progress", display_title="[preview] Tech Origins")])
+    assert delivery.recover(api, NOW, config())[0]["status"] == "already_running"
+
+
 def test_sixteen_ten_recovery_can_retry_the_fifteen_twenty_eight_failure():
     c = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
     c["slots"] = c["slots"][:1]

@@ -1,4 +1,5 @@
 name: Tech Files — daily Origins and weekly Scandals
+run-name: "${{ github.event_name == 'workflow_dispatch' && !inputs.publish && '[preview]' || '[publish]' }} Tech Origins"
 
 on:
   schedule:

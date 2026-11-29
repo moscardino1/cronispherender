@@ -1,4 +1,5 @@
 name: Tech Files — daily practical explainer Reel
+run-name: "${{ github.event_name == 'workflow_dispatch' && !inputs.publish && '[preview]' || '[publish]' }} Tech Files"
 
 on:
   schedule:

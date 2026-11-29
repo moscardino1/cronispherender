@@ -159,7 +159,10 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None, only_revie
         if any(r.get("status") != "completed" for r in runs):
             statuses.append({**status, "status": "already_running"})
             continue
-        attempts = [r for r in runs if datetime.fromisoformat(r["created_at"].replace("Z", "+00:00")) >= earliest]
+        # Explicitly labelled previews are not publishing attempts or replay
+        # sources. Unlabelled older runs remain counted conservatively.
+        attempts = [r for r in runs if not str(r.get("display_title", "")).startswith("[preview] ")
+                    and datetime.fromisoformat(r["created_at"].replace("Z", "+00:00")) >= earliest]
         if attempts:
             older_runs = older_queue_run_ids(api, slot["id"], day, attempts)
             attempts = [r for r in attempts if str(r.get("id", "")) not in older_runs]

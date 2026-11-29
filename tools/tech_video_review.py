@@ -161,11 +161,13 @@ def review_frames(video, scene, index, times, folder, *, stage):
     images = [(folder / f"{stage}_{index}_frame_{i}.jpg").read_bytes() for i in range(len(times))]
     from tools.openrouter_client import ReviewUnavailable
     excluded = []
+    correction = None
     for attempt in range(2):
         response = review_json(system=(PROMPTS / "tech_video_frames.md").read_text(),
             user=json.dumps({"stage": stage,
                 "sequence_motion_check": "detectable visual change across three sampled frames",
                 "instruction": "Return verdict fields, not a copy of this request. Review all three images.",
+                **({"previous_format_error": correction} if correction else {}),
                 "scenes": [{"scene": index, "narration": scene["narration"],
                     "headline": scene["headline"], "visual_contract": scene["visual_contract"],
                     "timestamps": times}]}), images=images, max_tokens=2400, exclude_models=excluded)
@@ -218,6 +220,8 @@ def review_frames(video, scene, index, times, folder, *, stage):
             excluded.append(response.get("_review_model", ""))
             if attempt:
                 raise ReviewUnavailable("Malformed visual reviews; retain the edit instead of changing its shot plan") from exc
+            correction = (f"Previous response could not be validated: {exc}. "
+                          "Return a complete independent verdict with one evidence item per supplied timestamp.")
 
     report = {"stage": stage, "scene": index, "media_sha256": file_digest(video),
               "scene_sha256": digest(scene), "policy_sha256": policy_digest(),
