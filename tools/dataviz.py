@@ -53,6 +53,9 @@ def validate_chart_spec(spec, source_text):
             visible_quote = re.sub(r'<!--.*?-->|<ref\b[^>]*>.*?</ref\s*>|<ref\b[^>]*/\s*>', '', quote, flags=re.I | re.S)
             found = numeric_tokens(visible_quote)
             if x not in found or str(point['y']) not in found: raise ValueError('Point not found in its source quote')
+            cells = [line.lstrip()[1:].strip() for line in visible_quote.splitlines() if line.lstrip().startswith('|')]
+            if len(cells) >= 3 and (str(point['y']) not in numeric_tokens(cells[1]) or x not in numeric_tokens(cells[2])):
+                raise ValueError('Point does not match the quoted table value and year columns')
             if point.get('source_url') != source['url']: raise ValueError('Point source does not match supplied source')
             if 'oldid=' in source['url'] and str(point.get('revision_id')) not in source['url']: raise ValueError('Point revision does not match source')
     return spec

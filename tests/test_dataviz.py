@@ -23,12 +23,13 @@ def test_pinned_example_is_valid(example):
     assert len(validate_chart_spec(spec, text)['series'][0]['points']) == 5
 
 
-@pytest.mark.parametrize('mutation', ['wrong_y', 'hidden_y', 'wrong_quote', 'unordered', 'few', 'computed_title', 'missing_unit'])
+@pytest.mark.parametrize('mutation', ['wrong_y', 'hidden_y', 'model_number', 'wrong_quote', 'unordered', 'few', 'computed_title', 'missing_unit'])
 def test_source_and_numeric_validation_rejects_invalid(example, mutation):
     spec, text = deepcopy(example)
     points = spec['series'][0]['points']
     if mutation == 'wrong_y': points[0]['y'] = 999999
     elif mutation == 'hidden_y': points[0]['y'] = 2300  # Appears only in a source comment.
+    elif mutation == 'model_number': points[0]['y'] = 4004  # Processor name, not its count.
     elif mutation == 'wrong_quote': points[0]['source_quote'] = 'a quote absent from the source'
     elif mutation == 'unordered': points.reverse()
     elif mutation == 'few': del points[2:]
