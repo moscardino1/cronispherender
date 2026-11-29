@@ -132,7 +132,7 @@ def test_prepare_episode_continues_after_bounded_wikipedia_repair(tmp_path):
     assert reviewer.call_count == 4 and report['attempt'] == 1
     assert [scene['narration'] for scene in episode['scenes']] == passages
     assert episode['scenes'][0]['visual_queries'][0][1] == ['transistor']
-    assert (tmp_path / 'visual_diagnostics/local/visual_repair_1_1_2.json').is_file()
+    assert len(list((tmp_path / 'visual_diagnostics').rglob('visual_repair_1_1_2.json'))) == 1
 
 
 def test_archived_calendar_checkpoint_when_available(tmp_path):
