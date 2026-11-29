@@ -106,6 +106,44 @@ def test_one_sentence_nudge_keeps_hook_and_does_not_redraft(tmp_path, failed_dra
     assert episode['scenes'][-1]['narration'] == passages[-1] + ' It uses semiconductor material.'
 
 
+@pytest.mark.parametrize('count,target', [(72, 110), (218, 170)])
+def test_length_rewrite_receives_numeric_target(tmp_path, count, target):
+    original, _ = seed_for(START)
+    scenes = deepcopy(original['scenes'])
+    for scene in scenes:
+        scene['narration'] = ''
+    scenes[0]['narration'] = ' '.join(['word'] * count) + '.'
+    draft = {'scenes': scenes, '_review_model': 'writer/free'}
+    with patch('tools.openrouter_client.review_json', side_effect=[draft, RuntimeError('captured')]) as writer:
+        with pytest.raises(RuntimeError, match='captured'):
+            prepare_episode(original, tmp_path)
+    correction = json.loads(writer.call_args_list[1].kwargs['user'])['corrections'][-1]
+    assert f'{count} words' in correction and f'about {target} words' in correction
+    assert 'allowed 90-200' in correction
+
+
+@pytest.mark.parametrize('source_words,expected', [(100, [90, 130]), (400, [135, 150])])
+def test_writer_and_reviewer_get_same_source_sensitive_preference(tmp_path, source_words, expected):
+    original, _ = seed_for(START)
+    draft = {'scenes': deepcopy(original['scenes']), '_review_model': 'writer/free'}
+    for scene in draft['scenes']:
+        scene['narration'] = ' '.join(['word'] * 32) + '.'
+    with patch('tools.tech_video_editor.reviewed_facts', return_value=' '.join(['fact'] * source_words)), \
+         patch('tools.tech_video_editor.repair_footage_queries'), \
+         patch('tools.tech_video_editor.clarify_shared_subject'), \
+         patch('tools.tech_video_editor.validate_scenes'), \
+         patch('tools.tech_video_editor.require_caption_sentence_floor'), \
+         patch('tools.tech_video_editor.require_factual_ceiling'), \
+         patch('tools.tech_video_editor.require_supported_reason'), \
+         patch('tools.tech_history.build_caption'), \
+         patch('tools.tech_history_branding.cover_contract', return_value={'title': 'A factual title.'}), \
+         patch('tools.openrouter_client.review_json', side_effect=[draft, RuntimeError('captured')]) as model:
+        with pytest.raises(RuntimeError, match='captured'):
+            prepare_episode(original, tmp_path)
+    assert json.loads(model.call_args_list[0].kwargs['user'])['policy']['preferred_word_range'] == expected
+    assert json.loads(model.call_args_list[1].kwargs['user'])['policy']['preferred_word_range'] == expected
+
+
 @pytest.mark.parametrize('first_rejected', [None, 'narration', 'proposed_why_it_matters', 'proposed_cover_title'])
 def test_wikipedia_seed_must_be_written_and_independently_reviewed(tmp_path, first_rejected):
     original, _ = seed_for(START)

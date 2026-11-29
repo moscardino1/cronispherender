@@ -11,8 +11,11 @@ def query_plan(plans):
         common = filtered or common
     anchor = min(common, key=lambda value: (-len(value.split()), -len(value), value)) if common else ''
     existing = {query.casefold() for query, _ in planned}
-    extra = [(f'{anchor} {suffix}', (anchor,), True) for suffix in ('close up', 'in use', 'real world')
-             if anchor and f'{anchor} {suffix}'.casefold() not in existing]
+    phrase = planned[0][0] if anchor and len(anchor.split()) == 1 and len(planned[0][0].split()) >= 2 else anchor
+    review_anchors = planned[0][1] if phrase != anchor else (anchor,)
+    extra = [(f'{phrase} {suffix}', review_anchors, True) for suffix in ('close up', 'in use', 'real world')
+             if phrase and f'{phrase} {suffix}'.casefold() not in existing
+             and (phrase == anchor or len(f'{phrase} {suffix}'.split()) <= 12)]
     return [(query, anchors, False) for query, anchors in planned] + extra[:3]
 
 

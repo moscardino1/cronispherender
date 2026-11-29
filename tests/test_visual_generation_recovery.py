@@ -199,7 +199,7 @@ def test_broadened_search_can_find_same_subject_clip_after_primary_misses(tmp_pa
     searched = []
     def search(query, limit):
         searched.append(query)
-        return [candidate] if query == "coffee close up" else []
+        return [candidate] if query == "coffee brewing close up" else []
     monkeypatch.setattr(youtube_daily, "_search_stock_video_candidates", search)
     monkeypatch.setattr(youtube_daily, "_download_stock_video", lambda url, path: path.write_bytes(b"moving-video"))
     monkeypatch.setattr(youtube_daily, "_media_duration", lambda *a: 9)
@@ -213,7 +213,7 @@ def test_broadened_search_can_find_same_subject_clip_after_primary_misses(tmp_pa
                                                tmp_path / "stock", 0, 6, set())
     attempts = json.loads((tmp_path / "visual_review/scene_0/attempts.json").read_text())
     assert kind == "video" and clip.exists()
-    assert searched[:2] == ["coffee brewing", "coffee close up"]
+    assert searched[:2] == ["coffee brewing", "coffee brewing close up"]
     assert attempts[0]["broadened"] is True and attempts[0]["accepted"] is True
 
 

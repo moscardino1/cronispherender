@@ -475,6 +475,9 @@ def prepare_episode(original, folder: Path, *, correction=""):
     from tools.reel_runtime import WORD_BUDGETS
     budget = WORD_BUDGETS["origins"] if original.get("series", "Tech Origins") == "Tech Origins" else None
     word_range = (budget["min"], budget["max"]) if budget else tuple(policy()["word_range"])
+    wikipedia = original.get("source_basis") == "wikipedia_snapshot_v1"
+    preferred_word_range = ([word_range[0], min(word_range[1], word_range[0] + 40)]
+                            if wikipedia and len(reviewed_facts(original).split()) < 130 else [135, 150])
     failures = [correction] if correction else []
     review_only, invalid_reviewers, draft = False, [], None
     visual_repair_used = False
@@ -501,9 +504,8 @@ def prepare_episode(original, folder: Path, *, correction=""):
                    "caption_contract": "Exactly three scenes and at least four complete narration sentences total, with at least three after the opening hook; keep each extra sentence source-supported."}
         if budget:
             request["policy"]["word_range"] = list(word_range)
-            request["policy"]["preferred_word_range"] = [135, 150]
+            request["policy"]["preferred_word_range"] = preferred_word_range
         original_words = sum(len(s["narration"].split()) for s in original["scenes"])
-        wikipedia = original.get("source_basis") == "wikipedia_snapshot_v1"
         if nudge_pending:
             count = sum(len(str(s.get('narration', '')).split()) for s in draft['scenes'])
             addition = review_json(system=("Add exactly one complete, non-redundant context sentence supported by the supplied facts. "
@@ -606,7 +608,7 @@ def prepare_episode(original, folder: Path, *, correction=""):
             review_policy = policy()
             if budget:
                 review_policy["word_range"] = list(word_range)
-                review_policy["preferred_word_range"] = [135, 150]
+                review_policy["preferred_word_range"] = preferred_word_range
             title = cover_contract(candidate)["title"]
             review_input = {"policy": review_policy, "series": original.get("series", "Tech Origins"),
                             "reviewed_facts": reviewed_facts(original),
@@ -657,15 +659,20 @@ def prepare_episode(original, folder: Path, *, correction=""):
         except (ValueError, KeyError, TypeError) as exc:
             review_only = False
             detail = str(exc)
-            if (detail.startswith('Narration needs') and not nudge_used and isinstance(draft, dict)
+            if (detail.startswith('Narration needs') and isinstance(draft, dict)
                     and isinstance(draft.get('scenes'), list) and len(draft['scenes']) == 3
                     and all(isinstance(s, dict) for s in draft['scenes'])):
                 count = sum(len(str(s.get('narration', '')).split()) for s in draft['scenes'])
-                if 0 < word_range[0] - count <= 15:
+                if not nudge_used and 0 < word_range[0] - count <= 15:
                     nudge_used = nudge_pending = True
                     failures.append(detail)
                     (folder / 'editorial_failures.json').write_text(json.dumps(failures, indent=2))
                     continue
+                lo, hi = word_range
+                if count < lo or count > hi:
+                    target = min(hi - 10, lo + 20) if count < lo else max(lo + 10, hi - 30)
+                    detail += (f" Your draft had {count} words. Rewrite to about {target} words (allowed {lo}-{hi}), "
+                               "keeping every sentence supported by the supplied facts; add or remove whole sentences only.")
             if "Caption needs three or four short fact paragraphs" in detail:
                 detail += (" Add at least one short source-supported complete sentence to an existing scene, "
                            "so the narration has at least four sentences total and three after the hook without exceeding the word limit.")

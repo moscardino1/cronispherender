@@ -19,8 +19,6 @@ def archived():
 @pytest.mark.parametrize('anchors,expected', [
     (['airpods pro', 'pro'], 'airpods pro'),
     (['gift card', 'card'], 'gift card'),
-    (['camera'], 'camera'),
-    (['pro'], 'pro'),
 ])
 def test_broadening_uses_the_most_specific_common_subject(anchors, expected):
     plans = [[query, list(anchors)] for query in ('first shot', 'second shot', 'third shot')]
@@ -28,6 +26,26 @@ def test_broadening_uses_the_most_specific_common_subject(anchors, expected):
     assert extra == [f'{expected} close up', f'{expected} in use', f'{expected} real world']
     reversed_plans = [[q, list(reversed(a))] for q, a in plans]
     assert query_plan(reversed_plans)[3:] == query_plan(plans)[3:]
+
+
+def test_single_query_broadens_full_phrase_and_keeps_original_review_anchors():
+    plan = [('DDR5 memory modules', ('ddr', 'memory', 'modules'))]
+    expanded = query_plan(plan)
+    assert expanded[1:] == [(f'DDR5 memory modules {suffix}', plan[0][1], True)
+                            for suffix in ('close up', 'in use', 'real world')]
+    assert [q for q, _, _ in query_plan([(plan[0][0], tuple(reversed(plan[0][1])))])] == [q for q, _, _ in expanded]
+    # Old "modules close up" checkpoint provenance is no longer valid; search again.
+    scene = {'visual_queries': plan, 'narration': 'DDR5 memory modules.'}
+    assert not validate_provenance({'stock_query': 'modules close up',
+                                    'query_provenance': {'version': 1, 'timing': {}},
+                                    'visual_review': {}}, scene, 0)
+
+
+def test_broadening_respects_word_limit_and_single_word_primary():
+    phrase = ' '.join(f'word{i}' for i in range(11))
+    assert query_plan([(phrase, ('word',))]) == [(phrase, ('word',), False)]
+    assert query_plan([('laptop', ('laptop',))])[1:] == [
+        (f'laptop {suffix}', ('laptop',), True) for suffix in ('close up', 'in use', 'real world')]
 
 
 def test_broadening_requires_shared_subject_and_deduplicates_existing_queries():
