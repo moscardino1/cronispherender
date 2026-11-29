@@ -7,13 +7,48 @@ from unittest.mock import patch
 import pytest
 
 from tools.tech_history_branding import require_video_sequence
-from tools.tech_video_query_plan import provenance
+from tools.tech_video_query_plan import provenance, query_plan, validate_provenance
 
 
 @pytest.fixture
 def archived():
     path = Path(__file__).parent / 'fixtures/origins_45536930115/video_provenance.json'
     return json.loads(path.read_text())
+
+
+@pytest.mark.parametrize('anchors,expected', [
+    (['airpods pro', 'pro'], 'airpods pro'),
+    (['gift card', 'card'], 'gift card'),
+    (['camera'], 'camera'),
+    (['pro'], 'pro'),
+])
+def test_broadening_uses_the_most_specific_common_subject(anchors, expected):
+    plans = [[query, list(anchors)] for query in ('first shot', 'second shot', 'third shot')]
+    extra = [q for q, _, broad in query_plan(plans) if broad]
+    assert extra == [f'{expected} close up', f'{expected} in use', f'{expected} real world']
+    reversed_plans = [[q, list(reversed(a))] for q, a in plans]
+    assert query_plan(reversed_plans)[3:] == query_plan(plans)[3:]
+
+
+def test_broadening_requires_shared_subject_and_deduplicates_existing_queries():
+    no_common = [['one shot', ['first']], ['two shot', ['second']], ['three shot', ['third']]]
+    assert len(query_plan(no_common)) == 3
+    plans = [['gift card close up', ['gift card', 'card']], ['gift card display', ['card', 'gift card']]]
+    assert [q for q, _, broad in query_plan(plans) if broad] == ['gift card in use', 'gift card real world']
+    tied = [['first shot', ['beta card', 'alfa card']], ['second shot', ['alfa card', 'beta card']]]
+    assert query_plan(tied)[2][0] == 'alfa card close up'
+
+
+def test_old_single_word_broadened_checkpoint_is_rejected():
+    # Old checkpoint approvals for the shorter query must trigger fresh search,
+    # not be silently rebound to a different subject or accepted as provenance.
+    scene = {'visual_queries': [['airpods view', ['airpods pro', 'pro']],
+                                 ['airpods case', ['pro', 'airpods pro']]], 'narration': 'AirPods Pro.'}
+    with pytest.raises(ValueError, match='outside the approved'):
+        provenance(scene, 0, 'pro close up', {'scene': 0})
+    assert not validate_provenance({'stock_query': 'pro close up',
+                                    'query_provenance': {'version': 1, 'timing': {}},
+                                    'visual_review': {}}, scene, 0)
 
 
 def test_original_query_accepted_without_new_provenance(archived):

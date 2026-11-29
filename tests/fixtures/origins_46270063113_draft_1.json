@@ -1,0 +1,106 @@
+{
+  "cover_title": "Gyroscopes keep a stable orientation by using a spinning wheel.",
+  "share_reason": "Because the spinning axis resists tilting, MEMS gyroscopes let smartphones know which way is up.",
+  "scenes": [
+    {
+      "headline": "Classic spinning wheel",
+      "narration": "A gyroscope is a device used for measuring or maintaining orientation and angular velocity. It is a spinning wheel or disc in which the axis of rotation is free to assume any orientation by itself. When rotating, the orientation of this axis is unaffected by tilting or rotation of the mounting, due to the conservation of angular momentum.",
+      "visual_queries": [
+        [
+          "close\u2011up of a spinning bicycle wheel on a stand",
+          [
+            "spinning bicycle wheel"
+          ]
+        ],
+        [
+          "slow motion of a bicycle wheel turning in the air",
+          [
+            "spinning bicycle wheel"
+          ]
+        ],
+        [
+          "hand holding a bicycle wheel as it spins",
+          [
+            "spinning bicycle wheel"
+          ]
+        ]
+      ],
+      "visual_note": "Shows a real bicycle wheel spinning so viewers can see the free\u2011moving axis.",
+      "visual_contract": {
+        "must_show": "spinning bicycle wheel",
+        "reject": [
+          "animation of a gyroscope",
+          "computer graphics"
+        ],
+        "context": "illustrative"
+      }
+    },
+    {
+      "headline": "Modern MEMS gyroscope",
+      "narration": "Microchip\u2011packaged MEMS gyroscopes are found in electronic devices and are sometimes called gyrometers. These tiny gyroscopes use the same principle of a spinning element to sense orientation. In smartphones they let the software know which way the screen is facing.",
+      "visual_queries": [
+        [
+          "hand holding a smartphone while a bicycle wheel spins nearby",
+          [
+            "spinning bicycle wheel"
+          ]
+        ],
+        [
+          "person using a drone controller with a spinning bicycle wheel in the background",
+          [
+            "spinning bicycle wheel"
+          ]
+        ],
+        [
+          "engineer testing a gadget on a workbench with a spinning bicycle wheel",
+          [
+            "spinning bicycle wheel"
+          ]
+        ]
+      ],
+      "visual_note": "The bicycle wheel illustrates the spinning element that MEMS devices miniaturize.",
+      "visual_contract": {
+        "must_show": "spinning bicycle wheel",
+        "reject": [
+          "close\u2011up of a microchip",
+          "digital render of a MEMS sensor"
+        ],
+        "context": "illustrative"
+      }
+    },
+    {
+      "headline": "Other gyroscope types",
+      "narration": "Beyond mechanical wheels, solid\u2011state ring laser gyroscopes and fibre\u2011optic gyroscopes also measure orientation. An extremely sensitive quantum gyroscope uses quantum effects for the same purpose. All of these variants rely on the same core idea of preserving a reference direction while the surrounding frame moves.",
+      "visual_queries": [
+        [
+          "laboratory bench with a spinning bicycle wheel beside equipment",
+          [
+            "spinning bicycle wheel"
+          ]
+        ],
+        [
+          "technician calibrating instruments while a bicycle wheel spins",
+          [
+            "spinning bicycle wheel"
+          ]
+        ],
+        [
+          "close view of a bicycle wheel rotating on a test rig",
+          [
+            "spinning bicycle wheel"
+          ]
+        ]
+      ],
+      "visual_note": "The spinning bicycle wheel serves as a visual stand\u2011in for the rotating element in advanced gyroscopes.",
+      "visual_contract": {
+        "must_show": "spinning bicycle wheel",
+        "reject": [
+          "animation of laser beams",
+          "schematic diagrams"
+        ],
+        "context": "illustrative"
+      }
+    }
+  ],
+  "_review_model": "groq/openai/gpt-oss-120b"
+}
