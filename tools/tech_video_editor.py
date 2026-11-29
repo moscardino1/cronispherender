@@ -31,7 +31,7 @@ class DepthMaterialMissing(ValueError):
                          + ", ".join(assessment["missing_categories"]))
 
 
-def require_depth_material(original):
+def assess_depth_material(original):
     """Report heuristic cues in the longest locked source, not their factual significance."""
     snapshot = original.get("source_snapshot")
     candidates = [("source_snapshot.text", snapshot.get("text"))] if isinstance(snapshot, dict) else []
@@ -56,7 +56,12 @@ def require_depth_material(original):
                   "causal_tradeoff": bool(causal), "mechanism": bool(mechanism)}
     assessment = {"source": source_name, "source_characters": len(facts), "categories": categories,
                   "missing_categories": [key for key, found in categories.items() if not found]}
-    if not any(categories.values()):
+    return assessment
+
+
+def require_depth_material(original):
+    assessment = assess_depth_material(original)
+    if not any(assessment['categories'].values()):
         raise DepthMaterialMissing(original.get("id", "Origins"), assessment)
     return assessment
 
