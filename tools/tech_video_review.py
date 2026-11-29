@@ -51,7 +51,7 @@ def extract_reviewed_cover(video, review, destination):
             "media_sha256": review["media_sha256"], **proof}
 
 
-def sample_sheet(video: Path, times, destination: Path):
+def sample_sheet(video: Path, times, destination: Path, *, allow_static=False):
     from tools.reel_credits import decoded_frame
     frames, evidence = [], []
     sheet = Image.new("RGB", (360 * len(times), 668), "#181818")
@@ -68,14 +68,14 @@ def sample_sheet(video: Path, times, destination: Path):
         evidence.append({"at_seconds": stamp, "frame_sha256": hashlib.sha256(frame.tobytes()).hexdigest()})
     differences = [sum(ImageStat.Stat(ImageChops.difference(a, b)).mean)/3
                    for a, b in zip(frames, frames[1:])]
-    if not differences or max(differences) < 0.25:
+    if not allow_static and (not differences or max(differences) < 0.25):
         raise VisualPlanRejected("Sampled scene has no detectable visual change")
     destination.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(destination, "JPEG", quality=88)
     return destination.read_bytes(), evidence
 
 
-def require_frame_verdict(verdict, timestamps, index, *, stage="finished"):
+def require_frame_verdict(verdict, timestamps, index, *, stage="finished", archival_slot=False):
     if not isinstance(verdict, dict):
         raise VisualPlanRejected("Missing frame verdict")
     if (not isinstance(verdict, dict) or verdict.get("scene") != index
@@ -83,7 +83,9 @@ def require_frame_verdict(verdict, timestamps, index, *, stage="finished"):
             or not policy()["min_visual_score"] <= verdict["score"] <= 5
             or verdict.get("subject_visible") is not True
             or verdict.get("contradiction") is not False
-            or verdict.get("synthetic_or_still") is not False
+            or (verdict.get("synthetic_or_still") is not False and not
+                (stage == 'archival' and archival_slot and verdict.get('synthetic_or_still') is True
+                 and verdict.get('synthetic') is False))
             or type(verdict.get("text_readable")) is not bool
             or (stage != "source" and verdict.get("text_readable") is not True)):
         raise VisualPlanRejected("Visible footage rejected: " + str(verdict.get("reason", "incomplete verdict"))[:250])
@@ -138,6 +140,9 @@ def require_consistent_observations(scene, verdict):
 
 def review_frames(video, scene, index, times, folder, *, stage):
     from tools.openrouter_client import review_json
+    archival_slot = stage == 'archival' and scene.get('scene_type') == 'then_now' and scene.get('slot') == 'then'
+    if stage == 'archival' and not archival_slot:
+        raise VisualPlanRejected('Archival review is limited to the then slot of a then_now preview')
     times = [round(t, 3) for t in times]
     cached = folder / f"{stage}_{index}.json"
     if cached.exists():
@@ -150,12 +155,15 @@ def review_frames(video, scene, index, times, folder, *, stage):
                     and [f["at_seconds"] for f in report["frames"]] == times
                     and all(f.get("frame_sha256") for f in report["frames"])
                     and isinstance(report["model"], str) and report["model"].strip()):
-                require_frame_verdict(report["verdict"], times, index, stage=stage)
+                require_frame_verdict(report["verdict"], times, index, stage=stage, archival_slot=archival_slot)
                 require_consistent_observations(scene, report["verdict"])
                 return report
         except (KeyError, TypeError, ValueError, OSError, VisualPlanRejected):
             pass  # Changed bytes/timing/policy or corrupt review requires fresh QA.
-    _, frames = sample_sheet(video, times, folder / f"{stage}_{index}.jpg")
+    if archival_slot:
+        _, frames = sample_sheet(video, times, folder / f"{stage}_{index}.jpg", allow_static=True)
+    else:
+        _, frames = sample_sheet(video, times, folder / f"{stage}_{index}.jpg")
     # Send individual native-aspect images, never a padded portrait canvas.
     # One request covers all three timestamps; missing evidence fails closed.
     images = [(folder / f"{stage}_{index}_frame_{i}.jpg").read_bytes() for i in range(len(times))]
@@ -163,7 +171,12 @@ def review_frames(video, scene, index, times, folder, *, stage):
     excluded = []
     correction = None
     for attempt in range(2):
-        response = review_json(system=(PROMPTS / "tech_video_frames.md").read_text(),
+        system = (PROMPTS / "tech_video_frames.md").read_text()
+        if archival_slot:
+            system += ('\nThis is an archival Then/Now preview slot: a real archival photograph is allowed. '
+                       'Return synthetic_or_still true for a still; additionally return synthetic as a boolean, '
+                       'true for generated, artificial, or manipulated imagery, false only for genuine archival imagery.')
+        response = review_json(system=system,
             user=json.dumps({"stage": stage,
                 "sequence_motion_check": "detectable visual change across three sampled frames",
                 "instruction": "Return verdict fields, not a copy of this request. Review all three images.",
@@ -182,7 +195,8 @@ def review_frames(video, scene, index, times, folder, *, stage):
                     or value.get("scene") != index or not response.get("_review_model")
                     or any(type(value.get(k)) is not bool for k in flags)):
                 raise ValueError("Missing typed verdict fields")
-            if value["score"] < policy()["min_visual_score"] or not value["subject_visible"] or value["contradiction"] or value["synthetic_or_still"]:
+            unacceptable_still = value['synthetic_or_still'] and not (archival_slot and value.get('synthetic') is False)
+            if value["score"] < policy()["min_visual_score"] or not value["subject_visible"] or value["contradiction"] or unacceptable_still:
                 evidence = value.get('evidence')
                 if (not isinstance(evidence, list) or len(evidence) != len(times)
                         or any(not isinstance(item, dict) or type(item.get('at_seconds')) not in (int, float)
@@ -205,7 +219,7 @@ def review_frames(video, scene, index, times, folder, *, stage):
             if not models[0]:
                 raise ValueError("Visual review model missing")
             try:
-                require_frame_verdict(verdict, times, index, stage=stage)
+                require_frame_verdict(verdict, times, index, stage=stage, archival_slot=archival_slot)
             except VisualPlanRejected as exc:
                 boxes = [item.get('subject_box') for item in verdict.get('evidence', []) if isinstance(item, dict)]
                 valid_boxes = (len(boxes) == len(times) and all(isinstance(box, list) and len(box) == 4
