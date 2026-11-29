@@ -42,6 +42,12 @@ def load_pool(path=POOL):
                 or src.get("license_url") != LICENSE or not src.get("retrieved_at")):
             raise ValueError("Wikipedia Origins lead has invalid provenance or duplicate identity")
         date.fromisoformat(src["retrieved_at"][:10])
+        if "lead_full" in item:
+            lead = item["lead_full"]
+            summary = " ".join(item["summary"].split())
+            if (not isinstance(lead, str) or len(lead.strip()) <= len(item["summary"].strip())
+                    or summary not in " ".join(lead.split())):
+                raise ValueError("Wikipedia expanded lead must contain the entire locked summary and be longer")
         seen.add(item["id"])
     return stories
 
@@ -56,7 +62,8 @@ def seed_for(day, *, path=POOL):
         return None
     story = stories[index]
     source = story["source"]
-    sentences = complete_sentences(story["summary"])
+    lead = story.get("lead_full", story["summary"])
+    sentences = complete_sentences(lead)
     if len(sentences) < 2:
         raise ValueError("Wikipedia lead needs at least two complete sentences")
     cuts = [sentences[0], sentences[1], " ".join(sentences[2:]) or sentences[-1]]
@@ -73,10 +80,10 @@ def seed_for(day, *, path=POOL):
     episode = {"id": story["id"], "series": "Tech Origins", "title": story["topic"],
         "reviewed_at": source["retrieved_at"][:10], "source_basis": BASIS,
         "source": {"name": source_name, "url": source["permanent_url"]},
-        "source_snapshot": {"text": story["summary"], "url": source["permanent_url"],
+        "source_snapshot": {"text": lead, "url": source["permanent_url"],
                             "page_url": source["url"], "revision_id": source["revision_id"],
                             "license_url": LICENSE},
-        "fact_notes": story["summary"],
+        "fact_notes": lead,
         "share_reason": "Understanding the technology makes the tools around us easier to understand.",
         "question": "What technology should we explain next?",
         "visual_queries": subjects, "scenes": scenes}

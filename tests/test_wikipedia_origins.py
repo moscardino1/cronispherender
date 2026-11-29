@@ -7,7 +7,8 @@ import pytest
 
 from tools.wikipedia_origins import START, load_pool, seed_for
 from tools.tech_history import CatalogExhausted, build_caption, load_catalog, select_episode
-from tools.tech_video_editor import prepare_episode, require_prepared_episode, require_factual_ceiling
+from tools.tech_video_editor import (prepare_episode, require_prepared_episode, require_factual_ceiling,
+                                     repair_footage_queries, clarify_shared_subject, validate_scenes, reviewed_facts)
 from tools.post_evidence import bind_headline
 
 
@@ -40,6 +41,69 @@ def test_invalid_pool_provenance_rejected(tmp_path, mutation):
     path.write_text(json.dumps({'stories': stories}))
     with pytest.raises(ValueError):
         load_pool(path)
+
+
+def test_expanded_locked_lead_preserves_summary_and_revision(tmp_path):
+    story = deepcopy(load_pool()[0])
+    original_source = deepcopy(story['source'])
+    story['lead_full'] = story['summary'] + ' An additional sourced sentence explains the device.'
+    path = tmp_path / 'pool.json'; path.write_text(json.dumps({'stories': [story]}))
+    episode, _ = seed_for(START, path=path)
+    assert episode['fact_notes'] == story['lead_full'] == episode['source_snapshot']['text']
+    assert episode['source_snapshot']['revision_id'] == original_source['revision_id']
+    assert episode['source_snapshot']['license_url'] == original_source['license_url']
+    story['lead_full'] = 'A changed account that does not contain the locked summary.' * 5
+    path.write_text(json.dumps({'stories': [story]}))
+    with pytest.raises(ValueError, match='contain the entire locked summary'):
+        load_pool(path)
+
+
+def test_archived_gyroscope_query_repair_preserves_distinct_shapes():
+    from pathlib import Path
+    original, _ = select_episode(date(2026, 11, 27), load_catalog())
+    path = Path(__file__).parent / 'fixtures/origins_46270063113_draft_1.json'
+    scenes = json.loads(path.read_text())['scenes']
+    assert len(scenes[1]['visual_queries'][1][0].split()) == 13  # Writer output, before repair.
+    with pytest.raises(ValueError, match='Scene 2: Three distinct.*queries='):
+        validate_scenes(scenes, reviewed_facts(original), generated_plan=True, word_range=(90, 200))
+    repair_footage_queries(scenes, original['fact_notes'])
+    clarify_shared_subject(scenes)
+    validate_scenes(scenes, reviewed_facts(original), generated_plan=True, word_range=(90, 200))
+    for scene in scenes:
+        queries = [entry[0].casefold() for entry in scene['visual_queries']]
+        assert len(set(queries)) == 3 and all(2 <= len(query.split()) <= 12 for query in queries)
+
+
+@pytest.mark.parametrize('failed_drafts', [0, 2])
+def test_one_sentence_nudge_keeps_hook_and_does_not_redraft(tmp_path, failed_drafts):
+    original, _ = seed_for(START)
+    passages = [
+        'A transistor can switch or amplify electrical signals. It is a building block of electronics, used to control signals and power in an electronic circuit.',
+        'A transistor is made from semiconductor material. It usually has at least three terminals that connect it to a circuit. These terminals provide the connections through which signals and power flow.',
+        'A voltage or current applied to one pair of terminals controls the current through another pair. This control lets the transistor switch or amplify a signal in a circuit, using its semiconductor material.',
+    ]
+    assert sum(len(text.split()) for text in passages) == 89
+    scenes = [{'headline': 'How a transistor works', 'narration': text,
+               'visual_queries': [[f'transistor {suffix}', ['transistor']] for suffix in ('close up', 'in use', 'real world')],
+               'visual_note': 'A transistor illustrates the component.',
+               'visual_contract': {'must_show': 'A visible transistor on a circuit board',
+                                   'context': 'illustrative', 'reject': ['unrelated objects']}} for text in passages]
+    verdict = {'supported': True, 'clear': True, 'specific_hook': True, 'concrete_payoff': True,
+               'filmable': True, 'adds_non_obvious_detail': True, 'issues': [], '_review_model': 'critic/free',
+               'scene_evidence': [{'scene': i, 'fact_indices': [1]} for i in range(3)]}
+    draft = {'scenes': scenes, '_review_model': 'writer/free'}
+    bad = deepcopy(draft)
+    bad['scenes'][-1]['narration'] += ' It uses semiconductor material.'
+    bad['scenes'][0]['visual_queries'] = []
+    responses = [deepcopy(bad) for _ in range(failed_drafts)] + [draft,
+                 {'sentence': 'It uses semiconductor material.'}, verdict]
+    with patch('tools.openrouter_client.review_json', side_effect=responses) as model:
+        episode, _ = prepare_episode(original, tmp_path)
+    assert model.call_count == 3 + failed_drafts
+    nudge = json.loads(model.call_args_list[failed_drafts + 1].kwargs['user'])
+    assert nudge['word_count'] == 89 and nudge['minimum_words'] == 90
+    assert episode['scenes'][0]['narration'] == passages[0]
+    assert episode['scenes'][-1]['narration'] == passages[-1] + ' It uses semiconductor material.'
 
 
 @pytest.mark.parametrize('first_rejected', [None, 'narration', 'proposed_why_it_matters', 'proposed_cover_title'])

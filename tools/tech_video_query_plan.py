@@ -4,8 +4,12 @@ from tools.tech_video_editor import digest
 
 def query_plan(plans):
     planned = [(str(query), tuple(anchors)) for query, anchors in plans]
-    common = set.intersection(*(set(a.casefold() for a in anchors) for _, anchors in planned)) if planned else set()
-    anchor = min(common, key=lambda value: (len(value), value)) if common else ''
+    common = set.intersection(*(set(a.strip().casefold() for a in anchors) for _, anchors in planned)) if planned else set()
+    if any(len(value.split()) > 1 or len(value) > 3 for value in common):
+        filtered = {value for value in common if not ((len(value.split()) == 1 and len(value) <= 3)
+                                                      or value in {'pro', 'max', 'plus', 'new', 'one'})}
+        common = filtered or common
+    anchor = min(common, key=lambda value: (-len(value.split()), -len(value), value)) if common else ''
     existing = {query.casefold() for query, _ in planned}
     extra = [(f'{anchor} {suffix}', (anchor,), True) for suffix in ('close up', 'in use', 'real world')
              if anchor and f'{anchor} {suffix}'.casefold() not in existing]

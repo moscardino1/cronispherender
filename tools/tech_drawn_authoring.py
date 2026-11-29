@@ -189,7 +189,8 @@ def author(topic, sources, *, writer=None, reviewer=None):
             raise ValueError('Source hash mismatch')
     from tools.openrouter_client import generate_json, review_json
     writer=writer or generate_json; reviewer=reviewer or review_json
-    system=('Create a concise source-backed Tech, Drawn illustrated explainer. Return JSON with title, question, '
+    system=('Create a concise source-backed Tech, Drawn illustrated explainer. Scene 1 narration MUST contain '
+            'a question ending in a question mark; the final scene must answer it. Return JSON with title, question, '
             'labels and scenes. The title must be a complete factual sentence of 3–24 words ending in a period. '
             'Provide exactly 6 scenes (4 to 8 are accepted). '
             'Narration totals 90–200 words. Adapt to the sourced concept: simple 90–110, '
@@ -217,7 +218,7 @@ def author(topic, sources, *, writer=None, reviewer=None):
              'action_targets':{k:sorted(v) for k,v in TARGET_ACTIONS.items()},
              'action_parameter_keys':{k:sorted(v) for k,v in PARAMS.items()},
              'state_values':{k:sorted(v) for k,v in STATES.items()},
-             'scene_schema_example':{'id':1,'narration':'A source-backed question goes here?',
+             'scene_schema_example':{'id':1,'narration':'Why does this sourced example happen?',
                 'base_state':{'persistent_id':'phone','label':'none','heat':'medium','game':'stepped',
                               'cross_section':False,'protection':False,'chip_activity':'high'},
                 'events':[], 'phrase_anchor':''},
@@ -229,15 +230,35 @@ def author(topic, sources, *, writer=None, reviewer=None):
         raise ValueError('Writer model identity unavailable; cannot require independent review')
     try:
         validate_plan(answer,topic)
-    except ValueError:
-        print('Tech, Drawn authoring rejected; declared labels:',repr(answer.get('labels'))[:300],flush=True)
-        scenes=answer.get('scenes')
-        if isinstance(scenes,list):
-            print('Scene structure:',repr([{'id':s.get('id'),'keys':sorted(s),
-                                            'base_keys':sorted(s['base_state']) if isinstance(s.get('base_state'),dict) else None,
-                                            'event_count':len(s['events']) if isinstance(s.get('events'),list) else None} if isinstance(s,dict)
-                                           else {'type':type(s).__name__} for s in scenes])[:1000],flush=True)
-        raise
+    except ValueError as exc:
+        if str(exc) == 'Opening scene must contain a hook question':
+            from copy import deepcopy
+            original_plan = deepcopy(answer)
+            retry_request = {**request, 'previous_plan': original_plan,
+                'correction': 'Scene 1 narration must contain a question ending in a question mark; the final scene must answer it. Change nothing else.'}
+            revised = writer(system=system, user=json.dumps(retry_request), max_tokens=3000, include_model=True)
+            revised_model = revised.pop('_review_model', None) or revised.pop('_model', None)
+            if not revised_model:
+                raise ValueError('Writer model identity unavailable; cannot require independent review')
+            before, after = deepcopy(original_plan), deepcopy(revised)
+            try:
+                before['scenes'][0].pop('narration')
+                after['scenes'][0].pop('narration')
+            except (KeyError, IndexError, TypeError, AttributeError) as error:
+                raise ValueError('Hook correction changed the plan structure') from error
+            if before != after:
+                raise ValueError('Hook correction changed other plan fields')
+            validate_plan(revised, topic)
+            answer, writer_model = revised, revised_model
+        else:
+            print('Tech, Drawn authoring rejected; declared labels:',repr(answer.get('labels'))[:300],flush=True)
+            scenes=answer.get('scenes')
+            if isinstance(scenes,list):
+                print('Scene structure:',repr([{'id':s.get('id'),'keys':sorted(s),
+                                                'base_keys':sorted(s['base_state']) if isinstance(s.get('base_state'),dict) else None,
+                                                'event_count':len(s['events']) if isinstance(s.get('events'),list) else None} if isinstance(s,dict)
+                                               else {'type':type(s).__name__} for s in scenes])[:1000],flush=True)
+            raise
     verdict=reviewer(system=('Review every narrated scene against the supplied sources; reject invented causality, '
                               'numbers and guarantees. Confirm the final scene answers the opening question and '
                               'the phone illustration and title fit the source and whole story. Return JSON {supported:boolean, '

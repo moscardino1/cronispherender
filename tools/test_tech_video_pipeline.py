@@ -206,16 +206,16 @@ def test_rejected_editor_draft_is_revised_and_cached_only_after_review(edited, t
 def test_longer_origin_can_explain_all_beats_without_overwriting_the_reviewed_subjects(edited, tmp_path):
     original, episode, report = edited
     passages = [
-        "A famous early webcam watched a coffee pot. Cambridge researchers wanted to avoid walking downstairs to find it empty.",
-        "They pointed a camera at the pot and sent its picture to their computer screens. The image refreshed about three times a minute.",
-        "This network camera existed before its Web connection. It showed a periodically refreshed picture rather than a continuous stream.",
+        "A famous early webcam watched a coffee pot. Cambridge researchers wanted to avoid walking downstairs to find it empty. The camera was already on a local network in 1991.",
+        "They pointed a camera at the pot and sent its picture to their computer screens. The image refreshed about three times a minute. Researchers could check the pot from their desks before walking downstairs.",
+        "This network camera existed before its Web connection. It showed a periodically refreshed picture rather than a continuous stream. It was later connected to the Web so the image could be viewed there.",
     ]
     for scene, passage in zip(episode["scenes"], passages):
         scene["narration"] = passage
     draft = {"scenes": episode["scenes"], "_review_model": "writer/free"}
     with patch("tools.openrouter_client.review_json", side_effect=[draft, report["verdict"]]) as model:
         result, approval = prepare_episode(original, tmp_path, correction="Explain the reviewed mechanism more fully")
-    assert 40 <= sum(len(s["narration"].split()) for s in result["scenes"]) <= 80
+    assert 90 <= sum(len(s["narration"].split()) for s in result["scenes"]) <= 200
     assert [s["narration"] for s in result["scenes"]] == passages
     assert model.call_count == 2
     require_prepared_episode(original, result, approval)
@@ -223,17 +223,21 @@ def test_longer_origin_can_explain_all_beats_without_overwriting_the_reviewed_su
         assert scene["visual_queries"] == source["visual_queries"]
 
 
-def test_short_complete_instant_camera_catalog_story_is_reviewed_before_any_expansion(tmp_path):
+def test_short_instant_camera_catalog_story_is_expanded_and_reviewed(tmp_path):
     original = next(e for e in load_catalog()["episodes"] if e["id"] == "instant-camera-question")
     verdict = {"supported": True, "clear": True, "specific_hook": True, "concrete_payoff": True,
         "filmable": True, "adds_non_obvious_detail": True, "issues": [], "_review_model": "reviewer/free",
         "scene_evidence": [{"scene": i, "fact_indices": [1]} for i, s in enumerate(original["scenes"])]}
-    reason = {"share_reason": "Instant photography avoided a separate wait for processing."}
-    with patch("tools.openrouter_client.review_json", side_effect=[reason, verdict]) as review:
+    scenes = deepcopy(original['scenes'])
+    scenes[0]['narration'] += ' Land later recalled the question from the family vacation in 1943.'
+    scenes[1]['narration'] += ' He envisioned combining photographic processing into a self-contained system.'
+    scenes[2]['narration'] += ' Contemporaneous records also describe his earlier thinking about the process.'
+    draft = {'scenes': scenes, 'share_reason': 'Instant photography avoided a separate wait for processing.', '_review_model': 'writer/free'}
+    with patch("tools.openrouter_client.review_json", side_effect=[draft, verdict]) as review:
         result, approval = prepare_episode(original, tmp_path)
     assert review.call_count == 2
-    assert [s["narration"] for s in result["scenes"]] == [s["narration"] for s in original["scenes"]]
-    assert approval["writer_model"] == "source-reviewed-catalog"
+    assert [s["narration"] for s in result["scenes"]] == [s["narration"] for s in scenes]
+    assert approval["writer_model"] == "writer/free"
     require_prepared_episode(original, result, approval)
 
 
@@ -319,6 +323,9 @@ def test_catalog_shot_contract_cannot_be_replaced_by_an_unfilmable_editor_plan(e
 def test_ipod_plan_survives_placeholder_and_impossible_transfer_drafts(tmp_path):
     original = next(e for e in load_catalog()["episodes"] if e["id"] == "ipod-hard-drive")
     draft = {"scenes": deepcopy(original["scenes"]), "_review_model": "writer/free"}
+    draft['scenes'][0]['narration'] += ' Apple introduced the original iPod in 2001 with a hard drive.'
+    draft['scenes'][1]['narration'] += ' The drive held five gigabytes and FireWire provided the connection.'
+    draft['scenes'][2]['narration'] += ' The original iPod used iTunes Auto-Sync to transfer its music collection.'
     draft["scenes"][0]["visual_contract"]["must_show"] = "one observable object/action; plausible licensed stock"
     draft["scenes"][2]["visual_contract"]["must_show"] = "iPod connected to computer with visible FireWire cable"
     verdict = {"supported": True, "clear": True, "specific_hook": True, "concrete_payoff": True,

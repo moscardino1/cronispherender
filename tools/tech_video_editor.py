@@ -192,12 +192,14 @@ def repair_footage_queries(scenes, source_text=""):
             continue
         subject = min(subjects, key=lambda a: (len(a), a))
         counts = [p[0].strip().casefold() for p in plans]
-        used = {q for q in counts if counts.count(q) == 1 and not banned.search(q) and not generic.fullmatch(q)}
+        used = {q for q in counts if counts.count(q) == 1 and 2 <= len(q.split()) <= 12
+                and not banned.search(q) and not generic.fullmatch(q)}
         alternatives = [f"{subject} close up", f"{subject} in use", f"{subject} real world",
                         f"{subject} equipment", f"{subject} demonstration"]
         for plan in plans:
-            if banned.search(plan[0]) or generic.fullmatch(plan[0].strip()) or counts.count(plan[0].strip().casefold()) > 1:
-                replacement = next((q for q in alternatives if q.lower() not in used), None)
+            if (not 2 <= len(plan[0].split()) <= 12 or banned.search(plan[0])
+                    or generic.fullmatch(plan[0].strip()) or counts.count(plan[0].strip().casefold()) > 1):
+                replacement = next((q for q in alternatives if 2 <= len(q.split()) <= 12 and q.lower() not in used), None)
                 if replacement:
                     plan[0] = replacement
                     used.add(replacement.lower())
@@ -206,7 +208,7 @@ def repair_footage_queries(scenes, source_text=""):
         primary = plans[0][0].strip().casefold()
         if primary in used_primary:
             occupied = {p[0].strip().casefold() for p in plans[1:]} | used_primary
-            replacement = next((q for q in alternatives if q.casefold() not in occupied), None)
+            replacement = next((q for q in alternatives if 2 <= len(q.split()) <= 12 and q.casefold() not in occupied), None)
             if replacement:
                 plans[0][0] = replacement
                 primary = replacement.casefold()
@@ -257,7 +259,8 @@ def validate_scenes(scenes, facts="", *, generated_plan=False, word_range=None):
                        or not 2 <= len(p[0].split()) <= 12 or not isinstance(p[1], list)
                        or not p[1] or not all(isinstance(a, str) and a.strip() for a in p[1]) for p in plans)
                 or len({p[0].lower() for p in plans}) != 3):
-            raise ValueError("Three distinct, specific video searches are required")
+            queries = [p[0] if isinstance(p, list) and p else p for p in plans] if isinstance(plans, list) else plans
+            raise ValueError(f"Scene {index}: Three distinct, specific video searches are required; queries={queries!r}")
         primary = plans[0][0].strip().casefold()
         if generated_plan and primary in primary_queries:
             raise ValueError(f"Scene {index} repeats another scene's primary video search: {plans[0][0]}")
@@ -476,13 +479,15 @@ def prepare_episode(original, folder: Path, *, correction=""):
     review_only, invalid_reviewers, draft = False, [], None
     visual_repair_used = False
     structure_repair = False
+    nudge_pending = nudge_used = False
     script_attempts = invalid_reviews = 0
     max_scripts, max_invalid_reviews = policy()["max_script_attempts"], 2
     # A malformed critic response gets a separate, bounded retry allowance.
     # Even the final rewrite can be re-reviewed without rewriting it again.
-    for attempt in range(max_scripts + max_invalid_reviews + 1):
-        if not review_only:
+    for attempt in range(max_scripts * 2 + max_invalid_reviews + 1):
+        if not review_only and not nudge_pending:
             visual_repair_used = False  # A new draft gets one bounded scene-repair round.
+            nudge_used = False
             if script_attempts >= max_scripts:
                 if structure_repair or not failures or not failures[-1].startswith("Caption needs three or four short fact paragraphs"):
                     break
@@ -499,7 +504,20 @@ def prepare_episode(original, folder: Path, *, correction=""):
             request["policy"]["preferred_word_range"] = [135, 150]
         original_words = sum(len(s["narration"].split()) for s in original["scenes"])
         wikipedia = original.get("source_basis") == "wikipedia_snapshot_v1"
-        if structure_repair and not review_only:
+        if nudge_pending:
+            count = sum(len(str(s.get('narration', '')).split()) for s in draft['scenes'])
+            addition = review_json(system=("Add exactly one complete, non-redundant context sentence supported by the supplied facts. "
+                "Return JSON {sentence:string}. Do not rewrite existing text, invent facts, or add filler."),
+                user=json.dumps({'facts': reviewed_facts(original), 'scenes': draft['scenes'],
+                                 'word_count': count, 'minimum_words': word_range[0]}), max_tokens=600)
+            sentence = str(addition.get('sentence', '')).strip()
+            from tools.spoken_text import complete_sentences
+            if len(complete_sentences(sentence)) != 1 or complete_sentences(sentence)[0] != sentence:
+                raise ValueError('Length nudge must return exactly one complete sentence')
+            draft = deepcopy(draft)
+            draft['scenes'][-1]['narration'] += ' ' + sentence
+            nudge_pending = False
+        elif structure_repair and not review_only:
             addition = review_json(system=("Add exactly one short complete context sentence supported by the supplied facts. "
                 "Return JSON {sentence:string}. Do not rewrite existing text or invent facts."),
                 user=json.dumps({"facts": reviewed_facts(original), "scenes": draft["scenes"]}), max_tokens=300)
@@ -639,6 +657,15 @@ def prepare_episode(original, folder: Path, *, correction=""):
         except (ValueError, KeyError, TypeError) as exc:
             review_only = False
             detail = str(exc)
+            if (detail.startswith('Narration needs') and not nudge_used and isinstance(draft, dict)
+                    and isinstance(draft.get('scenes'), list) and len(draft['scenes']) == 3
+                    and all(isinstance(s, dict) for s in draft['scenes'])):
+                count = sum(len(str(s.get('narration', '')).split()) for s in draft['scenes'])
+                if 0 < word_range[0] - count <= 15:
+                    nudge_used = nudge_pending = True
+                    failures.append(detail)
+                    (folder / 'editorial_failures.json').write_text(json.dumps(failures, indent=2))
+                    continue
             if "Caption needs three or four short fact paragraphs" in detail:
                 detail += (" Add at least one short source-supported complete sentence to an existing scene, "
                            "so the narration has at least four sentences total and three after the hook without exceeding the word limit.")

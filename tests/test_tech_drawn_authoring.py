@@ -1,5 +1,6 @@
 import copy
 import hashlib
+import json
 import unittest
 from unittest.mock import Mock
 
@@ -79,6 +80,33 @@ class TestAuthoring(unittest.TestCase):
         self.assertIsNone(result['model_calls'])
         self.assertIsNone(result['token_usage'])
         self.assertEqual(result['source_hashes'][self.source['url']],self.source['sha256'])
+    def test_missing_hook_gets_one_bounded_writer_retry_then_independent_review(self):
+        first=sample(); first['scenes'][0]['narration']=first['scenes'][0]['narration'].replace('Why?', 'Why.')
+        fixed=copy.deepcopy(first); fixed['scenes'][0]['narration']=fixed['scenes'][0]['narration'].replace('Why.', 'Why?')
+        writer=Mock(side_effect=[{**first,'_review_model':'writer:free'}, {**fixed,'_review_model':'writer:free'}])
+        reviewer=Mock(return_value=review_ok(self.source['url']))
+        result=author(self.topic,[self.source],writer=writer,reviewer=reviewer)
+        self.assertEqual(writer.call_count,2)
+        self.assertIn('question mark',json.loads(writer.call_args_list[1].kwargs['user'])['correction'])
+        self.assertEqual(result['plan'],fixed)
+        reviewer.assert_called_once()
+    def test_hook_retry_does_not_change_other_scenes_or_loop(self):
+        first=sample(); first['scenes'][0]['narration']=first['scenes'][0]['narration'].replace('Why?', 'Why.')
+        altered=copy.deepcopy(first); altered['scenes'][0]['narration']=altered['scenes'][0]['narration'].replace('Why.', 'Why?')
+        altered['scenes'][1]['narration'] += ' New detail.'
+        writer=Mock(side_effect=[{**first,'_review_model':'writer:free'}, {**altered,'_review_model':'writer:free'}])
+        reviewer=Mock()
+        with self.assertRaisesRegex(ValueError,'changed other'):
+            author(self.topic,[self.source],writer=writer,reviewer=reviewer)
+        self.assertEqual(writer.call_count,2)
+        reviewer.assert_not_called()
+
+    def test_unrelated_invalid_plan_does_not_trigger_hook_retry(self):
+        invalid=sample(); invalid['title']='Short'
+        writer=Mock(return_value={**invalid,'_review_model':'writer:free'})
+        with self.assertRaisesRegex(ValueError,'title'):
+            author(self.topic,[self.source],writer=writer,reviewer=Mock())
+        writer.assert_called_once()
     def test_pool_and_urls(self):
         with self.assertRaises(TopicPoolExhausted): select_topic({'topics':[]})
         with self.assertRaises(ValueError): validate_source_url('https://example.org/article')
