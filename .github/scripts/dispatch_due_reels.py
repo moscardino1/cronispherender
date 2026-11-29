@@ -107,6 +107,8 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None, only_revie
         raise ValueError("Automatic dated recovery is limited to the previous day")
     day, statuses = target.isoformat(), []
     for slot in config["slots"]:
+        if slot.get("weekly"):
+            continue  # Weekly episodes use explicit manual recovery in v1.
         earliest = datetime.combine(target, time.fromisoformat(slot["time"]), tzinfo=local.tzinfo)
         status = {"slot": slot["id"], "date": day, "status": "not_due"}
         if slot["id"] == "news" and day != local.date().isoformat():
@@ -221,7 +223,7 @@ def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=No
     listing = api.request("/contents/reel-delivery-queue", ref="cronisphere-history-state") or []
     workflow_runs = workflow_runs if workflow_runs is not None else {
         slot["workflow"]: api.request(f"/actions/workflows/{slot['workflow']}/runs", per_page=30)
-        for slot in config["slots"]}
+        for slot in config["slots"] if not slot.get("weekly")}
     active = any(not response or any(r.get("status") != "completed"
                  for r in response.get("workflow_runs", []) if r.get("head_branch") == "main")
                  for response in workflow_runs.values())
@@ -231,7 +233,8 @@ def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=No
             file = api.request("/contents/reel-delivery-queue/" + item["name"], ref="cronisphere-history-state")
             saved.append((item, file, json.loads(base64.b64decode(file["content"]))))
     saved.sort(key=lambda entry: queue_priority(entry[2], now))
-    leased = any(record.get("state") == "queued" and not stale_news(record, now) and record.get("lease_until")
+    daily_ids = {slot['id'] for slot in config['slots'] if not slot.get('weekly')}
+    leased = any(record.get('slot') in daily_ids and record.get("state") == "queued" and not stale_news(record, now) and record.get("lease_until")
                  and datetime.fromisoformat(record["lease_until"]) > now
                  for _, _, record in saved)
     statuses, dispatched = [], set()
@@ -239,7 +242,7 @@ def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=No
         if record.get("state") != "queued":
             continue
         slot = next((s for s in config["slots"] if s["id"] == record.get("slot")), None)
-        if not slot:
+        if not slot or slot.get('weekly'):
             continue  # Paused carousel entries remain retained.
         status = {"slot": slot["id"], "date": record["date"], "queue_id": record["id"]}
         receipt = api.request(f"/contents/{slot['ledger']}/{record['date']}.json", ref="cronisphere-history-state")
@@ -320,7 +323,7 @@ def recover_due(api, now, config, *, trigger_id=None):
             if datetime.fromisoformat(record["not_before"]) > now:
                 publish_not_before = datetime.fromisoformat(record["not_before"])
     runs = {slot["workflow"]: api.request(f"/actions/workflows/{slot['workflow']}/runs", per_page=30)
-            for slot in config["slots"]}
+            for slot in config["slots"] if not slot.get("weekly")}
     # Spacing gates delivery of saved episodes, not preparation of missing ones.
     # Workers validate first, then durably queue without contacting Render when
     # publication is not due. Keep serialization and bounded attempt budgets.

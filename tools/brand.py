@@ -29,7 +29,7 @@ CHIP_SQUARE = (64, 76, 84, 96)
 CHIP_FONT_SIZE = 28
 MIN_CONTRAST = 4.5
 TEMPLATE = "cronisphere"
-LANES = ("TECH ORIGINS", "TECH FILES", "TECH SCANDALS", "DAILY BRIEF")
+LANES = ("TECH ORIGINS", "TECH FILES", "TECH SCANDALS", "DAILY BRIEF", "TECH, DRAWN")
 # The centered square is more restrictive than a centered 4:5 feed crop.
 # Keep editorial copy inside it so it also survives common profile crops.
 REEL_CROP_SAFE = (64, 420, 1016, 1500)
@@ -279,6 +279,42 @@ def render_slide(title, body, destination, *, photo=None, number=1, total=3):
     return card.save(destination)
 
 
+def drawn_background():
+    """Use the renderer's phone artwork as a quiet, crop-safe brand backdrop."""
+    from tools.tech_drawn_render import draw_frame
+    scene={'id':1,'base_state':{'persistent_id':'phone','label':'none','heat':'low','game':'smooth',
+                                'cross_section':False,'protection':False,'chip_activity':'low'},
+           'events':[],'phrase_anchor':''}
+    frame=draw_frame(scene,{'start':0,'end':1},[],0)
+    art=frame.crop((240,450,840,1150)).resize((390,455),Image.Resampling.LANCZOS)
+    canvas=Image.new('RGB',(1080,1920),BACKGROUND)
+    canvas.paste(art,(345,1030))
+    return canvas
+
+
+def render_drawn_cover(destination, title, *, size=(1080,1920), date_label=''):
+    if size != (1080,1920): raise ValueError('Drawn cover requires 1080x1920')
+    title=re.sub(r'\s+',' ',str(title)).strip()
+    if not 3<=len(title.split())<=24 or not title.endswith(('.', '!', '?')):
+        raise ValueError('Drawn cover requires a complete factual title')
+    card=Card(size,'cover',background=drawn_background())
+    card.text('TECH, DRAWN' + (' / '+date_label if date_label else ''),
+              (64,460,1016,520),size=28,minimum=24,heavy=True)
+    card.text(title,(64,535,1016,1000),size=100,minimum=52,heavy=True,highlight=True)
+    card.report.update(layout='drawn_cover_v1',lane='TECH, DRAWN',crop_safe=list(REEL_CROP_SAFE))
+    return card.save(destination)
+
+
+def render_drawn_end(destination, footer):
+    card=Card((1080,1920),'series_end',background=drawn_background())
+    card.text('TECH, DRAWN',(64,460,1016,640),size=96,minimum=60,heavy=True,highlight=True)
+    card.text('new story every week',(64,660,1016,735),size=50,minimum=42,heavy=True,highlight=True)
+    card.text('follow @cronispherenews',(64,765,1016,845),size=68,minimum=42,heavy=True,highlight=True)
+    card.text(footer,(64,880,1016,940),size=22,minimum=18,heavy=True,highlight=True)
+    card.report.update(lane='TECH, DRAWN',footer=footer,layout='drawn_series_v1',crop_safe=list(REEL_CROP_SAFE))
+    return card.save(destination)
+
+
 def render_end(destination, lane, footer, *, photo=None, subject_box=None, placement=None):
     lane = "DAILY BRIEF" if lane.upper() == "AFTER THE CLOSE" else lane.upper()
     if lane not in LANES:
@@ -339,14 +375,14 @@ def validate_card(path, report):
             raise ValueError("Text overflows or clips its box")
         if contrast(text["foreground"], text["background"]) < MIN_CONTRAST:
             raise ValueError("Headline contrast is below threshold")
-        if report.get("layout") in {"split_photo_cover_v2", "split_photo_series_v2"} and text["text"] != "CRONISPHERE":
+        if report.get("layout") in {"split_photo_cover_v2", "split_photo_series_v2", "drawn_cover_v1", "drawn_series_v1"} and text["text"] != "CRONISPHERE":
             if report.get("crop_safe") != list(REEL_CROP_SAFE):
                 raise ValueError("Missing feed crop-safe layout")
             sx, sy, sr, sb = REEL_CROP_SAFE
             rect = text.get("highlight_box") or text["bounds"]
             if not (sx <= rect[0] <= rect[2] <= sr and sy <= rect[1] <= rect[3] <= sb):
                 raise ValueError("Editorial text is clipped by the centered feed crop")
-    if report["kind"] == "cover" and not report.get("photo"):
+    if report["kind"] == "cover" and report.get('layout') != 'drawn_cover_v1' and not report.get("photo"):
         raise ValueError("Cover photo missing")
     return report
 

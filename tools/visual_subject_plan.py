@@ -21,6 +21,35 @@ class VisualPlanError(ValueError):
         super().__init__(f"Scene {scene} visual subject {subject!r}: {reason}; tokens={list(tokens)!r}; evidence={evidence_scope}")
 
 
+def allowed_visual_words(text, limit=12):
+    """Return ordered literal candidate words; these are not a semantic approval."""
+    from tools.evening_render import concrete_query_tokens
+    stop = {'the', 'and', 'for', 'with', 'from', 'showing', 'shows', 'using', 'video',
+            'that', 'this', 'these', 'those', 'their', 'there', 'when', 'where', 'what',
+            'will', 'would', 'could', 'should', 'have', 'has', 'had', 'was', 'were',
+            'are', 'been', 'being', 'into', 'onto', 'than', 'then', 'while', 'they',
+            'its', 'his', 'her', 'our', 'you', 'your', 'but', 'not', 'about', 'after',
+            'before', 'also', 'more', 'most', 'some', 'can', 'may', 'new', 'now',
+            'how', 'why', 'which', 'each', 'other', 'over', 'through', 'says', 'said',
+            'saying', 'show', 'shows', 'begins', 'begin', 'went', 'made', 'makes',
+            'used', 'use', 'only', 'all', 'any', 'text', 'code', 'data', 'system', 'ban',
+            'first', 'second', 'third', 'early', 'later', 'one', 'two', 'three', 'many',
+            'every', 'another', 'such', 'same', 'different', 'often', 'usually', 'just',
+            'able', 'possible', 'important', 'well', 'still', 'across', 'between', 'without'}
+    result = []
+    for word in concrete_query_tokens(text):
+        if word not in stop and word not in result:
+            result.append(word)
+            if len(result) == limit:
+                break
+    return result
+
+
+def subject_defect(error, allowed_words, rule):
+    return {'reason': error.reason, 'rejected_subject': error.subject,
+            'rejected_tokens': list(error.tokens), 'rule': rule, 'allowed_words': allowed_words}
+
+
 def save_visual_diagnostic(folder, name, data):
     run = re.sub(r'[^A-Za-z0-9_-]', '_', os.getenv('GITHUB_RUN_ID', 'local'))
     directory = Path(folder) / 'visual_diagnostics' / run

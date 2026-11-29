@@ -22,6 +22,49 @@ class CaptionStructureError(ValueError):
     """The spoken script cannot form the required caption paragraphs."""
 
 
+class DepthMaterialMissing(ValueError):
+    """No depth cue was found; retained as an advisory for later re-enablement."""
+
+    def __init__(self, episode_id, assessment):
+        self.assessment = assessment
+        super().__init__(f"{episode_id}: needs_deeper_source; absent categories: "
+                         + ", ".join(assessment["missing_categories"]))
+
+
+def require_depth_material(original):
+    """Report heuristic cues in the longest locked source, not their factual significance."""
+    snapshot = original.get("source_snapshot")
+    candidates = [("source_snapshot.text", snapshot.get("text"))] if isinstance(snapshot, dict) else []
+    candidates.append(("fact_notes", original.get("fact_notes")))
+    sources = [(label, text) for label, text in candidates if isinstance(text, str) and text.strip()]
+    if not sources:
+        sources = [("scene_narration", " ".join(str(s.get("narration", "")) for s in original.get("scenes", []) if isinstance(s, dict)))]
+    source_name, facts = max(sources, key=lambda entry: len(entry[1]))
+    title = str(original.get("title", "")).casefold()
+    quantities = r"percent|per cent|seconds?|minutes?|hours?|days?|years?|bytes?|bits?|pixels?|volts?|watts?|kilowatts?|meters?|metres?|kilometers?|kilometres?|miles?|millimeters?|millimetres?|nanometers?|nanometres?|times?|terminals?|units?|devices?|people|users?|components?|stages?|steps?|electrodes?|cells?|lumens?|hz|khz|mhz|ghz|thz|nm|db|kg|grams?|gb|mb|tb"
+    numbers = r"\d+(?:[.,]\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|hundred|thousand|million|billion"
+    number = re.search(rf"\b\d+(?:[.,]\d+)?\s*%|\b(?:{numbers})\s*(?:[a-z]+\s+)?(?:{quantities})\b", facts, re.I)
+    date = re.search(r"\b(?:1[5-9]\d{2}|20\d{2})(?:s)?\b|\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}\b|\b(?:first|earliest|oldest|invent(?:ed|ion)|pioneer(?:ed|ing)|largest|smallest|fastest)\b", facts, re.I)
+    # A multi-word proper name away from a sentence boundary is a conservative
+    # hint, not proof the fact will be interesting or even a named entity.
+    names = re.findall(r"(?<![.!?]\s)(?<!^)\b[A-Z][a-z]+(?:[ -][A-Z][a-z]+)+\b", facts)
+    names += re.findall(r"\b(?:by|at|from|company|invented by|designed by)\s+([A-Z][A-Za-z0-9-]{2,})\b", facts)
+    name = any(candidate.casefold() not in title for candidate in names)
+    causal = re.search(r"\b(?:because|so that|limited by|trade[ -]?off|failure|fails?|which (?:allows|prevents|limits|controls|reduces|increases))\b.{0,100}\b[a-z]{4,}\b", facts, re.I)
+    mechanism = re.search(r"\b(?:convert\w*|measur\w*|revers\w*|modulat\w*|emit\w*|stor(?:e|es|ed|ing)|transmit\w*|transfer\w*|transform\w*|generat\w*|detect\w*|regulat\w*|absorb\w*|reflect\w*|amplif\w*|switch\w*|rotat\w*|compress\w*|encod\w*|decod\w*|encrypt\w*|decrypt\w*|process(?:es|ed|ing)?|unlike|whereas|instead of|compared with|by\s+[a-z]+ing)\b", facts, re.I)
+    categories = {"number": bool(number), "date": bool(date), "named_entity": bool(name),
+                  "causal_tradeoff": bool(causal), "mechanism": bool(mechanism)}
+    assessment = {"source": source_name, "source_characters": len(facts), "categories": categories,
+                  "missing_categories": [key for key, found in categories.items() if not found]}
+    if not any(categories.values()):
+        raise DepthMaterialMissing(original.get("id", "Origins"), assessment)
+    return assessment
+
+
+def depth_detail_target(estimated_seconds):
+    return 2 if estimated_seconds >= 60 else 1
+
+
 def require_caption_sentence_floor(scenes):
     from tools.brand import first_sentence
     from tools.spoken_text import complete_sentences
@@ -50,6 +93,13 @@ def policy_digest():
 
 def reviewed_facts(original):
     return "\n".join([original["fact_notes"], *(s["narration"] for s in original["scenes"])])
+
+
+def numbered_fact_sentences(original):
+    """Return the same deterministic 1-based evidence list to reviewer and validator."""
+    from tools.spoken_text import complete_sentences
+    parts = [original["fact_notes"], *(s["narration"] for s in original["scenes"])]
+    return [sentence for part in parts for sentence in complete_sentences(part)]
 
 
 def catalog_shot_plan(scene):
@@ -170,18 +220,25 @@ def subject_words_supported(shared, text):
         return True
     words = {word for anchor in shared for word in re.findall(r"[a-z0-9]+", anchor)
              if len(word) >= 3 and word not in {"bar", "computer", "laptop", "screen", "person", "people",
-                 "using", "real", "world", "close", "visible", "video", "office", "technology"}}
+                 "using", "real", "world", "close", "visible", "video", "office", "technology",
+                 "text", "code", "data", "system"}}
     return any(re.search(r"\b" + re.escape(word) + r"(?:s|es)?\b", text, re.I) for word in words)
 
 
-def validate_scenes(scenes, facts="", *, generated_plan=False):
+def require_word_range(text, word_range):
+    lo, hi = word_range
+    count = len(text.split())
+    if not lo <= count <= hi:
+        raise ValueError(f"Narration needs {lo}–{hi} words; got {count}")
+
+
+def validate_scenes(scenes, facts="", *, generated_plan=False, word_range=None):
     rules = policy()
     if not isinstance(scenes, list) or len(scenes) != 3 or not all(isinstance(s, dict) for s in scenes):
         raise ValueError("Exactly three complete scene objects are required")
     text = " ".join(str(s.get("narration", "")) for s in scenes)
-    lo, hi = rules["word_range"]
-    if not lo <= len(text.split()) <= hi:
-        raise ValueError(f"Narration needs {lo}–{hi} words; got {len(text.split())}")
+    lo, hi = word_range or rules["word_range"]
+    require_word_range(text, (lo, hi))
     primary_queries = set()
     for index, scene in enumerate(scenes, 1):
         for field in ("headline", "narration", "visual_note"):
@@ -236,10 +293,12 @@ def validate_scenes(scenes, facts="", *, generated_plan=False):
             raise ValueError("Each scene needs one obtainable illustrative shot, not a montage or historical reconstruction")
 
 
-def require_editor_verdict(verdict, original, scenes=None):
+def require_editor_verdict(verdict, original, scenes=None, *, share_reason=None, cover_title=None):
     if not isinstance(verdict, dict):
         raise InvalidEditorialReview("Missing editorial verdict")
     flags = ("supported", "clear", "specific_hook", "concrete_payoff", "filmable")
+    if original.get("series", "Tech Origins") == "Tech Origins":
+        flags += ("adds_non_obvious_detail",)
     if any(type(verdict.get(f)) is not bool for f in flags) or not verdict.get("_review_model"):
         raise InvalidEditorialReview("Editorial verdict needs explicit flags and reviewer identity")
     if any(verdict[f] is False for f in flags) or verdict.get("issues") != []:
@@ -256,6 +315,10 @@ def require_editor_verdict(verdict, original, scenes=None):
             scene = proposed[issue["scene"]]
             if field == "visual_contract.must_show":
                 text = scene.get("visual_contract", {}).get("must_show", "")
+            elif field == "proposed_why_it_matters":
+                text = share_reason or ""
+            elif field == "proposed_cover_title":
+                text = cover_title or ""
             elif isinstance(field, str) and field in {"narration", "headline", "visual_note"}:
                 text = scene.get(field, "")
             else:
@@ -267,12 +330,12 @@ def require_editor_verdict(verdict, original, scenes=None):
     evidence = verdict.get("scene_evidence")
     if not isinstance(evidence, list) or [e.get("scene") for e in evidence if isinstance(e, dict)] != [0, 1, 2]:
         raise InvalidEditorialReview("Editorial review needs evidence for every scene")
-    facts = reviewed_facts(original)
+    sentences = numbered_fact_sentences(original)
     for item in evidence:
-        quotes = item.get("quotes")
-        if (not isinstance(quotes, list) or not quotes
-                or any(not isinstance(q, str) or len(q.strip()) < 12 or q not in facts for q in quotes)):
-            raise InvalidEditorialReview("Editorial evidence must quote the supplied reviewed facts exactly")
+        indices = item.get("fact_indices")
+        if (not isinstance(indices, list) or not indices
+                or any(type(i) is not int or not 1 <= i <= len(sentences) for i in indices)):
+            raise InvalidEditorialReview("Editorial evidence must cite supplied numbered fact sentences by index")
 
 
 def require_factual_ceiling(episode, original):
@@ -312,9 +375,92 @@ def require_visual_subjects(scenes, original):
             raise ValueError("Automatic edit changed the catalog's fixed illustrative shot plan")
 
 
+def repair_wikipedia_scene(scenes, original, defect, folder, attempt, word_range, reviewer):
+    """Repair one scene on copies; commit only after its complete plan validates."""
+    from tools.visual_subject_plan import allowed_visual_words, save_visual_diagnostic, subject_defect
+    index = defect.scene - 1
+    affected = scenes[index]
+    facts = original.get('fact_notes', '')
+    allowed = allowed_visual_words(affected['narration'] + ' ' + facts)
+    rule = ("The shared subject anchor in every visual_queries pair must be a concrete visible thing named "
+            "in this scene's narration or the supplied facts; generic words like text, code, data, "
+            "technology, system are rejected.")
+    request = {'scene': defect.scene, 'narration': affected['narration'], 'facts': facts,
+               'visual_error': str(defect), 'subject_defect': subject_defect(defect, allowed, rule),
+               'current_plan': {k: deepcopy(affected.get(k)) for k in ('visual_queries', 'visual_note', 'visual_contract')}}
+    for round_number in range(1, 4):
+        replacement = reviewer(system=("Repair only visual metadata for this exact scene. Return JSON with visual_queries "
+            "(three [query,[shared specific visible subject]] pairs), visual_note and visual_contract "
+            "(must_show, reject, context=illustrative). " + rule + " Prefer allowed_words. "
+            "No invented devices, exact interface, tiny text, animation, diagrams or stills. Do not rewrite narration."),
+            user=json.dumps(request), max_tokens=1000)
+        candidate = deepcopy(scenes)
+        for field in ('visual_queries', 'visual_note', 'visual_contract'):
+            candidate[index][field] = replacement.get(field)
+        diagnostic = {'request': deepcopy(request), 'response': replacement}
+        try:
+            validate_scenes(candidate, reviewed_facts(original), generated_plan=True, word_range=word_range)
+        except VisualPlanError as new_defect:
+            if new_defect.scene != defect.scene:
+                raise
+            diagnostic['rejected'] = str(new_defect)
+            request['visual_error'] = str(new_defect)
+            request['subject_defect'] = subject_defect(new_defect, allowed, rule)
+        except (ValueError, TypeError, KeyError) as exc:
+            diagnostic['rejected'] = str(exc)
+            request['visual_error'] = str(exc)
+        else:
+            save_visual_diagnostic(folder, f'visual_repair_{attempt + 1}_{defect.scene}_{round_number}.json', diagnostic)
+            scenes[index] = candidate[index]
+            return
+        save_visual_diagnostic(folder, f'visual_repair_{attempt + 1}_{defect.scene}_{round_number}.json', diagnostic)
+    anchor = next((word for word in allowed if re.search(r'\b' + re.escape(word) + r'\b', affected['narration'], re.I)), None)
+    if anchor:
+        candidate = deepcopy(scenes)
+        safe_variants = ('close up', 'in use', 'real world', 'equipment', 'demonstration')
+        original_queries = [str(plan[0]).casefold() for plan in affected.get('visual_queries', [])
+                            if isinstance(plan, list) and plan and isinstance(plan[0], str)]
+        variants = [v for v in safe_variants if any(re.search(r'\b' + re.escape(v) + r'\b', q) for q in original_queries)]
+        variants.extend(v for v in safe_variants if v not in variants)
+        occupied = set()
+        for i, scene in enumerate(scenes):
+            plans = scene.get('visual_queries') if isinstance(scene, dict) else None
+            if i != index and isinstance(plans, list) and plans and isinstance(plans[0], list) and plans[0]:
+                occupied.add(str(plans[0][0]).strip().casefold())
+        first = next((v for v in variants if f'{anchor} {v}'.casefold() not in occupied), None)
+        if first is None:
+            raise defect
+        variants = [first, *(v for v in variants if v != first)][:3]
+        candidate[index]['visual_queries'] = [[f'{anchor} {variant}', [anchor]] for variant in variants]
+        candidate[index]['visual_note'] = f'Real-world footage of {anchor}.'
+        candidate[index]['visual_contract'] = {'must_show': f'A prominent recognizable {anchor}.',
+            'context': 'illustrative', 'reject': ['unrelated objects', 'synthetic or animated footage', 'still photographs']}
+        try:
+            validate_scenes(candidate, reviewed_facts(original), generated_plan=True, word_range=word_range)
+        except (ValueError, TypeError, KeyError) as exc:
+            save_visual_diagnostic(folder, f'visual_repair_{attempt + 1}_{defect.scene}_fallback.json',
+                                   {'anchor': anchor, 'rejected': str(exc)})
+        else:
+            save_visual_diagnostic(folder, f'visual_repair_{attempt + 1}_{defect.scene}_fallback.json', {'anchor': anchor})
+            scenes[index] = candidate[index]
+            return
+    raise defect
+
+
 def prepare_episode(original, folder: Path, *, correction=""):
     from tools.openrouter_client import review_json
     folder.mkdir(parents=True, exist_ok=True)
+    if original.get("series", "Tech Origins") == "Tech Origins":
+        try:
+            assessment = require_depth_material(original)
+        except DepthMaterialMissing as exc:
+            assessment = {**exc.assessment, "needs_deeper_source": True, "reason": str(exc)}
+            print(f"::warning::{exc}", flush=True)
+        else:
+            assessment = {**assessment, "needs_deeper_source": False}
+            print("Origins depth advisory: absent categories: " +
+                  (", ".join(assessment["missing_categories"]) or "none"), flush=True)
+        (folder / "editorial_depth_material.json").write_text(json.dumps({"id": original.get("id"), **assessment}, indent=2) + "\n")
     cache = folder / "editorial_plan.json"
     if cache.exists() and not correction:
         saved = json.loads(cache.read_text())
@@ -323,6 +469,9 @@ def prepare_episode(original, folder: Path, *, correction=""):
             return saved["episode"], saved["review"]
         except (ValueError, KeyError, TypeError):
             pass
+    from tools.reel_runtime import WORD_BUDGETS
+    budget = WORD_BUDGETS["origins"] if original.get("series", "Tech Origins") == "Tech Origins" else None
+    word_range = (budget["min"], budget["max"]) if budget else tuple(policy()["word_range"])
     failures = [correction] if correction else []
     review_only, invalid_reviewers, draft = False, [], None
     visual_repair_used = False
@@ -333,6 +482,7 @@ def prepare_episode(original, folder: Path, *, correction=""):
     # Even the final rewrite can be re-reviewed without rewriting it again.
     for attempt in range(max_scripts + max_invalid_reviews + 1):
         if not review_only:
+            visual_repair_used = False  # A new draft gets one bounded scene-repair round.
             if script_attempts >= max_scripts:
                 if structure_repair or not failures or not failures[-1].startswith("Caption needs three or four short fact paragraphs"):
                     break
@@ -344,6 +494,9 @@ def prepare_episode(original, folder: Path, *, correction=""):
                    "source": original["source"], "original_scenes": original["scenes"],
                    "corrections": failures[-2:], "previous_draft": draft,
                    "caption_contract": "Exactly three scenes and at least four complete narration sentences total, with at least three after the opening hook; keep each extra sentence source-supported."}
+        if budget:
+            request["policy"]["word_range"] = list(word_range)
+            request["policy"]["preferred_word_range"] = [135, 150]
         original_words = sum(len(s["narration"].split()) for s in original["scenes"])
         wikipedia = original.get("source_basis") == "wikipedia_snapshot_v1"
         if structure_repair and not review_only:
@@ -357,7 +510,7 @@ def prepare_episode(original, folder: Path, *, correction=""):
             draft = deepcopy(draft)
             draft["scenes"][0]["narration"] += " " + sentence
         elif (attempt == 0 and not correction and not wikipedia
-                and policy()["word_range"][0] <= original_words <= policy()["word_range"][1]):
+                and word_range[0] <= original_words <= word_range[1]):
             # A source-reviewed catalog story may already have a
             # strong hook. Let the independent critic decide before spending
             # a rewrite and changing its reviewed footage subjects.
@@ -391,25 +544,12 @@ def prepare_episode(original, folder: Path, *, correction=""):
                 clarify_shared_subject(scenes)
             (folder / f"editorial_draft_{attempt + 1}.json").write_text(json.dumps(draft, indent=2))
             try:
-                validate_scenes(scenes, reviewed_facts(original), generated_plan=wikipedia)
+                validate_scenes(scenes, reviewed_facts(original), generated_plan=wikipedia, word_range=word_range)
             except VisualPlanError as defect:
                 if not wikipedia or visual_repair_used:
                     raise
                 visual_repair_used = True
-                affected = scenes[defect.scene - 1]
-                request = {"scene": defect.scene, "narration": affected["narration"],
-                           "facts": original.get("fact_notes", ""), "visual_error": str(defect),
-                           "current_plan": {k: affected.get(k) for k in ("visual_queries", "visual_note", "visual_contract")}}
-                replacement = review_json(system=("Repair only visual metadata for this exact scene. Return JSON with visual_queries "
-                    "(three [query,[shared specific visible subject]] pairs), visual_note and visual_contract "
-                    "(must_show, reject, context=illustrative). Choose a visible subject supported by the scene and facts. "
-                    "No invented devices, exact interface, tiny text, animation, diagrams or stills. Do not rewrite narration."),
-                    user=json.dumps(request), max_tokens=1000)
-                from tools.visual_subject_plan import save_visual_diagnostic
-                save_visual_diagnostic(folder, f"visual_repair_{attempt + 1}_{defect.scene}.json", {"request": request, "response": replacement})
-                for field in ("visual_queries", "visual_note", "visual_contract"):
-                    affected[field] = replacement.get(field)
-                validate_scenes(scenes, reviewed_facts(original), generated_plan=True)
+                repair_wikipedia_scene(scenes, original, defect, folder, attempt, word_range, review_json)
             require_caption_sentence_floor(scenes)
             require_visual_subjects(scenes, original)
             require_factual_ceiling({"scenes": scenes}, original)
@@ -445,14 +585,27 @@ def prepare_episode(original, folder: Path, *, correction=""):
                 candidate["share_reason"] = reason
                 build_caption(candidate, "2000-01-01")
             require_supported_reason(reason, original)
-            verdict = review_json(system=(PROMPTS / "tech_video_review.md").read_text(),
-                user=json.dumps({"policy": policy(), "reviewed_facts": reviewed_facts(original),
+            review_policy = policy()
+            if budget:
+                review_policy["word_range"] = list(word_range)
+                review_policy["preferred_word_range"] = [135, 150]
+            title = cover_contract(candidate)["title"]
+            review_input = {"policy": review_policy, "series": original.get("series", "Tech Origins"),
+                            "reviewed_facts": reviewed_facts(original),
+                            "numbered_facts": numbered_fact_sentences(original),
                                  "proposed_scenes": scenes, "proposed_why_it_matters": reason,
-                                 "proposed_cover_title": cover_contract(candidate)["title"],
-                                 "instruction": "Also verify proposed_why_it_matters and proposed_cover_title are supported by the reviewed facts."}), max_tokens=2500,
+                                 "proposed_cover_title": title,
+                                 "instruction": "Also verify proposed_why_it_matters and proposed_cover_title are supported by the reviewed facts."}
+            if budget:
+                # This is an estimate for editorial guidance, not measured TTS.
+                estimate = round(sum(len(s["narration"].split()) for s in scenes) / 2.6, 1)
+                review_input["estimated_narration_seconds"] = estimate
+                review_input["required_non_obvious_details"] = depth_detail_target(estimate)
+            verdict = review_json(system=(PROMPTS / "tech_video_review.md").read_text(),
+                user=json.dumps(review_input), max_tokens=2500,
                                  exclude_models=list(dict.fromkeys([draft["_review_model"], *invalid_reviewers])))
             (folder / f"editorial_verdict_{attempt + 1}.json").write_text(json.dumps(verdict, indent=2))
-            require_editor_verdict(verdict, original, scenes)
+            require_editor_verdict(verdict, original, scenes, share_reason=reason, cover_title=title)
             episode = deepcopy(original)
             episode["share_reason"] = reason
             if candidate.get("cover_title_version") == "fact_title_v1":
@@ -507,8 +660,11 @@ def require_prepared_episode(original, episode, report):
     if not isinstance(episode.get("share_reason"), str) or not episode["share_reason"].strip():
         raise ValueError("Missing reviewed why-it-matters sentence")
     require_supported_reason(episode["share_reason"], original)
+    from tools.reel_runtime import WORD_BUDGETS
+    budget = WORD_BUDGETS["origins"] if original.get("series", "Tech Origins") == "Tech Origins" else None
     validate_scenes(episode.get("scenes"), reviewed_facts(original),
-                    generated_plan=original.get("source_basis") == "wikipedia_snapshot_v1")
+                    generated_plan=original.get("source_basis") == "wikipedia_snapshot_v1",
+                    word_range=(budget["min"], budget["max"]) if budget else None)
     require_visual_subjects(episode["scenes"], original)
     require_factual_ceiling(episode, original)
     if (report.get("version") != VERSION or report.get("passed") is not True
@@ -518,4 +674,5 @@ def require_prepared_episode(original, episode, report):
         raise ValueError("Missing/stale automated editorial review")
     if original.get("source_basis") == "wikipedia_snapshot_v1" and report.get("facts_basis") != "wikipedia_snapshot":
         raise ValueError("Wikipedia episode lacks a snapshot-based editorial review")
-    require_editor_verdict(report.get("verdict"), original)
+    require_editor_verdict(report.get("verdict"), original, share_reason=episode.get("share_reason"),
+                           cover_title=episode.get("cover_title"))

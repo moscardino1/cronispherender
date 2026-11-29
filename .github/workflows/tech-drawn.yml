@@ -1,0 +1,118 @@
+name: Tech, Drawn — weekly illustrated explainer
+
+on:
+  schedule:
+    - cron: '30 20 * * 6'
+      timezone: America/Toronto
+  workflow_dispatch:
+    inputs:
+      queue_id:
+        description: 'Resume a retained deferred Tech, Drawn episode'
+        type: string
+      date:
+        description: 'Original episode date YYYY-MM-DD for preview or recovery'
+        type: string
+      recovery:
+        description: 'Recover an explicitly selected past episode'
+        type: boolean
+        default: false
+      source_run_id:
+        description: 'Resume verified stages from this failed run'
+        type: string
+      publish:
+        description: 'Publish after validation; first launch also requires reviewed preview run ID'
+        type: boolean
+        default: false
+      reuse_run_id:
+        description: 'Use the exact approved artifact from a preview run'
+        type: string
+      approve_first_preview:
+        description: 'Owner approves the exact first preview specified by reuse_run_id'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  drawn-reel:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    concurrency:
+      group: cronisphere-tech-drawn
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements-evening.txt
+      - name: Install video tooling
+        run: |
+          if ! command -v ffmpeg || ! command -v ffprobe; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+      - name: Restore the exact approved preview
+        if: inputs.reuse_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: tech-drawn-${{ inputs.reuse_run_id }}
+          run-id: ${{ inputs.reuse_run_id }}
+          github-token: ${{ github.token }}
+          path: output/tech_drawn
+      - name: Author, render and deliver the weekly episode
+        env:
+          CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
+          SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
+          GITHUB_TOKEN: ${{ github.token }}
+          DELIVERY_QUEUE_ID: ${{ inputs.queue_id }}
+          RECOVER_DRAWN: ${{ inputs.recovery || false }}
+          RESTORE_REEL_RUN: ${{ inputs.source_run_id }}
+          EDITORIAL_DATE: ${{ inputs.date }}
+          PUBLISH_DRAWN: ${{ github.event_name == 'schedule' || inputs.publish }}
+          REUSE_DRAWN_ARTIFACT: ${{ inputs.reuse_run_id != '' }}
+          REUSE_DRAWN_RUN_ID: ${{ inputs.reuse_run_id }}
+          APPROVE_FIRST_DRAWN: ${{ inputs.approve_first_preview || false }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          REVIEW_PRIMARY_PROVIDER: groq
+          JSON_PRIMARY_PROVIDER: groq
+        run: python -m tools.run_tech_drawn_job
+      - name: Save resumable editorial stages
+        if: always()
+        id: checkpoint
+        env:
+          EDITORIAL_DATE: ${{ inputs.date }}
+        run: python -m tools.reel_checkpoint tech_drawn --folder output/tech_drawn
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.checkpoint.outputs.created == 'true'
+        with:
+          name: ${{ steps.checkpoint.outputs.name }}
+          path: ${{ steps.checkpoint.outputs.path }}
+          retention-days: 1
+          if-no-files-found: ignore
+      - name: Retain finished preview for one day
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tech-drawn-${{ github.run_id }}
+          retention-days: 1
+          if-no-files-found: ignore
+          path: |
+            output/tech_drawn/*/tech-drawn.mp4
+            output/tech_drawn/*/reel_cover.jpg
+            output/tech_drawn/*/series_end_card.png
+            output/tech_drawn/*/source_end_card.png
+            output/tech_drawn/*/script.json
+            output/tech_drawn/*/video_quality.json
+            output/tech_drawn/*/caption.txt
+            output/tech_drawn/*/episode.json
+            output/tech_drawn/*/narration.mp3
+            output/tech_drawn/*/words.json
+            output/tech_drawn/*/captions.ass
+            output/tech_drawn/*/aligned_scenes.json
+            output/tech_drawn/*/contact_sheet.jpg
+            output/tech_drawn/*/run_report.json
+            output/tech_drawn/*/ffmpeg.log

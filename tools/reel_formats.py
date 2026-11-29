@@ -4,7 +4,8 @@ from tools.publishing_window import slot_time
 EDITIONS = {"after_close": ("After the Close", slot_time("news")),
             "daily_news": ("Daily Brief", slot_time("news")),
             "tech_files": ("Tech Files", slot_time("tech_files")),
-            "tech_backup": ("Tech Files", slot_time("origins"))}
+            "tech_backup": ("Tech Files", slot_time("origins")),
+            "tech_drawn": ("Tech, Drawn", slot_time("tech_drawn"))}
 
 
 def edition_for(sources):

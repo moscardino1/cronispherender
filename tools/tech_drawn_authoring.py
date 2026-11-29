@@ -1,0 +1,290 @@
+"""Source-backed authoring checks for the Tech, Drawn experiment.
+
+This module never calls a paid model. Production publication must only use a
+fixture that has passed both this structural check and independent fact review.
+"""
+from __future__ import annotations
+
+from copy import deepcopy
+import hashlib
+import json
+import math
+from pathlib import Path
+import re
+from urllib.parse import urljoin, urlsplit
+
+import requests
+from bs4 import BeautifulSoup
+
+ROOT = Path(__file__).resolve().parents[1]
+CATALOG = ROOT / 'editorial/tech_drawn_topics.json'
+HOSTS = {'developer.android.com', 'support.apple.com', 'support.google.com'}
+ASSETS = {'phone','chip','battery','router','packet','server','cable','game_dot','gauge','heat_wave','arrow','protection'}
+ACTIONS = {'reveal','slide','pulse','draw_path','cross_section','before_after'}
+PARAMS = {'reveal': {'opacity'}, 'pulse': {'scale'}, 'slide': {'from','to'},
+          'draw_path': {'points'}, 'cross_section': set(), 'before_after': {'state_from','state_to'}}
+TARGET_ACTIONS = {'reveal': {'label','protection'}, 'pulse': {'chip'}, 'slide': {'phone'},
+                  'draw_path': {'arrow'}, 'cross_section': {'phone'}, 'before_after': {'chip','gauge','game_dot'}}
+STATES = {'chip': {'high','low'}, 'gauge': {'low','medium','high'}, 'game_dot': {'smooth','stepped'}}
+
+
+def finite_number(value, minimum, maximum):
+    return type(value) in (int,float) and math.isfinite(value) and minimum <= value <= maximum
+
+
+def point(value):
+    return isinstance(value,list) and len(value)==2 and all(finite_number(x,0,1) for x in value)
+
+
+class TopicPoolExhausted(RuntimeError):
+    pass
+
+
+class NeedsAsset(ValueError):
+    """Asset additions require reviewed renderer code and tests."""
+
+
+def load_catalog(path=CATALOG):
+    data=json.loads(Path(path).read_text())
+    if data.get('version') != 1 or not isinstance(data.get('topics'),list):
+        raise ValueError('Invalid Tech, Drawn topic catalog')
+    seen=set()
+    for item in data['topics']:
+        if (set(item) != {'id','question','angle','sources','status','used_date'}
+                or not re.fullmatch(r'[a-z0-9_]{1,64}',str(item['id'])) or item['id'] in seen
+                or item['status'] not in {'available','used'} or not item['sources']):
+            raise ValueError('Invalid Tech, Drawn topic entry')
+        seen.add(item['id'])
+        for url in item['sources']:
+            validate_source_url(url)
+    return data
+
+
+def select_topic(catalog, used_ids=()):
+    used=set(used_ids)
+    for topic in catalog['topics']:
+        if topic['status']=='available' and topic['id'] not in used:
+            return deepcopy(topic)
+    raise TopicPoolExhausted('::error::Tech, Drawn topic pool exhausted; add reviewed sourced topics')
+
+
+def validate_source_url(url):
+    parsed=urlsplit(str(url))
+    if (parsed.scheme!='https' or parsed.hostname not in HOSTS or parsed.username or parsed.password
+            or parsed.port not in (None,443) or parsed.fragment):
+        raise ValueError('Unapproved Tech, Drawn source URL')
+    return url
+
+
+def fetch_source(url):
+    """Fetch only explicitly approved documentation hosts with bounded redirects."""
+    original=validate_source_url(url)
+    for _ in range(4):
+        validate_source_url(url)
+        with requests.get(url, headers={'User-Agent':'CronisphereNews/1.0 (source checking)'},
+                          timeout=(5,25),stream=True,allow_redirects=False) as response:
+            if response.is_redirect:
+                url=urljoin(url,response.headers['Location']); continue
+            response.raise_for_status()
+            chunks=[]; total=0
+            for chunk in response.iter_content(65536):
+                total += len(chunk)
+                if total > 6_000_000: raise ValueError('Source exceeds download limit')
+                chunks.append(chunk)
+            soup=BeautifulSoup(b''.join(chunks),'html.parser')
+            for node in soup(['script','style','nav','footer','header']): node.decompose()
+            body=soup.select_one('main') or soup.select_one('article') or soup
+            text=' '.join(body.get_text(' ',strip=True).split())[:16000]
+            if len(text)<500: raise ValueError('Source document is too short for fact review')
+            return {'url':original,'resolved_url':url,'text':text,'sha256':hashlib.sha256(text.encode()).hexdigest()}
+    raise ValueError('Too many source redirects')
+
+
+def normalized_words(text):
+    return re.findall(r"[a-z0-9]+(?:'[a-z0-9]+)?",str(text).lower())
+
+
+def canonical_model(model):
+    return str(model).removeprefix('groq/').removesuffix(':free')
+
+
+def anchor_index(narration, phrase):
+    words=normalized_words(narration); needle=normalized_words(phrase)
+    matches=[i for i in range(len(words)-len(needle)+1) if needle and words[i:i+len(needle)]==needle]
+    if len(matches)!=1: raise ValueError('Phrase anchor must match exactly once within its scene')
+    return matches[0]
+
+
+def validate_plan(plan, topic):
+    if not isinstance(plan,dict) or set(plan)!={'title','question','labels','scenes'}:
+        raise ValueError('Invalid authored plan fields')
+    if plan['question'] != topic['question'] or not isinstance(plan['title'],str) or not plan['title'].strip():
+        raise ValueError('Authored plan title or question is invalid')
+    title = plan['title'].strip()
+    if not 3 <= len(title.split()) <= 24 or not title.endswith(('.', '!', '?')):
+        raise ValueError('Drawn cover requires a complete factual title of 3–24 words with final punctuation')
+    labels=plan['labels']
+    if (not isinstance(labels,list) or not labels or len(labels)>8
+            or any(not isinstance(x,str) or not re.fullmatch(r'[A-Z]+(?: [A-Z]+){0,2}',x) for x in labels)
+            or len(labels)!=len(set(labels))):
+        raise ValueError('Scene labels must be an explicit enum of one to three uppercase words')
+    scenes=plan['scenes']
+    if not isinstance(scenes,list) or not 4 <= len(scenes) <= 8: raise ValueError('Expected four to eight scenes')
+    count=0; persistent=None
+    for index,scene in enumerate(scenes,1):
+        if (not isinstance(scene,dict) or set(scene)!={'id','narration','base_state','events','phrase_anchor'}
+                or type(scene['id']) is not int or scene['id']!=index):
+            raise ValueError('Invalid scene fields or order')
+        narration=scene['narration']
+        if not isinstance(narration,str) or not narration.strip(): raise ValueError('Missing scene narration')
+        count += len(narration.split())
+        state=scene['base_state']
+        if not isinstance(state,dict) or set(state)!={'persistent_id','label','heat','game','cross_section','protection','chip_activity'}:
+            raise ValueError('Invalid base state')
+        target=state['persistent_id']
+        if not isinstance(target,str) or target not in ASSETS: raise NeedsAsset(f'{target!r} needs_asset: add a reviewed renderer drawing function and tests')
+        if persistent is None: persistent=target
+        if target != persistent: raise ValueError('Persistent object must be identical across scenes')
+        if state['label'] not in labels and state['label']!='none': raise ValueError('Undeclared scene label')
+        if not isinstance(state['heat'],str) or not isinstance(state['game'],str) or state['heat'] not in {'low','medium','high'} or state['game'] not in {'smooth','stepped'}:
+            raise ValueError('Invalid diagram state')
+        if type(state['cross_section']) is not bool or type(state['protection']) is not bool or not isinstance(state['chip_activity'],str) or state['chip_activity'] not in {'high','low'}:
+            raise ValueError('Invalid persistent diagram state')
+        anchor=scene['phrase_anchor']
+        if state['label']!='none': anchor_index(narration,anchor)
+        elif anchor not in ('',None): raise ValueError('Unlabelled scene cannot carry an anchor')
+        if not isinstance(scene['events'],list) or len(scene['events'])>8: raise ValueError('Invalid scene events')
+        if state['label']!='none' and not any(isinstance(e,dict) and e.get('action')=='reveal' and e.get('target')=='label' for e in scene['events']):
+            raise ValueError('Labelled scenes require a label reveal')
+        for event in scene['events']:
+            if not isinstance(event,dict) or set(event)!={'action','target','start_fraction','end_fraction','params'}:
+                raise ValueError('Invalid event fields')
+            if not isinstance(event['target'],str) or event['target'] not in ASSETS | {'label'}: raise NeedsAsset(f"{event['target']!r} needs_asset: add a reviewed renderer drawing function and tests")
+            action=event['action']; target=event['target']; params=event['params']
+            if not isinstance(action,str) or action not in ACTIONS: raise ValueError('Unknown diagram action')
+            if target not in TARGET_ACTIONS[action]: raise NeedsAsset(f'{target!r} needs_asset: unsupported action target')
+            a,b=event['start_fraction'],event['end_fraction']
+            if any(type(x) not in (int,float) or not math.isfinite(x) for x in (a,b)) or not 0<=a<b<=1:
+                raise ValueError('Invalid event times')
+            if not isinstance(params,dict) or set(params)!=PARAMS[action]: raise ValueError('Invalid event parameters')
+            if action=='reveal' and not finite_number(params['opacity'],0,1): raise ValueError('Invalid opacity')
+            if action=='pulse' and not finite_number(params['scale'],1,1.05): raise ValueError('Invalid pulse')
+            if action=='slide' and not all(point(params[x]) for x in ('from','to')): raise ValueError('Invalid slide')
+            if action=='draw_path' and (not isinstance(params['points'],list) or not 2<=len(params['points'])<=8
+                                        or not all(point(p) for p in params['points'])): raise ValueError('Invalid path')
+            if action=='before_after' and any(not isinstance(params[x],str) or params[x] not in STATES[target] for x in ('state_from','state_to')):
+                raise ValueError('Invalid before/after state')
+    if not 90<=count<=200: raise ValueError('Narration must contain 90–200 words')
+    if '?' not in scenes[0]['narration']: raise ValueError('Opening scene must contain a hook question')
+    if len(normalized_words(scenes[-1]['narration']))<5: raise ValueError('Final scene needs an answer clause')
+    return plan
+
+
+def author(topic, sources, *, writer=None, reviewer=None):
+    """Run one bounded source-grounded writing and independent review pass."""
+    if [s['url'] for s in sources] != topic['sources']:
+        raise ValueError('Fetched sources do not match curated topic')
+    for source in sources:
+        if hashlib.sha256(source['text'].encode()).hexdigest()!=source['sha256']:
+            raise ValueError('Source hash mismatch')
+    from tools.openrouter_client import generate_json, review_json
+    writer=writer or generate_json; reviewer=reviewer or review_json
+    system=('Create a concise source-backed Tech, Drawn illustrated explainer. Return JSON with title, question, '
+            'labels and scenes. The title must be a complete factual sentence of 3–24 words ending in a period. '
+            'Provide exactly 6 scenes (4 to 8 are accepted). '
+            'Narration totals 90–200 words. Adapt to the sourced concept: simple 90–110, '
+            'average 135–150, and complex up to 200 words. Add supported mechanisms, never filler. '
+            'The first scene has a question and the final scene answers it. '
+            'Keep one persistent object in every scene. Never invent facts, quantities or guarantees. '
+            'Use only supplied source passages and only approved asset IDs and action names. '
+            'Each scene has id, narration, base_state {persistent_id,label,heat,game,cross_section,protection,chip_activity}, events and phrase_anchor. '
+            'Scene id must be the sequential JSON integer 1, 2, 3 and so on; never use strings such as s1. '
+            'The persistent_id is phone. heat is low, medium or high; game is smooth or stepped. '
+            'cross_section and protection are booleans; chip_activity is high or low. '
+            'The top-level labels field is a JSON array of unique labels; every label must contain one to three '
+            'UPPERCASE ENGLISH WORDS using A through Z only, e.g. ["HEAT BUILDS", "LOWER POWER"]. '
+            'Do not include the special value none in that array. '
+            'Each label is none or an uppercase label from the declared labels list; labelled scenes must have '
+            'a reveal event for target label and phrase_anchor must occur exactly once in that scene narration. '
+            'If base_state.label is none, phrase_anchor must be the empty string, even if the narration has a useful phrase. '
+            'Each event has exactly action, target, start_fraction, end_fraction and params. Fractions must be '
+            'between zero and one and start before end. Use only listed action-target combinations and parameter keys. '
+            'For pulse, params.scale must be between 1.0 and 1.05 inclusive; for reveal, params.opacity must be between 0 and 1. '
+            'To avoid unsupported movement, prefer empty events for unlabelled scenes and only the example reveal for labelled scenes. '
+            'Use empty events when no change is needed. Example narration illustrates the schema only: never repeat it. '
+            'No unlisted assets or extra fields.')
+    request={'topic':topic,'sources':sources,'assets':sorted(ASSETS),
+             'action_targets':{k:sorted(v) for k,v in TARGET_ACTIONS.items()},
+             'action_parameter_keys':{k:sorted(v) for k,v in PARAMS.items()},
+             'state_values':{k:sorted(v) for k,v in STATES.items()},
+             'scene_schema_example':{'id':1,'narration':'A source-backed question goes here?',
+                'base_state':{'persistent_id':'phone','label':'none','heat':'medium','game':'stepped',
+                              'cross_section':False,'protection':False,'chip_activity':'high'},
+                'events':[], 'phrase_anchor':''},
+             'label_event_example':{'action':'reveal','target':'label','start_fraction':0.1,
+                                    'end_fraction':0.4,'params':{'opacity':1.0}}}
+    answer=writer(system=system,user=json.dumps(request),max_tokens=3000,include_model=True)
+    writer_model=answer.pop('_review_model',None) or answer.pop('_model',None)
+    if not writer_model:
+        raise ValueError('Writer model identity unavailable; cannot require independent review')
+    try:
+        validate_plan(answer,topic)
+    except ValueError:
+        print('Tech, Drawn authoring rejected; declared labels:',repr(answer.get('labels'))[:300],flush=True)
+        scenes=answer.get('scenes')
+        if isinstance(scenes,list):
+            print('Scene structure:',repr([{'id':s.get('id'),'keys':sorted(s),
+                                            'base_keys':sorted(s['base_state']) if isinstance(s.get('base_state'),dict) else None,
+                                            'event_count':len(s['events']) if isinstance(s.get('events'),list) else None} if isinstance(s,dict)
+                                           else {'type':type(s).__name__} for s in scenes])[:1000],flush=True)
+        raise
+    verdict=reviewer(system=('Review every narrated scene against the supplied sources; reject invented causality, '
+                              'numbers and guarantees. Confirm the final scene answers the opening question and '
+                              'the phone illustration and title fit the source and whole story. Return JSON {supported:boolean, '
+                              'answers_question:boolean, illustration_relevant:boolean, title_supported:boolean, issues:[string], '
+                              'scene_support:[{scene:integer,source_url:string,quote:string}]}. '
+                              'For every scene provide an exact supporting passage from a supplied source. Do not rewrite.'),
+                     user=json.dumps({'topic':topic,'sources':sources,'plan':answer}),max_tokens=1200,
+                     exclude_models=[writer_model,canonical_model(writer_model)] if writer_model else ())
+    if (any(verdict.get(k) is not True for k in ('supported','answers_question','illustration_relevant','title_supported'))
+            or verdict.get('issues') != []):
+        raise ValueError('Source-support review rejected the authored episode')
+    reviewer_model=verdict.get('_review_model')
+    if not reviewer_model or canonical_model(reviewer_model) == canonical_model(writer_model):
+        raise ValueError('Independent reviewer identity missing or matches the writer')
+    supports=verdict.get('scene_support')
+    if not isinstance(supports,list): raise ValueError('Review lacks per-scene source passages')
+    source_text={s['url']:' '.join(s['text'].split()).casefold() for s in sources}
+    covered=set(); passages={}
+    for proof in supports:
+        if not isinstance(proof,dict) or set(proof)!={'scene','source_url','quote'}:
+            raise ValueError('Invalid source-support entry')
+        scene=proof['scene']; source=source_text.get(proof['source_url']); quote=proof['quote']
+        if (type(scene) is not int or not 1<=scene<=len(answer['scenes']) or not isinstance(quote,str)
+                or len(quote.split())<4 or not source or ' '.join(quote.split()).casefold() not in source):
+            raise ValueError('Source-support passage is absent from its source')
+        covered.add(scene)
+        passages.setdefault(scene,[]).append(quote)
+    if covered != set(range(1,len(answer['scenes'])+1)):
+        raise ValueError('Source-support review must cover every scene')
+    from tools.video_briefing import numbers
+    for i,scene in enumerate(answer['scenes'],1):
+        if numbers(scene['narration']) - numbers(' '.join(passages[i])):
+            raise ValueError(f'Scene {i} contains numbers absent from its supporting passages')
+    return {'plan':answer,'model':writer_model,'source_hashes':{s['url']:s['sha256'] for s in sources},
+            'review_verdicts':verdict,'model_calls':None,'token_usage':None,
+            'usage_note':'Provider fallback and retry telemetry are not exposed by these wrappers.'}
+
+
+def build_episode(topic, sources, *, authored_at, writer=None, reviewer=None):
+    """Create a source-reviewed version-2 fixture; do not render or publish."""
+    result=author(topic,sources,writer=writer,reviewer=reviewer)
+    plan=result['plan']
+    return {'schema_version':2, 'episode_id':topic['id'], 'title':plan['title'], 'question':topic['question'],
+            'sources':topic['sources'], 'fps':24, 'width':1080, 'height':1920,
+            'voice':'en-US-AndrewNeural', 'rate':'+0%', 'labels':plan['labels'], 'scenes':plan['scenes'],
+            'authoring':{'authored_at':authored_at, 'model':result['model'], 'topic_id':topic['id'],
+                         'source_hashes':result['source_hashes'], 'review_verdicts':result['review_verdicts'],
+                         'source_texts':{s['url']:s['text'] for s in sources},
+                         'model_calls':result['model_calls'], 'token_usage':result['token_usage'],
+                         'usage_note':result['usage_note']}}

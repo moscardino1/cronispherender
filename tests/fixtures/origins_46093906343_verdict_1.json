@@ -1,0 +1,30 @@
+{
+  "supported": true,
+  "clear": true,
+  "specific_hook": true,
+  "concrete_payoff": true,
+  "filmable": true,
+  "issues": [],
+  "scene_evidence": [
+    {
+      "scene": 0,
+      "quotes": [
+        "A gyroscope ... is a device used for measuring or maintaining orientation and angular velocity.",
+        "It is a spinning wheel or disc in which the axis of rotation (spin axis) is free to assume any orientation by itself."
+      ]
+    },
+    {
+      "scene": 1,
+      "quotes": [
+        "When rotating, the orientation of this axis is unaffected by tilting or rotation of the mounting, due to the conservation of angular momentum."
+      ]
+    },
+    {
+      "scene": 2,
+      "quotes": [
+        "Gyroscopes based on other operating principles also exist, such as the microchip-packaged MEMS gyroscopes found in electronic devices"
+      ]
+    }
+  ],
+  "_review_model": "groq/qwen/qwen3.8-27b"
+}

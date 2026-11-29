@@ -54,7 +54,9 @@ def test_visual_repair_changes_only_query_and_records_provenance(tmp_path, monke
     repair_visual_metadata(draft, error, 'writer:free', tmp_path, 0)
     validate_new_visual_queries(draft)
     assert draft['scenes'][0]['narration'] == original['scenes'][0]['narration']
-    assert json.loads((tmp_path / 'visual_diagnostics/local/visual_repair_0_1.json').read_text())['request']['rejected_query'] == 'electronic chip'
+    reports = list((tmp_path / 'visual_diagnostics').rglob('visual_repair_0_1.json'))
+    assert len(reports) == 1
+    assert json.loads(reports[0].read_text())['request']['rejected_query'] == 'electronic chip'
     with pytest.raises(VisualPlanError):
         repair_visual_metadata(draft, error, 'writer:free', tmp_path, 1)
 

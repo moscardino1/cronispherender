@@ -42,12 +42,13 @@ def test_invalid_pool_provenance_rejected(tmp_path, mutation):
         load_pool(path)
 
 
-def test_wikipedia_seed_must_be_written_and_independently_reviewed(tmp_path):
+@pytest.mark.parametrize('first_rejected', [None, 'narration', 'proposed_why_it_matters', 'proposed_cover_title'])
+def test_wikipedia_seed_must_be_written_and_independently_reviewed(tmp_path, first_rejected):
     original, _ = seed_for(START)
     passages = [
-        'A transistor can switch or amplify electrical signals. It is a building block of modern electronics.',
-        'A transistor is made from semiconductor material. It usually has at least three terminals that connect it to a circuit.',
-        'A voltage or current applied to one pair of terminals controls the current through another pair. This lets the transistor switch or amplify a signal.',
+        'A transistor can switch or amplify electrical signals. It is a fundamental building block of modern electronics, used to control signals and power in an electronic circuit.',
+        'A transistor is made from semiconductor material. It usually has at least three terminals that connect it to a circuit. These terminals provide the connections through which the electrical signals and power flow.',
+        'A voltage or current applied to one pair of terminals controls the current through another pair. This control lets the transistor switch or amplify a signal in an electronic circuit, using its semiconductor material.',
     ]
     scenes = []
     for passage in passages:
@@ -58,21 +59,56 @@ def test_wikipedia_seed_must_be_written_and_independently_reviewed(tmp_path):
     scenes[0]['visual_contract']['must_show'] = 'A visible component on a circuit board'
     scenes[0]['visual_queries'][0][0] = 'transistor animation'
     verdict = {'supported': True, 'clear': True, 'specific_hook': True, 'concrete_payoff': True,
-        'filmable': True, 'issues': [], '_review_model': 'critic/free',
-        'scene_evidence': [{'scene': i, 'quotes': [original['fact_notes'][:60]]} for i in range(3)]}
-    with patch('tools.openrouter_client.review_json', side_effect=[{'scenes': scenes, '_review_model': 'writer/free'}, verdict]) as model:
+        'filmable': True, 'adds_non_obvious_detail': True, 'issues': [], '_review_model': 'critic/free',
+        'scene_evidence': [{'scene': i, 'fact_indices': [1]} for i in range(3)]}
+    draft = {'scenes': scenes, '_review_model': 'writer/free'}
+    from tools.tech_history_branding import cover_contract
+    quotes = {'narration': passages[0], 'proposed_why_it_matters': original['share_reason'],
+              'proposed_cover_title': cover_contract({**original, 'scenes': scenes})['title']}
+    rejected = {**verdict, 'adds_non_obvious_detail': False, 'issues': [{'scene': 0, 'field': first_rejected or 'narration',
+        'quote': quotes[first_rejected or 'narration'], 'defect': 'Use a specific source-supported mechanism rather than a generic definition.'}]}
+    responses = [draft, rejected, deepcopy(draft), verdict] if first_rejected else [draft, verdict]
+    with patch('tools.openrouter_client.review_json', side_effect=responses) as model:
         episode, review = prepare_episode(original, tmp_path)
-    assert model.call_count == 2
+    assert model.call_count == (4 if first_rejected else 2)
     writing = json.loads(model.call_args_list[0].kwargs['user'])
     assert 'original_scenes' not in writing  # Research paragraphs are not fixed story beats.
     assert writing['topic'] == original['title'] and original['fact_notes'] in writing['reviewed_facts']
     assert 'Keep the same three factual beats' not in model.call_args_list[0].kwargs['system']
     assert model.call_args_list[1].kwargs['exclude_models'] == ['writer/free']
+    if first_rejected is None:
+        assert review['attempt'] == 1
+        assert (tmp_path / 'editorial_verdict_1.json').is_file()
+    from tools.tech_video_editor import numbered_fact_sentences
+    review_request = json.loads(model.call_args_list[1].kwargs['user'])
+    assert review_request['numbered_facts'] == numbered_fact_sentences(original)
+    assert review_request['reviewed_facts'] == original['fact_notes'] + '\n' + '\n'.join(s['narration'] for s in original['scenes'])
+    if first_rejected:
+        assert review['attempt'] == 2
+        assert 'specific source-supported mechanism' in json.loads(model.call_args_list[2].kwargs['user'])['corrections'][-1]
+        assert (tmp_path / 'editorial_verdict_2.json').is_file()
     assert review['facts_basis'] == 'wikipedia_snapshot'
     assert 'transistor' in episode['scenes'][0]['visual_contract']['must_show']
     assert 'visible component on a circuit board' in episode['scenes'][0]['visual_contract']['must_show']
     assert all('animation' not in query for query, _ in episode['scenes'][0]['visual_queries'])
     require_prepared_episode(original, episode, review)
+    if first_rejected is None:
+        from tools.tech_video_editor import InvalidEditorialReview
+        rejected_cache = deepcopy(review)
+        rejected_cache['verdict'].update(supported=False, issues=[{'scene': 0,
+            'field': 'proposed_why_it_matters', 'quote': episode['share_reason'],
+            'defect': 'This specific why-it-matters claim is not supported.'}])
+        with pytest.raises(ValueError, match='Editorial review rejected') as exc:
+            require_prepared_episode(original, episode, rejected_cache)
+        assert not isinstance(exc.value, InvalidEditorialReview)
+    if first_rejected is None:
+        cache = tmp_path / 'editorial_plan.json'
+        saved = json.loads(cache.read_text())
+        saved['review']['verdict']['scene_evidence'][0] = {'scene': 0, 'quotes': [original['fact_notes'][:60]]}
+        cache.write_text(json.dumps(saved))
+        with patch('tools.openrouter_client.review_json', side_effect=[deepcopy(draft), deepcopy(verdict)]) as retry:
+            prepare_episode(original, tmp_path)
+        assert retry.call_count == 2  # Old quote-based verdict is re-prepared, not silently reused.
     caption = build_caption(episode, START.isoformat())
     assert 'Wikipedia contributors' in caption and 'adapted' in caption
     assert original['source_snapshot']['page_url'] in caption and original['source_snapshot']['license_url'] in caption

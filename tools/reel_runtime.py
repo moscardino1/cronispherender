@@ -9,6 +9,7 @@ CREDITS_SECONDS = 4.0
 TARGET_WORDS = 125
 # Writing estimates are not measured duration limits.
 MAX_WORDS = 180
+WORD_BUDGETS = {"origins": {"min": 90, "target": 145, "max": 200}}
 MAX_OPENING_WORDS = 24
 MAX_SENTENCE_WORDS = 36
 MAX_NUMERICAL_FACTS = 4

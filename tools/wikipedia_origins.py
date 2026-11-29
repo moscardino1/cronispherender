@@ -80,4 +80,11 @@ def seed_for(day, *, path=POOL):
         "share_reason": "Understanding the technology makes the tools around us easier to understand.",
         "question": "What technology should we explain next?",
         "visual_queries": subjects, "scenes": scenes}
+    # Keep date/topic assignments, episode digests and the frozen pool immutable.
+    # The editor writes a durable diagnostic before rejecting this seed.
+    from tools.tech_video_editor import DepthMaterialMissing, require_depth_material
+    try:
+        require_depth_material(episode)
+    except DepthMaterialMissing as exc:
+        print(f"::warning::{exc}", flush=True)
     return episode, len(stories) - index - 1

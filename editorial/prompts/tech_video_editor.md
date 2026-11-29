@@ -25,6 +25,8 @@ Return {"cover_title": "one factual complete sentence supported by the source", 
 - headline: a concrete, complete display phrase of at most eight words;
 - narration: complete spoken sentences; aim for a concise, clear story and use
   more words when needed for context; never pad or invent facts;
+  for Tech Origins, adapt length to complexity: simple 90–110 words, average
+  135–150, complex up to 200. Add source-supported mechanism, never filler;
   include at least four complete spoken sentences across the three scenes;
   opening sentence in plain English, no generic moral at the end;
 - visual_queries: three distinct [search phrase, [specific subject anchors]] pairs;
@@ -62,8 +64,8 @@ wording and action, not to generic server racks/offices. Never use generic offic
 or typing searches unless computer use itself is the subject; every alternate
 must name the scene's specific visible subject. Spell 'at sign' in
 narration; do not use a literal @ in speech. Do not import specialist program
-names/acronyms from fact_notes into the voiceover. Balance the three passages,
-usually about 15–22 words each. Count them before returning. Avoid redundant
+names/acronyms from fact_notes into the voiceover. Balance the three passages
+according to the supplied word range. Count them before returning. Avoid redundant
 endings such as 'still today
 since then' or saying the same thing twice to fill the word target.
 Require the visible subject and a plausible action; avoid requiring tiny text

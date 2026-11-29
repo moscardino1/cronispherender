@@ -149,12 +149,16 @@ def check_queue_audio(folder: Path) -> list[dict]:
     reports = []
     for episode in all_episodes(load_catalog()):
         narration = " ".join(s["narration"] for s in episode["scenes"])
-        audio, words = synthesize_episode(episode, folder, stem=episode["id"])
-        duration = _media_duration(audio, shutil.which("ffprobe"))
-        align_scenes({**episode, "narration": narration}, words, duration)
-        assert_audible(audio, shutil.which("ffmpeg"))
-        report = {"id": episode["id"], "duration": duration, "passed": math.isfinite(duration) and 0 < duration,
+        report = {"id": episode["id"], "duration": None, "passed": False,
                   "script_sha256": hashlib.sha256(narration.encode()).hexdigest()}
+        try:
+            audio, words = synthesize_episode(episode, folder, stem=episode["id"])
+            duration = _media_duration(audio, shutil.which("ffprobe"))
+            align_scenes({**episode, "narration": narration}, words, duration)
+            assert_audible(audio, shutil.which("ffmpeg"))
+            report.update(duration=duration, passed=math.isfinite(duration) and 40 <= duration <= 90)
+        except Exception as exc:
+            report["error"] = f"{type(exc).__name__}: {exc}"
         reports.append(report)
         print(json.dumps(report), flush=True)
     (folder / "audio_quality.json").write_text(json.dumps(reports, indent=2))

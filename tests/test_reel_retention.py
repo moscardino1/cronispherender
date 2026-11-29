@@ -81,8 +81,8 @@ def test_origins_regenerates_duplicated_reason_before_editorial_review(tmp_path)
         'visual_contract': {'must_show': 'A visible transistor on a circuit board', 'context': 'illustrative', 'reject': ['unrelated objects']}}
         for text in texts]
     verdict = {'supported': True, 'clear': True, 'specific_hook': True, 'concrete_payoff': True,
-        'filmable': True, 'issues': [], '_review_model': 'critic/free',
-        'scene_evidence': [{'scene': i, 'quotes': [original['fact_notes'][:60]]} for i in range(3)]}
+        'filmable': True, 'adds_non_obvious_detail': True, 'issues': [], '_review_model': 'critic/free',
+        'scene_evidence': [{'scene': i, 'fact_indices': [1]} for i in range(3)]}
     draft = {'scenes': scenes, 'share_reason': texts[-1], '_review_model': 'writer/free'}
     replacement = {'share_reason': 'Transistors are fundamental components in modern electronics.', '_review_model': 'writer/free'}
     with patch('tools.openrouter_client.review_json', side_effect=[draft, replacement, verdict]) as model:

@@ -18,6 +18,10 @@ from tools.tech_video_queue import artifact_name, extract_ready, restore_ready
 @pytest.fixture
 def edited():
     original = load_catalog()["episodes"][0]
+    original["scenes"][1]["narration"] += (" The coffee pot was downstairs, and the camera showed its picture"
+                                         " to researchers at their computer screens.")
+    original["scenes"][2]["narration"] += (" The network camera appeared in 1991, before it was later"
+                                         " connected to the Web.")
     original["share_reason"] = "The camera let researchers check coffee availability without leaving their desks."
     episode = deepcopy(original)
     for index, scene in enumerate(episode["scenes"]):
@@ -28,8 +32,8 @@ def edited():
         scene["visual_contract"] = {"must_show": "A clearly visible coffee pot", "reject": ["empty offices"], "context": "illustrative"}
     episode["visual_queries"] = episode["scenes"][0]["visual_queries"]
     verdict = {"supported": True, "clear": True, "specific_hook": True, "concrete_payoff": True,
-        "filmable": True, "issues": [], "_review_model": "fixture/free",
-        "scene_evidence": [{"scene": i, "quotes": [s["narration"]]} for i, s in enumerate(original["scenes"])]}
+        "filmable": True, "adds_non_obvious_detail": True, "issues": [], "_review_model": "fixture/free",
+        "scene_evidence": [{"scene": i, "fact_indices": [1]} for i, s in enumerate(original["scenes"])]}
     report = {"version": VERSION, "passed": True, "original_sha256": digest(original),
               "episode_sha256": digest(episode), "policy_sha256": policy_digest(), "verdict": verdict}
     return original, episode, report
@@ -170,7 +174,7 @@ def test_editor_needs_real_evidence_and_explicit_approval(edited, mutation):
     original, _, report = edited
     verdict = report["verdict"]
     if mutation == "made_up_quote":
-        verdict["scene_evidence"][0]["quotes"] = ["This was never in the reviewed factual source."]
+        verdict["scene_evidence"][0]["fact_indices"] = [999999]
     elif mutation == "missing_scene":
         verdict["scene_evidence"].pop()
     elif mutation == "string_boolean":
@@ -222,8 +226,8 @@ def test_longer_origin_can_explain_all_beats_without_overwriting_the_reviewed_su
 def test_short_complete_instant_camera_catalog_story_is_reviewed_before_any_expansion(tmp_path):
     original = next(e for e in load_catalog()["episodes"] if e["id"] == "instant-camera-question")
     verdict = {"supported": True, "clear": True, "specific_hook": True, "concrete_payoff": True,
-        "filmable": True, "issues": [], "_review_model": "reviewer/free",
-        "scene_evidence": [{"scene": i, "quotes": [s["narration"]]} for i, s in enumerate(original["scenes"])]}
+        "filmable": True, "adds_non_obvious_detail": True, "issues": [], "_review_model": "reviewer/free",
+        "scene_evidence": [{"scene": i, "fact_indices": [1]} for i, s in enumerate(original["scenes"])]}
     reason = {"share_reason": "Instant photography avoided a separate wait for processing."}
     with patch("tools.openrouter_client.review_json", side_effect=[reason, verdict]) as review:
         result, approval = prepare_episode(original, tmp_path)
@@ -318,8 +322,8 @@ def test_ipod_plan_survives_placeholder_and_impossible_transfer_drafts(tmp_path)
     draft["scenes"][0]["visual_contract"]["must_show"] = "one observable object/action; plausible licensed stock"
     draft["scenes"][2]["visual_contract"]["must_show"] = "iPod connected to computer with visible FireWire cable"
     verdict = {"supported": True, "clear": True, "specific_hook": True, "concrete_payoff": True,
-        "filmable": True, "issues": [], "_review_model": "review/free",
-        "scene_evidence": [{"scene": i, "quotes": [s["narration"]]} for i, s in enumerate(original["scenes"])]}
+        "filmable": True, "adds_non_obvious_detail": True, "issues": [], "_review_model": "review/free",
+        "scene_evidence": [{"scene": i, "fact_indices": [1]} for i, s in enumerate(original["scenes"])]}
     with patch("tools.openrouter_client.review_json", side_effect=[draft, verdict]) as model:
         result, approval = prepare_episode(original, tmp_path, correction="An earlier shot plan copied placeholders")
     assert approval["attempt"] == 1

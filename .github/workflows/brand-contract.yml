@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install -r requirements-evening.txt 'pytest<9' werkzeug
+      - run: python -m pip install -r requirements-evening.txt 'pytest<9' 'flask>=3.0.0'
       - name: Ensure actual MP4 checks can run
         run: |
           if ! command -v ffmpeg; then
@@ -23,6 +23,21 @@ jobs:
             sudo apt-get install -y -qq ffmpeg
           fi
       - run: python -m pytest -q tests/test_shared_brand.py
+      - name: Check illustrated-reel integration
+        run: >-
+          python -m pytest -q
+          tests/test_tech_drawn_authoring.py
+          tests/test_explainer_length.py
+          tests/test_origins_depth.py
+          tests/test_origins_evidence.py
+          tests/test_visual_subject_repair.py
+          tools/test_visual_metadata_shape.py
+          tests/test_visual_generation_recovery.py
+          tests/test_tech_drawn_render.py
+          tests/test_tech_drawn_integration.py
+          tests/test_tech_drawn_api.py
+          tests/test_tech_drawn_qa.py
+          tests/test_tech_drawn_recovery.py
       - name: Check offline editorial and retry regressions
         env:
           PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'

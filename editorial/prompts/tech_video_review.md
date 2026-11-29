@@ -29,19 +29,31 @@ scene and field and copy an exact quote from that field. If no concrete defect
 can be quoted, do not invent one. General preferences are not material defects.
 A concrete application explicitly named in a short Wikipedia excerpt is a valid
 hook and payoff when its connection to the stated purpose is clearly explained.
-Do not demand extra mechanisms, usage statistics or drama absent from the facts.
+Do not demand mechanisms, statistics or drama absent from the facts. For Tech
+Origins require a non-obvious detail actually present in the facts: explain why
+the subject is remarkable and include something surprising to a tech-aware
+viewer. Set adds_non_obvious_detail true only if the narration does that with
+source-supported detail, such as a tradeoff, failure, number, date, named fact,
+or causal chain. Resolve the opening with a concrete, repeatable takeaway.
+For an estimated 40–60-second script require at least one such detail; for an
+estimated 60–90-second script require at least two distinct supported details.
+If absent, identify the shallowest exact scene quote as an issue.
 Never require a hidden sensor, invisible software process or exact measurement
 to be visibly proven by illustrative footage of the source-mentioned subject.
 
 Return {"supported": bool, "clear": bool, "specific_hook": bool,
-"concrete_payoff": bool, "filmable": bool,
+"concrete_payoff": bool, "filmable": bool, "adds_non_obvious_detail": bool,
 "issues": [{"scene": 0, "field": "narration", "quote": "exact proposed text",
 "defect": "the specific material error"}],
-"scene_evidence": [{"scene": 0, "quotes": [exact excerpts from the supplied
-reviewed facts supporting this scene]}, ... for all three scenes]}.
-Issue fields are narration, headline, visual_note or visual_contract.must_show.
-For approval return issues:[] and all five flags true.
-Approve only if all five booleans are true and issues is empty. Each sentence
-must be supported; quotations must be copied exactly, not paraphrased. A source
-URL by itself is not evidence. This is a constrained rewrite review of previously
-reviewed facts, not a claim that you independently visited the historical source.
+"scene_evidence": [{"scene": 0, "fact_indices": [int, ...]}, ... for all three scenes]}.
+Issue fields are narration, headline, visual_note, visual_contract.must_show,
+proposed_why_it_matters or proposed_cover_title. For proposed_why_it_matters
+and proposed_cover_title issues, set scene to 0 and copy the quote from the
+proposed why-it-matters sentence or cover title. For Origins approval return
+issues:[] and all six flags true; for other series the existing five flags are
+required. Each sentence must be supported. Issue quotes must be copied exactly
+from the proposed text. Evidence is cited ONLY by 1-based index from the supplied
+numbered_facts list: never quote or paraphrase fact text in scene_evidence, and
+give every scene at least one index. A source URL by itself is not evidence.
+This is a constrained rewrite review of previously reviewed facts, not a claim
+that you independently visited the historical source.

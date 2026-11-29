@@ -18,6 +18,10 @@ def artifact(tmp_path, monkeypatch):
     from tools.tech_video_editor import digest, policy_digest, VERSION
     episode = load_catalog()["episodes"][0]
     original = deepcopy(episode)
+    episode["scenes"][1]["narration"] += (" The coffee pot was downstairs, and the camera showed its picture"
+                                        " to researchers at their computer screens.")
+    episode["scenes"][2]["narration"] += (" The network camera appeared in 1991, before it was later"
+                                        " connected to the Web.")
     # The edited caption needs a reviewed consequence distinct from its final paragraph.
     episode["share_reason"] = "The picture let researchers see whether coffee was available from their desks."
     for i, scene in enumerate(episode["scenes"]):
@@ -55,8 +59,8 @@ def artifact(tmp_path, monkeypatch):
             "stock_license_url": "https://www.pexels.com/license/",
             "stock_query": s["visual_queries"][0][0]} for i, s in enumerate(episode["scenes"])])
     verdict = {"supported": True, "clear": True, "specific_hook": True, "concrete_payoff": True,
-        "filmable": True, "issues": [], "_review_model": "fixture/free",
-        "scene_evidence": [{"scene": i, "quotes": [s["narration"]]} for i, s in enumerate(original["scenes"])]}
+        "filmable": True, "adds_non_obvious_detail": True, "issues": [], "_review_model": "fixture/free",
+        "scene_evidence": [{"scene": i, "fact_indices": [1]} for i, s in enumerate(original["scenes"])]}
     editorial = {"version": VERSION, "passed": True, "original_sha256": digest(original),
         "episode_sha256": digest(episode), "policy_sha256": policy_digest(), "verdict": verdict}
     records = []
