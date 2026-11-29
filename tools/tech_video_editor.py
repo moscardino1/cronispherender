@@ -426,7 +426,7 @@ def repair_wikipedia_scene(scenes, original, defect, folder, attempt, word_range
         for i, scene in enumerate(scenes):
             plans = scene.get('visual_queries') if isinstance(scene, dict) else None
             if i != index and isinstance(plans, list) and plans and isinstance(plans[0], list) and plans[0]:
-                occupied.add(str(plans[0][0]).casefold())
+                occupied.add(str(plans[0][0]).strip().casefold())
         first = next((v for v in variants if f'{anchor} {v}'.casefold() not in occupied), None)
         if first is None:
             raise defect

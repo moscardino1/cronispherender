@@ -101,6 +101,16 @@ def test_wikipedia_fallback_uses_narration_anchor_after_three_failures(tmp_path)
     validate_scenes(scenes, original['fact_notes'], generated_plan=True, word_range=(1, 300))
 
 
+def test_wikipedia_fallback_avoids_another_scenes_primary_search(tmp_path):
+    scenes, original, defect = bad_wikipedia_plan()
+    scenes[1] = wikipedia_scene('server', 'A server and camera record signals.')
+    scenes[1]['visual_queries'][0][0] = ' server close up '
+    bad = metadata(wikipedia_scene('text', scenes[0]['narration']))
+    repair_wikipedia_scene(scenes, original, defect, tmp_path, 0, (1, 300), lambda **kwargs: deepcopy(bad))
+    assert scenes[0]['visual_queries'][0][0] != 'server close up'
+    validate_scenes(scenes, original['fact_notes'], generated_plan=True, word_range=(1, 300))
+
+
 def test_prepare_episode_continues_after_bounded_wikipedia_repair(tmp_path):
     from tools.tech_video_editor import prepare_episode
     from tools.wikipedia_origins import START, seed_for
