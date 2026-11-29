@@ -379,10 +379,42 @@ def short_title(value, *, minimum=2):
     return text
 
 
-def validate_new_visual_queries(draft):
-    """Correct new shot plans before approval; retain already approved exports."""
+def check_scene_subject(index, query, scene):
+    """Apply the existing scene-local subject rules to an uncommitted query."""
     from tools.evening_render import concrete_query_tokens
     from tools.visual_subject_plan import SubjectPlan, VisualPlanError
+    anchors = tuple(word for word in concrete_query_tokens(query)
+                        if word not in {'the', 'and', 'for', 'with', 'from', 'showing', 'shows', 'using', 'video'})
+    if not anchors:
+        raise VisualPlanError(index, query, anchors, 'scene narration', 'no concrete filmable subject')
+    plan = SubjectPlan(query, str(scene.get("narration", "")))
+    text = plan.scene_reference
+    quote = ' '.join(str(item.get('quote', '')) for item in scene.get('evidence', []) if isinstance(item, dict))
+    court = bool(re.search(r'\bcourt(?:s|room)?\b', text, re.I)
+                     and re.search(r'\b(?:court|legal|filing)\b', quote, re.I)
+                     and re.search(r'\bcourtroom\b', query, re.I))
+    chat = bool(re.search(r'\b(?:chat|messages?|messaging|privacy|private)\b', text, re.I)
+                    and re.search(r'\b(?:chat|messages?|messaging|privacy|private|conversations?)\b', quote, re.I)
+                    and re.search(r'\b(?:browser|chat|messaging)\b', query, re.I)
+                    and re.search(r'\b(?:interface|browser|messaging|chat)\b', query, re.I)
+                    and not re.search(r'\b(?:phone|smartphone|chip|server|leaked|actual)\b', query, re.I))
+    for pattern in (r'\b(?:smartphones?|phones?|mobiles?)\b', r'\b(?:chips?|processors?)\b',
+                        r'\b(?:data\s+centers?|servers?)\b'):
+        if re.search(pattern, query, re.I) and not re.search(pattern, plan.scene_reference, re.I):
+            raise VisualPlanError(index, query, anchors, 'scene narration', 'must name a subject in this scene; physical device is absent')
+    literal = any(re.search(r"\b" + re.escape(anchor) + r"\b", plan.scene_reference, re.I) for anchor in anchors)
+    finance = (re.search(r'\b(?:bond|stocks?|shares?|investors?|market|trading|borrowing|yields?|oil|prices?|business)\b', query, re.I)
+                   and re.search(r'\b(?:bond|stocks?|shares?|investors?|market|trading|borrowing|yields?)\b', plan.scene_reference, re.I))
+    if not literal and not finance and not court and not chat:
+        raise VisualPlanError(index, query, anchors, 'scene narration', 'must name a subject in this scene')
+    if court or chat:
+        return {'scene': index, 'subject': query, 'scene_reference': text,
+                'source_reference': quote, 'relationship': 'illustrative legal venue' if court else 'illustrative messaging interface'}
+
+
+def validate_new_visual_queries(draft):
+    """Correct new shot plans before approval; retain already approved exports."""
+    from tools.visual_subject_plan import VisualPlanError
     seen = set()
     for index, scene in enumerate(draft.get("scenes", []), 1):
         scene.pop('visual_subject_plan', None)
@@ -393,33 +425,9 @@ def validate_new_visual_queries(draft):
         if key in seen:
             raise VisualPlanError(index, query, (), 'scene narration', 'repeats another scene query')
         seen.add(key)
-        anchors = tuple(word for word in concrete_query_tokens(query)
-                        if word not in {'the', 'and', 'for', 'with', 'from', 'showing', 'shows', 'using', 'video'})
-        if not anchors:
-            raise VisualPlanError(index, query, anchors, 'scene narration', 'no concrete filmable subject')
-        plan = SubjectPlan(query, str(scene.get("narration", "")))
-        text = plan.scene_reference
-        quote = ' '.join(str(item.get('quote', '')) for item in scene.get('evidence', []) if isinstance(item, dict))
-        court = bool(re.search(r'\bcourt(?:s|room)?\b', text, re.I)
-                     and re.search(r'\b(?:court|legal|filing)\b', quote, re.I)
-                     and re.search(r'\bcourtroom\b', query, re.I))
-        chat = bool(re.search(r'\b(?:chat|messages?|messaging|privacy|private)\b', text, re.I)
-                    and re.search(r'\b(?:chat|messages?|messaging|privacy|private|conversations?)\b', quote, re.I)
-                    and re.search(r'\b(?:browser|chat|messaging)\b', query, re.I)
-                    and re.search(r'\b(?:interface|browser|messaging|chat)\b', query, re.I)
-                    and not re.search(r'\b(?:phone|smartphone|chip|server|leaked|actual)\b', query, re.I))
-        for pattern in (r'\b(?:smartphones?|phones?|mobiles?)\b', r'\b(?:chips?|processors?)\b',
-                        r'\b(?:data\s+centers?|servers?)\b'):
-            if re.search(pattern, query, re.I) and not re.search(pattern, plan.scene_reference, re.I):
-                raise VisualPlanError(index, query, anchors, 'scene narration', 'must name a subject in this scene; physical device is absent')
-        literal = any(re.search(r"\b" + re.escape(anchor) + r"\b", plan.scene_reference, re.I) for anchor in anchors)
-        finance = (re.search(r'\b(?:bond|stocks?|shares?|investors?|market|trading|borrowing|yields?|oil|prices?|business)\b', query, re.I)
-                   and re.search(r'\b(?:bond|stocks?|shares?|investors?|market|trading|borrowing|yields?)\b', plan.scene_reference, re.I))
-        if not literal and not finance and not court and not chat:
-            raise VisualPlanError(index, query, anchors, 'scene narration', 'must name a subject in this scene')
-        if court or chat:
-            scene['visual_subject_plan'] = {'scene': index, 'subject': query, 'scene_reference': text,
-                'source_reference': quote, 'relationship': 'illustrative legal venue' if court else 'illustrative messaging interface'}
+        plan = check_scene_subject(index, query, scene)
+        if plan:
+            scene['visual_subject_plan'] = plan
 
 
 def repair_visual_metadata(draft, error, model, folder, attempt):
@@ -430,32 +438,65 @@ def repair_visual_metadata(draft, error, model, folder, attempt):
                'other_queries': [s.get('visual_query') for i, s in enumerate(draft['scenes']) if i != index],
                'defect': str(error)}
     from tools.openrouter_client import generate_json
-    from tools.visual_subject_plan import save_visual_diagnostic
+    from tools.visual_subject_plan import allowed_visual_words, save_visual_diagnostic, subject_defect
+    rule = ("The query's concrete subject words must literally appear in this scene's narration. "
+            "Do NOT name a smartphone/phone, chip/processor, or data center/server unless the narration contains that word. "
+            "Do NOT reuse the rejected subject.")
+    allowed = allowed_visual_words(scene['narration'])
+    request['subject_defect'] = subject_defect(error, allowed, rule)
     system = ('Return JSON {visual_query:string} naming a real visible subject explicitly in this scene narration. '
               'The visual query must contain 2–6 whitespace-delimited words and must not repeat any other scene query supplied. '
-              'Use no invented devices, exact UI, tiny text, diagrams, animation or stills. Do not rewrite narration.')
+              'Use no invented devices, exact UI, tiny text, diagrams, animation or stills. Do not rewrite narration. '
+              + rule + ' Prefer a query built from allowed_words.')
     others = {' '.join(str(value or '').casefold().split()) for value in request['other_queries']}
     for reprompt in range(3):
         answer = generate_json(system=system, user=json.dumps(request), model=model, max_tokens=250)
         query = str(answer.get('visual_query', '')).strip()
-        suffix = f'_shape_{reprompt}' if reprompt else ''
-        save_visual_diagnostic(folder, f'visual_repair_{attempt}_{error.scene}{suffix}.json',
-                               {'request': request, 'response': answer})
         if query.casefold() == 'courtroom' and re.search(r'\bcourt(?:s)?\b', scene['narration'], re.I):
             query = 'courtroom interior'
+        diagnostic = {'request': dict(request), 'response': answer}
+        diagnostic_name = (f'visual_repair_{attempt}_{error.scene}.json' if reprompt == 0
+                           else f'visual_repair_{attempt}_{error.scene}_subject{reprompt + 1}.json')
         if not query:
+            save_visual_diagnostic(folder, diagnostic_name, diagnostic)
             raise VisualPlanError(error.scene, query, (), 'scene narration', 'repair returned an empty or unchanged query')
         key = ' '.join(query.casefold().split())
         if not 2 <= len(query.split()) <= 6:
             shape_defect = 'visual query must contain 2–6 whitespace-delimited words'
         elif key in others:
             shape_defect = 'visual query duplicates another scene query'
-        elif key == ' '.join(str(scene.get('visual_query', '')).casefold().split()):
-            raise VisualPlanError(error.scene, query, (), 'scene narration', 'repair returned an empty or unchanged query')
         else:
+            try:
+                check_scene_subject(error.scene, query, scene)
+            except VisualPlanError as defect:
+                diagnostic['subject_defect'] = subject_defect(defect, allowed, rule)
+                save_visual_diagnostic(folder, diagnostic_name, diagnostic)
+                request['subject_defect'] = diagnostic['subject_defect']
+                continue
+            if key == ' '.join(str(scene.get('visual_query', '')).casefold().split()):
+                save_visual_diagnostic(folder, diagnostic_name, diagnostic)
+                raise VisualPlanError(error.scene, query, (), 'scene narration', 'repair returned an empty or unchanged query')
+            save_visual_diagnostic(folder, diagnostic_name, diagnostic)
             scene['visual_query'] = query
             return
+        diagnostic['shape_defect'] = shape_defect
+        save_visual_diagnostic(folder, diagnostic_name, diagnostic)
         request['shape_defect'] = shape_defect
+    for size in (3, 2):
+        if len(allowed) < size:
+            continue
+        query = ' '.join(allowed[:size])
+        key = query.casefold()
+        if key in others or key == ' '.join(str(scene.get('visual_query', '')).casefold().split()):
+            continue
+        try:
+            check_scene_subject(error.scene, query, scene)
+        except VisualPlanError:
+            continue
+        save_visual_diagnostic(folder, f'visual_repair_{attempt}_{error.scene}_fallback.json',
+                               {'query': query, 'subject_defect': request['subject_defect']})
+        scene['visual_query'] = query
+        return
     raise VisualPlanError(error.scene, query, (), 'scene narration', 'repair returned out-of-shape query')
 
 

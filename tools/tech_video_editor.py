@@ -220,7 +220,8 @@ def subject_words_supported(shared, text):
         return True
     words = {word for anchor in shared for word in re.findall(r"[a-z0-9]+", anchor)
              if len(word) >= 3 and word not in {"bar", "computer", "laptop", "screen", "person", "people",
-                 "using", "real", "world", "close", "visible", "video", "office", "technology"}}
+                 "using", "real", "world", "close", "visible", "video", "office", "technology",
+                 "text", "code", "data", "system"}}
     return any(re.search(r"\b" + re.escape(word) + r"(?:s|es)?\b", text, re.I) for word in words)
 
 
@@ -374,6 +375,78 @@ def require_visual_subjects(scenes, original):
             raise ValueError("Automatic edit changed the catalog's fixed illustrative shot plan")
 
 
+def repair_wikipedia_scene(scenes, original, defect, folder, attempt, word_range, reviewer):
+    """Repair one scene on copies; commit only after its complete plan validates."""
+    from tools.visual_subject_plan import allowed_visual_words, save_visual_diagnostic, subject_defect
+    index = defect.scene - 1
+    affected = scenes[index]
+    facts = original.get('fact_notes', '')
+    allowed = allowed_visual_words(affected['narration'] + ' ' + facts)
+    rule = ("The shared subject anchor in every visual_queries pair must be a concrete visible thing named "
+            "in this scene's narration or the supplied facts; generic words like text, code, data, "
+            "technology, system are rejected.")
+    request = {'scene': defect.scene, 'narration': affected['narration'], 'facts': facts,
+               'visual_error': str(defect), 'subject_defect': subject_defect(defect, allowed, rule),
+               'current_plan': {k: deepcopy(affected.get(k)) for k in ('visual_queries', 'visual_note', 'visual_contract')}}
+    for round_number in range(1, 4):
+        replacement = reviewer(system=("Repair only visual metadata for this exact scene. Return JSON with visual_queries "
+            "(three [query,[shared specific visible subject]] pairs), visual_note and visual_contract "
+            "(must_show, reject, context=illustrative). " + rule + " Prefer allowed_words. "
+            "No invented devices, exact interface, tiny text, animation, diagrams or stills. Do not rewrite narration."),
+            user=json.dumps(request), max_tokens=1000)
+        candidate = deepcopy(scenes)
+        for field in ('visual_queries', 'visual_note', 'visual_contract'):
+            candidate[index][field] = replacement.get(field)
+        diagnostic = {'request': deepcopy(request), 'response': replacement}
+        try:
+            validate_scenes(candidate, reviewed_facts(original), generated_plan=True, word_range=word_range)
+        except VisualPlanError as new_defect:
+            if new_defect.scene != defect.scene:
+                raise
+            diagnostic['rejected'] = str(new_defect)
+            request['visual_error'] = str(new_defect)
+            request['subject_defect'] = subject_defect(new_defect, allowed, rule)
+        except (ValueError, TypeError, KeyError) as exc:
+            diagnostic['rejected'] = str(exc)
+            request['visual_error'] = str(exc)
+        else:
+            save_visual_diagnostic(folder, f'visual_repair_{attempt + 1}_{defect.scene}_{round_number}.json', diagnostic)
+            scenes[index] = candidate[index]
+            return
+        save_visual_diagnostic(folder, f'visual_repair_{attempt + 1}_{defect.scene}_{round_number}.json', diagnostic)
+    anchor = next((word for word in allowed if re.search(r'\b' + re.escape(word) + r'\b', affected['narration'], re.I)), None)
+    if anchor:
+        candidate = deepcopy(scenes)
+        safe_variants = ('close up', 'in use', 'real world', 'equipment', 'demonstration')
+        original_queries = [str(plan[0]).casefold() for plan in affected.get('visual_queries', [])
+                            if isinstance(plan, list) and plan and isinstance(plan[0], str)]
+        variants = [v for v in safe_variants if any(re.search(r'\b' + re.escape(v) + r'\b', q) for q in original_queries)]
+        variants.extend(v for v in safe_variants if v not in variants)
+        occupied = set()
+        for i, scene in enumerate(scenes):
+            plans = scene.get('visual_queries') if isinstance(scene, dict) else None
+            if i != index and isinstance(plans, list) and plans and isinstance(plans[0], list) and plans[0]:
+                occupied.add(str(plans[0][0]).casefold())
+        first = next((v for v in variants if f'{anchor} {v}'.casefold() not in occupied), None)
+        if first is None:
+            raise defect
+        variants = [first, *(v for v in variants if v != first)][:3]
+        candidate[index]['visual_queries'] = [[f'{anchor} {variant}', [anchor]] for variant in variants]
+        candidate[index]['visual_note'] = f'Real-world footage of {anchor}.'
+        candidate[index]['visual_contract'] = {'must_show': f'A prominent recognizable {anchor}.',
+            'context': 'illustrative', 'reject': ['unrelated objects', 'synthetic or animated footage', 'still photographs']}
+        try:
+            validate_scenes(candidate, reviewed_facts(original), generated_plan=True, word_range=word_range)
+        except (ValueError, TypeError, KeyError) as exc:
+            save_visual_diagnostic(folder, f'visual_repair_{attempt + 1}_{defect.scene}_fallback.json',
+                                   {'anchor': anchor, 'rejected': str(exc)})
+        else:
+            save_visual_diagnostic(folder, f'visual_repair_{attempt + 1}_{defect.scene}_fallback.json', {'anchor': anchor})
+            scenes[index] = candidate[index]
+            return
+    raise defect
+
+
 def prepare_episode(original, folder: Path, *, correction=""):
     from tools.openrouter_client import review_json
     folder.mkdir(parents=True, exist_ok=True)
@@ -409,6 +482,7 @@ def prepare_episode(original, folder: Path, *, correction=""):
     # Even the final rewrite can be re-reviewed without rewriting it again.
     for attempt in range(max_scripts + max_invalid_reviews + 1):
         if not review_only:
+            visual_repair_used = False  # A new draft gets one bounded scene-repair round.
             if script_attempts >= max_scripts:
                 if structure_repair or not failures or not failures[-1].startswith("Caption needs three or four short fact paragraphs"):
                     break
@@ -475,20 +549,7 @@ def prepare_episode(original, folder: Path, *, correction=""):
                 if not wikipedia or visual_repair_used:
                     raise
                 visual_repair_used = True
-                affected = scenes[defect.scene - 1]
-                request = {"scene": defect.scene, "narration": affected["narration"],
-                           "facts": original.get("fact_notes", ""), "visual_error": str(defect),
-                           "current_plan": {k: affected.get(k) for k in ("visual_queries", "visual_note", "visual_contract")}}
-                replacement = review_json(system=("Repair only visual metadata for this exact scene. Return JSON with visual_queries "
-                    "(three [query,[shared specific visible subject]] pairs), visual_note and visual_contract "
-                    "(must_show, reject, context=illustrative). Choose a visible subject supported by the scene and facts. "
-                    "No invented devices, exact interface, tiny text, animation, diagrams or stills. Do not rewrite narration."),
-                    user=json.dumps(request), max_tokens=1000)
-                from tools.visual_subject_plan import save_visual_diagnostic
-                save_visual_diagnostic(folder, f"visual_repair_{attempt + 1}_{defect.scene}.json", {"request": request, "response": replacement})
-                for field in ("visual_queries", "visual_note", "visual_contract"):
-                    affected[field] = replacement.get(field)
-                validate_scenes(scenes, reviewed_facts(original), generated_plan=True, word_range=word_range)
+                repair_wikipedia_scene(scenes, original, defect, folder, attempt, word_range, review_json)
             require_caption_sentence_floor(scenes)
             require_visual_subjects(scenes, original)
             require_factual_ceiling({"scenes": scenes}, original)
