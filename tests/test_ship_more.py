@@ -146,3 +146,40 @@ def test_near_miss_resumes_from_checkpoint_after_search_outage(tmp_path, monkeyp
     monkeypatch.setattr(youtube_daily, '_search_stock_video_candidates', lambda *a, **k: [])
     _, video, meta = tech_video_review._select_reviewed_clip_once(story, scene, tmp_path, tmp_path / 'stock', 0, 6, set())
     assert video.exists() and meta['below_bar']['observed'] == 3
+
+
+def test_below_bar_report_records_four_event_types_and_clean_result(tmp_path, monkeypatch):
+    import json
+    from tools import below_bar_report as audit
+    audit._ENTRIES.clear()
+    folder = tmp_path / 'episode'
+    folder.mkdir()
+    source_text = ' '.join('shared' + str(i) for i in range(11))
+    narration = source_text + ' ' + ' '.join('new' + str(i) for i in range(30))
+    script = {'sources': [{'id': 's0', 'text': source_text, 'url': 'https://source.example'}],
+              'scenes': [{'narration': narration, 'evidence': [{'source_id': 's0'}]}]}
+    (folder / 'script.json').write_text(json.dumps(script))
+    quality = {'scene_visuals': [{'stock_url': 'https://example.org/clip',
+        'visual_review': {'verdict': {'evidence': [{'subject_box': [0, 0, .1, .4]}]}},
+        'below_bar': {'required': 4, 'observed': 3, 'reviewer_reason': 'small but visible'}}]}
+    (folder / 'video_quality.json').write_text(json.dumps(quality))
+    (folder / 'visual_diagnostics').mkdir()
+    (folder / 'visual_diagnostics/visual_subject_warnings.json').write_text(json.dumps(
+        [{'scene': 1, 'check': 'generic_visual_subject', 'subject': 'computer'}]))
+    summary = tmp_path / 'summary.md'
+    monkeypatch.setenv('GITHUB_STEP_SUMMARY', str(summary))
+    audit.collect(folder, 'tech_files', '2026-11-30')
+    output = audit.write_report(folder, outcome='published')
+    checks = {e['check'] for e in json.loads(output.read_text())}
+    assert checks == {'min_subject_area_vs_old_0.06', 'below_bar_footage_score', 'copied_runs_advisory', 'generic_visual_subject'}
+    assert 'Shipped below bar' in summary.read_text()
+    audit._ENTRIES.clear()
+    clean = tmp_path / 'clean'
+    assert json.loads(audit.write_report(clean).read_text()) == []
+
+
+def test_below_bar_report_failure_is_nonblocking(tmp_path, monkeypatch):
+    from tools import below_bar_report as audit
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(audit, 'write_report', lambda *a, **k: (_ for _ in ()).throw(OSError('disk full')))
+    assert audit.write_outcome_report('tech_files', '2026-11-30', 'published') is None
