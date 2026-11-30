@@ -43,6 +43,7 @@ jobs:
           PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
         run: >-
           python -m pytest -q
+          tests/test_origins_dns_repair.py
           tests/test_november_reel_failures.py
           tests/test_openrouter_json.py
           tests/test_groq_json.py

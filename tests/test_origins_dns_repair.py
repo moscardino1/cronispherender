@@ -4,8 +4,6 @@ from datetime import date
 import json
 from pathlib import Path
 
-import pytest
-
 from tools.tech_history import load_catalog, select_episode
 from tools.tech_video_editor import repair_footage_queries, reviewed_facts, validate_scenes
 
@@ -18,8 +16,9 @@ def test_dns_archived_visual_plans_are_repaired_without_rewriting_speech():
     for path in paths:
         scenes = json.loads(path.read_text())['scenes']
         before = deepcopy(scenes)
-        with pytest.raises(ValueError, match='computer screen'):
-            validate_scenes(scenes, reviewed_facts(source), generated_plan=True)
+        warnings = []
+        validate_scenes(scenes, reviewed_facts(source), generated_plan=True, warnings=warnings)
+        assert {'scene': 1, 'check': 'generic_visual_subject', 'subject': 'computer screen'} in warnings
         repair_footage_queries(scenes, source['fact_notes'])
         validate_scenes(scenes, reviewed_facts(source), generated_plan=True)
         assert [s['narration'] for s in scenes] == [s['narration'] for s in before]
