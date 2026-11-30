@@ -38,3 +38,111 @@ def test_disjoint_copied_runs_can_block_on_coverage_alone():
     windows = {tuple(source[i:i+10]) for i in range(len(source)-9)}
     result = copied_run_diagnostics(spoken, windows)
     assert result['covered_fraction'] == .4 and result['longest_run'] == 20
+
+
+@pytest.mark.parametrize('change,is_near', [
+    ({'score': 3}, True), ({'score': 2}, False),
+    ({'score': 3, 'contradiction': True}, False),
+    ({'score': 3, 'subject_visible': False}, False),
+    ({'score': 3, 'synthetic_or_still': True}, False),
+])
+def test_near_miss_requires_every_non_score_floor(tmp_path, change, is_near):
+    from unittest.mock import patch
+    from tools.tech_video_review import review_frames, NegativeFrameVerdict
+    from tools.test_tech_video_pipeline import sample_frames
+    verdict = {**frame_verdict(), 'coordinate_space': 'normalized_1', **change}
+    video = tmp_path / 'clip.mp4'
+    video.write_bytes(b'fixture')
+    scene = {'narration': 'A camera is visible.', 'headline': 'A camera',
+             'visual_contract': {'must_show': 'camera'}, 'visual_queries': [['camera', ['camera']]]}
+    with patch('tools.reel_credits.decoded_frame', side_effect=sample_frames()), \
+         patch('tools.openrouter_client.review_json', return_value={'scenes': [verdict], '_review_model': 'fixture/free'}):
+        with pytest.raises(NegativeFrameVerdict) as exc:
+            review_frames(video, scene, 0, [1, 4, 7], tmp_path, stage='source')
+    assert (exc.value.report is not None) is is_near
+
+
+def test_near_miss_with_two_percent_subject_is_not_accepted(tmp_path):
+    from unittest.mock import patch
+    from tools.tech_video_review import review_frames, NegativeFrameVerdict
+    from tools.test_tech_video_pipeline import sample_frames
+    verdict = {**frame_verdict(), 'coordinate_space': 'normalized_1', 'score': 3}
+    for item in verdict['evidence']:
+        item['subject_box'] = [0, 0, .1, .2]
+    video = tmp_path / 'clip.mp4'; video.write_bytes(b'fixture')
+    scene = {'narration': 'A camera.', 'headline': 'A camera', 'visual_contract': {'must_show': 'camera'}}
+    with patch('tools.reel_credits.decoded_frame', side_effect=sample_frames()), \
+         patch('tools.openrouter_client.review_json', return_value={'scenes': [verdict], '_review_model': 'fixture/free'}):
+        with pytest.raises(NegativeFrameVerdict) as exc:
+            review_frames(video, scene, 0, [1, 4, 7], tmp_path, stage='source')
+    assert exc.value.report is None
+
+
+@pytest.mark.parametrize('normal_after', [False, True])
+def test_visual_selector_uses_near_miss_only_when_no_normal_candidate(tmp_path, monkeypatch, normal_after):
+    from tools import tech_video_review, youtube_daily
+    from tools.youtube_daily import DailyStory
+    from tools.tech_video_editor import digest
+    scene = {'narration': 'A camera is visible.', 'headline': 'A camera',
+             'visual_contract': {'must_show': 'camera'}, 'visual_queries': [['camera close up', ['camera']]]}
+    story = DailyStory('tech_history', 'camera', '', [], '2026-11-30', visual_queries=scene['visual_queries'])
+    def candidate(i):
+        return {'provider': 'pexels', 'remote_id': str(i), 'source_url': f'https://example.org/{i}',
+                'video_url': f'https://example.org/{i}.mp4', 'title': 'camera close up',
+                'author': 'Author', 'license': 'Pexels', 'license_url': 'https://www.pexels.com/license/'}
+    candidates = [candidate(1)] + ([candidate(2)] if normal_after else [])
+    monkeypatch.setattr(youtube_daily, '_search_stock_video_candidates', lambda *a, **k: candidates)
+    monkeypatch.setattr(youtube_daily, '_download_stock_video', lambda url, path: path.write_bytes(url.encode()))
+    monkeypatch.setattr(youtube_daily, '_media_duration', lambda *a: 12)
+    monkeypatch.setattr(youtube_daily, '_recent_stock_video_keys', lambda *a: set())
+    monkeypatch.setattr(youtube_daily, '_record_stock_video_use', lambda *a: None)
+    def review(path, scene, index, times, folder, **kwargs):
+        verdict = {**frame_verdict(times), 'score': 3 if path.read_bytes().endswith(b'1.mp4') else 4}
+        report = {'verdict': verdict, 'scene': 0, 'scene_sha256': digest(scene), 'media_sha256': tech_video_review.file_digest(path)}
+        if verdict['score'] == 3:
+            raise tech_video_review.NegativeFrameVerdict('near', report=report)
+        return report
+    monkeypatch.setattr(tech_video_review, 'review_frames', review)
+    _, _, meta = tech_video_review._select_reviewed_clip_once(story, scene, tmp_path, tmp_path / 'stock', 0, 6, set())
+    assert ('below_bar' in meta) is not normal_after
+    assert meta['stock_remote_id'] == ('2' if normal_after else '1')
+
+
+def test_near_miss_resumes_from_checkpoint_after_search_outage(tmp_path, monkeypatch):
+    import requests
+    from tools import tech_video_review, youtube_daily
+    from tools.openrouter_client import ReviewUnavailable
+    from tools.youtube_daily import DailyStory
+    from tools.tech_video_editor import digest, policy_digest
+    scene = {'narration': 'A camera is visible.', 'headline': 'A camera',
+             'visual_contract': {'must_show': 'camera'}, 'visual_queries': [['camera close up', ['camera']]]}
+    story = DailyStory('tech_history', 'camera', '', [], '2026-11-30', visual_queries=scene['visual_queries'])
+    candidate = {'provider': 'pexels', 'remote_id': '1', 'source_url': 'https://example.org/1',
+                 'video_url': 'https://example.org/1.mp4', 'title': 'camera close up',
+                 'author': 'Author', 'license': 'Pexels', 'license_url': 'https://www.pexels.com/license/'}
+    calls = []
+    def search(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 1: return [candidate]
+        if len(calls) == 2: raise requests.ConnectionError('offline')
+        return []
+    monkeypatch.setattr(youtube_daily, '_search_stock_video_candidates', search)
+    monkeypatch.setattr(youtube_daily, '_download_stock_video', lambda url, path: path.write_bytes(url.encode()))
+    monkeypatch.setattr(youtube_daily, '_media_duration', lambda *a: 12)
+    monkeypatch.setattr(youtube_daily, '_recent_stock_video_keys', lambda *a: set())
+    monkeypatch.setattr(youtube_daily, '_record_stock_video_use', lambda *a: None)
+    def review(path, scene, index, times, folder, **kwargs):
+        times = [round(t, 3) for t in times]
+        report = {'verdict': {**frame_verdict(times), 'score': 3}, 'scene': index,
+                  'scene_sha256': digest(scene), 'policy_sha256': policy_digest(), 'stage': 'source',
+                  'media_sha256': tech_video_review.file_digest(path), 'model': 'fixture/free',
+                  'frames': [{'at_seconds': t, 'frame_sha256': 'x' * 64} for t in times]}
+        raise tech_video_review.NegativeFrameVerdict('near', report=report)
+    monkeypatch.setattr(tech_video_review, 'review_frames', review)
+    with pytest.raises(ReviewUnavailable):
+        tech_video_review._select_reviewed_clip_once(story, scene, tmp_path, tmp_path / 'stock', 0, 6, set())
+    for video in (tmp_path / 'visual_review').rglob('*.mp4'):
+        video.unlink()  # Checkpoints do not retain these trial videos.
+    monkeypatch.setattr(youtube_daily, '_search_stock_video_candidates', lambda *a, **k: [])
+    _, video, meta = tech_video_review._select_reviewed_clip_once(story, scene, tmp_path, tmp_path / 'stock', 0, 6, set())
+    assert video.exists() and meta['below_bar']['observed'] == 3

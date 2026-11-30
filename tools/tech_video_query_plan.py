@@ -46,14 +46,15 @@ def validate_provenance(record, scene, index):
         expected = provenance(timed_scene, index, record.get('stock_query'), review)
         if proof != expected or not review.get('media_sha256'):
             return False
-        from tools.tech_video_review import require_frame_verdict
+        from tools.tech_video_review import require_frame_verdict, source_review_bar
         from tools.tech_video_editor import policy_digest
         frames = review['frames']
         if (review.get('stage') != 'source' or review.get('policy_sha256') != policy_digest()
                 or not isinstance(frames, list) or len(frames) != 3
                 or any(not isinstance(frame.get('frame_sha256'), str) or len(frame['frame_sha256']) != 64 for frame in frames)):
             return False
-        require_frame_verdict(review['verdict'], [f['at_seconds'] for f in frames], index, stage='source')
+        require_frame_verdict(review['verdict'], [f['at_seconds'] for f in frames], index, stage='source',
+                              bar=source_review_bar(record, index))
         return True
     except (KeyError, TypeError, ValueError, RuntimeError):
         return False

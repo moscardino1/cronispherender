@@ -70,14 +70,15 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         for i, meta in enumerate(visuals):
             review = meta.get("visual_review", {})
             verdict = review.get("verdict", {})
+            from tools.tech_video_review import require_frame_verdict, known_subject_mismatch, require_consistent_observations, source_review_bar
+            bar = source_review_bar(meta, i)
             if (meta.get("kind", "video") != "video" or meta.get("scene", i) != i
                     or verdict.get("subject_visible") is not True or verdict.get("synthetic_or_still") is not False
-                    or verdict.get("contradiction") is not False or verdict.get("score", 0) < 4
+                    or verdict.get("contradiction") is not False or verdict.get("score", 0) < (bar if bar is not None else 4)
                     or not review.get("media_sha256") or not review.get("frame_models")
                     or not all(meta.get(k) for k in ("stock_url", "stock_author", "stock_license_url"))):
                 raise ValueError(f"Scene {i} lacks licensed, relevant, reviewed moving video")
-            from tools.tech_video_review import require_frame_verdict, known_subject_mismatch, require_consistent_observations
-            require_frame_verdict(verdict, [f["at_seconds"] for f in review["frames"]], i, stage="source")
+            require_frame_verdict(verdict, [f["at_seconds"] for f in review["frames"]], i, stage="source", bar=bar)
             scene = script["scenes"][i]
             subject = scene.get("visual_contract")
             plans = scene.get("visual_queries")

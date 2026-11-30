@@ -16,6 +16,7 @@
   "min_subject_area": 0.03,
   "copied_run_block_fraction": 0.35,
   "copied_run_block_tokens": 25,
+  "below_bar": {"min_visual_score": 3, "min_subject_area": 0.03, "enabled": true},
   "prepare_days": 1,
   "banned_phrases": [
     "changed everything",
