@@ -7,7 +7,7 @@ Queue entries are acknowledged only after a durable Instagram receipt exists.
 from __future__ import annotations
 
 import base64
-from datetime import datetime
+from datetime import datetime, timezone
 import json
 import os
 import re
@@ -44,7 +44,7 @@ class DeliveryQueue(HistoryLedger):
         return response.json()["content"]["sha"]
 
 
-def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False):
+def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, gated_at=None):
     now = now or datetime.now(TZ)
     key = f"{day}-{slot}"
     if stale_news({"slot": slot, "date": day}, now):
@@ -96,6 +96,7 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False):
         record = {"id": key, "slot": slot, "date": day, "state": "queued",
             "reason": reason, "not_before": due.isoformat(),
             "created_at": (now or datetime.now(TZ)).isoformat(), "script": script,
+            "gated_at": (gated_at or datetime.now(timezone.utc)).isoformat(),
             "source_run_id": run_id,
             "dispatches": []}
         queue.write(record)

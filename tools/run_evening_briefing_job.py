@@ -4,7 +4,7 @@ import os
 import re
 import time
 from contextlib import ExitStack
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
@@ -15,7 +15,7 @@ from tools.evening_render import dump, render
 from tools.evening_publish import ARTIFACT_VERSION, FILES, EveningLedger, publication_guard, validate_artifact
 
 
-def resume_script(folder, day, edition, *, replay=False, original_sources=None):
+def resume_script(folder, day, edition, *, replay=False, original_sources=None, queued=None):
     from tools.evening_script import validate_draft
     from tools.evening_sources import validate_source
     try:
@@ -42,7 +42,12 @@ def resume_script(folder, day, edition, *, replay=False, original_sources=None):
                 from tools.reel_replay import validate_replay_source
                 validate_replay_source(source, day)
             else:
-                validate_source(source, day)
+                from tools.evening_publish import validate_queued_source
+                bound = queued if isinstance(queued, dict) and queued.get('date') == day and isinstance(queued.get('script'), dict) and queued['script'].get('sources') == script.get('sources') else None
+                if bound:
+                    validate_queued_source(source, day, bound)
+                else:
+                    validate_source(source, day)
         validated = validate_draft(script, script["sources"], day)
         if validated["narration"] != script["narration"]:
             return None
@@ -333,7 +338,7 @@ def main():
         restore_run(checkpoint_kind, day, folder, os.environ["REPLAY_SOURCE_RUN"])
     else:
         restore(checkpoint_kind, day, folder)
-    script = resume_script(folder, day, edition, replay=replay, original_sources=original_sources)
+    script = resume_script(folder, day, edition, replay=replay, original_sources=original_sources, queued=queued)
     recent_stories = [] if queued or replay or reuse else recent_story_context(token, day, edition)
     if script and recent_stories:
         from tools.daily_news_sources import repeated_story
@@ -349,7 +354,7 @@ def main():
             dump(folder / "script.json", script)
     if not reuse and script and (folder / "video_quality.json").exists():
         try:
-            validate_artifact(folder, day, pilot=pilot, edition=edition, replay=replay)
+            validate_artifact(folder, day, pilot=pilot, edition=edition, replay=replay, queued=queued)
             reuse = True
         except (ValueError, RuntimeError, OSError, KeyError, TypeError):
             pass
@@ -400,13 +405,14 @@ def main():
         if queued:
             script["delivery_queue_id"] = queued["id"]
         render_with_visual_recovery(script, folder, pilot=pilot, recent_assets=ledger.recent_assets(day))
-    validate_artifact(folder, day, pilot=pilot, replay=replay)
+    gate_now = datetime.now(timezone.utc)
+    validate_artifact(folder, day, pilot=pilot, replay=replay, queued=queued)
     if queued:
         from tools.delivery_queue import retain_validated_export
         retain_validated_export(folder, queued["id"], token)
     if publish:
         from tools.delivery_queue import defer
-        deferred = defer(folder, "tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news", day, token, enqueue=queued is None)
+        deferred = defer(folder, "tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news", day, token, enqueue=queued is None, gated_at=gate_now)
         if deferred:
             return deferred
         publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued)
