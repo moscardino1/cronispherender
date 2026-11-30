@@ -8,6 +8,7 @@ from PIL import Image
 
 from tools.tech_history import load_catalog, build_caption, run_tech_history
 from tools.tech_history_artifact import FILES, save_upload, validate_artifact
+from tools.tech_video_review import MissingVideoProvenance, VisualPlanRejected
 
 
 @pytest.fixture
@@ -143,13 +144,26 @@ def test_old_packaging_is_rejected_even_with_valid_video_hashes(artifact, missin
         validate_artifact(artifact, "2026-09-28")
 
 
-@pytest.mark.parametrize("field,value", [("scene_visuals", []), ("scene_visuals", [{"kind": "photo"}])])
+@pytest.mark.parametrize("field,value", [
+    ("scene_visuals", []), ("scene_visuals", [{"kind": "photo"}]),
+    ("scene_visuals", None), ("scene_visuals", {}),
+    ("scene_visuals", [{}, {}]), ("scene_visuals", [{}, None, {}]),
+])
 def test_missing_video_provenance_is_rejected(artifact, field, value):
     path = artifact / "video_quality.json"
     quality = json.loads(path.read_text())
     quality["source_end_card"][field] = value
     path.write_text(json.dumps(quality))
-    with pytest.raises(ValueError, match="video.*every.*scene"):
+    with pytest.raises(MissingVideoProvenance, match="video.*every.*scene"):
+        validate_artifact(artifact, "2026-09-28")
+
+
+def test_below_bar_marker_still_requires_source_review_binding(artifact):
+    path = artifact / "video_quality.json"
+    quality = json.loads(path.read_text())
+    quality["source_end_card"]["scene_visuals"][0]["below_bar"] = {}
+    path.write_text(json.dumps(quality))
+    with pytest.raises(VisualPlanRejected, match="Invalid below-bar source binding"):
         validate_artifact(artifact, "2026-09-28")
 
 
