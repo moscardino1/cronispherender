@@ -181,6 +181,40 @@ def copy_tokens(text):
     return re.findall(r"\w+(?:['.&-]\w+)*", text.lower().replace("’", "'"))
 
 
+def copied_run_diagnostics(tokens, source_runs, source_tokens=None):
+    starts = [i for i in range(len(tokens) - 9) if tuple(tokens[i:i + 10]) in source_runs]
+    covered = {position for start in starts for position in range(start, start + 10)}
+    longest = current = 0
+    previous = None
+    for start in starts:
+        current = current + 1 if previous is not None and start == previous + 1 else 1
+        longest = max(longest, current + 9)
+        previous = start
+    if source_tokens is not None:
+        positions = {}
+        for i in range(len(source_tokens) - 9):
+            positions.setdefault(tuple(source_tokens[i:i + 10]), []).append(i)
+        longest = 0
+        for start in starts:
+            for source_start in positions.get(tuple(tokens[start:start + 10]), []):
+                length = 10
+                while (start + length < len(tokens) and source_start + length < len(source_tokens)
+                       and tokens[start + length] == source_tokens[source_start + length]):
+                    length += 1
+                longest = max(longest, length)
+    return {'runs': [' '.join(tokens[i:i + 10]) for i in starts],
+            'covered_fraction': len(covered) / len(tokens) if tokens else 0.0, 'longest_run': longest}
+
+
+def classify_copied_runs(diagnostic, config):
+    if not diagnostic['runs']:
+        return None, None
+    message = "Paraphrase these copied runs: " + repr(diagnostic['runs'][:6])
+    blocks = (diagnostic['covered_fraction'] >= config['copied_run_block_fraction']
+              or diagnostic['longest_run'] >= config['copied_run_block_tokens'])
+    return ('issue' if blocks else 'warning'), message
+
+
 def evidence_catalog(source):
     """Offer exact excerpts once; models select IDs rather than rewriting quotes."""
     spans = list(re.finditer(r"\S+", source["text"]))
@@ -313,7 +347,7 @@ def repair_narration(narration, sources, issues, model):
     return revised
 
 
-def draft_errors(draft, sources):
+def draft_errors(draft, sources, *, warnings=None):
     """Report all mechanical issues together, not one defect per model retry."""
     from tools.reel_formats import edition_for
     errors = []
@@ -364,9 +398,14 @@ def draft_errors(draft, sources):
         tokens = copy_tokens(" ".join(supporting))
         runs = {tuple(tokens[j:j+10]) for j in range(len(tokens)-9)}
         spoken = copy_tokens(text)
-        copied = [" ".join(spoken[j:j+10]) for j in range(len(spoken)-9) if tuple(spoken[j:j+10]) in runs]
-        if copied:
-            errors.append(f"scenes[{i}]: rewrite copied phrasing, do not just change one word: {copied[:4]}")
+        diagnostic = copied_run_diagnostics(spoken, runs, tokens)
+        if diagnostic['runs']:
+            from tools.tech_video_editor import policy
+            classification, _ = classify_copied_runs(diagnostic, policy())
+            if classification == 'issue':
+                errors.append(f"scenes[{i}]: rewrite copied phrasing, do not just change one word: {diagnostic['runs'][:4]}")
+            elif warnings is not None:
+                warnings.append({'scene': i, 'check': 'copied_runs_advisory', **diagnostic})
     return errors
 
 
@@ -586,7 +625,7 @@ def repair_numeric_bindings(draft, sources, model, folder):
         existing.extend(item for item in chosen if (item['source_id'], item['evidence_id']) not in known)
 
 
-def validate_draft(draft, sources, day):
+def validate_draft(draft, sources, day, *, warnings=None):
     from tools.reel_formats import edition_for
     edition = edition_for(sources)
     if draft.get("edition", edition) != edition:
@@ -597,7 +636,7 @@ def validate_draft(draft, sources, day):
     if not isinstance(scenes, list) or len(scenes) != 4:
         raise ValueError("Exactly four scenes are required")
     catalog = {s["id"]: s for s in sources}
-    used, sentences = set(), []
+    used, sentences, all_spoken, all_runs, all_source_tokens = set(), [], [], set(), []
     for scene, role in zip(scenes, ["hook", "development", "explanation", "takeaway"]):
         if scene.get("role") != role:
             raise ValueError("Scene order: hook, development, explanation, takeaway")
@@ -625,14 +664,22 @@ def validate_draft(draft, sources, day):
         tokens = copy_tokens(" ".join(supporting))
         runs = {tuple(tokens[i:i+10]) for i in range(len(tokens)-9)}
         spoken = copy_tokens(text)
-        copied = [" ".join(spoken[i:i+10]) for i in range(len(spoken)-9) if tuple(spoken[i:i+10]) in runs]
-        if copied:
-            raise ValueError("Rewrite these copied passages as original spoken explanation: " + repr(copied))
+        all_spoken.extend(spoken)
+        all_runs.update(runs)
+        all_source_tokens.extend([*tokens, '\0'])
         query = str(scene.get("visual_query", "")).strip()
         if not 2 <= len(query.split()) <= 6:
             raise ValueError("Use a concrete 2–6 word visual subject")
         scene["narration"] = text
         sentences.extend(parsed)
+    diagnostic = copied_run_diagnostics(all_spoken, all_runs, all_source_tokens)
+    if diagnostic['runs']:
+        from tools.tech_video_editor import policy
+        classification, _ = classify_copied_runs(diagnostic, policy())
+        if classification == 'issue':
+            raise ValueError("Rewrite these copied passages as original spoken explanation: " + repr(diagnostic['runs']))
+        if warnings is not None:
+            warnings.append({'scene': None, 'check': 'copied_runs_advisory', **diagnostic})
     if len(used) < 2:
         raise ValueError("Support the script with two independent newsrooms")
     if len(sentences[0].split()) > MAX_OPENING_WORDS:
@@ -777,7 +824,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             except (ValueError, TypeError, KeyError):
                 pass
         sentences = complete_sentences(narration)
-        issues = list(schema_issues)
+        issues, warnings = list(schema_issues), []
         if replay and has_immediate_time_wording(narration):
             issues.append("Use the original editorial date; this archived catch-up must not claim to be today's news")
         if len(narration.split()) > maximum or (edition == "after_close" and len(narration.split()) < minimum):
@@ -789,9 +836,11 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             issues.append(f"Shorten the factual opening to <={MAX_OPENING_WORDS} words and <=180 characters: " + sentences[0])
         issues.extend("Split this long sentence: " + s for s in sentences if len(s.split()) > MAX_SENTENCE_WORDS)
         tokens = copy_tokens(narration)
-        copied = [" ".join(tokens[i:i+10]) for i in range(len(tokens)-9) if tuple(tokens[i:i+10]) in source_runs]
-        if copied:
-            issues.append("Paraphrase these copied runs: " + repr(copied[:6]))
+        copied = copied_run_diagnostics(tokens, source_runs, source_tokens)
+        if copied['runs']:
+            from tools.tech_video_editor import policy
+            classification, message = classify_copied_runs(copied, policy())
+            (issues if classification == 'issue' else warnings).append(message)
         if previous_reel:
             previous = copy_tokens(previous_reel)
             old_runs = {tuple(previous[i:i+3]) for i in range(len(previous)-2)}
@@ -809,7 +858,6 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                           "Omit the other figures rather than spelling them out. Explain the mechanism in plain language instead of listing performances.")
         # Style targets are useful diagnostics, not reasons to regenerate a
         # coherent, source-supported draft within the tolerated bounds.
-        warnings = []
         if len(narration.split()) > 135:
             warnings.append("Above preferred draft length; measured audio must still fit the runtime budget")
         if any(len(sentence.split()) > 28 for sentence in sentences[1:]):
@@ -820,7 +868,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                   "model": candidate.get("_review_model", model) if isinstance(candidate, dict) else model,
                   "requested_model": model, "model_is_requested": not (isinstance(candidate, dict) and candidate.get("_review_model")),
                   "provider_preference": os.getenv("JSON_PRIMARY_PROVIDER", "openrouter"), "words": len(narration.split()),
-                  "numerical_facts": len(numerical_facts), "issues": issues, "warnings": warnings, "passed": not issues}
+                  "numerical_facts": len(numerical_facts), "issues": issues, "warnings": warnings,
+                  "copied_run_diagnostics": copied, "passed": not issues}
         attempt_reports.append(report)
         (folder / "narration_quality.json").write_text(json.dumps(attempt_reports, indent=2))
         print("Recap narration: " + json.dumps(report), flush=True)
@@ -909,12 +958,14 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                         correction=correction + '\nFix unsupported numeric claims: ' + str(exc),
                         word_target=word_target, _narrative_revision=_narrative_revision + 1,
                         _revised_narration=revised, previous_reel=previous_reel, replay=replay)
-            mechanical = draft_errors(draft, sources)
+            packaging_warnings = []
+            mechanical = draft_errors(draft, sources, warnings=packaging_warnings)
             if mechanical:
                 raise ValueError("\n".join(mechanical))
             repair_visual_plans(draft, model, folder, attempt, visual_repairs)
             draft['cover_query'] = draft['scenes'][0]['visual_query']
-            script = validate_draft(draft, sources, day)
+            script = validate_draft(draft, sources, day, warnings=packaging_warnings)
+            (folder / 'packaging_warnings.json').write_text(json.dumps(packaging_warnings, indent=2))
             from tools.evening_render import build_caption
             build_caption(script)  # Feed duplication back into this bounded packaging retry.
             if script["narration"] != narration:
