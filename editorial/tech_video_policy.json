@@ -13,7 +13,7 @@
   "max_script_attempts": 3,
   "max_visual_candidates_per_scene": 6,
   "min_visual_score": 4,
-  "min_subject_area": 0.06,
+  "min_subject_area": 0.03,
   "prepare_days": 1,
   "banned_phrases": [
     "changed everything",
