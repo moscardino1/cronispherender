@@ -19,6 +19,8 @@ def report(main, slot):
         result = main() or {}
     except DeliveryExpired as exc:
         emit("SKIPPED " + str(exc))
+        from tools.below_bar_report import write_outcome_report
+        write_outcome_report(slot, day, 'skipped: stale news')
         return {"skipped": True, "reason": "stale_news"}
     except Exception as exc:
         from tools.openrouter_client import ReviewUnavailable
@@ -31,8 +33,12 @@ def report(main, slot):
             except (RuntimeError, ValueError, OSError) as state_error:
                 emit(f"REVIEW_RETRY_STATE_FAILED {episode} {type(state_error).__name__}")
         emit(f"FAILED {episode} {type(exc).__name__}")
+        from tools.below_bar_report import write_outcome_report
+        write_outcome_report(slot, day, 'failed before confirmed publication')
         raise
     episode = result.get("queue_id") or (f"{result['date']}-{slot}" if result.get("date") else episode)
+    outcome = ('published' if (result.get('published') or result.get('state') == 'published') and result.get('instagram_reel_media_id')
+               else 'queued' if result.get('queued') else 'not confirmed published')
     if result.get("queued") or ((result.get("published") or result.get("state") == "published") and result.get("instagram_reel_media_id")):
         try:
             from tools.review_retry_state import clear_unavailable
@@ -47,4 +53,6 @@ def report(main, slot):
         emit("QUEUED " + episode)
     else:
         emit(f"SKIPPED {result.get('reason', 'no_publication')} {episode}")
+    from tools.below_bar_report import write_outcome_report
+    write_outcome_report(slot, episode[:10], outcome)
     return result

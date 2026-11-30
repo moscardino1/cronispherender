@@ -98,5 +98,6 @@ jobs:
             output/tech_files/script.json
             output/tech_files/video_quality.json
             output/tech_files/publication.json
+            output/tech_files/shipped_below_bar.json
             output/tech_files/visual_review/**/*.json
             output/tech_files/final_rendered_frame.png

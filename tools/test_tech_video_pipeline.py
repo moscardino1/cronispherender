@@ -436,6 +436,7 @@ def test_visual_review_preserves_landscape_area_and_batches_all_timestamps(edite
 ])
 def test_batch_review_rejects_missing_evidence_units_and_bad_footage(edited, tmp_path, change):
     from tools.openrouter_client import ReviewUnavailable
+    (tmp_path / 'video.mp4').write_bytes(b'test video')
     verdict = {**frame_verdict(), "coordinate_space": "normalized_1", **change}
     with patch("tools.reel_credits.decoded_frame", side_effect=sample_frames()), \
          patch("tools.openrouter_client.review_json", return_value={"scenes": [verdict], "_review_model": "vision/free"}):

@@ -239,7 +239,7 @@ def require_word_range(text, word_range):
         raise ValueError(f"Narration needs {lo}–{hi} words; got {count}")
 
 
-def validate_scenes(scenes, facts="", *, generated_plan=False, word_range=None):
+def validate_scenes(scenes, facts="", *, generated_plan=False, word_range=None, warnings=None):
     rules = policy()
     if not isinstance(scenes, list) or len(scenes) != 3 or not all(isinstance(s, dict) for s in scenes):
         raise ValueError("Exactly three complete scene objects are required")
@@ -283,9 +283,13 @@ def validate_scenes(scenes, facts="", *, generated_plan=False, word_range=None):
             from tools.evening_render import concrete_query_tokens
             tokens = tuple(token for anchor in sorted(shared) for token in concrete_query_tokens(anchor)
                            if token not in {'the', 'and', 'for', 'with', 'from', 'showing', 'video'})
-            raise VisualPlanError(index, ', '.join(sorted(shared)), tokens, 'scene narration',
-                                  'generic metadata needs a specific visual subject' if not tokens else
-                                  'choose a specific subject supported by this scene')
+            if tokens:
+                raise VisualPlanError(index, ', '.join(sorted(shared)), tokens, 'scene narration',
+                                      'choose a specific subject supported by this scene')
+            warning = {'scene': index, 'check': 'generic_visual_subject', 'subject': ', '.join(sorted(shared))}
+            if warnings is not None:
+                warnings.append(warning)
+            print('::warning::Generic visual subject requires footage review: ' + json.dumps(warning), flush=True)
         contract = scene.get("visual_contract", {})
         if (not isinstance(contract, dict) or contract.get("context") != "illustrative"
                 or not isinstance(contract.get("must_show"), str) or len(contract["must_show"].strip()) < 12
@@ -569,12 +573,20 @@ def prepare_episode(original, folder: Path, *, correction=""):
                 clarify_shared_subject(scenes)
             (folder / f"editorial_draft_{attempt + 1}.json").write_text(json.dumps(draft, indent=2))
             try:
-                validate_scenes(scenes, reviewed_facts(original), generated_plan=wikipedia, word_range=word_range)
+                visual_warnings = []
+                validate_scenes(scenes, reviewed_facts(original), generated_plan=wikipedia, word_range=word_range,
+                                warnings=visual_warnings)
             except VisualPlanError as defect:
                 if not wikipedia or visual_repair_used:
                     raise
                 visual_repair_used = True
                 repair_wikipedia_scene(scenes, original, defect, folder, attempt, word_range, review_json)
+                visual_warnings = []
+                validate_scenes(scenes, reviewed_facts(original), generated_plan=wikipedia, word_range=word_range,
+                                warnings=visual_warnings)
+            warnings_path = folder / 'visual_diagnostics' / 'visual_subject_warnings.json'
+            warnings_path.parent.mkdir(parents=True, exist_ok=True)
+            warnings_path.write_text(json.dumps(visual_warnings, indent=2))
             require_caption_sentence_floor(scenes)
             require_visual_subjects(scenes, original)
             require_factual_ceiling({"scenes": scenes}, original)

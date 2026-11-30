@@ -121,6 +121,7 @@ jobs:
             output/tech_history/*/script.json
             output/tech_history/*/video_quality.json
             output/tech_history/*/caption.txt
+            output/tech_history/*/shipped_below_bar.json
             output/tech_history/*/visual_fallbacks.jsonl
             output/tech_history/*/source_end_card.png
             output/tech_history/*/source_end_card.json

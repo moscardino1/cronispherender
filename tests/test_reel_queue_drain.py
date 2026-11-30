@@ -166,7 +166,7 @@ def test_run_summary_distinguishes_delivery_from_green_queue(result, prefix, tmp
     assert report(lambda: result, 'origins') == result
     assert capsys.readouterr().out.startswith(prefix)
     assert summary.read_text().strip().startswith(prefix)
-    assert len(summary.read_text().strip().splitlines()) == 1
+    assert '## Shipped below bar' in summary.read_text()
 
 
 def test_expiry_is_skipped_but_real_failure_stays_failed(tmp_path, monkeypatch):

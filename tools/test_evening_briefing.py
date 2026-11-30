@@ -558,7 +558,52 @@ def test_copy_gate_counts_compounds_and_decimals_as_words(draft, reports):
     copied = "Investors weighed the rising expense of loans against lower oil prices."
     reports[0]["text"] += " " + copied
     draft["scenes"][0]["narration"] = draft["scenes"][0]["narration"].replace(phrase, copied)
-    with pytest.raises(ValueError, match="copied passages"):
+    warnings = []
+    validate_draft(draft, reports, DAY, warnings=warnings)
+    assert warnings and warnings[0]['check'] == 'copied_runs_advisory'
+
+
+def test_small_overlap_passes_both_packaging_checks_with_recorded_warning(draft, reports):
+    from tools.evening_script import draft_errors
+    copied = 'The cost of borrowing affected the decision to invest in stocks.'
+    assert len(copy_tokens(copied)) == 11
+    reports[0]['text'] += ' ' + copied
+    draft['scenes'][2]['narration'] = (copied + ' Meanwhile traders watched other signals across the market as companies considered '
+        'the effect of cheaper energy on their operations and their next round of decisions.')
+    warnings = []
+    assert not draft_errors(draft, reports, warnings=warnings)
+    validate_draft(draft, reports, DAY, warnings=warnings)
+    assert len(warnings) == 2 and all(w['check'] == 'copied_runs_advisory' for w in warnings)
+
+
+def test_long_overlap_blocks_both_packaging_checks(draft, reports):
+    from tools.evening_script import draft_errors
+    copied = ('Investors watched borrowing costs while companies considered market conditions and adjusted their spending plans '
+              'as government yields changed and energy prices shifted during another difficult trading session for global equity markets.')
+    assert len(copy_tokens(copied)) >= 25
+    reports[0]['text'] += ' ' + copied
+    draft['scenes'][2]['narration'] = copied
+    assert any('copied phrasing' in issue for issue in draft_errors(draft, reports))
+    with pytest.raises(ValueError, match='copied passages'):
+        validate_draft(draft, reports, DAY)
+
+
+def test_disjoint_overlap_over_forty_percent_blocks_both_packaging_checks(draft, reports):
+    from tools.evening_script import draft_errors
+    phrases = [
+        'Investors weighed rising borrowing costs against cheaper oil prices yesterday.',
+        'Oil prices fell during the session while stocks closed lower.',
+        'Analysts considered how bond markets affected equity trading across sectors.',
+        'Company executives assessed energy costs while reviewing future investment plans.',
+    ]
+    filler = 'Meanwhile other observers examined the broader effects on company decisions across several distinct financial markets.'
+    for index, phrase in enumerate(phrases):
+        assert len(copy_tokens(phrase)) == 10
+        source = reports[1 if index == 1 else 0]
+        source['text'] += ' ' + phrase
+        draft['scenes'][index]['narration'] = phrase + ' ' + filler
+    assert any('copied phrasing' in issue for issue in draft_errors(draft, reports))
+    with pytest.raises(ValueError, match='copied passages'):
         validate_draft(draft, reports, DAY)
 
 
@@ -926,7 +971,7 @@ def test_typographic_changes_do_not_count_as_factual_repair(reports):
             repair_narration(original, reports, ['Unsupported causal claim'], 'test:free')
 
 
-def test_grounded_writer_can_repair_a_second_copied_passage_on_a_final_free_attempt(draft, reports, tmp_path, monkeypatch):
+def test_grounded_writer_can_repair_a_second_copied_passage_with_strict_config(draft, reports, tmp_path, monkeypatch):
     monkeypatch.delenv("EVENING_SCRIPT_MODEL", raising=False)
     for report in reports:
         report["edition"] = "daily_news"
@@ -949,7 +994,10 @@ def test_grounded_writer_can_repair_a_second_copied_passage_on_a_final_free_atte
         rejected.append(candidate)
     review = {k: True for k in ("supported", "natural_spoken", "coherent", "visuals_relevant")}
     review.update(issues=[], narration_issues=[])
-    with patch("tools.openrouter_client.get_available_free_models", return_value=["qwen/writer:free", "other/writer:free"]), \
+    from tools.tech_video_editor import policy
+    strict_policy = {**policy(), 'copied_run_block_tokens': 10}
+    with patch('tools.tech_video_editor.policy', return_value=strict_policy), \
+         patch("tools.openrouter_client.get_available_free_models", return_value=["qwen/writer:free", "other/writer:free"]), \
          patch("tools.openrouter_client.generate_json", side_effect=[*rejected, valid, draft, review]) as model:
         script = build_script(reports, DAY, tmp_path)
     assert model.call_count == 5
@@ -958,8 +1006,75 @@ def test_grounded_writer_can_repair_a_second_copied_passage_on_a_final_free_atte
     assert all(phrase not in script["narration"] for phrase in phrases)
     quality = json.loads((tmp_path / "narration_quality.json").read_text())
     assert [attempt["passed"] for attempt in quality] == [False, False, True]
-    with patch("tools.openrouter_client.get_available_free_models", return_value=["qwen/writer:free"]), \
+    with patch('tools.tech_video_editor.policy', return_value=strict_policy), \
+         patch("tools.openrouter_client.get_available_free_models", return_value=["qwen/writer:free"]), \
          patch("tools.openrouter_client.generate_json", return_value=rejected[0]) as still_copied:
         with pytest.raises(RuntimeError, match="copied runs"):
             build_script(reports, DAY, tmp_path / "blocked")
     assert still_copied.call_count == 3
+
+
+def test_limited_source_overlap_warns_without_rewriting(draft, reports, tmp_path, monkeypatch):
+    monkeypatch.delenv("EVENING_SCRIPT_MODEL", raising=False)
+    for report in reports:
+        report['edition'] = 'daily_news'
+    phrase = "Agents found a way to communicate using the processor's cache."
+    reports[0]['text'] += ' ' + phrase
+    passages = [
+        'Borrowing costs rose as cheaper oil offered investors some relief across the stock market.',
+        'Investors watched bond yields because they affect borrowing costs for companies across the wider economy.',
+        phrase,
+        'The next report could show whether borrowing costs change as investors assess the market.',
+    ]
+    candidate = {'sentences': [{'text': text, 'evidence': [{'source_id': f's{i % 2}', 'evidence_id': '0'}]}
+                               for i, text in enumerate(passages)]}
+    candidate['sentences'][2]['evidence'] = [{'source_id': 's0', 'evidence_id': '0'}]
+    with patch('tools.openrouter_client.get_available_free_models', return_value=['qwen/writer:free']), \
+         patch('tools.openrouter_client.generate_json', side_effect=[candidate, RuntimeError('stop after narration')]):
+        with pytest.raises(RuntimeError, match='stop after narration'):
+            build_script(reports, DAY, tmp_path)
+    quality = json.loads((tmp_path / 'narration_quality.json').read_text())
+    assert quality[0]['passed']
+    assert any('copied runs' in warning for warning in quality[0]['warnings'])
+    assert quality[0]['copied_run_diagnostics']['longest_run'] == 10
+
+
+def test_eleven_word_overlap_passes_writer_and_packaging(draft, reports, tmp_path, monkeypatch):
+    monkeypatch.delenv('EVENING_SCRIPT_MODEL', raising=False)
+    for source in reports:
+        source['edition'] = 'daily_news'
+    phrase = 'The cost of borrowing affected the decision to invest in stocks.'
+    assert len(copy_tokens(phrase)) == 11
+    reports[0]['text'] += ' ' + phrase
+    passages = [
+        'Borrowing costs rose as cheaper oil offered investors some relief across the stock market.',
+        'Investors watched bond yields because they affect borrowing costs for companies across the wider economy.',
+        phrase[:-1] + ', while traders watched other signals across the market as companies considered the effect of cheaper energy on their operations and their next round of decisions.',
+        'The next report could show whether borrowing costs change as investors assess the market.',
+    ]
+    candidate = {'sentences': [{'text': text, 'evidence': [{'source_id': 's1' if i == 1 else 's0', 'evidence_id': '0'}]}
+                               for i, text in enumerate(passages)]}
+    metadata = copy.deepcopy(draft)
+    for scene in metadata['scenes']:
+        scene['evidence'] = [{'source_id': 's1' if scene['role'] == 'development' else 's0', 'evidence_id': '0'}]
+    review = {k: True for k in ('supported', 'natural_spoken', 'coherent', 'visuals_relevant')}
+    review.update(issues=[], narration_issues=[])
+    with patch('tools.openrouter_client.get_available_free_models', return_value=['qwen/writer:free']), \
+         patch('tools.openrouter_client.generate_json', side_effect=[candidate, metadata, review]):
+        script = build_script(reports, DAY, tmp_path)
+    assert phrase[:-1] in script['narration']
+    assert json.loads((tmp_path / 'narration_quality.json').read_text())[0]['passed']
+    assert json.loads((tmp_path / 'packaging_warnings.json').read_text())
+
+
+def test_duplicate_earlier_reel_remains_blocking(draft, reports, tmp_path, monkeypatch):
+    monkeypatch.delenv('EVENING_SCRIPT_MODEL', raising=False)
+    for source in reports:
+        source['edition'] = 'daily_news'
+    passages = [scene['narration'].split('. ')[0].rstrip('.') + '.' for scene in draft['scenes']]
+    candidate = {'sentences': [{'text': text, 'evidence': [{'source_id': 's1' if i == 1 else 's0', 'evidence_id': '0'}]}
+                               for i, text in enumerate(passages)]}
+    with patch('tools.openrouter_client.get_available_free_models', return_value=['qwen/writer:free']), \
+         patch('tools.openrouter_client.generate_json', return_value=candidate):
+        with pytest.raises(RuntimeError, match='repeats the earlier daily reel'):
+            build_script(reports, DAY, tmp_path, previous_reel=' '.join(passages))

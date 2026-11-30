@@ -15,7 +15,6 @@ from tools import review_retry_state
 
 def test_dns_failed_drafts_repair_only_visual_metadata():
     from copy import deepcopy
-    from tools.visual_subject_plan import VisualPlanError
     from tools.tech_history import load_catalog, select_episode
     from tools.tech_video_editor import reviewed_facts
     source, _ = select_episode(datetime.fromisoformat('2026-11-20T09:00:00-05:00').date(), load_catalog())
@@ -23,9 +22,9 @@ def test_dns_failed_drafts_repair_only_visual_metadata():
     for path in sorted(folder.glob('editorial_draft_*.json')):
         scenes = json.loads(path.read_text())['scenes']
         before = deepcopy(scenes)
-        with pytest.raises(VisualPlanError) as failure:
-            validate_scenes(scenes, reviewed_facts(source), generated_plan=True)
-        assert failure.value.scene == 1 and failure.value.subject == 'computer screen'
+        warnings = []
+        validate_scenes(scenes, reviewed_facts(source), generated_plan=True, warnings=warnings)
+        assert {'scene': 1, 'check': 'generic_visual_subject', 'subject': 'computer screen'} in warnings
         repair_footage_queries(scenes, source['fact_notes'])
         validate_scenes(scenes, reviewed_facts(source), generated_plan=True)
         assert [s['narration'] for s in scenes] == [s['narration'] for s in before]
