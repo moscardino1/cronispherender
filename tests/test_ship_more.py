@@ -40,6 +40,17 @@ def test_disjoint_copied_runs_can_block_on_coverage_alone():
     assert result['covered_fraction'] == .4 and result['longest_run'] == 20
 
 
+def test_longest_copied_run_requires_one_contiguous_source_span():
+    from tools.evening_script import copied_run_diagnostics
+    spoken = [f'word{i}' for i in range(25)]
+    source = []
+    for i in range(16):
+        source.extend(spoken[i:i+10] + ['separator'])
+    windows = {tuple(source[i:i+10]) for i in range(len(source)-9)}
+    result = copied_run_diagnostics(spoken, windows, source)
+    assert result['covered_fraction'] == 1 and result['longest_run'] == 10
+
+
 @pytest.mark.parametrize('change,is_near', [
     ({'score': 3}, True), ({'score': 2}, False),
     ({'score': 3, 'contradiction': True}, False),
@@ -183,3 +194,76 @@ def test_below_bar_report_failure_is_nonblocking(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(audit, 'write_report', lambda *a, **k: (_ for _ in ()).throw(OSError('disk full')))
     assert audit.write_outcome_report('tech_files', '2026-11-30', 'published') is None
+
+
+def test_other_below_bar_events_survive_reverting_copied_run_policy(tmp_path, monkeypatch):
+    import json
+    from tools import below_bar_report as audit
+    from tools import tech_video_editor
+    audit._ENTRIES.clear()
+    folder = tmp_path / 'episode'; folder.mkdir()
+    (folder / 'visual_diagnostics').mkdir()
+    (folder / 'visual_diagnostics/visual_subject_warnings.json').write_text(json.dumps(
+        [{'scene': 1, 'check': 'generic_visual_subject', 'subject': 'computer'}]))
+    rules = dict(tech_video_editor.policy())
+    rules.pop('copied_run_block_fraction'); rules.pop('copied_run_block_tokens')
+    monkeypatch.setattr(tech_video_editor, 'policy', lambda: rules)
+    audit.collect(folder, 'origins', '2026-11-30')
+    assert any(x['check'] == 'generic_visual_subject' for x in audit._ENTRIES)
+
+
+def test_score_three_provenance_and_finished_review_remain_bound():
+    from copy import deepcopy
+    import json
+    from pathlib import Path
+    from unittest.mock import patch
+    from tools.tech_video_query_plan import provenance, validate_provenance
+    from tools.tech_video_review import source_review_bar
+    fixture = json.loads((Path(__file__).parent / 'fixtures/origins_45536930115/video_provenance.json').read_text())
+    scene = fixture['scenes'][0]
+    timed = {**scene, **fixture['timing'][0]}
+    meta = deepcopy(fixture['records'][0])
+    meta['visual_review']['verdict']['score'] = 3
+    meta['below_bar'] = {'scene': 0, 'check': 'min_visual_score', 'required': 4, 'observed': 3,
+                         'candidate_url': meta['stock_url'], 'reviewer_reason': 'visible'}
+    meta['query_provenance'] = provenance(timed, 0, meta['stock_query'], meta['visual_review'])
+    with patch('tools.tech_video_editor.policy_digest', return_value=meta['visual_review']['policy_sha256']):
+        assert validate_provenance(meta, scene, 0)
+        bad = deepcopy(meta); bad['below_bar']['candidate_url'] = 'https://example.invalid/other'
+        assert not validate_provenance(bad, scene, 0)
+        bad = deepcopy(meta); bad['visual_review']['verdict']['score'] = 2
+        assert not validate_provenance(bad, scene, 0)
+    verdict = frame_verdict()
+    verdict['score'] = 3
+    require_frame_verdict(verdict, [1, 4, 7], 0, stage='finished', bar=source_review_bar(meta, 0))
+    verdict['synthetic_or_still'] = True
+    with pytest.raises(VisualPlanRejected):
+        require_frame_verdict(verdict, [1, 4, 7], 0, stage='finished', bar=3)
+
+
+def test_known_wrong_wifi_router_remains_rejected():
+    from tools.tech_video_review import known_subject_mismatch
+    scene = {'visual_contract': {'must_show': 'A wireless router'}}
+    assert known_subject_mismatch(scene, {'provider': 'pexels', 'remote_id': '7140937'})
+
+
+@pytest.mark.parametrize('defect', ['missing_license', 'short_clip'])
+def test_near_miss_never_bypasses_license_or_duration(tmp_path, monkeypatch, defect):
+    from tools import tech_video_review, youtube_daily
+    from tools.youtube_daily import DailyStory
+    scene = {'narration': 'A camera is visible.', 'headline': 'A camera',
+             'visual_contract': {'must_show': 'camera'}, 'visual_queries': [['camera close up', ['camera']]]}
+    story = DailyStory('tech_history', 'camera', '', [], '2026-11-30', visual_queries=scene['visual_queries'])
+    candidate = {'provider': 'pexels', 'remote_id': '1', 'source_url': 'https://example.org/1',
+                 'video_url': 'https://example.org/1.mp4', 'title': 'camera close up',
+                 'author': 'Author', 'license': 'Pexels', 'license_url': 'https://www.pexels.com/license/'}
+    if defect == 'missing_license': candidate['license_url'] = ''
+    monkeypatch.setattr(youtube_daily, '_search_stock_video_candidates', lambda *a, **k: [candidate])
+    monkeypatch.setattr(youtube_daily, '_download_stock_video', lambda url, path: path.write_bytes(b'fixture'))
+    monkeypatch.setattr(youtube_daily, '_media_duration', lambda *a: 2)
+    monkeypatch.setattr(youtube_daily, '_recent_stock_video_keys', lambda *a: set())
+    called = []
+    monkeypatch.setattr(tech_video_review, 'review_frames', lambda *a, **k: called.append(True))
+    with pytest.raises(VisualPlanRejected, match='no visually relevant licensed clip'):
+        tech_video_review._select_reviewed_clip_once(story, scene, tmp_path, tmp_path / 'stock', 0, 6, set())
+    assert not called
