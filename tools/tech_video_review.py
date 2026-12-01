@@ -30,6 +30,10 @@ class VisualPlanRejected(RuntimeError):
     """Available footage cannot show this plan; revise the plan, not the gate."""
 
 
+class MissingVideoProvenance(ValueError):
+    """Tech Files artifact has no reviewed video record for a narrated scene."""
+
+
 class NegativeFrameVerdict(VisualPlanRejected):
     """The reviewer explicitly rejected the visible subject, not a provider failure."""
 
@@ -715,6 +719,9 @@ def require_automated_review(original, script, quality):
     if (type(duration) not in (int, float) or not math.isfinite(duration)
             or abs(previous - duration) > .05):
         raise ValueError("Scene timing does not cover the complete end card narration")
+    visuals = quality["source_end_card"].get("scene_visuals")
+    if not isinstance(visuals, list) or len(visuals) != len(records) or any(not isinstance(item, dict) for item in visuals):
+        raise MissingVideoProvenance("Tech Files requires reviewed video for every narrated scene")
     for i, record in enumerate(records):
         scene = {**episode["scenes"][i], **timing[i]}
         if (record.get("media_sha256") != quality.get("sha256")
@@ -725,7 +732,7 @@ def require_automated_review(original, script, quality):
         if (len(frames) != 3 or any(not scene["start"] + offset <= f.get("at_seconds", -1) < scene["end"] + offset for f in frames)
                 or (i == 0 and any(f["at_seconds"] < opening_seconds for f in frames))):
             raise ValueError("Final review must inspect footage inside each scene")
-        source = quality.get('source_end_card', {}).get('scene_visuals', [])[i]
+        source = visuals[i]
         require_frame_verdict(record["verdict"], [f["at_seconds"] for f in frames], i,
                               bar=source_review_bar(source, i))
         require_consistent_observations(scene, record["verdict"])

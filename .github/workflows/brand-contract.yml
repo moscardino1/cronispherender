@@ -44,6 +44,7 @@ jobs:
         run: >-
           python -m pytest -q
           tests/test_footage_provider_handling.py
+          tests/test_origins_dns_repair.py
           tests/test_november_reel_failures.py
           tests/test_openrouter_json.py
           tests/test_groq_json.py
@@ -62,6 +63,8 @@ jobs:
           tools/test_reel_runtime.py
           tools/test_tech_history_artifact.py::test_valid_artifact_is_remeasured_on_receiver
           tools/test_tech_history_artifact.py::test_longer_origins_scene_reviews_pass_the_receiver_timing_gate
+          tools/test_tech_history_artifact.py::test_missing_video_provenance_is_rejected
+          tools/test_tech_history_artifact.py::test_below_bar_marker_still_requires_source_review_binding
           tools/test_tech_history_branding.py::test_three_second_silent_cover_from_queued_media_remains_valid
           'tools/test_tech_history_branding.py::test_real_export_holds_opening_and_ends_on_series_card[4]'
           'tools/test_tech_history_branding.py::test_real_export_holds_opening_and_ends_on_series_card[mixed-colours-25fps]'
