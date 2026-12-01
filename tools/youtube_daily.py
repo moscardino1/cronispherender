@@ -1139,7 +1139,7 @@ def _footage_credit(sources: list[dict]) -> str:
     return label + " | Credits on final frame"
 
 
-def _search_stock_video_candidates(query: str, limit: int) -> list[dict[str, str]]:
+def _search_stock_video_candidates(query: str, limit: int, *, errors=None) -> list[dict[str, str]]:
     providers = [
         provider.strip().lower()
         for provider in os.getenv("VIDEO_PROVIDERS", "commons,pexels,pixabay").split(",")
@@ -1156,6 +1156,8 @@ def _search_stock_video_candidates(query: str, limit: int) -> list[dict[str, str
             elif provider == "pixabay":
                 candidates.extend(_search_pixabay_videos(query, limit))
         except Exception as exc:
+            if errors is not None:
+                errors.append(type(exc).__name__)
             _log_youtube(f"YOUTUBE_STOCK_SEARCH_FAILED provider={provider} query={query[:100]} error={_safe_request_error(exc)}")
     return candidates
 

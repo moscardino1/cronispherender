@@ -189,6 +189,25 @@ def query_plan(query, narration="", *, context=""):
     return [(query, anchors)]
 
 
+def footage_scene_plan(script, scene, index):
+    from tools.youtube_daily import DailyStory
+    story = DailyStory("evening_briefing", f"{script['title']} / {index}", scene["narration"], [], script['date'],
+                       visual_queries=approved_scene_queries(scene, script["narration"]))
+    visual_scene = {**scene, "visual_queries": story.visual_queries, "visual_contract": {
+        "context": "illustrative", "must_show": "A prominent recognizable illustrative subject from these alternatives: " +
+            "; ".join(query for query, _ in story.visual_queries) +
+            ". This illustrates the physical context; narration and captions explain the invisible software or financial mechanism. "
+            "Do not require a named company logo, private facility, AI reasoning, a real breach, key recovery or today's actual event.",
+        "reject": ["unrelated stock", "generated or animated scenes", "still photographs"]}}
+    if scene.get('visual_subject_plan'):
+        plan = scene['visual_subject_plan']
+        visual_scene['visual_contract']['must_show'] = (
+            'A recognizable ' + plan['subject'] + '. Illustrative only: ' + plan['relationship'] +
+            '; do not imply this is an actual venue, private conversation or specific event. '
+            'No readable text or exact interface is required.')
+    return story, visual_scene
+
+
 def render(script, folder, *, pilot=False, recent_assets=()):
     from tools.reel_formats import series_for
     series = series_for(script)
@@ -240,6 +259,10 @@ def render(script, folder, *, pilot=False, recent_assets=()):
     sources, parts, scene_assets = [], [], []
     stock = folder / "stock"
     stock.mkdir(exist_ok=True)
+    plans = [footage_scene_plan(script, scene, i) for i, scene in enumerate(scenes)]
+    from tools.footage_probe import probe_all
+    probe_all([p[0] for p in plans], [p[1] for p in plans], folder,
+              used=used_clips, queued=bool(script.get('delivery_queue_id')))
     for i, scene in enumerate(scenes):
         seconds = scene["end"] - scene["start"]
         segment_audio = folder / f"voice_{i}.wav"
@@ -249,23 +272,10 @@ def render(script, folder, *, pilot=False, recent_assets=()):
         scene_words = [{**w, "start": w["start"]-scene["start"], "end": w["end"]-scene["start"]}
                        for w in words if scene["start"] <= w["start"] < scene["end"]]
         write_captions(scene_words, captions, post_style=True, story_layout=True)
-        story = DailyStory("evening_briefing", f"{script['title']} / {i}", scene["narration"], [], day,
-                           visual_queries=approved_scene_queries(scene, script["narration"]))
+        story, visual_scene = plans[i]
         destination = folder / f"scene_{i}.mp4"
         kwargs = dict(ffmpeg=ffmpeg, audio=segment_audio, subtitles=captions, destination=destination,
                       duration=seconds, label="", headline="", date_label="", story_layout=True)
-        visual_scene = {**scene, "visual_queries": story.visual_queries, "visual_contract": {
-            "context": "illustrative", "must_show": "A prominent recognizable illustrative subject from these alternatives: " +
-                "; ".join(query for query, _ in story.visual_queries) +
-                ". This illustrates the physical context; narration and captions explain the invisible software or financial mechanism. "
-                "Do not require a named company logo, private facility, AI reasoning, a real breach, key recovery or today's actual event.",
-            "reject": ["unrelated stock", "generated or animated scenes", "still photographs"]}}
-        if scene.get('visual_subject_plan'):
-            plan = scene['visual_subject_plan']
-            visual_scene['visual_contract']['must_show'] = (
-                'A recognizable ' + plan['subject'] + '. Illustrative only: ' + plan['relationship'] +
-                '; do not imply this is an actual venue, private conversation or specific event. '
-                'No readable text or exact interface is required.')
         # The first footage begins immediately; every spoken second is visible.
         hidden = 0.0
         visible_seconds = seconds
