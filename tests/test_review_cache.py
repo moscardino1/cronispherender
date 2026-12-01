@@ -2,6 +2,8 @@ from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
+import subprocess
+import sys
 from unittest.mock import Mock
 
 import pytest
@@ -29,6 +31,10 @@ def store(monkeypatch):
 def scene():
     return {'narration': 'A coffee pot brews.', 'headline': 'Coffee brewing',
             'visual_contract': {'must_show': 'coffee pot'}, 'visual_queries': [['coffee', ['coffee']]]}
+
+
+def test_watchdog_can_import_cleanup_without_third_party_packages():
+    subprocess.run([sys.executable, '-S', '-c', 'from tools.review_cache import cleanup'], check=True)
 
 
 def report(video, scene_data, times, score=4):

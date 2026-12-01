@@ -2,11 +2,17 @@
 from datetime import datetime, timedelta, timezone
 import json
 
-from tools.review_retry_state import _store
 from tools.tech_video_editor import digest, review_digest
 
 TTL = timedelta(days=3)
 MAX_BYTES = 20_000
+
+
+def _store():
+    # The watchdog uses only stdlib; it must be able to import cleanup without
+    # importing the runner's requests-dependent history client.
+    from tools.review_retry_state import _store as history_store
+    return history_store()
 
 
 def candidate_identity(candidate):
