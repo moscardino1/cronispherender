@@ -1,0 +1,8 @@
+{
+  "provider": "openrouter",
+  "daily_limit": 50,
+  "reserve": 6,
+  "lane_share": {"news": 16, "origins": 16, "tech_files": 10, "tech_drawn": 2},
+  "min_to_start_footage": 6,
+  "deterministic_max_attempts": {"visual": 1, "writer": 2}
+}

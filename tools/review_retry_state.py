@@ -103,3 +103,46 @@ def clear_unavailable(day, slot, token=None):
     if record:
         record.update(not_before=datetime.now(TZ).isoformat(), reason="review_recovered", defers=0)
         store.write_path(path, record, sha)
+
+
+def deterministic_class(exc):
+    from tools.openrouter_client import ReviewUnavailable, DailyFreeQuotaExhausted
+    from tools.tech_video_review import VisualPlanRejected, MissingVideoProvenance
+    from tools.evening_script import EditorialRejected, VisualMetadataUnavailable
+    if isinstance(exc, (ReviewUnavailable, DailyFreeQuotaExhausted)):
+        return None
+    if isinstance(exc, (VisualPlanRejected, MissingVideoProvenance, VisualMetadataUnavailable)):
+        return 'visual'
+    if isinstance(exc, EditorialRejected):
+        return 'writer'
+    if type(exc) is RuntimeError:
+        if str(exc).startswith('Scene visual metadata could not be repaired'):
+            return 'visual'
+        if str(exc).startswith('Automatic editorial revision exhausted'):
+            return 'writer'
+    return None
+
+
+def record_deterministic(day, slot, exc, token=None):
+    kind = deterministic_class(exc)
+    code_sha = os.getenv('GITHUB_SHA', '')
+    store = _store(token)
+    if not kind or not code_sha or not store:
+        return None
+    path = f'/contents/det-failure/{day}-{slot}.json'
+    record, sha = store.read_path(path)
+    attempts = int(record.get('attempts', 0)) + 1 if record.get('code_sha') == code_sha else 1
+    result = {'code_sha': code_sha, 'class': kind, 'error': type(exc).__name__,
+              'attempts': attempts, 'failed_at': datetime.now(timezone.utc).isoformat()}
+    store.write_path(path, result, sha)
+    return result
+
+
+def clear_deterministic(day, slot, token=None):
+    store = _store(token)
+    if not store:
+        return
+    path = f'/contents/det-failure/{day}-{slot}.json'
+    record, sha = store.read_path(path)
+    if record:
+        store.write_path(path, {**record, 'attempts': 0}, sha)
