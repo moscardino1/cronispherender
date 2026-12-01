@@ -1,7 +1,7 @@
 {
   "date": "2026-12-01",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-12-01]",
   "title": "Nvidia deploys Fleet Intelligence to track GPU locations for US audits.",
   "narration": "Jensen Huang is appearing before multiple congressional panels as lawmakers question Nvidia\u2019s handling of advanced chips diverted to China. The scrutiny intensified after Bloomberg reported Blackwell chips found in a Chinese data center linked to Alice Huang, a former Megaspeed executive accused of spying. In response, Nvidia announced it will deploy a new chip\u2011tracking system called \u201cFleet Intelligence.\u201d Fleet Intelligence lets customers verify each GPU\u2019s identity and physical location, enabling audits by the U.S. Bureau of Industry and Security. The company also said it is hiring a compliance officer who can \u201cstand up to the boss\u201d and adding senior security executives. These steps aim to strengthen oversight of how Nvidia\u2019s technology is sold and accessed worldwide, though the board\u2019s planned reshuffle remains uncertain.",
@@ -416,5 +416,10 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18109251104372837",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-01T12:53:23.828891-05:00"
 }
