@@ -1,0 +1,420 @@
+{
+  "date": "2026-12-01",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-12-01]",
+  "title": "Nvidia deploys Fleet Intelligence to track GPU locations for US audits.",
+  "narration": "Jensen Huang is appearing before multiple congressional panels as lawmakers question Nvidia\u2019s handling of advanced chips diverted to China. The scrutiny intensified after Bloomberg reported Blackwell chips found in a Chinese data center linked to Alice Huang, a former Megaspeed executive accused of spying. In response, Nvidia announced it will deploy a new chip\u2011tracking system called \u201cFleet Intelligence.\u201d Fleet Intelligence lets customers verify each GPU\u2019s identity and physical location, enabling audits by the U.S. Bureau of Industry and Security. The company also said it is hiring a compliance officer who can \u201cstand up to the boss\u201d and adding senior security executives. These steps aim to strengthen oversight of how Nvidia\u2019s technology is sold and accessed worldwide, though the board\u2019s planned reshuffle remains uncertain.",
+  "editorial_sources": [
+    "https://arstechnica.com/tech-policy/2026/11/nvidia-ceo-faces-congressional-grilling-on-china-spying-megaspeed-trump-ties/",
+    "https://techcrunch.com/2026/11/30/nvidia-is-reportedly-considering-sweeping-changes-to-its-board-following-the-jensen-huang-crisis/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-01T12:50:56.447114-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "97e8e74094225282db099f26346656a3eff844eab87c68bd39f4aaf1d92edf84",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "29188251",
+      "stock_url": "https://www.pexels.com/video/library-of-congress-in-washington-dc-29188251/",
+      "stock_video_url": "https://videos.pexels.com/video-files/29188251/12603692_960_540_30fps.mp4",
+      "stock_title": "library of congress in washington dc 29188251",
+      "stock_description": "",
+      "stock_author": "In Old News LLC",
+      "stock_author_url": "https://www.pexels.com/@in-old-news-llc-338724185",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "congressional hearing room",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "446a562463080e351a38aa3bcf6377727a2cadbd2976a5db1a41607fbfb15f6d",
+        "timing": {
+          "start": 0.0,
+          "end": 8.355
+        },
+        "query": "congressional hearing room",
+        "anchors": [
+          "congressional",
+          "hearing"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "5fff8672aa627e36f895e4602cb6f45f91ca88a9582925ee44e857266a0d2779",
+        "review_media_sha256": "c160b663f6c1cac3082ae68085a26c5d0ed80c71c7c8ef2e21289bc6d704a0df"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "c160b663f6c1cac3082ae68085a26c5d0ed80c71c7c8ef2e21289bc6d704a0df",
+        "scene_sha256": "5fff8672aa627e36f895e4602cb6f45f91ca88a9582925ee44e857266a0d2779",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.003,
+            "frame_sha256": "fb72c3e5d6f486f8ac5ec741bf2ec75f3d711f4e6881e157c28f3a76a2c45cee"
+          },
+          {
+            "at_seconds": 4.178,
+            "frame_sha256": "342985274cc535d9e5cdbb190afc940c1746c3dc8817c05eb25230dbe3dce0b2"
+          },
+          {
+            "at_seconds": 7.352,
+            "frame_sha256": "71aff4e8fd255b1120da02ddee00154a1b80066362fa47a085f16b472a2eaa25"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.003,
+              "observation": "A large classical government building with a dome and columns stands behind a street corner, with a dark SUV driving past on the road in front.",
+              "subject_box": [
+                0.25,
+                0.22,
+                1.0,
+                0.76
+              ]
+            },
+            {
+              "at_seconds": 4.178,
+              "observation": "The same domed congressional-style building is shown from the same street-level angle, with no vehicle in the immediate foreground.",
+              "subject_box": [
+                0.25,
+                0.22,
+                1.0,
+                0.76
+              ]
+            },
+            {
+              "at_seconds": 7.352,
+              "observation": "The domed government building remains visible under a blue sky, framed by bare trees and a stone wall in the foreground.",
+              "subject_box": [
+                0.25,
+                0.22,
+                1.0,
+                0.76
+              ]
+            }
+          ],
+          "reason": "The footage shows a recognizable congressional hearing building exterior, matching the illustrative context for Huang appearing before congressional panels."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5028622",
+      "stock_url": "https://www.pexels.com/video/database-storage-of-a-server-5028622/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5028622/5028622-sd_960_540_25fps.mp4",
+      "stock_title": "database storage of a server 5028622",
+      "stock_description": "",
+      "stock_author": "ALL IZ Well",
+      "stock_author_url": "https://www.pexels.com/@all-iz-well-3182153",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "aadec732e5fde6d494db972bde6ad24862c0db1e762599a936c60635729a5175",
+        "timing": {
+          "start": 8.355,
+          "end": 25.080000000000002
+        },
+        "query": "data center servers",
+        "anchors": [
+          "server",
+          "servers",
+          "data center",
+          "datacenter"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "bf6ee2353868cef222c9914bfce802626d0c41389536ce14f6806924daef156e",
+        "review_media_sha256": "c34cc80c788d15898a1246c6ada27f0ea9540d331cb975f213b93c22f29c5440"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "c34cc80c788d15898a1246c6ada27f0ea9540d331cb975f213b93c22f29c5440",
+        "scene_sha256": "bf6ee2353868cef222c9914bfce802626d0c41389536ce14f6806924daef156e",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 2.007,
+            "frame_sha256": "a8ac0082da41caa83f63ff748ad30c11777264e88f3e432bab8eb3ba6c5343ca"
+          },
+          {
+            "at_seconds": 8.363,
+            "frame_sha256": "4855f0e2a9478b06022d23ceee66e97c1bd883c2c150120565c7bde169522515"
+          },
+          {
+            "at_seconds": 14.718,
+            "frame_sha256": "821d9ffba3daaf6cfe81067909d61840f06897832cfa0bba74839f716c71a821"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.007,
+              "observation": "Server racks filled with rack-mounted units, blinking status lights, and dense cabling inside a data center room.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.998,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 8.363,
+              "observation": "Server racks filled with rack-mounted units, blinking status lights, and dense cabling inside a data center room.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.998,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 14.718,
+              "observation": "Server racks filled with rack-mounted units, blinking status lights, and dense cabling inside a data center room.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.998,
+                0.998
+              ]
+            }
+          ],
+          "reason": "All three frames show prominent data center server racks, matching the illustrative visual contract for the Blackwell chip tracking narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5467289",
+      "stock_url": "https://www.pexels.com/video/close-up-video-of-a-computer-graphics-card-5467289/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5467289/5467289-sd_960_540_30fps.mp4",
+      "stock_title": "close up video of a computer graphics card 5467289",
+      "stock_description": "",
+      "stock_author": "Atakan Ozkan",
+      "stock_author_url": "https://www.pexels.com/@atakan-ozkan-1068907",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "gpu identity location",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "dd635ce72cbfe34130fd2bf7c1966efbeb50fe13ada6d560f5b69e9f8a7e4f56",
+        "timing": {
+          "start": 25.080000000000002,
+          "end": 42.4925
+        },
+        "query": "gpu identity location",
+        "anchors": [
+          "gpu",
+          "identity",
+          "location"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "b98e6ef23c28db1dfb50df3bca1cf9078208d3a34868cfaa2de235cc3c7b03f9",
+        "review_media_sha256": "2f94a89b83f952eb69ba216325be09412071a2687365f46e0299786dbd5ad6a7"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "2f94a89b83f952eb69ba216325be09412071a2687365f46e0299786dbd5ad6a7",
+        "scene_sha256": "b98e6ef23c28db1dfb50df3bca1cf9078208d3a34868cfaa2de235cc3c7b03f9",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 2.089,
+            "frame_sha256": "a871a99f392a57f09bde075deaa57bd9473a7a99a9c99150ca38c0ca6042e423"
+          },
+          {
+            "at_seconds": 8.706,
+            "frame_sha256": "a552ca28af03a886289b7907c697caac0056d4a9185922e8747e4a61da3502bb"
+          },
+          {
+            "at_seconds": 15.323,
+            "frame_sha256": "9e0e01445b464013ea4344213442536f61ab7a26d7acc4191a7c12acb1fa39be"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.089,
+              "observation": "Close-up of a white graphics card with RTX branding and purple illuminated GA lettering on its side panel.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 8.706,
+              "observation": "Same RTX graphics card side panel, now illuminated with cyan GA lettering.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 15.323,
+              "observation": "Same RTX graphics card side panel, now illuminated with orange GA lettering.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows an RTX GPU with illuminated branding, satisfying the illustrative requirement for GPU identity and physical hardware context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8343952",
+      "stock_url": "https://www.pexels.com/video/people-having-a-meeting-8343952/",
+      "stock_video_url": "https://videos.pexels.com/video-files/8343952/8343952-sd_960_540_25fps.mp4",
+      "stock_title": "people having a meeting 8343952",
+      "stock_description": "",
+      "stock_author": "Pavel Danilyuk",
+      "stock_author_url": "https://www.pexels.com/@pavel-danilyuk",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "board planned reshuffle",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "250946c9d131dba29fa81209c669041a3a8e71025cf384a2ffa87708f309d3a0",
+        "timing": {
+          "start": 42.4925,
+          "end": 51.1325
+        },
+        "query": "board planned reshuffle",
+        "anchors": [
+          "board",
+          "planned",
+          "reshuffle"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "90594d1b0ade8aff6af1239f72ce81314a5224e679caccb4b49ff08d653255ca",
+        "review_media_sha256": "04edead6512ddaf631308a8474e54a151e8a7f0ed63d36a8a4fcbd044ef47453"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "04edead6512ddaf631308a8474e54a151e8a7f0ed63d36a8a4fcbd044ef47453",
+        "scene_sha256": "90594d1b0ade8aff6af1239f72ce81314a5224e679caccb4b49ff08d653255ca",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.037,
+            "frame_sha256": "21b7e8f7317df1d17313bce55c658ba53a4b9041292787c274e010c8344687d0"
+          },
+          {
+            "at_seconds": 4.32,
+            "frame_sha256": "bb9cab2aff3a87905e7651b57c00351cec4fd2e009e9ad39ee8d243ca126f06f"
+          },
+          {
+            "at_seconds": 7.603,
+            "frame_sha256": "f9f39c63b1a217bce1b77ef43e0345e519da1dccee1cd6072a2d770b05c5c1a9"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.037,
+              "observation": "Four people sit around a conference table with papers, pens, laptops and water glasses; a screen behind them shows green bar charts.",
+              "subject_box": [
+                0.425,
+                0.2,
+                0.615,
+                0.59
+              ]
+            },
+            {
+              "at_seconds": 4.32,
+              "observation": "The same meeting continues with participants reviewing documents and writing; the chart screen remains visible behind the central figure.",
+              "subject_box": [
+                0.44,
+                0.18,
+                0.67,
+                0.65
+              ]
+            },
+            {
+              "at_seconds": 7.603,
+              "observation": "The central figure speaks while holding papers, with other participants listening and writing at the table; charts remain on the wall screen.",
+              "subject_box": [
+                0.425,
+                0.14,
+                0.705,
+                0.76
+              ]
+            }
+          ],
+          "reason": "The footage shows a corporate boardroom meeting with documents and discussion, which is a clear illustrative match for board oversight and reshuffle narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
