@@ -96,6 +96,13 @@ def policy_digest():
         ("tech_video_editor.md", "tech_video_wikipedia.md", "tech_video_review.md", "tech_video_frames.md", "reel_voice.md")]])
 
 
+REVIEW_SCHEMA = 'frames-v1'
+
+
+def review_digest():
+    return digest([REVIEW_SCHEMA, (PROMPTS / 'tech_video_frames.md').read_text()])
+
+
 def reviewed_facts(original):
     return "\n".join([original["fact_notes"], *(s["narration"] for s in original["scenes"])])
 

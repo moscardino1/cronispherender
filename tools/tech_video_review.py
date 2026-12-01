@@ -37,9 +37,10 @@ class MissingVideoProvenance(ValueError):
 class NegativeFrameVerdict(VisualPlanRejected):
     """The reviewer explicitly rejected the visible subject, not a provider failure."""
 
-    def __init__(self, message, *, report=None):
+    def __init__(self, message, *, report=None, cache_report=None):
         super().__init__(message)
         self.report = report
+        self.cache_report = cache_report
 
 
 class FinalSceneRejected(VisualPlanRejected):
@@ -161,7 +162,103 @@ def require_consistent_observations(scene, verdict):
                 raise VisualPlanRejected("Frame observation says the required subject is absent")
 
 
-def review_frames(video, scene, index, times, folder, *, stage, bar=None):
+def _cached_report(entry, video, scene, index, times, stage, bar):
+    if entry.get('kind') not in {'positive', 'negative'}:
+        return None
+    report = entry.get('report')
+    if not isinstance(report, dict) or report.get('stage') != stage or report.get('scene') != index:
+        return None
+    if report.get('media_sha256') != file_digest(video) or [f.get('at_seconds') for f in report.get('frames', [])] != times:
+        return None
+    if not report.get('model') or not all(f.get('frame_sha256') for f in report.get('frames', [])):
+        return None
+    verdict = report.get('verdict')
+    if (not isinstance(verdict, dict) or verdict.get('scene') != index or type(verdict.get('score')) is not int
+            or any(type(verdict.get(k)) is not bool for k in ('subject_visible', 'contradiction', 'synthetic_or_still', 'text_readable'))
+            or not isinstance(verdict.get('evidence'), list) or len(verdict['evidence']) != len(times)
+            or any(not isinstance(item, dict) or item.get('at_seconds') != stamp
+                   or not isinstance(item.get('observation'), str) or len(item['observation'].strip()) < 12
+                   for item, stamp in zip(verdict['evidence'], times))):
+        return None
+    report = {**report, 'scene_sha256': digest(scene), 'policy_sha256': policy_digest()}
+    try:
+        require_frame_verdict(report['verdict'], times, index, stage=stage, bar=bar)
+        require_consistent_observations(scene, report['verdict'])
+    except (VisualPlanRejected, KeyError, TypeError, ValueError) as exc:
+        near = policy().get('below_bar', {})
+        if stage == 'source' and near.get('enabled'):
+            try:
+                require_frame_verdict(report['verdict'], times, index, stage=stage, bar=near['min_visual_score'])
+                require_consistent_observations(scene, report['verdict'])
+            except (VisualPlanRejected, KeyError, TypeError, ValueError):
+                pass
+            else:
+                error = NegativeFrameVerdict(str(exc), report=report)
+                error.cache_hit = True
+                raise error
+        error = NegativeFrameVerdict(str(exc))
+        error.cache_hit = True
+        raise error
+    return report
+
+
+def _cached_candidate_rejected(entry, identity, scene, index, times):
+    if not isinstance(entry, dict) or entry.get('kind') != 'negative' or entry.get('candidate') != identity:
+        return False
+    report = entry.get('report')
+    if not isinstance(report, dict):
+        return False
+    verdict = report.get('verdict')
+    if not isinstance(verdict, dict):
+        return False
+    evidence = verdict.get('evidence')
+    if not (report.get('stage') == 'source' and report.get('scene') == index and report.get('model')
+            and report.get('media_sha256') and type(verdict.get('score')) is int
+            and verdict.get('scene') == index and all(type(verdict.get(k)) is bool for k in
+                ('subject_visible', 'contradiction', 'synthetic_or_still', 'text_readable'))
+            and isinstance(evidence, list) and len(evidence) == len(times)
+            and all(isinstance(e, dict) and e.get('at_seconds') == t
+                    and isinstance(e.get('observation'), str) and len(e['observation'].strip()) >= 12
+                    for e, t in zip(evidence, times))):
+        return False
+    try:
+        require_frame_verdict(verdict, times, index, stage='source')
+        require_consistent_observations(scene, verdict)
+        return False
+    except (VisualPlanRejected, ValueError, KeyError, TypeError):
+        near = policy().get('below_bar', {})
+        try:
+            if not near.get('enabled'):
+                raise ValueError('No near-miss policy')
+            require_frame_verdict(verdict, times, index, stage='source', bar=near['min_visual_score'])
+            require_consistent_observations(scene, verdict)
+            return False
+        except (VisualPlanRejected, ValueError, KeyError, TypeError):
+            return True
+
+
+def review_frames(video, scene, index, times, folder, *, stage, bar=None, candidate=None):
+    from tools.review_cache import cache_key, candidate_identity, put
+    times = [round(t, 3) for t in times]
+    key = cache_key(stage, file_digest(video), scene, index, times) if Path(video).is_file() else None
+    try:
+        result = _review_frames(video, scene, index, times, folder, stage=stage, bar=bar)
+    except NegativeFrameVerdict as exc:
+        saved_report = exc.report or exc.cache_report
+        if key and saved_report and not getattr(exc, 'cache_hit', False):
+            entry = {'kind': 'negative', 'report': saved_report, 'reason': str(exc)[:250],
+                     'candidate': candidate_identity(candidate or {})}
+            put(key, entry)
+            if candidate and stage == 'source':
+                put(cache_key(stage, candidate_identity(candidate), scene, index, times), entry)
+        raise
+    cache_hit = result.pop('_durable_cache_hit', False)
+    if key and not cache_hit:
+        put(key, {'kind': 'positive', 'report': result, 'candidate': candidate_identity(candidate or {})})
+    return result
+
+
+def _review_frames(video, scene, index, times, folder, *, stage, bar=None):
     from tools.openrouter_client import review_json
     times = [round(t, 3) for t in times]
     cached = folder / f"{stage}_{index}.json"
@@ -180,10 +277,26 @@ def review_frames(video, scene, index, times, folder, *, stage, bar=None):
                 return report
         except (KeyError, TypeError, ValueError, OSError, VisualPlanRejected):
             pass  # Changed bytes/timing/policy or corrupt review requires fresh QA.
+    from tools.review_cache import cache_key, get
+    entry = get(cache_key(stage, file_digest(video), scene, index, times)) if Path(video).is_file() else None
+    if entry:
+        try:
+            result = _cached_report(entry, video, scene, index, times, stage, bar)
+        except (KeyError, TypeError, ValueError, OSError):
+            result = None
+        if result is not None:
+            result['_durable_cache_hit'] = True
+            return result
     _, frames = sample_sheet(video, times, folder / f"{stage}_{index}.jpg")
     # Send individual native-aspect images, never a padded portrait canvas.
     # One request covers all three timestamps; missing evidence fails closed.
     images = [(folder / f"{stage}_{index}_frame_{i}.jpg").read_bytes() for i in range(len(times))]
+    def negative_report(verdict, model):
+        if not Path(video).is_file():
+            return None
+        return {'stage': stage, 'scene': index, 'media_sha256': file_digest(video),
+                'scene_sha256': digest(scene), 'policy_sha256': policy_digest(), 'frames': frames,
+                'verdict': verdict, 'model': model, 'frame_models': [model]}
     from tools.openrouter_client import ReviewUnavailable
     excluded = []
     correction = None
@@ -232,7 +345,12 @@ def review_frames(video, scene, index, times, folder, *, stage, bar=None):
                                   'frames': frames, 'verdict': near_verdict, 'model': response['_review_model'],
                                   'frame_models': [response['_review_model']]}
                         raise NegativeFrameVerdict('Visible footage below normal score threshold', report=report)
-                raise NegativeFrameVerdict("Visible footage rejected: " + str(value.get("reason", "wrong subject"))[:250])
+                try:
+                    negative_verdict = normalize_boxes(value)
+                except VisualPlanRejected:
+                    negative_verdict = value
+                saved_negative = negative_report(negative_verdict, response['_review_model'])
+                raise NegativeFrameVerdict("Visible footage rejected: " + str(value.get("reason", "wrong subject"))[:250], cache_report=saved_negative)
             try:
                 verdict = normalize_boxes(value)
             except VisualPlanRejected as exc:
@@ -242,7 +360,7 @@ def review_frames(video, scene, index, times, folder, *, stage, bar=None):
             try:
                 require_consistent_observations(scene, verdict)
             except VisualPlanRejected as exc:
-                raise NegativeFrameVerdict(str(exc)) from exc
+                raise NegativeFrameVerdict(str(exc), cache_report=negative_report(verdict, response['_review_model'])) from exc
             models = [response.get("_review_model")]
             if not models[0]:
                 raise ValueError("Visual review model missing")
@@ -255,7 +373,7 @@ def review_frames(video, scene, index, times, folder, *, stage, bar=None):
                     and 0 <= box[0] < box[2] <= 1 and 0 <= box[1] < box[3] <= 1 for box in boxes))
                 too_small = valid_boxes and any((box[2] - box[0]) * (box[3] - box[1]) < policy()['min_subject_area'] for box in boxes)
                 if too_small or (stage == 'finished' and verdict.get('text_readable') is False and valid_boxes):
-                    raise NegativeFrameVerdict(str(exc)) from exc
+                    raise NegativeFrameVerdict(str(exc), cache_report=negative_report(verdict, response['_review_model'])) from exc
                 raise ValueError(str(exc)) from exc
             break
         except ValueError as exc:
@@ -380,6 +498,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
     from tools.tech_video_query_plan import provenance, query_plan
     from tools.tech_video_attempts import SceneAttempts
     from tools.footage_probe import cached_search, eligible_candidates, long_enough
+    from tools.review_cache import cache_key, candidate_identity, get
     ledger = SceneAttempts(folder, scene, index, seconds)
     stock.mkdir(parents=True, exist_ok=True)
     final = stock / f"clip_{index:02d}.mp4"
@@ -520,7 +639,20 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
             key = _stock_video_memory_key(candidate)
             if key in seen:
                 continue
-            charged_attempts = sum(a.get('failure_type') not in {'provider_rate_limited', 'oversize'} for a in attempts)
+            times = [round(seconds * fraction, 3) for fraction in (.12, .5, .88)]
+            identity = candidate_identity(candidate)
+            cached = get(cache_key('source', identity, scene, index, times))
+            if _cached_candidate_rejected(cached, identity, scene, index, times):
+                seen.add(key)
+                ledger.data.setdefault('cached_rejections', []).append({'identity': ledger.identity(candidate),
+                    'status': 'source_rejected', 'failure_type': 'cached_negative'})
+                ledger.save()
+                attempts.append({'query': query, 'broadened': broadened, 'source_url': candidate['source_url'],
+                    'accepted': False, 'failure_type': 'cached_negative', 'scene_sha256': digest(scene),
+                    'policy_sha256': policy_digest(), 'required_seconds': round(seconds, 3)})
+                (review_folder / 'attempts.json').write_text(json.dumps((previous_attempts + attempts)[-24:], indent=2))
+                continue
+            charged_attempts = sum(a.get('failure_type') not in {'provider_rate_limited', 'oversize', 'cached_negative'} for a in attempts)
             if query_attempts >= (1 if broadened else 2) or charged_attempts >= limit + (3 if broadened else 0):
                 break
             seen.add(key)
@@ -542,7 +674,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
                 if _media_duration(video, shutil.which("ffprobe")) + .05 < seconds:
                     raise VisualPlanRejected("Candidate shorter than narrated scene; looping forbidden")
                 times = [seconds * fraction for fraction in (.12, .5, .88)]
-                report = review_frames(video, scene, index, times, trial, stage="source")
+                report = review_frames(video, scene, index, times, trial, stage="source", candidate=candidate)
                 if known_subject_mismatch(scene, {**candidate, "visual_review": report}):
                     raise VisualPlanRejected("Observed objects contradict the required subject, regardless of reviewer score")
                 attempt.update(accepted=True, score=report["verdict"]["score"])
