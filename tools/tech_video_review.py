@@ -8,11 +8,22 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import time
 
 from PIL import Image, ImageChops, ImageDraw, ImageStat
 import requests
 
 from tools.tech_video_editor import PROMPTS, digest, policy, policy_digest
+
+PROVIDER_COOLDOWN = {}
+
+
+def _cooldown_provider(provider, response):
+    try:
+        seconds = int(response.headers.get('Retry-After', ''))
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        seconds = 300
+    PROVIDER_COOLDOWN[provider] = time.monotonic() + max(60, min(900, seconds))
 
 
 class VisualPlanRejected(RuntimeError):
@@ -479,6 +490,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
         raise VisualPlanRejected(f"Scene {index}: three source-approved clips exhausted")
     search_errors = []
     limited_providers = set()
+    skipped_for_limit = 0
     for query, anchors, broadened in query_plan(planned):
         try:
             candidates = cached_search(folder, index, query)
@@ -501,12 +513,14 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
         query_attempts = 0
         for candidate in interleave_sources(eligible):
             provider = str(candidate.get('provider') or 'unknown')
-            if provider in limited_providers:
+            if provider in limited_providers or PROVIDER_COOLDOWN.get(provider, 0) > time.monotonic():
+                limited_providers.add(provider)
+                skipped_for_limit += 1
                 continue
             key = _stock_video_memory_key(candidate)
             if key in seen:
                 continue
-            charged_attempts = sum(a.get('failure_type') != 'provider_rate_limited' for a in attempts)
+            charged_attempts = sum(a.get('failure_type') not in {'provider_rate_limited', 'oversize'} for a in attempts)
             if query_attempts >= (1 if broadened else 2) or charged_attempts >= limit + (3 if broadened else 0):
                 break
             seen.add(key)
@@ -564,6 +578,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
                     attempt['failure_type'] = 'provider_rate_limited'
                     attempt['http_status'] = 429
                     limited_providers.add(provider)
+                    _cooldown_provider(provider, exc.response)
                     query_attempts -= 1
                     continue
                 ledger.finish(candidate, 'source_rejected', failure_type=type(exc).__name__)
@@ -577,6 +592,12 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
                     attempt["http_status"] = exc.response.status_code
                 if isinstance(exc, VisualPlanRejected):
                     attempt["reason"] = str(exc)[:300]
+            except RuntimeError as exc:
+                if not downloading or not str(exc).startswith(('stock video too large:', 'stock video exceeded max bytes:')):
+                    raise
+                ledger.uncharge_pending(candidate)
+                attempt['failure_type'] = 'oversize'
+                query_attempts -= 1
             finally:
                 (review_folder / "attempts.json").write_text(json.dumps((previous_attempts + attempts)[-24:], indent=2))
             if accepted:
@@ -584,7 +605,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
         if accepted:
             break
     if not accepted:
-        if limited_providers:
+        if skipped_for_limit:
             raise ReviewUnavailable('Footage provider rate limited: ' + ', '.join(sorted(limited_providers)))
         if search_errors:
             raise ReviewUnavailable('Footage search temporarily unavailable: ' + ', '.join(sorted(set(search_errors))))

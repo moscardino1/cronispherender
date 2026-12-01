@@ -1297,11 +1297,12 @@ def _pixabay_video_file_url(hit: dict[str, Any]) -> str:
 
 
 def _download_stock_video(url: str, destination: Path) -> None:
+    from tools.reel_visuals import footage_user_agent
     if not url:
         raise ValueError("empty stock video URL")
     destination.parent.mkdir(parents=True, exist_ok=True)
     max_bytes = _stock_video_max_bytes()
-    with requests.get(url, headers={"User-Agent": "CronisphereNews/1.0"}, stream=True, timeout=(5, 45)) as response:
+    with requests.get(url, headers={"User-Agent": footage_user_agent()}, stream=True, timeout=(5, 45)) as response:
         response.raise_for_status()
         content_length = int(response.headers.get("Content-Length") or 0)
         if content_length and content_length > max_bytes:
