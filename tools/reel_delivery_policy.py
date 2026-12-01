@@ -1,5 +1,9 @@
 """Shared queue ordering and expiry rules; no provider or network dependencies."""
+from datetime import date, timedelta
+
 from tools.publishing_window import TZ
+
+NEWS_GRACE_HOUR = 12
 
 
 class DeliveryExpired(ValueError):
@@ -7,7 +11,22 @@ class DeliveryExpired(ValueError):
 
 
 def stale_news(record, now):
-    return record.get("slot") == "news" and record.get("date") != now.astimezone(TZ).date().isoformat()
+    if record.get('slot') != 'news':
+        return False
+    raw = record.get('date')
+    try:
+        if not isinstance(raw, str):
+            return True
+        day = date.fromisoformat(raw)
+        if day.isoformat() != raw:
+            return True
+    except ValueError:
+        return True
+    local = now.astimezone(TZ)
+    today = local.date()
+    if day == today:
+        return False
+    return not (day == today - timedelta(days=1) and local.hour < NEWS_GRACE_HOUR)
 
 
 def expired_record(record, now):
@@ -19,4 +38,6 @@ def expired_record(record, now):
 
 def queue_priority(record, now):
     fresh_news = record.get("slot") == "news" and not stale_news(record, now)
-    return (0 if fresh_news else 1, record.get("date", ""), record.get("id", ""))
+    if fresh_news:
+        return (0, -date.fromisoformat(record['date']).toordinal(), record.get('id', ''))
+    return (1, record.get("date", ""), record.get("id", ""))
