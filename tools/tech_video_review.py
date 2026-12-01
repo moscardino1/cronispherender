@@ -368,6 +368,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
         _record_stock_video_use)
     from tools.tech_video_query_plan import provenance, query_plan
     from tools.tech_video_attempts import SceneAttempts
+    from tools.footage_probe import cached_search, eligible_candidates, long_enough
     ledger = SceneAttempts(folder, scene, index, seconds)
     stock.mkdir(parents=True, exist_ok=True)
     final = stock / f"clip_{index:02d}.mp4"
@@ -480,34 +481,21 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
     limited_providers = set()
     for query, anchors, broadened in query_plan(planned):
         try:
-            candidates = _search_stock_video_candidates(query, limit=12)
+            candidates = cached_search(folder, index, query)
+            if candidates is None:
+                candidates = _search_stock_video_candidates(query, limit=12)
         except (requests.RequestException, RuntimeError, ValueError) as exc:
             search_errors.append(type(exc).__name__)
             candidates = []
         # Remove disallowed titles and missing licenses before interleaving.
         # Actual frames decide relevance; titles only rank the candidates.
-        def long_enough(candidate):
-            try:
-                advertised = float(candidate.get("duration") or 0)
-                return advertised <= 0 or advertised + .05 >= seconds
-            except (ValueError, TypeError):
-                return True  # Missing/bad metadata still requires ffprobe below.
-        eligible = [candidate for candidate in candidates
-            if _stock_video_memory_key(candidate) not in seen | used | recent
-            and _stock_video_memory_key(candidate)
-            and candidate.get("source_url") not in rejected_urls
-            and not known_subject_mismatch(scene, candidate)
-            and not ledger.rejected(candidate)
-            and ledger.can_try(candidate, query, broadened)
-            and long_enough(candidate)
-            and all(candidate.get(k) for k in ("license_url", "license", "author", "source_url", "video_url"))
-            and safe_footage_description(str(candidate.get("title", "")) + " " + str(candidate.get("description", "")))]
+        eligible = eligible_candidates(candidates, scene, seconds, ledger, query, broadened, anchors,
+                                       seen=seen, used=used, recent=recent, rejected_urls=rejected_urls)
         # Search titles omit visible products surprisingly often. Exact labels
         # rank first, but weak metadata may reach the unchanged frame gate.
         # An unlabelled real e-reader must not be discarded before inspection.
-        eligible.sort(key=lambda c: not representative(str(c.get("title", "")) + " " + str(c.get("description", "")), anchors))
         searches.append({"query": query, "broadened": broadened, "returned": len(candidates), "eligible": len(eligible),
-                         "too_short": sum(not long_enough(candidate) for candidate in candidates),
+                         "too_short": sum(not long_enough(candidate, seconds) for candidate in candidates),
                          "providers": sorted({str(c.get("provider", "unknown")) for c in eligible})})
         (review_folder / "searches.json").write_text(json.dumps(searches, indent=2))
         query_attempts = 0

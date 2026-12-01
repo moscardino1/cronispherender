@@ -273,6 +273,10 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
     stock = folder / "stock"
     stock.mkdir(exist_ok=True)
     reusable_parts = reusable_parts or {}
+    stories = [DailyStory("tech_history", f"{episode['title']} / shot {i}", scene['narration'], [], day,
+                          visual_queries=scene['visual_queries']) for i, scene in enumerate(scenes)]
+    from tools.footage_probe import probe_all
+    probe_all(stories, scenes, folder, used=used_clips, queued=bool(script.get('delivery_queue_id')))
     # Three scene-specific shots; the single original voice track is restored at
     # final mux, so shot boundaries never splice, repeat or truncate a sentence.
     for i, scene in enumerate(scenes):
@@ -285,8 +289,7 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
                        for w in words if scene["start"] <= w["start"] < scene["end"]]
         write_captions(scene_words, captions, post_style=True, story_layout=True)
         plans = scene["visual_queries"]
-        story = DailyStory("tech_history", f"{episode['title']} / shot {i}", scene["narration"], [], day,
-                           visual_queries=plans)
+        story = stories[i]
         destination = folder / f"scene_{i}.mp4"
         kwargs = dict(ffmpeg=ffmpeg, audio=scene_audio, subtitles=captions, destination=destination,
                       duration=seconds, label="", headline="",
