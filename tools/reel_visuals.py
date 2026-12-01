@@ -18,6 +18,11 @@ PEXELS_LICENSE = "https://www.pexels.com/license/"
 MISIDENTIFIED_PEXELS_PHOTOS = {"6534073"}
 
 
+def footage_user_agent():
+    contact = os.getenv('FOOTAGE_CONTACT_URL') or 'https://github.com/moscardino1/cronispherender'
+    return f'CronisphereNews/1.0 (+{contact}; editorial media sourcing)'
+
+
 def plain(value: str) -> str:
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", str(value or "")))).strip()
 
@@ -84,7 +89,7 @@ def commons_videos(query: str, limit: int = 8) -> list[dict]:
         "action": "query", "format": "json", "generator": "search", "gsrnamespace": 6,
         "gsrsearch": query + " filetype:video", "gsrlimit": min(limit, 8),
         "prop": "videoinfo", "viprop": "url|extmetadata|size|mime|derivatives",
-    }, headers={"User-Agent": "CronisphereNews/1.0 (editorial media sourcing)"}, timeout=(5, 20))
+    }, headers={"User-Agent": footage_user_agent()}, timeout=(5, 20))
     response.raise_for_status()
     candidates = []
     for page in response.json().get("query", {}).get("pages", {}).values():
@@ -116,7 +121,7 @@ def _commons_photos(query: str) -> list[dict]:
         "action": "query", "format": "json", "generator": "search",
         "gsrsearch": query + " filetype:bitmap", "gsrnamespace": 6, "gsrlimit": 8,
         "prop": "imageinfo", "iiprop": "url|extmetadata|size|mime", "iiurlwidth": 1600,
-    }, headers={"User-Agent": "CronisphereNews/1.0 (editorial media sourcing)"}, timeout=(5, 20))
+    }, headers={"User-Agent": footage_user_agent()}, timeout=(5, 20))
     response.raise_for_status()
     results = []
     for page in response.json().get("query", {}).get("pages", {}).values():
