@@ -206,11 +206,11 @@ def copied_run_diagnostics(tokens, source_runs, source_tokens=None):
             'covered_fraction': len(covered) / len(tokens) if tokens else 0.0, 'longest_run': longest}
 
 
-def classify_copied_runs(diagnostic, config):
+def classify_copied_runs(diagnostic, config, *, span_only=False):
     if not diagnostic['runs']:
         return None, None
     message = "Paraphrase these copied runs: " + repr(diagnostic['runs'][:6])
-    blocks = (diagnostic['covered_fraction'] >= config['copied_run_block_fraction']
+    blocks = ((not span_only and diagnostic['covered_fraction'] >= config['copied_run_block_fraction'])
               or diagnostic['longest_run'] >= config['copied_run_block_tokens'])
     return ('issue' if blocks else 'warning'), message
 
@@ -371,6 +371,7 @@ def draft_errors(draft, sources, *, warnings=None):
         errors.append(f"Total spoken words={count}; target roughly 65, maximum {MAX_WORDS}. "
                       "Balance context, mechanism and payoff across four scenes; keep the opening sentence short")
     catalog = {s["id"]: s for s in sources}
+    all_spoken, all_runs, all_source_tokens = [], set(), []
     for i, scene in enumerate(draft.get("scenes", [])):
         text = scene.get("narration", "")
         sentences = complete_sentences(text)
@@ -398,14 +399,25 @@ def draft_errors(draft, sources, *, warnings=None):
         tokens = copy_tokens(" ".join(supporting))
         runs = {tuple(tokens[j:j+10]) for j in range(len(tokens)-9)}
         spoken = copy_tokens(text)
+        all_spoken.extend(spoken)
+        all_runs.update(runs)
+        all_source_tokens.extend([*tokens, '\0'])
         diagnostic = copied_run_diagnostics(spoken, runs, tokens)
         if diagnostic['runs']:
             from tools.tech_video_editor import policy
-            classification, _ = classify_copied_runs(diagnostic, policy())
+            classification, _ = classify_copied_runs(diagnostic, policy(), span_only=True)
             if classification == 'issue':
                 errors.append(f"scenes[{i}]: rewrite copied phrasing, do not just change one word: {diagnostic['runs'][:4]}")
             elif warnings is not None:
                 warnings.append({'scene': i, 'check': 'copied_runs_advisory', **diagnostic})
+    diagnostic = copied_run_diagnostics(all_spoken, all_runs, all_source_tokens)
+    if diagnostic['runs']:
+        from tools.tech_video_editor import policy
+        classification, _ = classify_copied_runs(diagnostic, policy())
+        if classification == 'issue':
+            errors.append("script: rewrite copied phrasing across the script, do not just change one word: " + repr(diagnostic['runs'][:4]))
+        elif warnings is not None:
+            warnings.append({'scene': None, 'check': 'copied_runs_advisory', **diagnostic})
     return errors
 
 

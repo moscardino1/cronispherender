@@ -573,7 +573,7 @@ def test_small_overlap_passes_both_packaging_checks_with_recorded_warning(draft,
     warnings = []
     assert not draft_errors(draft, reports, warnings=warnings)
     validate_draft(draft, reports, DAY, warnings=warnings)
-    assert len(warnings) == 2 and all(w['check'] == 'copied_runs_advisory' for w in warnings)
+    assert len(warnings) == 3 and all(w['check'] == 'copied_runs_advisory' for w in warnings)
 
 
 def test_long_overlap_blocks_both_packaging_checks(draft, reports):
@@ -1078,3 +1078,59 @@ def test_duplicate_earlier_reel_remains_blocking(draft, reports, tmp_path, monke
          patch('tools.openrouter_client.generate_json', return_value=candidate):
         with pytest.raises(RuntimeError, match='repeats the earlier daily reel'):
             build_script(reports, DAY, tmp_path, previous_reel=' '.join(passages))
+
+
+def _whole_script_copy_diagnostic(draft, reports):
+    from tools.evening_script import copied_run_diagnostics
+    catalog = {source['id']: source for source in reports}
+    spoken, runs, all_source = [], set(), []
+    for scene in draft['scenes']:
+        tokens = copy_tokens(' '.join(catalog[item['source_id']]['text'] for item in scene['evidence']))
+        runs.update(tuple(tokens[i:i + 10]) for i in range(len(tokens) - 9))
+        all_source.extend([*tokens, '\0'])
+        spoken.extend(copy_tokens(scene['narration']))
+    return copied_run_diagnostics(spoken, runs, all_source)
+
+
+def test_short_scene_copy_uses_whole_script_fraction(draft, reports):
+    from tools.evening_script import draft_errors, copied_run_diagnostics
+    copied = 'The cost of borrowing affected the decision to invest in stocks.'
+    reports[0]['text'] += ' ' + copied
+    draft['scenes'][2]['narration'] = copied + ' Traders considered broader effects on the market.'
+    local_tokens = copy_tokens(draft['scenes'][2]['narration'])
+    source = copy_tokens(reports[0]['text'])
+    runs = {tuple(source[i:i + 10]) for i in range(len(source) - 9)}
+    assert copied_run_diagnostics(local_tokens, runs, source)['covered_fraction'] >= .35
+    assert _whole_script_copy_diagnostic(draft, reports)['covered_fraction'] < .35
+    warnings = []
+    assert not any('copied phrasing' in error for error in draft_errors(draft, reports, warnings=warnings))
+    validate_draft(draft, reports, DAY, warnings=warnings)
+    assert any(w['check'] == 'copied_runs_advisory' and w['scene'] is None for w in warnings)
+
+
+@pytest.mark.parametrize('tail,blocked', [('very carefully during deliberations', False), ('', True)])
+def test_whole_script_fraction_straddles_threshold(draft, reports, tail, blocked):
+    from tools.evening_script import draft_errors
+    a = 'Investors weighed rising borrowing costs against cheaper oil prices yesterday.'
+    b = 'Analysts considered how bond markets affected equity trading across sectors.'
+    assert len(copy_tokens(a)) == len(copy_tokens(b)) == 10
+    reports[0]['text'] += ' ' + a + ' ' + b
+    speech = [
+        'Markets ended lower after investors reconsidered their plans.',
+        'Stocks and bonds traded amid uncertainty.',
+        a + ' Meanwhile executives examined their strategies and discussed future investment decisions.',
+        b + ' Meanwhile executives examined their strategies and discussed future investment decisions' + (' ' + tail if tail else '') + '.',
+    ]
+    for scene, narration in zip(draft['scenes'], speech):
+        scene['narration'] = narration
+    diagnostic = _whole_script_copy_diagnostic(draft, reports)
+    assert (diagnostic['covered_fraction'] >= .35) is blocked
+    warnings = []
+    errors = draft_errors(draft, reports, warnings=warnings)
+    assert any('copied phrasing' in error for error in errors) is blocked
+    if blocked:
+        with pytest.raises(ValueError, match='copied passages'):
+            validate_draft(draft, reports, DAY)
+    else:
+        validate_draft(draft, reports, DAY, warnings=warnings)
+        assert any(w['check'] == 'copied_runs_advisory' for w in warnings)

@@ -79,6 +79,13 @@ jobs:
           tests/test_reel_reliability.py::test_data_centers_alone_do_not_join_unrelated_ram_and_satellite_stories
           tests/test_reel_reliability.py::test_feed_matching_finds_corroboration_below_latest_articles_without_more_fetches
           tools/test_evening_briefing.py::test_failed_fact_review_repairs_spoken_claim_before_repackaging
+          tools/test_evening_briefing.py::test_small_overlap_passes_both_packaging_checks_with_recorded_warning
+          tools/test_evening_briefing.py::test_long_overlap_blocks_both_packaging_checks
+          tools/test_evening_briefing.py::test_disjoint_overlap_over_forty_percent_blocks_both_packaging_checks
+          tools/test_evening_briefing.py::test_limited_source_overlap_warns_without_rewriting
+          tools/test_evening_briefing.py::test_eleven_word_overlap_passes_writer_and_packaging
+          tools/test_evening_briefing.py::test_short_scene_copy_uses_whole_script_fraction
+          tools/test_evening_briefing.py::test_whole_script_fraction_straddles_threshold
           tools/test_evening_briefing.py::test_factual_opening_can_explain_context_without_a_runtime_cap
           tools/test_evening_briefing.py::test_writer_preserves_approved_narration_and_uses_ranked_free_model
           tools/test_evening_briefing.py::test_packaging_citation_cleanup_never_removes_factual_numbers_or_unknown_references
