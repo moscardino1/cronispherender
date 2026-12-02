@@ -43,6 +43,7 @@ jobs:
           PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
         run: >-
           python -m pytest -q
+          tests/test_news_pair_ranking.py
           tests/test_origins_writer_validators.py
           tests/test_footage_provider_handling.py
           tests/test_footage_probe.py
