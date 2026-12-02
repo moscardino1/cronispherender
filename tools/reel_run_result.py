@@ -7,6 +7,18 @@ from tools.reel_delivery_policy import DeliveryExpired
 
 
 def report(main, slot):
+    from tools.review_budget import flush, start, stop
+    tokens = start(slot)
+    try:
+        return _report(main, slot)
+    finally:
+        try:
+            flush()
+        finally:
+            stop(tokens)
+
+
+def _report(main, slot):
     queue_id = os.getenv("DELIVERY_QUEUE_ID", "")
     day = os.getenv("EDITORIAL_DATE") or (queue_id[:10] if queue_id else datetime.now(TZ).date().isoformat())
     episode = queue_id or f"{day}-{slot}"
@@ -32,6 +44,12 @@ def report(main, slot):
                     emit(f"REVIEW_RETRY {episode} after {hold['not_before']} ({hold['reason']})")
             except (RuntimeError, ValueError, OSError) as state_error:
                 emit(f"REVIEW_RETRY_STATE_FAILED {episode} {type(state_error).__name__}")
+        else:
+            try:
+                from tools.review_retry_state import record_deterministic
+                record_deterministic(day, slot, exc, os.getenv("GITHUB_TOKEN"))
+            except (RuntimeError, ValueError, OSError) as state_error:
+                emit(f"DETERMINISTIC_STATE_FAILED {episode} {type(state_error).__name__}")
         emit(f"FAILED {episode} {type(exc).__name__}")
         from tools.below_bar_report import write_outcome_report
         write_outcome_report(slot, day, 'failed before confirmed publication')
@@ -43,6 +61,8 @@ def report(main, slot):
         try:
             from tools.review_retry_state import clear_unavailable
             clear_unavailable(episode[:10], slot, os.getenv("GITHUB_TOKEN"))
+            from tools.review_retry_state import clear_deterministic
+            clear_deterministic(episode[:10], slot, os.getenv("GITHUB_TOKEN"))
         except (RuntimeError, ValueError, OSError) as state_error:
             emit(f"REVIEW_RETRY_CLEAR_FAILED {episode} {type(state_error).__name__}")
     if result.get("skipped"):

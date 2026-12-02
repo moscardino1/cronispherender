@@ -17,6 +17,22 @@ from tools.publishing_window import in_window, next_window
 from tools.reel_delivery_policy import stale_news, expired_record, queue_priority
 
 
+def deterministic_hold(api, key):
+    sha = os.getenv('GITHUB_SHA', '')
+    if not sha:
+        return False
+    entry = api.request(f'/contents/det-failure/{key}.json', ref='cronisphere-history-state')
+    if not entry:
+        return False
+    try:
+        record = json.loads(base64.b64decode(entry['content']))
+        limits = json.loads((ROOT / 'editorial/review_budget.json').read_text())['deterministic_max_attempts']
+        kind = record.get('class')
+        return record.get('code_sha') == sha and kind in limits and int(record.get('attempts', 0)) >= limits[kind]
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
 class GitHub:
     def __init__(self, repo, token):
         self.base = "https://api.github.com/repos/" + repo
@@ -213,6 +229,9 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None, only_revie
             # with the original date visibly labelled by existing replay guards.
             inputs.update(date=day)
             inputs["recovery" if slot["id"] == "origins" else "replay"] = "true"
+        if deterministic_hold(api, f"{day}-{slot['id']}"):
+            statuses.append({**status, "status": "deterministic_failure_hold"})
+            continue
         api.request(f"/actions/workflows/{workflow}/dispatches", method="POST",
                     body={"ref": "main", "inputs": inputs})
         statuses.append({**status, "status": "recovery_dispatched", "workflow": workflow,
@@ -285,6 +304,9 @@ def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=No
                 if retry.get("not_before") and datetime.fromisoformat(retry["not_before"]) > now:
                     statuses.append({**status, "status": "review_retry_wait", "not_before": retry["not_before"]})
                     continue
+            if deterministic_hold(api, record['id']):
+                statuses.append({**status, "status": "deterministic_failure_hold"})
+                continue
             if active:
                 statuses.append({**status, "status": "already_running"})
                 continue
