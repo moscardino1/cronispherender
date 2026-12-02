@@ -1,0 +1,423 @@
+{
+  "date": "2026-12-02",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-12-02]",
+  "title": "Google adds unified Favorites to surface preferred sites.",
+  "narration": "Google is rolling out a unified \u201cFavorites\u201d feature that merges Preferred Sources and Discover Follows into one setting. Favorites shows the sites you mark at the top of results in AI Mode, AI Overviews, Top Stories and the Discover feed. You can add a site by opening the Source preferences page while signed in, or by tapping the + icon next to Top Stories in an AI search. Any publishers you already follow through Preferred Sources or Discover Follows are automatically converted to Favorites, so no extra steps are needed. The Search Console now reports clicks and click\u2011through rates from AI Overviews and AI Mode, giving publishers more insight into AI\u2011driven traffic. Google says 50 percent of sites that receive daily AI impressions see a higher click\u2011through rate than they do in regular Search.",
+  "editorial_sources": [
+    "https://www.theverge.com/tech/1048580/google-favorites-search-news-discover-ai-summaries",
+    "https://www.zdnet.com/innovation/google-ai-search-favorites-preferred-sources-discover/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-02T10:25:26.030816-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "8062f2ce7970dae43737dbc2b6acad2cf3046a7a112f921848f5b77d1f73b09b",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6473749",
+      "stock_url": "https://www.pexels.com/video/teenager-girl-monitoring-her-menstrual-period-on-app-6473749/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6473749/6473749-sd_960_506_25fps.mp4",
+      "stock_title": "teenager girl monitoring her menstrual period on app 6473749",
+      "stock_description": "",
+      "stock_author": "cottonbro studio",
+      "stock_author_url": "https://www.pexels.com/@cottonbro",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "favorites feature setting",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "018b366559ef81e148760a80ee4ec0dcfb2bd5cafb48850f89b2a4446079545d",
+        "timing": {
+          "start": 0.0,
+          "end": 15.405000000000001
+        },
+        "query": "favorites feature setting",
+        "anchors": [
+          "favorites",
+          "feature",
+          "setting"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "626dd2a547ec36b1c19dd6d3d2ad7647fcd22b8063a1f6ea449893c680bb8bf6",
+        "review_media_sha256": "50a642d78f5631b8a03451f4f3f5435fe923f443f3a716e0767504e8d58e3cf8"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "50a642d78f5631b8a03451f4f3f5435fe923f443f3a716e0767504e8d58e3cf8",
+        "scene_sha256": "626dd2a547ec36b1c19dd6d3d2ad7647fcd22b8063a1f6ea449893c680bb8bf6",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.849,
+            "frame_sha256": "60a1fdcb363520b1523be9a669f69d8f8e6caa958243d1ae2c720f3c22a52ec0"
+          },
+          {
+            "at_seconds": 7.703,
+            "frame_sha256": "96bb9c221598203a9a938ff728c53a4f4bb9bf3bb9dddee2a6b92034f3487af2"
+          },
+          {
+            "at_seconds": 13.556,
+            "frame_sha256": "62bad6a9ef725153135e21b936f43ce501304f92de2a5d0a62fafea8dc2cc13e"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.849,
+              "observation": "A person holds a smartphone showing a purple wellness app with a large Day 22 circle and My Daily Practice cards below.",
+              "subject_box": [
+                0.33,
+                0.13,
+                0.585,
+                0.85
+              ]
+            },
+            {
+              "at_seconds": 7.703,
+              "observation": "The same phone now displays a scrollable feed with Popular in For You cards including Mastering Your Organs and Cycle Phases and Patterns.",
+              "subject_box": [
+                0.33,
+                0.13,
+                0.585,
+                0.85
+              ]
+            },
+            {
+              "at_seconds": 13.556,
+              "observation": "The phone screen shows a calendar interface with numbered dates and a bottom navigation bar.",
+              "subject_box": [
+                0.33,
+                0.13,
+                0.585,
+                0.85
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a smartphone app interface being browsed, which is recognizable illustrative subject matter for a favorites feature setting; the app content changes across frames, confirming it is video rather than a still photograph."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6611950",
+      "stock_url": "https://www.pexels.com/video/man-tapping-blank-screen-on-smartphone-6611950/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6611950/6611950-sd_960_540_25fps.mp4",
+      "stock_title": "man tapping blank screen on smartphone 6611950",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "tapping icon next top in use",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "2da89a9173a4d9839cb068b20321a17461b350752f985f98872eab55f259c497",
+        "timing": {
+          "start": 15.405000000000001,
+          "end": 23.6475
+        },
+        "query": "tapping icon next top in use",
+        "anchors": [
+          "tapping",
+          "icon",
+          "next",
+          "top"
+        ],
+        "broadened": true,
+        "review_scene_sha256": "13736da01933cfa9238e4abec883b5fb5940a4a9a90047a085b820ceb634b5c0",
+        "review_media_sha256": "47da3517d0b5392aab52cefe2768e8a69074de6b3c18456888c13b33f9731133"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "47da3517d0b5392aab52cefe2768e8a69074de6b3c18456888c13b33f9731133",
+        "scene_sha256": "13736da01933cfa9238e4abec883b5fb5940a4a9a90047a085b820ceb634b5c0",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 0.989,
+            "frame_sha256": "3c1b09fb5730edccb1d91f24b1e3c03029c3193fd55c8c31d9313b9946c5e0a4"
+          },
+          {
+            "at_seconds": 4.121,
+            "frame_sha256": "6b80b2f17eeb7cc41389e1d287976e1a48ea3a02a009e4ebd0152d98f1a50db2"
+          },
+          {
+            "at_seconds": 7.253,
+            "frame_sha256": "62046b6cf014580c8a291c69d7056d9dc48b27c0c1e91bc08d81de6dd1ea22ab"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.989,
+              "observation": "A person holds a bright smartphone with both hands, left thumb near the screen edge, illustrating tapping an icon.",
+              "subject_box": [
+                0.56,
+                0.228,
+                0.745,
+                0.62
+              ]
+            },
+            {
+              "at_seconds": 4.121,
+              "observation": "The same person continues holding the smartphone, left thumb contacting the screen, consistent with tapping an icon next to Top Stories.",
+              "subject_box": [
+                0.56,
+                0.25,
+                0.745,
+                0.62
+              ]
+            },
+            {
+              "at_seconds": 7.253,
+              "observation": "The person still holds the smartphone with both hands, left thumb on the screen, maintaining the tapping gesture context.",
+              "subject_box": [
+                0.56,
+                0.25,
+                0.745,
+                0.62
+              ]
+            }
+          ],
+          "reason": "The smartphone is clearly visible in all three frames and the hand posture matches tapping an icon, making it clearly relevant illustrative footage for adding sites via Source preferences."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7969842",
+      "stock_url": "https://www.pexels.com/video/a-person-typing-using-a-typewriter-7969842/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7969842/7969842-sd_960_506_25fps.mp4",
+      "stock_title": "a person typing using a typewriter 7969842",
+      "stock_description": "",
+      "stock_author": "Ron Lach",
+      "stock_author_url": "https://www.pexels.com/@ron-lach",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "publishers automatically converted favorites",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "ee24f82d1c5deb29c77e8c0202102f9215f07056ecced966882971da8b36ef70",
+        "timing": {
+          "start": 23.6475,
+          "end": 41.29
+        },
+        "query": "publishers automatically converted favorites",
+        "anchors": [
+          "publishers",
+          "automatically",
+          "converted",
+          "favorites"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "9fdef0d096413088138446a4c9809ea712007cc29a6ec881419cec86aead67fe",
+        "review_media_sha256": "1f07ded37698c403aaf0b786b38a82334b5f160eccbec64fdeef3a5f65b98866"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "1f07ded37698c403aaf0b786b38a82334b5f160eccbec64fdeef3a5f65b98866",
+        "scene_sha256": "9fdef0d096413088138446a4c9809ea712007cc29a6ec881419cec86aead67fe",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 2.117,
+            "frame_sha256": "35ee6875b1d2b4a5ae269b520717cfa18d14e3f54aec1f6df3367dfb966e7122"
+          },
+          {
+            "at_seconds": 8.821,
+            "frame_sha256": "f88f0091a24242951155f0001aabc6958f18357407cd9e5807869e9f0f0b3bf2"
+          },
+          {
+            "at_seconds": 15.525,
+            "frame_sha256": "8e1f2377127acbca8b206a0a91092119d6a0a6e56e098d2379149a7e25a51226"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.117,
+              "observation": "Overhead shot of a teal typewriter on a wooden desk with paper loaded, pens, notebooks, glasses, and hands typing on the keys.",
+              "subject_box": [
+                0.338,
+                0.283,
+                0.662,
+                0.944
+              ]
+            },
+            {
+              "at_seconds": 8.821,
+              "observation": "Same desk setup with hands continuing to type on the teal typewriter; paper remains in the roller.",
+              "subject_box": [
+                0.338,
+                0.283,
+                0.662,
+                0.944
+              ]
+            },
+            {
+              "at_seconds": 15.525,
+              "observation": "Hands still typing on the teal typewriter with the typed page visible above the keys.",
+              "subject_box": [
+                0.338,
+                0.283,
+                0.662,
+                0.944
+              ]
+            }
+          ],
+          "reason": "The typewriter scene is illustrative physical context for publishers and written content; the required subject is clearly visible and consistently framed across all three samples."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "40547952",
+      "stock_url": "https://www.pexels.com/video/efficient-video-editing-process-on-laptop-40547952/",
+      "stock_video_url": "https://videos.pexels.com/video-files/40547952/17324199_1080_1920_30fps.mp4",
+      "stock_title": "efficient video editing process on laptop 40547952",
+      "stock_description": "",
+      "stock_author": "Amar  Preciado",
+      "stock_author_url": "https://www.pexels.com/@amar",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "sites receive daily AI impressions in use",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "7e880ab51b85d72afb987569fd6c52113d3e455e53b5b05030993c593971221b",
+        "timing": {
+          "start": 41.29,
+          "end": 48.96
+        },
+        "query": "sites receive daily AI impressions in use",
+        "anchors": [
+          "sites",
+          "receive",
+          "daily",
+          "impressions"
+        ],
+        "broadened": true,
+        "review_scene_sha256": "3d02008ce860fd7fa8c90058e740ed380a737442eb002ecac685be0f313edc73",
+        "review_media_sha256": "bf922a24e06e95f95aa331a416363724f32697f55a1d6c9988f3fd30a7ee44b3"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "bf922a24e06e95f95aa331a416363724f32697f55a1d6c9988f3fd30a7ee44b3",
+        "scene_sha256": "3d02008ce860fd7fa8c90058e740ed380a737442eb002ecac685be0f313edc73",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 0.92,
+            "frame_sha256": "45880fbfb2c0046c361d3d88086ef7a4d936fb205e6b2eefdbf96d418b6f3949"
+          },
+          {
+            "at_seconds": 3.835,
+            "frame_sha256": "484ca1732aa23eb0b4143bf6e76912439fe83ec0d32b6ca5b5c117cff64cdbdc"
+          },
+          {
+            "at_seconds": 6.75,
+            "frame_sha256": "7bc1953da0f152ffd666d7ec1824bdd7e3537bf7b4616c372e6975b3d9c95488"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.92,
+              "observation": "A laptop screen shows a webpage with a DaVinci Resolve banner and surrounding interface elements, while a hand rests on the trackpad.",
+              "subject_box": [
+                0.17,
+                0.218,
+                0.94,
+                0.54
+              ]
+            },
+            {
+              "at_seconds": 3.835,
+              "observation": "The laptop screen now displays a dark media library with multiple video thumbnails, indicating continued browsing of sites or content.",
+              "subject_box": [
+                0.28,
+                0.28,
+                0.8,
+                0.42
+              ]
+            },
+            {
+              "at_seconds": 6.75,
+              "observation": "The same laptop screen remains visible with the media library interface and thumbnails, while the hand stays on the trackpad.",
+              "subject_box": [
+                0.28,
+                0.28,
+                0.8,
+                0.42
+              ]
+            }
+          ],
+          "reason": "The footage shows a person actively using a laptop to browse web-based content, which serves as a recognizable illustrative subject for sites receiving daily AI impressions; the screen content is visible across all three frames."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
