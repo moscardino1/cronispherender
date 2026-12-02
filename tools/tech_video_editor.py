@@ -346,7 +346,7 @@ def validate_scenes(scenes, facts="", *, generated_plan=False, word_range=None, 
                 if warnings is not None:
                     warnings.append(warning)
                 print('::warning::Unsupported visual subject requires footage review: ' + json.dumps(warning), flush=True)
-            elif tokens or soft_subject and generic:
+            elif tokens:
                 raise VisualPlanError(index, ', '.join(sorted(shared)), tokens, 'scene narration',
                                       'choose a specific subject supported by this scene')
             else:

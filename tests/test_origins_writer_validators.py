@@ -82,8 +82,17 @@ def test_soft_concrete_subject_warns_only_after_opt_in():
     assert warnings == []
 
 
-@pytest.mark.parametrize('anchor', ['technology', 'computer', 'data', 'text', 'router computer'])
-def test_soft_generic_subject_still_raises(anchor):
+@pytest.mark.parametrize('anchor', ['technology', 'computer'])
+def test_soft_generic_subject_without_concrete_tokens_warns(anchor):
+    data = scenes()
+    data[0] = scene(anchor, 'A camera records a visible image.')
+    warnings = []
+    validate_scenes(data, generated_plan=True, word_range=(1, 300), soft_subject=True, warnings=warnings)
+    assert warnings == [{'scene': 1, 'check': 'generic_visual_subject', 'subject': anchor}]
+
+
+@pytest.mark.parametrize('anchor', ['data', 'text', 'router computer'])
+def test_soft_generic_subject_with_concrete_tokens_still_raises(anchor):
     data = scenes()
     data[0] = scene(anchor, 'A camera records a visible image.')
     with pytest.raises(VisualPlanError):
