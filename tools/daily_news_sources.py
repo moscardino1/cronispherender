@@ -28,6 +28,8 @@ def validate_report(source, day, *, now=None):
         raise ValueError("Unsupported current-report edition")
     stamp = datetime.fromisoformat(source["published_at"])
     hours = 48 if edition in {"tech_files", "tech_backup"} or target.weekday() >= 5 else 24
+    if edition == 'daily_news' and source.get('breaking_window') is True:
+        hours = 48
     if stamp.tzinfo is None or stamp > now or not timedelta(0) <= now - stamp <= timedelta(hours=hours):
         raise ValueError("Current report is stale or from the future")
     if target != now.astimezone(TZ).date() or stamp.astimezone(TZ).date() > target:
@@ -56,6 +58,8 @@ def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_
     config = json.loads(CONFIG.read_text())
     candidates, diagnostics, catalog = [], [], []
     for feed in config["feeds"]:
+        if "editions" in feed and edition not in feed["editions"]:
+            continue
         try:
             entries = feedparser.parse(read_public(feed["url"])).entries
         except (requests.RequestException, ValueError) as exc:
@@ -64,7 +68,7 @@ def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_
         for entry in entries[:30]:
             try:
                 stamp = _stamp(entry)
-                hours = max_age_hours(edition, day)
+                hours = 48 if edition == "daily_news" else max_age_hours(edition, day)
                 if stamp.tzinfo is None or not timedelta(0) <= now - stamp <= timedelta(hours=hours):
                     continue
                 if not TOPICS.search(entry.get("title", "")) or urlparse(entry.get("link", "")).hostname != feed["host"]:
@@ -79,6 +83,19 @@ def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_
                     print(f"Story cooldown: skipping previously covered development: {source['title']}", flush=True)
             except (ValueError, TypeError, KeyError, requests.RequestException) as exc:
                 diagnostics.append(feed["newsroom"] + ": " + type(exc).__name__)
+    if edition == 'daily_news' and date.fromisoformat(day).weekday() < 5:
+        owners = {'Engadget': 'yahoo', 'TechCrunch': 'regent'}
+        retained = []
+        for item in catalog:
+            if now - datetime.fromisoformat(item['published_at']) <= timedelta(hours=24):
+                retained.append(item)
+                continue
+            covered = {owners.get(item['newsroom'], item['newsroom'])}
+            covered.update(owners.get(other['newsroom'], other['newsroom']) for other in catalog
+                           if other is not item and shared_development_words(item, other))
+            if len(covered) >= 3:
+                retained.append({**item, 'breaking_window': True})
+        catalog = retained
     # Rank cheap feed metadata before spending the same bounded article-fetch
     # budget. Corroborating coverage is often below the five newest articles.
     def corroboration(source):
@@ -86,6 +103,8 @@ def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_
                        for other in catalog if other["newsroom"] != source["newsroom"]), default=0)
         return overlap - 100 * (source["url"] in excluded_urls)
     for feed in config["feeds"]:
+        if "editions" in feed and edition not in feed["editions"]:
+            continue
         entries = sorted((s for s in catalog if s["newsroom"] == feed["newsroom"]), key=corroboration, reverse=True)
         for source in entries[:config["max_articles_per_feed"]]:
             try:
