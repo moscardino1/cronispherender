@@ -15,6 +15,11 @@ CONFIG = ROOT / "editorial/daily_news.json"
 TOPICS = re.compile(r"\b(?:ai|artificial intelligence|chips?|semiconductors?|nvidia|openai|anthropic|privacy|security|data|computing|software|crypto|bitcoin|finance|payments?|technology|robots?|robotaxis|cloud|storage|drives?|ssd|ethernet|cables?|routers?|phones?|smartphones?|devices?|smart glasses|smart tv|google|apple|microsoft|tiktok|gaming|games?|nintendo|playstation|xbox|cameras?|batter(?:y|ies)|wearables?|science|quantum|space|internet|laptops?|computers?|displays?)\b", re.I)
 
 
+def max_age_hours(edition, day):
+    target = date.fromisoformat(day) if isinstance(day, str) else day
+    return 48 if edition in {'tech_files', 'tech_backup'} or target.weekday() >= 5 else 24
+
+
 def validate_report(source, day, *, now=None):
     now = now or datetime.now(timezone.utc)
     target = date.fromisoformat(day)
@@ -59,7 +64,7 @@ def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_
         for entry in entries[:30]:
             try:
                 stamp = _stamp(entry)
-                hours = 48 if edition in {"tech_files", "tech_backup"} or date.fromisoformat(day).weekday() >= 5 else 24
+                hours = max_age_hours(edition, day)
                 if stamp.tzinfo is None or not timedelta(0) <= now - stamp <= timedelta(hours=hours):
                     continue
                 if not TOPICS.search(entry.get("title", "")) or urlparse(entry.get("link", "")).hostname != feed["host"]:
@@ -89,7 +94,7 @@ def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_
             except (ValueError, TypeError, KeyError, requests.RequestException) as exc:
                 diagnostics.append(feed["newsroom"] + ": " + type(exc).__name__)
     return select_reports(candidates, previous_reel=previous_reel, excluded_urls=excluded_urls,
-                          diagnostics=diagnostics, recent_stories=recent_stories)
+                          diagnostics=diagnostics, recent_stories=recent_stories, now=now)
 
 
 def ignored_words():
@@ -175,10 +180,16 @@ def repeated_story(source, recent_stories):
     return False
 
 
-def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostics=(), recent_stories=()):
+RECENCY_MAX_POINTS = 30
+COVERAGE_POINTS = 40
+COVERAGE_CAP = 3
+
+
+def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostics=(), recent_stories=(), now=None):
     # Keep publisher identity explicit; TechCrunch moved from Yahoo to Regent
     # in March 2025. Reprints from one newsroom never count twice.
     excluded_urls = set(excluded_urls)
+    now = now or datetime.now(timezone.utc)
     candidates = [s for s in candidates if s["url"] not in excluded_urls and not repeated_story(s, recent_stories)]
     owners = {"Engadget": "yahoo", "TechCrunch": "regent"}
     pairs = [(a, b) for a, b in combinations(candidates, 2)
@@ -210,6 +221,20 @@ def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostic
         overlap += 50 * len(shared_development_words(a, b))
         used = set(re.findall(r"[a-z]{4,}", previous_reel.lower())) - ignored
         repeated = len((words(a) | words(b)) & used)
-        return overlap - 3 * repeated - 100 * sum(s["url"] in excluded_urls for s in pair)
+        recency = 0.0
+        for source in pair:
+            try:
+                stamp = datetime.fromisoformat(source['published_at'])
+                age = (now - stamp).total_seconds() / 3600
+                if stamp.utcoffset() is not None and age >= 0:
+                    recency += RECENCY_MAX_POINTS * max(0, 1 - age / max_age_hours(source.get('edition'), now.astimezone(TZ).date()))
+            except (KeyError, ValueError, TypeError, OverflowError):
+                pass
+        pair_owners = {owners.get(s['newsroom'], s['newsroom']) for s in pair}
+        coverage = {owners.get(s['newsroom'], s['newsroom']) for s in candidates
+                    if owners.get(s['newsroom'], s['newsroom']) not in pair_owners
+                    and (shared_development_words(s, a) or shared_development_words(s, b))}
+        return (overlap - 3 * repeated - 100 * sum(s["url"] in excluded_urls for s in pair)
+                + recency + COVERAGE_POINTS * min(COVERAGE_CAP, len(coverage)))
     pair = max(pairs, key=score)
     return [{**source, "id": f"s{i}"} for i, source in enumerate(pair)]
