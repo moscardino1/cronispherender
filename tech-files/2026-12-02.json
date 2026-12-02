@@ -1,7 +1,7 @@
 {
   "date": "2026-12-02",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-12-02]",
   "title": "Google adds unified Favorites to surface preferred sites.",
   "narration": "Google is rolling out a unified \u201cFavorites\u201d feature that merges Preferred Sources and Discover Follows into one setting. Favorites shows the sites you mark at the top of results in AI Mode, AI Overviews, Top Stories and the Discover feed. You can add a site by opening the Source preferences page while signed in, or by tapping the + icon next to Top Stories in an AI search. Any publishers you already follow through Preferred Sources or Discover Follows are automatically converted to Favorites, so no extra steps are needed. The Search Console now reports clicks and click\u2011through rates from AI Overviews and AI Mode, giving publishers more insight into AI\u2011driven traffic. Google says 50 percent of sites that receive daily AI impressions see a higher click\u2011through rate than they do in regular Search.",
@@ -419,5 +419,10 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18123910598060199",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-02T10:27:36.989477-05:00"
 }
