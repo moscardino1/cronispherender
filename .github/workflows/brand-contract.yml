@@ -46,6 +46,8 @@ jobs:
           tests/test_origins_writer_validators.py
           tests/test_footage_provider_handling.py
           tests/test_footage_probe.py
+          tests/test_review_cache.py
+          tests/test_review_budget.py
           tests/test_origins_dns_repair.py
           tests/test_november_reel_failures.py
           tests/test_openrouter_json.py
