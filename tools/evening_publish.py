@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
 from tools.evening_sources import TZ, validate_source
@@ -99,7 +99,31 @@ def save_upload(files, folder):
             raise ValueError("Empty artifact")
 
 
-def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False):
+def carried_now(queued, real_now):
+    from tools.reel_delivery_policy import NEWS_FRESHNESS_CARRY
+    try:
+        if not isinstance(queued, dict) or queued.get('state') != 'queued' or queued.get('slot') != 'news':
+            return real_now
+        stamp = datetime.fromisoformat(queued['gated_at'])
+        if stamp.utcoffset() is not None and timedelta(0) <= real_now - stamp <= NEWS_FRESHNESS_CARRY:
+            return stamp
+    except (KeyError, TypeError, ValueError, OverflowError):
+        pass
+    return real_now
+
+
+def validate_queued_source(source, day, queued, *, now=None):
+    real_now = now or datetime.now(timezone.utc)
+    try:
+        published = datetime.fromisoformat(source['published_at'])
+        if published.utcoffset() is None or published > real_now:
+            raise ValueError('Current report is stale or from the future')
+    except (KeyError, TypeError, ValueError, OverflowError) as exc:
+        raise ValueError('Current report is stale or from the future') from exc
+    return validate_source(source, day, now=carried_now(queued, real_now))
+
+
+def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, queued=None):
     from PIL import Image
     from tools.video_briefing import verify_media
     from tools.reel_credits import require_end_card
@@ -113,12 +137,19 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False):
     if script.get("replay", False) is not replay:
         raise ValueError("Catch-up must be explicitly requested and match the artifact")
     sources = script.get("sources", [])
+    if not (isinstance(queued, dict) and queued.get('date') == day
+            and isinstance(queued.get('script'), dict)
+            and queued['script'].get('sources') == sources and not pilot):
+        queued = None
     for source in sources:
         if replay:
             from tools.reel_replay import validate_replay_source
             validate_replay_source(source, day)
         else:
-            validate_source(source, day)
+            if queued:
+                validate_queued_source(source, day, queued)
+            else:
+                validate_source(source, day)
     validated = validate_draft(script, sources, day)
     if edition is not None and validated["edition"] != edition:
         raise ValueError("Artifact belongs to another daily reel slot")
@@ -212,8 +243,9 @@ def publish(folder, day, token, *, pilot=False, youtube=False):
         return existing
     if not os.getenv("IG_GRAPH_ACCESS_TOKEN") or not os.getenv("IG_GRAPH_USER_ID"):
         raise RuntimeError("Instagram credentials missing")
-    artifact = validate_artifact(folder, day, pilot=pilot, replay=replay)
-    deferred = defer(folder, "tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news", day, token, reserve=True)
+    gate_now = datetime.now(timezone.utc)
+    artifact = validate_artifact(folder, day, pilot=pilot, replay=replay, queued=queued)
+    deferred = defer(folder, "tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news", day, token, reserve=True, gated_at=gate_now)
     if deferred:
         return deferred
     publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued)
@@ -234,7 +266,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False):
     try:
         posted = publish_reel(artifact["video"], artifact["caption"], str(folder), cover_path=artifact["cover"])
     except WindowClosedBeforePublish:
-        deferred = defer(folder, "tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news", day, token)
+        deferred = defer(folder, "tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news", day, token, gated_at=gate_now)
         ledger.write({**intent, "state": "deferred", "queue_id": deferred["queue_id"]}, sha)
         return deferred
     media_id = posted.get("instagram_reel_media_id")

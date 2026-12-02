@@ -3,6 +3,8 @@ from datetime import date, timedelta
 
 from tools.publishing_window import TZ
 
+NEWS_FRESHNESS_CARRY = timedelta(hours=12)
+
 NEWS_GRACE_HOUR = 12
 
 
