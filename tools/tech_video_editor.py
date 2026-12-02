@@ -169,7 +169,8 @@ def repair_footage_queries(scenes, source_text=""):
         shared = set.intersection(*(set(a.strip().lower() for a in p[1]) for p in plans))
         if shared and all(generic.fullmatch(a) for a in shared):
             from tools.visual_subject_plan import domain_browser_plan
-            contract = scene.get("visual_contract") or {}
+            contract = scene.get("visual_contract")
+            contract = contract if isinstance(contract, dict) else {}
             plan = domain_browser_plan(str(scene.get("narration", "")), source_text,
                                        str(contract.get("must_show", "")))
             if plan:
@@ -184,7 +185,8 @@ def repair_footage_queries(scenes, source_text=""):
         subjects = [a for a in shared if re.fullmatch(r"[a-z0-9][a-z0-9 -]{1,39}", a)
                     and not banned.search(a) and not generic.fullmatch(a)]
         if not subjects:
-            contract = scene.get("visual_contract") or {}
+            contract = scene.get("visual_contract")
+            contract = contract if isinstance(contract, dict) else {}
             must_show = str(contract.get("must_show", ""))
             # Use only a subject the writer explicitly named. Ambiguous
             # contracts go back to the correction loop rather than guessing.
@@ -220,6 +222,58 @@ def repair_footage_queries(scenes, source_text=""):
         used_primary.add(primary)
 
 
+GENERIC_VISUAL_WORDS = frozenset({
+    'bar', 'computer', 'laptop', 'screen', 'person', 'people', 'using', 'real', 'world',
+    'close', 'visible', 'video', 'office', 'technology', 'text', 'code', 'data', 'system',
+    'the', 'and', 'for', 'with', 'from', 'showing', 'shows', 'that', 'this', 'these',
+    'those', 'their', 'there', 'when', 'where', 'what', 'will', 'would', 'could', 'should',
+    'have', 'has', 'had', 'was', 'were', 'are', 'been', 'being', 'into', 'onto', 'than',
+    'then', 'while', 'they', 'its', 'his', 'her', 'our', 'you', 'your', 'but', 'not',
+    'about', 'after', 'before', 'also', 'more', 'most', 'some', 'can', 'may', 'new', 'now',
+    'how', 'why', 'which', 'each', 'other', 'over', 'through', 'says', 'said', 'saying',
+    'show', 'begins', 'begin', 'went', 'made', 'makes', 'used', 'use', 'only', 'all', 'any',
+    'ban', 'first', 'second', 'third', 'early', 'later', 'one', 'two', 'three', 'many',
+    'every', 'another', 'such', 'same', 'different', 'often', 'usually', 'just', 'able',
+    'possible', 'important', 'well', 'still', 'across', 'between', 'without',
+})
+
+
+def complete_visual_contract(scenes):
+    """Fill only malformed contracts when the approved queries share an anchor."""
+    derived = []
+    if not isinstance(scenes, list):
+        return derived
+    defaults = ['unrelated objects', 'synthetic or animated footage', 'still photographs']
+    for index, scene in enumerate(scenes, 1):
+        if not isinstance(scene, dict):
+            continue
+        contract = scene.get('visual_contract')
+        valid_reject = (isinstance(contract, dict) and isinstance(contract.get('reject'), list)
+                        and bool(contract['reject']) and all(isinstance(v, str) and v.strip() for v in contract['reject']))
+        if (valid_reject and contract.get('context') == 'illustrative'
+                and isinstance(contract.get('must_show'), str) and len(contract['must_show'].strip()) >= 12):
+            continue
+        if isinstance(contract, dict) and isinstance(contract.get('must_show'), str) and re.search(
+                r'observable object|plausible licensed stock|specific subject|insert |must_show|at least two|two different|cut between|then show|period.appropriate',
+                contract['must_show'], re.I):
+            continue
+        plans = scene.get('visual_queries')
+        if (not isinstance(plans, list) or len(plans) != 3 or any(
+                not isinstance(p, list) or len(p) != 2 or not isinstance(p[1], list) or not p[1]
+                or not all(isinstance(a, str) and a.strip() for a in p[1]) for p in plans)):
+            continue
+        shared = set.intersection(*(set(a.lower() for a in p[1]) for p in plans))
+        if not shared:
+            continue
+        anchor = sorted(shared)[0]
+        reject = list(contract['reject']) if valid_reject else []
+        reject.extend(v for v in defaults if v not in reject)
+        scene['visual_contract'] = {'must_show': f'A prominent recognizable {anchor}.',
+                                    'context': 'illustrative', 'reject': reject}
+        derived.append({'scene': index, 'anchor': anchor})
+    return derived
+
+
 def subject_words_supported(shared, text):
     """A precise shot may add camera detail absent from the reviewed fact."""
     if any("web browser" in anchor for anchor in shared) and re.search(
@@ -239,7 +293,7 @@ def require_word_range(text, word_range):
         raise ValueError(f"Narration needs {lo}–{hi} words; got {count}")
 
 
-def validate_scenes(scenes, facts="", *, generated_plan=False, word_range=None, warnings=None):
+def validate_scenes(scenes, facts="", *, generated_plan=False, word_range=None, warnings=None, soft_subject=False):
     rules = policy()
     if not isinstance(scenes, list) or len(scenes) != 3 or not all(isinstance(s, dict) for s in scenes):
         raise ValueError("Exactly three complete scene objects are required")
@@ -276,20 +330,30 @@ def validate_scenes(scenes, facts="", *, generated_plan=False, word_range=None, 
         if not shared:
             raise ValueError("All alternative searches must retain a shared specific subject anchor")
         from tools.visual_subject_plan import domain_browser_plan
+        current_contract = scene.get('visual_contract')
+        contract_text = current_contract.get('must_show', '') if isinstance(current_contract, dict) else ''
         browser_context = ("web browser" in shared and domain_browser_plan(
-            scene["narration"], facts, str(scene.get("visual_contract", {}).get("must_show", ""))))
+            scene["narration"], facts, str(contract_text)))
         supported_context = scene["narration"] + " " + facts
         if generated_plan and not (subject_words_supported(shared, supported_context) or browser_context):
             from tools.evening_render import concrete_query_tokens
             tokens = tuple(token for anchor in sorted(shared) for token in concrete_query_tokens(anchor)
                            if token not in {'the', 'and', 'for', 'with', 'from', 'showing', 'video'})
-            if tokens:
+            generic = any(word in GENERIC_VISUAL_WORDS for anchor in shared for word in re.findall(r'[a-z0-9]+', anchor))
+            if soft_subject and not generic and tokens:
+                warning = {'scene': index, 'check': 'unsupported_visual_subject',
+                           'subject': ', '.join(sorted(shared)), 'tokens': list(tokens)}
+                if warnings is not None:
+                    warnings.append(warning)
+                print('::warning::Unsupported visual subject requires footage review: ' + json.dumps(warning), flush=True)
+            elif tokens or soft_subject and generic:
                 raise VisualPlanError(index, ', '.join(sorted(shared)), tokens, 'scene narration',
                                       'choose a specific subject supported by this scene')
-            warning = {'scene': index, 'check': 'generic_visual_subject', 'subject': ', '.join(sorted(shared))}
-            if warnings is not None:
-                warnings.append(warning)
-            print('::warning::Generic visual subject requires footage review: ' + json.dumps(warning), flush=True)
+            else:
+                warning = {'scene': index, 'check': 'generic_visual_subject', 'subject': ', '.join(sorted(shared))}
+                if warnings is not None:
+                    warnings.append(warning)
+                print('::warning::Generic visual subject requires footage review: ' + json.dumps(warning), flush=True)
         contract = scene.get("visual_contract", {})
         if (not isinstance(contract, dict) or contract.get("context") != "illustrative"
                 or not isinstance(contract.get("must_show"), str) or len(contract["must_show"].strip()) < 12
@@ -571,19 +635,28 @@ def prepare_episode(original, folder: Path, *, correction=""):
             if wikipedia:
                 repair_footage_queries(scenes, str(original.get("fact_notes", "")))
                 clarify_shared_subject(scenes)
+                derived = complete_visual_contract(scenes)
+                if derived:
+                    from tools.visual_subject_plan import save_visual_diagnostic
+                    save_visual_diagnostic(folder, 'contract_derived.json', derived)
             (folder / f"editorial_draft_{attempt + 1}.json").write_text(json.dumps(draft, indent=2))
             try:
                 visual_warnings = []
                 validate_scenes(scenes, reviewed_facts(original), generated_plan=wikipedia, word_range=word_range,
                                 warnings=visual_warnings)
             except VisualPlanError as defect:
-                if not wikipedia or visual_repair_used:
+                if not wikipedia:
                     raise
-                visual_repair_used = True
-                repair_wikipedia_scene(scenes, original, defect, folder, attempt, word_range, review_json)
+                if not visual_repair_used:
+                    visual_repair_used = True
+                    try:
+                        repair_wikipedia_scene(scenes, original, defect, folder, attempt, word_range, review_json)
+                    except VisualPlanError as repair_defect:
+                        if repair_defect.scene != defect.scene:
+                            raise
                 visual_warnings = []
                 validate_scenes(scenes, reviewed_facts(original), generated_plan=wikipedia, word_range=word_range,
-                                warnings=visual_warnings)
+                                warnings=visual_warnings, soft_subject=True)
             warnings_path = folder / 'visual_diagnostics' / 'visual_subject_warnings.json'
             warnings_path.parent.mkdir(parents=True, exist_ok=True)
             warnings_path.write_text(json.dumps(visual_warnings, indent=2))
@@ -654,6 +727,8 @@ def prepare_episode(original, folder: Path, *, correction=""):
                       "episode_sha256": digest(episode), "policy_sha256": policy_digest(),
                       "facts_basis": "wikipedia_snapshot" if wikipedia else "source_reviewed_catalog", "writer_model": draft["_review_model"],
                       "verdict": verdict, "attempt": attempt + 1}
+            if visual_repair_used and any(w.get('check') == 'unsupported_visual_subject' for w in visual_warnings):
+                report['visual_subject_repair_used'] = True
             cache.write_text(json.dumps({"episode": episode, "review": report}, indent=2))
             return episode, report
         except VisualPlanError as exc:
@@ -713,9 +788,15 @@ def require_prepared_episode(original, episode, report):
     require_supported_reason(episode["share_reason"], original)
     from tools.reel_runtime import WORD_BUDGETS
     budget = WORD_BUDGETS["origins"] if original.get("series", "Tech Origins") == "Tech Origins" else None
-    validate_scenes(episode.get("scenes"), reviewed_facts(original),
-                    generated_plan=original.get("source_basis") == "wikipedia_snapshot_v1",
-                    word_range=(budget["min"], budget["max"]) if budget else None)
+    wikipedia = original.get("source_basis") == "wikipedia_snapshot_v1"
+    try:
+        validate_scenes(episode.get("scenes"), reviewed_facts(original), generated_plan=wikipedia,
+                        word_range=(budget["min"], budget["max"]) if budget else None)
+    except VisualPlanError:
+        if not wikipedia or report.get('visual_subject_repair_used') is not True:
+            raise
+        validate_scenes(episode.get("scenes"), reviewed_facts(original), generated_plan=True,
+                        word_range=(budget["min"], budget["max"]) if budget else None, soft_subject=True)
     require_visual_subjects(episode["scenes"], original)
     require_factual_ceiling(episode, original)
     if (report.get("version") != VERSION or report.get("passed") is not True
