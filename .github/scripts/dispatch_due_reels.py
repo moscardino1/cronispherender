@@ -384,6 +384,8 @@ def main():
         if run.get("head_branch") == "main" and run.get("conclusion") == "failure":
             trigger_id = run.get("id")
     now = datetime.now(timezone.utc)
+    from tools.review_cache import cleanup
+    cleanup(api, now)
     statuses = recover_due(api, now, config, trigger_id=trigger_id)
     for status in statuses:
         print(json.dumps(status))
