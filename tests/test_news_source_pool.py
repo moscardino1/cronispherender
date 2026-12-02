@@ -103,3 +103,57 @@ def test_read_public_host_allowlist(monkeypatch):
     with pytest.raises(ValueError, match='Unapproved source URL'):
         evening_sources.read_public('https://www.bbc.com/story')
     assert request.call_count == 2
+
+
+def collected(monkeypatch, entries_by_host, *, day=DAY, now=NOW, edition='daily_news'):
+    fake_sources(monkeypatch, entries_by_host)
+    captured = []
+    monkeypatch.setattr(news, 'select_reports', lambda candidates, **kwargs: captured.extend(candidates) or candidates)
+    news.collect_fresh_reports(day, edition, now=now)
+    return captured
+
+
+def test_weekday_old_news_requires_three_owners_and_sets_flag(monkeypatch):
+    hosts = ['arstechnica.com', 'www.theverge.com', 'www.wired.com']
+    records = {host: [entry(host, age=30)] for host in hosts}
+    items = collected(monkeypatch, records)
+    assert len(items) == 3 and all(item.get('breaking_window') is True for item in items)
+    assert news.validate_report(items[0], DAY, now=NOW) == items[0]
+
+
+def test_weekday_old_news_with_two_owners_is_dropped(monkeypatch):
+    hosts = ['arstechnica.com', 'www.theverge.com']
+    assert collected(monkeypatch, {host: [entry(host, age=30)] for host in hosts}) == []
+
+
+def test_fifty_hour_old_news_is_dropped_even_with_five_owners(monkeypatch):
+    hosts = ['arstechnica.com', 'www.theverge.com', 'www.wired.com', 'www.theguardian.com', 'www.zdnet.com']
+    assert collected(monkeypatch, {host: [entry(host, age=50)] for host in hosts}) == []
+
+
+def test_duplicate_engadget_owner_counts_only_once(monkeypatch):
+    records = {'arstechnica.com': [entry('arstechnica.com', age=30)],
+               'www.engadget.com': [entry('www.engadget.com', 'first', age=30), entry('www.engadget.com', 'second', age=30)]}
+    assert collected(monkeypatch, records) == []
+
+
+def test_young_and_weekend_news_remain_unflagged(monkeypatch):
+    hosts = ['arstechnica.com', 'www.theverge.com']
+    young = collected(monkeypatch, {host: [entry(host, age=24)] for host in hosts})
+    assert len(young) == 2 and all('breaking_window' not in item for item in young)
+    weekend = datetime(2026, 12, 6, 16, tzinfo=timezone.utc)
+    records = {host: [{**entry(host, age=30), 'published': weekend - timedelta(hours=30)}] for host in hosts}
+    older = collected(monkeypatch, records, day='2026-12-06', now=weekend)
+    assert len(older) == 2 and all('breaking_window' not in item for item in older)
+
+
+def test_breaking_flag_only_changes_weekday_news_window():
+    old = {**source(), 'published_at': (NOW - timedelta(hours=30)).isoformat()}
+    with pytest.raises(ValueError, match='stale'):
+        news.validate_report(old, DAY, now=NOW)
+    assert news.validate_report({**old, 'breaking_window': True}, DAY, now=NOW)
+    tech = {**old, 'edition': 'tech_files', 'breaking_window': True}
+    assert news.validate_report(tech, DAY, now=NOW)  # Existing 48-hour Tech Files window.
+    too_old = {**tech, 'published_at': (NOW - timedelta(hours=50)).isoformat()}
+    with pytest.raises(ValueError, match='stale'):
+        news.validate_report(too_old, DAY, now=NOW)
