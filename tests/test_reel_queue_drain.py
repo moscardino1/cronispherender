@@ -126,7 +126,7 @@ def test_stale_news_expires_even_outside_window_and_evergreen_does_not():
 
 
 def test_worker_refuses_stale_news_after_a_delayed_queue_dispatch(monkeypatch):
-    now = datetime.fromisoformat('2026-11-21T09:50:00-05:00')
+    now = datetime.fromisoformat('2026-11-21T12:30:00-05:00')
     queued = episode('2026-11-20', 'news')
     store = Mock(read=Mock(return_value=(queued, 'sha')))
     monkeypatch.setattr(delivery_queue, 'DeliveryQueue', lambda token: store)
@@ -141,6 +141,18 @@ def test_worker_refuses_stale_news_after_a_delayed_queue_dispatch(monkeypatch):
     publication_guard(evergreen['date'], now=now, edition='tech_files', replay=True, queue_record=evergreen)
     current_news = episode('2026-11-21', 'news')
     publication_guard(current_news['date'], now=now, edition='daily_news', queue_record=current_news)
+
+
+def test_worker_keeps_yesterdays_news_until_noon(monkeypatch):
+    now = datetime.fromisoformat('2026-11-21T09:50:00-05:00')
+    queued = episode('2026-11-20', 'news')
+    store = Mock(read=Mock(return_value=(queued, 'sha')))
+    monkeypatch.setattr(delivery_queue, 'DeliveryQueue', lambda token: store)
+    clock = Mock(wraps=datetime)
+    clock.now.return_value = now
+    monkeypatch.setattr(delivery_queue, 'datetime', clock)
+    assert delivery_queue.request('token', queued['id']) == queued
+    store.write.assert_not_called()
 
 
 def test_prepared_producer_enqueues_even_when_publication_clock_is_free(tmp_path, monkeypatch):
