@@ -62,6 +62,8 @@ def require_vision_review_available():
     if reset > time.time():
         raise ReviewUnavailable('OpenRouter free vision review quota is exhausted',
                                 provider='openrouter', modality='vision', reset_at=reset)
+    from tools.review_budget import current_lane, require_lane_budget, config
+    require_lane_budget(current_lane.get(), config()['min_to_start_footage'])
 
 
 def remaining_review_requests():
@@ -88,6 +90,9 @@ def _review_request(key, payload, deadline):
         if remaining <= 0:
             raise ReviewUnavailable("Free review deadline reached")
         _REVIEW_REQUESTS.set(_REVIEW_REQUESTS.get() + 1)
+        from tools.review_budget import current_lane, record_call, require_lane_budget
+        require_lane_budget(current_lane.get(), 1)
+        record_call()
         try:
             with requests.post(_BASE_URL, headers={"Authorization": f"Bearer {key}"}, json=payload,
                                timeout=(min(10, remaining), min(45, remaining)), stream=True) as response:
@@ -416,6 +421,8 @@ def _generate_copy_openrouter(
         }
             
         try:
+            from tools.review_budget import record_call
+            record_call()
             response = requests.post(_BASE_URL, headers=headers, json=payload, timeout=60)
             
             if response.status_code == 429:
@@ -500,6 +507,8 @@ def _json_post_with_retry(*, deadline, **kwargs):
     for attempt in range(2):
         response = None
         try:
+            from tools.review_budget import record_call
+            record_call()
             response = requests.post(_BASE_URL, **kwargs)
             if response.status_code == 429:
                 _check_daily_quota(response)
