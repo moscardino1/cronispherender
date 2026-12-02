@@ -75,6 +75,11 @@ def test_unreadable_store_is_fail_open(monkeypatch, state):
     budget.require_lane_budget('news', 6)
 
 
+def test_missing_video_provenance_is_classified_as_visual():
+    from tools.tech_video_review import MissingVideoProvenance
+    assert retry.deterministic_class(MissingVideoProvenance('missing')) == 'visual'
+
+
 def test_deterministic_attempts_and_clear(monkeypatch, state):
     monkeypatch.setenv('EDITORIAL_DATE', '2026-11-30')
     monkeypatch.setattr('tools.below_bar_report.write_outcome_report', lambda *a: None)
@@ -115,6 +120,8 @@ def test_watchdog_hold_is_bound_to_code_and_attempts(monkeypatch):
     record['attempts'] = 2
     assert drain.deterministic_hold(api, '2026-11-30-news')
     record.update({'class': 'visual', 'attempts': 1})
+    assert not drain.deterministic_hold(api, '2026-11-30-news')
+    record['attempts'] = 2
     assert drain.deterministic_hold(api, '2026-11-30-news')
     record['code_sha'] = 'older'
     assert not drain.deterministic_hold(api, '2026-11-30-news')
@@ -128,7 +135,7 @@ def drain_fixture():
     return module
 
 
-@pytest.mark.parametrize('kind,attempts', [('visual', 1), ('writer', 2)])
+@pytest.mark.parametrize('kind,attempts', [('visual', 2), ('writer', 2)])
 def test_recover_queue_holds_then_new_commit_dispatches(monkeypatch, kind, attempts):
     module = drain_fixture()
     queued = module.episode('2026-11-30', 'origins')
@@ -144,11 +151,22 @@ def test_recover_queue_holds_then_new_commit_dispatches(monkeypatch, kind, attem
     assert result[0]['status'] == 'queued_episode_dispatched' and len(state.sent) == 1
 
 
+def test_recover_queue_dispatches_after_first_visual_failure(monkeypatch):
+    module = drain_fixture()
+    queued = module.episode('2026-11-30', 'origins')
+    state = module.State([queued])
+    state.records['/contents/det-failure/2026-11-30-origins.json'] = {
+        'code_sha': 'bad-code', 'class': 'visual', 'attempts': 1}
+    monkeypatch.setenv('GITHUB_SHA', 'bad-code')
+    result = module.drain.recover_queue(state, datetime.fromisoformat('2026-11-30T14:00:00-05:00'), module.CONFIG)
+    assert result[0]['status'] == 'queued_episode_dispatched' and len(state.sent) == 1
+
+
 def test_recover_holds_then_new_commit_dispatches(monkeypatch):
     module = drain_fixture()
     state = module.State([])
     state.records['/contents/det-failure/2026-11-30-origins.json'] = {
-        'code_sha': 'bad-code', 'class': 'visual', 'attempts': 1}
+        'code_sha': 'bad-code', 'class': 'visual', 'attempts': 2}
     slot = next(s for s in module.CONFIG['slots'] if s['id'] == 'origins')
     config = {**module.CONFIG, 'slots': [slot]}
     now = datetime.fromisoformat('2026-11-30T14:00:00-05:00')
@@ -158,3 +176,15 @@ def test_recover_holds_then_new_commit_dispatches(monkeypatch):
     monkeypatch.setenv('GITHUB_SHA', 'new-code')
     assert module.drain.recover(state, now, config)[0]['status'] == 'recovery_dispatched'
     assert len(state.sent) == 1
+
+
+def test_recover_dispatches_after_first_visual_failure(monkeypatch):
+    module = drain_fixture()
+    state = module.State([])
+    state.records['/contents/det-failure/2026-11-30-origins.json'] = {
+        'code_sha': 'bad-code', 'class': 'visual', 'attempts': 1}
+    slot = next(s for s in module.CONFIG['slots'] if s['id'] == 'origins')
+    monkeypatch.setenv('GITHUB_SHA', 'bad-code')
+    result = module.drain.recover(state, datetime.fromisoformat('2026-11-30T14:00:00-05:00'),
+                                  {**module.CONFIG, 'slots': [slot]})
+    assert result[0]['status'] == 'recovery_dispatched' and len(state.sent) == 1
