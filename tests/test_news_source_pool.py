@@ -157,3 +157,27 @@ def test_breaking_flag_only_changes_weekday_news_window():
     too_old = {**tech, 'published_at': (NOW - timedelta(hours=50)).isoformat()}
     with pytest.raises(ValueError, match='stale'):
         news.validate_report(too_old, DAY, now=NOW)
+
+
+def test_shared_window_behavior_across_news_and_explainer_editions(monkeypatch):
+    hosts = ['arstechnica.com', 'www.theverge.com', 'www.wired.com']
+    three = collected(monkeypatch, {host: [entry(host, age=30)] for host in hosts})
+    assert len(three) == 3 and all(item.get('breaking_window') is True for item in three)
+    two = collected(monkeypatch, {host: [entry(host, age=30)] for host in hosts[:2]})
+    assert two == []
+    recent = collected(monkeypatch, {host: [entry(host, age=23)] for host in hosts[:2]})
+    assert len(recent) == 2 and all('breaking_window' not in item for item in recent)
+
+    for edition in ('tech_files', 'tech_backup'):
+        records = {host: [entry(host, age=40)] for host in hosts}
+        calls = fake_sources(monkeypatch, records)
+        captured = []
+        monkeypatch.setattr(news, 'select_reports', lambda candidates, **kwargs: captured.extend(candidates) or candidates)
+        news.collect_fresh_reports(DAY, edition, now=NOW)
+        assert len(captured) == 2 and all('breaking_window' not in item for item in captured)
+        assert not any('wired.com' in url or 'theguardian.com' in url for url in calls)
+
+    weekend = datetime(2026, 12, 6, 16, tzinfo=timezone.utc)
+    records = {host: [{**entry(host), 'published': weekend - timedelta(hours=40)}] for host in hosts[:2]}
+    items = collected(monkeypatch, records, day='2026-12-06', now=weekend)
+    assert len(items) == 2 and all('breaking_window' not in item for item in items)
