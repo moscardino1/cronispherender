@@ -56,6 +56,8 @@ def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_
     config = json.loads(CONFIG.read_text())
     candidates, diagnostics, catalog = [], [], []
     for feed in config["feeds"]:
+        if "editions" in feed and edition not in feed["editions"]:
+            continue
         try:
             entries = feedparser.parse(read_public(feed["url"])).entries
         except (requests.RequestException, ValueError) as exc:
@@ -86,6 +88,8 @@ def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_
                        for other in catalog if other["newsroom"] != source["newsroom"]), default=0)
         return overlap - 100 * (source["url"] in excluded_urls)
     for feed in config["feeds"]:
+        if "editions" in feed and edition not in feed["editions"]:
+            continue
         entries = sorted((s for s in catalog if s["newsroom"] == feed["newsroom"]), key=corroboration, reverse=True)
         for source in entries[:config["max_articles_per_feed"]]:
             try:
