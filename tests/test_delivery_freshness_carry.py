@@ -22,10 +22,13 @@ def queued(stamp='2026-11-30T01:03:30+00:00'):
     return {'state': 'queued', 'slot': 'news', 'gated_at': stamp}
 
 
-def test_sunday_source_carried_but_not_past_six_hours():
+def test_sunday_source_carried_but_not_past_twelve_hours():
     validate_queued_source(source(), '2026-11-29', queued(), now=dt('2026-11-30T01:12:57+00:00'))
+    validate_queued_source(source(), '2026-11-29', queued(), now=dt('2026-11-30T13:02:30+00:00'))
     with pytest.raises(ValueError, match='stale'):
-        validate_queued_source(source(), '2026-11-29', queued(), now=dt('2026-11-30T07:30:00+00:00'))
+        validate_queued_source(source(), '2026-11-29', queued(), now=dt('2026-11-30T13:04:30+00:00'))
+    with pytest.raises(ValueError, match='stale'):
+        validate_queued_source(source(), '2026-11-29', queued(), now=dt('2026-11-30T13:30:00+00:00'))
     with pytest.raises(ValueError, match='stale'):
         validate_queued_source(source(), '2026-11-29', queued('2026-11-30T01:13:00+00:00'), now=dt('2026-11-30T01:14:00+00:00'))
 
@@ -59,7 +62,7 @@ def test_weekday_24_hour_limit_is_carried():
     gate = queued('2026-11-30T17:59:00+00:00')
     validate_queued_source(item, '2026-11-30', gate, now=dt('2026-11-30T18:05:00+00:00'))
     with pytest.raises(ValueError):
-        validate_queued_source(item, '2026-11-30', gate, now=dt('2026-12-01T00:00:00+00:00'))
+        validate_queued_source(item, '2026-11-30', gate, now=dt('2026-12-01T06:01:00+00:00'))
 
 
 def test_queue_preserves_original_gate_on_update_supersede_and_retain(tmp_path, monkeypatch):
@@ -83,3 +86,13 @@ def test_queue_preserves_original_gate_on_update_supersede_and_retain(tmp_path, 
     delivery_queue.retain_validated_export(tmp_path, '2026-11-30-news', 'token')
     assert len(records) == 3
     assert all(record['gated_at'] == gate.isoformat() for record in records)
+
+
+def test_november_30_news_survives_overnight_with_bound_gate():
+    item = source('2026-11-30T18:00:00-05:00')
+    gate = queued('2026-12-01T04:54:00+00:00')
+    validate_queued_source(item, '2026-11-30', gate, now=dt('2026-12-01T14:00:00+00:00'))
+    with pytest.raises(ValueError):
+        validate_queued_source(item, '2026-11-30', None, now=dt('2026-12-01T14:00:00+00:00'))
+    with pytest.raises(ValueError):
+        validate_queued_source(item, '2026-11-30', gate, now=dt('2026-12-01T17:30:00+00:00'))

@@ -52,6 +52,7 @@ jobs:
           tests/test_news_date_grace.py
           tests/test_origins_dns_repair.py
           tests/test_delivery_freshness_carry.py
+          tests/test_delivery_freshness_callsites.py
           tests/test_november_reel_failures.py
           tests/test_openrouter_json.py
           tests/test_groq_json.py
