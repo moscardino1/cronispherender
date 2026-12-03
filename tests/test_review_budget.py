@@ -58,9 +58,23 @@ def test_flush_retries_conflicts_without_failing(state):
     budget.flush()
 
 
+def test_review_budget_config_is_consistent_with_schedule():
+    config = budget.config()
+    lane_shares = config['lane_share']
+    schedule_path = Path(__file__).resolve().parents[1] / 'editorial' / 'reel_schedule.json'
+    schedule = json.loads(schedule_path.read_text())
+    scheduled_lanes = {slot['id'] for slot in schedule['slots']}
+    budgeted_lanes = {'news', 'origins', 'tech_files', 'tech_drawn'}
+
+    assert sum(lane_shares.values()) + config['reserve'] == config['daily_limit']
+    assert scheduled_lanes & budgeted_lanes <= lane_shares.keys()
+    assert config['min_to_start_footage'] <= min(lane_shares.values())
+    assert config['deterministic_max_attempts'] == {'visual': 2, 'writer': 2}
+
+
 def test_remaining_and_reset(state):
     path = f'/contents/review-budget/{budget._day()}.json'
-    state.records[path] = {'openrouter': {'news': 15}}
+    state.records[path] = {'openrouter': {'news': 299}}
     budget.record_call()
     assert budget.remaining('news') == 0
     with pytest.raises(client.ReviewUnavailable) as exc:
