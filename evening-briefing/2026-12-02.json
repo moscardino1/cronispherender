@@ -1,7 +1,7 @@
 {
   "date": "2026-12-02",
   "edition": "after_close",
-  "state": "publishing",
+  "state": "published",
   "marker": "[After the Close: 2026-12-02]",
   "title": "Nvidia drop stalls market as China chip concerns rise.",
   "narration": "Nvidia shares dropped after congressional testimony. CEO Jensen Huang admitted chips reached China despite export controls. Lawmakers questioned whether this compromised national security. The stock fell 2.3 percent that day. This broke its recent winning streak. The decline weighed heavily on the S&P 500. Other sectors helped offset the broader market drop.",
@@ -421,5 +421,10 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17917227411474395",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-03T09:59:47.451811-05:00"
 }
