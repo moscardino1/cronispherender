@@ -56,9 +56,12 @@ def seed_for(day, *, path=POOL):
     """Select one stable topic per day without repeating or reassigning old slots."""
     if day < START:
         return None
+    return seed_at((day - START).days, path=path)
+
+
+def seed_at(index, *, path=POOL):
     stories = load_pool(path)
-    index = (day - START).days
-    if index >= len(stories):
+    if not 0 <= index < len(stories):
         return None
     story = stories[index]
     source = story["source"]

@@ -46,13 +46,20 @@ def _report(main, slot):
                 emit(f"REVIEW_RETRY_STATE_FAILED {episode} {type(state_error).__name__}")
         else:
             try:
-                from tools.review_retry_state import record_deterministic
-                record_deterministic(day, slot, exc, os.getenv("GITHUB_TOKEN"))
+                from tools.review_retry_state import clear_deterministic, record_deterministic
+                token = os.getenv("GITHUB_TOKEN")
+                if getattr(exc, "story_dropped", False):
+                    dropped_day = getattr(exc, "story_dropped_day", day)
+                    clear_deterministic(dropped_day, slot, token)
+                    emit(f"ORIGINS_STORY_DROPPED_RESET {dropped_day}-{slot}")
+                else:
+                    record_deterministic(day, slot, exc, token)
             except (RuntimeError, ValueError, OSError) as state_error:
                 emit(f"DETERMINISTIC_STATE_FAILED {episode} {type(state_error).__name__}")
         emit(f"FAILED {episode} {type(exc).__name__}")
-        from tools.below_bar_report import write_outcome_report
-        write_outcome_report(slot, day, 'failed before confirmed publication')
+        if not getattr(exc, "story_dropped", False):
+            from tools.below_bar_report import write_outcome_report
+            write_outcome_report(slot, day, 'failed before confirmed publication')
         raise
     episode = result.get("queue_id") or (f"{result['date']}-{slot}" if result.get("date") else episode)
     outcome = ('published' if (result.get('published') or result.get('state') == 'published') and result.get('instagram_reel_media_id')

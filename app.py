@@ -262,7 +262,7 @@ def tech_history():
     try:
         day = date.fromisoformat(date_value)
         from tools.tech_history import load_catalog, select_episode
-        select_episode(day, load_catalog())
+        select_episode(day, load_catalog(), token=request.headers.get("X-Content-History-Token", "").strip())
         if publish:
             from tools.tech_history import publication_day_guard
             publication_day_guard(day, datetime.now(ZoneInfo("America/New_York")).date(), recovery)
@@ -332,14 +332,14 @@ def tech_history_artifact():
         folder.mkdir(parents=True, exist_ok=False)
         folder_created = True
         save_upload(request.files, folder)
-        artifact = validate_artifact(folder, day)
+        token = request.headers.get("X-Content-History-Token", "").strip()
+        artifact = validate_artifact(folder, day, token=token)
         if not publish:
             return jsonify({"ok": True, "published": False, "date": day, "quality": artifact["quality"]})
         _update_job_status(tech_history_status, "tech_history", {
             "state": "queued", "job_id": job_id, "date": day, "publish": True,
             "result": None, "error": None, "updated_at": time.time(),
         })
-        token = request.headers.get("X-Content-History-Token", "").strip()
         thread = threading.Thread(target=_run_tech_history, args=(day, True, token, str(folder), recovery), daemon=True)
         thread.start()
         worker_started = True

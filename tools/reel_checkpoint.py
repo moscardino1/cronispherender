@@ -1,5 +1,5 @@
 """Small private Actions checkpoints; failed jobs resume verified local stages."""
-from datetime import date
+from datetime import date, datetime
 import argparse
 import hashlib
 from io import BytesIO
@@ -160,7 +160,18 @@ def _restore_artifact(item, base, headers, folder):
         unpack(outer.read("checkpoint.zip"), folder, item["name"])
 
 
-def restore_run(kind, day, folder, run_id):
+def _checkpoint_is_current(item, not_before):
+    if not_before is None:
+        return True
+    try:
+        created = datetime.fromisoformat(item["created_at"].replace("Z", "+00:00"))
+        cutoff = datetime.fromisoformat(not_before.replace("Z", "+00:00"))
+        return created >= cutoff
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return False
+
+
+def restore_run(kind, day, folder, run_id, not_before=None):
     """Resume a selected failed run; current callers validate every restored stage."""
     if kind not in KINDS or not str(run_id).isdigit():
         raise ValueError("A supported slot and numeric source run are required")
@@ -175,7 +186,8 @@ def restore_run(kind, day, folder, run_id):
         response = requests.get(base + f"/actions/runs/{run_id}/artifacts", headers=headers, timeout=(5, 20))
         response.raise_for_status()
         candidates = [item for item in response.json().get("artifacts", [])
-                      if not item.get("expired") and expected.fullmatch(item.get("name", ""))]
+                      if not item.get("expired") and expected.fullmatch(item.get("name", ""))
+                      and _checkpoint_is_current(item, not_before)]
         for item in sorted(candidates, key=lambda item: item["id"], reverse=True)[:2]:
             _restore_artifact(item, base, headers, folder)
             print(f"Resumed verified {kind} stages from failed run {run_id}; current validation still applies.", flush=True)
@@ -186,7 +198,7 @@ def restore_run(kind, day, folder, run_id):
     return False
 
 
-def restore(kind, day, folder):
+def restore(kind, day, folder, not_before=None):
     token, repo = os.getenv("GITHUB_TOKEN"), os.getenv("GITHUB_REPOSITORY", "")
     if not token or not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
         return False
@@ -196,7 +208,11 @@ def restore(kind, day, folder):
     try:
         response = requests.get(base + "/actions/artifacts", headers=headers, params={"name": name, "per_page": 10}, timeout=(5, 20))
         response.raise_for_status()
-        for item in sorted(response.json().get("artifacts", []), key=lambda a: a["id"], reverse=True)[:2]:
+        candidates = [item for item in response.json().get("artifacts", [])
+                      if _checkpoint_is_current(item, not_before)]
+        if not_before is not None and not candidates:
+            print("Selected checkpoint missing/expired/rejected; preparing a fresh reviewed reel.", flush=True)
+        for item in sorted(candidates, key=lambda a: a["id"], reverse=True)[:2]:
             if item.get("expired") or item.get("name") != name:
                 continue
             _restore_artifact(item, base, headers, folder)

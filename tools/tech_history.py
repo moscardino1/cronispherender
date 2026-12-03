@@ -92,7 +92,7 @@ class CatalogExhausted(RuntimeError):
     """No historical episode is assigned to this slot."""
 
 
-def select_episode(day: date, catalog: dict) -> tuple[dict, int]:
+def select_episode(day: date, catalog: dict, token=None) -> tuple[dict, int]:
     index = (day - date.fromisoformat(catalog["launch_date"])).days
     if index < 0:
         raise ValueError("Tech history has not launched yet")
@@ -107,9 +107,17 @@ def select_episode(day: date, catalog: dict) -> tuple[dict, int]:
             return specials[dates.index(day)], len(catalog["episodes"]) + len(specials) - index - 1
     index -= inserted
     if index >= len(catalog["episodes"]):
-        from tools.wikipedia_origins import seed_for
+        from tools.wikipedia_origins import seed_at, seed_for
+        from tools.origins_substitution import read
         candidate = seed_for(day)
         if candidate is not None:
+            stamp = day.isoformat()
+            substitution = read(stamp, token)
+            if (substitution and substitution["date"] == stamp
+                    and substitution["skipped_id"] == candidate[0]["id"]):
+                replacement = seed_at(substitution["replacement_index"])
+                if replacement and replacement[0]["id"] == substitution["replacement_id"]:
+                    return replacement
             return candidate
         raise CatalogExhausted("Origins catalog and Wikipedia story pool exhausted; no automatic repeats")
     return catalog["episodes"][index], len(catalog["episodes"]) - index - 1 + len(specials) - inserted
@@ -175,14 +183,14 @@ def build_caption(episode, day, *, credits=()):
         episode["question"], [episode["source"]["name"]], marker=marker_for(day, episode), credits=credits)
 
 
-def render_episode(episode, day: str, folder: Path) -> dict:
+def render_episode(episode, day: str, folder: Path, *, token=None) -> dict:
     from tools.openrouter_client import review_request_budget
     from tools.tech_video_editor import prepare_episode
     from tools.tech_video_review import FinalSceneRejected
     if (folder / "video_quality.json").exists():
         try:
             from tools.tech_history_artifact import validate_artifact
-            return validate_artifact(folder, day)
+            return validate_artifact(folder, day, token=token)
         except (ValueError, RuntimeError, OSError, KeyError, TypeError):
             pass
     for stale in ('video_quality.json', 'prepublish_qa.json'):
@@ -404,7 +412,7 @@ def run_tech_history(date_value=None, *, publish=False, output_dir=None, state_t
         if previous.get("story_state") == "publishing":
             result["warning"] = "Reel already published; Story outcome is unconfirmed. Review before retrying the Story."
         return result
-    episode, remaining = select_episode(day, catalog)
+    episode, remaining = select_episode(day, catalog, token=state_token)
     if publish and recovery:
         existing = find_published(marker_for(stamp, episode))
         if existing:
@@ -415,9 +423,9 @@ def run_tech_history(date_value=None, *, publish=False, output_dir=None, state_t
     folder = Path(prepared_dir or output_dir) if prepared_dir or output_dir else Path("output/tech_history") / stamp
     if prepared_dir:
         from tools.tech_history_artifact import validate_artifact
-        rendered = validate_artifact(folder, stamp)
+        rendered = validate_artifact(folder, stamp, token=state_token)
     else:
-        rendered = render_episode(episode, stamp, folder)
+        rendered = render_episode(episode, stamp, folder, token=state_token)
     result = {"ok": True, "date": stamp, "episode_id": episode["id"], "published": False,
               "video": rendered["video"], "cover": rendered["cover"], "quality": rendered["quality"],
               "remaining_episodes": remaining}
