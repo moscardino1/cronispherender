@@ -33,11 +33,11 @@ def save_upload(files, folder: Path):
             raise ValueError(f"{field} is empty")
 
 
-def validate_artifact(folder: Path, day: str) -> dict:
+def validate_artifact(folder: Path, day: str, token=None) -> dict:
     from PIL import Image
     from tools.tech_history import load_catalog, select_episode, marker_for, build_caption
     from tools.video_briefing import verify_media
-    episode, _ = select_episode(date.fromisoformat(day), load_catalog())
+    episode, _ = select_episode(date.fromisoformat(day), load_catalog(), token=token)
     for filename, limit in FILES.values():
         path = folder / filename
         if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= limit:

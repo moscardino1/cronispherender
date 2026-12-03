@@ -1,6 +1,7 @@
 """Render on the GitHub runner, then hand a validated artifact to Render."""
 import json
 import os
+import shutil
 import time
 from contextlib import ExitStack
 from datetime import date, datetime
@@ -130,7 +131,12 @@ def main():
         return wait_for_publication(base, headers, response.json()["job_id"], ledger, stamp)
     folder = Path("output/tech_history") / stamp
     reuse = os.getenv("REUSE_HISTORY_ARTIFACT", "false").lower() == "true"
+    from tools import origins_substitution
     from tools.reel_checkpoint import restore, restore_run
+    substitution = origins_substitution.read(stamp, token)
+    checkpoint_filter = {"not_before": substitution["created_at"]} if substitution else {}
+    if substitution:
+        reuse = False  # Ready artifact names already bind the replacement identity.
     if queued:
         folder.mkdir(parents=True, exist_ok=True)
         evidence = queued["script"].get("headline_claim", {}).get("evidence", [])
@@ -138,13 +144,13 @@ def main():
             proof = evidence[0]
             (folder / "source_evidence.json").write_text(json.dumps({"publisher": proof["publisher"], "url": proof["url"], "text": proof["source_text"]}))
     if queued and queued.get("source_run_id"):
-        restore_run("origins", stamp, folder, queued["source_run_id"])
+        restore_run("origins", stamp, folder, queued["source_run_id"], **checkpoint_filter)
     elif reuse:
         pass  # Keep the exact ready artifact downloaded by the workflow.
     elif os.getenv("RESTORE_REEL_RUN"):
-        restore_run("origins", stamp, folder, os.environ["RESTORE_REEL_RUN"])
+        restore_run("origins", stamp, folder, os.environ["RESTORE_REEL_RUN"], **checkpoint_filter)
     else:
-        restore("origins", stamp, folder)
+        restore("origins", stamp, folder, **checkpoint_filter)
     # Older checkpoints used this marker to redirect the slot to news. Keep
     # the historical assignment and retry it instead of silently replacing it.
     failure_marker = folder / "production_failure.json"
@@ -152,19 +158,19 @@ def main():
         failure_marker.unlink()
         print("Prior Origins production failure restored; retrying the historical episode.", flush=True)
     try:
-        episode, _ = select_episode(day, load_catalog())
+        episode, _ = select_episode(day, load_catalog(), token=token)
     except CatalogExhausted:
         print("::error::No historical episode is assigned to this date; Origins was not published.", flush=True)
         raise
     # Actions retains the publication-date directory inside the artifact.
     if not reuse:
         from tools.tech_video_queue import restore_ready
-        reuse = restore_ready(day, folder)
+        reuse = restore_ready(day, folder, token=token)
     if queued:
         reuse = False
     if reuse:
         from tools.tech_history_artifact import validate_artifact
-        validate_artifact(folder, stamp)
+        validate_artifact(folder, stamp, token=token)
         print(f"Reusing the validated, reviewed {episode['id']} artifact; publish={publish}", flush=True)
     else:
         if not os.getenv("PEXELS_API_KEY", "").strip():
@@ -172,17 +178,32 @@ def main():
         print(f"Rendering {episode['id']} on the GitHub runner; publish={publish}", flush=True)
         from tools.openrouter_client import ReviewUnavailable
         from tools.video_briefing import SpeechUnavailable
+        from tools.tech_video_review import VisualPlanRejected
         try:
             render_episode(episode, stamp, folder)
         except (ReviewUnavailable, SpeechUnavailable):
             # An outage says nothing about the story. Retain editorial approval,
             # audio and accepted clips; the completion watchdog resumes them.
             raise
+        except VisualPlanRejected as exc:
+            if (publish and queued is None and episode.get("source_basis") == "wikipedia_snapshot_v1"
+                    and str(exc).startswith(origins_substitution.FAILURE_PREFIX)
+                    and origins_substitution.repeated_failure(stamp, token)):
+                dropped = origins_substitution.record(stamp, episode["id"], token)
+                if dropped and dropped["skipped_id"] == episode["id"]:
+                    print(f"ORIGINS_STORY_DROPPED {stamp} {episode['id']} -> {dropped['replacement_id']}", flush=True)
+                    if folder.exists():
+                        shutil.rmtree(folder)
+                    exc.story_dropped = True
+                    exc.story_dropped_day = stamp
+                    raise
+            print("::error::Origins production failed; the historical slot remains unpublished for bounded recovery.", flush=True)
+            raise
         except (RuntimeError, ValueError):
             print("::error::Origins production failed; the historical slot remains unpublished for bounded recovery.", flush=True)
             raise
         from tools.tech_history_artifact import validate_artifact
-        validate_artifact(folder, stamp)
+        validate_artifact(folder, stamp, token=token)
     if queued:
         saved_path = folder / "script.json"
         saved = json.loads(saved_path.read_text())

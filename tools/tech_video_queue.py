@@ -17,9 +17,9 @@ import requests
 from tools.tech_video_editor import ROOT, digest, policy_digest
 
 
-def artifact_name(day):
+def artifact_name(day, token=None):
     from tools.tech_history import load_catalog, select_episode
-    episode, _ = select_episode(day, load_catalog())
+    episode, _ = select_episode(day, load_catalog(), token=token)
     # An unrelated catalog append does not invalidate an already prepared day.
     # Any relevant editor/renderer/protocol change does invalidate its video.
     files = ("tech_history.py", "tech_video_editor.py", "tech_video_review.py", "reel_visuals.py", "reel_opening.py",
@@ -50,13 +50,13 @@ def extract_ready(payload, folder):
                     target.write(chunk)
 
 
-def restore_ready(day, folder):
+def restore_ready(day, folder, token=None):
     from tools.tech_history_artifact import FILES, MAX_UPLOAD, validate_artifact
-    token = os.getenv("GITHUB_TOKEN", "").strip()
+    token = token or os.getenv("GITHUB_TOKEN", "").strip()
     repo = os.getenv("GITHUB_REPOSITORY", "").strip()
     if not token or not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
         return False
-    name = artifact_name(day)
+    name = artifact_name(day, token=token)
     base = f"https://api.github.com/repos/{repo}"
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
                "X-GitHub-Api-Version": "2022-11-28"}
@@ -83,7 +83,7 @@ def restore_ready(day, folder):
             with tempfile.TemporaryDirectory(prefix="tech-ready-") as temporary:
                 staged = Path(temporary)
                 extract_ready(data, staged)
-                validate_artifact(staged, day.isoformat())
+                validate_artifact(staged, day.isoformat(), token=token)
                 folder.mkdir(parents=True, exist_ok=True)
                 for filename, _ in FILES.values():
                     shutil.copyfile(staged / filename, folder / filename)
@@ -104,16 +104,17 @@ def main():
     args = parser.parse_args()
     day = args.date or datetime.now(TZ).date() + timedelta(days=args.offset)
     folder = args.output / day.isoformat()
-    name = artifact_name(day)
+    token = os.getenv("GITHUB_TOKEN")
+    name = artifact_name(day, token=token)
     output = os.getenv("GITHUB_OUTPUT")
     if output:
         with open(output, "a") as stream:
             stream.write(f"date={day.isoformat()}\nartifact_name={name}\n")
-    created = not restore_ready(day, folder)
+    created = not restore_ready(day, folder, token=token)
     if created:
-        episode, _ = select_episode(day, load_catalog())
-        render_episode(episode, day.isoformat(), folder)
-        validate_artifact(folder, day.isoformat())
+        episode, _ = select_episode(day, load_catalog(), token=token)
+        render_episode(episode, day.isoformat(), folder, token=token)
+        validate_artifact(folder, day.isoformat(), token=token)
     if output:
         with open(output, "a") as stream:
             stream.write(f"created={str(created).lower()}\n")
