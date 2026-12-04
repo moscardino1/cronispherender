@@ -36,6 +36,9 @@ on:
       reuse_run_id:
         description: "Optional successful preview run ID: publish the exact reviewed artifact"
         type: string
+      source_urls:
+        description: "Forced News story: 2 to 4 article URLs (one per line or comma-separated) from approved newsrooms. Refused if today's News is already published or queued. Run with publish=false first, then publish the exact preview with reuse_run_id and the same URLs."
+        type: string
 
 permissions:
   contents: write
@@ -86,6 +89,7 @@ jobs:
           EVENING_PILOT: ${{ github.event_name == 'workflow_dispatch' && inputs.pilot }}
           UPLOAD_YOUTUBE: ${{ github.event_name == 'workflow_dispatch' && inputs.upload }}
           REUSE_EVENING_ARTIFACT: ${{ inputs.reuse_run_id != '' }}
+          NEWS_SOURCE_URLS: ${{ inputs.source_urls }}
           VIDEO_PROVIDERS: pexels,pixabay,commons
           YOUTUBE_FFMPEG_THREADS: "2"
           YOUTUBE_TTS_VOICE: en-US-AndrewNeural

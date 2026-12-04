@@ -46,6 +46,7 @@ jobs:
           tests/test_news_pair_ranking.py
           tests/test_news_source_pool.py
           tests/test_hot_story_scout.py
+          tests/test_forced_news_sources.py
           tests/test_origins_writer_validators.py
           tests/test_footage_provider_handling.py
           tests/test_footage_probe.py

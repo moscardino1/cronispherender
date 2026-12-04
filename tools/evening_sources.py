@@ -31,12 +31,15 @@ def plain(text):
     return re.sub(r"\s+", " ", BeautifulSoup(text, "html.parser").get_text(" ", strip=True)).strip()
 
 
-def read_public(url):
+def read_public(url, *, same_host=False):
     """Bound downloads and redirects to explicitly configured public publishers."""
+    source_host = urlparse(url).hostname if same_host else None
     for _ in range(4):
         parsed = urlparse(url)
         if parsed.scheme != "https" or parsed.hostname not in HOSTS or parsed.port not in {None, 443} or parsed.username:
             raise ValueError("Unapproved source URL")
+        if same_host and (parsed.hostname != source_host or parsed.username is not None or parsed.password is not None):
+            raise ValueError("Explicit article URL must remain on its approved newsroom host")
         with requests.get(url, headers=HEADERS, timeout=(5, 25), stream=True, allow_redirects=False) as response:
             if response.is_redirect:
                 from urllib.parse import urljoin

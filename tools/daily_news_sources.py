@@ -80,6 +80,95 @@ def article_author(raw):
     return ""
 
 
+def APPROVED_HOSTS():
+    return {feed["host"]: feed["newsroom"] for feed in json.loads(CONFIG.read_text())["feeds"]}
+
+
+def normalize_source_url(url):
+    parsed = urlparse(url)
+    return parsed._replace(netloc=parsed.netloc.lower().removesuffix(":443"),
+                           path=parsed.path.rstrip("/"), fragment="").geturl()
+
+
+def parse_source_urls(raw):
+    hosts = APPROVED_HOSTS()
+    urls = {}
+    for url in re.split(r"[,\s]+", raw.strip()):
+        if not url:
+            continue
+        try:
+            parsed = urlparse(url)
+            port = parsed.port
+        except ValueError as exc:
+            raise ValueError(f"Invalid forced story URL {url}: {exc}") from exc
+        if parsed.hostname not in hosts:
+            raise ValueError(f"Unapproved newsroom host {parsed.hostname}; approved: {', '.join(sorted(hosts))}")
+        if parsed.scheme != "https" or parsed.username is not None or parsed.password is not None or port not in {None, 443}:
+            raise ValueError(f"Forced story URL for {parsed.hostname} must use HTTPS without userinfo on port 443")
+        urls.setdefault(normalize_source_url(url), url)
+    if not 2 <= len(urls) <= 4:
+        raise ValueError("Forced story needs 2 to 4 article URLs")
+    return list(urls.values())
+
+
+def article_published_at(raw):
+    soup = BeautifulSoup(raw, "html.parser")
+    value = ""
+    for selector in ('meta[property="article:published_time"]', 'meta[name="article:published_time"]',
+                     'meta[itemprop="datePublished"]'):
+        node = soup.select_one(selector + "[content]")
+        if node and node["content"].strip():
+            value = node["content"].strip()
+            break
+    if not value:
+        for node in soup.select('script[type="application/ld+json"]'):
+            try:
+                value = next((item["datePublished"] for item in article_metadata(json.loads(node.get_text()))
+                              if item.get("datePublished")), "")
+            except (ValueError, TypeError, RecursionError):
+                continue
+            if value:
+                break
+    message = "Article has no timezone-aware publication time"
+    try:
+        stamp = datetime.fromisoformat(value.replace("Z", "+00:00")) if isinstance(value, str) else None
+    except ValueError as exc:
+        raise ValueError(message) from exc
+    if stamp is None or stamp.utcoffset() is None:
+        raise ValueError(message)
+    return stamp.isoformat()
+
+
+def article_title(raw):
+    soup = BeautifulSoup(raw, "html.parser")
+    meta = soup.select_one('meta[property="og:title"][content]')
+    title = plain(meta["content"]) if meta else ""
+    if not title and soup.title:
+        title = plain(str(soup.title))
+    if not title:
+        raise ValueError("Article has no title")
+    return title
+
+
+def collect_explicit_reports(urls, day, *, now=None, previous_reel="", excluded_urls=(), recent_stories=()):
+    now = now or datetime.now(timezone.utc)
+    hosts = APPROVED_HOSTS()
+    candidates = []
+    for url in urls:
+        try:
+            newsroom = hosts[urlparse(url).hostname]
+            raw = read_public(url, same_host=True)
+            body = article_body(raw)
+            source = {"title": article_title(raw), "url": url, "newsroom": newsroom, "publisher": newsroom,
+                      "author": article_author(raw), "published_at": article_published_at(raw),
+                      "retrieved_at": now.isoformat(), "edition": "daily_news", "text": body}
+            candidates.append(validate_report(source, day, now=now))
+        except (ValueError, TypeError, KeyError, requests.RequestException) as exc:
+            raise ValueError(f"Forced story rejected {url}: {exc}") from exc
+    return select_reports(candidates, previous_reel=previous_reel, excluded_urls=excluded_urls,
+                          recent_stories=recent_stories, now=now, heat=())
+
+
 def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_urls=(), recent_stories=(), heat=None):
     now = now or datetime.now(timezone.utc)
     excluded_urls = set(excluded_urls)

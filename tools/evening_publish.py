@@ -57,7 +57,7 @@ def ledger_for(edition, token):
     return TechFilesLedger(token) if edition == "tech_files" else EveningLedger(token)
 
 
-def publication_guard(day, pilot=False, *, now=None, edition="after_close", replay=False, queue_record=None):
+def publication_guard(day, pilot=False, *, now=None, edition="after_close", replay=False, queue_record=None, forced=False):
     from tools.reel_formats import EDITIONS
     if edition not in EDITIONS:
         raise ValueError("Unknown reel edition")
@@ -78,8 +78,11 @@ def publication_guard(day, pilot=False, *, now=None, edition="after_close", repl
         if day != APPROVED_PILOT_DAY:
             raise ValueError("Only the explicitly approved September 29 pilot may use an archived session")
         return
-    from tools.publishing_window import slot_time
-    earliest = slot_time("tech_files" if edition == "tech_files" else "origins") if edition in {"tech_files", "tech_backup"} else time(16)
+    from tools.publishing_window import START, slot_time
+    if edition in {"tech_files", "tech_backup"}:
+        earliest = slot_time("tech_files" if edition == "tech_files" else "origins")
+    else:
+        earliest = START if forced else time(16)
     if date.fromisoformat(day) != now.astimezone(TZ).date() or now.astimezone(TZ).time() < earliest:
         raise ValueError("Live briefings require today's completed Eastern session")
 
