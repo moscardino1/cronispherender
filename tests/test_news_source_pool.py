@@ -28,8 +28,8 @@ def test_feed_config_hosts_and_news_only_scope():
     assert len({f['newsroom'] for f in configured}) == len(configured)
     for feed in configured:
         assert urlparse(feed['url']).scheme == 'https' and feed['host'] in evening_sources.HOSTS
-    assert {f['newsroom'] for f in configured if f.get('editions') == ['daily_news']} == {'Wired', 'The Guardian'}
-    assert all('editions' not in f for f in configured if f['newsroom'] not in {'Wired', 'The Guardian'})
+    assert {f['newsroom'] for f in configured if f.get('editions') == ['daily_news']} == {'Wired', 'The Guardian', 'CNBC'}
+    assert all('editions' not in f for f in configured if f['newsroom'] not in {'Wired', 'The Guardian', 'CNBC'})
 
 
 def test_attributed_full_wired_report_passes_but_author_and_body_remain_required():

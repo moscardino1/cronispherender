@@ -3,13 +3,17 @@ from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from itertools import combinations
 import json
+from queue import Empty, SimpleQueue
 import re
+from threading import Thread
 from urllib.parse import urlparse
 
+from bs4 import BeautifulSoup
 import feedparser
 import requests
 
-from tools.evening_sources import ROOT, TZ, article_body, plain, read_public
+from tools import hot_story_scout
+from tools.evening_sources import ROOT, TZ, article_body, article_metadata, plain, read_public
 
 CONFIG = ROOT / "editorial/daily_news.json"
 TOPICS = re.compile(r"\b(?:ai|artificial intelligence|chips?|semiconductors?|nvidia|openai|anthropic|privacy|security|data|computing|software|crypto|bitcoin|finance|payments?|technology|robots?|robotaxis|cloud|storage|drives?|ssd|ethernet|cables?|routers?|phones?|smartphones?|devices?|smart glasses|smart tv|google|apple|microsoft|tiktok|gaming|games?|nintendo|playstation|xbox|cameras?|batter(?:y|ies)|wearables?|science|quantum|space|internet|laptops?|computers?|displays?)\b", re.I)
@@ -52,10 +56,44 @@ def _stamp(entry):
         return parsedate_to_datetime(raw)
 
 
-def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_urls=(), recent_stories=()):
+def article_author(raw):
+    soup = BeautifulSoup(raw, "html.parser")
+    for meta in soup.select('meta[name="author"][content]'):
+        name = plain(meta["content"])
+        if name:
+            return name
+    for node in soup.select('script[type="application/ld+json"]'):
+        try:
+            for article in article_metadata(json.loads(node.get_text())):
+                authors = article.get("author")
+                if not isinstance(authors, list):
+                    authors = [authors]
+                names = []
+                for author in authors:
+                    name = author.get("name") if isinstance(author, dict) else author
+                    if isinstance(name, str) and (name := plain(name)):
+                        names.append(name)
+                if names:
+                    return ", ".join(names)
+        except (ValueError, TypeError, RecursionError):
+            continue
+    return ""
+
+
+def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_urls=(), recent_stories=(), heat=None):
     now = now or datetime.now(timezone.utc)
     excluded_urls = set(excluded_urls)
     config = json.loads(CONFIG.read_text())
+    scout_results = None
+    if edition != "daily_news":
+        heat = []
+    elif heat is None:
+        # Scout in parallel with the newsroom reads. Ranking never waits for it.
+        scout_results = SimpleQueue()
+        try:
+            Thread(target=lambda: scout_results.put(hot_story_scout.collect(now=now)), daemon=True).start()
+        except RuntimeError as exc:
+            print(f"::warning::Hot-story scout: background collection unavailable ({type(exc).__name__})", flush=True)
     candidates, diagnostics, catalog = [], [], []
     for feed in config["feeds"]:
         if "editions" in feed and edition not in feed["editions"]:
@@ -67,6 +105,9 @@ def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_
             continue
         for entry in entries[:30]:
             try:
+                sponsored = entry.get("metadata_sponsored")
+                if sponsored and sponsored != "false":
+                    continue
                 stamp = _stamp(entry)
                 hours = 48 if edition == "daily_news" else max_age_hours(edition, day)
                 if stamp.tzinfo is None or not timedelta(0) <= now - stamp <= timedelta(hours=hours):
@@ -108,12 +149,20 @@ def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_
         entries = sorted((s for s in catalog if s["newsroom"] == feed["newsroom"]), key=corroboration, reverse=True)
         for source in entries[:config["max_articles_per_feed"]]:
             try:
-                body = article_body(read_public(source["url"]))
+                raw = read_public(source["url"])
+                body = article_body(raw)
+                if not source["author"] and feed.get("author_from_page"):
+                    source["author"] = article_author(raw)
                 candidates.append(validate_report({**source, "text": body}, day, now=now))
             except (ValueError, TypeError, KeyError, requests.RequestException) as exc:
                 diagnostics.append(feed["newsroom"] + ": " + type(exc).__name__)
+    if scout_results is not None:
+        try:
+            heat = scout_results.get_nowait()
+        except Empty:
+            heat = []
     return select_reports(candidates, previous_reel=previous_reel, excluded_urls=excluded_urls,
-                          diagnostics=diagnostics, recent_stories=recent_stories, now=now)
+                          diagnostics=diagnostics, recent_stories=recent_stories, now=now, heat=heat)
 
 
 def ignored_words():
@@ -204,7 +253,7 @@ COVERAGE_POINTS = 40
 COVERAGE_CAP = 3
 
 
-def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostics=(), recent_stories=(), now=None):
+def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostics=(), recent_stories=(), now=None, heat=()):
     # Keep publisher identity explicit; TechCrunch moved from Yahoo to Regent
     # in March 2025. Reprints from one newsroom never count twice.
     excluded_urls = set(excluded_urls)
@@ -254,6 +303,7 @@ def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostic
                     if owners.get(s['newsroom'], s['newsroom']) not in pair_owners
                     and (shared_development_words(s, a) or shared_development_words(s, b))}
         return (overlap - 3 * repeated - 100 * sum(s["url"] in excluded_urls for s in pair)
-                + recency + COVERAGE_POINTS * min(COVERAGE_CAP, len(coverage)))
+                + recency + COVERAGE_POINTS * min(COVERAGE_CAP, len(coverage))
+                + sum(hot_story_scout.heat_points(s, heat) for s in pair))
     pair = max(pairs, key=score)
     return [{**source, "id": f"s{i}"} for i, source in enumerate(pair)]

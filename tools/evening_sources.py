@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TZ = ZoneInfo("America/New_York")
 CONFIG = ROOT / "editorial/evening_briefing.json"
 HEADERS = {"User-Agent": "CronisphereNews/1.0 (editorial source checking)"}
-HOSTS = {"wtaq.com", "www.wptf.com", "www.kiplinger.com", "arstechnica.com", "www.theverge.com", "www.engadget.com", "techcrunch.com", "www.zdnet.com", "www.wired.com", "www.theguardian.com"}
+HOSTS = {"wtaq.com", "www.wptf.com", "www.kiplinger.com", "arstechnica.com", "www.theverge.com", "www.engadget.com", "techcrunch.com", "www.zdnet.com", "www.wired.com", "www.theguardian.com", "www.cnbc.com"}
 CLOSE = re.compile(r"\b(closed|(?:at|by) the close|closing bell|ended|finished|trading day)\b", re.I)
 MARKETS = re.compile(r"\b(stocks?|wall st(?:reet)?|markets?|equities|s&p|nasdaq|bonds?)\b", re.I)
 US_MARKETS = re.compile(r"\b(wall st(?:reet)?|u\.?s\.? stocks?)\b", re.I)
@@ -57,7 +57,7 @@ def read_public(url):
 
 def article_body(raw):
     soup = BeautifulSoup(raw, "html.parser")
-    for selector in ("#article-body", ".socast-blog-post-content", ".blog-post-content", ".entry-content", "[itemprop=articleBody]", "article"):
+    for selector in (".ArticleBody-articleBody", "#article-body", ".socast-blog-post-content", ".blog-post-content", ".entry-content", "[itemprop=articleBody]", "article"):
         node = soup.select_one(selector)
         if node:
             paragraphs = [plain(str(p)) for p in node.find_all("p")
