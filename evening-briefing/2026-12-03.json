@@ -1,0 +1,428 @@
+{
+  "date": "2026-12-03",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Daily Brief: 2026-12-03]",
+  "title": "Nvidia lawyer contradicts CEO on chip compliance.",
+  "narration": "NVIDIA\u2019s top lawyer Tim Teter said he \u201cabsolutely\u201d contradicted CEO Jensen Huang\u2019s testimony about chip compliance. Lawmakers noted Teter was forthright while Huang displayed \u201cwilful blindness\u201d in his own interview. Teter explained that NVIDIA had \u201cno real person in charge\u201d of export\u2011control compliance. He also said the company had never performed post\u2011shipment verification on H200 AI chips sent to China. Without that check, NVIDIA cannot confirm whether those chips were diverted to Chinese entities. The lack of verification was highlighted as a concrete gap in Nvidia\u2019s compliance process.",
+  "editorial_sources": [
+    "https://www.engadget.com/2334570/us-lawmakers-say-nvidia-lawyer-absolutely-contradicted-jensen-huangs-testimony/",
+    "https://www.theguardian.com/technology/2026/dec/02/nvidia-tim-teter-jenson-huang"
+  ],
+  "pilot": false,
+  "replay": true,
+  "created_at": "2026-12-04T09:56:44.816540-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "3d70a4f31981323461989827750a392440339f491a494ff2375401e3f53051c8",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "41312224",
+      "stock_url": "https://www.pexels.com/video/engaging-public-speaking-at-business-conference-41312224/",
+      "stock_video_url": "https://videos.pexels.com/video-files/41312224/17705931_1080_1920_24fps.mp4",
+      "stock_title": "engaging public speaking at business conference 41312224",
+      "stock_description": "",
+      "stock_author": "Max Medyk",
+      "stock_author_url": "https://www.pexels.com/@maxmedyk",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Tim Teter speaking at congressional hearing",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "a27ec5a53e942ae7c0252e6826527e65fc0fb929cd77822f91dcb13fa5b10df4",
+        "timing": {
+          "start": 0.0,
+          "end": 7.617500000000001
+        },
+        "query": "Tim Teter speaking at congressional hearing",
+        "anchors": [
+          "tim",
+          "teter",
+          "speaking",
+          "congressional",
+          "hearing"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "ad83db92e606154f164d9dadb607b11c7130904c2add896ee43aa06ae9477879",
+        "review_media_sha256": "6b71305088fdd9517fa08d3c0ebf9d7d0be09478e34a4498395bf2ef981a3448"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "6b71305088fdd9517fa08d3c0ebf9d7d0be09478e34a4498395bf2ef981a3448",
+        "scene_sha256": "ad83db92e606154f164d9dadb607b11c7130904c2add896ee43aa06ae9477879",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 0.914,
+            "frame_sha256": "8a70464deb232624e1d36fbd675af47a4d55fefc80629a9896b75062fada55ad"
+          },
+          {
+            "at_seconds": 3.809,
+            "frame_sha256": "6c64f34b4093247fc1935293bf31418f1015f349e6c4bbf3d74bf50377c773d0"
+          },
+          {
+            "at_seconds": 6.703,
+            "frame_sha256": "2ff6bc3a41edc63db3d0bdd8eb810e103db4b818a8458521a08df23e7ba21d02"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.914,
+              "observation": "A man in a dark suit and tie holds a microphone while speaking on stage, with yellow text visible on a screen behind him.",
+              "subject_box": [
+                0.14,
+                0.225,
+                0.77,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 3.809,
+              "observation": "The same man in a dark suit holds a microphone and speaks toward the audience, shown from a side angle with presentation text behind him.",
+              "subject_box": [
+                0.29,
+                0.4,
+                0.94,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 6.703,
+              "observation": "The man in a dark suit holds a microphone and speaks on stage, shown from behind against a dark background.",
+              "subject_box": [
+                0.26,
+                0.28,
+                0.9,
+                0.998
+              ]
+            }
+          ],
+          "reason": "The footage shows a man speaking into a microphone at a presentation, which is illustrative of Tim Teter speaking at a hearing; the required subject is visible in all three frames."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6101362",
+      "stock_url": "https://www.pexels.com/video/female-judge-listening-carefully-6101362/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6101362/6101362-hd_1080_2048_30fps.mp4",
+      "stock_title": "female judge listening carefully 6101362",
+      "stock_description": "",
+      "stock_author": "KATRIN  BOLOVTSOVA",
+      "stock_author_url": "https://www.pexels.com/@ekaterina-bolovtsova",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Congressional hearing room with lawmakers listening",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "d68fac3d215935216a70e61d375666fdf627936bb04e78fb5886b6dd85b192c6",
+        "timing": {
+          "start": 7.617500000000001,
+          "end": 19.885
+        },
+        "query": "Congressional hearing room with lawmakers listening",
+        "anchors": [
+          "congressional",
+          "hearing",
+          "with",
+          "lawmakers",
+          "listening"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "45042c127227d2c2313d4b3f0e6b508e6ff1a446ef7668c2873e18cd64899311",
+        "review_media_sha256": "9f7dd8f933e9ea6eba8747944e2f9656123c08862aac037477d977f6ae2f5893"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "9f7dd8f933e9ea6eba8747944e2f9656123c08862aac037477d977f6ae2f5893",
+        "scene_sha256": "45042c127227d2c2313d4b3f0e6b508e6ff1a446ef7668c2873e18cd64899311",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.472,
+            "frame_sha256": "82d2a323af26d468ec308c0b4b7d9c34bb3d533fdc64568f1f27a86929333a5a"
+          },
+          {
+            "at_seconds": 6.134,
+            "frame_sha256": "f9b37433ee61957506379eef6b6578144f4cad2038ff0dbdf1aef260d7c06725"
+          },
+          {
+            "at_seconds": 10.795,
+            "frame_sha256": "d0af6ae362b2320c89cb7fc67a3f6c075753e3758137faac90369372a99cead6"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.472,
+              "observation": "A woman in black judicial robes sits in a large leather chair holding papers, with wood paneling and bookshelves behind her, illustrating a formal hearing-room setting.",
+              "subject_box": [
+                0.01,
+                0.29,
+                0.93,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 6.134,
+              "observation": "The same robed figure remains seated in the leather chair holding papers in the wood-paneled room, maintaining the hearing-room context.",
+              "subject_box": [
+                0.01,
+                0.32,
+                0.93,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 10.795,
+              "observation": "The robed figure continues to sit in the leather chair holding papers against the wood-paneled background, consistent with a congressional hearing illustration.",
+              "subject_box": [
+                0.01,
+                0.32,
+                0.93,
+                0.998
+              ]
+            }
+          ],
+          "reason": "The footage shows a formal robed figure seated in a hearing-like room across all three frames, matching the illustrative contract for lawmakers in a hearing context; the subject is clearly visible and the scene is not synthetic or still."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5466792",
+      "stock_url": "https://www.pexels.com/video/close-up-video-of-a-computer-graphics-card-5466792/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5466792/5466792-sd_960_540_30fps.mp4",
+      "stock_title": "close up video of a computer graphics card 5466792",
+      "stock_description": "",
+      "stock_author": "Atakan Ozkan",
+      "stock_author_url": "https://www.pexels.com/@atakan-ozkan-1068907",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Nvidia graphics card",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "9fd089593efa8961a3d7cef68e2400cc237fbb75bc4b89fb1115664471fd5a7d",
+        "timing": {
+          "start": 19.885,
+          "end": 32.2025
+        },
+        "query": "Nvidia graphics card",
+        "anchors": [
+          "nvidia",
+          "geforce",
+          "rtx",
+          "graphics card",
+          "gpu"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "9fa362f76e51f8f5032e035819676e2b9a5f9c0fb1562e4061a77222cb786e96",
+        "review_media_sha256": "ab2925e1dbc461d1bfc40cfae3404aca1bbcd1039a53ccc7b18fbf2d3f0d0089"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "ab2925e1dbc461d1bfc40cfae3404aca1bbcd1039a53ccc7b18fbf2d3f0d0089",
+        "scene_sha256": "9fa362f76e51f8f5032e035819676e2b9a5f9c0fb1562e4061a77222cb786e96",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.478,
+            "frame_sha256": "4d137fe39a5fc64717f58a95eb1ef89ae9dbe881c3e3261b965b6df831b97ae7"
+          },
+          {
+            "at_seconds": 6.159,
+            "frame_sha256": "c06221d8a26e467b5a237ddee9ff0f273ce857de24d67f4b0ae2aaa7f68ae0a2"
+          },
+          {
+            "at_seconds": 10.839,
+            "frame_sha256": "e57f17919c6bbccf658fa8a770485a5293c1a36b38112a54e50baf670fd0b738"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.478,
+              "observation": "Close-up of a white NVIDIA GeForce RTX graphics card with GALAX branding, mounted inside a PC case with green and red RGB lighting visible behind it.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 6.159,
+              "observation": "Same NVIDIA GeForce RTX graphics card remains visible in the PC case, with the card's heatsink, PCIe bracket, and power connector clearly shown.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 10.839,
+              "observation": "The NVIDIA GeForce RTX graphics card is still visible, with green accent lighting along the GALAX logo strip and RTX text on the card shroud.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable NVIDIA GeForce RTX graphics card, satisfying the illustrative visual contract for the narration about H200 AI chip verification."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5467289",
+      "stock_url": "https://www.pexels.com/video/close-up-video-of-a-computer-graphics-card-5467289/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5467289/5467289-sd_960_540_30fps.mp4",
+      "stock_title": "close up video of a computer graphics card 5467289",
+      "stock_description": "",
+      "stock_author": "Atakan Ozkan",
+      "stock_author_url": "https://www.pexels.com/@atakan-ozkan-1068907",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Nvidia graphics card",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "6da23ce5be0f568f39829add4085a9dcb5f2e7d7601c63ff3a5ebf700ceb1f4b",
+        "timing": {
+          "start": 32.2025,
+          "end": 37.583
+        },
+        "query": "Nvidia graphics card",
+        "anchors": [
+          "nvidia",
+          "geforce",
+          "rtx",
+          "graphics card",
+          "gpu"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "40fb1bba7488e185b8e78bdc1e68bdb338af2e14ba54234a099f0f968f81e119",
+        "review_media_sha256": "2f94a89b83f952eb69ba216325be09412071a2687365f46e0299786dbd5ad6a7"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "2f94a89b83f952eb69ba216325be09412071a2687365f46e0299786dbd5ad6a7",
+        "scene_sha256": "40fb1bba7488e185b8e78bdc1e68bdb338af2e14ba54234a099f0f968f81e119",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 0.646,
+            "frame_sha256": "db697564c1483de923d60259df31350ea013ec34ea3200086c5769720a96eea7"
+          },
+          {
+            "at_seconds": 2.69,
+            "frame_sha256": "5069fd1e44d5738fc27be23bd0b196082bebd31576aa31f2ea1244e566bb3cfb"
+          },
+          {
+            "at_seconds": 4.735,
+            "frame_sha256": "9e7861a55d67a57d5de7459eb27841aeecaa061427742732be16c13664f115ae"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.646,
+              "observation": "Close-up of a white Nvidia RTX graphics card with blue illuminated GeForce logo and RTX branding visible",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 2.69,
+              "observation": "Same Nvidia RTX graphics card shown with red illuminated GeForce logo instead of blue",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 4.735,
+              "observation": "Nvidia RTX graphics card returns to blue illuminated GeForce logo, confirming physical hardware subject",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable Nvidia RTX graphics card, satisfying the visual contract for illustrative physical context of Nvidia's compliance process."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
