@@ -275,14 +275,50 @@ def wait_for_deployment(base, headers, *, replay=False):
         raise RuntimeError("Evening publisher is not deployed; nothing published")
 
 
+def forced_news_preflight(day, ledger_record, queue_record):
+    if ledger_record is not None or queue_record is not None:
+        raise ValueError("Today's News is already published, queued or in progress; a forced story would collide with it")
+
+
+def forced_urls_match(folder, urls):
+    from tools.daily_news_sources import normalize_source_url
+    try:
+        script = json.loads((folder / "script.json").read_text())
+        saved = script["sources"]
+        if not isinstance(saved, list) or any(source.get("breaking_window") for source in saved):
+            raise ValueError("Expected preview sources within the ordinary freshness window")
+        selected = {normalize_source_url(source["url"]) for source in saved}
+        requested = {normalize_source_url(url) for url in urls}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        raise ValueError("source_urls do not match the reviewed preview") from exc
+    if len(selected) < 2 or not selected <= requested:
+        raise ValueError("source_urls do not match the reviewed preview")
+
+
 def main():
     now = datetime.now(TZ)
     edition = os.getenv("REEL_EDITION", "after_close")
+    forced_raw = os.getenv("NEWS_SOURCE_URLS", "").strip()
+    forced = bool(forced_raw)
+    event = os.getenv("GITHUB_EVENT_NAME")
+    publish = os.getenv("PUBLISH_EVENING", "false").lower() == "true"
+    pilot = os.getenv("EVENING_PILOT", "false").lower() == "true"
+    replay = os.getenv("REPLAY_EVENING", "false").lower() == "true"
+    reuse = os.getenv("REUSE_EVENING_ARTIFACT", "false").lower() == "true"
+    if forced:
+        if (event != "workflow_dispatch" or os.getenv("DELIVERY_QUEUE_ID") or replay or pilot
+                or edition not in {"after_close", "daily_news"}):
+            raise ValueError("source_urls cannot be combined with queue_id, replay, pilot or other editions")
+        from tools.daily_news_sources import parse_source_urls
+        urls = parse_source_urls(forced_raw)
+        edition = "daily_news"
+        if publish and not reuse:
+            raise ValueError("Forced News must be previewed first, then published with reuse_run_id")
     if edition == "after_close" and now.weekday() >= 5:
         edition = "daily_news"
     from tools.publishing_window import slot_time
     earliest = slot_time("tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news")
-    if os.getenv("GITHUB_EVENT_NAME") == "schedule" and now.time() < earliest:
+    if event == "schedule" and now.time() < earliest:
         print("Scheduled trigger arrived outside a completed weekday session; skipping stale news.", flush=True)
         return {"skipped": True, "reason": "before_slot"}
     base = os.environ["CRONISPHERE_PUBLIC_URL"].rstrip("/")
@@ -290,20 +326,23 @@ def main():
     if not base.startswith("https://") or not secret or not token:
         raise RuntimeError("Missing Render URL, scheduled secret or GitHub state token")
     from tools.delivery_queue import request as queued_request
-    queued = queued_request(token)
+    queued = None if forced else queued_request(token)
     day = queued["date"] if queued else os.getenv("EDITORIAL_DATE") or now.date().isoformat()
+    if forced and day != now.date().isoformat():
+        raise ValueError("Forced News requires today's Eastern date")
     if queued:
         edition = queued["script"].get("edition", edition)
-    publish = os.getenv("PUBLISH_EVENING", "false").lower() == "true"
-    pilot = os.getenv("EVENING_PILOT", "false").lower() == "true"
-    replay = (queued is not None and day != now.date().isoformat()) or os.getenv("REPLAY_EVENING", "false").lower() == "true"
+    replay = (queued is not None and day != now.date().isoformat()) or replay
     youtube = os.getenv("UPLOAD_YOUTUBE", "false").lower() == "true"
     if publish:
-        publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued)
+        publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued, forced=forced)
     headers = {"X-Scheduled-Post-Secret": secret, "X-Content-History-Token": token}
     from tools.evening_publish import ledger_for
     ledger = ledger_for(edition, token)
     previous, _ = ledger.read(day)
+    if forced:
+        from tools.delivery_queue import DeliveryQueue
+        forced_news_preflight(day, previous, DeliveryQueue(token).read(f"{day}-news")[0])
     if previous and previous["state"] == "deferred":
         previous = None
     if previous and previous["state"] == "published":
@@ -320,7 +359,8 @@ def main():
     folder = Path("output/" + edition if edition in {"tech_files", "tech_backup"} else "output/evening_briefing")
     folder.mkdir(parents=True, exist_ok=True)
     original_sources = queued["script"]["sources"] if queued else None
-    reuse = os.getenv("REUSE_EVENING_ARTIFACT", "false").lower() == "true"
+    if forced and reuse:
+        forced_urls_match(folder, urls)
     from tools.reel_checkpoint import restore, restore_run
     checkpoint_kind = edition if edition in {"tech_files", "tech_backup"} else "news"
     if queued:
@@ -328,8 +368,8 @@ def main():
         if source_run:
             restore_run(checkpoint_kind, day, folder, source_run)
         restore_queue_script(folder, queued)
-    elif reuse:
-        pass  # Validate/publish the exact selected export, without overwriting it.
+    elif forced or reuse:
+        pass  # Explicit sources and reviewed exports take precedence over checkpoints.
     elif replay and os.getenv("REPLAY_SOURCE_RUN"):
         from tools.reel_replay import archived_sources
         original_sources = archived_sources(os.environ["REPLAY_SOURCE_RUN"], checkpoint_kind,
@@ -338,7 +378,7 @@ def main():
         restore_run(checkpoint_kind, day, folder, os.environ["REPLAY_SOURCE_RUN"])
     else:
         restore(checkpoint_kind, day, folder)
-    script = resume_script(folder, day, edition, replay=replay, original_sources=original_sources, queued=queued)
+    script = None if forced else resume_script(folder, day, edition, replay=replay, original_sources=original_sources, queued=queued)
     recent_stories = [] if queued or replay or reuse else recent_story_context(token, day, edition)
     if script and recent_stories:
         from tools.daily_news_sources import repeated_story
@@ -377,6 +417,10 @@ def main():
                     checkpoint_kind, day, token,
                     os.environ.get("GITHUB_REPOSITORY", ""))
                 edition = edition_for(sources)
+            elif forced:
+                from tools.daily_news_sources import collect_explicit_reports
+                sources = collect_explicit_reports(urls, day, previous_reel=previous_reel,
+                                                   excluded_urls=excluded_urls, recent_stories=recent_stories)
             elif (retained := resume_reports(folder, day, edition, excluded_urls=excluded_urls)) and not any(
                     repeated_story(s, recent_stories) for s in retained):
                 from tools.reel_formats import edition_for
@@ -406,7 +450,7 @@ def main():
             script["delivery_queue_id"] = queued["id"]
         render_with_visual_recovery(script, folder, pilot=pilot, recent_assets=ledger.recent_assets(day))
     gate_now = datetime.now(timezone.utc)
-    validate_artifact(folder, day, pilot=pilot, replay=replay, queued=queued)
+    validate_artifact(folder, day, pilot=pilot, edition=edition if forced else None, replay=replay, queued=queued)
     if queued:
         from tools.delivery_queue import retain_validated_export
         retain_validated_export(folder, queued["id"], token)
@@ -415,7 +459,7 @@ def main():
         deferred = defer(folder, "tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news", day, token, enqueue=queued is None, gated_at=gate_now)
         if deferred:
             return deferred
-        publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued)
+        publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued, forced=forced)
     wait_for_deployment(base, headers, replay=replay)
     result = upload_artifact(base, headers,
         {"date": day, "edition": edition, "publish": str(publish).lower(), "pilot": str(pilot).lower(),
