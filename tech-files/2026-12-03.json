@@ -1,0 +1,426 @@
+{
+  "date": "2026-12-03",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-12-03]",
+  "title": "NVIDIA stopped supplying Megaspeed AI chips in June 2025.",
+  "narration": "NVIDIA stopped supplying Malaysian data center operator Megaspeed with AI chips in June 2025 after Megaspeed resisted inspections of its equipment amid smuggling concerns. CEO Jensen Huang said NVIDIA's general counsel placed Megaspeed on a no-ship list after learning the company did not want inspectors to look at some boxes. Huang said he learned about the ban later and could not say whether NVIDIA alerted the Commerce Department. Megaspeed receives computers built with NVIDIA chips that sometimes sit in boxes waiting to be deployed. Huang told senators he did not believe Megaspeed diverted chips to China.",
+  "editorial_sources": [
+    "https://www.engadget.com/2334274/nvidia-ceo-jensen-huang-senate-testimony-live-blog/",
+    "https://techcrunch.com/2026/12/03/huang-explains-why-nvidia-banned-megaspeed-in-june-2025/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-03T20:57:09.144692-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "ffb12806daf878b0782d7fd3a464ee37a9ff6909be555118059de2e414d135f8",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6755158",
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-electronic-chip-6755158/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6755158/6755158-sd_960_540_25fps.mp4",
+      "stock_title": "close up shot of electronic chip 6755158",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "c7912d4eb5442eed2d0694d11a4e6c766e66a05f6fe7553b2c6f4af0e87ad540",
+        "timing": {
+          "start": 0.0,
+          "end": 11.405
+        },
+        "query": "electronic chip close up",
+        "anchors": [
+          "chip",
+          "microchip",
+          "processor",
+          "cpu",
+          "semiconductor"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "13eeb3965d5c6818ceb6cd5e37b755a29dbd6900ae4105b02cf21a95e810412a",
+        "review_media_sha256": "65891b324ab4418fdb533ad588fdde80a1c15afb5c8d534e7df0001a52fb84d7"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "65891b324ab4418fdb533ad588fdde80a1c15afb5c8d534e7df0001a52fb84d7",
+        "scene_sha256": "13eeb3965d5c6818ceb6cd5e37b755a29dbd6900ae4105b02cf21a95e810412a",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.369,
+            "frame_sha256": "e9f75b42557fc9cef7cbe0ff249ca3fec4352e958cb99e52b1f5780392428bb4"
+          },
+          {
+            "at_seconds": 5.702,
+            "frame_sha256": "4211471f2f278460660d5b6de632a7cc1e62f0f45c5c71f8e85d79d54d741161"
+          },
+          {
+            "at_seconds": 10.036,
+            "frame_sha256": "70fa1e616a1862f00e7fd9c1eee4caf54f75475e516149dde9008d8b1a763db8"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.369,
+              "observation": "A square electronic chip with a grid of solder balls sits on a dark surface, showing copper traces and a grid-array package.",
+              "subject_box": [
+                0.365,
+                0.294,
+                0.64,
+                0.672
+              ]
+            },
+            {
+              "at_seconds": 5.702,
+              "observation": "The same square electronic chip remains centered on the dark surface, with its solder-ball grid and copper circuitry clearly visible.",
+              "subject_box": [
+                0.365,
+                0.294,
+                0.64,
+                0.672
+              ]
+            },
+            {
+              "at_seconds": 10.036,
+              "observation": "The square electronic chip is still shown on the dark surface, retaining its grid-array solder balls and visible copper traces.",
+              "subject_box": [
+                0.365,
+                0.294,
+                0.64,
+                0.672
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable electronic chip close-up, matching the illustrative contract for AI chip context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "41420292",
+      "stock_url": "https://www.pexels.com/video/exchanging-cash-for-graphics-card-in-studio-41420292/",
+      "stock_video_url": "https://videos.pexels.com/video-files/41420292/17759292_960_540_30fps.mp4",
+      "stock_title": "exchanging cash for graphics card in studio 41420292",
+      "stock_description": "",
+      "stock_author": "Sergei Starostin",
+      "stock_author_url": "https://www.pexels.com/@sejio402",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "NVIDIA general counsel",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "33170d1f91d69e66c7c15dcbc56d2082439b3cd5ca62d116dcf4db003f5a11c9",
+        "timing": {
+          "start": 11.405,
+          "end": 21.06
+        },
+        "query": "NVIDIA general counsel",
+        "anchors": [
+          "nvidia",
+          "geforce",
+          "rtx",
+          "graphics card",
+          "gpu"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "a70d22e8b4ff8efc54e9ab7bd71fb79c7d8423fda893a4f6cdd61ef3d6f3dcce",
+        "review_media_sha256": "b07d1b3f9179ffcc652ff29a00b27a0bd8636511ba6eb00bbda2cca84aac349b"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "b07d1b3f9179ffcc652ff29a00b27a0bd8636511ba6eb00bbda2cca84aac349b",
+        "scene_sha256": "a70d22e8b4ff8efc54e9ab7bd71fb79c7d8423fda893a4f6cdd61ef3d6f3dcce",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.159,
+            "frame_sha256": "180ac4dd05e0f2d09cf372163a27633ad3f57961762c23efc44b1b9dfd498e49"
+          },
+          {
+            "at_seconds": 4.827,
+            "frame_sha256": "cd0c78b31c151fcf21cb3a5e3a1df09e0fc3f79bf76622e5c11411b4f17cb535"
+          },
+          {
+            "at_seconds": 8.496,
+            "frame_sha256": "376201f6065386fd508d58dc1e582ccb98da6adb2cdc533080050a8e8b34d594"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.159,
+              "observation": "A dual-fan NVIDIA graphics card lies on a dark surface while hands fan US dollar bills beside it.",
+              "subject_box": [
+                0.25,
+                0.1,
+                0.875,
+                0.65
+              ]
+            },
+            {
+              "at_seconds": 4.827,
+              "observation": "The same NVIDIA graphics card remains centered as hands continue moving dollar bills around it.",
+              "subject_box": [
+                0.25,
+                0.1,
+                0.875,
+                0.65
+              ]
+            },
+            {
+              "at_seconds": 8.496,
+              "observation": "The NVIDIA graphics card is still visible with two cooling fans, while hands handle cash nearby.",
+              "subject_box": [
+                0.25,
+                0.1,
+                0.875,
+                0.65
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows an NVIDIA graphics card as the required illustrative subject across all three frames, matching the visual contract even though the narration concerns a no-ship list decision."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "41420271",
+      "stock_url": "https://www.pexels.com/video/counting-money-next-to-computer-graphics-card-41420271/",
+      "stock_video_url": "https://videos.pexels.com/video-files/41420271/17759118_960_540_30fps.mp4",
+      "stock_title": "counting money next to computer graphics card 41420271",
+      "stock_description": "",
+      "stock_author": "Sergei Starostin",
+      "stock_author_url": "https://www.pexels.com/@sejio402",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Huang NVIDIA",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "715290f98c57ec2be016a18a1f5ca0be5a207b94f671ec3c2e4f5136e85698ee",
+        "timing": {
+          "start": 21.06,
+          "end": 27.427500000000002
+        },
+        "query": "Huang NVIDIA",
+        "anchors": [
+          "nvidia",
+          "geforce",
+          "rtx",
+          "graphics card",
+          "gpu"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "97f4c490834fd750667736ab345ff6938ef016480b23f7307cd8ac4b9c66b162",
+        "review_media_sha256": "6c0b9fab8d868a54a787a17cc1f530ecbb02e3085d04c23faa004a569efa3a52"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "6c0b9fab8d868a54a787a17cc1f530ecbb02e3085d04c23faa004a569efa3a52",
+        "scene_sha256": "97f4c490834fd750667736ab345ff6938ef016480b23f7307cd8ac4b9c66b162",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 0.764,
+            "frame_sha256": "57c21d6c6b0453bb7e1236bcbcd6d211560b4263c2b42f979aba87174407829a"
+          },
+          {
+            "at_seconds": 3.184,
+            "frame_sha256": "da5040559d6dfe69b26a2b60e9875cc978100dba35356d7ad67ec33c141e1f3d"
+          },
+          {
+            "at_seconds": 5.603,
+            "frame_sha256": "b3a74a0fe59ecacdc5e2099832400812367507865fcbb96944b00f4e525fa281"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.764,
+              "observation": "A dual-fan NVIDIA graphics card lies on a beige surface while hands hold US dollar bills beside it.",
+              "subject_box": [
+                0.32,
+                0.1,
+                0.93,
+                0.64
+              ]
+            },
+            {
+              "at_seconds": 3.184,
+              "observation": "The same NVIDIA graphics card remains visible as hands fan dollar bills over and around it.",
+              "subject_box": [
+                0.32,
+                0.1,
+                0.93,
+                0.64
+              ]
+            },
+            {
+              "at_seconds": 5.603,
+              "observation": "The NVIDIA graphics card stays in frame while hands continue moving dollar bills nearby.",
+              "subject_box": [
+                0.32,
+                0.1,
+                0.93,
+                0.64
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a recognizable NVIDIA graphics card as the required illustrative subject across all three sampled frames."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7287774",
+      "stock_url": "https://www.pexels.com/video/brown-boxes-and-laptop-on-wooden-table-7287774/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7287774/7287774-sd_960_540_25fps.mp4",
+      "stock_title": "brown boxes and laptop on wooden table 7287774",
+      "stock_description": "",
+      "stock_author": "Kampus Production",
+      "stock_author_url": "https://www.pexels.com/@kampus",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computers built in boxes",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "300d63e3492e05a3ef57cad8afe4d6817bfb27ee7b73220915561ce8dfcebd8d",
+        "timing": {
+          "start": 27.427500000000002,
+          "end": 37.918
+        },
+        "query": "computers built in boxes",
+        "anchors": [
+          "computers",
+          "built",
+          "boxes"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "1725e216e61962c8a19ea66333e769d250a411ce6f70c6fcf90c0b71adadd74a",
+        "review_media_sha256": "2fee4474ba4219a32db7a3e867ff39778fea3090d71f2c08087b2c53e1d153c4"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "2fee4474ba4219a32db7a3e867ff39778fea3090d71f2c08087b2c53e1d153c4",
+        "scene_sha256": "1725e216e61962c8a19ea66333e769d250a411ce6f70c6fcf90c0b71adadd74a",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.259,
+            "frame_sha256": "1c945561a3814a6acee8aed342eba104871f5c9bb7054917d550fdb91da38b0f"
+          },
+          {
+            "at_seconds": 5.245,
+            "frame_sha256": "d42e51981a465791296833ba587a92b5c2ea7e904c48e93d139ef25441f20ec7"
+          },
+          {
+            "at_seconds": 9.232,
+            "frame_sha256": "46c6e68b0e7dedea0c243eb3bb79a892d4cdbbb1485cfe0b10b180f51333710d"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.259,
+              "observation": "A silver laptop sits open on a wooden desk surrounded by stacked brown cardboard boxes, with a monitor showing sneakers in the background.",
+              "subject_box": [
+                0.02,
+                0.267,
+                0.545,
+                0.9
+              ]
+            },
+            {
+              "at_seconds": 5.245,
+              "observation": "The same desk scene shows the open laptop and multiple stacked cardboard boxes beside it, illustrating computers awaiting deployment.",
+              "subject_box": [
+                0.025,
+                0.295,
+                0.53,
+                0.895
+              ]
+            },
+            {
+              "at_seconds": 9.232,
+              "observation": "The open laptop remains centered among several brown boxes on the desk, maintaining the illustrative context of boxed computer equipment.",
+              "subject_box": [
+                0.2,
+                0.275,
+                0.625,
+                0.835
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows computers in boxed desk settings matching the illustrative contract for Megaspeed chip diversion context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
