@@ -16,6 +16,10 @@ from tools.reel_runtime import (TARGET_WORDS, MAX_WORDS, MAX_OPENING_WORDS,
 
 PROMPT = Path(__file__).resolve().parents[1] / "editorial/prompts/evening_briefing.md"
 VERSION = "daily_reels_v8_source_bound"
+UNCONFIRMED_EVENT = re.compile(
+    r"\b(?:was|were|has been|have been|got|is being)\s+liquidated\b|"
+    r"\bmargin call (?:was|has been|went out|hit)\b|"
+    r"\b(?:posted|added|put up) (?:more|additional|extra) collateral\b|\bwiped out\b", re.I)
 
 
 class EditorialRejected(RuntimeError):
@@ -121,6 +125,10 @@ def split_long_clauses(candidate):
     return {**candidate, "sentences": sentences}
 
 
+def single_source(sources):
+    return bool(sources) and all(s.get("single_source") is True for s in sources) and len({s["newsroom"] for s in sources}) == 1
+
+
 def grounded_narration(candidate, sources):
     """Bind each spoken sentence to supplied evidence before packaging."""
     parsed = GroundedNarrationResponse.model_validate(split_long_clauses(candidate))
@@ -138,7 +146,7 @@ def grounded_narration(candidate, sources):
         if extra:
             raise ValueError(f"Sentence {index + 1} numbers {sorted(extra)} are absent from its selected source: {text}")
         used.update(e["source_id"] for e in claim["evidence"])
-    if len({s["newsroom"] for s in sources if s["id"] in used}) < 2:
+    if len({s["newsroom"] for s in sources if s["id"] in used}) < (1 if single_source(sources) else 2):
         raise ValueError("Grounded narration needs two independent newsrooms")
     return " ".join(claim["text"] for claim in claims), claims
 
@@ -147,8 +155,8 @@ def grounded_narration(candidate, sources):
 def compact_grounded_numbers(claims, sources):
     """Cut whole secondary numerical details; never edit a quantity or claim.
 
-    Keep the opening and payoff and at least four sentence-bound claims from
-    two newsrooms. The normal copy, evidence and LLM coherence review still run
+    Keep the opening and payoff and at least four sentence-bound claims with
+    the required newsroom coverage. The normal copy, evidence and LLM coherence review still run
     on this edit before anything can be narrated or published.
     """
     groups = []
@@ -172,7 +180,7 @@ def compact_grounded_numbers(claims, sources):
             retained |= values
     selected.extend(groups[-1])
     used = {ref["source_id"] for claim in selected for ref in claim["evidence"]}
-    if len(selected) < 4 or len({s["newsroom"] for s in sources if s["id"] in used}) < 2:
+    if len(selected) < 4 or len({s["newsroom"] for s in sources if s["id"] in used}) < (1 if single_source(sources) else 2):
         return claims
     return selected
 
@@ -692,7 +700,7 @@ def validate_draft(draft, sources, day, *, warnings=None):
             raise ValueError("Rewrite these copied passages as original spoken explanation: " + repr(diagnostic['runs']))
         if warnings is not None:
             warnings.append({'scene': None, 'check': 'copied_runs_advisory', **diagnostic})
-    if len(used) < 2:
+    if len(used) < (1 if single_source(sources) else 2):
         raise ValueError("Support the script with two independent newsrooms")
     if len(sentences[0].split()) > MAX_OPENING_WORDS:
         raise ValueError(f"First sentence has {len(sentences[0].split())} words; rewrite to at most {MAX_OPENING_WORDS}: {sentences[0]}")
@@ -708,6 +716,16 @@ def validate_draft(draft, sources, day, *, warnings=None):
     query = str(draft.get("cover_query", "")).strip()
     if not 2 <= len(query.split()) <= 6:
         raise ValueError("Provide a concrete cover-photo query")
+    if single_source(sources):
+        newsroom = sources[0]["newsroom"]
+        if newsroom not in speech or (newsroom not in caption and newsroom not in str(draft.get("why_it_matters", ""))):
+            raise ValueError(f"Single-source story must name {newsroom} in narration and caption")
+        source_text = " ".join(s["text"] for s in sources).lower()
+        for match in UNCONFIRMED_EVENT.finditer(" ".join((title, speech, caption, question))):
+            if match[0].lower() not in source_text:
+                raise ValueError(f"Single-source story states an unconfirmed event as fact: {match[0]}")
+        if re.search(r"\bunclear\b", source_text) and re.search(r"\bliquidat(?:ed|es|ing)\b", title, re.I):
+            raise ValueError("Single-source title must stay cautious")
     return {**draft, "title": title, "narration": speech, "version": VERSION, "edition": edition,
             "date": day, "sources": sources}
 
@@ -752,6 +770,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
     from tools.openrouter_client import generate_json, get_available_free_models
     from tools.reel_formats import edition_for
     edition = edition_for(sources)
+    single = single_source(sources)
     from tools.reel_creative import assignment
     creative = assignment(day, edition, replay=replay)
     if replay:
@@ -785,6 +804,17 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         narrative_input["source_evidence"] = [{"source_id": s["id"], "newsroom": s["newsroom"],
                                                 "excerpts": evidence_catalog(s)} for s in sources]
         narrative_input["instruction"] = "Aim for 6–9 original sentence objects with text and evidence references, within maximum_words. Explain context and mechanism clearly, resolving the hook with a concrete payoff. A shorter complete story is allowed when the evidence is sparse. Every sentence must be supported by its selected excerpt. Use two newsrooms. No unsupported inferred mechanism, recommendation or future outcome, including in the final sentence."
+        if single:
+            narrative_input["instruction"] = narrative_input["instruction"].replace(
+                "Use two newsrooms.",
+                "Use only the supplied single newsroom. Attribute the story to it by name in the spoken narration.")
+            narrative_input["single_source_rules"] = [
+                "Name the newsroom in the first or second spoken sentence, as 'per CNBC' or 'CNBC reports'.",
+                "Report only what the source states. Use cautious verbs: could, may, according to, estimates. Never state as fact that a liquidation, a sale of bitcoin, a margin call or added collateral has happened unless the source says it did.",
+                "If the source says something is unclear or undisclosed (for example whether the liquidation threshold was reached, whether a margin call was received, whether more collateral was posted, or the redacted margin-call threshold), say so in one spoken sentence as unconfirmed, and do not guess.",
+                "Mark estimates as estimates and name who made them.",
+                "The title and caption must not say or imply the event happened; prefer 'could', 'at risk', 'tests'.",
+            ]
     if creative:
         narrative_input["opening_experiment"] = creative
     narrative_user = json.dumps(narrative_input)
@@ -797,6 +827,11 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
     if edition != "after_close":
         narrative_system = rewrite_system = PROMPT.with_name("daily_reel_narration.md").read_text()
         packaging_system = PROMPT.with_name("daily_reel_packaging.md").read_text()
+        if single:
+            packaging_system = packaging_system.replace(
+                "Use two independent newsrooms across scenes.",
+                f"Use only the supplied newsroom across scenes. Name {sources[0]['newsroom']} in why_it_matters. "
+                "Keep the title and caption cautious and preserve estimates and uncertainty.")
     attempt_reports = []
     claims = []
     for attempt in range(3 if edition != "after_close" else 4):
@@ -837,6 +872,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 pass
         sentences = complete_sentences(narration)
         issues, warnings = list(schema_issues), []
+        if single and not schema_issues and sources[0]["newsroom"] not in narration:
+            issues.append(f"Name {sources[0]['newsroom']} in the first or second spoken sentence.")
         if replay and has_immediate_time_wording(narration):
             issues.append("Use the original editorial date; this archived catch-up must not claim to be today's news")
         if len(narration.split()) > maximum or (edition == "after_close" and len(narration.split()) < minimum):
@@ -1010,7 +1047,10 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 "Issues must contain ONLY specific actual defects, never praise, acceptable claims or checks that passed. "
                 "Every false verdict requires an issue naming the offending scene and concrete defect; never return a false verdict with an empty issues array. "
                 "If narration itself needs revision add narration_issues:[specific defects in spoken passages]; otherwise narration_issues:[]. "
-                "This is consistency review, not independent verification of reporting."),
+                "This is consistency review, not independent verification of reporting." +
+                (" This is a single-source story from one newsroom. Block (supported=false) unless: the newsroom is named "
+                 "in the narration; every estimate, risk and unknown from the source is kept as such; nothing unconfirmed "
+                 "is presented as fact; title and caption do not overstate." if single else "")),
                 user=json.dumps({"reports": sources, "script": draft}), model=model, max_tokens=1500)
             (folder / f"review_{attempt}.json").write_text(json.dumps(review, indent=2))
             # Older/free reviewers may omit the requested separate field. A

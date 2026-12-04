@@ -39,6 +39,10 @@ on:
       source_urls:
         description: "Forced News story: 2 to 4 article URLs (one per line or comma-separated) from approved newsrooms. Refused if today's News is already published or queued. Run with publish=false first, then publish the exact preview with reuse_run_id and the same URLs."
         type: string
+      single_source:
+        description: "Forced News story from ONE newsroom (CNBC only, 1 to 3 CNBC URLs in source_urls). Requires source_urls. Run with publish=false first; publish the exact preview with reuse_run_id, the same source_urls and single_source=true."
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -90,6 +94,7 @@ jobs:
           UPLOAD_YOUTUBE: ${{ github.event_name == 'workflow_dispatch' && inputs.upload }}
           REUSE_EVENING_ARTIFACT: ${{ inputs.reuse_run_id != '' }}
           NEWS_SOURCE_URLS: ${{ inputs.source_urls }}
+          NEWS_SINGLE_SOURCE: ${{ inputs.single_source }}
           VIDEO_PROVIDERS: pexels,pixabay,commons
           YOUTUBE_FFMPEG_THREADS: "2"
           YOUTUBE_TTS_VOICE: en-US-AndrewNeural

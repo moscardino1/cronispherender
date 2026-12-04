@@ -219,7 +219,7 @@ def test_reuse_rejects_sources_with_automatic_breaking_window(tmp_path):
 @pytest.fixture
 def runner(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
-    for name in ("DELIVERY_QUEUE_ID", "EDITORIAL_DATE", "NEWS_SOURCE_URLS", "REPLAY_EVENING", "EVENING_PILOT",
+    for name in ("DELIVERY_QUEUE_ID", "EDITORIAL_DATE", "NEWS_SOURCE_URLS", "NEWS_SINGLE_SOURCE", "REPLAY_EVENING", "EVENING_PILOT",
                  "REPLAY_SOURCE_RUN", "REUSE_EVENING_ARTIFACT", "UPLOAD_YOUTUBE"):
         monkeypatch.delenv(name, raising=False)
     for name, value in {"CRONISPHERE_PUBLIC_URL": "https://publisher.test", "SCHEDULED_POST_SECRET": "test",
@@ -281,7 +281,7 @@ def test_main_explicit_selection_bypasses_all_checkpoint_sources(runner, monkeyp
         runner["ledger"].assert_called_once_with("daily_news", "test")
         runner["queue"].return_value.read.assert_called_once_with(DAY + "-news")
         runner["collect_explicit_reports"].assert_called_once_with(URLS[:2], DAY, previous_reel="",
-                                                                  excluded_urls=set(), recent_stories=[])
+                                                                   excluded_urls=set(), recent_stories=[], single_source=False)
         for name in ("resume_script", "resume_reports", "restore", "restore_run", "collect_fresh_reports"):
             runner[name].assert_not_called()
     else:
