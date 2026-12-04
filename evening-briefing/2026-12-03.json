@@ -1,7 +1,7 @@
 {
   "date": "2026-12-03",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Daily Brief: 2026-12-03]",
   "title": "Nvidia lawyer contradicts CEO on chip compliance.",
   "narration": "NVIDIA\u2019s top lawyer Tim Teter said he \u201cabsolutely\u201d contradicted CEO Jensen Huang\u2019s testimony about chip compliance. Lawmakers noted Teter was forthright while Huang displayed \u201cwilful blindness\u201d in his own interview. Teter explained that NVIDIA had \u201cno real person in charge\u201d of export\u2011control compliance. He also said the company had never performed post\u2011shipment verification on H200 AI chips sent to China. Without that check, NVIDIA cannot confirm whether those chips were diverted to Chinese entities. The lack of verification was highlighted as a concrete gap in Nvidia\u2019s compliance process.",
@@ -424,5 +424,10 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18114138476244779",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-04T09:58:34.864972-05:00"
 }
