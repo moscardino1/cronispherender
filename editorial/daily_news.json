@@ -36,6 +36,13 @@
       "newsroom": "The Guardian",
       "host": "www.theguardian.com",
       "editions": ["daily_news"]
+    },
+    {
+      "url": "https://www.cnbc.com/id/100003114/device/rss/rss.html",
+      "newsroom": "CNBC",
+      "host": "www.cnbc.com",
+      "editions": ["daily_news"],
+      "author_from_page": true
     }
   ],
   "news_max_age_hours": 24,
