@@ -16,6 +16,7 @@ from tools import hot_story_scout
 from tools.evening_sources import ROOT, TZ, article_body, article_metadata, plain, read_public
 
 CONFIG = ROOT / "editorial/daily_news.json"
+SINGLE_SOURCE_HOSTS = {"www.cnbc.com"}
 TOPICS = re.compile(r"\b(?:ai|artificial intelligence|chips?|semiconductors?|nvidia|openai|anthropic|privacy|security|data|computing|software|crypto|bitcoin|finance|payments?|technology|robots?|robotaxis|cloud|storage|drives?|ssd|ethernet|cables?|routers?|phones?|smartphones?|devices?|smart glasses|smart tv|google|apple|microsoft|tiktok|gaming|games?|nintendo|playstation|xbox|cameras?|batter(?:y|ies)|wearables?|science|quantum|space|internet|laptops?|computers?|displays?)\b", re.I)
 
 
@@ -90,7 +91,7 @@ def normalize_source_url(url):
                            path=parsed.path.rstrip("/"), fragment="").geturl()
 
 
-def parse_source_urls(raw):
+def parse_source_urls(raw, *, single_source=False):
     hosts = APPROVED_HOSTS()
     urls = {}
     for url in re.split(r"[,\s]+", raw.strip()):
@@ -101,12 +102,16 @@ def parse_source_urls(raw):
             port = parsed.port
         except ValueError as exc:
             raise ValueError(f"Invalid forced story URL {url}: {exc}") from exc
+        if single_source and parsed.hostname not in SINGLE_SOURCE_HOSTS:
+            raise ValueError(f"Single-source stories are limited to {', '.join(sorted(SINGLE_SOURCE_HOSTS))}; got {parsed.hostname}")
         if parsed.hostname not in hosts:
             raise ValueError(f"Unapproved newsroom host {parsed.hostname}; approved: {', '.join(sorted(hosts))}")
         if parsed.scheme != "https" or parsed.username is not None or parsed.password is not None or port not in {None, 443}:
             raise ValueError(f"Forced story URL for {parsed.hostname} must use HTTPS without userinfo on port 443")
         urls.setdefault(normalize_source_url(url), url)
-    if not 2 <= len(urls) <= 4:
+    if single_source and not 1 <= len(urls) <= 3:
+        raise ValueError("Single-source story needs 1 to 3 URLs")
+    if not single_source and not 2 <= len(urls) <= 4:
         raise ValueError("Forced story needs 2 to 4 article URLs")
     return list(urls.values())
 
@@ -150,13 +155,16 @@ def article_title(raw):
     return title
 
 
-def collect_explicit_reports(urls, day, *, now=None, previous_reel="", excluded_urls=(), recent_stories=()):
+def collect_explicit_reports(urls, day, *, now=None, previous_reel="", excluded_urls=(), recent_stories=(), single_source=False):
     now = now or datetime.now(timezone.utc)
     hosts = APPROVED_HOSTS()
     candidates = []
     for url in urls:
         try:
-            newsroom = hosts[urlparse(url).hostname]
+            host = urlparse(url).hostname
+            if single_source and host not in SINGLE_SOURCE_HOSTS:
+                raise ValueError(f"Single-source stories are limited to {', '.join(sorted(SINGLE_SOURCE_HOSTS))}; got {host}")
+            newsroom = hosts[host]
             raw = read_public(url, same_host=True)
             body = article_body(raw)
             source = {"title": article_title(raw), "url": url, "newsroom": newsroom, "publisher": newsroom,
@@ -165,6 +173,18 @@ def collect_explicit_reports(urls, day, *, now=None, previous_reel="", excluded_
             candidates.append(validate_report(source, day, now=now))
         except (ValueError, TypeError, KeyError, requests.RequestException) as exc:
             raise ValueError(f"Forced story rejected {url}: {exc}") from exc
+    if single_source:
+        if not 1 <= len(candidates) <= 3:
+            raise ValueError("Single-source story needs 1 to 3 URLs")
+        excluded = set(excluded_urls)
+        anchor = candidates[0]
+        for source in candidates:
+            url = source["url"]
+            if url in excluded or repeated_story(source, recent_stories):
+                raise ValueError(f"Forced story rejected {url}: excluded URL or recently covered development")
+            if source is not anchor and not shared_development_words(anchor, source):
+                raise ValueError(f"Forced story rejected {url}: does not share a headline subject with the first URL")
+        return [{**source, "id": f"s{i}", "single_source": True} for i, source in enumerate(candidates)]
     return select_reports(candidates, previous_reel=previous_reel, excluded_urls=excluded_urls,
                           recent_stories=recent_stories, now=now, heat=())
 

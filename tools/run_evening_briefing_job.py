@@ -20,6 +20,8 @@ def resume_script(folder, day, edition, *, replay=False, original_sources=None, 
     from tools.evening_sources import validate_source
     try:
         script = json.loads((folder / "script.json").read_text())
+        if not queued and any(source.get("single_source") is True for source in script["sources"]):
+            return None
         if original_sources is not None and script.get("sources") != original_sources:
             return None
         if replay and original_sources is not None and script.get("replay", False) is False:
@@ -280,7 +282,7 @@ def forced_news_preflight(day, ledger_record, queue_record):
         raise ValueError("Today's News is already published, queued or in progress; a forced story would collide with it")
 
 
-def forced_urls_match(folder, urls):
+def forced_urls_match(folder, urls, *, single_source=False):
     from tools.daily_news_sources import normalize_source_url
     try:
         script = json.loads((folder / "script.json").read_text())
@@ -291,7 +293,10 @@ def forced_urls_match(folder, urls):
         requested = {normalize_source_url(url) for url in urls}
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         raise ValueError("source_urls do not match the reviewed preview") from exc
-    if len(selected) < 2 or not selected <= requested:
+    marked = [source.get("single_source") is True for source in saved]
+    if (single_source and not all(marked)) or (not single_source and any(marked)):
+        raise ValueError("single_source flag does not match the reviewed preview")
+    if len(selected) < (1 if single_source else 2) or not selected <= requested:
         raise ValueError("source_urls do not match the reviewed preview")
 
 
@@ -300,6 +305,9 @@ def main():
     edition = os.getenv("REEL_EDITION", "after_close")
     forced_raw = os.getenv("NEWS_SOURCE_URLS", "").strip()
     forced = bool(forced_raw)
+    single = os.getenv("NEWS_SINGLE_SOURCE", "").strip().lower() == "true"
+    if single and not forced:
+        raise ValueError("single_source requires source_urls")
     event = os.getenv("GITHUB_EVENT_NAME")
     publish = os.getenv("PUBLISH_EVENING", "false").lower() == "true"
     pilot = os.getenv("EVENING_PILOT", "false").lower() == "true"
@@ -310,7 +318,7 @@ def main():
                 or edition not in {"after_close", "daily_news"}):
             raise ValueError("source_urls cannot be combined with queue_id, replay, pilot or other editions")
         from tools.daily_news_sources import parse_source_urls
-        urls = parse_source_urls(forced_raw)
+        urls = parse_source_urls(forced_raw, single_source=single)
         edition = "daily_news"
         if publish and not reuse:
             raise ValueError("Forced News must be previewed first, then published with reuse_run_id")
@@ -360,7 +368,7 @@ def main():
     folder.mkdir(parents=True, exist_ok=True)
     original_sources = queued["script"]["sources"] if queued else None
     if forced and reuse:
-        forced_urls_match(folder, urls)
+        forced_urls_match(folder, urls, single_source=single)
     from tools.reel_checkpoint import restore, restore_run
     checkpoint_kind = edition if edition in {"tech_files", "tech_backup"} else "news"
     if queued:
@@ -416,11 +424,14 @@ def main():
                 sources = original_sources or archived_sources(os.getenv("REPLAY_SOURCE_RUN", ""),
                     checkpoint_kind, day, token,
                     os.environ.get("GITHUB_REPOSITORY", ""))
+                if any(source.get("single_source") is True for source in sources):
+                    raise ValueError("Single-source News cannot be used as an archived replay")
                 edition = edition_for(sources)
             elif forced:
                 from tools.daily_news_sources import collect_explicit_reports
                 sources = collect_explicit_reports(urls, day, previous_reel=previous_reel,
-                                                   excluded_urls=excluded_urls, recent_stories=recent_stories)
+                                                   excluded_urls=excluded_urls, recent_stories=recent_stories,
+                                                   single_source=single)
             elif (retained := resume_reports(folder, day, edition, excluded_urls=excluded_urls)) and not any(
                     repeated_story(s, recent_stories) for s in retained):
                 from tools.reel_formats import edition_for
@@ -450,7 +461,10 @@ def main():
             script["delivery_queue_id"] = queued["id"]
         render_with_visual_recovery(script, folder, pilot=pilot, recent_assets=ledger.recent_assets(day))
     gate_now = datetime.now(timezone.utc)
-    validate_artifact(folder, day, pilot=pilot, edition=edition if forced else None, replay=replay, queued=queued)
+    artifact = validate_artifact(folder, day, pilot=pilot, edition=edition if forced else None, replay=replay, queued=queued)
+    if reuse and not forced and not queued and any(
+            source.get("single_source") is True for source in artifact["script"]["sources"]):
+        raise ValueError("single_source flag does not match the reviewed preview")
     if queued:
         from tools.delivery_queue import retain_validated_export
         retain_validated_export(folder, queued["id"], token)
