@@ -1,7 +1,7 @@
 {
   "date": "2026-12-03",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-12-03]",
   "title": "NVIDIA stopped supplying Megaspeed AI chips in June 2025.",
   "narration": "NVIDIA stopped supplying Malaysian data center operator Megaspeed with AI chips in June 2025 after Megaspeed resisted inspections of its equipment amid smuggling concerns. CEO Jensen Huang said NVIDIA's general counsel placed Megaspeed on a no-ship list after learning the company did not want inspectors to look at some boxes. Huang said he learned about the ban later and could not say whether NVIDIA alerted the Commerce Department. Megaspeed receives computers built with NVIDIA chips that sometimes sit in boxes waiting to be deployed. Huang told senators he did not believe Megaspeed diverted chips to China.",
@@ -422,5 +422,10 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18113351558259890",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-03T20:58:54.974377-05:00"
 }
