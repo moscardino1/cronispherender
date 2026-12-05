@@ -3,6 +3,7 @@ from datetime import date, timedelta
 
 from tools.publishing_window import NEWS_SLOTS, TZ
 
+FRESH_SLOTS = NEWS_SLOTS | {"tech_files"}
 NEWS_FRESHNESS_CARRY = timedelta(hours=12)
 
 NEWS_GRACE_HOUR = 12
@@ -13,7 +14,7 @@ class DeliveryExpired(ValueError):
 
 
 def stale_news(record, now):
-    if record.get('slot') not in NEWS_SLOTS:
+    if record.get('slot') not in FRESH_SLOTS:
         return False
     raw = record.get('date')
     try:
@@ -39,7 +40,6 @@ def expired_record(record, now):
 
 
 def queue_priority(record, now):
-    fresh_news = record.get("slot") in NEWS_SLOTS and not stale_news(record, now)
-    if fresh_news:
+    if record.get("slot") in FRESH_SLOTS and not stale_news(record, now):
         return (0, -date.fromisoformat(record['date']).toordinal(), record.get('id', ''))
     return (1, record.get("date", ""), record.get("id", ""))

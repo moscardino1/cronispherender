@@ -127,7 +127,8 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None, only_revie
             continue  # Weekly episodes use explicit manual recovery in v1.
         earliest = datetime.combine(target, time.fromisoformat(slot["time"]), tzinfo=local.tzinfo)
         status = {"slot": slot["id"], "date": day, "status": "not_due"}
-        if slot["id"] in NEWS_SLOTS and day != local.date().isoformat():
+        if (slot["id"] in NEWS_SLOTS and overnight
+                or slot["id"] == "tech_files" and stale_news(status, now)):
             statuses.append({**status, "status": "stale_news_not_regenerated"})
             continue
         if local < earliest:
@@ -149,7 +150,11 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None, only_revie
                 statuses.append({**status, "status": "review_retry_wait", "not_before": retry["not_before"]})
                 continue
         queued = api.request(f"/contents/reel-delivery-queue/{day}-{slot['id']}.json", ref="cronisphere-history-state")
-        if queued and json.loads(base64.b64decode(queued["content"])).get("state") == "queued":
+        queue_state = json.loads(base64.b64decode(queued["content"])).get("state") if queued else None
+        if queue_state == "expired" and slot["id"] == "tech_files":
+            statuses.append({**status, "status": "stale_news_not_regenerated"})
+            continue
+        if queue_state == "queued":
             statuses.append({**status, "status": "queued_for_window"})
             continue
         record = api.request(f"/contents/{slot['ledger']}/{day}.json", ref="cronisphere-history-state")
