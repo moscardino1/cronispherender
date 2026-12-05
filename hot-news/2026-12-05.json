@@ -1,7 +1,7 @@
 {
   "date": "2026-12-05",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Daily Brief: 2026-12-05]",
   "title": "OpenAI and Anthropic discover flaws in internet encryption.",
   "narration": "OpenAI and Anthropic confirmed their models found encryption flaws. The Verge reports these weaknesses are baked into current math. The companies said the flaws do not affect new standards. Both firms are speeding their own migration to the first half of 2027. The NSA warned adversaries are already collecting encrypted data for later. The companies restricted access to these specific discovery findings.",
@@ -418,5 +418,10 @@
       }
     }
   ],
-  "caption_digest": "7b75cf5d7e7cc60064183ee9faa96a8487b922b6468ff611b4aa908d73e94fc6"
+  "caption_digest": "7b75cf5d7e7cc60064183ee9faa96a8487b922b6468ff611b4aa908d73e94fc6",
+  "reel_posted": true,
+  "instagram_reel_media_id": "18477076312140103",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-05T17:17:06.158498-05:00"
 }
