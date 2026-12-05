@@ -1,7 +1,7 @@
 {
   "date": "2026-12-05",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Daily Brief: 2026-12-05]",
   "title": "NSA Urges Immediate Shift to Post-Quantum Encryption.",
   "narration": "The NSA advised an immediate move to post-quantum encryption after frontier AI companies privately disclosed discoveries that weaken some systems now in use. Post-quantum encryption scrambles data so even a future quantum computer cannot crack it. No working code-breaking quantum computer exists yet, and most experts believe one is years or decades away. The concern is that AI-assisted techniques could break classical encryption sooner than quantum hardware alone would allow. Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI, and Oracle backed the warning in a joint statement. Cloudflare moved its own transition deadline from 2029 to the end of next year. A joint government assessment says recent AI advances do not present an immediate and widespread threat to that cryptography. Former NSA cybersecurity director Rob Joyce called it a strategic call to arms, not a tactical emergency.",
@@ -425,5 +425,10 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18391826965234670",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-05T09:13:25.166042-05:00"
 }
