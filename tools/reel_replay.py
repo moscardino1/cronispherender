@@ -26,7 +26,7 @@ def validate_replay_source(source, day):
 
 def archived_sources(run_id, kind, day, token, repo, *, restore_folder=None):
     """Read archived reports; optionally restore validated media stages, never code."""
-    if not str(run_id).isdigit() or kind not in {"news", "tech_files", "tech_backup"} or not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
+    if not str(run_id).isdigit() or kind not in {"news", "hot", "tech_files", "tech_backup"} or not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
         raise ValueError("A source workflow run and supported replay slot are required")
     date.fromisoformat(day)
     base = f"https://api.github.com/repos/{repo}"
@@ -58,7 +58,8 @@ def archived_sources(run_id, kind, day, token, repo, *, restore_folder=None):
             sources = json.loads(raw)
     if not isinstance(sources, list) or len(sources) < 2:
         raise ValueError("Replay requires the original independent reports")
-    editions = {"news": {"after_close", "daily_news"}, "tech_files": {"tech_files"}, "tech_backup": {"tech_backup"}}
+    editions = {"news": {"after_close", "daily_news"}, "hot": {"daily_news"},
+                "tech_files": {"tech_files"}, "tech_backup": {"tech_backup"}}
     for source in sources:
         if source.get("edition", "after_close") not in editions[kind]:
             raise ValueError("Archived reporting belongs to a different editorial slot")

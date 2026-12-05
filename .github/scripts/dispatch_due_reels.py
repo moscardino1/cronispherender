@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from tools.publishing_window import in_window, next_window
+from tools.publishing_window import NEWS_SLOTS, in_window, next_window
 from tools.reel_delivery_policy import stale_news, expired_record, queue_priority
 
 
@@ -127,14 +127,14 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None, only_revie
             continue  # Weekly episodes use explicit manual recovery in v1.
         earliest = datetime.combine(target, time.fromisoformat(slot["time"]), tzinfo=local.tzinfo)
         status = {"slot": slot["id"], "date": day, "status": "not_due"}
-        if slot["id"] == "news" and day != local.date().isoformat():
+        if slot["id"] in NEWS_SLOTS and day != local.date().isoformat():
             statuses.append({**status, "status": "stale_news_not_regenerated"})
             continue
         if local < earliest:
             statuses.append(status)
             continue
         hold = api.request(f"/contents/review-retry/{day}-{slot['id']}.json", ref="cronisphere-history-state")
-        if only_review_holds and (not hold or slot["id"] == "news"):
+        if only_review_holds and (not hold or slot["id"] in NEWS_SLOTS):
             statuses.append({**status, "status": "no_review_retry_hold"})
             continue
         if hold:

@@ -1,6 +1,7 @@
 """Validated uploads and durable, non-duplicating publication of evening Reels."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -10,6 +11,7 @@ from pathlib import Path
 from tools.evening_sources import TZ, validate_source
 from tools.evening_script import VERSION, validate_draft
 from tools.evening_render import digest, build_caption
+from tools.publishing_window import NEWS_SLOTS, slot_for
 from tools.tech_history_state import HistoryLedger, find_published
 
 ARTIFACT_VERSION = 7  # Publisher validates motion openings.
@@ -41,6 +43,12 @@ class TechFilesLedger(EveningLedger):
         return "/contents/tech-files/" + date.fromisoformat(day).isoformat() + ".json"
 
 
+class HotLedger(EveningLedger):
+    @staticmethod
+    def _path(day):
+        return "/contents/hot-news/" + date.fromisoformat(day).isoformat() + ".json"
+
+
 class TechBackupLedger(EveningLedger):
     @staticmethod
     def _path(day):
@@ -48,25 +56,28 @@ class TechBackupLedger(EveningLedger):
         return HistoryLedger._path(day)
 
 
-def ledger_for(edition, token):
+def ledger_for(edition, token, *, slot="news"):
     from tools.reel_formats import EDITIONS
     if edition not in EDITIONS:
         raise ValueError("Unknown reel edition")
+    if slot_for(edition, slot) == "hot":
+        return HotLedger(token)
     if edition == "tech_backup":
         return TechBackupLedger(token)
     return TechFilesLedger(token) if edition == "tech_files" else EveningLedger(token)
 
 
-def publication_guard(day, pilot=False, *, now=None, edition="after_close", replay=False, queue_record=None, forced=False):
+def publication_guard(day, pilot=False, *, now=None, edition="after_close", replay=False, queue_record=None,
+                      forced=False, slot="news"):
     from tools.reel_formats import EDITIONS
     if edition not in EDITIONS:
         raise ValueError("Unknown reel edition")
+    slot = slot_for(edition, slot)
     now = now or datetime.now(TZ)
     if queue_record:
         from tools.reel_delivery_policy import DeliveryExpired, stale_news
         if stale_news(queue_record, now):
             raise DeliveryExpired("stale_news " + queue_record.get("id", day))
-        slot = "tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news"
         if queue_record.get("date") == day and queue_record.get("slot") == slot and queue_record.get("state") == "queued":
             return  # Window/pacing remain enforced at the actual publication boundary.
     if replay:
@@ -79,10 +90,10 @@ def publication_guard(day, pilot=False, *, now=None, edition="after_close", repl
             raise ValueError("Only the explicitly approved September 29 pilot may use an archived session")
         return
     from tools.publishing_window import START, slot_time
-    if edition in {"tech_files", "tech_backup"}:
-        earliest = slot_time("tech_files" if edition == "tech_files" else "origins")
+    if slot not in NEWS_SLOTS:
+        earliest = slot_time(slot)
     else:
-        earliest = START if forced else time(16)
+        earliest = START if forced else slot_time(slot) if slot == "hot" else time(16)
     if date.fromisoformat(day) != now.astimezone(TZ).date() or now.astimezone(TZ).time() < earliest:
         raise ValueError("Live briefings require today's completed Eastern session")
 
@@ -105,7 +116,7 @@ def save_upload(files, folder):
 def carried_now(queued, real_now):
     from tools.reel_delivery_policy import NEWS_FRESHNESS_CARRY
     try:
-        if not isinstance(queued, dict) or queued.get('state') != 'queued' or queued.get('slot') != 'news':
+        if not isinstance(queued, dict) or queued.get('state') != 'queued' or queued.get('slot') not in NEWS_SLOTS:
             return real_now
         stamp = datetime.fromisoformat(queued['gated_at'])
         if stamp.utcoffset() is not None and timedelta(0) <= real_now - stamp <= NEWS_FRESHNESS_CARRY:
@@ -126,7 +137,7 @@ def validate_queued_source(source, day, queued, *, now=None):
     return validate_source(source, day, now=carried_now(queued, real_now))
 
 
-def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, queued=None):
+def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, queued=None, slot="news"):
     from PIL import Image
     from tools.video_briefing import verify_media
     from tools.reel_credits import require_end_card
@@ -135,6 +146,9 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
         if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= limit:
             raise ValueError("Missing/oversized artifact: " + filename)
     script = json.loads((folder / "script.json").read_text())
+    if script.get("slot", "news") != slot:
+        raise ValueError("Artifact belongs to another daily reel slot")
+    slot_for(script.get("edition", "after_close"), slot)
     if script.get("date") != day or script.get("version") != VERSION or script.get("pilot") is not pilot:
         raise ValueError("Script session/version/pilot mismatch")
     if script.get("replay", False) is not replay:
@@ -217,15 +231,20 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
     return {"video": str(video), "cover": str(cover), "caption": caption, "script": script, "quality": quality}
 
 
-def reconcile(day, token, *, edition="after_close"):
-    ledger = ledger_for(edition, token)
+def reconcile(day, token, *, edition="after_close", slot="news"):
+    ledger = ledger_for(edition, token, **({"slot": slot} if slot == "hot" else {}))
     previous, sha = ledger.read(day)
     if not previous:
         return None
     if previous["state"] == "deferred":
         return None
     if previous["state"] == "publishing":
-        media_id = find_published(previous["marker"])
+        if previous.get("caption_digest"):
+            media_id = find_published(previous["marker"], caption_digest=previous["caption_digest"])
+        else:
+            if slot == "hot" or (slot_for(edition, slot) == "news" and ledger_for("daily_news", token, slot="hot").read(day)[0]):
+                raise RuntimeError("News receipt is missing its caption identity; blind retry blocked")
+            media_id = find_published(previous["marker"])
         if not media_id:
             raise RuntimeError("Previous publication is uncertain; blind retry blocked. Review Instagram first.")
         previous.update(state="published", instagram_reel_media_id=media_id)
@@ -233,26 +252,38 @@ def reconcile(day, token, *, edition="after_close"):
     return {"ok": True, "skipped": True, "published": True, **previous}
 
 
-def publish(folder, day, token, *, pilot=False, youtube=False):
+def publish(folder, day, token, *, pilot=False, youtube=False, slot="news"):
     saved = json.loads((folder / "script.json").read_text())
     edition, replay = saved.get("edition", "after_close"), saved.get("replay", False)
+    news_slot = slot
+    slot = slot_for(edition, news_slot)
+    if saved.get("slot", "news") != news_slot:
+        raise ValueError("Artifact belongs to another daily reel slot")
+    slot_options = {"slot": news_slot} if news_slot == "hot" else {}
     from tools.delivery_queue import request as queued_request, defer, acknowledge
     queued = queued_request(token, saved.get("delivery_queue_id")) if saved.get("delivery_queue_id") else None
-    if queued and (queued["date"] != day or queued["script"].get("sources") != saved.get("sources")):
+    if queued and (queued["date"] != day or queued["slot"] != slot or queued["script"].get("sources") != saved.get("sources")):
         raise ValueError("Queued episode reporting/date mismatch")
-    publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued)
-    existing = reconcile(day, token, edition=edition)
+    publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued, **slot_options)
+    existing = reconcile(day, token, edition=edition, **slot_options)
     if existing:
         return existing
     if not os.getenv("IG_GRAPH_ACCESS_TOKEN") or not os.getenv("IG_GRAPH_USER_ID"):
         raise RuntimeError("Instagram credentials missing")
     gate_now = datetime.now(timezone.utc)
-    artifact = validate_artifact(folder, day, pilot=pilot, replay=replay, queued=queued)
-    deferred = defer(folder, "tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news", day, token, reserve=True, gated_at=gate_now)
+    artifact = validate_artifact(folder, day, pilot=pilot, replay=replay, queued=queued, **slot_options)
+    if slot in NEWS_SLOTS:
+        from tools.daily_news_sources import repeated_story
+        peer_slot = "news" if slot == "hot" else "hot"
+        peer = ledger_for("daily_news", token, **({"slot": peer_slot} if peer_slot == "hot" else {})).read(day)[0]
+        if peer and peer.get("state") in {"publishing", "published"} and any(
+                repeated_story(source, [peer]) for source in saved["sources"]):
+            raise ValueError("The other News slot already covered this development")
+    deferred = defer(folder, slot, day, token, reserve=True, gated_at=gate_now)
     if deferred:
         return deferred
-    publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued)
-    ledger = ledger_for(edition, token)
+    publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued, **slot_options)
+    ledger = ledger_for(edition, token, **slot_options)
     from tools.reel_formats import marker_for
     intent = {"date": day, "edition": edition, "state": "publishing", "marker": marker_for(day, edition),
               "title": artifact["script"]["title"], "narration": artifact["script"]["narration"],
@@ -262,6 +293,8 @@ def publish(folder, day, token, *, pilot=False, youtube=False):
               "creative_experiment": artifact["script"].get("creative_experiment"),
               "video_sha256": artifact["quality"]["sha256"],
               "visual_assets": artifact["quality"].get("visual_assets", [])}
+    if slot in NEWS_SLOTS:
+        intent["caption_digest"] = hashlib.sha256(artifact["caption"].strip().encode()).hexdigest()
     prior_intent, prior_sha = ledger.read(day)
     sha = ledger.write(intent, prior_sha if prior_intent and prior_intent["state"] == "deferred" else None)
     from tools.instagram_graph import publish_reel
@@ -269,7 +302,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False):
     try:
         posted = publish_reel(artifact["video"], artifact["caption"], str(folder), cover_path=artifact["cover"])
     except WindowClosedBeforePublish:
-        deferred = defer(folder, "tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news", day, token, gated_at=gate_now)
+        deferred = defer(folder, slot, day, token, gated_at=gate_now)
         ledger.write({**intent, "state": "deferred", "queue_id": deferred["queue_id"]}, sha)
         return deferred
     media_id = posted.get("instagram_reel_media_id")
@@ -279,7 +312,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False):
               "published_at": datetime.now(TZ).isoformat()}
     sha = ledger.write(result, sha)
     from tools.reel_pacing import confirm
-    confirm(token, f"{day}-{'tech_files' if edition == 'tech_files' else 'origins' if edition == 'tech_backup' else 'news'}", media_id)
+    confirm(token, f"{day}-{slot}", media_id)
     acknowledge(token, saved.get("delivery_queue_id"), media_id)
     if youtube:
         from tools.youtube_daily import youtube_credentials_configured, upload_youtube_video

@@ -1,0 +1,140 @@
+name: Hot News
+run-name: "${{ github.event_name == 'workflow_dispatch' && !inputs.publish && '[preview]' || '[publish]' }} Hot News"
+
+on:
+  schedule:
+    - cron: "30 11 * * *"
+      timezone: America/Toronto
+    # The shared 20:30 watchdog owns recovery across all lanes.
+  workflow_dispatch:
+    inputs:
+      queue_id:
+        description: Durable deferred episode to resume
+        type: string
+      date:
+        description: "Session YYYY-MM-DD; live publishing requires today's Toronto date"
+        type: string
+      replay:
+        description: Publish an explicitly dated catch-up from the previous two days
+        type: boolean
+        default: false
+      source_run_id:
+        description: Failed original workflow run containing archived reporting
+        type: string
+      publish:
+        description: "Publish to Instagram after all quality checks"
+        type: boolean
+        default: false
+      reuse_run_id:
+        description: "Optional successful preview run ID: publish the exact reviewed artifact"
+        type: string
+      source_urls:
+        description: "Forced Hot story: 2 to 4 article URLs (one per line or comma-separated) from approved newsrooms. Run with publish=false first, then approve the preview with reuse_run_id and the same URLs."
+        type: string
+      single_source:
+        description: "Forced News story from ONE newsroom (CNBC only, 1 to 3 CNBC URLs in source_urls). Requires source_urls. Run with publish=false first; publish the exact preview with reuse_run_id, the same source_urls and single_source=true."
+        type: boolean
+        default: false
+      replace_queued_news:
+        description: "Forced Hot only: replace today's queued automatic Hot story if it has not been handed to delivery. Never replaces a published, publishing, dispatched or leased item."
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  evening-reel:
+    runs-on: ubuntu-22.04  # Match the encoded-media validation job; avoid FFmpeg drift.
+    timeout-minutes: 40
+    concurrency:
+      group: cronisphere-hot-reel
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r requirements-evening.txt
+      - run: |
+          if ! command -v ffmpeg || ! command -v ffprobe; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+      - name: Reuse the exact reviewed preview, when requested
+        if: inputs.reuse_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: hot-news-${{ inputs.reuse_run_id }}
+          run-id: ${{ inputs.reuse_run_id }}
+          github-token: ${{ github.token }}
+          path: output/evening_briefing
+      - name: Source, write, render and publish
+        env:
+          CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
+          SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
+          GITHUB_TOKEN: ${{ github.token }}
+          REEL_SLOT: hot
+          REEL_EDITION: daily_news
+          DELIVERY_QUEUE_ID: ${{ inputs.queue_id }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          JSON_PRIMARY_PROVIDER: groq
+          REVIEW_PRIMARY_PROVIDER: groq
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          EDITORIAL_DATE: ${{ inputs.date }}
+          REPLAY_EVENING: ${{ inputs.replay || false }}
+          REPLAY_SOURCE_RUN: ${{ inputs.source_run_id }}
+          PUBLISH_EVENING: ${{ github.event_name == 'schedule' || inputs.publish }}
+          REUSE_EVENING_ARTIFACT: ${{ inputs.reuse_run_id != '' }}
+          NEWS_SOURCE_URLS: ${{ inputs.source_urls }}
+          NEWS_SINGLE_SOURCE: ${{ inputs.single_source }}
+          NEWS_REPLACE_QUEUED: ${{ inputs.replace_queued_news }}
+          VIDEO_PROVIDERS: pexels,pixabay,commons
+          YOUTUBE_FFMPEG_THREADS: "2"
+          YOUTUBE_TTS_VOICE: en-US-AndrewNeural
+          YOUTUBE_TTS_RATE: +0%
+        run: python -m tools.run_evening_briefing_job
+      - name: Save resumable stages after a failure
+        if: always()
+        id: checkpoint
+        env:
+          EDITORIAL_DATE: ${{ inputs.date }}
+        run: python -m tools.reel_checkpoint hot --folder output/evening_briefing
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.checkpoint.outputs.created == 'true'
+        with:
+          name: ${{ steps.checkpoint.outputs.name }}
+          path: ${{ steps.checkpoint.outputs.path }}
+          retention-days: 1
+          if-no-files-found: ignore
+      - name: Preserve preview and review evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hot-news-${{ github.run_id }}
+          retention-days: 1
+          if-no-files-found: ignore
+          path: |
+            output/evening_briefing/prepublish_qa.json
+            output/evening_briefing/delivery_queue.json
+            output/evening_briefing/evening-briefing.mp4
+            output/evening_briefing/reel_cover.jpg
+            output/evening_briefing/source_end_card.png
+            output/evening_briefing/series_end_card.png
+            output/evening_briefing/script.json
+            output/evening_briefing/video_quality.json
+            output/evening_briefing/caption.txt
+            output/evening_briefing/source_end_card.png
+            output/evening_briefing/source_end_card.json
+            output/evening_briefing/publication.json
+            output/evening_briefing/shipped_below_bar.json
+            output/evening_briefing/sources.json
+            output/evening_briefing/speech_timing.json
+            output/evening_briefing/writing/**/*.json
+            output/evening_briefing/duration-revision/**/*.json
+            output/evening_briefing/visual_review/**/*.json
+            output/evening_briefing/visual_review/**/*.jpg
+            output/evening_briefing/final_review/*

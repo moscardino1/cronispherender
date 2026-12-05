@@ -13,14 +13,14 @@ import os
 import re
 
 from tools.tech_history_state import HistoryLedger
-from tools.publishing_window import TZ, in_window, next_window
+from tools.publishing_window import NEWS_SLOTS, TZ, in_window, next_window
 from tools.reel_delivery_policy import DeliveryExpired, stale_news, expired_record
 
 
 class DeliveryQueue(HistoryLedger):
     @staticmethod
     def _path(key):
-        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}-(?:origins|tech_files|news|carousel|tech_drawn)", key):
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}-(?:origins|tech_files|news|hot|carousel|tech_drawn)", key):
             raise ValueError("Invalid delivery queue identity")
         return "/contents/reel-delivery-queue/" + key + ".json"
 
@@ -44,7 +44,7 @@ class DeliveryQueue(HistoryLedger):
         return response.json()["content"]["sha"]
 
 
-def replaceable_queued_news(record, day, ledger_record, now=None):
+def replaceable_queued_news(record, day, ledger_record, now=None, *, slot="news"):
     now = now or datetime.now(TZ)
     if ledger_record is not None:
         raise ValueError("Today's News has a ledger entry; cannot replace")
@@ -52,7 +52,7 @@ def replaceable_queued_news(record, day, ledger_record, now=None):
         return
     if record["state"] != "queued":
         raise ValueError("Today's News is already published or expired; cannot replace")
-    if record["slot"] != "news" or record["date"] != day:
+    if slot not in NEWS_SLOTS or record["slot"] != slot or record["date"] != day:
         raise ValueError("Queue record is not today's News")
     if record.get("dispatches"):
         raise ValueError("Today's News was already handed to delivery; cannot replace")
@@ -70,7 +70,7 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
           replace=False, pacing_override=None):
     now = now or datetime.now(TZ)
     key = f"{day}-{slot}"
-    if replace and slot != "news":
+    if replace and slot not in NEWS_SLOTS:
         raise ValueError("Only today's queued News can be replaced")
     if replace:
         enqueue = True
@@ -126,7 +126,7 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
             queue.write(record, previous_sha)
     else:
         if replace:
-            replaceable_queued_news(previous, day, None, now)
+            replaceable_queued_news(previous, day, None, now, slot=slot)
         record = {"id": key, "slot": slot, "date": day, "state": "queued",
             "reason": reason, "not_before": due.isoformat(),
             "created_at": (now or datetime.now(TZ)).isoformat(), "script": script,

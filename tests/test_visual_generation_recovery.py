@@ -288,7 +288,7 @@ def test_watchdog_waits_for_review_reset_then_resumes_the_same_slot():
     scheduler = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(scheduler)
     config = json.loads((root / "editorial/reel_schedule.json").read_text())
-    config["slots"] = [config["slots"][1]]
+    config["slots"] = [slot for slot in config["slots"] if slot["id"] == "origins"]
     hold = {"not_before": "2026-11-22T16:00:00-05:00", "reason": "review_quota"}
     calls = []
     def request(path, *, method="GET", **kwargs):

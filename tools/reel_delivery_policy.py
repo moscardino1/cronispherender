@@ -1,7 +1,7 @@
 """Shared queue ordering and expiry rules; no provider or network dependencies."""
 from datetime import date, timedelta
 
-from tools.publishing_window import TZ
+from tools.publishing_window import NEWS_SLOTS, TZ
 
 NEWS_FRESHNESS_CARRY = timedelta(hours=12)
 
@@ -13,7 +13,7 @@ class DeliveryExpired(ValueError):
 
 
 def stale_news(record, now):
-    if record.get('slot') != 'news':
+    if record.get('slot') not in NEWS_SLOTS:
         return False
     raw = record.get('date')
     try:
@@ -39,7 +39,7 @@ def expired_record(record, now):
 
 
 def queue_priority(record, now):
-    fresh_news = record.get("slot") == "news" and not stale_news(record, now)
+    fresh_news = record.get("slot") in NEWS_SLOTS and not stale_news(record, now)
     if fresh_news:
         return (0, -date.fromisoformat(record['date']).toordinal(), record.get('id', ''))
     return (1, record.get("date", ""), record.get("id", ""))

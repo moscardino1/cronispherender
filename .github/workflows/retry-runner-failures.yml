@@ -5,6 +5,7 @@ on:
     workflows:
       - Tech Files — daily Origins and weekly Scandals
       - After the Close — evening news Reel
+      - Hot News
       - Tech Files — daily practical explainer Reel
       - Tech Files — reviewed afternoon fallback
     types: [completed]
@@ -13,7 +14,7 @@ on:
     # Recover missed completion events or a watchdog that itself lacked a runner.
     - cron: '50 9,13,17 * * *'
       timezone: America/Toronto
-    # A second light check covers the three-hour gap after a delayed evening post.
+    # A second light check covers delayed evening posts.
     - cron: '30,50 20 * * *'
       timezone: America/Toronto
   workflow_dispatch:

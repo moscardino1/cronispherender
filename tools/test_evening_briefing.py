@@ -740,6 +740,7 @@ def test_uncertain_publication_never_blindly_repeats(artifact):
     ledger = Mock()
     ledger.read.return_value = ({"date": DAY, "state": "publishing", "marker": "marker"}, "sha")
     with patch("tools.evening_publish.EveningLedger", return_value=ledger), \
+         patch("tools.evening_publish.HotLedger", return_value=Mock(read=Mock(return_value=(None, None)))), \
          patch("tools.evening_publish.find_published", return_value=None), \
          patch("tools.instagram_graph.publish_reel") as post:
         with pytest.raises(RuntimeError, match="uncertain"):

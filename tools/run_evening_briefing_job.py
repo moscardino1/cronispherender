@@ -13,6 +13,7 @@ from tools.evening_sources import TZ, collect_reports
 from tools.evening_script import VERSION, build_script, has_immediate_time_wording
 from tools.evening_render import dump, render
 from tools.evening_publish import ARTIFACT_VERSION, FILES, EveningLedger, publication_guard, validate_artifact
+from tools.publishing_window import NEWS_SLOTS, slot_for, slot_time
 
 
 def resume_script(folder, day, edition, *, replay=False, original_sources=None, queued=None):
@@ -109,7 +110,7 @@ def render_with_visual_recovery(script, folder, *, pilot=False, recent_assets=()
                 "unreleased feature. Never replace its footage with an unrelated object, a still or animation. "
                 "Choose a concrete useful angle, not filler or a list of headlines. All evidence and factual "
                 "review requirements still apply. Previous plan and failure: " + json.dumps(record["failed_plan"])))
-        for field in ("replay_source_run", "delivery_queue_id"):
+        for field in ("replay_source_run", "delivery_queue_id", "slot"):
             if field in script:
                 revised[field] = script[field]
         dump(folder / "script.json", revised)
@@ -130,11 +131,12 @@ def render_with_visual_recovery(script, folder, *, pilot=False, recent_assets=()
         return revise(revision)
 
 
-def wait_for_publication(base, headers, job_id, ledger, day, folder):
+def wait_for_publication(base, headers, job_id, ledger, day, folder, *, slot="news"):
     for _ in range(36):
         time.sleep(15)
         try:
-            response = requests.get(base + "/api/evening-briefing-status", headers=headers, timeout=(10, 30))
+            options = {"params": {"slot": slot}} if slot == "hot" else {}
+            response = requests.get(base + "/api/evening-briefing-status", headers=headers, timeout=(10, 30), **options)
             response.raise_for_status()
             status = response.json()
         except (requests.RequestException, ValueError):
@@ -162,31 +164,34 @@ def wait_for_publication(base, headers, job_id, ledger, day, folder):
     raise RuntimeError("Publisher timed out; durable intent prevents blind retry")
 
 
-def published_peer_context(token, day, edition):
+PEER_LANES = (("tech_files", "news"), ("tech_backup", "news"), ("daily_news", "news"), ("daily_news", "hot"))
+
+
+def published_peer_context(token, day, edition, *, slot="news"):
     """Retries can run out of slot order; exclude every already delivered peer."""
     from tools.evening_publish import ledger_for
-    own = "daily_news" if edition == "after_close" else edition
-    records = [ledger_for(peer, token).read(day)[0]
-               for peer in ("tech_files", "tech_backup", "daily_news") if peer != own]
+    own = ("daily_news" if edition == "after_close" else edition, slot)
+    records = [ledger_for(peer, token, **({"slot": peer_slot} if peer_slot == "hot" else {})).read(day)[0]
+               for peer, peer_slot in PEER_LANES if (peer, peer_slot) != own]
     published = [r for r in records if r and r.get("state") == "published"]
     return (" ".join(r.get("narration", "") for r in published),
             [url for r in published for url in r.get("editorial_sources", [])])
 
 
-def recent_story_context(token, day, edition, *, days=7):
-    """Read recent durable receipts across the three slots; history is best-effort."""
+def recent_story_context(token, day, edition, *, days=7, slot="news"):
+    """Read recent durable receipts across the daily slots; history is best-effort."""
     from concurrent.futures import ThreadPoolExecutor
     from tools.evening_publish import ledger_for
-    own = "daily_news" if edition == "after_close" else edition
+    own = ("daily_news" if edition == "after_close" else edition, slot)
     target = date.fromisoformat(day)
-    requests_to_make = [(peer, (target - timedelta(days=ago)).isoformat())
+    requests_to_make = [(peer, peer_slot, (target - timedelta(days=ago)).isoformat())
                         for ago in range(days + 1)
-                        for peer in ("tech_files", "tech_backup", "daily_news")
-                        if ago or peer != own]
+                        for peer, peer_slot in PEER_LANES
+                        if ago or (peer, peer_slot) != own]
     def read(item):
-        peer, stamp = item
+        peer, peer_slot, stamp = item
         try:
-            record, _ = ledger_for(peer, token).read(stamp)
+            record, _ = ledger_for(peer, token, **({"slot": peer_slot} if peer_slot == "hot" else {})).read(stamp)
             return record if record and record.get("state") == "published" else None
         except (RuntimeError, ValueError, OSError) as exc:
             print(f"::warning::Could not read recent {peer} receipt for {stamp}: {type(exc).__name__}", flush=True)
@@ -212,6 +217,7 @@ def restore_queue_script(folder, queued):
 def upload_artifact(base, headers, params, ledger, folder):
     """Wait cheaply for the shared publisher; reconcile ambiguous HTTP outcomes."""
     day, publish = params["date"], params["publish"] == "true"
+    slot_options = {"slot": params["slot"]} if params.get("slot") == "hot" else {}
     last_error = "Publisher busy"
     uploads = 0
     for attempt in range(24):
@@ -233,7 +239,7 @@ def upload_artifact(base, headers, params, ledger, folder):
                 continue
             if previous and previous.get("state") != "deferred":
                 response = requests.post(base + "/api/evening-briefing-reconcile", headers=headers,
-                    params={"date": day, "edition": params["edition"]}, timeout=(10, 90))
+                    params={"date": day, "edition": params["edition"], **slot_options}, timeout=(10, 90))
                 if response.status_code == 200 and response.json().get("instagram_reel_media_id"):
                     result = response.json()
                     dump(folder / "publication.json", result)
@@ -253,7 +259,7 @@ def upload_artifact(base, headers, params, ledger, folder):
         if response.status_code == 200 and not publish and response.json().get("ok"):
             return {"ok": True, "published": False}
         if response.status_code == 202:
-            return wait_for_publication(base, headers, response.json()["job_id"], ledger, day, folder)
+            return wait_for_publication(base, headers, response.json()["job_id"], ledger, day, folder, **slot_options)
         if response.status_code in {408, 429, 500, 502, 503, 504} or (
                 response.status_code == 409 and response.json().get("state") == "busy"):
             last_error = f"Publisher HTTP {response.status_code}"
@@ -263,13 +269,14 @@ def upload_artifact(base, headers, params, ledger, folder):
     raise RuntimeError(last_error + "; approved export retained in the workflow checkpoint")
 
 
-def wait_for_deployment(base, headers, *, replay=False):
+def wait_for_deployment(base, headers, *, replay=False, slot="news"):
     for _ in range(20):
         try:
             response = requests.get(base + "/api/evening-briefing-capabilities", headers=headers, timeout=(10, 30))
             if (response.status_code == 200 and response.json().get("artifact_upload") == ARTIFACT_VERSION
                     and response.json().get("script_version") == VERSION
                     and "publisher_busy" in response.json()
+                    and (slot != "hot" or slot in response.json().get("slots", []))
                     and (not replay or response.json().get("archived_replay") == 1)):
                 break
         except (requests.RequestException, ValueError):
@@ -280,12 +287,12 @@ def wait_for_deployment(base, headers, *, replay=False):
         raise RuntimeError("Evening publisher is not deployed; nothing published")
 
 
-def forced_news_preflight(day, ledger_record, queue_record, *, replace=False, now=None):
+def forced_news_preflight(day, ledger_record, queue_record, *, replace=False, now=None, slot="news"):
     if ledger_record is not None or (not replace and queue_record is not None):
         raise ValueError("Today's News is already published, queued or in progress; a forced story would collide with it")
     if replace:
         from tools.delivery_queue import replaceable_queued_news
-        replaceable_queued_news(queue_record, day, ledger_record, now)
+        replaceable_queued_news(queue_record, day, ledger_record, now, slot=slot)
 
 
 def restore_forced_pacing(token, reservation):
@@ -331,6 +338,11 @@ def forced_urls_match(folder, urls, *, single_source=False):
 def main():
     now = datetime.now(TZ)
     edition = os.getenv("REEL_EDITION", "after_close")
+    news_slot = os.getenv("REEL_SLOT", "news")
+    slot = slot_for(edition, news_slot)
+    slot_options = {"slot": news_slot} if news_slot == "hot" else {}
+    if slot == "hot":
+        edition = "daily_news"
     forced_raw = os.getenv("NEWS_SOURCE_URLS", "").strip()
     forced = bool(forced_raw)
     single = os.getenv("NEWS_SINGLE_SOURCE", "").strip().lower() == "true"
@@ -355,8 +367,7 @@ def main():
             raise ValueError("Forced News must be previewed first, then published with reuse_run_id")
     if edition == "after_close" and now.weekday() >= 5:
         edition = "daily_news"
-    from tools.publishing_window import slot_time
-    earliest = slot_time("tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news")
+    earliest = slot_time(slot)
     if event == "schedule" and now.time() < earliest:
         print("Scheduled trigger arrived outside a completed weekday session; skipping stale news.", flush=True)
         return {"skipped": True, "reason": "before_slot"}
@@ -364,33 +375,38 @@ def main():
     secret, token = os.environ["SCHEDULED_POST_SECRET"], os.environ["GITHUB_TOKEN"]
     if not base.startswith("https://") or not secret or not token:
         raise RuntimeError("Missing Render URL, scheduled secret or GitHub state token")
-    from tools.delivery_queue import request as queued_request
+    from tools.delivery_queue import DeliveryQueue, request as queued_request
     queued = None if forced else queued_request(token)
     day = queued["date"] if queued else os.getenv("EDITORIAL_DATE") or now.date().isoformat()
     if forced and day != now.date().isoformat():
         raise ValueError("Forced News requires today's Eastern date")
     if queued:
+        if queued["slot"] != slot:
+            raise ValueError("Queued episode belongs to another daily reel slot")
         edition = queued["script"].get("edition", edition)
     replay = (queued is not None and day != now.date().isoformat()) or replay
     youtube = os.getenv("UPLOAD_YOUTUBE", "false").lower() == "true"
     if publish:
-        publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued, forced=forced)
+        publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued, forced=forced, **slot_options)
     headers = {"X-Scheduled-Post-Secret": secret, "X-Content-History-Token": token}
     from tools.evening_publish import ledger_for
-    ledger = ledger_for(edition, token)
+    ledger = ledger_for(edition, token, **slot_options)
     previous, _ = ledger.read(day)
     if forced:
-        from tools.delivery_queue import DeliveryQueue
-        forced_news_preflight(day, previous, DeliveryQueue(token).read(f"{day}-news")[0], replace=replace, now=now)
+        forced_news_preflight(day, previous, DeliveryQueue(token).read(f"{day}-{slot}")[0],
+                              replace=replace, now=now, **slot_options)
+    if slot == "hot" and event == "schedule" and not queued and not previous:
+        if DeliveryQueue(token).read(f"{day}-{slot}")[0] is not None:
+            return {"date": day, "skipped": True, "reason": "already_queued"}
     if previous and previous["state"] == "deferred":
         previous = None
     if previous and previous["state"] == "published":
         print("Already published; skipping before source/model/media requests.", flush=True)
         return {"date": day, "skipped": True, "reason": "already_published"}
     if previous:
-        wait_for_deployment(base, headers, replay=replay)
+        wait_for_deployment(base, headers, replay=replay, **slot_options)
         response = requests.post(base + "/api/evening-briefing-reconcile", headers=headers,
-                                 params={"date": day, "edition": edition}, timeout=(10, 90))
+                                 params={"date": day, "edition": edition, **slot_options}, timeout=(10, 90))
         if response.status_code != 200 or not response.json().get("published"):
             raise RuntimeError("Previous intent is uncertain; inspect Instagram, no blind retry")
         print(json.dumps(response.json()), flush=True)
@@ -401,7 +417,7 @@ def main():
     if forced and reuse:
         forced_urls_match(folder, urls, single_source=single)
     from tools.reel_checkpoint import restore, restore_run
-    checkpoint_kind = edition if edition in {"tech_files", "tech_backup"} else "news"
+    checkpoint_kind = "tech_backup" if edition == "tech_backup" else slot
     if queued:
         source_run = os.getenv("REPLAY_SOURCE_RUN") or queued.get("source_run_id")
         if source_run:
@@ -418,7 +434,7 @@ def main():
     else:
         restore(checkpoint_kind, day, folder)
     script = None if forced else resume_script(folder, day, edition, replay=replay, original_sources=original_sources, queued=queued)
-    recent_stories = [] if queued or replay or reuse else recent_story_context(token, day, edition)
+    recent_stories = [] if queued or replay or reuse else recent_story_context(token, day, edition, **slot_options)
     if script and recent_stories:
         from tools.daily_news_sources import repeated_story
         if any(repeated_story(source, recent_stories) for source in script.get("sources", [])):
@@ -433,7 +449,7 @@ def main():
             dump(folder / "script.json", script)
     if not reuse and script and (folder / "video_quality.json").exists():
         try:
-            validate_artifact(folder, day, pilot=pilot, edition=edition, replay=replay, queued=queued)
+            validate_artifact(folder, day, pilot=pilot, edition=edition, replay=replay, queued=queued, **slot_options)
             reuse = True
         except (ValueError, RuntimeError, OSError, KeyError, TypeError):
             pass
@@ -441,7 +457,7 @@ def main():
         if script:
             print("Resuming the approved script; source/model work is already complete.", flush=True)
         else:
-            previous_reel, excluded_urls = published_peer_context(token, day, edition)
+            previous_reel, excluded_urls = published_peer_context(token, day, edition, **slot_options)
             from tools.daily_news_sources import repeated_story
             if recent_stories:
                 excluded_urls = set(excluded_urls) | {url for record in recent_stories
@@ -485,6 +501,8 @@ def main():
             for source in sources:
                 print(f"Verified {source['newsroom']}: {source['title']} ({source['published_at']})", flush=True)
             script = write_story(build_script, sources, day, folder, previous_reel=previous_reel, replay=replay)
+            if slot == "hot":
+                script["slot"] = slot
             if replay:
                 script["replay_source_run"] = os.getenv("REPLAY_SOURCE_RUN", "")
             dump(folder / "script.json", script)
@@ -492,7 +510,8 @@ def main():
             script["delivery_queue_id"] = queued["id"]
         render_with_visual_recovery(script, folder, pilot=pilot, recent_assets=ledger.recent_assets(day))
     gate_now = datetime.now(timezone.utc)
-    artifact = validate_artifact(folder, day, pilot=pilot, edition=edition if forced else None, replay=replay, queued=queued)
+    artifact = validate_artifact(folder, day, pilot=pilot, edition=edition if forced else None, replay=replay,
+                                 queued=queued, **slot_options)
     if reuse and not forced and not queued:
         saved_sources = artifact["script"]["sources"]
         if any(source.get("forced") is True for source in saved_sources):
@@ -504,18 +523,17 @@ def main():
         retain_validated_export(folder, queued["id"], token)
     if publish:
         from tools.delivery_queue import defer
-        slot = "tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news"
         options = {}
         reservation = None
-        if forced and not queued and slot == "news":
+        if forced and not queued and slot in NEWS_SLOTS:
             from tools.publishing_window import in_window
             from tools.reel_pacing import reserve_forced
             publish_now = datetime.now(TZ)
             if replace:
-                forced_news_preflight(day, ledger.read(day)[0], None, replace=True, now=publish_now)
+                forced_news_preflight(day, ledger.read(day)[0], None, replace=True, now=publish_now, **slot_options)
                 options["replace"] = True
             if day == publish_now.date().isoformat() and in_window(publish_now):
-                reservation = reserve_forced(token, f"{day}-news", now=publish_now)
+                reservation = reserve_forced(token, f"{day}-{slot}", now=publish_now)
                 previous_clock = reservation["previous"] or {}
                 options["pacing_override"] = {"at": publish_now.isoformat(),
                                               "previous_not_before": previous_clock.get("not_before"),
@@ -536,11 +554,12 @@ def main():
             raise
         if deferred:
             return deferred
-        publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued, forced=forced)
-    wait_for_deployment(base, headers, replay=replay)
+        publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued, forced=forced, **slot_options)
+    wait_for_deployment(base, headers, replay=replay, **slot_options)
     result = upload_artifact(base, headers,
         {"date": day, "edition": edition, "publish": str(publish).lower(), "pilot": str(pilot).lower(),
-         "replay": str(replay).lower(), "youtube": str(youtube).lower(), "queue_id": queued["id"] if queued else ""},
+         "replay": str(replay).lower(), "youtube": str(youtube).lower(), "queue_id": queued["id"] if queued else "",
+         **slot_options},
         ledger, folder)
     print(json.dumps(result), flush=True)
     return result
@@ -549,4 +568,4 @@ def main():
 if __name__ == "__main__":
     from tools.reel_run_result import report
     edition = os.getenv("REEL_EDITION", "after_close")
-    report(main, "tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news")
+    report(main, slot_for(edition, os.getenv("REEL_SLOT", "news")))

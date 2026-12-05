@@ -153,18 +153,18 @@ def published_clock():
             "not_before": (LOCAL_NOW + timedelta(hours=2)).isoformat()}
 
 
-def test_forced_clock_skips_only_own_gap_then_confirmation_restores_three_hours(monkeypatch):
+def test_forced_clock_skips_only_own_gap_then_confirmation_restores_configured_gap(monkeypatch):
     previous = published_clock()
     clock = Clock(previous)
     monkeypatch.setattr(pacing, "PublicationClock", Mock(return_value=clock))
     result = pacing.reserve_forced("token", KEY, now=LOCAL_NOW)
     assert result["previous"] == previous
     assert pacing.ready_at("token", now=LOCAL_NOW, key=KEY, reserve=True) is None
-    assert pacing.ready_at("token", now=LOCAL_NOW, key=previous["key"], reserve=True) == LOCAL_NOW + timedelta(hours=3, minutes=20)
+    assert pacing.ready_at("token", now=LOCAL_NOW, key=previous["key"], reserve=True) == LOCAL_NOW + pacing.gap() + timedelta(minutes=20)
     assert pacing.reserve_forced("token", KEY, now=LOCAL_NOW)["reservation"] == clock.record
     assert len(clock.writes) == 1
     pacing.confirm("token", KEY, "instagram-id", now=LOCAL_NOW)
-    assert clock.record["state"] == "published" and clock.record["not_before"] == (LOCAL_NOW + timedelta(hours=3)).isoformat()
+    assert clock.record["state"] == "published" and clock.record["not_before"] == (LOCAL_NOW + pacing.gap()).isoformat()
 
 
 def test_forced_clock_refuses_active_reservation_and_limits_conflict_retries(monkeypatch):

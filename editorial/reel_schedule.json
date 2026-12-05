@@ -3,10 +3,11 @@
   "max_attempts_per_slot_per_day": 3,
   "max_stale_replay_skips": 3,
   "retry_cooldown_minutes": 20,
-  "minimum_publish_gap_minutes": 180,
+  "minimum_publish_gap_minutes": 120,
   "recovery_time": "20:30",
   "slots": [
     {"id": "tech_files", "time": "09:15", "workflow": "daily-tech-files.yml", "ledger": "tech-files", "publish_input": "publish", "checkpoint_kind": "tech_files"},
+    {"id": "hot", "time": "11:30", "workflow": "daily-hot-news.yml", "ledger": "hot-news", "publish_input": "publish", "checkpoint_kind": "hot"},
     {"id": "origins", "time": "13:30", "workflow": "daily-tech-history.yml", "ledger": "tech-history", "publish_input": "publish", "checkpoint_kind": "origins"},
     {"id": "news", "time": "17:30", "workflow": "daily-youtube-summary.yml", "ledger": "evening-briefing", "publish_input": "publish", "checkpoint_kind": "news"},
     {"id": "tech_drawn", "time": "20:30", "workflow": "tech-drawn.yml", "ledger": "tech-drawn", "publish_input": "publish", "checkpoint_kind": "tech_drawn", "weekly": true, "weekday": 5}

@@ -49,6 +49,7 @@ jobs:
           tests/test_forced_news_sources.py
           tests/test_single_source_forced.py
           tests/test_forced_replace.py
+          tests/test_hot_slot.py
           tests/test_origins_writer_validators.py
           tests/test_footage_provider_handling.py
           tests/test_footage_probe.py
