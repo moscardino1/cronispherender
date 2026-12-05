@@ -1,0 +1,425 @@
+{
+  "date": "2026-12-05",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-12-05]",
+  "title": "Jensen Huang\u2019s DOE Clearance Was Revoked After 2025.",
+  "narration": "NVIDIA CEO Jensen Huang held a Department of Energy \u201cQ\u2011level\u201d clearance that let him see highly classified U.S. nuclear program details. The clearance was granted so he could work with Los Alamos National Laboratory on supercomputers that simulate nuclear weapons tests. It was active from 2019 until it was revoked in 2025, ending his authorized access to those secrets. Q\u2011level clearances last five years and must be renewed, meaning Huang would have needed a second review in 2024 had it continued. TechCrunch notes that Huang\u2019s failure to contain the issue left lawmakers probing his security\u2011clearance status. Congress is now demanding Nvidia\u2019s records to determine whether any clearance violations occurred.",
+  "editorial_sources": [
+    "https://www.engadget.com/2335797/nvidia-ceo-jensen-huang-reportedly-had-high-level-us-security-clearance/",
+    "https://techcrunch.com/2026/12/04/jensen-huangs-testimony-has-made-nvidias-mess-a-lot-bigger/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-05T15:00:48.270067-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "746ce57bde09b398e6aaf15e251771c8e790af74062a018b13c4224324e9110c",
+  "visual_assets": [
+    {
+      "stock_provider": "Wikimedia Commons",
+      "stock_remote_id": "154051698",
+      "stock_url": "https://commons.wikimedia.org/wiki/File:PM_Modi_is_such_an_incredible_student,_NVIDIA_CEO_Jensen_Huang.webm",
+      "stock_video_url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d6/PM_Modi_is_such_an_incredible_student%2C_NVIDIA_CEO_Jensen_Huang.webm/PM_Modi_is_such_an_incredible_student%2C_NVIDIA_CEO_Jensen_Huang.webm.480p.vp9.webm",
+      "stock_title": "PM Modi is such an incredible student, NVIDIA CEO Jensen Huang.webm",
+      "stock_description": "After the roundtable meeting of prominent CEOs of Tech Companies with PM Narendra Modi, Nvidia CEO Jensen Huang said, \"I have enjoyed so many meetings with Prime Minister. He is such an incredible student and every time I see him, he wants to learn about technology, Artificial Intelligence, the potential and opportunity for India, the impact on Indian society & industry...India is also home of some of the world's greatest computer scientists. So, this is great opportunity. Artificial Intelligence is also a new industry, a new manufacturing industry that is very important. So, I am looking forward to partnering with India in a very deep way to make that possible...This is India's moment, you have to seize the opportunity.\" pmmodi #narendramodi #modi",
+      "stock_author": "Narendra Modi",
+      "stock_author_url": "",
+      "stock_license": "CC BY 3.0",
+      "stock_license_url": "https://creativecommons.org/licenses/by/3.0",
+      "stock_context": "Illustrative archive footage",
+      "stock_capture_date": "2024-09-23",
+      "stock_query": "NVIDIA CEO Jensen Huang",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "9934a0e5bd97ed7de98bfd59664297ead66865a656a75c0290096d1893a82880",
+        "timing": {
+          "start": 0.0,
+          "end": 9.3375
+        },
+        "query": "NVIDIA CEO Jensen Huang",
+        "anchors": [
+          "nvidia",
+          "geforce",
+          "rtx",
+          "graphics card",
+          "gpu"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "ae5e1a78d5e7279255afe093f66216bc8d55e47dd8f578d7c8f3ad7320c36012",
+        "review_media_sha256": "7a60d3e899e6682e84ace67949afb8e343b829e1d50a6068d312a0a82154abe8"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "7a60d3e899e6682e84ace67949afb8e343b829e1d50a6068d312a0a82154abe8",
+        "scene_sha256": "ae5e1a78d5e7279255afe093f66216bc8d55e47dd8f578d7c8f3ad7320c36012",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.121,
+            "frame_sha256": "6032bf2e5b49e0eaa4997927d7ad1030ed3b2fd632c93b6eb8b465831dd6373c"
+          },
+          {
+            "at_seconds": 4.669,
+            "frame_sha256": "c0f6029e427eaa4d95b7fab03dd133c44f562af9877a2189cbb3e2dd479cdf93"
+          },
+          {
+            "at_seconds": 8.217,
+            "frame_sha256": "e21859ba6315b4bd86ef980d2494b3ecf1bcedd3741daa13e3499e247c6e65b9"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.121,
+              "observation": "Jensen Huang appears in a suit and tie before a red backdrop labeled Tech CEOs Roundtable with Prime Minister Shri Narendra Modi, New York September 22, 2024.",
+              "subject_box": [
+                0.32,
+                0.1,
+                0.79,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 4.669,
+              "observation": "Jensen Huang is shown again with a lower-third graphic reading JENSEN HUANG CEO NVIDIA.",
+              "subject_box": [
+                0.32,
+                0.1,
+                0.79,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 8.217,
+              "observation": "Jensen Huang continues speaking in the same setting, with the CEO NVIDIA caption still visible.",
+              "subject_box": [
+                0.32,
+                0.1,
+                0.79,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows NVIDIA CEO Jensen Huang, satisfying the illustrative visual contract for the narration about his DOE Q-level clearance."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5466792",
+      "stock_url": "https://www.pexels.com/video/close-up-video-of-a-computer-graphics-card-5466792/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5466792/5466792-sd_960_540_30fps.mp4",
+      "stock_title": "close up video of a computer graphics card 5466792",
+      "stock_description": "",
+      "stock_author": "Atakan Ozkan",
+      "stock_author_url": "https://www.pexels.com/@atakan-ozkan-1068907",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Nvidia graphics card",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "b19f9877bfacf90619a89730b16a382248d165c869ac97e5802d6bdfd9f0930c",
+        "timing": {
+          "start": 9.3375,
+          "end": 24.83
+        },
+        "query": "Nvidia graphics card",
+        "anchors": [
+          "nvidia",
+          "geforce",
+          "rtx",
+          "graphics card",
+          "gpu"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "f820ba0571840582bf9836dcd0ac7b89d3183c10e98a8a68529a572fd1b18638",
+        "review_media_sha256": "ab2925e1dbc461d1bfc40cfae3404aca1bbcd1039a53ccc7b18fbf2d3f0d0089"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "ab2925e1dbc461d1bfc40cfae3404aca1bbcd1039a53ccc7b18fbf2d3f0d0089",
+        "scene_sha256": "f820ba0571840582bf9836dcd0ac7b89d3183c10e98a8a68529a572fd1b18638",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.859,
+            "frame_sha256": "9cc3b6af5b2d501bfadf3c8624949dc616cfcfed7a86b1f16051bd463dfaa916"
+          },
+          {
+            "at_seconds": 7.746,
+            "frame_sha256": "8064347e47c0aac6f49eff2fe43f49a53b235a4b888af3bd6b33650b23042f02"
+          },
+          {
+            "at_seconds": 13.633,
+            "frame_sha256": "a777542a0cd3b630e803ec7bbf395177d017d346e67ba9e0dd70bdacebe052b5"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.859,
+              "observation": "Close-up of a white NVIDIA GeForce RTX graphics card with GALAX branding, mounted inside a PC case with green and orange RGB lighting visible behind it.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 7.746,
+              "observation": "Same NVIDIA GeForce RTX GALAX graphics card shown with blue LED accent lighting on the shroud, confirming it is a physical GPU in a built system.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 13.633,
+              "observation": "Same NVIDIA GeForce RTX GALAX graphics card shown with red LED accent lighting on the shroud, maintaining the illustrative supercomputer/GPU context.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent, recognizable NVIDIA GeForce RTX graphics card, satisfying the visual contract for an illustrative supercomputer/GPU subject; the changing LED colors indicate live footage rather than a still photograph."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "9841387",
+      "stock_url": "https://www.pexels.com/video/close-up-video-of-a-person-opening-an-envelope-9841387/",
+      "stock_video_url": "https://videos.pexels.com/video-files/9841387/9841387-sd_960_506_25fps.mp4",
+      "stock_title": "close up video of a person opening an envelope 9841387",
+      "stock_description": "",
+      "stock_author": "Ron Lach",
+      "stock_author_url": "https://www.pexels.com/@ron-lach",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Huang needed review close up",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "e3488d777e3f5d317d683e0c46e43143883be3456c7d4127ceed1567bc37eceb",
+        "timing": {
+          "start": 24.83,
+          "end": 33.6725
+        },
+        "query": "Huang needed review close up",
+        "anchors": [
+          "huang",
+          "needed",
+          "review"
+        ],
+        "broadened": true,
+        "review_scene_sha256": "bac8bceb5695704b92b61720b2bc46f0b05401e15f54faff5ad7539a98a63d4c",
+        "review_media_sha256": "bc0a2487b27dd8d1e4b71a99c4b5a12df12f72848922184a488f51d1802dd347"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "bc0a2487b27dd8d1e4b71a99c4b5a12df12f72848922184a488f51d1802dd347",
+        "scene_sha256": "bac8bceb5695704b92b61720b2bc46f0b05401e15f54faff5ad7539a98a63d4c",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.061,
+            "frame_sha256": "70f366bc271932a2b9d168f9a847692ef54fe2ce28ea1cbf9bacfbce0fb564ec"
+          },
+          {
+            "at_seconds": 4.421,
+            "frame_sha256": "4f9bf28ec71a55dde590432de1c0f48ee4f179ec4eb2aab4b5d91ef2cc6b89cd"
+          },
+          {
+            "at_seconds": 7.781,
+            "frame_sha256": "a82c7217a0fb3fc9f03f685ad81b051d6eff05fed7119855b42bbc4729cbf9dc"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.061,
+              "observation": "A person sits at a desk with a landline telephone, newspapers, and papers, reaching toward a stack of documents.",
+              "subject_box": [
+                0.42,
+                0.25,
+                0.64,
+                0.49
+              ]
+            },
+            {
+              "at_seconds": 4.421,
+              "observation": "The person holds a white envelope with a clear address window over the desk near the telephone and newspapers.",
+              "subject_box": [
+                0.34,
+                0.38,
+                0.65,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 7.781,
+              "observation": "The person holds the same white envelope with both hands, continuing to handle mail at the desk.",
+              "subject_box": [
+                0.31,
+                0.22,
+                0.64,
+                0.99
+              ]
+            }
+          ],
+          "reason": "The footage shows a person handling physical mail and documents at a desk, an appropriate illustrative subject for clearance paperwork and review context; the required subject is visible in all three frames."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "29188240",
+      "stock_url": "https://www.pexels.com/video/united-states-supreme-court-building-in-dc-29188240/",
+      "stock_video_url": "https://videos.pexels.com/video-files/29188240/12603582_960_540_30fps.mp4",
+      "stock_title": "united states supreme court building in dc 29188240",
+      "stock_description": "",
+      "stock_author": "In Old News LLC",
+      "stock_author_url": "https://www.pexels.com/@in-old-news-llc-338724185",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "lawmakers probing security clearance",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "87e8bd72347ce0ab74b6a3b5d9f195c12021dc2a8f2c8ee6845f348ab8c0be57",
+        "timing": {
+          "start": 33.6725,
+          "end": 45.941
+        },
+        "query": "lawmakers probing security clearance",
+        "anchors": [
+          "lawmakers",
+          "probing",
+          "security",
+          "clearance"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "32faff1a638514a033baf134faecde49f20493eebd493e5f34012099a6d2367a",
+        "review_media_sha256": "659566c497951a8516bad7dc939711bcbb8140ab62894020a88b052a75b9f46b"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "659566c497951a8516bad7dc939711bcbb8140ab62894020a88b052a75b9f46b",
+        "scene_sha256": "32faff1a638514a033baf134faecde49f20493eebd493e5f34012099a6d2367a",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.472,
+            "frame_sha256": "816d551e3d3ca3b32555930f1a2e42fe78ebcec15630b67e41a12c89298cd258"
+          },
+          {
+            "at_seconds": 6.134,
+            "frame_sha256": "7790a7556e28eae9e1eacad9df8236dfd39204f55d25441722484ad28b744624"
+          },
+          {
+            "at_seconds": 10.796,
+            "frame_sha256": "c1237a9550f19f117a8f9bd766248987f5e77bd4465455edd53a1344b6a9d7d2"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.472,
+              "observation": "Supreme Court building with people walking on the plaza and steps, illustrating a government institution where lawmakers or officials operate.",
+              "subject_box": [
+                0.14,
+                0.24,
+                0.95,
+                0.78
+              ]
+            },
+            {
+              "at_seconds": 6.134,
+              "observation": "Same Supreme Court exterior with pedestrians near the entrance, continuing the government/legal context.",
+              "subject_box": [
+                0.14,
+                0.24,
+                0.95,
+                0.78
+              ]
+            },
+            {
+              "at_seconds": 10.796,
+              "observation": "Supreme Court building with people on the steps and plaza, maintaining the illustrative government setting.",
+              "subject_box": [
+                0.14,
+                0.24,
+                0.95,
+                0.78
+              ]
+            }
+          ],
+          "reason": "The Supreme Court footage is recognizable illustrative stock of a government institution relevant to Congress and lawmakers, though it does not show specific lawmakers probing a security clearance."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
