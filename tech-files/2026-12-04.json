@@ -1,0 +1,417 @@
+{
+  "date": "2026-12-04",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-12-04]",
+  "title": "Commodore launches the Callback 8020 flip phone.",
+  "narration": "Commodore, known for 1980s PCs, launched the Callback 8020 flip phone. The phone runs a Linux-based system built with Jolla's Sailfish OS, letting it run many Android apps without using Android itself. Patent-pending system-level technology blocks internet browsers and traditional social media apps, while an LED indicator replaces pop-up notifications. Apple named (Not Boring) Camera its iPhone App of the Year for 2026. Its SuperRAW process strips AI processing and HDR multiframe compositing from photos, preserving natural sensor grain instead of smoothing it away. The app saves a raw DNG file alongside each capture for editing in apps like Lightroom and Darkroom.",
+  "editorial_sources": [
+    "https://www.engadget.com/2336387/commodore-yes-that-one-just-launched-an-old-school-flip-phone-and-a-cellular-service-plan/",
+    "https://www.zdnet.com/tech/apple-iphone-app-of-the-year-2026-not-boring-camera/"
+  ],
+  "pilot": false,
+  "replay": true,
+  "created_at": "2026-12-05T12:46:02.452169-05:00",
+  "replay_source_run": "47439581466",
+  "creative_experiment": null,
+  "video_sha256": "a3b7669495d0ef48681ccb83eb8853d13521c8e072862e1d1f5aa1507e9d8279",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6611954",
+      "stock_url": "https://www.pexels.com/video/man-scrolling-on-mobile-phone-screen-6611954/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6611954/6611954-sd_960_540_25fps.mp4",
+      "stock_title": "man scrolling on mobile phone screen 6611954",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "cf4a77791f1daa07c0e2b1f0abb2dd751fbf63188da8c2689bb43639342a71f2",
+        "timing": {
+          "start": 0.0,
+          "end": 13.2525
+        },
+        "query": "smartphone screen",
+        "anchors": [
+          "smartphone",
+          "phone",
+          "mobile"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "4bdb52c2e0292318c8a7e03c1d888110c35ac893c76721f822e41181da44e048",
+        "review_media_sha256": "ef7d57c4a9c606da36fa2fa5bfad3995babdea97d6183acdfbbc5de946a25fae"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "ef7d57c4a9c606da36fa2fa5bfad3995babdea97d6183acdfbbc5de946a25fae",
+        "scene_sha256": "4bdb52c2e0292318c8a7e03c1d888110c35ac893c76721f822e41181da44e048",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.59,
+            "frame_sha256": "ae4bcbb6a43fb32b1ffb142f83924c9dd32f040d6dc65ca64be10290d84be6b0"
+          },
+          {
+            "at_seconds": 6.626,
+            "frame_sha256": "6b81bdc6f4ea75702f9969cfd9f46914a40633aa442a67b2ec32c3bc0945431c"
+          },
+          {
+            "at_seconds": 11.662,
+            "frame_sha256": "24529f95e1f8507664f12ce256901386a51e3934b1a94bdae626feca2710473b"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.59,
+              "observation": "A person holds a black smartphone with a bright white screen on a wooden table while another hand taps the screen.",
+              "subject_box": [
+                0.29,
+                0.26,
+                0.49,
+                0.72
+              ]
+            },
+            {
+              "at_seconds": 6.626,
+              "observation": "The same smartphone remains held and tapped on the wooden table, showing continued touchscreen interaction.",
+              "subject_box": [
+                0.29,
+                0.26,
+                0.49,
+                0.72
+              ]
+            },
+            {
+              "at_seconds": 11.662,
+              "observation": "The smartphone screen stays bright white as the finger continues to tap, maintaining the same illustrative phone usage.",
+              "subject_box": [
+                0.29,
+                0.26,
+                0.49,
+                0.72
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a smartphone touchscreen being used, matching the required illustrative subject for the Commodore flip phone narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5823578",
+      "stock_url": "https://www.pexels.com/video/an-elevator-floor-indicator-5823578/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5823578/5823578-sd_960_540_24fps.mp4",
+      "stock_title": "an elevator floor indicator 5823578",
+      "stock_description": "",
+      "stock_author": "Charlotte May",
+      "stock_author_url": "https://www.pexels.com/@charlotte-may",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "LED indicator",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "e5e3f7961a5b8049c9dfb294e26e1953fdb4aac09c4c7bc78d9499b4de56882d",
+        "timing": {
+          "start": 13.2525,
+          "end": 23.082500000000003
+        },
+        "query": "LED indicator",
+        "anchors": [
+          "led",
+          "indicator"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "3425e81516cfb797b6eff873f33d7a039803a96cf6a77926242f6fd41e4be82a",
+        "review_media_sha256": "cc35c82e794edc162cbe1c1f1b135e97aad8351b9c70b9e2c15bfa471ffbf82f"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "cc35c82e794edc162cbe1c1f1b135e97aad8351b9c70b9e2c15bfa471ffbf82f",
+        "scene_sha256": "3425e81516cfb797b6eff873f33d7a039803a96cf6a77926242f6fd41e4be82a",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.18,
+            "frame_sha256": "10fe6a29ad334c106df968bbd7798b9f6eae0581b0d82c8f36da00095b4d47f8"
+          },
+          {
+            "at_seconds": 4.915,
+            "frame_sha256": "9c54cc89382685d6a10a0ad90bdba36a31fadfdda77cbecb6a516dca007eec6e"
+          },
+          {
+            "at_seconds": 8.65,
+            "frame_sha256": "f1a39a26f0457c0d413fb1d650b599583e88f341bd7cd7872e9a76a7e0258444"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.18,
+              "observation": "A red LED digital floor indicator on a brushed-metal elevator panel shows a downward arrow and the number 4.",
+              "subject_box": [
+                0.23,
+                0.29,
+                0.81,
+                0.72
+              ]
+            },
+            {
+              "at_seconds": 4.915,
+              "observation": "The same red LED indicator now shows the number 3 while the downward arrow remains lit.",
+              "subject_box": [
+                0.23,
+                0.29,
+                0.81,
+                0.72
+              ]
+            },
+            {
+              "at_seconds": 8.65,
+              "observation": "The red LED indicator now shows the number 2 with the downward arrow still illuminated.",
+              "subject_box": [
+                0.23,
+                0.29,
+                0.81,
+                0.72
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a prominent red LED indicator changing across the sampled frames, matching the required illustrative subject for system-level app blocking context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "Wikimedia Commons",
+      "stock_remote_id": "165900061",
+      "stock_url": "https://commons.wikimedia.org/wiki/File:ANIMACI%C3%93N_3D_DE_LAS_LENTES_DE_UN_TEL%C3%89FONO_MARCA_APPLE.webm",
+      "stock_video_url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/0d/ANIMACI%C3%93N_3D_DE_LAS_LENTES_DE_UN_TEL%C3%89FONO_MARCA_APPLE.webm/ANIMACI%C3%93N_3D_DE_LAS_LENTES_DE_UN_TEL%C3%89FONO_MARCA_APPLE.webm.480p.vp9.webm",
+      "stock_title": "ANIMACI\u00d3N 3D DE LAS LENTES DE UN TEL\u00c9FONO MARCA APPLE.webm",
+      "stock_description": "This image was provided to Wikimedia Commons as a contribution from an art & design school thanks to a collaboration between UCAC2 and Wikimedia Espa\u00f1a .",
+      "stock_author": "Miguel.Angel.HMA Obra derivada de / Derivative work: 2022 Simon Eberl",
+      "stock_author_url": "",
+      "stock_license": "CC BY 3.0",
+      "stock_license_url": "https://creativecommons.org/licenses/by/3.0",
+      "stock_context": "Illustrative archive footage",
+      "stock_capture_date": "2025-05-24",
+      "stock_query": "Apple camera close up",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "7650709d45e8e0137242a7e2402764c36b4e70a2bccb2b084eb0f343c16f71b8",
+        "timing": {
+          "start": 23.082500000000003,
+          "end": 38.45
+        },
+        "query": "Apple camera close up",
+        "anchors": [
+          "apple",
+          "camera"
+        ],
+        "broadened": true,
+        "review_scene_sha256": "c7f032779f7aabefb42342095b903c3a8be18a9c8ef3245cae2fa4aef7e8985a",
+        "review_media_sha256": "951031331c676a58588e5c5146850d7d5b1ff116b24f0ac027a03558c03c1b1d"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "951031331c676a58588e5c5146850d7d5b1ff116b24f0ac027a03558c03c1b1d",
+        "scene_sha256": "c7f032779f7aabefb42342095b903c3a8be18a9c8ef3245cae2fa4aef7e8985a",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.844,
+            "frame_sha256": "7e7a6e25338aa034a1ddb78f0f023da072e90c606dbd5f653c7cd04307caf0ce"
+          },
+          {
+            "at_seconds": 7.684,
+            "frame_sha256": "1878299d86eff3043cb76e09f90024c03c6dc20933272f97ef3a9e6b0049e639"
+          },
+          {
+            "at_seconds": 13.523,
+            "frame_sha256": "d05d711e4e9a8245ee056ad43e9829d73604248d65a308d328606d9103d435bf"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 1.844,
+              "observation": "A black iPhone with a triple-lens rear camera array is centered against a dark green textured background.",
+              "subject_box": [
+                0.375,
+                0.145,
+                0.605,
+                0.855
+              ]
+            },
+            {
+              "at_seconds": 7.684,
+              "observation": "A dark architectural panel with circular reliefs appears beside a large floating letter A, unrelated to an Apple camera.",
+              "subject_box": [
+                0.5,
+                0.07,
+                0.945,
+                0.855
+              ]
+            },
+            {
+              "at_seconds": 13.523,
+              "observation": "The black iPhone with triple-lens rear camera array reappears against the dark green textured background.",
+              "subject_box": [
+                0.435,
+                0.145,
+                0.585,
+                0.855
+              ]
+            }
+          ],
+          "reason": "Two of three frames show a recognizable iPhone camera as illustrative context; the middle frame is unrelated architectural stock, so the scene is clearly relevant but not consistently on-subject."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7610996",
+      "stock_url": "https://www.pexels.com/video/editing-photography-7610996/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7610996/7610996-hd_1080_1920_30fps.mp4",
+      "stock_title": "editing photography 7610996",
+      "stock_description": "",
+      "stock_author": "Leeloo The First",
+      "stock_author_url": "https://www.pexels.com/@leeloothefirst",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "person editing photos on a laptop",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "674ba4c2143bc77f34e64873be8af07ddf8898b6805b9fb345688071abb3589a",
+        "timing": {
+          "start": 38.45,
+          "end": 44.8805
+        },
+        "query": "person editing photos on a laptop",
+        "anchors": [
+          "editing",
+          "photos"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "3b963699e6ecd989d4f22021bb62ea0d5495a429f33ba06657981af7566367b6",
+        "review_media_sha256": "39fd14fe36fe932d70a2608c90e9e3cb39e826a8ff5774fbee99826b889c235f"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "39fd14fe36fe932d70a2608c90e9e3cb39e826a8ff5774fbee99826b889c235f",
+        "scene_sha256": "3b963699e6ecd989d4f22021bb62ea0d5495a429f33ba06657981af7566367b6",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 0.772,
+            "frame_sha256": "bbe3301d2579af465fe94ee77184b341e686b5821cd8f48882815a467dd203d2"
+          },
+          {
+            "at_seconds": 3.215,
+            "frame_sha256": "dbc484e35e52b1c15039c89391015d6a971023cc9263f868994d792369657f3e"
+          },
+          {
+            "at_seconds": 5.659,
+            "frame_sha256": "6ee01bee994e1dc0d4c3a873d36088f3352bc69781b6a259e0b70491d67e099f"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.772,
+              "observation": "A person sits at a desk with an open laptop displaying a photo-editing interface, while their hands hold a printed card; a DSLR camera rests beside the laptop.",
+              "subject_box": [
+                0.0,
+                0.183,
+                0.997,
+                0.812
+              ]
+            },
+            {
+              "at_seconds": 3.215,
+              "observation": "The same laptop screen shows photo-editing software with multiple image thumbnails, and the person's hands rest near the trackpad and a printed card.",
+              "subject_box": [
+                0.0,
+                0.183,
+                0.997,
+                0.812
+              ]
+            },
+            {
+              "at_seconds": 5.659,
+              "observation": "The laptop remains open with the photo-editing interface visible, while the person's hands arrange printed cards on the desk beside the camera.",
+              "subject_box": [
+                0.0,
+                0.183,
+                0.997,
+                0.812
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a person editing photos on a laptop with a camera nearby, matching the illustrative contract for raw DNG file saving."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
