@@ -43,6 +43,10 @@ on:
         description: "Forced News story from ONE newsroom (CNBC only, 1 to 3 CNBC URLs in source_urls). Requires source_urls. Run with publish=false first; publish the exact preview with reuse_run_id, the same source_urls and single_source=true."
         type: boolean
         default: false
+      replace_queued_news:
+        description: "Forced News only: if today's automatic News is queued and not yet handed to delivery, replace it with this forced story. Never replaces a published, publishing, dispatched or leased item."
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -95,6 +99,7 @@ jobs:
           REUSE_EVENING_ARTIFACT: ${{ inputs.reuse_run_id != '' }}
           NEWS_SOURCE_URLS: ${{ inputs.source_urls }}
           NEWS_SINGLE_SOURCE: ${{ inputs.single_source }}
+          NEWS_REPLACE_QUEUED: ${{ inputs.replace_queued_news }}
           VIDEO_PROVIDERS: pexels,pixabay,commons
           YOUTUBE_FFMPEG_THREADS: "2"
           YOUTUBE_TTS_VOICE: en-US-AndrewNeural

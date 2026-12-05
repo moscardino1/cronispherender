@@ -240,7 +240,7 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None, only_revie
     return statuses
 
 
-def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=None):
+def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=None, publish_clock_key=None):
     """Expire old news, then drain current news and oldest evergreen episodes."""
     listing = api.request("/contents/reel-delivery-queue", ref="cronisphere-history-state") or []
     workflow_runs = workflow_runs if workflow_runs is not None else {
@@ -282,7 +282,8 @@ def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=No
         elif dispatched or leased:
             statuses.append({**status, "status": "queued_waiting"})
             continue
-        elif publish_not_before and publish_not_before > now:
+        elif publish_not_before and publish_not_before > now and not (
+                publish_clock_key and record.get("id") == publish_clock_key and record.get("pacing_override")):
             due = publish_not_before if in_window(publish_not_before) else next_window(publish_not_before)
             if datetime.fromisoformat(record["not_before"]) < due:
                 record["not_before"] = due.isoformat()
@@ -341,19 +342,22 @@ def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=No
 
 def recover_due(api, now, config, *, trigger_id=None):
     publish_not_before = None
+    publish_clock_key = None
     if in_window(now):
         clock = api.request("/contents/reel-pacing/current.json", ref="cronisphere-history-state")
         if clock:
             record = json.loads(base64.b64decode(clock["content"]))
             if datetime.fromisoformat(record["not_before"]) > now:
                 publish_not_before = datetime.fromisoformat(record["not_before"])
+                if record.get("state") == "reserved":
+                    publish_clock_key = record.get("key")
     runs = {slot["workflow"]: api.request(f"/actions/workflows/{slot['workflow']}/runs", per_page=30)
             for slot in config["slots"] if not slot.get("weekly")}
     # Spacing gates delivery of saved episodes, not preparation of missing ones.
     # Workers validate first, then durably queue without contacting Render when
     # publication is not due. Keep serialization and bounded attempt budgets.
     statuses = recover_queue(api, now, config, workflow_runs=runs,
-                             publish_not_before=publish_not_before)
+                             publish_not_before=publish_not_before, publish_clock_key=publish_clock_key)
     if publish_not_before:
         statuses.append({"slot": "publisher", "status": "spacing_wait",
                          "not_before": publish_not_before.isoformat()})
