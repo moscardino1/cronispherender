@@ -1,7 +1,7 @@
 {
   "date": "2026-12-04",
   "edition": "after_close",
-  "state": "publishing",
+  "state": "published",
   "marker": "[After the Close: 2026-12-04]",
   "title": "Nvidia\u2019s 7.8% Drop Erases Wall Street\u2019s Weekly Gains.",
   "narration": "Nvidia\u2019s shares fell 7.8% on Friday, erasing Wall Street\u2019s weekly gains. The slump came after the company delayed its 10\u2011Q filing, sparking risk worries. Concerns center on whether AI technology can produce enough profit to justify investments. CoreWeave, which rents AI chips, dropped 12.2%, reflecting wider sector strain. These moves underscore doubts that massive AI\u2011chip spending will generate enough returns. The market now watches Nvidia\u2019s earnings to gauge stability.",
@@ -421,5 +421,10 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18118716161114703",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-04T20:39:39.018139-05:00"
 }
