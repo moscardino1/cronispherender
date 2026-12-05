@@ -1,0 +1,425 @@
+{
+  "date": "2026-12-04",
+  "edition": "after_close",
+  "state": "publishing",
+  "marker": "[After the Close: 2026-12-04]",
+  "title": "Nvidia\u2019s 7.8% Drop Erases Wall Street\u2019s Weekly Gains.",
+  "narration": "Nvidia\u2019s shares fell 7.8% on Friday, erasing Wall Street\u2019s weekly gains. The slump came after the company delayed its 10\u2011Q filing, sparking risk worries. Concerns center on whether AI technology can produce enough profit to justify investments. CoreWeave, which rents AI chips, dropped 12.2%, reflecting wider sector strain. These moves underscore doubts that massive AI\u2011chip spending will generate enough returns. The market now watches Nvidia\u2019s earnings to gauge stability.",
+  "editorial_sources": [
+    "https://www.wptf.com/2026/12/04/the-closing-bell-sharp-drops-for-nvidia-and-other-ai-stocks-wipe-out-wall-streets-gain-for-the-week/",
+    "https://www.kiplinger.com/investing/stocks/nasdaq-drops-586-points-as-openai-sinks-tech-stocks-stock-market-today"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-04T20:37:24.414873-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "b740cfa0be7aa27c341e7f6177db6c3b492c187516552dcf05234de3c3139992",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "41420292",
+      "stock_url": "https://www.pexels.com/video/exchanging-cash-for-graphics-card-in-studio-41420292/",
+      "stock_video_url": "https://videos.pexels.com/video-files/41420292/17759292_960_540_30fps.mp4",
+      "stock_title": "exchanging cash for graphics card in studio 41420292",
+      "stock_description": "",
+      "stock_author": "Sergei Starostin",
+      "stock_author_url": "https://www.pexels.com/@sejio402",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Nvidia shares fell",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "2736fb6a7e4f8bc3af0a6d148375610ba4c34fd136c4edaba7461416a913c46c",
+        "timing": {
+          "start": 0.0,
+          "end": 6.305000000000001
+        },
+        "query": "Nvidia shares fell",
+        "anchors": [
+          "nvidia",
+          "geforce",
+          "rtx",
+          "graphics card",
+          "gpu"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "aca7632af17b49b02620d911bd0b925640d985f279d906813e8d7adce93615f4",
+        "review_media_sha256": "b07d1b3f9179ffcc652ff29a00b27a0bd8636511ba6eb00bbda2cca84aac349b"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "b07d1b3f9179ffcc652ff29a00b27a0bd8636511ba6eb00bbda2cca84aac349b",
+        "scene_sha256": "aca7632af17b49b02620d911bd0b925640d985f279d906813e8d7adce93615f4",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 0.757,
+            "frame_sha256": "7b6989eaf0f7bc21e59aab0d0ea5a7195b7544293515e5807bf808cdfa26d7d6"
+          },
+          {
+            "at_seconds": 3.153,
+            "frame_sha256": "5fdb9c2f963094227a40ed75ac93aa16b1c6aa2cdeff48bcddf38ccac3e5b4bf"
+          },
+          {
+            "at_seconds": 5.548,
+            "frame_sha256": "516aa68342f6990c30728aa42bce26d0111a877595f64e353776aa7dddc88c4b"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.757,
+              "observation": "A dual-fan Nvidia graphics card lies on a dark surface while hands fan US dollar bills beside it.",
+              "subject_box": [
+                0.255,
+                0.112,
+                0.875,
+                0.712
+              ]
+            },
+            {
+              "at_seconds": 3.153,
+              "observation": "The same Nvidia graphics card remains centered as more bills are spread in the foreground.",
+              "subject_box": [
+                0.255,
+                0.112,
+                0.875,
+                0.712
+              ]
+            },
+            {
+              "at_seconds": 5.548,
+              "observation": "The Nvidia graphics card is still visible with fanned cash nearby, maintaining the same illustrative setup.",
+              "subject_box": [
+                0.255,
+                0.112,
+                0.875,
+                0.712
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a recognizable Nvidia graphics card, satisfying the illustrative visual contract for the Nvidia share-price narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7841642",
+      "stock_url": "https://www.pexels.com/video/person-holding-divorce-paper-7841642/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7841642/7841642-sd_960_540_30fps.mp4",
+      "stock_title": "person holding divorce paper 7841642",
+      "stock_description": "",
+      "stock_author": "RDNE Stock project",
+      "stock_author_url": "https://www.pexels.com/@rdne",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "SEC filing office",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "fface734ed4c14e51884f3a4211f0ff3dafc5616e7f3a03d82a7a7ab65f577f0",
+        "timing": {
+          "start": 6.305000000000001,
+          "end": 18.035
+        },
+        "query": "SEC filing office",
+        "anchors": [
+          "sec",
+          "filing"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "a9b2f84740c12f948e49ae36618d9f500a4b86fb0026fc1ffe556f43c61f052d",
+        "review_media_sha256": "c164c7162a92a68107c9537cd1d5b55b885f97846b0f82451cdb354e2d0160b3"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "c164c7162a92a68107c9537cd1d5b55b885f97846b0f82451cdb354e2d0160b3",
+        "scene_sha256": "a9b2f84740c12f948e49ae36618d9f500a4b86fb0026fc1ffe556f43c61f052d",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.408,
+            "frame_sha256": "f3663c120f262bd2b20e4d9fef938f8658a2874e28d63d45bdd3b8fa906b1e60"
+          },
+          {
+            "at_seconds": 5.865,
+            "frame_sha256": "eb3d23fe1250677696fc0ef9c29df40b5648a92f1d0f29645c1f0c160563f97c"
+          },
+          {
+            "at_seconds": 10.322,
+            "frame_sha256": "160f4bd838770eb57310ce896d478daad8a0a88a69f0f19c708cd2ba90a4e2b5"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.408,
+              "observation": "A person in a suit holds a stack of papers on a wooden desk, with the top sheet clearly labeled \"Divorce\" and filled with typed text; a keyboard and pen cup sit nearby.",
+              "subject_box": [
+                0.175,
+                0.225,
+                0.65,
+                0.84
+              ]
+            },
+            {
+              "at_seconds": 5.865,
+              "observation": "The person flips through the papers, blurring the text, while an open black folder lies on the desk beside the keyboard.",
+              "subject_box": [
+                0.185,
+                0.125,
+                0.785,
+                0.675
+              ]
+            },
+            {
+              "at_seconds": 10.322,
+              "observation": "The papers rest in the open folder on the desk, with the person's hands gesturing nearby; the keyboard and pen cup remain visible.",
+              "subject_box": [
+                0.225,
+                0.5,
+                0.735,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows an office desk with documents being handled, matching the SEC filing office illustrative context; the subject is visible in all three frames and the scene is live video rather than a still or animation."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6754824",
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-a-printed-circuit-board-6754824/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6754824/6754824-sd_960_540_25fps.mp4",
+      "stock_title": "close up shot of a printed circuit board 6754824",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "02c50a7cd69cc993633e9acdf7443ecf6fd490a993231ac3f122b871fcabcea6",
+        "timing": {
+          "start": 18.035,
+          "end": 24.865000000000002
+        },
+        "query": "electronic chip close up",
+        "anchors": [
+          "chip",
+          "microchip",
+          "processor",
+          "cpu",
+          "semiconductor"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "e0f5fd62965bba12730a54cbed508dc1e53ee5bdba8983d3a8f78b43bf7367eb",
+        "review_media_sha256": "66339b262cb12a4b95cb1247d70098cbd34e2ab531627a09af6e8700e7521851"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "66339b262cb12a4b95cb1247d70098cbd34e2ab531627a09af6e8700e7521851",
+        "scene_sha256": "e0f5fd62965bba12730a54cbed508dc1e53ee5bdba8983d3a8f78b43bf7367eb",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 0.82,
+            "frame_sha256": "e60d9a70c8c55a601889bd03f483a71f279578e6ffa4d0c9171140b66986edae"
+          },
+          {
+            "at_seconds": 3.415,
+            "frame_sha256": "cbb278815ab703a2485ba509b60bfbed7e0cbb6b1941edab490253c556ca9335"
+          },
+          {
+            "at_seconds": 6.01,
+            "frame_sha256": "e92974710730235d2c9d92ddaf62a7218927eebf08560a473a65e6386c3aad3f"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.82,
+              "observation": "Close-up of a populated green circuit board with surface-mount chips, resistors, capacitors and soldered components under blue lighting.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 3.415,
+              "observation": "Same circuit board close-up showing rows of small black integrated circuits and a larger tan component on the right.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 6.01,
+              "observation": "Circuit board close-up with visible board markings such as A, C42 and PR15 PR27 alongside mounted chips and passive components.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a real, populated electronic circuit board with prominent chips and components, matching the required illustrative subject for CoreWeave AI-chip context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "38698437",
+      "stock_url": "https://www.pexels.com/video/dynamic-stock-market-charts-displayed-on-screens-38698437/",
+      "stock_video_url": "https://videos.pexels.com/video-files/38698437/16438784_960_540_50fps.mp4",
+      "stock_title": "dynamic stock market charts displayed on screens 38698437",
+      "stock_description": "",
+      "stock_author": "Rafael Minguet Delgado",
+      "stock_author_url": "https://www.pexels.com/@thales13",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "stock exchange",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "9eb9b359d3ef324a48e13d42bc45395ef9d7c8453030ff4592ad117f0e17117a",
+        "timing": {
+          "start": 24.865000000000002,
+          "end": 33.529
+        },
+        "query": "stock exchange",
+        "anchors": [
+          "stock exchange",
+          "stock market",
+          "trading floor",
+          "nyse",
+          "nasdaq"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "327b8c755f56b11e938d2043b53644e3e24dfb5a1acdd88db5b34dfe96294d1d",
+        "review_media_sha256": "b7909f1dfeb777266821d51cec5f5644306e21e101d1acdef5fcf86e354bd0f0"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "b7909f1dfeb777266821d51cec5f5644306e21e101d1acdef5fcf86e354bd0f0",
+        "scene_sha256": "327b8c755f56b11e938d2043b53644e3e24dfb5a1acdd88db5b34dfe96294d1d",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.04,
+            "frame_sha256": "02abaa0a6d7047aba6522965a14adca157f009a82bc4de83ba4f3212123a0188"
+          },
+          {
+            "at_seconds": 4.332,
+            "frame_sha256": "789d7e1551632550a96cf0b205b0a71b899b9228dd738e4bad35316785953ba4"
+          },
+          {
+            "at_seconds": 7.624,
+            "frame_sha256": "6b853952b10f97d829b1bbd873c5e85963862fba4a332fad19a08b9fcc166b40"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.04,
+              "observation": "A laptop in the foreground shows a candlestick chart with green and red candles and volume bars, while a larger blurred screen behind it displays another stock-market chart with red and green bars.",
+              "subject_box": [
+                0.4,
+                0.4,
+                0.96,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 4.332,
+              "observation": "The same trading setup continues: the laptop screen shows a candlestick chart with green and red candles, and the background screen shows a blurred stock-market chart.",
+              "subject_box": [
+                0.4,
+                0.4,
+                0.96,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 7.624,
+              "observation": "The laptop screen still shows a candlestick chart with green and red candles and volume bars, with the blurred stock-market chart visible behind it.",
+              "subject_box": [
+                0.4,
+                0.4,
+                0.96,
+                0.99
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows stock-market trading charts on screens, matching the required illustrative subject for AI-chip profit doubts and market-watching context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
