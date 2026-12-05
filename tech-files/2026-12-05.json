@@ -1,7 +1,7 @@
 {
   "date": "2026-12-05",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-12-05]",
   "title": "Jensen Huang\u2019s DOE Clearance Was Revoked After 2025.",
   "narration": "NVIDIA CEO Jensen Huang held a Department of Energy \u201cQ\u2011level\u201d clearance that let him see highly classified U.S. nuclear program details. The clearance was granted so he could work with Los Alamos National Laboratory on supercomputers that simulate nuclear weapons tests. It was active from 2019 until it was revoked in 2025, ending his authorized access to those secrets. Q\u2011level clearances last five years and must be renewed, meaning Huang would have needed a second review in 2024 had it continued. TechCrunch notes that Huang\u2019s failure to contain the issue left lawmakers probing his security\u2011clearance status. Congress is now demanding Nvidia\u2019s records to determine whether any clearance violations occurred.",
@@ -421,5 +421,10 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17984317284132834",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-05T15:02:47.678557-05:00"
 }
