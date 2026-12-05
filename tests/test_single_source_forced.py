@@ -270,7 +270,7 @@ def test_build_script_uses_conditional_writer_and_reviewer_contract_and_validate
     assert ("Use two independent newsrooms" in model.call_args_list[1].kwargs["system"]) is not single
     assert ("This is a single-source story" in model.call_args_list[2].kwargs["system"]) is single
     if single:
-        assert len(writer_input["single_source_rules"]) == 7
+        assert len(writer_input["single_source_rules"]) == 10
         assert writer_input["must_cover"] == writer.single_source_must_cover(sources)
         assert "must carry the report's lead" in model.call_args_list[2].kwargs["system"]
         assert "unclear whether the threshold was reached, a margin call came, or more bitcoin collateral" in script["narration"]

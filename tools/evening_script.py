@@ -26,6 +26,28 @@ UNCLEAR = re.compile(
 TAKEAWAY_UNCERTAINTY = re.compile(
     r"\b(?:unclear|not clear|unconfirmed|not (?:yet )?(?:known|disclosed)|"
     r"has not (?:said|confirmed)|no confirmation)\b", re.I)
+MARKET_RULES = (
+    "Any price, index level, percentage move or market value must carry the day or time it applies to, taken from the source sentence (for example 'on Thursday', 'on Friday'), in the same sentence. Use the day word the source uses; if the source gives no day, do not use the figure. If two sources give figures for different days, name both days or use only the later one, never mix them in one claim. Never describe an earlier figure as the current or latest price.",
+    "Do not write that one event 'keeps', 'continues to', 'drives', 'suppresses', 'caused' or 'is why' another unless the cited excerpt says so in those terms. Say 'after' only for a sequence the excerpt gives. Present-tense claims about markets are not allowed unless the excerpt is dated the same day.",
+    "Name who said a claim, with the role exactly as the source states it. Do not turn an individual or company statement into 'analysts say', 'experts say' or 'observers say' unless the source uses that group.",
+)
+MARKET_CONTEXT = re.compile(
+    r"\b(?:prices?|fell|rose|drop|dropped|slid|surged|plunged|trading|shares|low|high|market value|worth)\b", re.I)
+_NON_MARKET_LABEL = r"revenues?|funding|financing|users|subscribers|raised"
+NON_MARKET_PREFIX = re.compile(
+    rf"\b(?:{_NON_MARKET_LABEL})\b(?:\s+(?!(?:prices?|shares|market|trading)\b)[a-z]+){{0,4}}\s*$", re.I)
+NON_MARKET_SUFFIX = re.compile(rf"\s+(?:in\s+)?(?:{_NON_MARKET_LABEL})\b", re.I)
+_AMOUNT = r"\d+(?:,\d{3})*(?:\.\d+)?"
+_SCALE = r"thousand|million|billion|trillion|[kmbt]"
+MARKET_FIGURE = re.compile(
+    rf"(?P<currency>[$€£¥₹])\s*(?P<cash>{_AMOUNT})(?:\s*(?P<scale>{_SCALE})\b)?"
+    rf"|(?P<word_cash>{_AMOUNT})(?:\s*(?P<word_scale>{_SCALE})\b)?\s+(?P<unit>dollars?|euros?|pounds?|yen|rupees?)\b"
+    rf"|(?P<percent>{_AMOUNT})\s*(?:%|per\s?cent\b)", re.I)
+MARKET_DATE = re.compile(
+    r"\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|today|yesterday|tonight|this morning|"
+    r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|"
+    r"Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2}(?:st|nd|rd|th)?|"
+    r"\d{1,2}:[0-5]\d)\b", re.I)
 
 
 class EditorialRejected(RuntimeError):
@@ -379,9 +401,64 @@ def repair_narration(narration, sources, issues, model):
     return revised
 
 
+def _market_sentences(text):
+    text = text.strip()
+    # Normalize abbreviation dots in dates before looking for sentence breaks.
+    text = MARKET_DATE.sub(lambda match: match[0].replace(".", ""), text)
+    if text and not re.search(r'[.!?]["”’)\]]*$', text):
+        text += "."
+    return complete_sentences(text)
+
+
+def _market_figures(text, *, source=False):
+    scales = {"k": "thousand", "m": "million", "b": "billion", "t": "trillion"}
+    units = {"dollar": "$", "euro": "€", "pound": "£", "yen": "¥", "rupee": "₹"}
+    for match in MARKET_FIGURE.finditer(text):
+        if source and (NON_MARKET_PREFIX.search(text[:match.start()]) or NON_MARKET_SUFFIX.match(text[match.end():])):
+            continue
+        if match["percent"]:
+            yield "%", match["percent"].replace(",", ""), ""
+        else:
+            scale = (match["scale"] or match["word_scale"] or "").lower()
+            currency = match["currency"] or units[match["unit"].lower().rstrip("s")]
+            yield currency, (match["cash"] or match["word_cash"]).replace(",", ""), scales.get(scale, scale)
+
+
+def _market_dates(text):
+    return {" ".join(match[0].casefold().split()) for match in MARKET_DATE.finditer(text)}
+
+
+def undated_market_figure(text, cited_reports):
+    """Require a date found with the same market amount in a cited report sentence."""
+    if not MARKET_FIGURE.search(text):
+        return False
+    dates_by_figure = {}
+    for report in cited_reports:
+        for sentence in _market_sentences(report):
+            if MARKET_CONTEXT.search(sentence):
+                for figure in _market_figures(sentence, source=True):
+                    dates_by_figure.setdefault(figure, set()).update(_market_dates(sentence))
+    for sentence in _market_sentences(text):
+        for figure in _market_figures(sentence):
+            if figure in dates_by_figure and not (_market_dates(sentence) & dates_by_figure[figure]):
+                return True
+    return False
+
+
+def _dated_headline_errors(draft, sources):
+    reports = [source["text"] for source in sources]
+    headlines = [("title", draft.get("title"))]
+    claim = draft.get("headline_claim")
+    if isinstance(claim, dict):
+        headlines.append(("headline_claim", claim.get("text")))
+    return [f"{field}: date the price/market figure" for field, text in headlines
+            if isinstance(text, str) and undated_market_figure(text, reports)]
+
+
 def draft_errors(draft, sources, *, warnings=None):
     """Report all mechanical issues together, not one defect per model retry."""
     from tools.reel_formats import edition_for
+    edition = edition_for(sources)
     errors = []
     for label, text, minimum in [("title", draft.get("title"), 3)] + [
             (f"scenes[{i}].headline", s.get("headline"), 2) for i, s in enumerate(draft.get("scenes", []))]:
@@ -399,7 +476,7 @@ def draft_errors(draft, sources, *, warnings=None):
                 errors.append(f"{label}: replace {text!r} with a complete {minimum}–6 word title, <=48 characters")
     all_text = " ".join(s.get("narration", "") for s in draft.get("scenes", []))
     count = len(all_text.split())
-    if count > MAX_WORDS or (edition_for(sources) == "after_close" and count < 40):
+    if count > MAX_WORDS or (edition == "after_close" and count < 40):
         errors.append(f"Total spoken words={count}; target roughly 65, maximum {MAX_WORDS}. "
                       "Balance context, mechanism and payoff across four scenes; keep the opening sentence short")
     catalog = {s["id"]: s for s in sources}
@@ -428,6 +505,8 @@ def draft_errors(draft, sources, *, warnings=None):
                 errors.append(f"scenes[{i}]: narration is immutable. Select exact evidence for each value from these source IDs {eligible}; values may require multiple sources. Do not rewrite speech")
             else:
                 errors.append(f"scenes[{i}]: remove unsupported/rounded numbers {sorted(extra)}")
+        if edition == "daily_news" and undated_market_figure(text, supporting):
+            errors.append(f"scenes[{i}]: date the price/market figure")
         tokens = copy_tokens(" ".join(supporting))
         runs = {tuple(tokens[j:j+10]) for j in range(len(tokens)-9)}
         spoken = copy_tokens(text)
@@ -450,6 +529,8 @@ def draft_errors(draft, sources, *, warnings=None):
             errors.append("script: rewrite copied phrasing across the script, do not just change one word: " + repr(diagnostic['runs'][:4]))
         elif warnings is not None:
             warnings.append({'scene': None, 'check': 'copied_runs_advisory', **diagnostic})
+    if edition == "daily_news":
+        errors.extend(_dated_headline_errors(draft, sources))
     return errors
 
 
@@ -681,7 +762,7 @@ def validate_draft(draft, sources, day, *, warnings=None):
         raise ValueError("Exactly four scenes are required")
     catalog = {s["id"]: s for s in sources}
     used, sentences, all_spoken, all_runs, all_source_tokens = set(), [], [], set(), []
-    for scene, role in zip(scenes, ["hook", "development", "explanation", "takeaway"]):
+    for i, (scene, role) in enumerate(zip(scenes, ["hook", "development", "explanation", "takeaway"])):
         if scene.get("role") != role:
             raise ValueError("Scene order: hook, development, explanation, takeaway")
         scene["headline"] = short_title(scene.get("headline"))
@@ -705,6 +786,8 @@ def validate_draft(draft, sources, day, *, warnings=None):
         extra = numbers(text + " " + scene["headline"]) - numbers(' '.join(supporting))
         if extra:
             raise ValueError("Narration/headline includes unsupported numbers: " + repr(sorted(extra)))
+        if edition == "daily_news" and undated_market_figure(text, supporting):
+            raise ValueError(f"scenes[{i}]: date the price/market figure")
         tokens = copy_tokens(" ".join(supporting))
         runs = {tuple(tokens[i:i+10]) for i in range(len(tokens)-9)}
         spoken = copy_tokens(text)
@@ -737,6 +820,8 @@ def validate_draft(draft, sources, day, *, warnings=None):
         raise ValueError("Provide a short factual caption and a specific complete question")
     if numbers(title + " " + caption + " " + question) - numbers(" ".join(s["text"] for s in sources)):
         raise ValueError("Cover or caption includes an unsupported number")
+    if edition == "daily_news" and (date_errors := _dated_headline_errors(draft, sources)):
+        raise ValueError("; ".join(date_errors))
     query = str(draft.get("cover_query", "")).strip()
     if not 2 <= len(query.split()) <= 6:
         raise ValueError("Provide a concrete cover-photo query")
@@ -843,6 +928,11 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 "The takeaway must say, in plain words, that the report says it is unclear or not disclosed, whenever must_cover.open_questions is not empty. Do not answer the open question.",
             ]
             narrative_input["must_cover"] = single_source_must_cover(sources)
+        if edition == "daily_news":
+            if single:
+                narrative_input["single_source_rules"].extend(MARKET_RULES)
+            else:
+                narrative_input["instruction"] += " " + " ".join(MARKET_RULES)
     if creative:
         narrative_input["opening_experiment"] = creative
     narrative_user = json.dumps(narrative_input)
@@ -860,8 +950,11 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 "Use two independent newsrooms across scenes.",
                 f"Use only the supplied newsroom across scenes. Name {sources[0]['newsroom']} in why_it_matters. "
                 "Keep the title and caption cautious and preserve estimates and uncertainty.")
+    if edition == "daily_news":
+        packaging_system += "\n" + " ".join(MARKET_RULES)
     attempt_reports = []
     claims = []
+    date_repair_requested = False
     for attempt in range(3 if edition != "after_close" else 4):
         # Switch only the automatically selected model, never an explicit override.
         if attempt >= 2 and available:
@@ -934,6 +1027,14 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         unsupported = numbers(narration) - numbers(" ".join(s["text"] for s in sources))
         if unsupported:
             issues.append("Remove unsupported or rounded numerical values: " + repr(sorted(unsupported)))
+        date_errors = []
+        if edition == "daily_news" and claims and len(sentences) >= 4:
+            catalog = {source["id"]: source["text"] for source in sources}
+            for i, scene in enumerate(narration_scenes(narration)):
+                if any(undated_market_figure(claim["text"], [catalog[ref["source_id"]] for ref in claim["evidence"]])
+                       for claim in claims if claim["text"] in scene["narration"]):
+                    date_errors.append(f"scenes[{i}]: date the price/market figure")
+        issues.extend(date_errors)
         numerical_facts = numbers(re.sub(r"\bS&P\s*500\b|\b\d+-year\b", "", narration, flags=re.I))
         if len(numerical_facts) > MAX_NUMERICAL_FACTS:
             issues.append(f"There are {len(numerical_facts)} numerical facts; maximum {MAX_NUMERICAL_FACTS}. "
@@ -957,6 +1058,10 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         print("Recap narration: " + json.dumps(report), flush=True)
         if not issues:
             break
+        if date_errors:
+            if date_repair_requested:
+                raise EditorialRejected("Original narration failed before packaging: " + " | ".join(issues))
+            date_repair_requested = True
         numeric_instruction = (f"Keep at most {MAX_NUMERICAL_FACTS} essential source-supported figures. "
                                "Remove secondary figures even when supported; retain only those needed for the main explanation. "
                                "Never round a value or turn an exact reported comparison into an unsupported claim. ")
@@ -1081,6 +1186,11 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 "Every false verdict requires an issue naming the offending scene and concrete defect; never return a false verdict with an empty issues array. "
                 "If narration itself needs revision add narration_issues:[specific defects in spoken passages]; otherwise narration_issues:[]. "
                 "This is consistency review, not independent verification of reporting." +
+                (" Reject (supported=false) a price or market figure without its source day or time, or prices from different "
+                 "days presented as if both were current. Reject causal wording or present-tense market claims the cited excerpt "
+                 "does not make, including present-tense market claims from a different editorial day. Reject attribution "
+                 "to an unnamed group unless the cited source expressly names that group. Preserve the speaker's stated role."
+                 if edition == "daily_news" else "") +
                 (" This is a single-source story from one newsroom. Block (supported=false) unless: the newsroom is named "
                  "in the narration; every estimate, risk and unknown from the source is kept as such; nothing unconfirmed "
                  "is presented as fact; title and caption do not overstate. The first scene must carry the report's lead "
