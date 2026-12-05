@@ -6,6 +6,7 @@ import pytest
 
 from tools import delivery_queue, reel_pacing
 from tools.evening_publish import carried_now, validate_queued_source
+from tools.reel_delivery_policy import queue_priority, stale_news
 
 
 def dt(value):
@@ -96,3 +97,25 @@ def test_november_30_news_survives_overnight_with_bound_gate():
         validate_queued_source(item, '2026-11-30', None, now=dt('2026-12-01T14:00:00+00:00'))
     with pytest.raises(ValueError):
         validate_queued_source(item, '2026-11-30', gate, now=dt('2026-12-01T17:30:00+00:00'))
+
+
+@pytest.mark.parametrize('day,local_time,expected', [
+    ('2026-12-04', '12:48', True),
+    ('2026-12-04', '12:00', True),
+    ('2026-12-04', '11:59', False),
+    ('2026-12-03', '11:59', True),
+    ('2026-12-05', '12:48', False),
+])
+def test_tech_files_use_news_date_grace_and_priority(day, local_time, expected):
+    record = {'slot': 'tech_files', 'date': day, 'id': f'{day}-tech_files'}
+    now = dt(f'2026-12-05T{local_time}:00-05:00')
+    assert stale_news(record, now) is expected
+    assert queue_priority(record, now)[0] == (1 if expected else 0)
+
+
+@pytest.mark.parametrize('slot', ['origins', 'tech_drawn', 'carousel'])
+def test_old_evergreen_slots_do_not_expire(slot):
+    record = {'slot': slot, 'date': '2026-12-01'}
+    now = dt('2026-12-05T12:48:00-05:00')
+    assert not stale_news(record, now)
+    assert queue_priority(record, now)[0] == 1

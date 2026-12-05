@@ -216,8 +216,9 @@ def test_stale_news_expires_without_blocking_todays_origins():
 @pytest.mark.parametrize("active", [False, True])
 def test_watchdog_dispatches_one_saved_episode_and_no_competing_daily_slot(active):
     config = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
-    records = {f"2026-10-27-{slot}": {"id": f"2026-10-27-{slot}", "slot": slot, "date": "2026-10-27",
-               "state": "queued", "not_before": "2026-10-28T12:00:00-04:00"} for slot in ("origins", "tech_files")}
+    records = {f"{day}-{slot}": {"id": f"{day}-{slot}", "slot": slot, "date": day,
+               "state": "queued", "not_before": "2026-10-28T12:00:00-04:00"}
+               for day, slot in (("2026-10-27", "origins"), ("2026-10-28", "tech_files"))}
     sent = []
     def request(path, *, method="GET", body=None, **params):
         if path.endswith("/runs"):
@@ -239,7 +240,7 @@ def test_watchdog_dispatches_one_saved_episode_and_no_competing_daily_slot(activ
     assert len(sent) == (0 if active else 1)
     assert all(r["state"] == "queued" for r in records.values())
     if not active:
-        assert sent[0]["inputs"]["queue_id"] == "2026-10-27-origins"
+        assert sent[0]["inputs"]["queue_id"] == "2026-10-28-tech_files"
         scheduler.recover_due(api, now, config)
         assert len(sent) == 1  # The new run is not visible yet; lease protects it.
     else:

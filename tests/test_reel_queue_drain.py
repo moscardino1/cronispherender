@@ -60,7 +60,7 @@ class State:
 
 
 def test_full_drain_prioritizes_todays_news_then_oldest_evergreen_across_cutoff():
-    state = State([episode('2026-11-19', 'tech_files'), episode('2026-11-18', 'origins'),
+    state = State([episode('2026-11-19', 'origins'), episode('2026-11-18', 'origins'),
                    episode('2026-11-20', 'news')])
     def sweep(stamp):
         now = datetime.fromisoformat(stamp)
@@ -73,8 +73,8 @@ def test_full_drain_prioritizes_todays_news_then_oldest_evergreen_across_cutoff(
     assert len(state.sent) == 1
     state.publish('2026-11-20-news', evening)
     sweep('2026-11-20T20:50:00-05:00')
-    for slot, day in [('origins', '2026-11-18'), ('tech_files', '2026-11-19')]:
-        assert state.records[f'/contents/reel-delivery-queue/{day}-{slot}.json']['not_before'] == '2026-11-21T09:00:00-05:00'
+    for day in ('2026-11-18', '2026-11-19'):
+        assert state.records[f'/contents/reel-delivery-queue/{day}-origins.json']['not_before'] == '2026-11-21T09:00:00-05:00'
     sweep('2026-11-20T21:00:00-05:00')
     assert len(state.sent) == 1  # 21:00 is outside the window, not a third evening slot.
     sweep('2026-11-21T09:50:00-05:00')
@@ -85,8 +85,8 @@ def test_full_drain_prioritizes_todays_news_then_oldest_evergreen_across_cutoff(
     sweep((next_due - timedelta(seconds=1)).isoformat())
     assert len(state.sent) == 2
     sweep(next_due.isoformat())
-    assert state.sent[-1]['queue_id'] == '2026-11-19-tech_files'
-    state.publish('2026-11-19-tech_files', next_due)
+    assert state.sent[-1]['queue_id'] == '2026-11-19-origins'
+    state.publish('2026-11-19-origins', next_due)
     sweep('2026-11-21T16:00:00-05:00')
     assert len(state.sent) == 3
 
@@ -140,8 +140,8 @@ def test_worker_refuses_stale_news_after_a_delayed_queue_dispatch(monkeypatch):
     from tools.evening_publish import publication_guard
     with pytest.raises(DeliveryExpired):
         publication_guard(queued['date'], now=now, edition='daily_news', replay=True, queue_record=queued)
-    evergreen = episode('2026-10-01', 'tech_files')
-    publication_guard(evergreen['date'], now=now, edition='tech_files', replay=True, queue_record=evergreen)
+    evergreen = episode('2026-10-01', 'origins')
+    publication_guard(evergreen['date'], now=now, edition='tech_backup', replay=True, queue_record=evergreen)
     current_news = episode('2026-11-21', 'news')
     publication_guard(current_news['date'], now=now, edition='daily_news', queue_record=current_news)
 

@@ -1,9 +1,12 @@
 from datetime import datetime, timedelta, timezone
 import json
+from unittest.mock import Mock
 
 import pytest
 
-from tools import evening_publish, evening_script, evening_sources, reel_replay
+from tests.test_reel_queue_drain import CONFIG, State, drain, episode
+from tools import delivery_queue, evening_publish, evening_script, evening_sources, reel_replay
+from tools.reel_delivery_policy import DeliveryExpired
 from tools.run_evening_briefing_job import resume_script
 
 
@@ -88,3 +91,53 @@ def test_resume_script_uses_carried_source_only_for_bound_queue(tmp_path, monkey
     with pytest.raises(AfterSources):
         resume_script(tmp_path, day, 'daily_news', replay=True, queued=queue)
     assert calls == [('replay', None)]
+
+
+def test_stale_tech_files_defer_skips_before_reading_artifact_and_expires_queue(tmp_path, monkeypatch):
+    now = datetime.fromisoformat('2026-12-05T12:48:00-05:00')
+    record = episode('2026-12-04', 'tech_files')
+    store = Mock(read=Mock(return_value=(record, 'sha')))
+    monkeypatch.setattr(delivery_queue, 'DeliveryQueue', Mock(return_value=store))
+    result = delivery_queue.defer(tmp_path, 'tech_files', record['date'], 'token', now=now, reserve=True)
+    assert result == {'ok': True, 'skipped': True, 'reason': 'stale_news', 'queue_id': record['id']}
+    store.write.assert_called_once_with({**record, 'state': 'expired', 'reason': 'stale_news',
+                                         'expired_at': now.isoformat()}, 'sha')
+    with pytest.raises(ValueError, match="Only today's queued News"):
+        delivery_queue.defer(tmp_path, 'tech_files', record['date'], 'token', now=now, replace=True)
+
+
+def test_stale_tech_files_request_raises_delivery_expired(monkeypatch):
+    now = datetime.fromisoformat('2026-12-05T12:48:00-05:00')
+    record = episode('2026-12-04', 'tech_files')
+    store = Mock(read=Mock(return_value=(record, 'sha')))
+    monkeypatch.setattr(delivery_queue, 'DeliveryQueue', Mock(return_value=store))
+    monkeypatch.setattr(delivery_queue, 'datetime', Mock(now=Mock(return_value=now)))
+    with pytest.raises(DeliveryExpired, match=record['id']):
+        delivery_queue.request('token', record['id'])
+    assert store.write.call_args.args[0]['state'] == 'expired'
+    with pytest.raises(DeliveryExpired, match=record['id']):
+        evening_publish.publication_guard(record['date'], now=now, edition='tech_files', queue_record=record)
+
+
+@pytest.mark.parametrize('have_current_episode', [False, True])
+def test_watchdog_expires_old_tech_files_without_blocking_today(have_current_episode):
+    now = datetime.fromisoformat('2026-12-05T12:48:00-05:00')
+    config = {**CONFIG, 'slots': [slot for slot in CONFIG['slots'] if slot['id'] == 'tech_files']}
+    old = {**episode('2026-12-04', 'tech_files'), 'lease_until': '2026-12-05T13:00:00-05:00'}
+    today = episode('2026-12-05', 'tech_files')
+    state = State([old, today] if have_current_episode else [old])
+    statuses = drain.recover_due(state, now, config)
+    expired = state.records[f"/contents/reel-delivery-queue/{old['id']}.json"]
+    assert expired['state'] == 'expired' and 'lease_until' not in expired
+    assert any(item.get('queue_id') == old['id'] and item['status'] == 'expired' for item in statuses)
+    expected_inputs = {'publish': 'true', 'queue_id': today['id']} if have_current_episode else {'publish': 'true'}
+    assert state.sent == [expected_inputs]
+
+
+def test_watchdog_does_not_regenerate_tech_files_already_marked_expired_during_grace():
+    now = datetime.fromisoformat('2026-12-05T11:59:00-05:00')
+    config = {**CONFIG, 'slots': [slot for slot in CONFIG['slots'] if slot['id'] == 'tech_files']}
+    old = {**episode('2026-12-04', 'tech_files'), 'state': 'expired'}
+    state = State([old])
+    assert drain.recover(state, now, config, editorial_day=old['date'])[0]['status'] == 'stale_news_not_regenerated'
+    assert not state.sent
