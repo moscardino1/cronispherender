@@ -63,6 +63,6 @@ def test_recent_context_checks_all_lanes_and_previous_week_without_blocking_on_m
             if self.lane == 'daily_news' and day == '2026-11-05':
                 raise RuntimeError('temporary failure')
             return None, None
-    with patch('tools.evening_publish.ledger_for', side_effect=lambda lane, token: FakeLedger(lane)):
+    with patch('tools.evening_publish.ledger_for', side_effect=lambda lane, token, slot='news': FakeLedger(lane)):
         records = recent_story_context('token', '2026-11-08', 'tech_files')
     assert [r['title'] for r in records] == ['A prior story']

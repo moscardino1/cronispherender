@@ -8,7 +8,7 @@ from tools.reel_delivery_policy import DeliveryExpired
 
 def report(main, slot):
     from tools.review_budget import flush, start, stop
-    tokens = start(slot)
+    tokens = start("news" if slot == "hot" else slot)
     try:
         return _report(main, slot)
     finally:

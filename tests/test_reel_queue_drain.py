@@ -1,6 +1,6 @@
 """Exercise the real drain policy across clocks, expiry, and publication receipts."""
 import base64
-from datetime import datetime
+from datetime import datetime, timedelta
 import importlib.util
 import json
 from pathlib import Path
@@ -66,11 +66,12 @@ def test_full_drain_prioritizes_todays_news_then_oldest_evergreen_across_cutoff(
         now = datetime.fromisoformat(stamp)
         with patch.object(drain, 'recover', return_value=[]):
             return drain.recover_due(state, now, CONFIG)
-    sweep('2026-11-20T18:00:00-05:00')
+    evening = datetime.fromisoformat('2026-11-20T21:00:00-05:00') - reel_pacing.gap() + timedelta(minutes=1)
+    sweep(evening.isoformat())
     assert [s['queue_id'] for s in state.sent] == ['2026-11-20-news']
-    sweep('2026-11-20T18:00:01-05:00')  # Dispatch lease covers eventual consistency.
+    sweep((evening + timedelta(seconds=1)).isoformat())  # Dispatch lease covers eventual consistency.
     assert len(state.sent) == 1
-    state.publish('2026-11-20-news', datetime.fromisoformat('2026-11-20T18:00:00-05:00'))
+    state.publish('2026-11-20-news', evening)
     sweep('2026-11-20T20:50:00-05:00')
     for slot, day in [('origins', '2026-11-18'), ('tech_files', '2026-11-19')]:
         assert state.records[f'/contents/reel-delivery-queue/{day}-{slot}.json']['not_before'] == '2026-11-21T09:00:00-05:00'
@@ -78,12 +79,14 @@ def test_full_drain_prioritizes_todays_news_then_oldest_evergreen_across_cutoff(
     assert len(state.sent) == 1  # 21:00 is outside the window, not a third evening slot.
     sweep('2026-11-21T09:50:00-05:00')
     assert state.sent[-1]['queue_id'] == '2026-11-18-origins'  # No 13:30 lane gate.
-    state.publish('2026-11-18-origins', datetime.fromisoformat('2026-11-21T09:50:00-05:00'))
-    sweep('2026-11-21T12:49:59-05:00')
+    morning = datetime.fromisoformat('2026-11-21T09:50:00-05:00')
+    state.publish('2026-11-18-origins', morning)
+    next_due = morning + reel_pacing.gap()
+    sweep((next_due - timedelta(seconds=1)).isoformat())
     assert len(state.sent) == 2
-    sweep('2026-11-21T12:50:00-05:00')
+    sweep(next_due.isoformat())
     assert state.sent[-1]['queue_id'] == '2026-11-19-tech_files'
-    state.publish('2026-11-19-tech_files', datetime.fromisoformat('2026-11-21T12:50:00-05:00'))
+    state.publish('2026-11-19-tech_files', next_due)
     sweep('2026-11-21T16:00:00-05:00')
     assert len(state.sent) == 3
 

@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
-WORKFLOWS = ('daily-tech-history.yml', 'daily-youtube-summary.yml', 'daily-tech-files.yml')
+WORKFLOWS = ('daily-tech-history.yml', 'daily-youtube-summary.yml', 'daily-tech-files.yml', 'daily-hot-news.yml')
 MAX_ATTEMPTS = 3
 ET = ZoneInfo('America/New_York')
 

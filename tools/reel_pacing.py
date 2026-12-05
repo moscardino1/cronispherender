@@ -41,7 +41,7 @@ def ready_at(token, *, now=None, key=None, reserve=False):
     """Return the next available time, or atomically reserve an available slot.
 
     A reservation spans the publish attempt plus the gap. A confirmed receipt
-    resets it to exactly three hours after publication. Unknown outcomes retain
+    resets it to the configured gap after publication. Unknown outcomes retain
     the reservation; the existing per-episode ledger still reconciles duplicates.
     """
     now = now or datetime.now(TZ)

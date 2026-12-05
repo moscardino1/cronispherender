@@ -70,8 +70,9 @@ class HistoryLedger:
         return response.json()["content"]["sha"]
 
 
-def find_published(marker: str) -> str | None:
+def find_published(marker: str, *, caption_digest: str | None = None) -> str | None:
     """Reconcile an uncertain attempt, without ever reissuing media_publish."""
+    from hashlib import sha256
     token = os.getenv("IG_GRAPH_ACCESS_TOKEN", "").strip()
     user = os.getenv("IG_GRAPH_USER_ID", "").strip()
     if not token or not user:
@@ -84,7 +85,8 @@ def find_published(marker: str) -> str | None:
             raise RuntimeError(f"Cannot reconcile Instagram publication: HTTP {response.status_code}")
         data = response.json()
         for item in data.get("data", []):
-            if marker in str(item.get("caption", "")):
+            caption = str(item.get("caption", ""))
+            if marker in caption and (caption_digest is None or sha256(caption.strip().encode()).hexdigest() == caption_digest):
                 return str(item["id"])
         after = data.get("paging", {}).get("cursors", {}).get("after")
         if not data.get("paging", {}).get("next") or not after:

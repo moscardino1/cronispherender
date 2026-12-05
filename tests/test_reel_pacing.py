@@ -34,12 +34,12 @@ def clock(monkeypatch):
 
 def test_only_one_lane_can_reserve_and_confirmation_spaces_from_actual_publication(clock):
     assert pacing.ready_at("token", key="2026-11-17-origins", reserve=True, now=NOW) is None
-    assert pacing.ready_at("token", key="2026-11-17-news", reserve=True, now=NOW) == NOW + timedelta(minutes=200)
+    assert pacing.ready_at("token", key="2026-11-17-news", reserve=True, now=NOW) == NOW + pacing.gap() + timedelta(minutes=20)
     # A resumed copy of the same job still has the existing episode ledger's
     # atomic intent/reconciliation check; pacing itself must not strand it.
     assert pacing.ready_at("token", key="2026-11-17-origins", reserve=True, now=NOW) is None
     pacing.confirm("token", "2026-11-17-origins", "media-1", now=NOW + timedelta(minutes=7))
-    due = NOW + timedelta(minutes=187)
+    due = NOW + pacing.gap() + timedelta(minutes=7)
     assert pacing.ready_at("token", key="news", now=due - timedelta(seconds=1)) == due
     assert pacing.ready_at("token", key="news", reserve=True, now=due) is None
 
@@ -50,7 +50,7 @@ def test_atomic_conflict_queues_loser_instead_of_approving_both(clock, monkeypat
         original_write({**record, "key": "2026-11-17-news"}, sha)
         return False
     monkeypatch.setattr(clock, "write", competing_write)
-    assert pacing.ready_at("token", key="2026-11-17-origins", reserve=True, now=NOW) == NOW + timedelta(minutes=200)
+    assert pacing.ready_at("token", key="2026-11-17-origins", reserve=True, now=NOW) == NOW + pacing.gap() + timedelta(minutes=20)
     assert clock.record["key"] == "2026-11-17-news"
 
 
@@ -58,11 +58,11 @@ def test_uncertain_publication_keeps_spacing_and_never_confirms_a_different_epis
     pacing.ready_at("token", key="2026-11-17-origins", reserve=True, now=NOW)
     with pytest.raises(RuntimeError, match="reservation changed"):
         pacing.confirm("token", "2026-11-17-news", "wrong", now=NOW)
-    assert pacing.ready_at("token", key="news", now=NOW + timedelta(minutes=10)) == NOW + timedelta(minutes=200)
+    assert pacing.ready_at("token", key="news", now=NOW + timedelta(minutes=10)) == NOW + pacing.gap() + timedelta(minutes=20)
 
 
 def test_gap_crossing_cutoff_queues_exact_episode_for_next_morning(clock, tmp_path):
-    published = NOW.replace(hour=19, minute=0)
+    published = NOW.replace(hour=21, minute=0) - pacing.gap()
     pacing.ready_at("token", key="2026-11-17-origins", reserve=True, now=published)
     pacing.confirm("token", "2026-11-17-origins", "media-1", now=published)
     script = {"narration": "Saved approved reporting.", "sources": [{"url": "original"}]}

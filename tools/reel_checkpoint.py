@@ -15,7 +15,7 @@ import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 40_000_000
-KINDS = {"origins", "news", "tech_files", "tech_backup", "tech_drawn"}
+KINDS = {"origins", "news", "hot", "tech_files", "tech_backup", "tech_drawn"}
 FILES = {"tech-history.mp4", "evening-briefing.mp4", "tech-drawn.mp4", "episode.json", "words.json", "aligned_scenes.json", "captions.ass", "audio_manifest.json", "reel_cover.jpg", "script.json", "sources.json",
          "video_quality.json", "caption.txt", "editorial_plan.json", "speech_timing.json", "narration.mp3",
          "narration.wav", "narration_cache.json", "source_end_card.png", "source_end_card.json", "series_end_card.png", "production_failure.json",

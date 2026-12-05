@@ -4,6 +4,13 @@ from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo("America/Toronto")
 START, CUTOFF = time(9), time(21)
+NEWS_SLOTS = frozenset({"news", "hot"})
+
+
+def slot_for(edition, news_slot="news"):
+    if news_slot not in NEWS_SLOTS or (news_slot == "hot" and edition not in {"after_close", "daily_news"}):
+        raise ValueError("Invalid slot for this reel edition")
+    return {"tech_files": "tech_files", "tech_backup": "origins"}.get(edition, news_slot)
 
 
 def slot_time(slot):

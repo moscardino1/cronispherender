@@ -108,10 +108,11 @@ def test_four_valid_source_passages_are_allowed_but_each_id_is_still_checked():
 def test_late_tech_files_retry_excludes_already_published_afternoon_story():
     published = {"state": "published", "narration": "Apple introduced a touchscreen Mac.", "editorial_sources": ["https://example.org/mac"]}
     with patch("tools.evening_publish.ledger_for") as ledger_for:
-        ledger_for.return_value.read.side_effect = [(published, "sha"), (None, None)]
+        ledger_for.return_value.read.side_effect = [(published, "sha"), (None, None), (None, None)]
         narration, urls = worker.published_peer_context("token", "2026-10-28", "tech_files")
     assert "touchscreen" in narration and urls == published["editorial_sources"]
-    assert [c.args[0] for c in ledger_for.call_args_list] == ["tech_backup", "daily_news"]
+    assert [(c.args[0], c.kwargs.get("slot", "news")) for c in ledger_for.call_args_list] == [
+        ("tech_backup", "news"), ("daily_news", "news"), ("daily_news", "hot")]
 
 
 def test_queue_retry_keeps_exact_validated_script_bytes_and_rejects_another_story(tmp_path):
@@ -172,7 +173,7 @@ def test_spacing_holds_saved_delivery_but_allows_one_missing_reel_to_prepare(act
             return [{"name": queued["id"] + '.json'}]
         if path.endswith('/2026-11-17-news.json'):
             return encoded(queued)
-        if path == '/contents/tech-files/2026-11-17.json':
+        if path in {'/contents/tech-files/2026-11-17.json', '/contents/hot-news/2026-11-17.json'}:
             return encoded({"date": "2026-11-17", "state": "published", "instagram_reel_media_id": "42"})
         return None
     api = Mock(request=Mock(side_effect=request))
@@ -200,7 +201,7 @@ def test_stale_news_expires_without_blocking_todays_origins():
             return [{"name": record["id"] + '.json'}]
         if path.endswith('/2026-11-16-news.json'):
             return encoded(record)
-        if path == '/contents/tech-files/2026-11-17.json':
+        if path in {'/contents/tech-files/2026-11-17.json', '/contents/hot-news/2026-11-17.json'}:
             return encoded({"date": "2026-11-17", "state": "published", "instagram_reel_media_id": "42"})
         return None
     api = Mock(request=Mock(side_effect=request))
@@ -267,7 +268,7 @@ def test_future_queue_entry_does_not_block_todays_due_slots():
 
 def test_old_queue_runs_do_not_exhaust_current_origins_budget():
     config = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
-    config["slots"] = [config["slots"][1]]
+    config["slots"] = [slot for slot in config["slots"] if slot["id"] == "origins"]
     old = {"id": "2026-10-30-origins", "slot": "origins", "date": "2026-10-30", "state": "published",
            "source_run_id": "41360362826", "dispatches": ["2026-11-01T21:10:24+00:00"]}
     runs = [

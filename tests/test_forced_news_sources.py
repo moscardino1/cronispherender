@@ -221,7 +221,7 @@ def test_reuse_rejects_sources_with_automatic_breaking_window(tmp_path):
 def runner(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     for name in ("DELIVERY_QUEUE_ID", "EDITORIAL_DATE", "NEWS_SOURCE_URLS", "NEWS_SINGLE_SOURCE", "NEWS_REPLACE_QUEUED",
-                 "REPLAY_EVENING", "EVENING_PILOT",
+                 "REPLAY_EVENING", "EVENING_PILOT", "REEL_SLOT",
                  "REPLAY_SOURCE_RUN", "REUSE_EVENING_ARTIFACT", "UPLOAD_YOUTUBE"):
         monkeypatch.delenv(name, raising=False)
     for name, value in {"CRONISPHERE_PUBLIC_URL": "https://publisher.test", "SCHEDULED_POST_SECRET": "test",

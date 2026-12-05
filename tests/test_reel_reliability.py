@@ -232,7 +232,7 @@ def test_checkpoint_fingerprints_are_isolated_by_day_and_slot():
 
 def config():
     c = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
-    c["slots"] = [c["slots"][1]]
+    c["slots"] = [slot for slot in c["slots"] if slot["id"] == "origins"]
     return c
 
 
@@ -311,9 +311,9 @@ def test_sixteen_ten_recovery_can_retry_the_fifteen_twenty_eight_failure():
     assert status["attempt"] == 2
 
 
-def test_schedule_has_three_daily_slots_and_no_48_times_daily_watchdog():
+def test_schedule_has_four_daily_slots_and_no_48_times_daily_watchdog():
     c = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
-    assert [s["id"] for s in c["slots"]] == ["tech_files", "origins", "news"]
+    assert [s["id"] for s in c["slots"] if not s.get("weekly")] == ["tech_files", "hot", "origins", "news"]
     news = (ROOT / ".github/workflows/daily-youtube-summary.yml").read_text()
     assert 'cron: "30 17 * * *"' in news
     watchdog = (ROOT / ".github/workflows/retry-runner-failures.yml").read_text()
@@ -810,7 +810,7 @@ def test_work_saved_after_midnight_keeps_its_original_editorial_date(tmp_path):
 
 def test_delayed_last_watchdog_expires_news_but_resumes_yesterdays_evergreen():
     c = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
-    c["slots"] = [c["slots"][2]]
+    c["slots"] = [slot for slot in c["slots"] if slot["id"] == "news"]
     failed = [run(id=40149238908, created_at="2026-10-25T01:05:14Z", updated_at="2026-10-25T01:11:03Z"),
               run(id=40149636119, created_at="2026-10-25T01:11:14Z", updated_at="2026-10-25T01:13:00Z")]
     now = datetime.fromisoformat("2026-10-25T04:31:24+00:00")

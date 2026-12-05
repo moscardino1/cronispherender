@@ -429,6 +429,7 @@ def evening_briefing_capabilities():
     return jsonify({"ok": True, "artifact_upload": ARTIFACT_VERSION, "script_version": VERSION,
                     "publisher_busy": youtube_daily_lock.locked(),
                     "archived_replay": 1,
+                    "slots": ["news", "hot"],
                     "editions": ["after_close", "daily_news", "tech_files", "tech_backup"]})
 
 
@@ -436,7 +437,11 @@ def evening_briefing_capabilities():
 def evening_briefing_status_route():
     if not _scheduled_authorized(_scheduled_token()):
         return jsonify({"ok": False}), 404
-    return jsonify({"ok": True, **_read_job_status("evening_briefing", evening_briefing_status)})
+    status = _read_job_status("evening_briefing", evening_briefing_status)
+    slot = request.args.get("slot")
+    if slot and slot != status.get("slot", "news"):
+        return jsonify({"ok": True, "state": "idle"})
+    return jsonify({"ok": True, **status})
 
 
 @app.route('/api/evening-briefing-reconcile', methods=['POST'])
@@ -445,8 +450,12 @@ def evening_briefing_reconcile():
         return jsonify({"ok": False}), 404
     from tools.evening_publish import reconcile
     try:
+        slot = request.args.get("slot", "news")
+        from tools.publishing_window import slot_for
+        edition = request.args.get("edition", "after_close")
+        slot_for(edition, slot)
         result = reconcile(request.args.get("date", ""), request.headers.get("X-Content-History-Token", ""),
-                           edition=request.args.get("edition", "after_close"))
+                           edition=edition, **({"slot": slot} if slot == "hot" else {}))
         return jsonify(result or {"ok": False, "error": "No existing publication intent"}), 200 if result else 404
     except (ValueError, RuntimeError) as exc:
         return jsonify({"ok": False, "error": str(exc)}), 409
@@ -464,16 +473,20 @@ def evening_briefing_artifact():
         return jsonify({"ok": False, "error": "Missing/excessive upload size"}), 413
     day = request.args.get("date", "")
     edition = request.args.get("edition", "after_close")
+    slot = request.args.get("slot", "news")
+    slot_options = {"slot": slot} if slot == "hot" else {}
     publish = _request_bool("publish", {}, default=False)
     pilot = _request_bool("pilot", {}, default=False)
     replay = _request_bool("replay", {}, default=False)
     youtube = _request_bool("youtube", {}, default=False)
     token = request.headers.get("X-Content-History-Token", "").strip()
     try:
+        from tools.publishing_window import slot_for
+        slot_for(edition, slot)
         date.fromisoformat(day)
         if publish:
             if not request.args.get("queue_id"):
-                publication_guard(day, pilot, edition=edition, replay=replay)
+                publication_guard(day, pilot, edition=edition, replay=replay, **slot_options)
             if not token:
                 raise ValueError("Durable-state token required for publishing")
     except ValueError as exc:
@@ -487,14 +500,14 @@ def evening_briefing_artifact():
         folder.mkdir(parents=True, exist_ok=False)
         created = True
         save_upload(request.files, folder)
-        artifact = validate_artifact(folder, day, pilot=pilot, edition=edition, replay=replay)
+        artifact = validate_artifact(folder, day, pilot=pilot, edition=edition, replay=replay, **slot_options)
         if not publish:
             return jsonify({"ok": True, "published": False, "quality": artifact["quality"]})
         _update_job_status(evening_briefing_status, "evening_briefing", {
-            "state": "queued", "job_id": job_id, "date": day, "result": None, "error": None,
+            "state": "queued", "job_id": job_id, "date": day, "slot": slot, "result": None, "error": None,
             "updated_at": time.time()})
         threading.Thread(target=_run_evening_briefing,
-            args=(folder, day, token, pilot, youtube, job_id), daemon=True).start()
+            args=(folder, day, token, pilot, youtube, job_id), kwargs=slot_options, daemon=True).start()
         started = True
         return jsonify({"ok": True, "state": "started", "job_id": job_id, "date": day}), 202
     except (ValueError, RuntimeError, OSError, KeyError, TypeError) as exc:
@@ -506,12 +519,13 @@ def evening_briefing_artifact():
             youtube_daily_lock.release()
 
 
-def _run_evening_briefing(folder, day, token, pilot, youtube, job_id):
+def _run_evening_briefing(folder, day, token, pilot, youtube, job_id, *, slot="news"):
     try:
         from tools.evening_publish import publish
         _update_job_status(evening_briefing_status, "evening_briefing", {
             "state": "running", "job_id": job_id, "date": day, "updated_at": time.time()})
-        result = publish(folder, day, token, pilot=pilot, youtube=youtube)
+        result = publish(folder, day, token, pilot=pilot, youtube=youtube,
+                         **({"slot": slot} if slot == "hot" else {}))
         _update_job_status(evening_briefing_status, "evening_briefing", {
             "state": "completed", "job_id": job_id, "date": day, "result": result, "error": None,
             "updated_at": time.time()})
