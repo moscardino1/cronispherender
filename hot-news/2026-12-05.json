@@ -1,0 +1,422 @@
+{
+  "date": "2026-12-05",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Daily Brief: 2026-12-05]",
+  "title": "OpenAI and Anthropic discover flaws in internet encryption.",
+  "narration": "OpenAI and Anthropic confirmed their models found encryption flaws. The Verge reports these weaknesses are baked into current math. The companies said the flaws do not affect new standards. Both firms are speeding their own migration to the first half of 2027. The NSA warned adversaries are already collecting encrypted data for later. The companies restricted access to these specific discovery findings.",
+  "editorial_sources": [
+    "https://www.theverge.com/ai-artificial-intelligence/1050928/openai-anthropic-weaknesses-internet-cryptography",
+    "https://www.engadget.com/2337128/openai-and-anthropic-confirm-their-models-found-weaknesses-in-the-internets-encryption/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-05T17:14:30.342639-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "af97f80dd0e5ab49020da2ad5d61e4d5c753ed4b4185c56660a9b7109359c026",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "9758366",
+      "stock_url": "https://www.pexels.com/video/close-up-video-of-a-typewriter-with-paper-9758366/",
+      "stock_video_url": "https://videos.pexels.com/video-files/9758366/9758366-sd_960_506_25fps.mp4",
+      "stock_title": "close up video of a typewriter with paper 9758366",
+      "stock_description": "",
+      "stock_author": "Ron Lach",
+      "stock_author_url": "https://www.pexels.com/@ron-lach",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "OpenAI encryption flaws",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "a96e1373183c2d127198b64ad66c9a8dccabd8769a7adeb2ddd109ca957600e1",
+        "timing": {
+          "start": 0.0,
+          "end": 4.58
+        },
+        "query": "OpenAI encryption flaws",
+        "anchors": [
+          "openai",
+          "encryption",
+          "flaws"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "74e32fc9c5623a952e25e4b5eb8d8d19c12fe6cc6197ec9a3d67767718f11908",
+        "review_media_sha256": "ae65c7a1751ea6fe0e3fd4f170eaeccac520bc463937f78c390ade45ad24cd07"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "ae65c7a1751ea6fe0e3fd4f170eaeccac520bc463937f78c390ade45ad24cd07",
+        "scene_sha256": "74e32fc9c5623a952e25e4b5eb8d8d19c12fe6cc6197ec9a3d67767718f11908",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 0.55,
+            "frame_sha256": "1bd6c0726819efe6ef5ac1312d3be402747287d24dd03c1e37261ac9de6a3009"
+          },
+          {
+            "at_seconds": 2.29,
+            "frame_sha256": "dd35302af61aa419e14cb6f84dbf883302472150d9f36475cfe87caa749eebdd"
+          },
+          {
+            "at_seconds": 4.03,
+            "frame_sha256": "bcecf2e6800caf18c8f01b632ffe67bf7ed6c29c07c873ae87c6bf4dd5afca9c"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.55,
+              "observation": "A typewriter with a blank sheet loaded into the roller, showing no typed text yet.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 2.29,
+              "observation": "The same typewriter now shows rows of binary digits and the phrase \"you always have to check the facts\" typed on the paper.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 4.03,
+              "observation": "The typewriter paper continues to display binary code and the same typed phrase, with slight camera movement.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The typewriter with binary output and fact-checking text is a clear illustrative subject for encryption flaws and verification, matching the narration context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7123771",
+      "stock_url": "https://www.pexels.com/video/children-solving-a-math-problem-on-the-board-7123771/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7123771/7123771-sd_960_506_30fps.mp4",
+      "stock_title": "children solving a math problem on the board 7123771",
+      "stock_description": "",
+      "stock_author": "Monstera Production",
+      "stock_author_url": "https://www.pexels.com/@gabby-k",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "weaknesses baked current math",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "760c8585006bef952bdfe1071871f5190d542cddd062f1ccf3e0842ab27d5624",
+        "timing": {
+          "start": 4.58,
+          "end": 11.959999999999999
+        },
+        "query": "weaknesses baked current math",
+        "anchors": [
+          "weaknesses",
+          "baked",
+          "current",
+          "math"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "055580d42d5706884e681e68127dfd87739611461d5d276f570ee8d39258552f",
+        "review_media_sha256": "cbcd22ab9743464b96544c8d6cfa315503c0f5be1117ebb2fc9c450492b31c81"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "cbcd22ab9743464b96544c8d6cfa315503c0f5be1117ebb2fc9c450492b31c81",
+        "scene_sha256": "055580d42d5706884e681e68127dfd87739611461d5d276f570ee8d39258552f",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 0.886,
+            "frame_sha256": "456f68deafb6566ca0cb33a0f6f45009b1c322f826c3d03358d2145b141158ba"
+          },
+          {
+            "at_seconds": 3.69,
+            "frame_sha256": "ed9359f86a06887e05974ed401e1ede33461117b36a1809d1ec294750140aa2e"
+          },
+          {
+            "at_seconds": 6.494,
+            "frame_sha256": "8634febe2ff9819019c68ca002950ca3a46a2639e5b7eb944731badc6e3b30e8"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.886,
+              "observation": "A girl writes chalk equations on a blackboard, including square-root and triangle geometry, illustrating math as the subject.",
+              "subject_box": [
+                0.285,
+                0.02,
+                0.905,
+                0.995
+              ]
+            },
+            {
+              "at_seconds": 3.69,
+              "observation": "The same girl continues writing on the blackboard with visible chalk equations and geometric figures.",
+              "subject_box": [
+                0.285,
+                0.02,
+                0.905,
+                0.995
+              ]
+            },
+            {
+              "at_seconds": 6.494,
+              "observation": "The girl remains at the blackboard writing math equations, maintaining the illustrative math context.",
+              "subject_box": [
+                0.285,
+                0.02,
+                0.905,
+                0.995
+              ]
+            }
+          ],
+          "reason": "The blackboard with handwritten math equations directly illustrates the narration about weaknesses baked into current math across all three sampled frames."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7534243",
+      "stock_url": "https://www.pexels.com/video/a-person-typing-on-the-computer-7534243/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7534243/7534243-sd_960_540_25fps.mp4",
+      "stock_title": "a person typing on the computer 7534243",
+      "stock_description": "",
+      "stock_author": "Mikhail Nilov",
+      "stock_author_url": "https://www.pexels.com/@mikhail-nilov",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "NSA warned adversaries in use",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "5b17d198610586b51257016f856f3a1de1ee8f7bb2ee7c87dbdc652f7f69dd81",
+        "timing": {
+          "start": 11.959999999999999,
+          "end": 21.765
+        },
+        "query": "NSA warned adversaries in use",
+        "anchors": [
+          "nsa",
+          "warned",
+          "adversaries"
+        ],
+        "broadened": true,
+        "review_scene_sha256": "2b6c104ea19c127bcfddbc1b2905d449eb3197f0091f1b3edfae25c3660f9777",
+        "review_media_sha256": "416bbc3cc1ffe8f791ea63836a22e8a5a30f47bc27efcbab08cc629e8f42de11"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "416bbc3cc1ffe8f791ea63836a22e8a5a30f47bc27efcbab08cc629e8f42de11",
+        "scene_sha256": "2b6c104ea19c127bcfddbc1b2905d449eb3197f0091f1b3edfae25c3660f9777",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.177,
+            "frame_sha256": "c569dd5311b2ae255cb400e1d338aa2c625126aaf3006357eea91166d06799aa"
+          },
+          {
+            "at_seconds": 4.903,
+            "frame_sha256": "35e759e2802339203318060437f63edbd13df6193438c41856893177c4923e99"
+          },
+          {
+            "at_seconds": 8.628,
+            "frame_sha256": "0aec66998c0fff402a077612324da28e1f330f81b7ad464b80f84997d1d01a20"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.177,
+              "observation": "A person types at a keyboard in front of a monitor displaying green terminal-style code, a wireframe globe, and scrolling data lists.",
+              "subject_box": [
+                0.29,
+                0.0,
+                1.0,
+                0.59
+              ]
+            },
+            {
+              "at_seconds": 4.903,
+              "observation": "The same monitor continues to show green code and data while the person's hand remains over the keyboard.",
+              "subject_box": [
+                0.29,
+                0.0,
+                1.0,
+                0.59
+              ]
+            },
+            {
+              "at_seconds": 8.628,
+              "observation": "The monitor still displays green terminal output and the person's hand is positioned over the keyboard.",
+              "subject_box": [
+                0.29,
+                0.0,
+                1.0,
+                0.59
+              ]
+            }
+          ],
+          "reason": "The footage shows a recognizable computer-security/terminal context with code and data displays, matching the illustrative contract for NSA-related migration narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8132142",
+      "stock_url": "https://www.pexels.com/video/people-working-together-while-writing-on-their-notebook-8132142/",
+      "stock_video_url": "https://videos.pexels.com/video-files/8132142/8132142-sd_960_540_25fps.mp4",
+      "stock_title": "people working together while writing on their notebook 8132142",
+      "stock_description": "",
+      "stock_author": "Ivan S",
+      "stock_author_url": "https://www.pexels.com/@ivan-s",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "companies restricted access",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "2520452abbcdabee4dc3db2bf1f6d38918f6e398631bb883543c27caddab4607",
+        "timing": {
+          "start": 21.765,
+          "end": 26.089
+        },
+        "query": "companies restricted access",
+        "anchors": [
+          "companies",
+          "restricted",
+          "access"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "ea89c89afa9f32523811053df58882341ab2b83dd3f4ec76ef3bfec0f27f9356",
+        "review_media_sha256": "02f69e9e45963af7378125abf3e045258491304ba8ff6a61c7e243ae6193d506"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "02f69e9e45963af7378125abf3e045258491304ba8ff6a61c7e243ae6193d506",
+        "scene_sha256": "ea89c89afa9f32523811053df58882341ab2b83dd3f4ec76ef3bfec0f27f9356",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 0.519,
+            "frame_sha256": "019708f66f72d4613bef3821133d39ae861d0e6d6ebacacbe08c29398aabca76"
+          },
+          {
+            "at_seconds": 2.162,
+            "frame_sha256": "9689f4af327efa707514d6309ed6cd04b1be83a96e55128084d03d4074ed7610"
+          },
+          {
+            "at_seconds": 3.805,
+            "frame_sha256": "04340d8610dea686dbaf7e71334ce363cd8034a5a40cf6c8eda6bd88c694c90c"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.519,
+              "observation": "Office workers sit at a table with laptops, notebooks, pens and documents, illustrating a corporate setting where access to findings could be restricted.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 2.162,
+              "observation": "The same office scene continues with employees reviewing papers and using laptops, maintaining the professional workplace context.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 3.805,
+              "observation": "Workers remain seated at the desk with laptops and documents visible, consistent with restricted-access corporate research or findings.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows a recognizable office environment with employees and work materials, serving as illustrative context for restricted access to company findings; no named logo or specific facility is required."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ],
+  "caption_digest": "7b75cf5d7e7cc60064183ee9faa96a8487b922b6468ff611b4aa908d73e94fc6"
+}
