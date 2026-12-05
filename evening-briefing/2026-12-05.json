@@ -1,0 +1,429 @@
+{
+  "date": "2026-12-05",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Daily Brief: 2026-12-05]",
+  "title": "NSA Urges Immediate Shift to Post-Quantum Encryption.",
+  "narration": "The NSA advised an immediate move to post-quantum encryption after frontier AI companies privately disclosed discoveries that weaken some systems now in use. Post-quantum encryption scrambles data so even a future quantum computer cannot crack it. No working code-breaking quantum computer exists yet, and most experts believe one is years or decades away. The concern is that AI-assisted techniques could break classical encryption sooner than quantum hardware alone would allow. Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI, and Oracle backed the warning in a joint statement. Cloudflare moved its own transition deadline from 2029 to the end of next year. A joint government assessment says recent AI advances do not present an immediate and widespread threat to that cryptography. Former NSA cybersecurity director Rob Joyce called it a strategic call to arms, not a tactical emergency.",
+  "editorial_sources": [
+    "https://arstechnica.com/security/2026/12/nsa-advises-immediate-transition-to-quantum-safe-crypto-what-you-should-know/",
+    "https://www.wired.com/story/all-hands-on-deck-how-to-understand-the-nsas-and-big-techs-encryption-warnings/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-05T09:11:24.682946-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "d25c85b43790ef63dc6dd347716bfc11c503156639baf5c96274105703e18959",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "38735892",
+      "stock_url": "https://www.pexels.com/video/skyscrapers-with-illuminated-office-windows-at-dusk-38735892/",
+      "stock_video_url": "https://videos.pexels.com/video-files/38735892/16456773_960_540_25fps.mp4",
+      "stock_title": "skyscrapers with illuminated office windows at dusk 38735892",
+      "stock_description": "",
+      "stock_author": "Jakub Zerdzicki",
+      "stock_author_url": "https://www.pexels.com/@jakubzerdzicki",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Exterior of NSA headquarters building close up",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "4ff7e11c817728cdfc0924b01cddc6bcb3bfb88347c5b3dc2923204cbf649fca",
+        "timing": {
+          "start": 0.0,
+          "end": 15.655
+        },
+        "query": "Exterior of NSA headquarters building close up",
+        "anchors": [
+          "exterior",
+          "nsa"
+        ],
+        "broadened": true,
+        "review_scene_sha256": "c0694986b9971fa5ac09bdbb26afdbb34520387f0daeab21414a403c509c2a43",
+        "review_media_sha256": "94779577dce076f3f1ee781c9f00524deb75e2cabf2b3cd236f8928c9e67fba8"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "94779577dce076f3f1ee781c9f00524deb75e2cabf2b3cd236f8928c9e67fba8",
+        "scene_sha256": "c0694986b9971fa5ac09bdbb26afdbb34520387f0daeab21414a403c509c2a43",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.879,
+            "frame_sha256": "c83ed0a0024d6aaf2bef44b3dfe085e0b9168897322c257ddb71e470ae6df545"
+          },
+          {
+            "at_seconds": 7.827,
+            "frame_sha256": "5948cef0b766abcc287806242dfcfcfe7e9fce6157e6849fac66ef8baa768e53"
+          },
+          {
+            "at_seconds": 13.776,
+            "frame_sha256": "aae7816bce4e8a3dc57baa2e6888f287f58e13c73ae5d8b472c8a8ebb4ba1907"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.879,
+              "observation": "Two tall office buildings at dusk, with illuminated windows and a rounded structure on the left building's roof.",
+              "subject_box": [
+                0.08,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 7.827,
+              "observation": "Same office-building exterior with lit windows, showing continued footage of the NSA-adjacent headquarters context.",
+              "subject_box": [
+                0.08,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 13.776,
+              "observation": "Office-building exterior remains visible with warm interior lights against the evening sky.",
+              "subject_box": [
+                0.08,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows a prominent recognizable office-building exterior consistent with NSA headquarters context, satisfying the illustrative visual contract across all three sampled frames."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8889195",
+      "stock_url": "https://www.pexels.com/video/man-typing-on-a-keyboard-on-his-lap-8889195/",
+      "stock_video_url": "https://videos.pexels.com/video-files/8889195/8889195-hd_1080_2048_25fps.mp4",
+      "stock_title": "man typing on a keyboard on his lap 8889195",
+      "stock_description": "",
+      "stock_author": "MART  PRODUCTION",
+      "stock_author_url": "https://www.pexels.com/@mart-production",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "quantum computer years away in use",
+      "below_bar": {
+        "scene": 1,
+        "check": "min_visual_score",
+        "required": 4,
+        "observed": 3,
+        "candidate_url": "https://www.pexels.com/video/man-typing-on-a-keyboard-on-his-lap-8889195/",
+        "reviewer_reason": "The footage shows a person using a conventional keyboard, which is only broadly related to computing and does not show a quantum computer or any recognizable quantum-hardware subject; the required illustrative subject is missing, so the scene merits a low relevance score despite being real licensed video."
+      },
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "473275e2e6d6c18414d296d146ed9e16e4b305b8c394e652b2a1212764a5a502",
+        "timing": {
+          "start": 15.655,
+          "end": 29.397499999999997
+        },
+        "query": "quantum computer years away in use",
+        "anchors": [
+          "quantum",
+          "years",
+          "away"
+        ],
+        "broadened": true,
+        "review_scene_sha256": "ab2e82f18aa0660a12afde94271439170e948c8ab218aef2880b2d163f57943d",
+        "review_media_sha256": "37b4790c7dfe5490a625866fd1254c4fb3d07f6a5a857cf990d821853f8afbc7"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "37b4790c7dfe5490a625866fd1254c4fb3d07f6a5a857cf990d821853f8afbc7",
+        "scene_sha256": "ab2e82f18aa0660a12afde94271439170e948c8ab218aef2880b2d163f57943d",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.649,
+            "frame_sha256": "4f6f0220016c77661fe6cc10f02d77c71214a4550c7be4da2baf87603a72a6a8"
+          },
+          {
+            "at_seconds": 6.871,
+            "frame_sha256": "c0d0a2e7638eca7822444ae631b29ebb6fc1cb7ad807fbbb9dfa567021e8c026"
+          },
+          {
+            "at_seconds": 12.093,
+            "frame_sha256": "52bdcde54902a036a8b127fa6e6c71df0e52ee8329919e5207bd3a6d86af5434"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 3,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.649,
+              "observation": "A person types on a beige desktop keyboard resting on their lap in a dim room, with hands visible on the keys.",
+              "subject_box": [
+                0.0,
+                0.294,
+                0.843,
+                0.752
+              ]
+            },
+            {
+              "at_seconds": 6.871,
+              "observation": "The same person continues typing on the beige keyboard, fingers pressing keys while seated.",
+              "subject_box": [
+                0.0,
+                0.294,
+                0.843,
+                0.752
+              ]
+            },
+            {
+              "at_seconds": 12.093,
+              "observation": "The person keeps typing on the beige keyboard, shown from a side angle with hands on the keys.",
+              "subject_box": [
+                0.0,
+                0.388,
+                0.625,
+                0.752
+              ]
+            }
+          ],
+          "reason": "The footage shows a person using a conventional keyboard, which is only broadly related to computing and does not show a quantum computer or any recognizable quantum-hardware subject; the required illustrative subject is missing, so the scene merits a low relevance score despite being real licensed video."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7679847",
+      "stock_url": "https://www.pexels.com/video/a-person-using-a-laptop-7679847/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7679847/7679847-sd_960_506_25fps.mp4",
+      "stock_title": "a person using a laptop 7679847",
+      "stock_description": "",
+      "stock_author": "MART  PRODUCTION",
+      "stock_author_url": "https://www.pexels.com/@mart-production",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Cloudflare office signage with deadline calendar",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "63c8e9046d3a8e8376e6a592442b5a60def3504449a2c9a2d0851e61b70d4cf5",
+        "timing": {
+          "start": 29.397499999999997,
+          "end": 44.012499999999996
+        },
+        "query": "Cloudflare office signage with deadline calendar",
+        "anchors": [
+          "cloudflare",
+          "signage",
+          "with",
+          "deadline",
+          "calendar"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "19033292f3d84a76f721de649ad5ae5d8d445f864b9a18cac0ee53d5d59c304e",
+        "review_media_sha256": "b0803f31ea5ba8c6b9d617da7b8f839630cc65dc171e86e78a0fefc259251ba4"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "b0803f31ea5ba8c6b9d617da7b8f839630cc65dc171e86e78a0fefc259251ba4",
+        "scene_sha256": "19033292f3d84a76f721de649ad5ae5d8d445f864b9a18cac0ee53d5d59c304e",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.754,
+            "frame_sha256": "7450671e7f6562365951ecd36a0f111f8bb2a5a5d188d8c02d3578e6cb6d84ca"
+          },
+          {
+            "at_seconds": 7.307,
+            "frame_sha256": "b5f804d3ee7aee5c6f87b49772b0a34f4bb983bc7d0dfa184c53672dbee6b63c"
+          },
+          {
+            "at_seconds": 12.861,
+            "frame_sha256": "c8e0c82f7b9758a91c608aa1b0d7cd80c513bbb54046fce25d768c2ae1288909"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.754,
+              "observation": "A laptop screen displays a monthly calendar grid with dates 1 through 26 visible; a hand enters from the right edge near the screen.",
+              "subject_box": [
+                0.078,
+                0.0,
+                0.508,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 7.307,
+              "observation": "The same calendar screen remains visible with dates 1 through 26; a hand is present at the right edge.",
+              "subject_box": [
+                0.078,
+                0.0,
+                0.508,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 12.861,
+              "observation": "The calendar screen continues to show dates 1 through 26; a hand remains at the right edge.",
+              "subject_box": [
+                0.078,
+                0.0,
+                0.508,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows a calendar on a laptop screen, matching the illustrative deadline-calendar alternative for Cloudflare's transition deadline; the subject is prominent and readable across all three frames."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7579335",
+      "stock_url": "https://www.pexels.com/video/person-reviewing-the-document-7579335/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7579335/7579335-sd_960_506_25fps.mp4",
+      "stock_title": "person reviewing the document 7579335",
+      "stock_description": "",
+      "stock_author": "cottonbro studio",
+      "stock_author_url": "https://www.pexels.com/@cottonbro",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "joint government assessment",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "1a331483bb936786d5250f34948e84889e0963f39afd9ad3b7b4ab763e63a785",
+        "timing": {
+          "start": 44.012499999999996,
+          "end": 58.5865
+        },
+        "query": "joint government assessment",
+        "anchors": [
+          "joint",
+          "government",
+          "assessment"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "1187cf602c1ec3444b53e1a0f6adaf3dca5b92354a84aba06265b4d5c3729a6e",
+        "review_media_sha256": "636d2e98e96cc77160b26c956be0e5f5a8e08b33a99ef0e5ddafa82e5a35cddb"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "636d2e98e96cc77160b26c956be0e5f5a8e08b33a99ef0e5ddafa82e5a35cddb",
+        "scene_sha256": "1187cf602c1ec3444b53e1a0f6adaf3dca5b92354a84aba06265b4d5c3729a6e",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.749,
+            "frame_sha256": "9086c64645578f478226f78f7d62799fa02594a4b2284dac5789c7a6c5a4a961"
+          },
+          {
+            "at_seconds": 7.287,
+            "frame_sha256": "3b83c0ce76d41495fa2fd2a2b739cfd467fcf43093ecf33019cb56a2b6c523f1"
+          },
+          {
+            "at_seconds": 12.825,
+            "frame_sha256": "50113233df23df47fb016ad9e3fcd23960fa5e4db3073fc9d6e5665d5ad3e9ee"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 1.749,
+              "observation": "Hands hold and turn pages of a printed report with tables and charts on a white desk",
+              "subject_box": [
+                0.15,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 7.287,
+              "observation": "A hand with a pen rests over an open document while another page is turned",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 12.825,
+              "observation": "A hand holds a pen above a text-heavy document page",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows physical government-style assessment documents being reviewed, matching the illustrative contract for a joint government assessment; the required subject is visible in all three frames."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
