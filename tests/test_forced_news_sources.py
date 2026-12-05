@@ -10,7 +10,7 @@ import yaml
 
 from tests.test_news_source_pool import DAY, NOW, entry, fake_sources
 from tools import daily_news_sources as news, delivery_queue, evening_publish, evening_sources
-from tools import hot_story_scout, reel_checkpoint, reel_editorial_retry
+from tools import hot_story_scout, reel_checkpoint, reel_editorial_retry, reel_pacing
 from tools import run_evening_briefing_job as job
 
 URLS = [
@@ -89,7 +89,8 @@ def test_collect_explicit_reports_has_the_same_source_schema_as_collected_news(m
     explicit = news.collect_explicit_reports(URLS[:2], DAY, now=NOW)
     assert [s["id"] for s in explicit] == ["s0", "s1"]
     assert {s["publisher"] for s in explicit} == {"CNBC", "The Guardian"}
-    assert all(s.keys() == automatic[0].keys() and s["edition"] == "daily_news" for s in explicit)
+    assert all(s.keys() == automatic[0].keys() | {"forced"} and s["edition"] == "daily_news"
+               and s["forced"] is True for s in explicit)
     assert all("breaking_window" not in s for s in explicit)
     assert all(call.kwargs == {"same_host": True} for call in read.call_args_list)
 
@@ -99,7 +100,7 @@ def test_collect_explicit_reports_has_the_same_source_schema_as_collected_news(m
     ({"published": ""}, "timezone-aware"),
     ({"published": "2026-12-02T14:00:00"}, "timezone-aware"),
     ({"published": "yesterday"}, "timezone-aware"),
-    ({"published": (NOW - timedelta(hours=25)).isoformat()}, "stale"),
+    ({"published": (NOW - timedelta(hours=49)).isoformat()}, "stale"),
     ({"published": (NOW + timedelta(minutes=1)).isoformat()}, "future"),
     ({"short": True}, "complete article body"),
 ])
@@ -219,7 +220,8 @@ def test_reuse_rejects_sources_with_automatic_breaking_window(tmp_path):
 @pytest.fixture
 def runner(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
-    for name in ("DELIVERY_QUEUE_ID", "EDITORIAL_DATE", "NEWS_SOURCE_URLS", "NEWS_SINGLE_SOURCE", "REPLAY_EVENING", "EVENING_PILOT",
+    for name in ("DELIVERY_QUEUE_ID", "EDITORIAL_DATE", "NEWS_SOURCE_URLS", "NEWS_SINGLE_SOURCE", "NEWS_REPLACE_QUEUED",
+                 "REPLAY_EVENING", "EVENING_PILOT",
                  "REPLAY_SOURCE_RUN", "REUSE_EVENING_ARTIFACT", "UPLOAD_YOUTUBE"):
         monkeypatch.delenv(name, raising=False)
     for name, value in {"CRONISPHERE_PUBLIC_URL": "https://publisher.test", "SCHEDULED_POST_SECRET": "test",
@@ -250,6 +252,7 @@ def runner(monkeypatch, tmp_path):
     stub("validate_artifact", job)
     stub("publication_guard", job)
     stub("defer", delivery_queue, return_value={"queued": True})
+    stub("reserve_forced", reel_pacing, return_value={"previous": None, "reservation": {"key": DAY + "-news"}})
     stub("wait_for_deployment", job)
     stub("upload_artifact", job, return_value={"published": False})
     return mocked
@@ -335,3 +338,34 @@ def test_workflow_exposes_forced_urls_and_keeps_schedule_and_concurrency():
     assert reel["concurrency"] == {"group": "cronisphere-news-reel", "cancel-in-progress": "false"}
     step = next(step for step in reel["steps"] if step.get("name") == "Source, write, render and publish")
     assert step["env"]["NEWS_SOURCE_URLS"] == "${{ inputs.source_urls }}"
+
+
+def test_forced_sources_alone_get_48_hours_and_topics_exception(monkeypatch):
+    published = (NOW - timedelta(hours=40)).isoformat()
+    body = ("<meta property='og:title' content='City rehearses winter parade'>"
+            "<meta name='author' content='A Reporter'>"
+            f"<meta property='article:published_time' content='{published}'>"
+            "<article><p>" + "Festival volunteers rehearsed the parade. " * 30 + "</p></article>").encode()
+    fake_pages(monkeypatch, dict.fromkeys(URLS[:2], body))
+    for item in news.collect_explicit_reports(URLS[:2], DAY, now=NOW):
+        assert item["forced"] is True and "breaking_window" not in item
+        with pytest.raises(ValueError, match="stale"):
+            news.validate_report({**item, "forced": False}, DAY, now=NOW)
+        with pytest.raises(ValueError, match="attributed full-text"):
+            news.validate_report({**item, "forced": False, "published_at": NOW.isoformat()}, DAY, now=NOW)
+        for change in ({"author": ""}, {"text": "Short"}, {"url": "https://unapproved.example/story"},
+                       {"publisher": "Another outlet"}, {"published_at": (NOW + timedelta(seconds=1)).isoformat()}):
+            with pytest.raises(ValueError):
+                news.validate_report({**item, **change}, DAY, now=NOW)
+        with pytest.raises(ValueError, match="today"):
+            news.validate_report(item, "2026-12-01", now=NOW)
+
+
+def test_marked_forced_preview_cannot_publish_through_normal_reuse(runner, monkeypatch):
+    monkeypatch.setenv("REUSE_EVENING_ARTIFACT", "true")
+    monkeypatch.setenv("PUBLISH_EVENING", "true")
+    runner["validate_artifact"].return_value = {"script": {"sources": [{"url": URLS[0], "forced": True}]}}
+    with pytest.raises(ValueError, match="forced preview must be published with source_urls"):
+        job.main()
+    runner["defer"].assert_not_called()
+    runner["reserve_forced"].assert_not_called()

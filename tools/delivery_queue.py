@@ -44,9 +44,38 @@ class DeliveryQueue(HistoryLedger):
         return response.json()["content"]["sha"]
 
 
-def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, gated_at=None):
+def replaceable_queued_news(record, day, ledger_record, now=None):
+    now = now or datetime.now(TZ)
+    if ledger_record is not None:
+        raise ValueError("Today's News has a ledger entry; cannot replace")
+    if record is None:
+        return
+    if record["state"] != "queued":
+        raise ValueError("Today's News is already published or expired; cannot replace")
+    if record["slot"] != "news" or record["date"] != day:
+        raise ValueError("Queue record is not today's News")
+    if record.get("dispatches"):
+        raise ValueError("Today's News was already handed to delivery; cannot replace")
+    if record.get("lease_until") and datetime.fromisoformat(record["lease_until"]) > now:
+        raise ValueError("Today's News delivery is leased; cannot replace")
+    if stale_news(record, now):
+        raise ValueError("Today's News queue record is stale")
+    if record.get("replaced") or record.get("pacing_override") or any(
+            source.get("forced") is True or source.get("single_source") is True
+            for source in record.get("script", {}).get("sources", [])):
+        raise ValueError("Today's queued News was already forced; cannot replace")
+
+
+def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, gated_at=None,
+          replace=False, pacing_override=None):
     now = now or datetime.now(TZ)
     key = f"{day}-{slot}"
+    if replace and slot != "news":
+        raise ValueError("Only today's queued News can be replaced")
+    if replace:
+        enqueue = True
+        if stale_news({"slot": slot, "date": day}, now):
+            raise ValueError("Today's News queue record is stale")
     if stale_news({"slot": slot, "date": day}, now):
         queue = DeliveryQueue(token)
         previous, sha = queue.read(key)
@@ -75,7 +104,10 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
     run_id = quality.get("render_run_id") or os.getenv("GITHUB_RUN_ID", "")
     queue = DeliveryQueue(token)
     previous, previous_sha = queue.read(key)
-    if previous:
+    if previous is not None and pacing_override is not None and not replace:
+        raise ValueError("Today's News was queued before the forced story could be saved")
+    replaced = None
+    if previous and not replace:
         record = previous
         if record["state"] == "queued" and datetime.fromisoformat(record["not_before"]) < due:
             record = {**record, "not_before": due.isoformat(), "reason": reason}
@@ -93,21 +125,43 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
         if record != previous:
             queue.write(record, previous_sha)
     else:
+        if replace:
+            replaceable_queued_news(previous, day, None, now)
         record = {"id": key, "slot": slot, "date": day, "state": "queued",
             "reason": reason, "not_before": due.isoformat(),
             "created_at": (now or datetime.now(TZ)).isoformat(), "script": script,
             "gated_at": (gated_at or datetime.now(timezone.utc)).isoformat(),
             "source_run_id": run_id,
             "dispatches": []}
-        queue.write(record)
+        if pacing_override is not None:
+            record["pacing_override"] = pacing_override
+        if previous is not None:
+            old_script = previous["script"]
+            replaced = {"at": now.isoformat(), "reason": "forced_replace", "story_title": old_script.get("title"),
+                        "source_urls": [source.get("url") for source in old_script.get("sources", [])],
+                        "source_run_id": previous.get("source_run_id"), "narration": old_script.get("narration")}
+            record["replaced"] = replaced
+            try:
+                queue.write(record, previous_sha)
+            except RuntimeError as exc:
+                if not str(exc).startswith(("History state HTTP 409", "History state HTTP 422")):
+                    raise
+                raise RuntimeError("Today's News queue changed while replacing; nothing was replaced") from exc
+            print(f"DELIVERY_REPLACED {key} {replaced['story_title']} (run {replaced['source_run_id']})", flush=True)
+        else:
+            queue.write(record)
     result = {"ok": True, "published": record["state"] == "published", "queued": record["state"] == "queued",
               "queue_id": key, "not_before": record.get("not_before"), "state": record["state"]}
+    if replaced is not None:
+        result["replaced"] = True
     (folder / "delivery_queue.json").write_text(json.dumps(result, indent=2))
     print("DELIVERY_QUEUED " + json.dumps(result), flush=True)
     summary = os.getenv("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a") as stream:
             stream.write(f"\nEpisode `{key}` retained for {record['not_before']} (Toronto).\n")
+            if replaced is not None:
+                stream.write(f"Replaced queued automatic News: {replaced['story_title']} (run {replaced['source_run_id']})\n")
     return result
 
 

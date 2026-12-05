@@ -20,7 +20,8 @@ def resume_script(folder, day, edition, *, replay=False, original_sources=None, 
     from tools.evening_sources import validate_source
     try:
         script = json.loads((folder / "script.json").read_text())
-        if not queued and any(source.get("single_source") is True for source in script["sources"]):
+        if not queued and any(source.get("single_source") is True or source.get("forced") is True
+                              for source in script["sources"]):
             return None
         if original_sources is not None and script.get("sources") != original_sources:
             return None
@@ -65,6 +66,8 @@ def resume_reports(folder, day, edition, *, excluded_urls=()):
     try:
         sources = json.loads((folder / "sources.json").read_text())
         if not isinstance(sources, list) or len(sources) < 2:
+            return None
+        if any(source.get("forced") is True for source in sources):
             return None
         saved = edition_for(sources)
         if saved != edition and {saved, edition} != {"after_close", "daily_news"}:
@@ -277,9 +280,34 @@ def wait_for_deployment(base, headers, *, replay=False):
         raise RuntimeError("Evening publisher is not deployed; nothing published")
 
 
-def forced_news_preflight(day, ledger_record, queue_record):
-    if ledger_record is not None or queue_record is not None:
+def forced_news_preflight(day, ledger_record, queue_record, *, replace=False, now=None):
+    if ledger_record is not None or (not replace and queue_record is not None):
         raise ValueError("Today's News is already published, queued or in progress; a forced story would collide with it")
+    if replace:
+        from tools.delivery_queue import replaceable_queued_news
+        replaceable_queued_news(queue_record, day, ledger_record, now)
+
+
+def restore_forced_pacing(token, reservation):
+    from tools.reel_pacing import PATH, PublicationClock
+    previous = reservation["previous"]
+    if previous == reservation["reservation"]:
+        return  # An idempotent reservation made no change to roll back.
+    restored = False
+    try:
+        clock = PublicationClock(token)
+        current, sha = clock.read()
+        if sha and current == reservation["reservation"]:
+            if previous is None:
+                response = clock._request("DELETE", PATH, allowed=(200, 409, 422), json={
+                    "message": "Restore empty forced News publication clock", "branch": clock.branch, "sha": sha,
+                })
+                restored = response.status_code == 200
+            else:
+                restored = clock.write(previous, sha)
+    except (RuntimeError, ValueError, KeyError, OSError) as exc:
+        print(f"::warning::Forced pacing restore error ({type(exc).__name__})", flush=True)
+    print("FORCED_PACING_RESTORE " + ("ok" if restored else "failed"), flush=True)
 
 
 def forced_urls_match(folder, urls, *, single_source=False):
@@ -306,8 +334,11 @@ def main():
     forced_raw = os.getenv("NEWS_SOURCE_URLS", "").strip()
     forced = bool(forced_raw)
     single = os.getenv("NEWS_SINGLE_SOURCE", "").strip().lower() == "true"
+    replace = os.getenv("NEWS_REPLACE_QUEUED", "").strip().lower() == "true"
     if single and not forced:
         raise ValueError("single_source requires source_urls")
+    if replace and not forced:
+        raise ValueError("replace_queued_news requires source_urls")
     event = os.getenv("GITHUB_EVENT_NAME")
     publish = os.getenv("PUBLISH_EVENING", "false").lower() == "true"
     pilot = os.getenv("EVENING_PILOT", "false").lower() == "true"
@@ -350,7 +381,7 @@ def main():
     previous, _ = ledger.read(day)
     if forced:
         from tools.delivery_queue import DeliveryQueue
-        forced_news_preflight(day, previous, DeliveryQueue(token).read(f"{day}-news")[0])
+        forced_news_preflight(day, previous, DeliveryQueue(token).read(f"{day}-news")[0], replace=replace, now=now)
     if previous and previous["state"] == "deferred":
         previous = None
     if previous and previous["state"] == "published":
@@ -462,15 +493,47 @@ def main():
         render_with_visual_recovery(script, folder, pilot=pilot, recent_assets=ledger.recent_assets(day))
     gate_now = datetime.now(timezone.utc)
     artifact = validate_artifact(folder, day, pilot=pilot, edition=edition if forced else None, replay=replay, queued=queued)
-    if reuse and not forced and not queued and any(
-            source.get("single_source") is True for source in artifact["script"]["sources"]):
-        raise ValueError("single_source flag does not match the reviewed preview")
+    if reuse and not forced and not queued:
+        saved_sources = artifact["script"]["sources"]
+        if any(source.get("forced") is True for source in saved_sources):
+            raise ValueError("forced preview must be published with source_urls")
+        if any(source.get("single_source") is True for source in saved_sources):
+            raise ValueError("single_source flag does not match the reviewed preview")
     if queued:
         from tools.delivery_queue import retain_validated_export
         retain_validated_export(folder, queued["id"], token)
     if publish:
         from tools.delivery_queue import defer
-        deferred = defer(folder, "tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news", day, token, enqueue=queued is None, gated_at=gate_now)
+        slot = "tech_files" if edition == "tech_files" else "origins" if edition == "tech_backup" else "news"
+        options = {}
+        reservation = None
+        if forced and not queued and slot == "news":
+            from tools.publishing_window import in_window
+            from tools.reel_pacing import reserve_forced
+            publish_now = datetime.now(TZ)
+            if replace:
+                forced_news_preflight(day, ledger.read(day)[0], None, replace=True, now=publish_now)
+                options["replace"] = True
+            if day == publish_now.date().isoformat() and in_window(publish_now):
+                reservation = reserve_forced(token, f"{day}-news", now=publish_now)
+                previous_clock = reservation["previous"] or {}
+                options["pacing_override"] = {"at": publish_now.isoformat(),
+                                              "previous_not_before": previous_clock.get("not_before"),
+                                              "previous_key": previous_clock.get("key")}
+        try:
+            if reservation:
+                override = options["pacing_override"]
+                line = (f"FORCED_PACING_OVERRIDE previous_not_before={override['previous_not_before']} "
+                        f"previous_key={override['previous_key']}")
+                print(line, flush=True)
+                if os.getenv("GITHUB_STEP_SUMMARY"):
+                    with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as stream:
+                        stream.write(line + "\n")
+            deferred = defer(folder, slot, day, token, enqueue=queued is None, gated_at=gate_now, **options)
+        except Exception:
+            if reservation:
+                restore_forced_pacing(token, reservation)
+            raise
         if deferred:
             return deferred
         publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued, forced=forced)

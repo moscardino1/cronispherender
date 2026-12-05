@@ -73,3 +73,21 @@ def confirm(token, key, media_id, *, now=None):
                         "instagram_reel_media_id": media_id,
                         "not_before": (now + gap()).isoformat()}, sha):
         raise RuntimeError("Published receipt saved; retain conservative publication spacing")
+
+
+def reserve_forced(token, key, *, now=None):
+    """Reserve for an approved forced News without inheriting the last post's gap."""
+    now = now or datetime.now(TZ)
+    clock = PublicationClock(token)
+    for _ in range(2):
+        previous, sha = clock.read()
+        if previous and previous["state"] == "reserved":
+            if previous["key"] == key:
+                return {"previous": previous, "reservation": previous}
+            if datetime.fromisoformat(previous["reserved_at"]) > now - timedelta(minutes=30):
+                raise RuntimeError("Another episode is publishing; forced delivery waits")
+        reservation = {"key": key, "state": "reserved", "reserved_at": now.isoformat(),
+                       "not_before": (now + gap() + timedelta(minutes=20)).isoformat()}
+        if clock.write(reservation, sha):
+            return {"previous": previous, "reservation": reservation}
+    raise RuntimeError("Publication clock changed repeatedly; forced delivery waits")

@@ -20,6 +20,12 @@ UNCONFIRMED_EVENT = re.compile(
     r"\b(?:was|were|has been|have been|got|is being)\s+liquidated\b|"
     r"\bmargin call (?:was|has been|went out|hit)\b|"
     r"\b(?:posted|added|put up) (?:more|additional|extra) collateral\b|\bwiped out\b", re.I)
+UNCLEAR = re.compile(
+    r"\b(?:(?P<open_question>unclear|not clear|not (?:yet )?known)|not disclosed|undisclosed|redacted|"
+    r"did not (?:immediately )?(?:respond|say)|declined to comment|remains? unknown)\b", re.I)
+TAKEAWAY_UNCERTAINTY = re.compile(
+    r"\b(?:unclear|not clear|unconfirmed|not (?:yet )?(?:known|disclosed)|"
+    r"has not (?:said|confirmed)|no confirmation)\b", re.I)
 
 
 class EditorialRejected(RuntimeError):
@@ -127,6 +133,24 @@ def split_long_clauses(candidate):
 
 def single_source(sources):
     return bool(sources) and all(s.get("single_source") is True for s in sources) and len({s["newsroom"] for s in sources}) == 1
+
+
+def single_source_must_cover(sources):
+    text = sources[0]["text"].strip() if sources else ""
+    lede, *sentences = re.split(r"(?<=[.!?])\s+", text)
+    open_items = [sentence for sentence in sentences
+                  if any(match["open_question"] for match in UNCLEAR.finditer(sentence))]
+    return {"lede": lede, "open_questions": open_items[:2]}
+
+
+def require_single_source_coverage(scenes, cover):
+    from tools.daily_news_sources import ignored_words
+    if cover["open_questions"] and not TAKEAWAY_UNCERTAINTY.search(scenes[-1]["narration"]):
+        raise ValueError("Single-source takeaway must state what the report says is unclear")
+    lede = set(re.findall(r"\b[a-z]{4,}\b", cover["lede"].lower()))
+    hook = set(re.findall(r"\b[a-z]{4,}\b", scenes[0]["narration"].lower()))
+    if len((lede & hook) - ignored_words()) < 3:
+        raise ValueError("Single-source hook must carry the report's lead")
 
 
 def grounded_narration(candidate, sources):
@@ -726,6 +750,7 @@ def validate_draft(draft, sources, day, *, warnings=None):
                 raise ValueError(f"Single-source story states an unconfirmed event as fact: {match[0]}")
         if re.search(r"\bunclear\b", source_text) and re.search(r"\bliquidat(?:ed|es|ing)\b", title, re.I):
             raise ValueError("Single-source title must stay cautious")
+        require_single_source_coverage(scenes, single_source_must_cover(sources))
     return {**draft, "title": title, "narration": speech, "version": VERSION, "edition": edition,
             "date": day, "sources": sources}
 
@@ -814,7 +839,10 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 "If the source says something is unclear or undisclosed (for example whether the liquidation threshold was reached, whether a margin call was received, whether more collateral was posted, or the redacted margin-call threshold), say so in one spoken sentence as unconfirmed, and do not guess.",
                 "Mark estimates as estimates and name who made them.",
                 "The title and caption must not say or imply the event happened; prefer 'could', 'at risk', 'tests'.",
+                "Scene plan: hook = the lead of the report in cautious words (must_cover.lede); development = the market move or event the report links it to, with its own figure if the report gives one; explanation = the mechanism or terms; takeaway = what the report says is still unclear (must_cover.open_questions), stated as unconfirmed.",
+                "The takeaway must say, in plain words, that the report says it is unclear or not disclosed, whenever must_cover.open_questions is not empty. Do not answer the open question.",
             ]
+            narrative_input["must_cover"] = single_source_must_cover(sources)
     if creative:
         narrative_input["opening_experiment"] = creative
     narrative_user = json.dumps(narrative_input)
@@ -874,6 +902,11 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         issues, warnings = list(schema_issues), []
         if single and not schema_issues and sources[0]["newsroom"] not in narration:
             issues.append(f"Name {sources[0]['newsroom']} in the first or second spoken sentence.")
+        if single and len(sentences) >= 4:
+            try:
+                require_single_source_coverage(narration_scenes(narration), narrative_input["must_cover"])
+            except ValueError as exc:
+                issues.append(str(exc))
         if replay and has_immediate_time_wording(narration):
             issues.append("Use the original editorial date; this archived catch-up must not claim to be today's news")
         if len(narration.split()) > maximum or (edition == "after_close" and len(narration.split()) < minimum):
@@ -1050,7 +1083,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 "This is consistency review, not independent verification of reporting." +
                 (" This is a single-source story from one newsroom. Block (supported=false) unless: the newsroom is named "
                  "in the narration; every estimate, risk and unknown from the source is kept as such; nothing unconfirmed "
-                 "is presented as fact; title and caption do not overstate." if single else "")),
+                 "is presented as fact; title and caption do not overstate. The first scene must carry the report's lead "
+                 "and the last scene must state what the report says is unclear." if single else "")),
                 user=json.dumps({"reports": sources, "script": draft}), model=model, max_tokens=1500)
             (folder / f"review_{attempt}.json").write_text(json.dumps(review, indent=2))
             # Older/free reviewers may omit the requested separate field. A

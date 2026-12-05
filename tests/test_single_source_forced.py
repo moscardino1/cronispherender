@@ -31,7 +31,7 @@ PASSAGES = [
     "CNBC reports that falling bitcoin prices put Trump Media's loan under pressure.",
     "The lender could sell bitcoin if debt reaches 87% of the collateral's value.",
     "The agreement gives the borrower 12 hours to respond to a margin call.",
-    "CNBC could not confirm a threshold breach, a margin call or any increase in bitcoin collateral.",
+    "CNBC says it remains unclear whether the threshold was reached, a margin call came, or more bitcoin collateral was supplied.",
 ]
 
 
@@ -55,8 +55,8 @@ def test_single_source_url_restrictions(raw, message):
         news.parse_source_urls(URLS[0])
 
 
-def cnbc_page():
-    published = (NOW - timedelta(hours=1)).isoformat()
+def cnbc_page(hours=1):
+    published = (NOW - timedelta(hours=hours)).isoformat()
     return (f'<meta property="og:title" content="{STORY}"><meta name="author" content="Test reporter">'
             f'<meta property="article:published_time" content="{published}">'
             f'<div class="ArticleBody-articleBody"><p>{escape(FACTS)}</p></div>').encode()
@@ -73,7 +73,8 @@ def test_single_source_collection_keeps_all_articles_in_order_without_rankers(mo
     assert [item["url"] for item in reports] == URLS[:count]
     assert [item["id"] for item in reports] == [f"s{i}" for i in range(count)]
     assert all(item["edition"] == "daily_news" and item["newsroom"] == "CNBC"
-               and item["single_source"] is True and "breaking_window" not in item for item in reports)
+               and item["single_source"] is True and item["forced"] is True
+               and "breaking_window" not in item for item in reports)
     assert all(call.kwargs == {"same_host": True} for call in read.call_args_list)
     select.assert_not_called()
     scout.assert_not_called()
@@ -83,7 +84,7 @@ def test_single_source_collection_keeps_all_articles_in_order_without_rankers(mo
     ({"title": "AI chips support faster image recognition"}, {}, "does not share a headline subject"),
     ({}, {"excluded_urls": [URLS[1]]}, "excluded URL"),
     ({}, {"recent_stories": [{"editorial_sources": [URLS[1]]}]}, "recently covered"),
-    ({"published": (NOW - timedelta(hours=25)).isoformat()}, {}, "stale"),
+    ({"published": (NOW - timedelta(hours=49)).isoformat()}, {}, "stale"),
     ({"author": ""}, {}, "attributed full-text"),
     ({"short": True}, {}, "complete article body"),
 ])
@@ -110,7 +111,7 @@ def test_single_source_marker_requires_all_reports_from_one_newsroom(reports, ex
 
 @pytest.fixture
 def cnbc(monkeypatch):
-    fake_pages(monkeypatch, {URLS[0]: cnbc_page()})
+    fake_pages(monkeypatch, {URLS[0]: cnbc_page(hours=40)})
     return news.collect_explicit_reports(URLS[:1], DAY, now=NOW, single_source=True)
 
 
@@ -193,6 +194,36 @@ def test_single_source_draft_allows_source_supported_phrase_in_caption(cnbc):
     assert writer.validate_draft(draft, cnbc, DAY)["caption"] == draft["caption"]
 
 
+def test_lede_and_first_two_open_questions_only_use_anchor():
+    lead = "Falling bitcoin prices are testing a loan backed by crypto."
+    low = "Friday's low was within the estimated selling range, though the precise trigger remains unclear."
+    questions = "It is unclear whether the borrower reached the threshold, received a margin call or posted more collateral."
+    assert writer.single_source_must_cover([
+        {"text": f"{lead} The terms were redacted. {low} {questions} The close is not yet known."},
+        {"text": "An unrelated secondary text. Its result is unclear."},
+    ]) == {"lede": lead, "open_questions": [low, questions]}
+
+
+@pytest.mark.parametrize("scene,narration,message", [
+    (-1, "CNBC described the terms of the bitcoin loan.", "takeaway must state"),
+    (0, "CNBC reports a different risk.", "hook must carry"),
+])
+def test_single_source_draft_requires_lede_and_open_questions(cnbc, scene, narration, message):
+    _, draft = story_inputs(cnbc)
+    writer.resolve_evidence(draft, cnbc)
+    draft["scenes"][scene]["narration"] = narration
+    with pytest.raises(ValueError, match=message):
+        writer.validate_draft(draft, cnbc, DAY)
+
+
+def test_single_source_without_open_questions_needs_no_uncertainty_phrase(cnbc):
+    cnbc[0]["text"] = cnbc[0]["text"].replace("unclear", "uncertain")
+    _, draft = story_inputs(cnbc)
+    writer.resolve_evidence(draft, cnbc)
+    draft["scenes"][-1]["narration"] = "CNBC described the terms of the bitcoin loan."
+    assert writer.validate_draft(draft, cnbc, DAY)["edition"] == "daily_news"
+
+
 def fake_artifact(folder, script, monkeypatch):
     dump(folder / "script.json", {**script, "pilot": False})
     video = folder / "evening-briefing.mp4"
@@ -239,13 +270,17 @@ def test_build_script_uses_conditional_writer_and_reviewer_contract_and_validate
     assert ("Use two independent newsrooms" in model.call_args_list[1].kwargs["system"]) is not single
     assert ("This is a single-source story" in model.call_args_list[2].kwargs["system"]) is single
     if single:
-        assert len(writer_input["single_source_rules"]) == 5
-        assert "threshold breach, a margin call or any increase in bitcoin collateral" in script["narration"]
-        assert "could not confirm" in script["narration"]
+        assert len(writer_input["single_source_rules"]) == 7
+        assert writer_input["must_cover"] == writer.single_source_must_cover(sources)
+        assert "must carry the report's lead" in model.call_args_list[2].kwargs["system"]
+        assert "unclear whether the threshold was reached, a margin call came, or more bitcoin collateral" in script["narration"]
         assert build_caption(script).endswith("Source: CNBC")
+    else:
+        assert "must_cover" not in writer_input
     fake_artifact(tmp_path, script, monkeypatch)
     checked = evening_publish.validate_artifact(tmp_path, DAY, edition="daily_news")
     assert checked["script"]["sources"] == sources
+    assert all(NOW - datetime.fromisoformat(s["published_at"]) == timedelta(hours=40) for s in sources)
     assert checked["caption"].endswith("Source: CNBC" if single else "Source: CNBC; The Guardian")
 
 

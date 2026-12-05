@@ -17,6 +17,7 @@ from tools.evening_sources import ROOT, TZ, article_body, article_metadata, plai
 
 CONFIG = ROOT / "editorial/daily_news.json"
 SINGLE_SOURCE_HOSTS = {"www.cnbc.com"}
+FORCED_MAX_AGE_HOURS = 48
 TOPICS = re.compile(r"\b(?:ai|artificial intelligence|chips?|semiconductors?|nvidia|openai|anthropic|privacy|security|data|computing|software|crypto|bitcoin|finance|payments?|technology|robots?|robotaxis|cloud|storage|drives?|ssd|ethernet|cables?|routers?|phones?|smartphones?|devices?|smart glasses|smart tv|google|apple|microsoft|tiktok|gaming|games?|nintendo|playstation|xbox|cameras?|batter(?:y|ies)|wearables?|science|quantum|space|internet|laptops?|computers?|displays?)\b", re.I)
 
 
@@ -35,6 +36,9 @@ def validate_report(source, day, *, now=None):
     hours = 48 if edition in {"tech_files", "tech_backup"} or target.weekday() >= 5 else 24
     if edition == 'daily_news' and source.get('breaking_window') is True:
         hours = 48
+    forced = source.get("forced") is True
+    if forced:
+        hours = max(hours, FORCED_MAX_AGE_HOURS)
     if stamp.tzinfo is None or stamp > now or not timedelta(0) <= now - stamp <= timedelta(hours=hours):
         raise ValueError("Current report is stale or from the future")
     if target != now.astimezone(TZ).date() or stamp.astimezone(TZ).date() > target:
@@ -44,7 +48,7 @@ def validate_report(source, day, *, now=None):
                      and f["host"] == urlparse(source["url"]).hostname), None)
     if (not approved or source.get("publisher") != approved["newsroom"]
             or not source.get("author") or len(source.get("text", "")) < 800
-            or not TOPICS.search(source["title"] + " " + source["text"][:1500])):
+            or (not forced and not TOPICS.search(source["title"] + " " + source["text"][:1500]))):
         raise ValueError("Need an attributed full-text report from an approved technology newsroom")
     return source
 
@@ -169,7 +173,7 @@ def collect_explicit_reports(urls, day, *, now=None, previous_reel="", excluded_
             body = article_body(raw)
             source = {"title": article_title(raw), "url": url, "newsroom": newsroom, "publisher": newsroom,
                       "author": article_author(raw), "published_at": article_published_at(raw),
-                      "retrieved_at": now.isoformat(), "edition": "daily_news", "text": body}
+                      "retrieved_at": now.isoformat(), "edition": "daily_news", "text": body, "forced": True}
             candidates.append(validate_report(source, day, now=now))
         except (ValueError, TypeError, KeyError, requests.RequestException) as exc:
             raise ValueError(f"Forced story rejected {url}: {exc}") from exc
