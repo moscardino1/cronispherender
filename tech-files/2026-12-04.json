@@ -1,7 +1,7 @@
 {
   "date": "2026-12-04",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-12-04]",
   "title": "Commodore launches the Callback 8020 flip phone.",
   "narration": "Commodore, known for 1980s PCs, launched the Callback 8020 flip phone. The phone runs a Linux-based system built with Jolla's Sailfish OS, letting it run many Android apps without using Android itself. Patent-pending system-level technology blocks internet browsers and traditional social media apps, while an LED indicator replaces pop-up notifications. Apple named (Not Boring) Camera its iPhone App of the Year for 2026. Its SuperRAW process strips AI processing and HDR multiframe compositing from photos, preserving natural sensor grain instead of smoothing it away. The app saves a raw DNG file alongside each capture for editing in apps like Lightroom and Darkroom.",
@@ -413,5 +413,10 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18109867214142348",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-05T12:47:57.110491-05:00"
 }
