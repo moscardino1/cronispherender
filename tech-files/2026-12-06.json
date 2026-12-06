@@ -1,0 +1,424 @@
+{
+  "date": "2026-12-06",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-12-06]",
+  "title": "YouTube blocks subscription revenue for fully AI\u2011generated songs.",
+  "narration": "YouTube will exclude fully AI\u2011generated tracks from subscription payouts. Creators of songs that are entirely produced by AI won\u2019t receive a share of monthly subscriber revenue. YouTube also launched a likeness\u2011detection tool that lets artists scan the platform for songs that mimic their voice and request removal. The tool expands YouTube\u2019s existing video\u2011likeness detection to cover synthetic singing voices. Artists can opt in to flag deceptive voice imitations, prompting YouTube to take down those tracks. The change does not affect ad\u2011based earnings, as YouTube\u2019s rules only require videos to be \u201coriginal and authentic\u201d without explicitly banning AI.",
+  "editorial_sources": [
+    "https://www.theverge.com/ai-artificial-intelligence/1051064/youtube-demonetizing-ai-music",
+    "https://techcrunch.com/2026/12/05/youtube-says-its-cutting-off-fully-ai-tracks-from-subscription-payouts/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-06T17:02:53.376169-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "d4874ba9f07b199aeed473432513b4880ae156e2694fb0a05371fdb6eab5773a",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "38670058",
+      "stock_url": "https://www.pexels.com/video/dynamic-cryptocurrency-market-analysis-on-screens-38670058/",
+      "stock_video_url": "https://videos.pexels.com/video-files/38670058/16425933_960_540_50fps.mp4",
+      "stock_title": "dynamic cryptocurrency market analysis on screens 38670058",
+      "stock_description": "",
+      "stock_author": "Rafael Minguet Delgado",
+      "stock_author_url": "https://www.pexels.com/@thales13",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "YouTube subscription payout dashboard on computer",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "6684c555958616dcc2c6bbc8dd82ff8a861d810252229f57b103a202405e990e",
+        "timing": {
+          "start": 0.0,
+          "end": 11.5675
+        },
+        "query": "YouTube subscription payout dashboard on computer",
+        "anchors": [
+          "youtube",
+          "subscription",
+          "payout",
+          "dashboard"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "9f3326afafd57a4556bf4791719877947b7e77961d450dc117ea6ed433ee5475",
+        "review_media_sha256": "329c32632a5b68271fb597e519a4b4c3718311056f3efe7c88085a50acc26696"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "329c32632a5b68271fb597e519a4b4c3718311056f3efe7c88085a50acc26696",
+        "scene_sha256": "9f3326afafd57a4556bf4791719877947b7e77961d450dc117ea6ed433ee5475",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.388,
+            "frame_sha256": "491c29b55ebb41a6baab80e86f67982c1564ba5efc1a46001d4e6500ecb66969"
+          },
+          {
+            "at_seconds": 5.784,
+            "frame_sha256": "63b69d5a3719b9aaeb9cd4a2ef8c395168d6b54febd82519887b36acceeaf71c"
+          },
+          {
+            "at_seconds": 10.179,
+            "frame_sha256": "7f748015f0e9f1f7efd0687ab28ecc6779ee3e0d70402e326ed5799a949ed8ba"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.388,
+              "observation": "A computer monitor displays a Yahoo Finance stock chart with price and volume data, sitting on a desk with keyboard and mouse.",
+              "subject_box": [
+                0.0,
+                0.0,
+                0.75,
+                0.8
+              ]
+            },
+            {
+              "at_seconds": 5.784,
+              "observation": "The same Yahoo Finance dashboard remains visible on the monitor, showing a financial chart and trading interface.",
+              "subject_box": [
+                0.0,
+                0.0,
+                0.75,
+                0.8
+              ]
+            },
+            {
+              "at_seconds": 10.179,
+              "observation": "The monitor continues to show the Yahoo Finance stock chart on a desk setup, illustrating a financial dashboard context.",
+              "subject_box": [
+                0.0,
+                0.0,
+                0.75,
+                0.8
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a computer-based financial dashboard matching the required illustrative subject for subscription payout context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "39864612",
+      "stock_url": "https://www.pexels.com/video/film-editing-enthusiast-reviewing-negatives-39864612/",
+      "stock_video_url": "https://videos.pexels.com/video-files/39864612/17003153_960_540_25fps.mp4",
+      "stock_title": "film editing enthusiast reviewing negatives 39864612",
+      "stock_description": "",
+      "stock_author": "Jakub Zerdzicki",
+      "stock_author_url": "https://www.pexels.com/@jakubzerdzicki",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "artists scan platform",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "c9637c892f7854b55f1784d0e714f1b574b986e9e1894f4ca9dba0876673aade",
+        "timing": {
+          "start": 11.5675,
+          "end": 19.435
+        },
+        "query": "artists scan platform",
+        "anchors": [
+          "artists",
+          "scan",
+          "platform"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "aa082ca8389cfe4b5618d04598db6c14763f727043e55d5858e1bea472a40e8f",
+        "review_media_sha256": "ea3749496dcc06b867b8ed98a2124e2b47040109505bff545841c6a750ef1b87"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "ea3749496dcc06b867b8ed98a2124e2b47040109505bff545841c6a750ef1b87",
+        "scene_sha256": "aa082ca8389cfe4b5618d04598db6c14763f727043e55d5858e1bea472a40e8f",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 0.944,
+            "frame_sha256": "5727bc1909cc8c31c29d43cb12b2ad880a2d6a5a18afb24ba426f9696609330c"
+          },
+          {
+            "at_seconds": 3.934,
+            "frame_sha256": "deafb0f843fcb57d37acdd7d1c7e6cfa452d30223fa69c783b2c61b975bdf9c5"
+          },
+          {
+            "at_seconds": 6.923,
+            "frame_sha256": "4175e12aca2591c7a764fde6557537a8854e4d914a7c2b0755d0d9d23e51b17b"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 0.944,
+              "observation": "A person points at a monitor grid of media thumbnails while holding a lightbox with film strips, illustrating platform scanning.",
+              "subject_box": [
+                0.32,
+                0.1,
+                0.58,
+                0.36
+              ]
+            },
+            {
+              "at_seconds": 3.934,
+              "observation": "The same person continues pointing at the monitor grid above the film lightbox, maintaining the scanning context.",
+              "subject_box": [
+                0.22,
+                0.1,
+                0.56,
+                0.38
+              ]
+            },
+            {
+              "at_seconds": 6.923,
+              "observation": "The person now touches the monitor screen directly while holding the film lightbox, reinforcing platform review.",
+              "subject_box": [
+                0.47,
+                0.1,
+                0.62,
+                0.52
+              ]
+            }
+          ],
+          "reason": "The footage shows a person interacting with a media grid on a screen, which illustratively matches scanning a platform for matching content; the film lightbox is secondary dressing."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "33414462",
+      "stock_url": "https://www.pexels.com/video/professional-portrait-editing-in-software-demo-33414462/",
+      "stock_video_url": "https://videos.pexels.com/video-files/33414462/14223233_960_540_60fps.mp4",
+      "stock_title": "professional portrait editing in software demo 33414462",
+      "stock_description": "",
+      "stock_author": "Nothing Ahead",
+      "stock_author_url": "https://www.pexels.com/@ian-panelo",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Computer screen showing voice analysis software",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "10f164946b5ca74856aa2c4ffa8e9e4833f91fb494f99fa5ac6bcbad77a9dbf1",
+        "timing": {
+          "start": 19.435,
+          "end": 31.2775
+        },
+        "query": "Computer screen showing voice analysis software",
+        "anchors": [
+          "showing",
+          "voice",
+          "analysis",
+          "software"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "7603b358cfa35a9218ffc9bb205e7e9b16e01781ce520dd29d21d97dd07c68ab",
+        "review_media_sha256": "3fda5168aeb866598e2a9a867dc5e5c153692d633fcba06a295b4455c6364bdf"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "3fda5168aeb866598e2a9a867dc5e5c153692d633fcba06a295b4455c6364bdf",
+        "scene_sha256": "7603b358cfa35a9218ffc9bb205e7e9b16e01781ce520dd29d21d97dd07c68ab",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.421,
+            "frame_sha256": "00755beb10d98350993045d41d1b96cb3d7be9c2199d2f2c5022d829ab3e42fd"
+          },
+          {
+            "at_seconds": 5.921,
+            "frame_sha256": "fb4aec5897ea16fa050920d387daab18ea94bfd0e0cd4e6d45f9a1f8b37083de"
+          },
+          {
+            "at_seconds": 10.421,
+            "frame_sha256": "201fe9a0ca3b6c98bf455221cdea8cb74f289ecf266baa4cd79b4e3b0d82a1da"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.421,
+              "observation": "Computer monitor displays photo-editing software with a person's portrait on the canvas and adjustment sliders on the right panel.",
+              "subject_box": [
+                0.14,
+                0.03,
+                0.72,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 5.921,
+              "observation": "Same computer screen shows the editing interface with exposure, contrast, highlights, shadows, whites and blacks sliders visible.",
+              "subject_box": [
+                0.14,
+                0.03,
+                0.72,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 10.421,
+              "observation": "Monitor continues to show the photo-editing application with the portrait and right-hand adjustment panel.",
+              "subject_box": [
+                0.14,
+                0.03,
+                0.72,
+                0.99
+              ]
+            }
+          ],
+          "reason": "The footage shows a computer screen running editing software, which is an acceptable illustrative subject for voice-analysis software context; the required screen is prominent and readable across all three frames."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "33812581",
+      "stock_url": "https://www.pexels.com/video/creative-workspace-vlog-in-neon-lit-studio-33812581/",
+      "stock_video_url": "https://videos.pexels.com/video-files/33812581/14351092_960_540_60fps.mp4",
+      "stock_title": "creative workspace vlog in neon lit studio 33812581",
+      "stock_description": "",
+      "stock_author": "Alex Moliski",
+      "stock_author_url": "https://www.pexels.com/@alexmoliski",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "YouTube creator studio ad earnings page",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "beb083090b061fa8813e15260d81cf1af831927b2f5d394b9134e32e5f237ad7",
+        "timing": {
+          "start": 31.2775,
+          "end": 40.992
+        },
+        "query": "YouTube creator studio ad earnings page",
+        "anchors": [
+          "youtube",
+          "creator",
+          "studio",
+          "earnings",
+          "page"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "018844013efab19bab465798a77eff4f280cb0ad59bad6ed7ddd0b834dd7f0e0",
+        "review_media_sha256": "f9710b48523b23c583f4a1842a329ed2daaf110de6ca8e22729557ad788739de"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "f9710b48523b23c583f4a1842a329ed2daaf110de6ca8e22729557ad788739de",
+        "scene_sha256": "018844013efab19bab465798a77eff4f280cb0ad59bad6ed7ddd0b834dd7f0e0",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.166,
+            "frame_sha256": "98597601b644f95400ba712136d5e66e695031eeffb07bee2fdb575f78c5955e"
+          },
+          {
+            "at_seconds": 4.857,
+            "frame_sha256": "869a3a8912ef9e5a0fe650e582d8ad6c666aa7f024476b00413a4e53a7938179"
+          },
+          {
+            "at_seconds": 8.549,
+            "frame_sha256": "8a711b60ee76c491858e52b2fd9be8a3e0c078f580ff163b34ea2dfacccf905c"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.166,
+              "observation": "A man sits at a desk facing a computer monitor displaying a video-editing timeline with a clip preview, in a room with a neon \"Gear Garage\" sign and mounted skis.",
+              "subject_box": [
+                0.275,
+                0.512,
+                0.458,
+                0.725
+              ]
+            },
+            {
+              "at_seconds": 4.857,
+              "observation": "The same creator holds a mug while looking at the monitor, which continues to show the editing timeline and preview window.",
+              "subject_box": [
+                0.275,
+                0.512,
+                0.458,
+                0.725
+              ]
+            },
+            {
+              "at_seconds": 8.549,
+              "observation": "The creator turns away from the camera toward the monitor, still showing the editing interface on screen.",
+              "subject_box": [
+                0.275,
+                0.512,
+                0.458,
+                0.725
+              ]
+            }
+          ],
+          "reason": "The footage shows a creator at a computer with an editing timeline visible, serving as an illustrative YouTube creator studio context for ad-earnings narration; the subject is clearly visible in all three frames."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
