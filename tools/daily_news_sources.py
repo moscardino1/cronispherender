@@ -364,6 +364,27 @@ def repeated_story(source, recent_stories):
 RECENCY_MAX_POINTS = 30
 COVERAGE_POINTS = 40
 COVERAGE_CAP = 3
+CONFLICT_BOOST_POINTS = 80
+CONFLICT_TERMS = re.compile(
+    r"\b(?:sue|sues|sued|lawsuit|contradict|contradicted|accuse|accused|accuses|fired|ousted|"
+    r"resign|resigns|resigned|subpoena|subpoenaed|investigation|investigates|probe|fined|banned|bans|"
+    r"blocks|blocked|revoked|clash|feud|denies|denied|rejects|slams|testified|testimony|antitrust|"
+    r"sanction|sanctions|sanctioned|charges|charged|alleges|alleged)\b",
+    re.I,
+)
+CONFLICT_NAME_STOP = {"the", "a", "an", "ai", "new", "how", "why", "what", "after", "before", "over", "says", "will"}
+
+
+def conflict_story(source):
+    title = source["title"]
+    if not CONFLICT_TERMS.search(title + " " + source["text"][:600]):
+        return False
+    words = re.findall(r"[^\W\d_]+", title)
+    # Mid-title capitalization or a brand with internal capitals can identify
+    # a named actor. Ordinary capitalization of the first word cannot.
+    return any(word[0].isupper() and word.casefold() not in CONFLICT_NAME_STOP
+               and (index > 0 or any(letter.isupper() for letter in word[1:]))
+               for index, word in enumerate(words))
 
 
 def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostics=(), recent_stories=(), now=None, heat=()):
@@ -384,6 +405,11 @@ def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostic
     if not pairs:
         raise RuntimeError("Need two independent reports sharing a concrete headline subject; "
                            "refusing to combine unrelated stories")
+    def conflict_count(pair):
+        if CONFLICT_BOOST_POINTS and all(s.get("edition") == "daily_news" and s.get("forced") is not True for s in pair):
+            return sum(conflict_story(s) for s in pair)
+        return None
+
     def words(source):
         return set(re.findall(r"[a-z]{4,}", (source["title"] + " " + source["text"][:1200]).lower())) - ignored
     # Prefer a shared concrete development, rather than asking the writer to
@@ -417,6 +443,10 @@ def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostic
                     and (shared_development_words(s, a) or shared_development_words(s, b))}
         return (overlap - 3 * repeated - 100 * sum(s["url"] in excluded_urls for s in pair)
                 + recency + COVERAGE_POINTS * min(COVERAGE_CAP, len(coverage))
-                + sum(hot_story_scout.heat_points(s, heat) for s in pair))
+                + sum(hot_story_scout.heat_points(s, heat) for s in pair)
+                + CONFLICT_BOOST_POINTS * (conflict_count(pair) or 0))
     pair = max(pairs, key=score)
+    matched = conflict_count(pair)
+    if matched is not None:
+        print(f"Conflict boost: {matched} of 2 selected sources matched ({CONFLICT_BOOST_POINTS} pts each)", flush=True)
     return [{**source, "id": f"s{i}"} for i, source in enumerate(pair)]

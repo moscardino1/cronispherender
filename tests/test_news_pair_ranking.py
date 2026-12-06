@@ -124,3 +124,85 @@ def test_equal_scores_preserve_old_pair_order():
     from itertools import combinations
     old = max(combinations(items, 2), key=old_score)
     assert [s['url'] for s in news.select_reports(items, now=NOW)] == [s['url'] for s in old]
+
+
+@pytest.mark.parametrize('title,expected', [
+    ("NVIDIA's top lawyer says he contradicted CEO Jensen Huang's testimony", True),
+    ('OpenAI denies the allegations', True),
+    ('The subpoena names Jensen Huang', True),
+    ('Apple releases new iPhone case colors', False),
+    ('Lawsuit filed over a supplier contract', False),
+    ('Why AI Will be banned', False),
+    ('OpenAI blocks access', True),
+    ('OpenAI releases built-in blocksmith tools', False),
+])
+def test_conflict_story_requires_a_term_and_named_actor(title, expected):
+    assert news.conflict_story(article(title, 'A', 'story')) is expected
+
+
+def test_conflict_story_looks_at_only_first_600_characters_of_body():
+    report = article('NVIDIA updates its policies', 'A', 'test')
+    assert news.conflict_story({**report, 'text': 'Regulators opened an investigation.'})
+    assert not news.conflict_story({**report, 'text': ' ' * 600 + 'Regulators opened an investigation.'})
+    assert not news.conflict_story({**report, 'title': 'New policy details',
+                                    'text': 'NVIDIA faces an investigation.'})
+
+
+def conflict_experiment_pairs(edition='daily_news'):
+    ordinary = [article('Harbor battery charging breakthrough', owner, f'ordinary-{owner}', edition=edition)
+                for owner in ('A', 'B')]
+    conflict = [article('NVIDIA sues Cordova laboratories', owner, f'conflict-{owner}', edition=edition)
+                for owner in ('C', 'D')]
+    return ordinary, conflict
+
+
+def test_conflict_boost_breaks_a_tie_and_zero_restores_the_original_pick(monkeypatch, capsys):
+    ordinary, conflict = conflict_experiment_pairs()
+    candidates = ordinary + conflict
+    ordinary_urls = frozenset(item['url'] for item in ordinary)
+    conflict_urls = frozenset(item['url'] for item in conflict)
+
+    boosted = capture_scores(monkeypatch, candidates)
+    assert chosen(candidates) == conflict_urls
+    assert boosted[conflict_urls] - boosted[ordinary_urls] == 160
+    assert capsys.readouterr().out.splitlines() == [
+        'Conflict boost: 2 of 2 selected sources matched (80 pts each)',
+    ] * 2
+
+    monkeypatch.setattr(news, 'CONFLICT_BOOST_POINTS', 0)
+    unboosted = capture_scores(monkeypatch, candidates)
+    assert unboosted[conflict_urls] == unboosted[ordinary_urls]
+    assert chosen(candidates) == ordinary_urls
+    assert capsys.readouterr().out == ''
+
+
+@pytest.mark.parametrize('edition,forced', [('daily_news', True), ('tech_files', False), ('tech_backup', False)])
+def test_conflict_boost_does_not_apply_to_forced_or_explainer_pairs(edition, forced, capsys):
+    ordinary, conflict = conflict_experiment_pairs(edition)
+    candidates = [{**item, 'forced': forced} for item in ordinary + conflict]
+    assert chosen(candidates) == {item['url'] for item in ordinary}
+    assert capsys.readouterr().out == ''
+
+
+def test_conflict_boost_cannot_make_an_unrelated_or_single_owner_pair_eligible():
+    one = article('NVIDIA sues Cordova laboratories', 'A', 'a')
+    two = article('OpenAI denies Teller allegations', 'B', 'b')
+    assert news.conflict_story(one) and news.conflict_story(two)
+    with pytest.raises(RuntimeError, match='sharing a concrete headline subject'):
+        chosen([one, two])
+    with pytest.raises(RuntimeError, match='two independent'):
+        chosen([one, {**one, 'url': two['url']}])
+
+
+def test_stale_conflict_pair_is_excluded_by_existing_collection_rules(monkeypatch):
+    from tests.test_news_source_pool import DAY, entry, fake_sources
+
+    fresh_hosts = ('arstechnica.com', 'www.theverge.com')
+    stale_hosts = ('www.wired.com', 'www.theguardian.com')
+    records = {host: [entry(host, title='Harbor battery charging breakthrough')] for host in fresh_hosts}
+    # Beyond the weekday window and without a third owner for the breaking-news exception.
+    records.update({host: [entry(host, age=30, title='NVIDIA sues Cordova laboratories')] for host in stale_hosts})
+    calls = fake_sources(monkeypatch, records)
+    chosen_reports = news.collect_fresh_reports(DAY, 'daily_news', now=NOW, heat=())
+    assert {item['url'] for item in chosen_reports} == {records[host][0]['url'] for host in fresh_hosts}
+    assert not any(records[host][0]['url'] in calls for host in stale_hosts)
