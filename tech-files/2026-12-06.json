@@ -1,7 +1,7 @@
 {
   "date": "2026-12-06",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-12-06]",
   "title": "YouTube blocks subscription revenue for fully AI\u2011generated songs.",
   "narration": "YouTube will exclude fully AI\u2011generated tracks from subscription payouts. Creators of songs that are entirely produced by AI won\u2019t receive a share of monthly subscriber revenue. YouTube also launched a likeness\u2011detection tool that lets artists scan the platform for songs that mimic their voice and request removal. The tool expands YouTube\u2019s existing video\u2011likeness detection to cover synthetic singing voices. Artists can opt in to flag deceptive voice imitations, prompting YouTube to take down those tracks. The change does not affect ad\u2011based earnings, as YouTube\u2019s rules only require videos to be \u201coriginal and authentic\u201d without explicitly banning AI.",
@@ -420,5 +420,10 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18016002297005252",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-06T17:04:39.839613-05:00"
 }
