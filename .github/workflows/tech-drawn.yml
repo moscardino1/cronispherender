@@ -6,6 +6,9 @@ on:
       timezone: America/Toronto
   workflow_dispatch:
     inputs:
+      topic_id:
+        description: 'Choose a catalog topic id; preview first'
+        type: string
       queue_id:
         description: 'Resume a retained deferred Tech, Drawn episode'
         type: string
@@ -71,6 +74,7 @@ jobs:
           RECOVER_DRAWN: ${{ inputs.recovery || false }}
           RESTORE_REEL_RUN: ${{ inputs.source_run_id }}
           EDITORIAL_DATE: ${{ inputs.date }}
+          TECH_DRAWN_TOPIC_ID: ${{ inputs.topic_id }}
           PUBLISH_DRAWN: ${{ github.event_name == 'schedule' || inputs.publish }}
           REUSE_DRAWN_ARTIFACT: ${{ inputs.reuse_run_id != '' }}
           REUSE_DRAWN_RUN_ID: ${{ inputs.reuse_run_id }}

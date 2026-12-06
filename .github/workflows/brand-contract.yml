@@ -34,6 +34,7 @@ jobs:
           tools/test_visual_metadata_shape.py
           tests/test_visual_generation_recovery.py
           tests/test_tech_drawn_render.py
+          tests/test_tech_drawn_concept.py
           tests/test_tech_drawn_integration.py
           tests/test_tech_drawn_api.py
           tests/test_tech_drawn_qa.py

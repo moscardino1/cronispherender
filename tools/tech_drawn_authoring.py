@@ -18,7 +18,8 @@ from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / 'editorial/tech_drawn_topics.json'
-HOSTS = {'developer.android.com', 'support.apple.com', 'support.google.com'}
+HOSTS = {'developer.android.com', 'support.apple.com', 'support.google.com',
+         'www.nist.gov', 'csrc.nist.gov', 'blog.google', 'research.google', 'arxiv.org'}
 ASSETS = {'phone','chip','battery','router','packet','server','cable','game_dot','gauge','heat_wave','arrow','protection'}
 ACTIONS = {'reveal','slide','pulse','draw_path','cross_section','before_after'}
 PARAMS = {'reveal': {'opacity'}, 'pulse': {'scale'}, 'slide': {'from','to'},
@@ -49,22 +50,38 @@ def load_catalog(path=CATALOG):
     if data.get('version') != 1 or not isinstance(data.get('topics'),list):
         raise ValueError('Invalid Tech, Drawn topic catalog')
     seen=set()
+    required={'id','question','angle','sources','status','used_date'}
+    optional={'kind','chip_pool','preview_required'}
     for item in data['topics']:
-        if (set(item) != {'id','question','angle','sources','status','used_date'}
+        if (not isinstance(item,dict) or not required <= item.keys() <= required | optional
                 or not re.fullmatch(r'[a-z0-9_]{1,64}',str(item['id'])) or item['id'] in seen
                 or item['status'] not in {'available','used'} or not item['sources']):
             raise ValueError('Invalid Tech, Drawn topic entry')
+        kind=item.get('kind','phone')
+        if kind not in ('phone','concept') or type(item.get('preview_required',False)) is not bool:
+            raise ValueError('Invalid Tech, Drawn topic entry')
+        chips=item.get('chip_pool')
+        if kind=='concept':
+            if (not isinstance(chips,list) or not 1<=len(chips)<=8
+                    or any(not isinstance(chip,str) or not 3<=len(chip.strip())<=40 for chip in chips)):
+                raise ValueError('Invalid concept chip pool')
+        elif 'chip_pool' in item:
+            raise ValueError('Phone topics cannot specify a chip pool')
         seen.add(item['id'])
         for url in item['sources']:
             validate_source_url(url)
     return data
 
 
-def select_topic(catalog, used_ids=()):
+def select_topic(catalog, used_ids=(), preferred=None):
     used=set(used_ids)
     for topic in catalog['topics']:
-        if topic['status']=='available' and topic['id'] not in used:
+        if topic['status']!='available' or topic['id'] in used:
+            continue
+        if topic['id']==preferred or (preferred is None and not topic.get('preview_required',False)):
             return deepcopy(topic)
+    if preferred is not None:
+        raise ValueError(f'Chosen Tech, Drawn topic is unavailable: {preferred}')
     raise TopicPoolExhausted('::error::Tech, Drawn topic pool exhausted; add reviewed sourced topics')
 
 
@@ -180,15 +197,17 @@ def validate_plan(plan, topic):
     return plan
 
 
-def author(topic, sources, *, writer=None, reviewer=None):
-    """Run one bounded source-grounded writing and independent review pass."""
+def _check_sources(topic, sources):
     if [s['url'] for s in sources] != topic['sources']:
         raise ValueError('Fetched sources do not match curated topic')
     for source in sources:
         if hashlib.sha256(source['text'].encode()).hexdigest()!=source['sha256']:
             raise ValueError('Source hash mismatch')
-    from tools.openrouter_client import generate_json, review_json
-    writer=writer or generate_json; reviewer=reviewer or review_json
+
+
+def author(topic, sources, *, writer=None, reviewer=None):
+    """Run one bounded source-grounded writing and independent review pass."""
+    _check_sources(topic,sources)
     system=('Create a concise source-backed Tech, Drawn illustrated explainer. Scene 1 narration MUST contain '
             'a question ending in a question mark; the final scene must answer it. Return JSON with title, question, '
             'labels and scenes. The title must be a complete factual sentence of 3–24 words ending in a period. '
@@ -224,12 +243,18 @@ def author(topic, sources, *, writer=None, reviewer=None):
                 'events':[], 'phrase_anchor':''},
              'label_event_example':{'action':'reveal','target':'label','start_fraction':0.1,
                                     'end_fraction':0.4,'params':{'opacity':1.0}}}
+    return _author_plan(topic,sources,system,request,validate_plan,'phone illustration',writer,reviewer)
+
+
+def _author_plan(topic, sources, system, request, validator, illustration, writer, reviewer):
+    from tools.openrouter_client import generate_json, review_json
+    writer=writer or generate_json; reviewer=reviewer or review_json
     answer=writer(system=system,user=json.dumps(request),max_tokens=3000,include_model=True)
     writer_model=answer.pop('_review_model',None) or answer.pop('_model',None)
     if not writer_model:
         raise ValueError('Writer model identity unavailable; cannot require independent review')
     try:
-        validate_plan(answer,topic)
+        validator(answer,topic)
     except ValueError as exc:
         if str(exc) == 'Opening scene must contain a hook question':
             from copy import deepcopy
@@ -248,7 +273,7 @@ def author(topic, sources, *, writer=None, reviewer=None):
                 raise ValueError('Hook correction changed the plan structure') from error
             if before != after:
                 raise ValueError('Hook correction changed other plan fields')
-            validate_plan(revised, topic)
+            validator(revised, topic)
             answer, writer_model = revised, revised_model
         else:
             print('Tech, Drawn authoring rejected; declared labels:',repr(answer.get('labels'))[:300],flush=True)
@@ -261,7 +286,7 @@ def author(topic, sources, *, writer=None, reviewer=None):
             raise
     verdict=reviewer(system=('Review every narrated scene against the supplied sources; reject invented causality, '
                               'numbers and guarantees. Confirm the final scene answers the opening question and '
-                              'the phone illustration and title fit the source and whole story. Return JSON {supported:boolean, '
+                              f'the {illustration} and title fit the source and whole story. Return JSON {{supported:boolean, '
                               'answers_question:boolean, illustration_relevant:boolean, title_supported:boolean, issues:[string], '
                               'scene_support:[{scene:integer,source_url:string,quote:string}]}. '
                               'For every scene provide an exact supporting passage from a supplied source. Do not rewrite.'),
@@ -300,8 +325,12 @@ def author(topic, sources, *, writer=None, reviewer=None):
 def build_episode(topic, sources, *, authored_at, writer=None, reviewer=None):
     """Create a source-reviewed version-2 fixture; do not render or publish."""
     result=author(topic,sources,writer=writer,reviewer=reviewer)
+    return _build_fixture(topic,sources,authored_at,result,schema_version=2)
+
+
+def _build_fixture(topic, sources, authored_at, result, *, schema_version):
     plan=result['plan']
-    return {'schema_version':2, 'episode_id':topic['id'], 'title':plan['title'], 'question':topic['question'],
+    return {'schema_version':schema_version, 'episode_id':topic['id'], 'title':plan['title'], 'question':topic['question'],
             'sources':topic['sources'], 'fps':24, 'width':1080, 'height':1920,
             'voice':'en-US-AndrewNeural', 'rate':'+0%', 'labels':plan['labels'], 'scenes':plan['scenes'],
             'authoring':{'authored_at':authored_at, 'model':result['model'], 'topic_id':topic['id'],
