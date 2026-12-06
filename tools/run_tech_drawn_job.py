@@ -5,6 +5,8 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
+import tempfile
 import time
 
 import requests
@@ -44,32 +46,72 @@ def wait_for_publication(base,headers,job_id,ledger,day):
     raise RuntimeError('Publisher timed out; durable state prevents a blind repeat')
 
 
-def prepare_episode(day,folder,state):
+def chosen_topic():
+    preferred=os.getenv('TECH_DRAWN_TOPIC_ID','').strip() or None
+    if (preferred and os.getenv('PUBLISH_DRAWN','false').lower()=='true'
+            and os.getenv('REUSE_DRAWN_ARTIFACT','false').lower()!='true'):
+        raise ValueError('A chosen topic must publish from a reviewed preview artifact')
+    return preferred
+
+
+def prepare_episode(day,folder,state,*,queued_concept=None):
     from tools.tech_drawn_authoring import load_catalog,select_topic,fetch_source,build_episode,NeedsAsset
     from tools.tech_drawn_render import validate
-    existing,_=state.read_path(state.episode_path(day))
-    if existing is not None:
-        validate(existing); return existing
+    preferred=chosen_topic()
+    if queued_concept is not None:
+        return validate(queued_concept)
+    if preferred and os.getenv('REUSE_DRAWN_ARTIFACT','false').lower()=='true':
+        path=folder/'episode.json'
+        if not path.is_file():
+            raise ValueError('A chosen topic requires its exact reviewed preview fixture')
+        episode=validate(json.loads(path.read_text()))
+        if episode['episode_id']!=preferred:
+            raise ValueError('Reviewed preview does not match the chosen topic')
+        return episode
+    if not preferred:
+        existing,_=state.read_path(state.episode_path(day))
+        if existing is not None:
+            if existing.get('schema_version')==3:
+                raise ValueError('Concept episodes require an explicit choice or an approved queue record')
+            validate(existing); return existing
     catalog=load_catalog(); unavailable=[]
     for entry in catalog['topics']:
         saved,_=state.read_path(state.topic_path(entry['id']))
         if saved and saved.get('status') in {'used','reserved','needs_asset'}: unavailable.append(entry['id'])
-    topic=select_topic(catalog,unavailable)
+    topic=select_topic(catalog,unavailable,preferred=preferred)
     sources=[fetch_source(url) for url in topic['sources']]
     try:
-        episode=build_episode(topic,sources,authored_at=datetime.now(TZ).isoformat())
+        builder=build_episode
+        if topic.get('kind')=='concept':
+            from tools.tech_drawn_concept import build_concept_episode
+            builder=build_concept_episode
+        episode=builder(topic,sources,authored_at=datetime.now(TZ).isoformat())
         validate(episode)
     except NeedsAsset as exc:
         state.mark_needs_asset(topic['id'],str(exc));raise
-    return state.retain_episode(day,episode)
+    # A manual preview is retained by run ID, never as the weekly episode.
+    return episode if preferred else state.retain_episode(day,episode)
+
+
+def restore_weekly(day, folder, source_run):
+    from tools.reel_checkpoint import restore,restore_run
+    with tempfile.TemporaryDirectory(dir=folder.parent) as temporary:
+        stage=Path(temporary)
+        if source_run: restore_run('tech_drawn',day,stage,source_run)
+        else: restore('tech_drawn',day,stage)
+        path=stage/'episode.json'
+        if path.is_file() and json.loads(path.read_text()).get('schema_version')==3:
+            return
+        shutil.copytree(stage,folder,dirs_exist_ok=True)
 
 
 def main():
     from tools.tech_drawn_artifact import FILES,validate_artifact
-    from tools.reel_checkpoint import restore,restore_run
+    from tools.reel_checkpoint import restore_run
     from tools.delivery_queue import request as queued_request,defer
     from tools.tech_history import publication_day_guard
     from tools.tech_drawn_render import render
+    preferred=chosen_topic()
     now=datetime.now(TZ); event=os.getenv('GITHUB_EVENT_NAME','')
     if event=='schedule':
         if now.weekday()!=5: return {'skipped':True,'reason':'not_this_weekday'}
@@ -101,24 +143,34 @@ def main():
         return wait_for_publication(base,headers,response.json()['job_id'],ledger,stamp)
     folder=Path('output/tech_drawn')/stamp;folder.mkdir(parents=True,exist_ok=True)
     source_run=os.getenv('RESTORE_REEL_RUN') or (queued.get('source_run_id') if queued else None)
-    if not reuse:
-        if source_run: restore_run('tech_drawn',stamp,folder,source_run)
-        else: restore('tech_drawn',stamp,folder)
-    episode=prepare_episode(stamp,folder,state)
+    queued_episode=queued['script'].get('episode') if queued else None
+    queued_concept=queued_episode if queued_episode and queued_episode.get('schema_version')==3 else None
+    if queued_concept is not None:
+        source_run=queued.get('source_run_id')
+        if not source_run or (not reuse and not restore_run('tech_drawn',stamp,folder,source_run)):
+            raise ValueError('Exact reviewed concept export unavailable for queue delivery')
+    elif not reuse and not preferred:
+        restore_weekly(stamp,folder,source_run)
+    episode=prepare_episode(stamp,folder,state,queued_concept=queued_concept) if queued_concept else prepare_episode(stamp,folder,state)
     episode_path=folder/'episode.json'
     if episode_path.exists() and json.loads(episode_path.read_text())!=episode:
         raise ValueError('Retained fixture differs from episode checkpoint')
     episode_path.write_text(json.dumps(episode,indent=2,ensure_ascii=False)+'\n')
-    if not reuse:
+    if not reuse and queued_concept is None:
         render(episode_path,folder,reuse_audio=all((folder/p).exists() for p in ('narration.mp3','words.json','audio_manifest.json')),overwrite=True)
-    validate_artifact(folder,stamp)
-    if publish and (not launch or launch.get('approved') is not True):
-        run_id=os.environ['REUSE_DRAWN_RUN_ID']
+    artifact=validate_artifact(folder,stamp)
+    if (preferred or queued_concept) and artifact['script']['episode']!=episode:
+        raise ValueError('Reviewed export does not match the selected episode')
+    if publish and episode.get('schema_version')==3 and queued_concept is None and not preferred:
+        raise ValueError('A concept reel must publish from a reviewed preview of its chosen topic')
+    if publish and (preferred or queued_concept or not launch or launch.get('approved') is not True):
+        run_id=source_run if queued_concept else os.getenv('REUSE_DRAWN_RUN_ID','')
         preview,_=state.read_path(state.preview_path(run_id))
         quality=json.loads((folder/'video_quality.json').read_text())
         if (not preview or preview.get('date')!=stamp or preview.get('video_sha256')!=quality.get('sha256')
                 or preview.get('fixture_sha256')!=quality['run_report']['fixture_sha256']):
             raise ValueError('Approved preview does not match the independently validated artifact')
+    if publish and (not launch or launch.get('approved') is not True):
         state.write_path('/contents/tech-drawn-launch/approved.json',{'approved':True,'first_publish_confirmed':False,
             'preview_run_id':run_id,'date':stamp,'fixture_sha256':preview['fixture_sha256'],
             'video_sha256':preview['video_sha256'],'approved_at':datetime.now(TZ).isoformat()})

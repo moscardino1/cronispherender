@@ -13,7 +13,7 @@ MAX_UPLOAD=sum(limit for _,limit in FILES.values())+1_000_000
 
 def capabilities_digest():
     root=Path(__file__).resolve().parents[1]
-    paths=[root/'tools'/name for name in ('tech_drawn_authoring.py','tech_drawn_render.py','tech_drawn_artifact.py','prepublish_qa.py','brand.py')]
+    paths=[root/'tools'/name for name in ('tech_drawn_authoring.py','tech_drawn_concept.py','tech_drawn_render.py','tech_drawn_artifact.py','prepublish_qa.py','brand.py')]
     paths.append(root/'editorial/tech_drawn_topics.json')
     return hashlib.sha256(b''.join(p.read_bytes() for p in sorted(paths))).hexdigest()
 

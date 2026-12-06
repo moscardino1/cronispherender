@@ -42,14 +42,18 @@ def point(value):
     return isinstance(value, list) and len(value) == 2 and all(number(x) for x in value)
 
 
-def validate(data):
-    from tools.tech_drawn_authoring import NeedsAsset, canonical_model, validate_plan, validate_source_url
+def _check_fixture(data, schema_version):
+    from tools.tech_drawn_authoring import validate_source_url
     check_keys(data, {'schema_version','episode_id','title','question','sources','fps','width','height','voice','rate','labels','scenes','authoring'})
-    for key,value in {'schema_version':2,'fps':24,'width':1080,'height':1920,'voice':'en-US-AndrewNeural','rate':'+0%'}.items():
+    for key,value in {'schema_version':schema_version,'fps':24,'width':1080,'height':1920,'voice':'en-US-AndrewNeural','rate':'+0%'}.items():
         if type(data[key]) is not type(value) or data[key] != value: raise ValueError(f'Invalid {key}')
     if not re.fullmatch(r'[a-z0-9_]{1,64}',str(data['episode_id'])): raise ValueError('Invalid episode id')
     if not isinstance(data['sources'],list) or not data['sources']: raise ValueError('Missing sources')
     for url in data['sources']: validate_source_url(url)
+
+
+def _check_provenance(data):
+    from tools.tech_drawn_authoring import canonical_model
     provenance=data['authoring']
     if not isinstance(provenance,dict) or provenance.get('topic_id')!=data['episode_id']:
         raise ValueError('Missing authoring provenance')
@@ -72,6 +76,15 @@ def validate(data):
         if (url not in texts or not isinstance(quote,str) or len(quote.split())<4
                 or ' '.join(quote.split()).casefold() not in ' '.join(texts[url].split()).casefold()):
             raise ValueError('Review passage does not match its stored source')
+
+
+def validate(data):
+    from tools.tech_drawn_authoring import NeedsAsset, validate_plan
+    if isinstance(data,dict) and data.get('schema_version')==3:
+        from tools.tech_drawn_concept import validate_concept
+        return validate_concept(data)
+    _check_fixture(data,2)
+    _check_provenance(data)
     plan={key:data[key] for key in ('title','question','labels','scenes')}
     validate_plan(plan,{'question':data['question']})
     if any(scene['base_state']['persistent_id']!='phone' for scene in data['scenes']):
@@ -335,7 +348,12 @@ def filter_escape(path):
 
 
 def render_video(out, data, words, bounds, length, preview, *, outro=None, narration_duration=None):
+    from functools import partial
     size=(540,960) if preview else (1080,1920); mp4=out/'pilot.mp4'; log=out/'ffmpeg.log'
+    draw=draw_frame
+    if data.get('schema_version')==3:
+        from tools.tech_drawn_concept import CHIP_POOL, draw_concept_frame
+        draw=partial(draw_concept_frame,chips=CHIP_POOL)
     sub=filter_escape((out/'captions.ass').resolve()); fonts=filter_escape(FONT.parent.resolve())
     vf=f"subtitles=filename='{sub}':fontsdir='{fonts}'"
     cmd=['ffmpeg','-hide_banner','-loglevel','warning','-y','-f','rawvideo','-pixel_format','rgb24','-video_size',f'{size[0]}x{size[1]}','-framerate','24','-i','pipe:0','-i',str(out/'narration.mp3'),'-vf',vf,'-af','apad','-t',f'{length:.6f}','-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-b:a','128k','-movflags','+faststart',str(mp4)]
@@ -347,7 +365,7 @@ def render_video(out, data, words, bounds, length, preview, *, outro=None, narra
                 for index in range(n):
                     t=index/24; i=next((j for j,b in enumerate(bounds) if t < b['end']),len(bounds)-1)
                     frame=(outro if outro is not None and narration_duration is not None and t>=narration_duration
-                           else draw_frame(data['scenes'][i],bounds[i],words,t,size))
+                           else draw(data['scenes'][i],bounds[i],words,t,size))
                     if frame.size!=size: frame=frame.resize(size,Image.Resampling.LANCZOS)
                     proc.stdin.write(frame.tobytes())
                 proc.stdin.close(); code=proc.wait()
@@ -425,7 +443,8 @@ def get_audio(out,data,reuse,natural_rate=False):
 def source_publishers(urls):
     from urllib.parse import urlsplit
     names={'developer.android.com':'Android Developers','support.apple.com':'Apple Support',
-           'support.google.com':'Google Android Help'}
+           'support.google.com':'Google Android Help', 'www.nist.gov':'NIST', 'csrc.nist.gov':'NIST',
+           'blog.google':'Google', 'research.google':'Google Research', 'arxiv.org':'arXiv'}
     return list(dict.fromkeys(names[urlsplit(url).hostname] for url in urls))
 
 
@@ -458,7 +477,9 @@ def render(fixture_path, output_dir, *, preview=False, reuse_audio=False, overwr
         if scene['phrase_anchor']: phrase_time(words,bound,scene['phrase_anchor'])
     (out/'aligned_scenes.json').write_text(json.dumps(bounds,indent=2)+'\n')
     chunks=write_ass(out/'captions.ass',words)
-    (out/'sources.md').write_text('# Sources\n\n'+''.join(f'- {url}\n' for url in data['sources'])+'\nDiagram elements are qualitative illustrations.\n')
+    disclosure='The cipher shown is a toy demonstration, not real encryption strength. ' if data['schema_version']==3 else ''
+    (out/'sources.md').write_text('# Sources\n\n'+''.join(f'- {url}\n' for url in data['sources'])
+                                 +'\n'+disclosure+'Diagram elements are qualitative illustrations.\n')
     length=math.ceil((audioduration+1.5)*24)/24
     with Image.open(end) as image: outro=image.convert('RGB')
     wall=render_video(out,data,words,bounds,length,preview,outro=outro,narration_duration=audioduration); info=probe(out/'pilot.mp4')
