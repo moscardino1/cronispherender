@@ -1,7 +1,7 @@
 {
   "date": "2026-12-06",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Daily Brief: 2026-12-06]",
   "title": "OpenAI and Anthropic Find Non\u2011Immediate Crypto Weaknesses.",
   "narration": "OpenAI and Anthropic released a joint statement saying they found weaknesses in internet cryptography but said they are not an immediate threat. The National Security Agency warned that AI security risks present a significant threat to cryptographic systems, urging urgent upgrades. Both companies said they will accelerate migration to NIST post\u2011quantum cryptography standards, moving timelines from several years out to the first half of 2027. They also restricted access to the findings, tightened model security, and stopped publishing methods or discovery timelines. The announcement coincided with a sharp drop in Bitcoin, which fell to 40,906.74 early Saturday, the lowest since January 2024. The firms stress that the weaknesses lie in underlying mathematics that have always existed, not in newly created flaws.",
@@ -421,5 +421,10 @@
       }
     }
   ],
-  "caption_digest": "967b594502670eb21c1dc3fe5b692d4d3a6e0fea1ef496496ae36c219a618fab"
+  "caption_digest": "967b594502670eb21c1dc3fe5b692d4d3a6e0fea1ef496496ae36c219a618fab",
+  "reel_posted": true,
+  "instagram_reel_media_id": "18112913105259385",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-06T14:12:31.896827-05:00"
 }
