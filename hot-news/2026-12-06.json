@@ -1,0 +1,425 @@
+{
+  "date": "2026-12-06",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Daily Brief: 2026-12-06]",
+  "title": "OpenAI and Anthropic Find Non\u2011Immediate Crypto Weaknesses.",
+  "narration": "OpenAI and Anthropic released a joint statement saying they found weaknesses in internet cryptography but said they are not an immediate threat. The National Security Agency warned that AI security risks present a significant threat to cryptographic systems, urging urgent upgrades. Both companies said they will accelerate migration to NIST post\u2011quantum cryptography standards, moving timelines from several years out to the first half of 2027. They also restricted access to the findings, tightened model security, and stopped publishing methods or discovery timelines. The announcement coincided with a sharp drop in Bitcoin, which fell to 40,906.74 early Saturday, the lowest since January 2024. The firms stress that the weaknesses lie in underlying mathematics that have always existed, not in newly created flaws.",
+  "editorial_sources": [
+    "https://techcrunch.com/2026/12/05/openai-and-anthropic-say-newfound-cryptography-vulnerabilities-arent-an-immediate-threat/",
+    "https://www.cnbc.com/2026/12/06/openai-anthropic-accelerating-efforts-to-prevent-cryptography-attacks.html"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-06T14:10:03.765527-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "9d24ca898671af7b9d98d8e511f8ed5c61e4aa4a8208832341d96891e8a097a7",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6952250",
+      "stock_url": "https://www.pexels.com/video/senior-man-talking-to-the-press-6952250/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6952250/6952250-sd_960_540_25fps.mp4",
+      "stock_title": "senior man talking to the press 6952250",
+      "stock_description": "",
+      "stock_author": "Werner Pfennig",
+      "stock_author_url": "https://www.pexels.com/@werner-pfennig",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "OpenAI joint statement press release",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "5becb33b14ebbfc1c09313b37a00608d9f6d855694a5a23ee4c2f7488920431a",
+        "timing": {
+          "start": 0.0,
+          "end": 8.1175
+        },
+        "query": "OpenAI joint statement press release",
+        "anchors": [
+          "openai",
+          "joint",
+          "statement",
+          "press",
+          "release"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "69c4db3cd48ba12d9d1b925f29a4ecdf7cacbfd2d904a3ad4991a13c5e4631a2",
+        "review_media_sha256": "75b52a0af2e95e27d4b1d8f9a0f5520f460feec95cfd8d8512e63f60892fcdbe"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "75b52a0af2e95e27d4b1d8f9a0f5520f460feec95cfd8d8512e63f60892fcdbe",
+        "scene_sha256": "69c4db3cd48ba12d9d1b925f29a4ecdf7cacbfd2d904a3ad4991a13c5e4631a2",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 0.974,
+            "frame_sha256": "44db34632b5a162a734712a4d2e8aeab6444d55bf72b8ce1d972a9764e65127b"
+          },
+          {
+            "at_seconds": 4.059,
+            "frame_sha256": "0ba1f56350c69c534675a4c5d016246d9d7996c1a5a4f71896b3d8ca9cc3813a"
+          },
+          {
+            "at_seconds": 7.143,
+            "frame_sha256": "f048a8d071f5ac0c4841563ab4a1b3504eba51be382d7108de660890fb922ec2"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 0.974,
+              "observation": "A man in a suit and tie stands at a press conference with multiple microphones and a smartphone held toward him, illustrating a public statement setting.",
+              "subject_box": [
+                0.29,
+                0.1,
+                0.86,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 4.059,
+              "observation": "The same man continues speaking at the press conference with microphones and a recording phone visible, maintaining the illustrative press-release context.",
+              "subject_box": [
+                0.29,
+                0.1,
+                0.86,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 7.143,
+              "observation": "The man remains at the press conference speaking into microphones while a hand holds a smartphone nearby, consistent with a joint statement announcement.",
+              "subject_box": [
+                0.29,
+                0.1,
+                0.86,
+                0.998
+              ]
+            }
+          ],
+          "reason": "The footage shows a recognizable press-conference setting with a speaker, microphones, and recording device, which serves as illustrative context for a joint statement; no logos or specific document text are required."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6581278",
+      "stock_url": "https://www.pexels.com/video/people-and-cars-blocking-a-road-in-washington-dc-6581278/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6581278/6581278-sd_960_540_24fps.mp4",
+      "stock_title": "people and cars blocking a road in washington dc 6581278",
+      "stock_description": "",
+      "stock_author": "K",
+      "stock_author_url": "https://www.pexels.com/@kelly",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "National Security Agency briefing real world",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "e461b48dca603b4b9a4b3e88b582a049b6896a88d59527aac4d7f2106af3dc90",
+        "timing": {
+          "start": 8.1175,
+          "end": 27.134999999999998
+        },
+        "query": "National Security Agency briefing real world",
+        "anchors": [
+          "national",
+          "security",
+          "agency",
+          "briefing"
+        ],
+        "broadened": true,
+        "review_scene_sha256": "4ae4ec52640c866e10689055d219ea8ac6fa9923474ae1fdc97392cb358433c3",
+        "review_media_sha256": "40025f98a9b2d7e602352e554e7d12a9c3ce088cd4e801e5923f6f0b95f6b905"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "40025f98a9b2d7e602352e554e7d12a9c3ce088cd4e801e5923f6f0b95f6b905",
+        "scene_sha256": "4ae4ec52640c866e10689055d219ea8ac6fa9923474ae1fdc97392cb358433c3",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 2.282,
+            "frame_sha256": "74dfbfa2d8d8fecc7a6362f1287197ef1ae9ac596e96b9cf71e36ded0a094143"
+          },
+          {
+            "at_seconds": 9.509,
+            "frame_sha256": "a016840d5a37dd0c2e23bdc4060ee03c2adfe3a8c5dcd63bebf0fbac565e6579"
+          },
+          {
+            "at_seconds": 16.735,
+            "frame_sha256": "38446dcb99db4ad1a4c681355798ea4928a0d3b9670dc7d5ceb03974a16e4274"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.282,
+              "observation": "Street-level view with the U.S. Capitol dome centered in the distance, flanked by modern office buildings, traffic lights, vehicles, and uniformed personnel near barricades.",
+              "subject_box": [
+                0.41,
+                0.22,
+                0.56,
+                0.56
+              ]
+            },
+            {
+              "at_seconds": 9.509,
+              "observation": "Same Capitol Hill street scene with the Capitol dome visible behind trees and buildings, traffic signals showing green, and security personnel standing near cones and vehicles.",
+              "subject_box": [
+                0.41,
+                0.22,
+                0.56,
+                0.56
+              ]
+            },
+            {
+              "at_seconds": 16.735,
+              "observation": "Continued view of the Capitol dome in the background across the intersection, with cars, officers, and urban infrastructure in the foreground.",
+              "subject_box": [
+                0.41,
+                0.22,
+                0.56,
+                0.56
+              ]
+            }
+          ],
+          "reason": "The footage shows a recognizable National Security Agency-relevant physical context\u2014the U.S. Capitol area with security presence\u2014matching the illustrative contract for an NSA warning scene."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "39494572",
+      "stock_url": "https://www.pexels.com/video/close-up-of-stock-market-analysis-on-smartphone-39494572/",
+      "stock_video_url": "https://videos.pexels.com/video-files/39494572/16824476_960_540_25fps.mp4",
+      "stock_title": "close up of stock market analysis on smartphone 39494572",
+      "stock_description": "",
+      "stock_author": "Hamim Rony",
+      "stock_author_url": "https://www.pexels.com/@hamimrony",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "cryptocurrency smartphone",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "f1d3ecd43c47ecc8f63d32bdf8662fdcccc35bdf16868b885cb0011d2aa57894",
+        "timing": {
+          "start": 27.134999999999998,
+          "end": 45.475
+        },
+        "query": "cryptocurrency smartphone",
+        "anchors": [
+          "cryptocurrency",
+          "crypto",
+          "bitcoin",
+          "wallet"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "ee095dcda36b660784fbab61b9ab9b98ea194106e005939d3039c4994f99af11",
+        "review_media_sha256": "a50fd28d409c59c21abfdd3e4f3242eec714edbfc3adc36fd0d83b6b7e977db9"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "a50fd28d409c59c21abfdd3e4f3242eec714edbfc3adc36fd0d83b6b7e977db9",
+        "scene_sha256": "ee095dcda36b660784fbab61b9ab9b98ea194106e005939d3039c4994f99af11",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 2.201,
+            "frame_sha256": "ad8faa2e2b8c0100135bd97ff35bf381b080e622098046f742c966558c0f03c4"
+          },
+          {
+            "at_seconds": 9.17,
+            "frame_sha256": "4ec17c72782db48fa0fade578cca3c4cd6004d4fcfc67482116abe34df2eb657"
+          },
+          {
+            "at_seconds": 16.139,
+            "frame_sha256": "99554de0d87fdda85e9b900f7a1741ccbffd338e4bbe5c2d98512787de05d55e"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.201,
+              "observation": "A hand holds a modern smartphone displaying a crypto candlestick chart with red and green bars and a price readout at the top.",
+              "subject_box": [
+                0.338,
+                0.108,
+                0.662,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 9.17,
+              "observation": "The same smartphone remains held in a hand, showing an updated crypto chart with red and green candlesticks and price text at the top.",
+              "subject_box": [
+                0.33,
+                0.108,
+                0.658,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 16.139,
+              "observation": "The smartphone continues to be held, displaying a crypto price chart with red and green candlesticks and visible price text at the top.",
+              "subject_box": [
+                0.33,
+                0.112,
+                0.658,
+                0.998
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable cryptocurrency smartphone with a live-looking chart, matching the illustrative contract for Bitcoin price context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "4055404",
+      "stock_url": "https://www.pexels.com/video/person-flipping-through-textbook-4055404/",
+      "stock_video_url": "https://videos.pexels.com/video-files/4055404/4055404-sd_960_540_30fps.mp4",
+      "stock_title": "person flipping through textbook 4055404",
+      "stock_description": "",
+      "stock_author": "Nothing Ahead",
+      "stock_author_url": "https://www.pexels.com/@ian-panelo",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Mathematics textbook page",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "0c4b1cc09ade43bc7658f637cc034b3e22ed682f77ffc81e4ea15e0e51f50f1d",
+        "timing": {
+          "start": 45.475,
+          "end": 53.0915
+        },
+        "query": "Mathematics textbook page",
+        "anchors": [
+          "mathematics",
+          "textbook",
+          "page"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "3b7b21e24f403317b3cf79b5e61fae91c364e2a384b8a3f49ce32c1863144a6a",
+        "review_media_sha256": "0dc010d2c30a4ee246dc44fe8cff80635baa194cd54db203270f33381792e83a"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "0dc010d2c30a4ee246dc44fe8cff80635baa194cd54db203270f33381792e83a",
+        "scene_sha256": "3b7b21e24f403317b3cf79b5e61fae91c364e2a384b8a3f49ce32c1863144a6a",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 0.914,
+            "frame_sha256": "c01081101b4a5248e4f42fbe8b181c2db3fa21d0c6d9743b5ec092253faacaae"
+          },
+          {
+            "at_seconds": 3.808,
+            "frame_sha256": "1d5f5b035cf8fbbf2b961ed655e60033da303f75b61be42206ac76061909843f"
+          },
+          {
+            "at_seconds": 6.703,
+            "frame_sha256": "af6f920edc3bf9635be2eefa97f12f4c20a8c47d96adc541d917a775972a36a0"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.914,
+              "observation": "A hand holds open a mathematics textbook page showing printed text and mathematical notation, with other books stacked beneath.",
+              "subject_box": [
+                0.0,
+                0.0,
+                0.96,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 3.808,
+              "observation": "The same mathematics textbook page is visible with printed sentences and equations, held open by a hand.",
+              "subject_box": [
+                0.0,
+                0.0,
+                0.98,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 6.703,
+              "observation": "The mathematics textbook page displays printed equations and text, held open by a hand above stacked books.",
+              "subject_box": [
+                0.0,
+                0.0,
+                0.98,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable mathematics textbook page, matching the illustrative contract for underlying math."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ],
+  "caption_digest": "967b594502670eb21c1dc3fe5b692d4d3a6e0fea1ef496496ae36c219a618fab"
+}
