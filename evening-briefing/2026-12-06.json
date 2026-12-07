@@ -1,0 +1,428 @@
+{
+  "date": "2026-12-06",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Daily Brief: 2026-12-06]",
+  "title": "Attorney General says Nvidia broke no laws.",
+  "narration": "Attorney General Todd Blanche said Sunday he sees no evidence that Nvidia or CEO Jensen Huang broke any U.S. laws. This statement followed a week where Huang faced tough questions in closed-door House and public Senate hearings. The Justice Department is still investigating how restricted servers containing Nvidia chips might be diverted to China. Blanche noted that Nvidia is cooperating with these probes, which target various companies potentially violating export laws. In response to the scrutiny, Nvidia announced on Monday that it created a new chief compliance officer role. The company also disclosed on Friday that it is re-evaluating shipments of controlled products in Taiwan for compliance.",
+  "editorial_sources": [
+    "https://techcrunch.com/2026/12/06/attorney-general-todd-blanche-doesnt-think-nvidia-committed-any-crimes/",
+    "https://www.cnbc.com/2026/12/06/no-evidence-huang-nvidia-committed-crime-but-probe-continues-blanche.html"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-06T19:47:59.189374-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "24416f9d88817187438e6b3cbe841bb89aa6e5df49fdb272a2d3c45a62d15940",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7266297",
+      "stock_url": "https://www.pexels.com/video/pastor-reading-bible-in-the-funeral-7266297/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7266297/7266297-sd_960_406_25fps.mp4",
+      "stock_title": "pastor reading bible in the funeral 7266297",
+      "stock_description": "",
+      "stock_author": "Pavel Danilyuk",
+      "stock_author_url": "https://www.pexels.com/@pavel-danilyuk",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Todd Blanche on news studio close up",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "3f5887e53dbd47b1322ae90472d2982e066e8d71121c700603bfa7d154cb1c80",
+        "timing": {
+          "start": 0.0,
+          "end": 8.549999999999999
+        },
+        "query": "Todd Blanche on news studio close up",
+        "anchors": [
+          "todd",
+          "blanche",
+          "news",
+          "studio"
+        ],
+        "broadened": true,
+        "review_scene_sha256": "444107fee8dd6e88fc5e161794b8ec715680d97b0d75722ed3229bc6fb37e3cb",
+        "review_media_sha256": "6fb2a8fc2990456a84197c6acc22bee9c0ccdbccb22bd92883cd467b8b950142"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "6fb2a8fc2990456a84197c6acc22bee9c0ccdbccb22bd92883cd467b8b950142",
+        "scene_sha256": "444107fee8dd6e88fc5e161794b8ec715680d97b0d75722ed3229bc6fb37e3cb",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.026,
+            "frame_sha256": "8b29466629e0ee11ff19c3a587ef3b9523e1df908c6f05f66328e6395a47214e"
+          },
+          {
+            "at_seconds": 4.275,
+            "frame_sha256": "b7ed7584a4b991ba0dc516f47cf028e2034d1fe7634b8790d6f2ccc0a27f478a"
+          },
+          {
+            "at_seconds": 7.524,
+            "frame_sha256": "83d038a8714631ab375bc22b3db32f852746a6ab4dc2ada9bf9cecf6205224b2"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.026,
+              "observation": "Todd Blanche in a dark suit and glasses stands in profile against a green paneled wall with a window and wooden casket behind him.",
+              "subject_box": [
+                0.16,
+                0.01,
+                0.54,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 4.275,
+              "observation": "Todd Blanche remains visible in the same setting, facing right with slight head movement.",
+              "subject_box": [
+                0.115,
+                0.01,
+                0.58,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 7.524,
+              "observation": "Todd Blanche is still shown in profile, raising his right hand slightly while speaking.",
+              "subject_box": [
+                0.175,
+                0.06,
+                0.66,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows Todd Blanche in a news-studio-like setting across all three frames, matching the illustrative contract for the AG narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "34550101",
+      "stock_url": "https://www.pexels.com/video/courtroom-proceedings-with-diverse-attendees-34550101/",
+      "stock_video_url": "https://videos.pexels.com/video-files/34550101/14640398_1080_1920_50fps.mp4",
+      "stock_title": "courtroom proceedings with diverse attendees 34550101",
+      "stock_description": "",
+      "stock_author": "khezez  | \u062e\u0632\u0627\u0632",
+      "stock_author_url": "https://www.pexels.com/@khezez",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Congressional hearing room with Jensen Huang",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "0c33863994d69b22c9edfabb0b109638de503fc8d064bbb1cb638c9ed2c31a76",
+        "timing": {
+          "start": 8.549999999999999,
+          "end": 22.005
+        },
+        "query": "Congressional hearing room with Jensen Huang",
+        "anchors": [
+          "congressional",
+          "hearing",
+          "with",
+          "jensen",
+          "huang"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "a9a0075c6527662cd5c816b7a312abcd2a0f0cf57ae0a184d2b067fba57aada8",
+        "review_media_sha256": "7fc3751d9720826705e444668c98300f48be3648af285ca1f1cf0e6251025416"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "7fc3751d9720826705e444668c98300f48be3648af285ca1f1cf0e6251025416",
+        "scene_sha256": "a9a0075c6527662cd5c816b7a312abcd2a0f0cf57ae0a184d2b067fba57aada8",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.615,
+            "frame_sha256": "554212c4e3b2d90112db5c1137a7fbc2927953096873a4ef0af80895ece9342c"
+          },
+          {
+            "at_seconds": 6.728,
+            "frame_sha256": "ecad465bcf7a8173567d4dd12b22bc4b222ec7b26656e223b49769b84327d535"
+          },
+          {
+            "at_seconds": 11.84,
+            "frame_sha256": "4cd80add128178063b0e99859dd95c883c5f3f3e7d163cef533677c5ab62375b"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.615,
+              "observation": "A woman in a white suit sits at a wooden table in a wood-paneled hearing room, with an EXIT sign and QUIET sign behind her and other people seated in the background.",
+              "subject_box": [
+                0.4,
+                0.465,
+                0.84,
+                0.78
+              ]
+            },
+            {
+              "at_seconds": 6.728,
+              "observation": "The same hearing-room setting continues, with a clapperboard held in front of the woman at the table; the room, EXIT sign, QUIET sign, and background figures remain visible.",
+              "subject_box": [
+                0.4,
+                0.51,
+                0.78,
+                0.8
+              ]
+            },
+            {
+              "at_seconds": 11.84,
+              "observation": "The clapperboard is gone and the woman in the white suit is again clearly visible at the table in the hearing room, with the EXIT sign and QUIET sign behind her.",
+              "subject_box": [
+                0.34,
+                0.52,
+                0.77,
+                0.79
+              ]
+            }
+          ],
+          "reason": "The footage shows a recognizable congressional-style hearing room with a central witness at a table and observers behind, matching the illustrative contract for Huang hearings context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8865697",
+      "stock_url": "https://www.pexels.com/video/men-having-a-discussion-at-work-8865697/",
+      "stock_video_url": "https://videos.pexels.com/video-files/8865697/8865697-sd_960_540_25fps.mp4",
+      "stock_title": "men having a discussion at work 8865697",
+      "stock_description": "",
+      "stock_author": "Yan Krukau",
+      "stock_author_url": "https://www.pexels.com/@yankrukov",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Nvidia office announcing new compliance role",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "daaacabc2d1c13f2a1cddaa05fda43395dd95f2fcc269276aa96db05a26f4174",
+        "timing": {
+          "start": 22.005,
+          "end": 36.3225
+        },
+        "query": "Nvidia office announcing new compliance role",
+        "anchors": [
+          "nvidia",
+          "geforce",
+          "rtx",
+          "graphics card",
+          "gpu"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "96b14cfe94352401eaab60c9c081e5c2a65e7d539f48c07a404922564cdc8fec",
+        "review_media_sha256": "414cc883acdb750582937583636505e7bb462dcc4e6bbb77c07373b97d5f9a14"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "414cc883acdb750582937583636505e7bb462dcc4e6bbb77c07373b97d5f9a14",
+        "scene_sha256": "96b14cfe94352401eaab60c9c081e5c2a65e7d539f48c07a404922564cdc8fec",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.718,
+            "frame_sha256": "f6f480b0e7d33a5744bb9660318761b566d8dd76a8ecc3c3c2a76d6f114ee7d7"
+          },
+          {
+            "at_seconds": 7.159,
+            "frame_sha256": "09b7095a2ca4d5e6d1ccaf56cd2ee14cabf767e7d9e31a430cb050b67f2b5d9e"
+          },
+          {
+            "at_seconds": 12.599,
+            "frame_sha256": "8da6b7d9bc93eadfc4d72c3866beb26558727ac55f1a4b90e86c11c6802094f4"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.718,
+              "observation": "Office workers sit at desks with multiple computer monitors, headsets, keyboards and tablets in a busy workspace.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                0.999
+              ]
+            },
+            {
+              "at_seconds": 7.159,
+              "observation": "Same office scene continues with staff looking at screens and collaborating around desktop computers.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                0.999
+              ]
+            },
+            {
+              "at_seconds": 12.599,
+              "observation": "Office environment persists with monitors, headsets and workers at desks, illustrating a corporate tech workplace.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                0.999
+              ]
+            }
+          ],
+          "reason": "Illustrative office footage with computers and headsets fits the Nvidia corporate context; no specific Nvidia hardware or logo is visible, so it is relevant but not unmistakable."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "19896989",
+      "stock_url": "https://www.pexels.com/video/deposito-19896989/",
+      "stock_video_url": "https://videos.pexels.com/video-files/19896989/19896989-sd_960_540_25fps.mp4",
+      "stock_title": "deposito 19896989",
+      "stock_description": "",
+      "stock_author": "LISTOS PARA RODAR | Productora",
+      "stock_author_url": "https://www.pexels.com/@listos-para-rodar-productora-623572721",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Nvidia warehouse with Taiwan shipping labels",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "1d727dd91b2f3b69c38c66d4e30e8e06f7064a421b13dbaaf035ba6b308c0e01",
+        "timing": {
+          "start": 36.3225,
+          "end": 43.1255
+        },
+        "query": "Nvidia warehouse with Taiwan shipping labels",
+        "anchors": [
+          "nvidia",
+          "geforce",
+          "rtx",
+          "graphics card",
+          "gpu"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "a04317203017dc04efcef30666bd9789d0fa7bf1b31430f76bfa25763d61c53a",
+        "review_media_sha256": "d6f815de477dc03f7a4b13a37e0159e78fa51bbfbd947a22d95722fb4794ae21"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "d6f815de477dc03f7a4b13a37e0159e78fa51bbfbd947a22d95722fb4794ae21",
+        "scene_sha256": "a04317203017dc04efcef30666bd9789d0fa7bf1b31430f76bfa25763d61c53a",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 0.816,
+            "frame_sha256": "a1bdf78408267f284b76e1fc8c8c256e74200a8a4d950fda14d925eecb7e5ab7"
+          },
+          {
+            "at_seconds": 3.402,
+            "frame_sha256": "40b81b90403d09334d957b3da6070cc9d2a07f2142d4ede5828245336b8458b1"
+          },
+          {
+            "at_seconds": 5.987,
+            "frame_sha256": "8d396575f51117835f391ef3dd369a2361b2b8401db704c224f6f596dc6e7a11"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.816,
+              "observation": "Warehouse aisle with tall racks stacked with cardboard boxes and palletized goods, illustrating a shipping/storage environment.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 3.402,
+              "observation": "Same warehouse aisle with shelves of boxed inventory and pallets, consistent illustrative footage of a distribution facility.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 5.987,
+              "observation": "Warehouse aisle continues with stacked cartons and pallet loads, maintaining the shipping context.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows a warehouse with boxed inventory and pallets, which is broadly relevant illustrative context for Taiwan shipments, though no Nvidia-specific labels or graphics cards are visible."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ],
+  "caption_digest": "0498d8a06cad96d28dd6e77d0b98d77e25b85bb703c5e80d90b723fefc0065a1"
+}
