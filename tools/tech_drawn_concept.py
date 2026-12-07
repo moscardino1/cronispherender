@@ -64,6 +64,60 @@ def validate_concept_plan(plan, topic):
     return plan
 
 
+def _anchor_count(words, anchor):
+    if not anchor:
+        return 0
+    return sum(words[i:i + len(anchor)] == anchor for i in range(len(words) - len(anchor) + 1))
+
+
+def normalize_concept_plan(answer, topic):
+    if not isinstance(answer, dict):
+        return answer
+    answer['question'] = topic['question']
+    if isinstance(answer.get('title'), str):
+        answer['title'] = answer['title'].strip()
+    scenes, labels = answer.get('scenes'), answer.get('labels')
+    if not isinstance(scenes, list) or not isinstance(labels, list):
+        return answer
+    used = set()
+    for scene in scenes:
+        if not isinstance(scene, dict):
+            continue
+        label, narration = scene.get('label'), scene.get('narration')
+        if label == 'none':
+            scene['phrase_anchor'] = ''
+            continue
+        if not isinstance(label, str) or label not in labels or not isinstance(narration, str):
+            continue
+        words = normalized_words(narration)
+        anchor = scene.get('phrase_anchor')
+        anchor_words = normalized_words(anchor) if isinstance(anchor, str) else []
+        count = _anchor_count(words, anchor_words)
+        if count != 1:
+            alternatives = []
+            if count > 1:
+                # Check every candidate against the whole scene before using it.
+                for length in range(len(anchor_words) - 1, 0, -1):
+                    alternatives.extend((anchor_words[:length], anchor_words[-length:]))
+            alternatives.append(normalized_words(label))
+            repaired = next((part for part in alternatives if _anchor_count(words, part) == 1), None)
+            if repaired:
+                scene['phrase_anchor'] = ' '.join(repaired)
+            else:
+                scene.update(label='none', phrase_anchor='')
+                continue
+        used.add(label)
+    kept = [label for label in labels if isinstance(label, str) and label in used]
+    if kept and kept != labels:
+        try:
+            validate_concept_plan({**answer, 'labels': kept}, topic)
+        except ValueError:
+            pass
+        else:
+            answer['labels'] = kept
+    return answer
+
+
 def _normalized(text):
     return ' '.join(text.split()).casefold()
 
@@ -96,11 +150,21 @@ def author_concept(topic, sources, writer=None, reviewer=None):
         'NIST’s advice). Treat the example cipher as an illustration and make no security claim about it. '
         'Distinguish vulnerable public-key algorithms such as RSA from encryption in general. Never invent '
         'a fact or imply the estimates describe today’s measured capability. Say the Google result is theoretical. '
-        'Do not use technical digits or the demo key values unless they occur in the supporting passages.'
+        'Do not use technical digits or the demo key values unless they occur in the supporting passages. '
+        'Return exactly these top-level keys: title, question, labels, scenes. Never leave title empty; the '
+        'title is one complete sentence of 3 to 24 words ending with a period, exclamation mark or question mark. '
+        'Scene 1 narration must be a spoken hook that contains a question ending with a question mark. The '
+        'final scene answers that question. The scenes list has exactly six items with the beats in the stated '
+        'order, ids 1 to 6. phrase_anchor is one to three consecutive words copied exactly from that scene’s '
+        'narration; they must appear exactly once in that scene; if unsure use label none and an empty phrase_anchor.'
     )
-    request = {'topic': topic, 'sources': sources, 'beats': BEATS, 'diagram_chip_facts': CHIP_POOL}
+    request = {'topic': topic, 'sources': sources, 'beats': BEATS, 'diagram_chip_facts': CHIP_POOL,
+               'required_keys': ['title', 'question', 'labels', 'scenes'],
+               'scene_keys': ['id', 'narration', 'beat', 'label', 'phrase_anchor'],
+               'beats_in_order': list(BEATS)}
     return _author_plan(topic, sources, system, request, validate_concept_plan,
-                        'fixed concept illustration (the first three scenes show a toy cipher)', writer, reviewer)
+                        'fixed concept illustration (the first three scenes show a toy cipher)', writer, reviewer,
+                        normalize=normalize_concept_plan, scoped_hook_repair=True)
 
 
 def build_concept_episode(topic, sources, *, authored_at, writer=None, reviewer=None):

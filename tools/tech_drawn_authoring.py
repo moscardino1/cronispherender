@@ -18,6 +18,7 @@ from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / 'editorial/tech_drawn_topics.json'
+HOOK_REPAIR_SYSTEM = 'You rewrite one narration line for a Tech, Drawn reel. Return only JSON with the key narration.'
 HOSTS = {'developer.android.com', 'support.apple.com', 'support.google.com',
          'www.nist.gov', 'csrc.nist.gov', 'blog.google', 'research.google', 'arxiv.org'}
 ASSETS = {'phone','chip','battery','router','packet','server','cable','game_dot','gauge','heat_wave','arrow','protection'}
@@ -246,38 +247,74 @@ def author(topic, sources, *, writer=None, reviewer=None):
     return _author_plan(topic,sources,system,request,validate_plan,'phone illustration',writer,reviewer)
 
 
-def _author_plan(topic, sources, system, request, validator, illustration, writer, reviewer):
+def _repair_scene_one(answer, request, writer):
+    retry_request = {**request, 'previous_scene_1_narration': answer['scenes'][0]['narration'],
+        'correction': 'Return JSON {"narration": "<scene 1 narration>"} only. It must be 8 to 40 words, '
+                      'contain a question ending with a question mark, keep the same meaning and facts, '
+                      'and keep any phrase anchor words that the original used.'}
+    reply = writer(system=HOOK_REPAIR_SYSTEM, user=json.dumps(retry_request), max_tokens=3000, include_model=True)
+    error = 'Hook correction must return only the scene 1 narration'
+    if not isinstance(reply, dict):
+        raise ValueError(error)
+    model = reply.pop('_review_model', None)
+    alternate_model = reply.pop('_model', None)
+    model = model or alternate_model
+    if set(reply) != {'narration'} or not isinstance(reply['narration'], str) or not reply['narration'].strip():
+        raise ValueError(error)
+    if not model:
+        raise ValueError('Writer model identity unavailable; cannot require independent review')
+    revised = deepcopy(answer)
+    revised['scenes'][0]['narration'] = reply['narration']
+    return revised, model
+
+
+def _author_plan(topic, sources, system, request, validator, illustration, writer, reviewer, *,
+                 normalize=None, scoped_hook_repair=False):
     from tools.openrouter_client import generate_json, review_json
     writer=writer or generate_json; reviewer=reviewer or review_json
     answer=writer(system=system,user=json.dumps(request),max_tokens=3000,include_model=True)
     writer_model=answer.pop('_review_model',None) or answer.pop('_model',None)
     if not writer_model:
         raise ValueError('Writer model identity unavailable; cannot require independent review')
+    if normalize is not None:
+        answer.pop('_model', None)
+        answer = normalize(answer, topic)
+    other_writer_models = []
     try:
         validator(answer,topic)
     except ValueError as exc:
         if str(exc) == 'Opening scene must contain a hook question':
-            from copy import deepcopy
-            original_plan = deepcopy(answer)
-            retry_request = {**request, 'previous_plan': original_plan,
-                'correction': 'Scene 1 narration must contain a question ending in a question mark; the final scene must answer it. Change nothing else.'}
-            revised = writer(system=system, user=json.dumps(retry_request), max_tokens=3000, include_model=True)
-            revised_model = revised.pop('_review_model', None) or revised.pop('_model', None)
-            if not revised_model:
-                raise ValueError('Writer model identity unavailable; cannot require independent review')
-            before, after = deepcopy(original_plan), deepcopy(revised)
-            try:
-                before['scenes'][0].pop('narration')
-                after['scenes'][0].pop('narration')
-            except (KeyError, IndexError, TypeError, AttributeError) as error:
-                raise ValueError('Hook correction changed the plan structure') from error
-            if before != after:
-                raise ValueError('Hook correction changed other plan fields')
+            if scoped_hook_repair:
+                other_writer_models = [writer_model, canonical_model(writer_model)]
+                revised, revised_model = _repair_scene_one(answer, request, writer)
+            else:
+                original_plan = deepcopy(answer)
+                retry_request = {**request, 'previous_plan': original_plan,
+                    'correction': 'Scene 1 narration must contain a question ending in a question mark; the final scene must answer it. Change nothing else.'}
+                revised = writer(system=system, user=json.dumps(retry_request), max_tokens=3000, include_model=True)
+                revised_model = revised.pop('_review_model', None) or revised.pop('_model', None)
+                if not revised_model:
+                    raise ValueError('Writer model identity unavailable; cannot require independent review')
+                before, after = deepcopy(original_plan), deepcopy(revised)
+                try:
+                    before['scenes'][0].pop('narration')
+                    after['scenes'][0].pop('narration')
+                except (KeyError, IndexError, TypeError, AttributeError) as error:
+                    raise ValueError('Hook correction changed the plan structure') from error
+                if before != after:
+                    raise ValueError('Hook correction changed other plan fields')
             validator(revised, topic)
             answer, writer_model = revised, revised_model
         else:
             print('Tech, Drawn authoring rejected; declared labels:',repr(answer.get('labels'))[:300],flush=True)
             scenes=answer.get('scenes')
+            if normalize is not None:
+                title = answer.get('title')
+                title_words = len(title.split()) if isinstance(title, str) else 0
+                matches = str(answer.get('question') == topic['question']).lower()
+                scene_count = len(scenes) if isinstance(scenes, list) else 0
+                print(f'Plan fields: title_type={type(title).__name__} title_words={title_words} '
+                      f'question_matches_topic={matches} scene_count={scene_count}', flush=True)
             if isinstance(scenes,list):
                 print('Scene structure:',repr([{'id':s.get('id'),'keys':sorted(s),
                                                 'base_keys':sorted(s['base_state']) if isinstance(s.get('base_state'),dict) else None,
@@ -291,7 +328,7 @@ def _author_plan(topic, sources, system, request, validator, illustration, write
                               'scene_support:[{scene:integer,source_url:string,quote:string}]}. '
                               'For every scene provide an exact supporting passage from a supplied source. Do not rewrite.'),
                      user=json.dumps({'topic':topic,'sources':sources,'plan':answer}),max_tokens=1200,
-                     exclude_models=[writer_model,canonical_model(writer_model)] if writer_model else ())
+                     exclude_models=other_writer_models + [writer_model,canonical_model(writer_model)])
     if (any(verdict.get(k) is not True for k in ('supported','answers_question','illustration_relevant','title_supported'))
             or verdict.get('issues') != []):
         raise ValueError('Source-support review rejected the authored episode')
