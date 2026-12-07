@@ -1,7 +1,7 @@
 {
   "date": "2026-12-06",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Daily Brief: 2026-12-06]",
   "title": "Attorney General says Nvidia broke no laws.",
   "narration": "Attorney General Todd Blanche said Sunday he sees no evidence that Nvidia or CEO Jensen Huang broke any U.S. laws. This statement followed a week where Huang faced tough questions in closed-door House and public Senate hearings. The Justice Department is still investigating how restricted servers containing Nvidia chips might be diverted to China. Blanche noted that Nvidia is cooperating with these probes, which target various companies potentially violating export laws. In response to the scrutiny, Nvidia announced on Monday that it created a new chief compliance officer role. The company also disclosed on Friday that it is re-evaluating shipments of controlled products in Taiwan for compliance.",
@@ -424,5 +424,10 @@
       }
     }
   ],
-  "caption_digest": "0498d8a06cad96d28dd6e77d0b98d77e25b85bb703c5e80d90b723fefc0065a1"
+  "caption_digest": "0498d8a06cad96d28dd6e77d0b98d77e25b85bb703c5e80d90b723fefc0065a1",
+  "reel_posted": true,
+  "instagram_reel_media_id": "17938298175144185",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-06T19:49:49.925760-05:00"
 }
