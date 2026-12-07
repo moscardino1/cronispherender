@@ -1,0 +1,421 @@
+{
+  "date": "2026-12-07",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-12-07]",
+  "title": "Light launches Tool Library for its minimalist phones.",
+  "narration": "Light is officially launching its new app\u2011store\u2011like Tool Library for the Light Phone III. The library currently offers more than 40 open\u2011source tools built on LightOS, including internet radio, a NYC subway tracker, to\u2011do lists and brain games. Each tool is reviewed by Light to ensure it has a clear purpose, respects user privacy and contains no ads or infinite feeds. Developers create tools with LightSDK, an open\u2011source toolkit that packages apps for the phone\u2019s black\u2011and\u2011white interface. The library is free for now and can be organized into folders via the new Toolbox section on both the Light Phone III and the upcoming Light Flip. Because the tools run on LightOS rather than a full smartphone OS, they add functionality without re\u2011introducing the distracting app ecosystems Light set out to avoid.",
+  "editorial_sources": [
+    "https://www.theverge.com/tech/1051256/light-phone-app-store-tool-library",
+    "https://www.engadget.com/2338199/the-light-phone-iii-now-has-a-third-party-library-of-apps-and-tools/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-07T17:58:57.170350-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "4cc80a501c0bab0e0d908bc3bdaca25b4da0ad78c915a7d9743f3b697f8d9cd6",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "4201543",
+      "stock_url": "https://www.pexels.com/video/smartphone-mobile-phone-mobile-cell-phone-4201543/",
+      "stock_video_url": "https://videos.pexels.com/video-files/4201543/4201543-sd_960_540_30fps.mp4",
+      "stock_title": "smartphone mobile phone mobile cell phone 4201543",
+      "stock_description": "",
+      "stock_author": "Foysal Ahmed",
+      "stock_author_url": "https://www.pexels.com/@foysal-ahmed-2102283",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "light app store",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "dd1c97fafb90242f2163ee46f6fee53bb221a2578b03f6e0813f1a61c7fae32f",
+        "timing": {
+          "start": 0.0,
+          "end": 15.9675
+        },
+        "query": "light app store",
+        "anchors": [
+          "light",
+          "app",
+          "store"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "ee9edcfba89c4f6e48ddc8379dd7ca51c29404335bb14d4fccc8dd8d1f41a3a4",
+        "review_media_sha256": "8ed14b08d7abdd335eef1dd5ecbdb98102232932815ab2d324a0a6548b47f1c9"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "8ed14b08d7abdd335eef1dd5ecbdb98102232932815ab2d324a0a6548b47f1c9",
+        "scene_sha256": "ee9edcfba89c4f6e48ddc8379dd7ca51c29404335bb14d4fccc8dd8d1f41a3a4",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.916,
+            "frame_sha256": "21f913f2cce10ad056bc3cbcd4f31bbd93babade7351ae228cb6dadb82a4249c"
+          },
+          {
+            "at_seconds": 7.984,
+            "frame_sha256": "338f5346422100f44ac9d2e859acd580c12dbaf57516e73d4f66578f5bb7a4e3"
+          },
+          {
+            "at_seconds": 14.051,
+            "frame_sha256": "2b9d348d8bb0cd71327b983fb5c732d9094e9e8bcc49cc3045683edf3102b811"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.916,
+              "observation": "Hands hold a smartphone displaying a scrollable app list with icons and names, resembling an app store or tool library interface.",
+              "subject_box": [
+                0.27,
+                0.145,
+                0.61,
+                0.905
+              ]
+            },
+            {
+              "at_seconds": 7.984,
+              "observation": "The phone screen shows app icons including WhatsApp and other recognizable app tiles in a grid layout.",
+              "subject_box": [
+                0.27,
+                0.145,
+                0.61,
+                0.905
+              ]
+            },
+            {
+              "at_seconds": 14.051,
+              "observation": "The phone screen displays a grid of app icons including Spotify, Reddit and other app tiles, consistent with an app library.",
+              "subject_box": [
+                0.25,
+                0.175,
+                0.585,
+                0.92
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a smartphone app store/tool library interface across all three sampled frames, matching the required illustrative subject."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "37539082",
+      "stock_url": "https://www.pexels.com/video/film-negative-inspection-on-light-table-37539082/",
+      "stock_video_url": "https://videos.pexels.com/video-files/37539082/15905911_960_540_25fps.mp4",
+      "stock_title": "film negative inspection on light table 37539082",
+      "stock_description": "",
+      "stock_author": "Jakub Zerdzicki",
+      "stock_author_url": "https://www.pexels.com/@jakubzerdzicki",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "tool reviewed by Light",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "587f432f40bea562695e685d98252d2a11c2d7d2dfc7efba289840cd0c3055f1",
+        "timing": {
+          "start": 15.9675,
+          "end": 24.385
+        },
+        "query": "tool reviewed by Light",
+        "anchors": [
+          "tool",
+          "reviewed",
+          "light"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "34fb099a5fb7b514a5a3b7abd468eca89c20862af67afc7fb4482bc229ed3af1",
+        "review_media_sha256": "b5d0690129ceecacc4b871123c79d102beffdb9555e7a9cd8e4e567625147f07"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "b5d0690129ceecacc4b871123c79d102beffdb9555e7a9cd8e4e567625147f07",
+        "scene_sha256": "34fb099a5fb7b514a5a3b7abd468eca89c20862af67afc7fb4482bc229ed3af1",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.01,
+            "frame_sha256": "2b0f7d7b934048912e2f0228621a464818fbf4dd8ce82395b64f4db850511e78"
+          },
+          {
+            "at_seconds": 4.209,
+            "frame_sha256": "7cb8492d0b0a5d90e8027b5d438d60b078683067afffc43e4e75f4d3d05d1ffb"
+          },
+          {
+            "at_seconds": 7.407,
+            "frame_sha256": "95a84a5520a43e405c204506fedf260001f70b6361521317aefcf654fe39cf13"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.01,
+              "observation": "A hand rests beside strips of photographic film laid out on a light table, with cameras and lenses blurred in the background.",
+              "subject_box": [
+                0.0,
+                0.41,
+                0.225,
+                0.76
+              ]
+            },
+            {
+              "at_seconds": 4.209,
+              "observation": "The hand shifts slightly over the film strips while cameras and lenses remain visible in the background.",
+              "subject_box": [
+                0.0,
+                0.39,
+                0.26,
+                0.65
+              ]
+            },
+            {
+              "at_seconds": 7.407,
+              "observation": "The hand continues to rest near the film strips on the light table, with photographic equipment blurred behind.",
+              "subject_box": [
+                0.0,
+                0.18,
+                0.37,
+                0.56
+              ]
+            }
+          ],
+          "reason": "The footage shows a physical film-review context with a hand and film strips on a light table, clearly illustrative of tools being reviewed; the subject is visible in every frame and the scene is live video rather than a still photograph."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6804117",
+      "stock_url": "https://www.pexels.com/video/a-computer-code-running-on-screen-6804117/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6804117/6804117-sd_960_506_25fps.mp4",
+      "stock_title": "a computer code running on screen 6804117",
+      "stock_description": "",
+      "stock_author": "cottonbro studio",
+      "stock_author_url": "https://www.pexels.com/@cottonbro",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "LightSDK open source toolkit",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "98cb9c86a9d9cd53ce618eef44d97f551563c46db2d184147d52027b7e6b62ab",
+        "timing": {
+          "start": 24.385,
+          "end": 41.1275
+        },
+        "query": "LightSDK open source toolkit",
+        "anchors": [
+          "lightsdk",
+          "open",
+          "source",
+          "toolkit"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "ae8dc7c1d9f0ecf7784463a207d68800ca1ab5b7affcfde2183a45ea5ac03b3f",
+        "review_media_sha256": "51eb14ba4b03b5276039a92b40553b386fb56d3df32a021ceca4342172ed100b"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "51eb14ba4b03b5276039a92b40553b386fb56d3df32a021ceca4342172ed100b",
+        "scene_sha256": "ae8dc7c1d9f0ecf7784463a207d68800ca1ab5b7affcfde2183a45ea5ac03b3f",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 2.009,
+            "frame_sha256": "38b17aa7e7cc4a432a589ac2d25417c7e24f36f5de31d8dd5c49d13f71dcc648"
+          },
+          {
+            "at_seconds": 8.371,
+            "frame_sha256": "0da1f2c68ca54288e7957187fdf21318d9b68d86b501e8a704fb289fb43ec302"
+          },
+          {
+            "at_seconds": 14.733,
+            "frame_sha256": "8899f6f9cc566aa2cd4dbfdff6d69f692d842c3e62ef1b3d95b852e93fefa26c"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.009,
+              "observation": "A terminal window shows npm install output for D:startup-dev-master, with dependency warnings and package funding notices visible.",
+              "subject_box": [
+                0.12,
+                0.1,
+                0.91,
+                0.86
+              ]
+            },
+            {
+              "at_seconds": 8.371,
+              "observation": "The terminal continues showing npm run dev output, including a running project message at localhost:8000 and webpack build serving.",
+              "subject_box": [
+                0.12,
+                0.1,
+                0.91,
+                0.86
+              ]
+            },
+            {
+              "at_seconds": 14.733,
+              "observation": "The terminal displays the completed build output for D:startup-dev-master, confirming the build process finished successfully.",
+              "subject_box": [
+                0.12,
+                0.1,
+                0.91,
+                0.86
+              ]
+            }
+          ],
+          "reason": "The three frames show a real terminal running npm install, npm run dev, and npm run build for a developer toolkit project, which is relevant illustrative footage of LightSDK tooling even though the specific LightSDK name is not visible."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6611948",
+      "stock_url": "https://www.pexels.com/video/person-touching-mobile-screen-6611948/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6611948/6611948-sd_960_540_25fps.mp4",
+      "stock_title": "person touching mobile screen 6611948",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "f9d7bdd288b294a2d285a831e5845674b577bc9e839e0571d8d895be90278f34",
+        "timing": {
+          "start": 41.1275,
+          "end": 51.386
+        },
+        "query": "smartphone screen",
+        "anchors": [
+          "smartphone",
+          "phone",
+          "mobile"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "759d843a261ac07898746324764f2eaa043840243e54b41baf9e84eac7f99294",
+        "review_media_sha256": "11c14d07b43f92ae0738f31a6a65595eb17d67df426e9ec567a76ab41726ac80"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "11c14d07b43f92ae0738f31a6a65595eb17d67df426e9ec567a76ab41726ac80",
+        "scene_sha256": "759d843a261ac07898746324764f2eaa043840243e54b41baf9e84eac7f99294",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.231,
+            "frame_sha256": "c6d2aced3115ceb496b31ed08c72176f9f9a8d7d5816ac07e7a942679c8c9a0b"
+          },
+          {
+            "at_seconds": 5.129,
+            "frame_sha256": "45cd0f00c03a4bbce322173cc0471edf06db1494a21d21e749fdaef4f31377a8"
+          },
+          {
+            "at_seconds": 9.027,
+            "frame_sha256": "57acc375f49aae91dfe187ba0014d207212fe8920588003dd8caca6259b80943"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.231,
+              "observation": "A person holds a bright smartphone screen in front of their face, with hands visible around the device.",
+              "subject_box": [
+                0.35,
+                0.28,
+                0.7,
+                0.62
+              ]
+            },
+            {
+              "at_seconds": 5.129,
+              "observation": "The same person continues holding the bright smartphone screen, with a thumb touching the display.",
+              "subject_box": [
+                0.36,
+                0.29,
+                0.69,
+                0.61
+              ]
+            },
+            {
+              "at_seconds": 9.027,
+              "observation": "Two hands hold a bright smartphone horizontally over a wooden surface, clearly showing the phone touchscreen.",
+              "subject_box": [
+                0.36,
+                0.32,
+                0.68,
+                0.64
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable smartphone screen being held and used, matching the required illustrative subject for LightOS functionality."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
