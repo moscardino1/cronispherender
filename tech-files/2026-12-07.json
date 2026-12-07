@@ -1,7 +1,7 @@
 {
   "date": "2026-12-07",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-12-07]",
   "title": "Light launches Tool Library for its minimalist phones.",
   "narration": "Light is officially launching its new app\u2011store\u2011like Tool Library for the Light Phone III. The library currently offers more than 40 open\u2011source tools built on LightOS, including internet radio, a NYC subway tracker, to\u2011do lists and brain games. Each tool is reviewed by Light to ensure it has a clear purpose, respects user privacy and contains no ads or infinite feeds. Developers create tools with LightSDK, an open\u2011source toolkit that packages apps for the phone\u2019s black\u2011and\u2011white interface. The library is free for now and can be organized into folders via the new Toolbox section on both the Light Phone III and the upcoming Light Flip. Because the tools run on LightOS rather than a full smartphone OS, they add functionality without re\u2011introducing the distracting app ecosystems Light set out to avoid.",
@@ -417,5 +417,10 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17889275592511403",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-07T18:00:54.282758-05:00"
 }
