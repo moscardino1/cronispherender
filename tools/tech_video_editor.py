@@ -22,6 +22,10 @@ class CaptionStructureError(ValueError):
     """The spoken script cannot form the required caption paragraphs."""
 
 
+class HookStyleError(ValueError):
+    """A generated Origins opening needs a source-backed curiosity hook."""
+
+
 class DepthMaterialMissing(ValueError):
     """No depth cue was found; retained as an advisory for later re-enablement."""
 
@@ -81,6 +85,44 @@ def require_caption_sentence_floor(scenes):
     after_hook = complete_sentences(" ".join([remaining, *narrations[1:]]))
     if not hook or len(after_hook) < 3:
         raise CaptionStructureError("Caption needs three or four short fact paragraphs: use at least four complete sentences total, including at least three after the opening hook; add a short source-supported context sentence without padding.")
+
+
+HOOK_CURIOSITY = {
+    "first", "only", "never", "before", "without", "instead", "despite", "accidentally", "secretly",
+    "actually", "nobody", "not", "than", "once", "almost", "wrong", "mistake", "failed", "unexpected",
+    "strange", "odd", "why", "how", "what",
+}
+DEFINITION = re.compile(
+    r"^(?:an?|the)?\s*[^,.;:?!]{1,70}?\s+(?:is|are|was|were)\s+"
+    r"(?:an?|the|one|any|a type of|a kind of|a form of|a set of|the process|the study|the use)\b"
+    r"|\b(?:refers? to|is defined as|are defined as|is known as|are known as|is called|are called|"
+    r"stands? for|is a term for)\b", re.I)
+DEFINITION_VERBS = (
+    r"convert|store|let|allow|turn|use|enable|provide|transform|help|make|produce|measure|"
+    r"connect|send|carry|encode|translate|record|capture|detect|control|run|support"
+)
+HOOK_CORRECTION = (
+    "Opening sentence is a definition or lacks a curiosity hook. Open with the most surprising "
+    "source-supported detail (date, number, named person or company, contrast), at most 14 words, "
+    "and move the definition after it. Do not invent facts."
+)
+
+
+def require_curiosity_hook(scenes, original):
+    if original.get("source_basis") != "wikipedia_snapshot_v1":
+        return
+    from tools.brand import first_sentence
+
+    hook = first_sentence(scenes[0]["narration"])
+    topic = re.sub(r"\s*\([^)]*\)", "", original["title"]).strip()
+    topic_description = topic and re.match(
+        rf"^(?:an?|the)?\s*{re.escape(topic)}s?\s+(?:{DEFINITION_VERBS})s?\b", hook, re.I)
+    words = re.findall(r"\b[^\W\d_]+\b", hook)
+    named = any(word[0].isupper() and word not in {"I", "AI"} for word in words[1:])
+    curiosity = HOOK_CURIOSITY.intersection(re.findall(r"\b\w+\b", hook.casefold()))
+    if (len(hook.split()) > 16 or DEFINITION.search(hook) or topic_description
+            or not (re.search(r"\d", hook) or named or curiosity or hook.endswith("?"))):
+        raise HookStyleError(HOOK_CORRECTION)
 
 
 def digest(value):
@@ -668,6 +710,8 @@ def prepare_episode(original, folder: Path, *, correction=""):
             warnings_path.parent.mkdir(parents=True, exist_ok=True)
             warnings_path.write_text(json.dumps(visual_warnings, indent=2))
             require_caption_sentence_floor(scenes)
+            if wikipedia:
+                require_curiosity_hook(scenes, original)
             require_visual_subjects(scenes, original)
             require_factual_ceiling({"scenes": scenes}, original)
             from tools.tech_history import build_caption
