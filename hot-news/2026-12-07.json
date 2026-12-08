@@ -1,0 +1,425 @@
+{
+  "date": "2026-12-07",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Daily Brief: 2026-12-07]",
+  "title": "NVIDIA pledged to keep GPUs supplied to China.",
+  "narration": "NVIDIA CEO Jensen Huang told Congress the United States should have \"first and most\" access to the company's AI chips. CBS News found that NVIDIA's 2020 agreement to buy Israeli networking firm Mellanox included a legally binding promise to keep supplying GPU accelerators to the Chinese market. The company also separately agreed not to move critical Mellanox technology, used for low-latency links between devices, to the United States. China's market regulator imposed seven conditions on the deal, two of which were kept confidential. NVIDIA General Counsel Tim Teter told lawmakers that NVIDIA does not know the location of every chip it sold to customer Megaspeed because chips have no inherent tracking mechanism. Teter said he informed Huang right away when Nvidia banned Megaspeed in October 2025 after the customer denied an inventory inspection. The conflicting accounts leave unclear what Nvidia's leadership knew about potentially illicit chip sales.",
+  "editorial_sources": [
+    "https://www.engadget.com/2338835/nvidias-agreement-with-a-chinese-regulator-ran-deeper-than-huangs-testimony-let-on/",
+    "https://www.wired.com/story/jensen-huang-and-nvidias-top-lawyer-cant-get-their-stories-straight/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-07T20:59:51.992473-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "076936c042cc9491545674a4581f27f8db4a294facff1014d89e4191de1cc7ea",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "29188242",
+      "stock_url": "https://www.pexels.com/video/library-of-congress-in-washington-dc-29188242/",
+      "stock_video_url": "https://videos.pexels.com/video-files/29188242/12603606_960_540_30fps.mp4",
+      "stock_title": "library of congress in washington dc 29188242",
+      "stock_description": "",
+      "stock_author": "In Old News LLC",
+      "stock_author_url": "https://www.pexels.com/@in-old-news-llc-338724185",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Jensen Huang told Congress in use",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "af675fbb93c3fdc32a87b7a2870504b09504e700da57d7819b37770e23417b5b",
+        "timing": {
+          "start": 0.0,
+          "end": 8.505
+        },
+        "query": "Jensen Huang told Congress in use",
+        "anchors": [
+          "jensen",
+          "huang",
+          "told",
+          "congress"
+        ],
+        "broadened": true,
+        "review_scene_sha256": "99d19490e6273e8faa64061f08fb871ff40ca3a85aa131c7d1b2b3096eb59e4b",
+        "review_media_sha256": "a003bafe5be4d6e778cd072cf0707a1a68189c2d5b358397b15af9e215b4c1fc"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "a003bafe5be4d6e778cd072cf0707a1a68189c2d5b358397b15af9e215b4c1fc",
+        "scene_sha256": "99d19490e6273e8faa64061f08fb871ff40ca3a85aa131c7d1b2b3096eb59e4b",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.021,
+            "frame_sha256": "845a5a18f25b6a96664ed292078377eb5633c246aeaa2f1a37d8e960b71f2245"
+          },
+          {
+            "at_seconds": 4.253,
+            "frame_sha256": "3edb186c2ca1c27f0acf9a62d9fcc315add2612e5eaf22fc4f414c46777882ce"
+          },
+          {
+            "at_seconds": 7.484,
+            "frame_sha256": "24de7098a6e3c953a17f320e316fbe98c71bfd3744bfbf1fb666c019d56a843e"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.021,
+              "observation": "A grand neoclassical government building with columns, steps, and people walking outside under a blue sky.",
+              "subject_box": [
+                0.0,
+                0.1,
+                1.0,
+                0.9
+              ]
+            },
+            {
+              "at_seconds": 4.253,
+              "observation": "The same government building facade with pedestrians on the steps and sidewalk, and a vehicle entering the right edge.",
+              "subject_box": [
+                0.0,
+                0.1,
+                1.0,
+                0.9
+              ]
+            },
+            {
+              "at_seconds": 7.484,
+              "observation": "The same government building exterior with people walking on the plaza and steps in front of the columns.",
+              "subject_box": [
+                0.0,
+                0.1,
+                1.0,
+                0.9
+              ]
+            }
+          ],
+          "reason": "The footage shows a recognizable government building exterior, consistent with Congress as the physical context for Huang's testimony; narration and captions carry the specific claim."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5467289",
+      "stock_url": "https://www.pexels.com/video/close-up-video-of-a-computer-graphics-card-5467289/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5467289/5467289-sd_960_540_30fps.mp4",
+      "stock_title": "close up video of a computer graphics card 5467289",
+      "stock_description": "",
+      "stock_author": "Atakan Ozkan",
+      "stock_author_url": "https://www.pexels.com/@atakan-ozkan-1068907",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "NVIDIA agreement buy Mellanox",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "7e10779e26f12799a0c09af8813a3b60a85648c8e4daea1019cfa6a8f767b1a7",
+        "timing": {
+          "start": 8.505,
+          "end": 28.8975
+        },
+        "query": "NVIDIA agreement buy Mellanox",
+        "anchors": [
+          "nvidia",
+          "geforce",
+          "rtx",
+          "graphics card",
+          "gpu"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "85282bacb7d2cf5c1a41347d5b53c216bd61d5d5ccab6d6693c2754ac5d914f0",
+        "review_media_sha256": "2f94a89b83f952eb69ba216325be09412071a2687365f46e0299786dbd5ad6a7"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "2f94a89b83f952eb69ba216325be09412071a2687365f46e0299786dbd5ad6a7",
+        "scene_sha256": "85282bacb7d2cf5c1a41347d5b53c216bd61d5d5ccab6d6693c2754ac5d914f0",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 2.447,
+            "frame_sha256": "e3babca90e849d90f6ea6c24ec55a4f8d7a2de471dcc22361a1982c3182b7d95"
+          },
+          {
+            "at_seconds": 10.196,
+            "frame_sha256": "87ef4723d2cfd3b602f9c8743bbac52878a2645e0bcc9ffdf15390ddd8db0320"
+          },
+          {
+            "at_seconds": 17.945,
+            "frame_sha256": "098cb13750a85180979b0d9252e3d3d5a2734f2910ae99f4d7babe1ba3dc0979"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.447,
+              "observation": "Close-up of a white NVIDIA RTX graphics card with red illuminated GeForce branding visible on the side shroud.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 10.196,
+              "observation": "Same NVIDIA RTX graphics card shown with blue illuminated GeForce branding on the side shroud.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 17.945,
+              "observation": "Same NVIDIA RTX graphics card shown with blue illuminated GeForce branding on the side shroud.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames prominently show an NVIDIA RTX graphics card, satisfying the required illustrative subject for the Mellanox acquisition narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "30947299",
+      "stock_url": "https://www.pexels.com/video/aerial-view-of-bustling-asian-market-street-30947299/",
+      "stock_video_url": "https://videos.pexels.com/video-files/30947299/13232460_960_540_24fps.mp4",
+      "stock_title": "aerial view of bustling asian market street 30947299",
+      "stock_description": "",
+      "stock_author": "Usman AbdulrasheedGambo",
+      "stock_author_url": "https://www.pexels.com/@theonlyabdulla",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "china market regulator imposed in use",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "ae0a001459fd00ec338d4c349c532ce6cbdaf6fe7c648fc767f15729e9b0a705",
+        "timing": {
+          "start": 28.8975,
+          "end": 46.6025
+        },
+        "query": "china market regulator imposed in use",
+        "anchors": [
+          "china",
+          "market",
+          "regulator",
+          "imposed"
+        ],
+        "broadened": true,
+        "review_scene_sha256": "934d033677f19628de948d9b8463a4db869c22b501c403d593b404f0afe20ce4",
+        "review_media_sha256": "b3c6934fe6ac08b56208575ec7f5caf41776e82d99133c7651bae827c1c59540"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "b3c6934fe6ac08b56208575ec7f5caf41776e82d99133c7651bae827c1c59540",
+        "scene_sha256": "934d033677f19628de948d9b8463a4db869c22b501c403d593b404f0afe20ce4",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 2.125,
+            "frame_sha256": "8c9711fc8358a2dffe09c2253af3a01f7562960f2249ade43db62d6afd3ac197"
+          },
+          {
+            "at_seconds": 8.852,
+            "frame_sha256": "3260407bbcc8897bb84dbe861fc30b795157c17026b12d23ebdfcc9a33c14ce7"
+          },
+          {
+            "at_seconds": 15.58,
+            "frame_sha256": "880e35c91dd049741de5306198cd827801ca8058a063f36a494531ab83030b97"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.125,
+              "observation": "High-angle view of a street market with red tents between two white multi-story buildings; pedestrians and scooters move along the road.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 8.852,
+              "observation": "Same market street scene with slightly shifted crowd positions; red market tents line the road between the buildings.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 15.58,
+              "observation": "Continued market footage showing people walking among red tents and vehicles passing on the street.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows a busy Chinese street market, an illustrative physical setting consistent with the China market regulator context; the narration explains the invisible chip-tracking issue while the visuals supply the relevant locale."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "36525716",
+      "stock_url": "https://www.pexels.com/video/aerial-view-of-modern-office-building-in-winter-36525716/",
+      "stock_video_url": "https://videos.pexels.com/video-files/36525716/15487941_960_540_24fps.mp4",
+      "stock_title": "aerial view of modern office building in winter 36525716",
+      "stock_description": "",
+      "stock_author": "K",
+      "stock_author_url": "https://www.pexels.com/@kelly",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Megaspeed corporate office exterior",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "72ad8d09686a3d9b162c90c510257682dea7414e6f0ceab8dc410a5226504b2c",
+        "timing": {
+          "start": 46.6025,
+          "end": 61.7395
+        },
+        "query": "Megaspeed corporate office exterior",
+        "anchors": [
+          "megaspeed",
+          "corporate",
+          "exterior"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "8958608718e382496d707f185ad0be3773acd6d0a65549bae4555dc80ffea706",
+        "review_media_sha256": "15acea17332a93f4ddeb25ff550c0a6512274b3790024e6e54ac643eb7a79c8a"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "15acea17332a93f4ddeb25ff550c0a6512274b3790024e6e54ac643eb7a79c8a",
+        "scene_sha256": "8958608718e382496d707f185ad0be3773acd6d0a65549bae4555dc80ffea706",
+        "policy_sha256": "10e4edac52acb1e6d33d14bc24456fb2242e04afa39ac66bf6145eca1c337abf",
+        "frames": [
+          {
+            "at_seconds": 1.816,
+            "frame_sha256": "95f1b501e0c3ff828f028c7b979d6fda7e58f2b92fc96f1e4c64e2fe207539eb"
+          },
+          {
+            "at_seconds": 7.569,
+            "frame_sha256": "43ccbbb5624e005794e5e45fe53010006f298dfbb398a7a242969f2362e32adc"
+          },
+          {
+            "at_seconds": 13.321,
+            "frame_sha256": "1e9786cb990d70fc5a76bb3afe276970f36546a56e63953bee8d280e40af166a"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.816,
+              "observation": "Aerial view of a large white multi-story corporate office building with an American flag at the entrance, surrounded by a parking lot with several cars and grassy areas.",
+              "subject_box": [
+                0.235,
+                0.32,
+                0.7,
+                0.59
+              ]
+            },
+            {
+              "at_seconds": 7.569,
+              "observation": "Aerial view of the same white corporate office building with flagpole, parking lot, and surrounding trees under a clear sky.",
+              "subject_box": [
+                0.235,
+                0.32,
+                0.735,
+                0.59
+              ]
+            },
+            {
+              "at_seconds": 13.321,
+              "observation": "Aerial view of the same white corporate office building with flagpole, parking lot, and surrounding trees under a clear sky.",
+              "subject_box": [
+                0.235,
+                0.32,
+                0.775,
+                0.61
+              ]
+            }
+          ],
+          "reason": "The footage shows a prominent recognizable corporate office exterior matching the visual contract for Megaspeed's physical context across all three sampled frames."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ],
+  "caption_digest": "6e50c1e329842895828f5f98c1e4fabcf8ce5c2e86f52ff024d60cebdcef2b5b"
+}
