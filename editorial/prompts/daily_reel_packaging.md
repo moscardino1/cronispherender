@@ -57,3 +57,5 @@ Source lines, credits, or a Why it matters prefix inside that field.
 The shared black, white and translucent-blue template owns all graphics; no per-format palette or layout.
 
 The separate cover is not held in the video; its factual title overlays moving footage for three seconds. Summarize the first approved passage in a concise factual headline; keep essential attribution and uncertainty. Do not copy the whole spoken opening, add new facts, or write an attention-gap teaser. This title receives the same factual review as the narration.
+
+Never credit a claim, concern, forecast or consequence to a person, agency or regulator unless the supplied reports credit them with that same claim; otherwise state it without attribution or leave it out.

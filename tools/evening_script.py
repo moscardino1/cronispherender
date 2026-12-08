@@ -1133,6 +1133,18 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             if not why:
                 raise ValueError("Generate one distinct, source-supported why-it-matters sentence")
             draft.update(caption=why, why_it_matters=why)
+            if edition != "after_close":
+                from tools.attribution_check import attribution_defects
+                defects = attribution_defects(why, sources) + attribution_defects(draft.get("title", ""), sources)
+                print(f"Attribution check: {len(defects)} defect(s)", flush=True)
+                if defects:
+                    if attempt == 0:
+                        raise ValueError("Unsupported attribution in caption/why_it_matters. State the claim without "
+                                         "crediting a person, agency or regulator unless the reports credit them with "
+                                         "that same claim, or drop it. " + " | ".join(defects))
+                    why = "Reported by " + " and ".join(sorted({s["newsroom"] for s in sources})) + "."
+                    draft.update(caption=why, why_it_matters=why)
+                    print("Attribution check: replaced unsupported why-it-matters with source line", flush=True)
             draft = resolve_evidence(draft, sources)
             if edition == 'after_close':
                 try:
