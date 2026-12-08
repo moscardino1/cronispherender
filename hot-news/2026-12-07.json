@@ -1,7 +1,7 @@
 {
   "date": "2026-12-07",
   "edition": "daily_news",
-  "state": "deferred",
+  "state": "publishing",
   "marker": "[Daily Brief: 2026-12-07]",
   "title": "NVIDIA pledged to keep GPUs supplied to China.",
   "narration": "NVIDIA CEO Jensen Huang told Congress the United States should have \"first and most\" access to the company's AI chips. CBS News found that NVIDIA's 2020 agreement to buy Israeli networking firm Mellanox included a legally binding promise to keep supplying GPU accelerators to the Chinese market. The company also separately agreed not to move critical Mellanox technology, used for low-latency links between devices, to the United States. China's market regulator imposed seven conditions on the deal, two of which were kept confidential. NVIDIA General Counsel Tim Teter told lawmakers that NVIDIA does not know the location of every chip it sold to customer Megaspeed because chips have no inherent tracking mechanism. Teter said he informed Huang right away when Nvidia banned Megaspeed in October 2025 after the customer denied an inventory inspection. The conflicting accounts leave unclear what Nvidia's leadership knew about potentially illicit chip sales.",
@@ -10,8 +10,8 @@
     "https://www.wired.com/story/jensen-huang-and-nvidias-top-lawyer-cant-get-their-stories-straight/"
   ],
   "pilot": false,
-  "replay": false,
-  "created_at": "2026-12-07T20:59:51.992473-05:00",
+  "replay": true,
+  "created_at": "2026-12-08T10:04:37.568638-05:00",
   "replay_source_run": null,
   "creative_experiment": null,
   "video_sha256": "076936c042cc9491545674a4581f27f8db4a294facff1014d89e4191de1cc7ea",
@@ -421,6 +421,5 @@
       }
     }
   ],
-  "caption_digest": "6e50c1e329842895828f5f98c1e4fabcf8ce5c2e86f52ff024d60cebdcef2b5b",
-  "queue_id": "2026-12-07-hot"
+  "caption_digest": "6e50c1e329842895828f5f98c1e4fabcf8ce5c2e86f52ff024d60cebdcef2b5b"
 }
