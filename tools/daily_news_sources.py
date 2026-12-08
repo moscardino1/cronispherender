@@ -12,7 +12,7 @@ from bs4 import BeautifulSoup
 import feedparser
 import requests
 
-from tools import hot_story_scout
+from tools import entity_cooldown, hot_story_scout
 from tools.evening_sources import ROOT, TZ, article_body, article_metadata, plain, read_public
 
 CONFIG = ROOT / "editorial/daily_news.json"
@@ -393,15 +393,32 @@ def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostic
     excluded_urls = set(excluded_urls)
     now = now or datetime.now(timezone.utc)
     candidates = [s for s in candidates if s["url"] not in excluded_urls and not repeated_story(s, recent_stories)]
+    decisions = [(source, entity_cooldown.entity_cooled(source, recent_stories, now)
+                  if source.get("edition") != "tech_backup" else (False, "")) for source in candidates]
+    fresh = [source for source, (blocked, _) in decisions if not blocked]
+    for source, (blocked, reason) in decisions:
+        if blocked:
+            print(f"Entity cooldown: skipping {source['title']} ({reason})", flush=True)
+    cooled_count = len(candidates) - len(fresh)
     owners = {"Engadget": "yahoo", "TechCrunch": "regent"}
     pairs = [(a, b) for a, b in combinations(candidates, 2)
              if owners.get(a["newsroom"], a["newsroom"]) != owners.get(b["newsroom"], b["newsroom"])]
-    if not pairs:
-        raise RuntimeError("Need two independent current full-text reports: " + "; ".join(diagnostics[-4:]))
+    has_independent_pair = bool(pairs)
     ignored = ignored_words()
     # A broad theme or a headline word such as "problem" cannot corroborate
     # a story. Filter before repeat penalties can promote an unrelated pair.
     pairs = [(a, b) for a, b in pairs if shared_development_words(a, b)]
+    if cooled_count:
+        fresh_ids = {id(source) for source in fresh}
+        fresh_pairs = [(a, b) for a, b in pairs if id(a) in fresh_ids and id(b) in fresh_ids]
+        if fresh_pairs:
+            candidates, pairs = fresh, fresh_pairs
+        else:
+            print("Entity cooldown relaxed: not enough fresh candidates; keeping all", flush=True)
+    print(f"Entity cooldown: {cooled_count} of {len(decisions)} candidates cooled "
+          f"({entity_cooldown.COOLDOWN_HOURS}h)", flush=True)
+    if not has_independent_pair:
+        raise RuntimeError("Need two independent current full-text reports: " + "; ".join(diagnostics[-4:]))
     if not pairs:
         raise RuntimeError("Need two independent reports sharing a concrete headline subject; "
                            "refusing to combine unrelated stories")

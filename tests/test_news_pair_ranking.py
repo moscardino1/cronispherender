@@ -165,7 +165,7 @@ def test_conflict_boost_breaks_a_tie_and_zero_restores_the_original_pick(monkeyp
     boosted = capture_scores(monkeypatch, candidates)
     assert chosen(candidates) == conflict_urls
     assert boosted[conflict_urls] - boosted[ordinary_urls] == 160
-    assert capsys.readouterr().out.splitlines() == [
+    assert [line for line in capsys.readouterr().out.splitlines() if line.startswith('Conflict boost:')] == [
         'Conflict boost: 2 of 2 selected sources matched (80 pts each)',
     ] * 2
 
@@ -173,7 +173,7 @@ def test_conflict_boost_breaks_a_tie_and_zero_restores_the_original_pick(monkeyp
     unboosted = capture_scores(monkeypatch, candidates)
     assert unboosted[conflict_urls] == unboosted[ordinary_urls]
     assert chosen(candidates) == ordinary_urls
-    assert capsys.readouterr().out == ''
+    assert 'Conflict boost:' not in capsys.readouterr().out
 
 
 @pytest.mark.parametrize('edition,forced', [('daily_news', True), ('tech_files', False), ('tech_backup', False)])
@@ -181,7 +181,7 @@ def test_conflict_boost_does_not_apply_to_forced_or_explainer_pairs(edition, for
     ordinary, conflict = conflict_experiment_pairs(edition)
     candidates = [{**item, 'forced': forced} for item in ordinary + conflict]
     assert chosen(candidates) == {item['url'] for item in ordinary}
-    assert capsys.readouterr().out == ''
+    assert 'Conflict boost:' not in capsys.readouterr().out
 
 
 def test_conflict_boost_cannot_make_an_unrelated_or_single_owner_pair_eligible():
