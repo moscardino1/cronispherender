@@ -192,6 +192,16 @@ def instagram_insights():
     threading.Thread(target=_run_instagram_insights, args=(content_history_token,), daemon=True).start()
     return jsonify({"ok": True, "state": "started"}), 202
 
+@app.route('/api/instagram-caption-fix', methods=['POST'])
+def instagram_caption_fix():
+    if not _scheduled_authorized(_scheduled_token()):
+        return jsonify({"ok": False}), 404
+    from tools.instagram_caption_fix import fix_caption
+
+    result, status = fix_caption(request.get_json(silent=True), app.logger)
+    return jsonify(result), status
+
+
 @app.route('/api/instagram-insights-status')
 def instagram_insights_status_route():
     if not _scheduled_authorized(_scheduled_token()):

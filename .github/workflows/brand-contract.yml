@@ -71,6 +71,7 @@ jobs:
           tests/test_story_cooldown.py
           tests/test_entity_cooldown.py
           tests/test_attribution_check.py
+          tests/test_instagram_caption_fix.py
           tools/test_tech_video_pipeline.py::test_finished_review_resumes_only_identical_approved_media
           tests/test_reel_reliability.py::test_numerical_edit_preserves_boundary_claims_and_evidence_without_rounding
           tests/test_reel_reliability.py::test_numerical_edit_cannot_remove_only_corroborating_source_or_short_story
