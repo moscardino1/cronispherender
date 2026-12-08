@@ -22,8 +22,8 @@ one issue in multiple ways. Use issues ONLY for material factual errors, confusi
 or redundant speech, an empty moral, or an unobtainable/mismatched shot plan.
 The factual cover title overlays the first moving footage; scene headlines are internal planning labels, not spoken text or visible overlays. The first spoken
 sentence must clearly name the subject and give a source-supported factual detail.
-A clear factual definition is acceptable; curiosity and tension are optional style,
-not reasons to reject a supported opening. Do not demand invented suspense or unsupported claims. Never criticize words
+For Tech Origins, a first spoken sentence that is only a definition or description of what the subject is or does ('X is a ...', 'X lets/converts/stores ...', 'X refers to ...') is a defect: set specific_hook false and quote that sentence. The opening must lead with a surprising, odd, or counterintuitive detail that is present in the facts (a date, number, named person or company, tradeoff, failure, unexpected origin, or contrast) so a tech-aware viewer wants the next sentence. Never require suspense, drama or a detail that is absent from the facts.
+For other series, a clear factual definition is acceptable and curiosity and tension are optional style. Do not demand invented suspense or unsupported claims. Never criticize words
 that do not occur in the proposed scene. Every negative issue must identify its
 scene and field and copy an exact quote from that field. If no concrete defect
 can be quoted, do not invent one. General preferences are not material defects.

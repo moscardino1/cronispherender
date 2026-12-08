@@ -102,7 +102,7 @@ def test_soft_generic_subject_with_concrete_tokens_still_raises(anchor):
 def writer_example(anchor='router'):
     original, _ = seed_for(START)
     paragraphs = [
-        'A transistor can switch or amplify electrical signals. It is a fundamental building block of modern electronics, used to control signals and power in an electronic circuit.',
+        'A transistor does more than switch electrical signals. It is a fundamental building block of modern electronics, used to control signals and power in an electronic circuit.',
         'A transistor is made from semiconductor material. It usually has at least three terminals that connect it to a circuit. These terminals provide the connections through which the electrical signals and power flow.',
         'A voltage or current applied to one pair of terminals controls the current through another pair. This control lets the transistor switch or amplify a signal in an electronic circuit, using its semiconductor material.',
     ]

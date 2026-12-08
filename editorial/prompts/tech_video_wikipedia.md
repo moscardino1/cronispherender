@@ -16,6 +16,9 @@ For a broad topic, choose ONE concrete example explicitly named in the excerpt
 and connect it to the supplied definition or purpose. Do not turn a short lead
 into a survey of unrelated applications. A named, factual example is a valid
 opening; do not invent a mechanism or a dramatic problem to make it a hook.
+
+Do not open with the definition of the subject. Never begin with 'X is ...', 'X are ...', 'X refers to ...', or 'X lets/converts/stores/turns ...'. Open with the most surprising source-supported fact in the excerpt (a date, number, named person or company, tradeoff, failure or contrast), stated as one short sentence of at most 14 words that makes the viewer ask 'why?' or 'how?'. A question is allowed as the opening only if the excerpt itself answers it in the next two sentences. The definition, if needed, comes after the hook in scene 1 or 2. If the excerpt contains no surprising detail, open with the most concrete named example in it, phrased as an unexpected statement, and never invent one.
+
 Before writing each sentence, locate its supporting passage in reviewed_facts.
 If the excerpt lists an application without explaining how it works, you may
 name that application but must not invent its training data, architecture,
@@ -38,8 +41,7 @@ Create exactly three scenes. Adapt length to complexity: simple concepts need ab
 and complex explanations up to 200 words (90 seconds). Every added sentence must
 explain a source-supported detail or mechanism; never invent facts or pad. If the
 source lacks sufficient detail, do not invent a mechanism to reach the minimum.
-the total must stay within policy.word_range. The opening scene needs a named,
-source-supported concrete example, then one sentence of context. Each later
+the total must stay within policy.word_range. The opening scene needs a curiosity hook built from a source-supported detail, then one sentence of context. Each later
 scene adds a distinct fact about that same idea. Use at least four complete
 sentences overall. Do not recite the definition, the research disciplines and a
 list of applications as three disconnected paragraphs. Do not invent drama.

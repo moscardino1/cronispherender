@@ -1,0 +1,64 @@
+name: Instagram caption fix
+
+on:
+  workflow_dispatch:
+    inputs:
+      media_id:
+        description: Instagram media ID from the fixed allowlist
+        type: string
+        required: true
+      remove:
+        description: Exact text to remove
+        type: string
+        default: ''
+      replace_from:
+        description: Exact text to replace
+        type: string
+        default: ''
+      replace_to:
+        description: Replacement text
+        type: string
+        default: ''
+      apply:
+        description: Apply once after reviewing a dry run
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+        default: 'false'
+
+permissions:
+  contents: read
+
+jobs:
+  caption-fix:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    concurrency:
+      group: ig-caption-fix
+      cancel-in-progress: false
+    steps:
+      - name: Request caption correction
+        env:
+          MEDIA_ID: ${{ inputs.media_id }}
+          REMOVE: ${{ inputs.remove }}
+          REPLACE_FROM: ${{ inputs.replace_from }}
+          REPLACE_TO: ${{ inputs.replace_to }}
+          APPLY: ${{ inputs.apply }}
+          CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
+          SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
+        run: |
+          python3 - <<'PY' > body.json
+          import json
+          import os
+
+          body = {"media_id": os.environ["MEDIA_ID"], "apply": os.environ["APPLY"] == "true"}
+          body.update({key.lower(): os.environ[key] for key in ("REMOVE", "REPLACE_FROM", "REPLACE_TO")
+                       if os.environ[key]})
+          print(json.dumps(body))
+          PY
+          curl -sS --max-time 60 -X POST "$CRONISPHERE_PUBLIC_URL/api/instagram-caption-fix" \
+            -H "X-Scheduled-Post-Secret: $SCHEDULED_POST_SECRET" -H "Content-Type: application/json" \
+            --data @body.json > response.json
+          jq . response.json
+          jq -e '.ok == true' response.json > /dev/null
