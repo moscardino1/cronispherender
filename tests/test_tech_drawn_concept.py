@@ -120,18 +120,155 @@ def test_chip_pool_and_stored_provenance(inputs, episode):
         render.validate(episode)
 
 
-def test_bounded_hook_retry_and_independent_review(inputs):
+def test_normalize_uses_catalog_question_and_preserves_the_rest(inputs):
+    topic, _, plan, _ = inputs
+    modified = {**deepcopy(plan), 'title': f"  {plan['title']}  ", 'question': 'Paraphrase?'}
+    assert concept.normalize_concept_plan(modified, topic) == plan
+    del modified['question']
+    assert concept.normalize_concept_plan(modified, topic) == plan
+    modified['title'] = '   '
+    assert concept.normalize_concept_plan(modified, topic)['title'] == ''
+    with pytest.raises(ValueError, match='^Authored plan title or question is invalid$'):
+        concept.validate_concept_plan(modified, topic)
+    del modified['title']
+    assert 'title' not in concept.normalize_concept_plan(modified, topic)
+    value = ['unchanged']
+    assert concept.normalize_concept_plan(value, topic) is value
+
+
+def test_paraphrased_question_is_stored_from_catalog(inputs):
     topic, sources, plan, verdict = inputs
-    no_question = deepcopy(plan)
-    no_question['scenes'][0]['narration'] = plan['scenes'][0]['narration'].replace('?', '.')
-    writer = Mock(side_effect=[{**no_question, '_review_model': 'writer:free'},
-                               {**plan, '_review_model': 'writer:free'}])
-    reviewer = Mock(return_value={**verdict, '_review_model': 'writer:free'})
-    with pytest.raises(ValueError, match='Independent reviewer'):
+    writer = Mock(return_value={**plan, 'question': 'What happens to an encrypted message?',
+                                '_review_model': 'writer:free'})
+    reviewer = Mock(return_value=verdict)
+    episode = concept.build_concept_episode(topic, sources, authored_at='2026-12-06T12:00:00-05:00',
+                                            writer=writer, reviewer=reviewer)
+    assert episode['question'] == topic['question']
+    assert json.loads(reviewer.call_args.kwargs['user'])['plan']['question'] == topic['question']
+    assert render.validate(episode) == episode
+    request = json.loads(writer.call_args.kwargs['user'])
+    assert request['required_keys'] == ['title', 'question', 'labels', 'scenes']
+    assert request['scene_keys'] == ['id', 'narration', 'beat', 'label', 'phrase_anchor']
+    assert request['beats_in_order'] == list(concept.BEATS)
+
+
+def test_bounded_hook_repair_changes_only_scene_one_and_excludes_both_writers(inputs):
+    topic, sources, plan, verdict = inputs
+    original = deepcopy(plan)
+    original['scenes'][0]['narration'] = plan['scenes'][0]['narration'].replace('?', '.')
+    writer = Mock(side_effect=[{**original, '_review_model': 'groq/original'},
+                               {'narration': plan['scenes'][0]['narration'], '_model': 'repair:free'}])
+    reviewer = Mock(return_value=verdict)
+    result = concept.author_concept(topic, sources, writer=writer, reviewer=reviewer)
+    assert result['plan'] == plan
+    assert original['scenes'][0]['narration'] != result['plan']['scenes'][0]['narration']
+    assert result['model'] == 'repair:free'
+    assert writer.call_count == 2
+    correction = writer.call_args.kwargs
+    assert correction['system'] == authoring.HOOK_REPAIR_SYSTEM
+    payload = json.loads(correction['user'])
+    assert 'previous_plan' not in payload
+    assert payload['previous_scene_1_narration'] == original['scenes'][0]['narration']
+    assert reviewer.call_args.kwargs['exclude_models'] == ['groq/original', 'original', 'repair:free', 'repair']
+
+
+@pytest.mark.parametrize('repair, message', [
+    ({'narration': 'Valid question?', 'title': 'Changed title.'}, 'Hook correction must return only the scene 1 narration'),
+    ({'narration': '   '}, 'Hook correction must return only the scene 1 narration'),
+    (['narration'], 'Hook correction must return only the scene 1 narration'),
+    ({'narration': 'Start with readable words before the key changes what someone sees.'}, 'Opening scene must contain a hook question'),
+    ({'narration': 'How does this demonstration show a key changing what somebody can see?'}, 'Phrase anchor must match exactly once within its scene'),
+])
+def test_scoped_repair_stays_bounded_and_revalidates(inputs, repair, message):
+    topic, sources, plan, _ = inputs
+    plan['scenes'][0]['narration'] = plan['scenes'][0]['narration'].replace('?', '.')
+    if isinstance(repair, dict):
+        repair = {**repair, '_review_model': 'repair:free'}
+    writer = Mock(side_effect=[{**plan, '_review_model': 'original:free'}, repair])
+    reviewer = Mock()
+    with pytest.raises(ValueError, match=f'^{message}$'):
         concept.author_concept(topic, sources, writer=writer, reviewer=reviewer)
     assert writer.call_count == 2
-    assert reviewer.call_count == 1
-    assert reviewer.call_args.kwargs['exclude_models'] == ['writer:free', 'writer']
+    reviewer.assert_not_called()
+
+
+def test_repaired_plan_still_requires_an_independent_reviewer(inputs):
+    topic, sources, plan, verdict = inputs
+    original = deepcopy(plan)
+    original['scenes'][0]['narration'] = plan['scenes'][0]['narration'].replace('?', '.')
+    writer = Mock(side_effect=[{**original, '_review_model': 'original:free'},
+                               {'narration': plan['scenes'][0]['narration'], '_model': 'repair:free'}])
+    reviewer = Mock(return_value={**verdict, '_review_model': 'groq/repair'})
+    with pytest.raises(ValueError, match='Independent reviewer'):
+        concept.author_concept(topic, sources, writer=writer, reviewer=reviewer)
+
+
+def test_anchor_repair_uses_unique_label_or_clears_it_without_editing_narration(inputs):
+    topic, _, plan, _ = inputs
+    first, second, third, fourth, *_ = plan['scenes']
+    first['narration'] += ' Readable words.'
+    second['phrase_anchor'] = 'no such phrase'
+    third['phrase_anchor'] = 'no such phrase'
+    fourth.update(label='none', phrase_anchor='must clear')
+    narrations = [scene['narration'] for scene in plan['scenes']]
+    assert concept._anchor_count(['readable', 'words'] * 2, ['readable']) == 2
+    normalized = concept.normalize_concept_plan(plan, topic)
+    # The whole repeated phrase and its proper prefixes/suffixes all repeat.
+    # MESSAGE survives because it occurs once elsewhere in the scene.
+    assert first['phrase_anchor'] == 'message'
+    assert second['phrase_anchor'] == 'key'
+    assert third['label'] == fourth['label'] == 'none'
+    assert third['phrase_anchor'] == fourth['phrase_anchor'] == ''
+    assert normalized['labels'] == ['MESSAGE', 'KEY', 'ESTIMATES', 'NEW LOCK']
+    assert [scene['narration'] for scene in normalized['scenes']] == narrations
+    assert concept.validate_concept_plan(normalized, topic) == normalized
+
+
+def test_anchor_repair_keeps_declared_labels_when_all_labels_are_unused(inputs):
+    topic, _, plan, _ = inputs
+    plan['labels'] = ['UNUSED']
+    for scene in plan['scenes']:
+        scene.update(label='UNUSED', phrase_anchor='no match')
+    normalized = concept.normalize_concept_plan(plan, topic)
+    assert all(scene['label'] == 'none' and not scene['phrase_anchor'] for scene in normalized['scenes'])
+    assert normalized['labels'] == ['UNUSED']
+    assert concept.validate_concept_plan(normalized, topic) == normalized
+
+
+def test_title_rejection_diagnostics_only_log_field_metadata(inputs, capsys):
+    topic, sources, plan, _ = inputs
+    plan['title'] = ''
+    writer = Mock(return_value={**plan, 'question': 'Different question?', '_review_model': 'writer:free'})
+    reviewer = Mock()
+    with pytest.raises(ValueError, match='^Authored plan title or question is invalid$'):
+        concept.author_concept(topic, sources, writer=writer, reviewer=reviewer)
+    lines = capsys.readouterr().out.splitlines()
+    assert [line for line in lines if line.startswith('Plan fields:')] == [
+        'Plan fields: title_type=str title_words=0 question_matches_topic=true scene_count=6']
+    assert all(scene['narration'] not in '\n'.join(lines) for scene in plan['scenes'])
+    writer.assert_called_once()
+    reviewer.assert_not_called()
+
+
+def test_phone_full_plan_hook_repair_retains_legacy_error(capsys):
+    from tests.test_tech_drawn_authoring import sample
+
+    plan = sample()
+    topic = {'question': plan['question'], 'sources': ['https://developer.android.com/games/optimize/power']}
+    plan['scenes'][0]['narration'] = plan['scenes'][0]['narration'].replace('?', '.')
+    revised = deepcopy(plan)
+    revised['title'] = 'This alternate title changes another field.'
+    reviewed = Mock()
+    writer = Mock(side_effect=[{**plan, '_review_model': 'writer:free'},
+                               {**revised, '_review_model': 'writer:free'}])
+    with pytest.raises(ValueError, match='^Hook correction changed other plan fields$'):
+        authoring.author(topic, [source(topic['sources'][0], 'Fixture')], writer=writer, reviewer=reviewed)
+    assert writer.call_count == 2
+    first, second = (call.kwargs for call in writer.call_args_list)
+    assert first['system'] == second['system']
+    assert json.loads(second['user'])['previous_plan'] == plan
+    assert 'Plan fields:' not in capsys.readouterr().out
+    reviewed.assert_not_called()
 
 
 def test_scene_numbers_still_require_support(inputs):
