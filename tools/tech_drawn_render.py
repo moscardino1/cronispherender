@@ -53,7 +53,7 @@ def _check_fixture(data, schema_version):
 
 
 def _check_provenance(data):
-    from tools.tech_drawn_authoring import canonical_model
+    from tools.tech_drawn_authoring import canonical_model, fold_text, supporting_fragments
     provenance=data['authoring']
     if not isinstance(provenance,dict) or provenance.get('topic_id')!=data['episode_id']:
         raise ValueError('Missing authoring provenance')
@@ -73,8 +73,7 @@ def _check_provenance(data):
         raise ValueError('Missing per-scene review evidence')
     for item in support:
         url=item.get('source_url'); quote=item.get('quote','')
-        if (url not in texts or not isinstance(quote,str) or len(quote.split())<4
-                or ' '.join(quote.split()).casefold() not in ' '.join(texts[url].split()).casefold()):
+        if not isinstance(url, str) or url not in texts or not supporting_fragments(quote, fold_text(texts[url])):
             raise ValueError('Review passage does not match its stored source')
 
 
