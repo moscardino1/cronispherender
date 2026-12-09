@@ -43,7 +43,18 @@ def require_unique_content(blocks):
         raise ValueError("Caption contains duplicate content paragraphs")
 
 
-def caption(hook, facts, why, question, publishers, *, marker="", credits=()):
+CAPTION_FALLBACK_EDITIONS = frozenset({"daily_news", "tech_files", "tech_backup"})
+
+
+def omits_caption_why(script, edition):
+    return (
+        edition in CAPTION_FALLBACK_EDITIONS
+        and script.get("caption_fallback") in ("attribution", "repeats_paragraph", "empty")
+        and script.get("caption") == script.get("why_it_matters") == ""
+    )
+
+
+def caption(hook, facts, why, question, publishers, *, marker="", credits=(), omit_why=False):
     facts = [re.sub(r"\s+", " ", fact).strip() for fact in facts if str(fact).strip()]
     spoken_hook = hook.strip().splitlines()[-1]
     if facts and facts[0].startswith(spoken_hook):
@@ -65,11 +76,15 @@ def caption(hook, facts, why, question, publishers, *, marker="", credits=()):
     if not question.endswith("?"):
         raise ValueError("Caption needs one direct viewer question")
     names = list(dict.fromkeys(name.strip() for name in publishers if name.strip()))
-    if not names or not why.strip():
+    if not names or (not omit_why and not why.strip()):
         raise ValueError("Caption requires stored publishers and a why-it-matters line")
-    require_distinct_why(facts[-1], why)
-    require_unique_content([hook.strip(), *facts, why.strip()])
-    lines = [hook.strip(), *facts, "Why it matters: " + why.strip()]
+    content = [hook.strip(), *facts]
+    lines = content.copy()
+    if not omit_why:
+        require_distinct_why(facts[-1], why)
+        content.append(why.strip())
+        lines.append("Why it matters: " + why.strip())
+    require_unique_content(content)
     if marker:
         lines.append(marker)
     lines += [line for line in credits if str(line).strip()]

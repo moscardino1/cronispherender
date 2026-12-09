@@ -8,6 +8,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, StrictStr, ValidationError, field_validator, model_validator
 
+from tools.post_contract import CAPTION_FALLBACK_EDITIONS, omits_caption_why
 from tools.spoken_text import complete_sentences
 from tools.visual_subject_plan import VisualPlanError
 from tools.video_briefing import numbers, normalized
@@ -455,6 +456,57 @@ def _dated_headline_errors(draft, sources):
             if isinstance(text, str) and undated_market_figure(text, reports)]
 
 
+_LEGAL_TERM = (r"\b(?:indict(?:ed|ment)?|charg(?:ed|es|ing)|sued|lawsuit|sues|probe|investigat\w*"
+               r"|fined|fines|sanction(?:ed|s)?|arrest(?:ed|s)?|convicted|guilty|settle(?:s|d|ment)?)\b")
+_CHARGE_COUNTS = r"(?:three|two|four|five|\d+)"
+_CHARGED_GROUP = rf"(?P<count>{_CHARGE_COUNTS})\s+(?:people|men|women|individuals|defendants|executives|employees|suspects)"
+_OTHER_DEFENDANTS = re.compile(rf"\b(?:charged|indicted|accus\w+|sued)\b[^.]{{0,80}}\b{_CHARGED_GROUP}\b", re.I)
+_HEADLINE_PREDICATE = r"\b(?:faces?|hit|hits|charged|indicted|sued|fined|settles?|probed|under|over|in|to|gets?|is|are)\b"
+
+
+def _charge_scope_errors(draft, sources):
+    """Check who faced the legal action, rather than who appears in the story."""
+    headlines = [("title", draft.get("title"))]
+    claim = draft.get("headline_claim")
+    if isinstance(claim, dict):
+        headlines.append(("headline_claim", claim.get("text")))
+    legal_headlines = [(field, text) for field, text in headlines
+                       if isinstance(text, str) and re.search(_LEGAL_TERM, text, re.I)]
+    if not legal_headlines:
+        return []
+    legal_sentences = [sentence for source in sources for sentence in complete_sentences(source["text"])
+                       if re.search(_LEGAL_TERM, sentence, re.I)]
+    charged_groups = [match["count"].casefold() for sentence in legal_sentences
+                      for match in _OTHER_DEFENDANTS.finditer(sentence)]
+    count_words = {"two": "2", "three": "3", "four": "4", "five": "5"}
+    errors = []
+    for field, text in legal_headlines:
+        subject = re.split(_HEADLINE_PREDICATE, text, maxsplit=1, flags=re.I)[0].strip()
+        words = subject.split()
+        if not words or len(words) > 4:
+            continue
+        target = rf"\b{re.escape(subject)}\b"
+        # The action must attach to the target. A supplier or possessive mention in
+        # the rest of the sentence does not support naming the company as defendant.
+        role = (rf"{target}\s+(?:(?:was|were|is|are|has been|have been|agreed to|will)\s+)?"
+                rf"(?:(?:faces?|under|pleaded)\s+(?:(?:a|an|the)\s+)?(?:(?:DOJ|FTC|SEC|federal|criminal|civil)\s+)?)?{_LEGAL_TERM}"
+                rf"|\b(?:charged|indicted|sued|fined|sanctioned|arrested|convicted|investigating)\s+{target}"
+                rf"(?![’']s\b|\s+(?:executives?|employees?|suppliers?|partners?|subsidiar(?:y|ies))\b)")
+        # A counted, unnamed group can be named as such when the source charges
+        # that many people, even if it spells the label out more fully.
+        group = re.fullmatch(rf"({_CHARGE_COUNTS})(?:\s+people)?", subject, re.I)
+        if group:
+            count = group[1].casefold()
+            if any(count_words.get(item, item) == count_words.get(count, count) for item in charged_groups):
+                continue
+        if not any(re.search(role, sentence, re.I) and not _OTHER_DEFENDANTS.search(sentence)
+                   for sentence in legal_sentences):
+            errors.append(f"{field}: the title names {subject!r} as the legal target but the sources charge "
+                          "individuals or another party; name who was charged or describe the supplier role "
+                          "(e.g. 'Three charged with diverting Nvidia chips to China')")
+    return errors
+
+
 def draft_errors(draft, sources, *, warnings=None):
     """Report all mechanical issues together, not one defect per model retry."""
     from tools.reel_formats import edition_for
@@ -531,6 +583,7 @@ def draft_errors(draft, sources, *, warnings=None):
             warnings.append({'scene': None, 'check': 'copied_runs_advisory', **diagnostic})
     if edition == "daily_news":
         errors.extend(_dated_headline_errors(draft, sources))
+        errors.extend(_charge_scope_errors(draft, sources))
     return errors
 
 
@@ -816,7 +869,8 @@ def validate_draft(draft, sources, day, *, warnings=None):
         requirement = f"40–{MAX_WORDS}" if edition == "after_close" else f"at most {MAX_WORDS}"
         raise ValueError(f"Use {requirement} spoken words, received {len(speech.split())}")
     caption, question = str(draft.get("caption", "")).strip(), str(draft.get("question", "")).strip()
-    if not caption or len(caption) > 500 or not question.endswith("?") or len(question) > 160:
+    omit_why = omits_caption_why(draft, edition)
+    if (not caption and not omit_why) or len(caption) > 500 or not question.endswith("?") or len(question) > 160:
         raise ValueError("Provide a short factual caption and a specific complete question")
     if numbers(title + " " + caption + " " + question) - numbers(" ".join(s["text"] for s in sources)):
         raise ValueError("Cover or caption includes an unsupported number")
@@ -827,7 +881,9 @@ def validate_draft(draft, sources, day, *, warnings=None):
         raise ValueError("Provide a concrete cover-photo query")
     if single_source(sources):
         newsroom = sources[0]["newsroom"]
-        if newsroom not in speech or (newsroom not in caption and newsroom not in str(draft.get("why_it_matters", ""))):
+        if newsroom not in speech or (
+            not omit_why and newsroom not in caption and newsroom not in str(draft.get("why_it_matters", ""))
+        ):
             raise ValueError(f"Single-source story must name {newsroom} in narration and caption")
         source_text = " ".join(s["text"] for s in sources).lower()
         for match in UNCONFIRMED_EVENT.finditer(" ".join((title, speech, caption, question))):
@@ -951,7 +1007,11 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 f"Use only the supplied newsroom across scenes. Name {sources[0]['newsroom']} in why_it_matters. "
                 "Keep the title and caption cautious and preserve estimates and uncertainty.")
     if edition == "daily_news":
-        packaging_system += "\n" + " ".join(MARKET_RULES)
+        packaging_system += "\n" + " ".join(MARKET_RULES) + (
+            " A title must not claim more than the sources: if individuals are charged, sued or investigated, "
+            "the title names them (or says 'three people'), never the company that merely supplied or was involved. "
+            "A company is the subject of a legal headline only when a source says the company itself is the defendant."
+        )
     attempt_reports = []
     claims = []
     date_repair_requested = False
@@ -1101,7 +1161,11 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
     user, errors = json.dumps(base, ensure_ascii=False), []
     last_visual_error = None
     visual_repairs = {}
-    for attempt in range(2 if edition != "after_close" else 4):
+    attempts = 4 if edition == "after_close" else 2
+    source_line = "Reported by " + " and ".join(sorted({s["newsroom"] for s in sources})) + "."
+    for attempt in range(attempts):
+        allow_caption_fallback = edition in CAPTION_FALLBACK_EDITIONS and attempt == attempts - 1
+        fallback_reason = None
         draft = generate_json(system=packaging_system, user=user, model=model, max_tokens=1800)
         (folder / f"draft_{attempt}.json").write_text(json.dumps(draft, indent=2, ensure_ascii=False))
         try:
@@ -1131,10 +1195,13 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             except ValueError:
                 draft["title"] = first_sentence(narration)
             draft["cover_headline_version"] = "reviewed_short_v1"
-            why = str(draft.get("why_it_matters", "")).strip()
+            draft.pop("caption_fallback", None)
+            raw_why = draft.get("why_it_matters", "")
+            why = "" if raw_why is None and edition in CAPTION_FALLBACK_EDITIONS else str(raw_why).strip()
             if not why:
-                raise ValueError("Generate one distinct, source-supported why-it-matters sentence")
-            draft.update(caption=why, why_it_matters=why)
+                if not allow_caption_fallback:
+                    raise ValueError("Generate one distinct, source-supported why-it-matters sentence")
+                fallback_reason = "empty"
             if edition != "after_close":
                 from tools.attribution_check import attribution_defects
                 defects = attribution_defects(why, sources) + attribution_defects(draft.get("title", ""), sources)
@@ -1144,9 +1211,11 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                         raise ValueError("Unsupported attribution in caption/why_it_matters. State the claim without "
                                          "crediting a person, agency or regulator unless the reports credit them with "
                                          "that same claim, or drop it. " + " | ".join(defects))
-                    why = "Reported by " + " and ".join(sorted({s["newsroom"] for s in sources})) + "."
-                    draft.update(caption=why, why_it_matters=why)
+                    fallback_reason = fallback_reason or "attribution"
                     print("Attribution check: replaced unsupported why-it-matters with source line", flush=True)
+            if fallback_reason:
+                why = source_line
+            draft.update(caption=why, why_it_matters=why)
             draft = resolve_evidence(draft, sources)
             if edition == 'after_close':
                 try:
@@ -1169,7 +1238,30 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             warn_abstract_queries(script["scenes"], packaging_warnings)
             (folder / 'packaging_warnings.json').write_text(json.dumps(packaging_warnings, indent=2))
             from tools.evening_render import build_caption
-            build_caption(script)  # Feed duplication back into this bounded packaging retry.
+            if not fallback_reason:
+                try:
+                    build_caption(script)
+                except ValueError as exc:
+                    if not allow_caption_fallback or not str(exc).startswith(
+                        "Why-it-matters repeats the previous fact paragraph"
+                    ):
+                        raise
+                    fallback_reason = "repeats_paragraph"
+                    why = source_line
+                    draft.update(caption=why, why_it_matters=why)
+                    script = validate_draft(draft, sources, day)
+            if fallback_reason:
+                if allow_caption_fallback:
+                    print(f"Caption fallback: {fallback_reason} -> source line", flush=True)
+                    script["caption_fallback"] = fallback_reason
+                try:
+                    build_caption(script)
+                except ValueError:
+                    if not allow_caption_fallback:
+                        raise
+                    draft.update(caption="", why_it_matters="", caption_fallback=fallback_reason)
+                    script = validate_draft(draft, sources, day)
+                    build_caption(script)
             if script["narration"] != narration:
                 raise ValueError("Preserve approved_narration exactly when splitting it into scenes")
             review = generate_json(system=(
