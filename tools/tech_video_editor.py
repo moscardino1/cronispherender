@@ -710,8 +710,15 @@ def prepare_episode(original, folder: Path, *, correction=""):
             warnings_path.parent.mkdir(parents=True, exist_ok=True)
             warnings_path.write_text(json.dumps(visual_warnings, indent=2))
             require_caption_sentence_floor(scenes)
+            hook_warning = None
             if wikipedia:
-                require_curiosity_hook(scenes, original)
+                try:
+                    require_curiosity_hook(scenes, original)
+                except HookStyleError:
+                    if script_attempts < max_scripts:
+                        raise
+                    from tools.brand import first_sentence
+                    hook_warning = {"check": "origins_hook_style", "opening": first_sentence(scenes[0]["narration"])}
             require_visual_subjects(scenes, original)
             require_factual_ceiling({"scenes": scenes}, original)
             from tools.tech_history import build_caption
@@ -780,6 +787,10 @@ def prepare_episode(original, folder: Path, *, correction=""):
                       "verdict": verdict, "attempt": attempt + 1}
             if visual_repair_used and any(w.get('check') == 'unsupported_visual_subject' for w in visual_warnings):
                 report['visual_subject_repair_used'] = True
+            if hook_warning:
+                print("::warning::Origins hook style: opening is a definition or lacks a curiosity hook; published best attempt",
+                      flush=True)
+                report["warnings"] = [hook_warning]
             cache.write_text(json.dumps({"episode": episode, "review": report}, indent=2))
             return episode, report
         except VisualPlanError as exc:

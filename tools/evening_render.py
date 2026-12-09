@@ -332,7 +332,7 @@ def render(script, folder, *, pilot=False, recent_assets=()):
 
 
 def build_caption(script):
-    from tools.post_contract import caption
+    from tools.post_contract import caption, omits_caption_why
     from tools.reel_formats import marker_for
     from tools.brand import first_sentence
     hook = first_sentence(script["scenes"][0]["narration"])
@@ -340,7 +340,9 @@ def build_caption(script):
         hook = f"PILOT — {script['date']}\n" + hook
     elif script.get("replay") and script.get("caption_style") != "story_first_v1":
         hook = f"CATCH-UP — {script['date']}\n" + hook
+    edition = script.get("edition", "after_close")
     return caption(hook, [scene["narration"] for scene in script["scenes"]],
         script.get("why_it_matters") or script["caption"], script["question"],
         [source["newsroom"] for source in script["sources"]],
-        marker=marker_for(script["date"], script.get("edition", "after_close")), credits=script.get("visual_credits", []))
+        marker=marker_for(script["date"], edition), credits=script.get("visual_credits", []),
+        omit_why=omits_caption_why(script, edition))
