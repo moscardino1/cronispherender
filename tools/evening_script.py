@@ -1156,6 +1156,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
     base = {"session_date": day, "reports": packaging_sources, "correction": correction,
             "approved_scenes": approved_scenes, "evidence_constraints": evidence_constraints,
             "packaging_instruction": "Add metadata to these four immutable passages. Supply short titles, relevant real-video queries and supporting source_id/evidence_id selections. Never rewrite narration or write quotations."}
+    from tools.footage_diagnostics import CONCRETE_QUERY_RULE, warn_abstract_queries
+    packaging_system += "\n" + CONCRETE_QUERY_RULE
     user, errors = json.dumps(base, ensure_ascii=False), []
     last_visual_error = None
     visual_repairs = {}
@@ -1233,6 +1235,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             repair_visual_plans(draft, model, folder, attempt, visual_repairs)
             draft['cover_query'] = draft['scenes'][0]['visual_query']
             script = validate_draft(draft, sources, day, warnings=packaging_warnings)
+            warn_abstract_queries(script["scenes"], packaging_warnings)
             (folder / 'packaging_warnings.json').write_text(json.dumps(packaging_warnings, indent=2))
             from tools.evening_render import build_caption
             if not fallback_reason:

@@ -408,6 +408,7 @@ def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostic
     # A broad theme or a headline word such as "problem" cannot corroborate
     # a story. Filter before repeat penalties can promote an unrelated pair.
     pairs = [(a, b) for a, b in pairs if shared_development_words(a, b)]
+    pre_cooldown_candidates, pre_cooldown_pairs = candidates, pairs
     if cooled_count:
         fresh_ids = {id(source) for source in fresh}
         fresh_pairs = [(a, b) for a, b in pairs if id(a) in fresh_ids and id(b) in fresh_ids]
@@ -466,4 +467,19 @@ def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostic
     matched = conflict_count(pair)
     if matched is not None:
         print(f"Conflict boost: {matched} of 2 selected sources matched ({CONFLICT_BOOST_POINTS} pts each)", flush=True)
+    # Rank the original viable pairs for comparison only, using the
+    # pre-cooldown coverage pool. The selection above remains authoritative.
+    candidates = pre_cooldown_candidates
+    cooled_ids = {id(source) for source, (blocked, _) in decisions if blocked}
+    top = {}
+    for a, b in sorted(pre_cooldown_pairs, key=score, reverse=True):
+        for source in (a, b):
+            title = " ".join(source["title"].split())
+            top.setdefault(title, "yes" if id(source) in cooled_ids else "no")
+            if len(top) >= 5:
+                break
+        if len(top) >= 5:
+            break
+    chosen = " ".join(pair[0]["title"].split())
+    print(f"Selection: chosen={chosen} | top5=" + ", ".join(f"{title}(cooled={status})" for title, status in top.items()), flush=True)
     return [{**source, "id": f"s{i}"} for i, source in enumerate(pair)]

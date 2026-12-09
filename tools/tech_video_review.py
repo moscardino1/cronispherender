@@ -491,6 +491,7 @@ def restore_reviewed_clip(final, meta, report):
 
 def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used):
     from tools.openrouter_client import ReviewUnavailable
+    from tools.footage_diagnostics import log_failure, log_success
     from tools.reel_visuals import representative, subject_queries, safe_footage_description
     from tools.youtube_daily import (_search_stock_video_candidates, _download_stock_video,
         _media_duration, _stock_video_memory_key, _recent_stock_video_keys, _stock_target_date,
@@ -513,6 +514,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
                 restore_reviewed_clip(final, meta, report)
         except (ValueError, KeyError, TypeError):
             pass
+    reviewed = 0
     if final.exists() and sidecar.exists() and cached_review.exists():
         try:
             meta, report = json.loads(sidecar.read_text()), json.loads(cached_review.read_text())
@@ -524,6 +526,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
                     # A revised headline/plan invalidates approval, not the
                     # downloaded file. Re-review it before the usage history
                     # excludes our own unposted preview from new searches.
+                    reviewed += 1
                     report = review_frames(final, scene, index,
                         [seconds * fraction for fraction in (.12, .5, .88)],
                         folder / "visual_review" / f"scene_{index}" / "cached", stage="source")
@@ -544,6 +547,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
                     ledger.finish(meta, 'source_approved', media_sha256=report['media_sha256'])
                 meta["query_provenance"] = provenance(scene, index, meta["stock_query"], report)
                 used.add(key)
+                log_success(index, (), reviewed)
                 return "video", final, {**meta, "visual_review": report}
         except (VisualPlanRejected, ValueError, KeyError, TypeError):
             pass
@@ -604,12 +608,20 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
                                 _stock_video_memory_key(candidate), match, None))
         except (KeyError, TypeError, ValueError, VisualPlanRejected, StopIteration):
             continue
-    if ledger.approved_count() >= 3:
-        ledger.exhausted('three_source_approved_clips')
-        raise VisualPlanRejected(f"Scene {index}: three source-approved clips exhausted")
     search_errors = []
     limited_providers = set()
     skipped_for_limit = 0
+
+    def diagnose():
+        log_failure(index, searches, previous_attempts + attempts, search_errors=search_errors,
+                    skipped_for_limit=skipped_for_limit, limited_providers=limited_providers,
+                    cooling_providers=[provider for provider, until in PROVIDER_COOLDOWN.items()
+                                       if until > time.monotonic()])
+
+    if ledger.approved_count() >= 3:
+        ledger.exhausted('three_source_approved_clips')
+        diagnose()
+        raise VisualPlanRejected(f"Scene {index}: three source-approved clips exhausted")
     for query, anchors, broadened in query_plan(planned):
         try:
             candidates = cached_search(folder, index, query)
@@ -647,7 +659,8 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
                 ledger.data.setdefault('cached_rejections', []).append({'identity': ledger.identity(candidate),
                     'status': 'source_rejected', 'failure_type': 'cached_negative'})
                 ledger.save()
-                attempts.append({'query': query, 'broadened': broadened, 'source_url': candidate['source_url'],
+                attempts.append({'query': query, 'broadened': broadened, 'provider': provider,
+                    'source_url': candidate['source_url'],
                     'accepted': False, 'failure_type': 'cached_negative', 'scene_sha256': digest(scene),
                     'policy_sha256': policy_digest(), 'required_seconds': round(seconds, 3)})
                 (review_folder / 'attempts.json').write_text(json.dumps((previous_attempts + attempts)[-24:], indent=2))
@@ -659,7 +672,8 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
             if not ledger.begin(candidate, query, broadened):
                 continue
             query_attempts += 1
-            attempt = {"query": query, "broadened": broadened, "source_url": candidate["source_url"], "accepted": False,
+            attempt = {"query": query, "broadened": broadened, "provider": provider,
+                       "source_url": candidate["source_url"], "accepted": False,
                        "scene_sha256": digest(scene), "policy_sha256": policy_digest(), "required_seconds": round(seconds, 3)}
             attempts.append(attempt)
             trial = review_folder / f"candidate_{len(attempts)}"
@@ -674,6 +688,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
                 if _media_duration(video, shutil.which("ffprobe")) + .05 < seconds:
                     raise VisualPlanRejected("Candidate shorter than narrated scene; looping forbidden")
                 times = [seconds * fraction for fraction in (.12, .5, .88)]
+                reviewed += 1
                 report = review_frames(video, scene, index, times, trial, stage="source", candidate=candidate)
                 if known_subject_mismatch(scene, {**candidate, "visual_review": report}):
                     raise VisualPlanRejected("Observed objects contradict the required subject, regardless of reviewer score")
@@ -685,7 +700,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
                 if report and not known_subject_mismatch(scene, {**candidate, 'visual_review': report}):
                     near_misses.append((report['verdict']['score'], video, candidate, query, report, key,
                                         representative(str(candidate.get('title', '')) + ' ' + str(candidate.get('description', '')), anchors), attempt))
-                    attempt.update(failure_type='near_miss', score=report['verdict']['score'])
+                    attempt.update(failure_type='near_miss', score=report['verdict']['score'], reason=str(exc)[:300])
                     ledger.finish(candidate, 'source_rejected', failure_type='near_miss', media_sha256=report['media_sha256'])
                     saved_near = saved_near if isinstance(saved_near, list) else []
                     saved_near.append({'candidate': candidate, 'report': report, 'query': query,
@@ -738,11 +753,14 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
             break
     if not accepted:
         if skipped_for_limit:
+            diagnose()
             raise ReviewUnavailable('Footage provider rate limited: ' + ', '.join(sorted(limited_providers)))
         if search_errors:
+            diagnose()
             raise ReviewUnavailable('Footage search temporarily unavailable: ' + ', '.join(sorted(set(search_errors))))
         if not near_misses:
             ledger.exhausted('no_acceptable_clip_within_candidate_budget')
+            diagnose()
             raise VisualPlanRejected(f"Scene {index}: no visually relevant licensed clip within the search budget")
         _, video, candidate, query, report, key, _, selected_attempt = max(near_misses, key=lambda item: (item[0], item[6]))
         if not video.exists():
@@ -750,8 +768,10 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
             try:
                 _download_stock_video(candidate['video_url'], video)
             except (requests.RequestException, OSError) as exc:
+                diagnose()
                 raise ReviewUnavailable('Previously reviewed near-miss footage is temporarily unavailable') from exc
         if file_digest(video) != report['media_sha256'] or _media_duration(video, shutil.which('ffprobe')) + .05 < seconds:
+            diagnose()
             raise VisualPlanRejected('Previously reviewed near-miss footage changed or is too short')
         if selected_attempt is not None:
             selected_attempt['accepted'] = True
@@ -775,6 +795,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
     cached_review.write_text(json.dumps(report, indent=2))
     used.add(key)
     _record_stock_video_use(_stock_target_date(stock), meta)
+    log_success(index, searches, reviewed)
     return "video", final, {**meta, "visual_review": report}
 
 
