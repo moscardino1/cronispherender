@@ -477,3 +477,103 @@ def test_delivery_uses_receipted_preview_bytes(episode, tmp_path, monkeypatch, q
     else:
         restore.assert_not_called()
     renderer.assert_not_called()
+
+
+@pytest.mark.parametrize('separator', ['...', '…'])
+def test_folded_and_elliptical_passages_survive_fixture_validation(inputs, separator):
+    topic, sources, plan, verdict = inputs
+    text = 'NIST’s “new guide” – which explains the steps – describes post quantum standards.'
+    sources[1] = source(sources[1]['url'], text)
+    verdict['scene_support'][-1]['quote'] = f"""NIST's "new guide" - {separator} describes post quantum standards."""
+    writer = Mock(return_value={**plan, '_review_model': 'writer:free'})
+    reviewer = Mock(return_value=verdict)
+    data = concept.build_concept_episode(topic, sources, authored_at='2026-12-06T12:00:00-05:00',
+                                         writer=writer, reviewer=reviewer)
+    assert render.validate(data) == data
+    assert 'repair' not in data['authoring']['review_verdicts']
+    reviewer.assert_called_once()
+
+
+def test_fold_text_maps_typography_spaces_and_emphasis():
+    assert authoring.fold_text('“ＡＢＣ”\u00a0**test**\u200b_`value`_ — 2−1') == '"abc" test value - 2-1'
+
+
+def test_wrong_source_is_corrected_only_when_the_match_is_unique(inputs):
+    topic, sources, plan, verdict = inputs
+    support = verdict['scene_support'][-1]
+    support['source_url'] = sources[0]['url']
+    writer = Mock(return_value={**plan, '_review_model': 'writer:free'})
+    reviewer = Mock(return_value=verdict)
+    data = concept.build_concept_episode(topic, sources, authored_at='2026-12-06T12:00:00-05:00',
+                                         writer=writer, reviewer=reviewer)
+    assert data['authoring']['review_verdicts']['scene_support'][-1] == {
+        **support, 'source_url': sources[1]['url'], 'source_url_corrected': True}
+    assert render.validate(data) == data
+    reviewer.assert_called_once()
+
+    support['source_url'] = 'https://www.nist.gov/unknown'
+    sources[0] = source(sources[0]['url'], sources[0]['text'] + ' ' + support['quote'])
+    with pytest.raises(ValueError, match='after one repair attempt'):
+        concept.author_concept(topic, sources, writer=Mock(return_value={**plan, '_review_model': 'writer:free'}),
+                               reviewer=Mock(return_value=verdict))
+
+
+@pytest.mark.parametrize(('quote', 'reason'), [
+    ('Synthetic passage for', 'too_short'),
+    ('Synthetic passage ... totally invented segment', 'not_found'),
+    ('Synthetic evidence demonstrates the opening animation.', 'not_found'),
+])
+def test_bad_passages_fail_after_one_repair(inputs, capsys, quote, reason):
+    topic, sources, plan, verdict = inputs
+    verdict['scene_support'][0]['quote'] = quote
+    writer = Mock(return_value={**plan, '_review_model': 'writer:free'})
+    reviewer = Mock(return_value=verdict)
+    with pytest.raises(ValueError, match='Source-support passage is absent from its source after one repair attempt'):
+        concept.author_concept(topic, sources, writer=writer, reviewer=reviewer)
+    writer.assert_called_once()
+    assert reviewer.call_count == 2
+    logged = capsys.readouterr().out.splitlines()
+    expected = (f"Source support: scene=1 source_url={sources[0]['url']!r} source_in_supplied=true "
+                f"quote_words={len(quote.split())} quote_excerpt={quote[:80]!r} reason={reason}")
+    assert logged == [expected, expected]
+    assert sources[0]['text'] not in '\n'.join(logged)
+
+
+def test_missing_scene_gets_one_fresh_verdict_with_same_plan_and_exclusions(inputs):
+    topic, sources, plan, verdict = inputs
+    first = deepcopy(verdict)
+    first['scene_support'].pop(2)
+    writer = Mock(return_value={**plan, '_review_model': 'writer:free'})
+    reviewer = Mock(side_effect=[first, verdict])
+    data = concept.build_concept_episode(topic, sources, authored_at='2026-12-06T12:00:00-05:00',
+                                         writer=writer, reviewer=reviewer)
+    assert render.validate(data) == data
+    assert data['authoring']['review_verdicts'] == {**verdict, 'repair': {'attempted': True, 'failed_scenes': [3]}}
+    writer.assert_called_once()
+    assert reviewer.call_count == 2
+    original, retried = (call.kwargs for call in reviewer.call_args_list)
+    assert original['exclude_models'] == retried['exclude_models']
+    first_request, second_request = (json.loads(call['user']) for call in (original, retried))
+    assert second_request.pop('correction') == [{'scene': 3, 'reason': 'bad_shape'}]
+    assert 'copy one complete sentence verbatim' in second_request.pop('instruction')
+    assert first_request == second_request
+    assert second_request['plan'] == plan
+
+
+@pytest.mark.parametrize(('verdict_changes', 'error'), [
+    ({'supported': False, 'issues': ['unsupported']}, 'Source-support review rejected the authored episode'),
+    ({'_review_model': 'groq/writer'}, 'Independent reviewer identity missing or matches the writer'),
+    ({}, 'numbers absent from its supporting passages'),
+])
+def test_retried_verdict_rechecks_facts_independence_and_numbers(inputs, verdict_changes, error):
+    topic, sources, plan, verdict = inputs
+    first = deepcopy(verdict)
+    first['scene_support'][0]['quote'] = 'This quotation does not exist.'
+    plan['scenes'][0]['narration'] += ' Claims mention 1000.'
+    verdict['scene_support'][0]['quote'] += ' ... 1000'
+    reviewer = Mock(side_effect=[first, {**verdict, **verdict_changes}])
+    writer = Mock(return_value={**plan, '_review_model': 'writer:free'})
+    with pytest.raises(ValueError, match=error):
+        concept.author_concept(topic, sources, writer=writer, reviewer=reviewer)
+    writer.assert_called_once()
+    assert reviewer.call_count == 2

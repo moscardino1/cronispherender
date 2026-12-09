@@ -11,6 +11,7 @@ import json
 import math
 from pathlib import Path
 import re
+import unicodedata
 from urllib.parse import urljoin, urlsplit
 
 import requests
@@ -268,6 +269,87 @@ def _repair_scene_one(answer, request, writer):
     return revised, model
 
 
+_TEXT_FOLD = str.maketrans({
+    '‘': "'", '’': "'", '“': '"', '”': '"',
+    '–': '-', '—': '-', '−': '-',
+    '\u00a0': ' ', '\u200b': ' ', '\u202f': ' ', '\ufeff': ' ',
+    '*': None, '_': None, '`': None,
+})
+
+
+def fold_text(text):
+    return ' '.join(unicodedata.normalize('NFKC', text).translate(_TEXT_FOLD).split()).casefold()
+
+
+def supporting_fragments(quote, folded_source):
+    """Return only the quote fragments verified against the supplied source."""
+    if not isinstance(quote, str) or len(quote.split()) < 4:
+        return []
+    fragments = [(fragment, fold_text(fragment)) for fragment in re.split(r'\.{3}|…', quote)]
+    fragments = [(fragment, folded) for fragment, folded in fragments if len(folded.split()) >= 2]
+    if (sum(len(folded.split()) for _, folded in fragments) >= 4
+            and all(folded in folded_source for _, folded in fragments)):
+        return [fragment for fragment, _ in fragments]
+    return []
+
+
+def _support_failure(scene, url, quote, known, reason):
+    # Keep the URL useful for debugging while omitting credentials, queries and fragments.
+    try:
+        parsed = urlsplit(url)
+        safe_url = parsed._replace(netloc=parsed.netloc.rsplit('@', 1)[-1], query='', fragment='').geturl()
+    except ValueError:
+        safe_url = '<invalid URL>'
+    print(f'Source support: scene={scene!r} source_url={safe_url!r} source_in_supplied={str(known).lower()} '
+          f'quote_words={len(quote.split())} quote_excerpt={quote[:80]!r} reason={reason}', flush=True)
+
+
+def _source_support(verdict, source_text, scene_count):
+    supports = verdict.get('scene_support')
+    passages, failures, corrected = {}, {}, []
+    error = None
+    if not isinstance(supports, list):
+        supports = []
+        error = 'Review lacks per-scene source passages'
+        _support_failure(None, '', '', False, 'bad_shape')
+    for proof in supports:
+        fields = proof if isinstance(proof, dict) else {}
+        scene = fields.get('scene')
+        scene = scene if type(scene) is int else None
+        url, quote = fields.get('source_url'), fields.get('quote')
+        known = isinstance(url, str) and url in source_text
+        in_range = scene is not None and 1 <= scene <= scene_count
+        if set(fields) != {'scene', 'source_url', 'quote'} or not isinstance(url, str) or not isinstance(quote, str):
+            reason = 'bad_shape'
+        elif not in_range:
+            reason = 'bad_scene'
+        elif len(quote.split()) < 4:
+            reason = 'too_short'
+        else:
+            fragments = supporting_fragments(quote, source_text.get(url, ''))
+            if not fragments:
+                matches = [(other_url, matched) for other_url, text in source_text.items()
+                           if other_url != url and (matched := supporting_fragments(quote, text))]
+                if len(matches) == 1:
+                    actual_url, fragments = matches[0]
+                    proof = {**proof, 'source_url': actual_url, 'source_url_corrected': True}
+            if fragments:
+                passages.setdefault(scene, []).extend(fragments)
+                corrected.append(proof)
+                continue
+            reason = 'not_found' if known else 'unknown_source'
+        _support_failure(scene, url if isinstance(url, str) else '', quote if isinstance(quote, str) else '',
+                         known, reason)
+        failures.setdefault(scene if in_range else None, reason)
+        error = error or ('Invalid source-support entry' if reason == 'bad_shape'
+                          else 'Source-support passage is absent from its source')
+    for scene in sorted(set(range(1, scene_count + 1)) - passages.keys() - failures.keys()):
+        _support_failure(scene, '', '', False, 'bad_shape')
+        failures[scene] = 'bad_shape'
+        error = error or 'Source-support review must cover every scene'
+    return corrected, passages, failures, error
+
+
 def _author_plan(topic, sources, system, request, validator, illustration, writer, reviewer, *,
                  normalize=None, scoped_hook_repair=False):
     from tools.openrouter_client import generate_json, review_json
@@ -321,39 +403,50 @@ def _author_plan(topic, sources, system, request, validator, illustration, write
                                                 'event_count':len(s['events']) if isinstance(s.get('events'),list) else None} if isinstance(s,dict)
                                                else {'type':type(s).__name__} for s in scenes])[:1000],flush=True)
             raise
-    verdict=reviewer(system=('Review every narrated scene against the supplied sources; reject invented causality, '
-                              'numbers and guarantees. Confirm the final scene answers the opening question and '
-                              f'the {illustration} and title fit the source and whole story. Return JSON {{supported:boolean, '
-                              'answers_question:boolean, illustration_relevant:boolean, title_supported:boolean, issues:[string], '
-                              'scene_support:[{scene:integer,source_url:string,quote:string}]}. '
-                              'For every scene provide an exact supporting passage from a supplied source. Do not rewrite.'),
-                     user=json.dumps({'topic':topic,'sources':sources,'plan':answer}),max_tokens=1200,
-                     exclude_models=other_writer_models + [writer_model,canonical_model(writer_model)])
-    if (any(verdict.get(k) is not True for k in ('supported','answers_question','illustration_relevant','title_supported'))
-            or verdict.get('issues') != []):
-        raise ValueError('Source-support review rejected the authored episode')
-    reviewer_model=verdict.get('_review_model')
-    if not reviewer_model or canonical_model(reviewer_model) == canonical_model(writer_model):
-        raise ValueError('Independent reviewer identity missing or matches the writer')
-    supports=verdict.get('scene_support')
-    if not isinstance(supports,list): raise ValueError('Review lacks per-scene source passages')
-    source_text={s['url']:' '.join(s['text'].split()).casefold() for s in sources}
-    covered=set(); passages={}
-    for proof in supports:
-        if not isinstance(proof,dict) or set(proof)!={'scene','source_url','quote'}:
-            raise ValueError('Invalid source-support entry')
-        scene=proof['scene']; source=source_text.get(proof['source_url']); quote=proof['quote']
-        if (type(scene) is not int or not 1<=scene<=len(answer['scenes']) or not isinstance(quote,str)
-                or len(quote.split())<4 or not source or ' '.join(quote.split()).casefold() not in source):
-            raise ValueError('Source-support passage is absent from its source')
-        covered.add(scene)
-        passages.setdefault(scene,[]).append(quote)
-    if covered != set(range(1,len(answer['scenes'])+1)):
-        raise ValueError('Source-support review must cover every scene')
+    review_system = (
+        'Review every narrated scene against the supplied sources; reject invented causality, '
+        'numbers and guarantees. Confirm the final scene answers the opening question and '
+        f'the {illustration} and title fit the source and whole story. Return JSON {{supported:boolean, '
+        'answers_question:boolean, illustration_relevant:boolean, title_supported:boolean, issues:[string], '
+        'scene_support:[{scene:integer,source_url:string,quote:string}]}. '
+        'For every scene provide an exact supporting passage from a supplied source. Do not rewrite.'
+    )
+    review_request = {'topic': topic, 'sources': sources, 'plan': answer}
+    excluded = other_writer_models + [writer_model, canonical_model(writer_model)]
+    excluded_identities = {canonical_model(model) for model in excluded}
+    source_text = {source['url']: fold_text(source['text']) for source in sources}
+    repair = None
+    for attempt in range(2):
+        verdict = reviewer(system=review_system, user=json.dumps(review_request), max_tokens=1200,
+                           exclude_models=excluded)
+        if (not isinstance(verdict, dict)
+                or any(verdict.get(key) is not True for key in
+                       ('supported', 'answers_question', 'illustration_relevant', 'title_supported'))
+                or verdict.get('issues') != []):
+            raise ValueError('Source-support review rejected the authored episode')
+        reviewer_model = verdict.get('_review_model')
+        if not reviewer_model or canonical_model(reviewer_model) in excluded_identities:
+            raise ValueError('Independent reviewer identity missing or matches the writer')
+        corrected, passages, failures, error = _source_support(verdict, source_text, len(answer['scenes']))
+        if not error:
+            break
+        if attempt:
+            raise ValueError(f'{first_error} after one repair attempt')
+        first_error = error
+        repair = {'attempted': True, 'failed_scenes': sorted(scene for scene in failures if scene is not None)}
+        review_request['correction'] = [{'scene': scene, 'reason': reason} for scene, reason in failures.items()]
+        review_request['instruction'] = (
+            'For these scenes only, copy one complete sentence verbatim from a supplied source. '
+            'Do not paraphrase. Return the full verdict in the same format.'
+        )
     from tools.video_briefing import numbers
-    for i,scene in enumerate(answer['scenes'],1):
+    for i, scene in enumerate(answer['scenes'], 1):
         if numbers(scene['narration']) - numbers(' '.join(passages[i])):
             raise ValueError(f'Scene {i} contains numbers absent from its supporting passages')
+    verdict = {**verdict, 'scene_support': corrected}
+    verdict.pop('repair', None)
+    if repair:
+        verdict['repair'] = repair
     return {'plan':answer,'model':writer_model,'source_hashes':{s['url']:s['sha256'] for s in sources},
             'review_verdicts':verdict,'model_calls':None,'token_usage':None,
             'usage_note':'Provider fallback and retry telemetry are not exposed by these wrappers.'}
