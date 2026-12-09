@@ -16,13 +16,15 @@ from tools.evening_publish import ARTIFACT_VERSION, FILES, EveningLedger, public
 from tools.publishing_window import NEWS_SLOTS, slot_for, slot_time
 
 
-def resume_script(folder, day, edition, *, replay=False, original_sources=None, queued=None):
+def resume_script(folder, day, edition, *, replay=False, original_sources=None, queued=None, excluded_urls=()):
     from tools.evening_script import validate_draft
     from tools.evening_sources import validate_source
     try:
         script = json.loads((folder / "script.json").read_text())
         if not queued and any(source.get("single_source") is True or source.get("forced") is True
                               for source in script["sources"]):
+            return None
+        if set(excluded_urls).intersection(source.get("url") for source in script["sources"]):
             return None
         if original_sources is not None and script.get("sources") != original_sources:
             return None
@@ -73,10 +75,10 @@ def resume_reports(folder, day, edition, *, excluded_urls=()):
         saved = edition_for(sources)
         if saved != edition and {saved, edition} != {"after_close", "daily_news"}:
             return None
-        for source in sources:
-            validate_source(source, day)
         if set(excluded_urls).intersection(source["url"] for source in sources):
             return None
+        for source in sources:
+            validate_source(source, day)
         if saved != "after_close":
             from tools.daily_news_sources import select_reports
             select_reports(sources)  # Revalidate the saved pair under current topic rules.
@@ -87,12 +89,15 @@ def resume_reports(folder, day, edition, *, excluded_urls=()):
 
 def render_with_visual_recovery(script, folder, *, pilot=False, recent_assets=()):
     """Revise an unfilmable plan once; provider outages retain the approved edit."""
+    from tools.footage_diagnostics import CONCRETE_QUERY_RULE, revision_diagnostics
     from tools.tech_video_editor import digest
     from tools.tech_video_review import VisualPlanRejected
+    source_digest = digest(script["sources"])
     marker = folder / "visual_revision.json"
     try:
         revision = json.loads(marker.read_text())
-        if not isinstance(revision, dict) or revision.get("date") != script["date"]:
+        if (not isinstance(revision, dict) or revision.get("date") != script["date"]
+                or revision.get("sources_sha256") != source_digest):
             revision = None
     except (OSError, ValueError, TypeError):
         revision = None
@@ -109,7 +114,9 @@ def render_with_visual_recovery(script, folder, *, pilot=False, recent_assets=()
                 "Omit a detail if showing it requires an unavailable product/accessory, a private event or an "
                 "unreleased feature. Never replace its footage with an unrelated object, a still or animation. "
                 "Choose a concrete useful angle, not filler or a list of headlines. All evidence and factual "
-                "review requirements still apply. Previous plan and failure: " + json.dumps(record["failed_plan"])))
+                "review requirements still apply. " + CONCRETE_QUERY_RULE
+                + " Give the failed scenes new concrete physical-noun queries. Previous plan and failure: "
+                + json.dumps(record["failed_plan"])))
         for field in ("replay_source_run", "delivery_queue_id", "slot"):
             if field in script:
                 revised[field] = script[field]
@@ -117,16 +124,16 @@ def render_with_visual_recovery(script, folder, *, pilot=False, recent_assets=()
         dump(marker, {**record, "state": "revised"})
         return render(revised, folder, pilot=pilot, recent_assets=recent_assets)
 
-    if (revision and revision.get("state") == "pending"
-            and revision.get("sources_sha256") == digest(script["sources"])):
+    if revision and revision.get("state") == "pending":
         return revise(revision)
     try:
         return render(script, folder, pilot=pilot, recent_assets=recent_assets)
     except VisualPlanRejected as exc:
         if revision:
-            raise  # One editorial repair per slot/day, including later runs.
-        revision = {"date": script["date"], "state": "pending", "sources_sha256": digest(script["sources"]),
-                    "failed_plan": {"reason": str(exc)[:500], "scenes": script["scenes"]}}
+            raise  # One editorial repair for these sources, including later runs.
+        revision = {"date": script["date"], "state": "pending", "sources_sha256": source_digest,
+                    "failed_plan": {"reason": str(exc)[:500], "scenes": script["scenes"],
+                                    "footage_diagnostics": revision_diagnostics(folder, exc)}}
         dump(marker, revision)
         return revise(revision)
 
@@ -433,7 +440,12 @@ def main():
         restore_run(checkpoint_kind, day, folder, os.environ["REPLAY_SOURCE_RUN"])
     else:
         restore(checkpoint_kind, day, folder)
-    script = None if forced else resume_script(folder, day, edition, replay=replay, original_sources=original_sources, queued=queued)
+    from tools.reel_editorial_retry import (STORY_RETRY_EDITIONS, record_rejected_story,
+                                           rejected_urls, require_story_retries, write_story)
+    can_skip_story = not (replay or queued or forced or reuse)
+    rejected = rejected_urls(folder, day) if can_skip_story else set()
+    script = None if forced else resume_script(folder, day, edition, replay=replay, original_sources=original_sources,
+                                                queued=queued, excluded_urls=rejected)
     recent_stories = [] if queued or replay or reuse else recent_story_context(token, day, edition, **slot_options)
     if script and recent_stories:
         from tools.daily_news_sources import repeated_story
@@ -462,9 +474,10 @@ def main():
             if recent_stories:
                 excluded_urls = set(excluded_urls) | {url for record in recent_stories
                                                        for url in record.get("editorial_sources", [])}
-            from tools.reel_editorial_retry import rejected_urls, write_story
+            if can_skip_story and edition in STORY_RETRY_EDITIONS:
+                require_story_retries(folder, day)
             if not replay:
-                excluded_urls = set(excluded_urls) | rejected_urls(folder, day)
+                excluded_urls = set(excluded_urls) | (rejected if can_skip_story else rejected_urls(folder, day, include_visual=False))
             if replay:
                 from tools.reel_replay import archived_sources
                 from tools.reel_formats import edition_for
@@ -492,6 +505,8 @@ def main():
                 except RuntimeError as exc:
                     print(f"Closing sources unavailable ({type(exc).__name__}); collecting current daily news.", flush=True)
                     edition = "daily_news"
+                    if can_skip_story:
+                        require_story_retries(folder, day)
                     from tools.daily_news_sources import collect_fresh_reports
                     sources = collect_fresh_reports(day, edition, previous_reel=previous_reel, excluded_urls=excluded_urls, recent_stories=recent_stories)
             else:
@@ -508,7 +523,15 @@ def main():
             dump(folder / "script.json", script)
         if queued:
             script["delivery_queue_id"] = queued["id"]
-        render_with_visual_recovery(script, folder, pilot=pilot, recent_assets=ledger.recent_assets(day))
+        from tools.tech_video_review import VisualPlanRejected
+        try:
+            render_with_visual_recovery(script, folder, pilot=pilot, recent_assets=ledger.recent_assets(day))
+        except VisualPlanRejected as exc:
+            if can_skip_story and all(source.get("edition") in STORY_RETRY_EDITIONS for source in script["sources"]):
+                record_rejected_story(folder, day, script["sources"], f"visual: {exc}")
+                print("::warning::Footage not findable for this story; checkpoint records rejected sources. "
+                      "The next bounded retry selects different reporting.", flush=True)
+            raise
     gate_now = datetime.now(timezone.utc)
     artifact = validate_artifact(folder, day, pilot=pilot, edition=edition if forced else None, replay=replay,
                                  queued=queued, **slot_options)
