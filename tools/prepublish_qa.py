@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 
 from tools import brand
-from tools.post_contract import require_caption, require_headline
+from tools.post_contract import omits_caption_why, require_caption, require_headline
 
 
 class QARejected(ValueError):
@@ -63,7 +63,13 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         publishers = ([source["newsroom"] for source in script.get("sources", [])]
                       or ([script["source"]["name"]] if script.get("source", {}).get("name") else
                           [ref["publisher"] for ref in claim["evidence"]]))
-        require_caption((folder / "caption.txt").read_text(), publishers=publishers)
+        caption_text = (folder / "caption.txt").read_text()
+        if omits_caption_why(script, script.get("edition")):
+            from tools.evening_render import build_caption
+            if caption_text != build_caption(script):
+                raise ValueError("Caption does not match reviewed script")
+        else:
+            require_caption(caption_text, publishers=publishers)
         visuals = quality.get("scene_visuals") or quality["source_end_card"]["scene_visuals"]
         if not visuals or len(visuals) != len(script["scenes"]):
             raise ValueError("Scene/footage count mismatch")

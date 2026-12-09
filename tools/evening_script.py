@@ -8,6 +8,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, StrictStr, ValidationError, field_validator, model_validator
 
+from tools.post_contract import CAPTION_FALLBACK_EDITIONS, omits_caption_why
 from tools.spoken_text import complete_sentences
 from tools.visual_subject_plan import VisualPlanError
 from tools.video_briefing import numbers, normalized
@@ -868,7 +869,8 @@ def validate_draft(draft, sources, day, *, warnings=None):
         requirement = f"40–{MAX_WORDS}" if edition == "after_close" else f"at most {MAX_WORDS}"
         raise ValueError(f"Use {requirement} spoken words, received {len(speech.split())}")
     caption, question = str(draft.get("caption", "")).strip(), str(draft.get("question", "")).strip()
-    if not caption or len(caption) > 500 or not question.endswith("?") or len(question) > 160:
+    omit_why = omits_caption_why(draft, edition)
+    if (not caption and not omit_why) or len(caption) > 500 or not question.endswith("?") or len(question) > 160:
         raise ValueError("Provide a short factual caption and a specific complete question")
     if numbers(title + " " + caption + " " + question) - numbers(" ".join(s["text"] for s in sources)):
         raise ValueError("Cover or caption includes an unsupported number")
@@ -879,7 +881,9 @@ def validate_draft(draft, sources, day, *, warnings=None):
         raise ValueError("Provide a concrete cover-photo query")
     if single_source(sources):
         newsroom = sources[0]["newsroom"]
-        if newsroom not in speech or (newsroom not in caption and newsroom not in str(draft.get("why_it_matters", ""))):
+        if newsroom not in speech or (
+            not omit_why and newsroom not in caption and newsroom not in str(draft.get("why_it_matters", ""))
+        ):
             raise ValueError(f"Single-source story must name {newsroom} in narration and caption")
         source_text = " ".join(s["text"] for s in sources).lower()
         for match in UNCONFIRMED_EVENT.finditer(" ".join((title, speech, caption, question))):
@@ -1155,7 +1159,11 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
     user, errors = json.dumps(base, ensure_ascii=False), []
     last_visual_error = None
     visual_repairs = {}
-    for attempt in range(2 if edition != "after_close" else 4):
+    attempts = 4 if edition == "after_close" else 2
+    source_line = "Reported by " + " and ".join(sorted({s["newsroom"] for s in sources})) + "."
+    for attempt in range(attempts):
+        allow_caption_fallback = edition in CAPTION_FALLBACK_EDITIONS and attempt == attempts - 1
+        fallback_reason = None
         draft = generate_json(system=packaging_system, user=user, model=model, max_tokens=1800)
         (folder / f"draft_{attempt}.json").write_text(json.dumps(draft, indent=2, ensure_ascii=False))
         try:
@@ -1185,10 +1193,13 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             except ValueError:
                 draft["title"] = first_sentence(narration)
             draft["cover_headline_version"] = "reviewed_short_v1"
-            why = str(draft.get("why_it_matters", "")).strip()
+            draft.pop("caption_fallback", None)
+            raw_why = draft.get("why_it_matters", "")
+            why = "" if raw_why is None and edition in CAPTION_FALLBACK_EDITIONS else str(raw_why).strip()
             if not why:
-                raise ValueError("Generate one distinct, source-supported why-it-matters sentence")
-            draft.update(caption=why, why_it_matters=why)
+                if not allow_caption_fallback:
+                    raise ValueError("Generate one distinct, source-supported why-it-matters sentence")
+                fallback_reason = "empty"
             if edition != "after_close":
                 from tools.attribution_check import attribution_defects
                 defects = attribution_defects(why, sources) + attribution_defects(draft.get("title", ""), sources)
@@ -1198,9 +1209,11 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                         raise ValueError("Unsupported attribution in caption/why_it_matters. State the claim without "
                                          "crediting a person, agency or regulator unless the reports credit them with "
                                          "that same claim, or drop it. " + " | ".join(defects))
-                    why = "Reported by " + " and ".join(sorted({s["newsroom"] for s in sources})) + "."
-                    draft.update(caption=why, why_it_matters=why)
+                    fallback_reason = fallback_reason or "attribution"
                     print("Attribution check: replaced unsupported why-it-matters with source line", flush=True)
+            if fallback_reason:
+                why = source_line
+            draft.update(caption=why, why_it_matters=why)
             draft = resolve_evidence(draft, sources)
             if edition == 'after_close':
                 try:
@@ -1222,7 +1235,30 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             script = validate_draft(draft, sources, day, warnings=packaging_warnings)
             (folder / 'packaging_warnings.json').write_text(json.dumps(packaging_warnings, indent=2))
             from tools.evening_render import build_caption
-            build_caption(script)  # Feed duplication back into this bounded packaging retry.
+            if not fallback_reason:
+                try:
+                    build_caption(script)
+                except ValueError as exc:
+                    if not allow_caption_fallback or not str(exc).startswith(
+                        "Why-it-matters repeats the previous fact paragraph"
+                    ):
+                        raise
+                    fallback_reason = "repeats_paragraph"
+                    why = source_line
+                    draft.update(caption=why, why_it_matters=why)
+                    script = validate_draft(draft, sources, day)
+            if fallback_reason:
+                if allow_caption_fallback:
+                    print(f"Caption fallback: {fallback_reason} -> source line", flush=True)
+                    script["caption_fallback"] = fallback_reason
+                try:
+                    build_caption(script)
+                except ValueError:
+                    if not allow_caption_fallback:
+                        raise
+                    draft.update(caption="", why_it_matters="", caption_fallback=fallback_reason)
+                    script = validate_draft(draft, sources, day)
+                    build_caption(script)
             if script["narration"] != narration:
                 raise ValueError("Preserve approved_narration exactly when splitting it into scenes")
             review = generate_json(system=(
