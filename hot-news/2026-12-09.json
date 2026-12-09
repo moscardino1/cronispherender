@@ -1,7 +1,7 @@
 {
   "date": "2026-12-09",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Daily Brief: 2026-12-09]",
   "title": "Anthropic bans Claude from breaking widely used cryptography.",
   "narration": "Anthropic announced it is banning Claude from being used to develop methods that break widely used cryptography. The policy change follows a joint statement urging adoption of post\u2011quantum cryptography and growing worries that AI could compromise real\u2011world systems like banks or the internet. New safeguards are already active in Opus 5.5, Fable 5.2 and Mythos 5.2 and are expected to affect less than 0.006 percent of Opus sessions. Anthropic notes the safeguards may unintentionally block legitimate work such as designing new cryptography or researching number theory and computational complexity. The announcement came on Tuesday as the NSA was reportedly weighing restrictions on AI\u2011assisted cryptography research. Anthropic co\u2011founder Sam McCandlish said the goal is to make Claude as hard as possible to misuse while putting increasingly powerful AI in the hands of defenders.",
@@ -431,5 +431,10 @@
       }
     }
   ],
-  "caption_digest": "ab1572d432aa51582634970ca9a0540be59087d7784f8555f623ad8d56b09ad4"
+  "caption_digest": "ab1572d432aa51582634970ca9a0540be59087d7784f8555f623ad8d56b09ad4",
+  "reel_posted": true,
+  "instagram_reel_media_id": "17884839141631429",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-09T17:05:03.859128-05:00"
 }
