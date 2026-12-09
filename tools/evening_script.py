@@ -455,6 +455,57 @@ def _dated_headline_errors(draft, sources):
             if isinstance(text, str) and undated_market_figure(text, reports)]
 
 
+_LEGAL_TERM = (r"\b(?:indict(?:ed|ment)?|charg(?:ed|es|ing)|sued|lawsuit|sues|probe|investigat\w*"
+               r"|fined|fines|sanction(?:ed|s)?|arrest(?:ed|s)?|convicted|guilty|settle(?:s|d|ment)?)\b")
+_CHARGE_COUNTS = r"(?:three|two|four|five|\d+)"
+_CHARGED_GROUP = rf"(?P<count>{_CHARGE_COUNTS})\s+(?:people|men|women|individuals|defendants|executives|employees|suspects)"
+_OTHER_DEFENDANTS = re.compile(rf"\b(?:charged|indicted|accus\w+|sued)\b[^.]{{0,80}}\b{_CHARGED_GROUP}\b", re.I)
+_HEADLINE_PREDICATE = r"\b(?:faces?|hit|hits|charged|indicted|sued|fined|settles?|probed|under|over|in|to|gets?|is|are)\b"
+
+
+def _charge_scope_errors(draft, sources):
+    """Check who faced the legal action, rather than who appears in the story."""
+    headlines = [("title", draft.get("title"))]
+    claim = draft.get("headline_claim")
+    if isinstance(claim, dict):
+        headlines.append(("headline_claim", claim.get("text")))
+    legal_headlines = [(field, text) for field, text in headlines
+                       if isinstance(text, str) and re.search(_LEGAL_TERM, text, re.I)]
+    if not legal_headlines:
+        return []
+    legal_sentences = [sentence for source in sources for sentence in complete_sentences(source["text"])
+                       if re.search(_LEGAL_TERM, sentence, re.I)]
+    charged_groups = [match["count"].casefold() for sentence in legal_sentences
+                      for match in _OTHER_DEFENDANTS.finditer(sentence)]
+    count_words = {"two": "2", "three": "3", "four": "4", "five": "5"}
+    errors = []
+    for field, text in legal_headlines:
+        subject = re.split(_HEADLINE_PREDICATE, text, maxsplit=1, flags=re.I)[0].strip()
+        words = subject.split()
+        if not words or len(words) > 4:
+            continue
+        target = rf"\b{re.escape(subject)}\b"
+        # The action must attach to the target. A supplier or possessive mention in
+        # the rest of the sentence does not support naming the company as defendant.
+        role = (rf"{target}\s+(?:(?:was|were|is|are|has been|have been|agreed to|will)\s+)?"
+                rf"(?:(?:faces?|under|pleaded)\s+(?:(?:a|an|the)\s+)?(?:(?:DOJ|FTC|SEC|federal|criminal|civil)\s+)?)?{_LEGAL_TERM}"
+                rf"|\b(?:charged|indicted|sued|fined|sanctioned|arrested|convicted|investigating)\s+{target}"
+                rf"(?![’']s\b|\s+(?:executives?|employees?|suppliers?|partners?|subsidiar(?:y|ies))\b)")
+        # A counted, unnamed group can be named as such when the source charges
+        # that many people, even if it spells the label out more fully.
+        group = re.fullmatch(rf"({_CHARGE_COUNTS})(?:\s+people)?", subject, re.I)
+        if group:
+            count = group[1].casefold()
+            if any(count_words.get(item, item) == count_words.get(count, count) for item in charged_groups):
+                continue
+        if not any(re.search(role, sentence, re.I) and not _OTHER_DEFENDANTS.search(sentence)
+                   for sentence in legal_sentences):
+            errors.append(f"{field}: the title names {subject!r} as the legal target but the sources charge "
+                          "individuals or another party; name who was charged or describe the supplier role "
+                          "(e.g. 'Three charged with diverting Nvidia chips to China')")
+    return errors
+
+
 def draft_errors(draft, sources, *, warnings=None):
     """Report all mechanical issues together, not one defect per model retry."""
     from tools.reel_formats import edition_for
@@ -531,6 +582,7 @@ def draft_errors(draft, sources, *, warnings=None):
             warnings.append({'scene': None, 'check': 'copied_runs_advisory', **diagnostic})
     if edition == "daily_news":
         errors.extend(_dated_headline_errors(draft, sources))
+        errors.extend(_charge_scope_errors(draft, sources))
     return errors
 
 
@@ -951,7 +1003,11 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 f"Use only the supplied newsroom across scenes. Name {sources[0]['newsroom']} in why_it_matters. "
                 "Keep the title and caption cautious and preserve estimates and uncertainty.")
     if edition == "daily_news":
-        packaging_system += "\n" + " ".join(MARKET_RULES)
+        packaging_system += "\n" + " ".join(MARKET_RULES) + (
+            " A title must not claim more than the sources: if individuals are charged, sued or investigated, "
+            "the title names them (or says 'three people'), never the company that merely supplied or was involved. "
+            "A company is the subject of a legal headline only when a source says the company itself is the defendant."
+        )
     attempt_reports = []
     claims = []
     date_repair_requested = False
