@@ -19,6 +19,8 @@ from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / 'editorial/tech_drawn_topics.json'
+MAX_REVIEW_WRITER_RETRIES = 1
+REVIEW_FLAGS = ('supported', 'answers_question', 'illustration_relevant', 'title_supported')
 HOOK_REPAIR_SYSTEM = 'You rewrite one narration line for a Tech, Drawn reel. Return only JSON with the key narration.'
 HOSTS = {'developer.android.com', 'support.apple.com', 'support.google.com',
          'www.nist.gov', 'csrc.nist.gov', 'blog.google', 'research.google', 'arxiv.org'}
@@ -350,17 +352,40 @@ def _source_support(verdict, source_text, scene_count):
     return corrected, passages, failures, error
 
 
+def _log_reviewer_rejection(verdict, attempt):
+    if not isinstance(verdict, dict):
+        print(f'Reviewer verdict: not an object ({type(verdict).__name__})', flush=True)
+        return [], [], 0, False
+    states = {flag: verdict.get(flag) for flag in REVIEW_FLAGS}
+    flags = ' '.join(f'{flag}={str(value).lower() if type(value) is bool else "missing"}'
+                     for flag, value in states.items())
+    model = verdict.get('_review_model') or 'unknown'
+    model = ' '.join(model.split()) if isinstance(model, str) else 'unknown'
+    raw_issues = verdict.get('issues')
+    raw_issues = raw_issues if isinstance(raw_issues, list) else []
+    issues = [' '.join(issue.split())[:300] for issue in raw_issues[:8] if isinstance(issue, str)]
+    print(f'Reviewer verdict: model={model} {flags} issues={len(raw_issues)} attempt={attempt}', flush=True)
+    for i, issue in enumerate(issues, 1):
+        print(f'Reviewer issue {i}: {issue}', flush=True)
+    failed_flags = [flag for flag, value in states.items() if value is not True]
+    return failed_flags, issues, len(raw_issues), bool(raw_issues) or any(value is False for value in states.values())
+
+
 def _author_plan(topic, sources, system, request, validator, illustration, writer, reviewer, *,
                  normalize=None, scoped_hook_repair=False):
     from tools.openrouter_client import generate_json, review_json
     writer=writer or generate_json; reviewer=reviewer or review_json
-    answer=writer(system=system,user=json.dumps(request),max_tokens=3000,include_model=True)
-    writer_model=answer.pop('_review_model',None) or answer.pop('_model',None)
-    if not writer_model:
-        raise ValueError('Writer model identity unavailable; cannot require independent review')
-    if normalize is not None:
-        answer.pop('_model', None)
-        answer = normalize(answer, topic)
+    def write_plan(writer_request):
+        plan = writer(system=system, user=json.dumps(writer_request), max_tokens=3000, include_model=True).copy()
+        model = plan.pop('_review_model', None) or plan.pop('_model', None)
+        if not model:
+            raise ValueError('Writer model identity unavailable; cannot require independent review')
+        if normalize is not None:
+            plan.pop('_model', None)
+            plan = normalize(plan, topic)
+        return plan, model
+
+    answer, writer_model = write_plan(request)
     other_writer_models = []
     try:
         validator(answer,topic)
@@ -411,34 +436,53 @@ def _author_plan(topic, sources, system, request, validator, illustration, write
         'scene_support:[{scene:integer,source_url:string,quote:string}]}. '
         'For every scene provide an exact supporting passage from a supplied source. Do not rewrite.'
     )
-    review_request = {'topic': topic, 'sources': sources, 'plan': answer}
-    excluded = other_writer_models + [writer_model, canonical_model(writer_model)]
-    excluded_identities = {canonical_model(model) for model in excluded}
     source_text = {source['url']: fold_text(source['text']) for source in sources}
-    repair = None
-    for attempt in range(2):
-        verdict = reviewer(system=review_system, user=json.dumps(review_request), max_tokens=1200,
-                           exclude_models=excluded)
-        if (not isinstance(verdict, dict)
-                or any(verdict.get(key) is not True for key in
-                       ('supported', 'answers_question', 'illustration_relevant', 'title_supported'))
-                or verdict.get('issues') != []):
-            raise ValueError('Source-support review rejected the authored episode')
-        reviewer_model = verdict.get('_review_model')
-        if not reviewer_model or canonical_model(reviewer_model) in excluded_identities:
-            raise ValueError('Independent reviewer identity missing or matches the writer')
-        corrected, passages, failures, error = _source_support(verdict, source_text, len(answer['scenes']))
-        if not error:
+    writer_retry = None
+    for writer_attempt in range(1 + MAX_REVIEW_WRITER_RETRIES):
+        review_request = {'topic': topic, 'sources': sources, 'plan': answer}
+        excluded = other_writer_models + [writer_model, canonical_model(writer_model)]
+        excluded_identities = {canonical_model(model) for model in excluded}
+        repair = None
+        for attempt in range(2):
+            verdict = reviewer(system=review_system, user=json.dumps(review_request), max_tokens=1200,
+                               exclude_models=excluded)
+            rejected = (not isinstance(verdict, dict)
+                        or any(verdict.get(flag) is not True for flag in REVIEW_FLAGS)
+                        or verdict.get('issues') != [])
+            if rejected:
+                failed_flags, issues, issue_count, retryable = _log_reviewer_rejection(verdict, attempt)
+                break
+            reviewer_model = verdict.get('_review_model')
+            if not reviewer_model or canonical_model(reviewer_model) in excluded_identities:
+                raise ValueError('Independent reviewer identity missing or matches the writer')
+            corrected, passages, failures, error = _source_support(verdict, source_text, len(answer['scenes']))
+            if not error:
+                break
+            if attempt:
+                raise ValueError(f'{first_error} after one repair attempt')
+            first_error = error
+            repair = {'attempted': True, 'failed_scenes': sorted(scene for scene in failures if scene is not None)}
+            review_request['correction'] = [{'scene': scene, 'reason': reason} for scene, reason in failures.items()]
+            review_request['instruction'] = (
+                'For these scenes only, copy one complete sentence verbatim from a supplied source. '
+                'Do not paraphrase. Return the full verdict in the same format.'
+            )
+        if not rejected:
             break
-        if attempt:
-            raise ValueError(f'{first_error} after one repair attempt')
-        first_error = error
-        repair = {'attempted': True, 'failed_scenes': sorted(scene for scene in failures if scene is not None)}
-        review_request['correction'] = [{'scene': scene, 'reason': reason} for scene, reason in failures.items()]
-        review_request['instruction'] = (
-            'For these scenes only, copy one complete sentence verbatim from a supplied source. '
-            'Do not paraphrase. Return the full verdict in the same format.'
-        )
+        rejection = 'Source-support review rejected the authored episode'
+        if writer_attempt == MAX_REVIEW_WRITER_RETRIES:
+            raise ValueError(f'{rejection} after one writer retry')
+        if not retryable:
+            raise ValueError(rejection)
+        retry_request = {
+            **request, 'previous_plan': deepcopy(answer), 'review_issues': issues, 'failed_flags': failed_flags,
+            'correction': 'An independent reviewer rejected the previous plan for the listed reasons. '
+                          'Fix only those problems; keep the topic, question, structure and labels. Every claim '
+                          'and number must be supported by the supplied sources. Return the full plan in the same format.',
+        }
+        answer, writer_model = write_plan(retry_request)
+        validator(answer, topic)
+        writer_retry = {'attempted': True, 'failed_flags': failed_flags, 'issue_count': issue_count}
     from tools.video_briefing import numbers
     for i, scene in enumerate(answer['scenes'], 1):
         if numbers(scene['narration']) - numbers(' '.join(passages[i])):
@@ -447,9 +491,12 @@ def _author_plan(topic, sources, system, request, validator, illustration, write
     verdict.pop('repair', None)
     if repair:
         verdict['repair'] = repair
-    return {'plan':answer,'model':writer_model,'source_hashes':{s['url']:s['sha256'] for s in sources},
-            'review_verdicts':verdict,'model_calls':None,'token_usage':None,
-            'usage_note':'Provider fallback and retry telemetry are not exposed by these wrappers.'}
+    result = {'plan': answer, 'model': writer_model, 'source_hashes': {s['url']: s['sha256'] for s in sources},
+              'review_verdicts': verdict, 'model_calls': None, 'token_usage': None,
+              'usage_note': 'Provider fallback and retry telemetry are not exposed by these wrappers.'}
+    if writer_retry:
+        result['writer_retry'] = writer_retry
+    return result
 
 
 def build_episode(topic, sources, *, authored_at, writer=None, reviewer=None):

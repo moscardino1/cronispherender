@@ -571,9 +571,13 @@ def test_retried_verdict_rechecks_facts_independence_and_numbers(inputs, verdict
     first['scene_support'][0]['quote'] = 'This quotation does not exist.'
     plan['scenes'][0]['narration'] += ' Claims mention 1000.'
     verdict['scene_support'][0]['quote'] += ' ... 1000'
-    reviewer = Mock(side_effect=[first, {**verdict, **verdict_changes}])
+    retried = {**verdict, **verdict_changes}
+    responses = [first, retried]
+    if verdict_changes.get('supported') is False:
+        responses.append(retried)  # A real rejection now triggers the separate writer retry.
+    reviewer = Mock(side_effect=responses)
     writer = Mock(return_value={**plan, '_review_model': 'writer:free'})
     with pytest.raises(ValueError, match=error):
         concept.author_concept(topic, sources, writer=writer, reviewer=reviewer)
-    writer.assert_called_once()
-    assert reviewer.call_count == 2
+    assert writer.call_count == len(responses) - 1
+    assert reviewer.call_count == len(responses)
