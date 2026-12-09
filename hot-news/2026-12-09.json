@@ -1,0 +1,435 @@
+{
+  "date": "2026-12-09",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Daily Brief: 2026-12-09]",
+  "title": "Anthropic bans Claude from breaking widely used cryptography.",
+  "narration": "Anthropic announced it is banning Claude from being used to develop methods that break widely used cryptography. The policy change follows a joint statement urging adoption of post\u2011quantum cryptography and growing worries that AI could compromise real\u2011world systems like banks or the internet. New safeguards are already active in Opus 5.5, Fable 5.2 and Mythos 5.2 and are expected to affect less than 0.006 percent of Opus sessions. Anthropic notes the safeguards may unintentionally block legitimate work such as designing new cryptography or researching number theory and computational complexity. The announcement came on Tuesday as the NSA was reportedly weighing restrictions on AI\u2011assisted cryptography research. Anthropic co\u2011founder Sam McCandlish said the goal is to make Claude as hard as possible to misuse while putting increasingly powerful AI in the hands of defenders.",
+  "editorial_sources": [
+    "https://www.engadget.com/2340314/anthropic-bans-using-claude-to-break-widely-used-cryptography/",
+    "https://www.theguardian.com/technology/2026/dec/08/anthropic-claude-ai-encryption"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-09T17:03:02.694730-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "ac6f8d6a8c05cbc824f2bd0b24e3a04e4fc4c2b7db63802543e6d658dbbafbab",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "38512648",
+      "stock_url": "https://www.pexels.com/video/dynamic-cryptocurrency-market-analysis-38512648/",
+      "stock_video_url": "https://videos.pexels.com/video-files/38512648/16355427_960_540_50fps.mp4",
+      "stock_title": "dynamic cryptocurrency market analysis 38512648",
+      "stock_description": "",
+      "stock_author": "Rafael Minguet Delgado",
+      "stock_author_url": "https://www.pexels.com/@thales13",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "anthropic banning cryptography real world",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "f014555f429fc2e3977130fb2431ecebde3eae3f9c3b4d6059222f2abc456d36",
+        "timing": {
+          "start": 0.0,
+          "end": 6.2675
+        },
+        "query": "anthropic banning cryptography real world",
+        "anchors": [
+          "anthropic",
+          "banning",
+          "cryptography"
+        ],
+        "broadened": true,
+        "review_scene_sha256": "ca36b7369fbbe696e9875b5871dc7505f95146daf035e470c39d72212156477f",
+        "review_media_sha256": "fda9b8f68775b702ffef516b9a4078c8210137826d8d6c42d87ba061039ed474"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "fda9b8f68775b702ffef516b9a4078c8210137826d8d6c42d87ba061039ed474",
+        "scene_sha256": "ca36b7369fbbe696e9875b5871dc7505f95146daf035e470c39d72212156477f",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 0.752,
+            "frame_sha256": "8033c206e5d5a69bdf180eefb2a5eb0a851f213a2803c45350888262e0253f75"
+          },
+          {
+            "at_seconds": 3.134,
+            "frame_sha256": "175d3ba9fea36c9460324d6b37dbdaadddd202a473bbab84aea45833dc009418"
+          },
+          {
+            "at_seconds": 5.515,
+            "frame_sha256": "378fcc30711809e26f22d66185dfeea79cbbb889956269f9e543a522076795be"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.752,
+              "observation": "Multiple monitors show live candlestick trading charts with green and red candles, volume bars, and a blue indicator line; a backlit keyboard sits below.",
+              "subject_box": [
+                0.37,
+                0.0,
+                1.0,
+                0.62
+              ]
+            },
+            {
+              "at_seconds": 3.134,
+              "observation": "The same trading desk setup continues with chart data visible across the central monitor and side screens.",
+              "subject_box": [
+                0.37,
+                0.0,
+                1.0,
+                0.62
+              ]
+            },
+            {
+              "at_seconds": 5.515,
+              "observation": "The trading charts remain on screen with candlestick patterns and technical indicators clearly displayed.",
+              "subject_box": [
+                0.37,
+                0.0,
+                1.0,
+                0.62
+              ]
+            }
+          ],
+          "reason": "The footage shows trading/market charts, which serve as illustrative visual context for cryptography and financial systems; it is real filmed footage rather than generated or still imagery."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "11696977",
+      "stock_url": "https://www.pexels.com/video/modern-public-library-11696977/",
+      "stock_video_url": "https://videos.pexels.com/video-files/11696977/11696977-sd_960_540_30fps.mp4",
+      "stock_title": "modern public library 11696977",
+      "stock_description": "",
+      "stock_author": "Bal\u00e1zs Repk\u00f3",
+      "stock_author_url": "https://www.pexels.com/@balazs-repko-168232830",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "conference hall with post\u2011quantum cryptography poster close up",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "9bc6879ce078d774c380185a9d0c99368c65c58e0e29808ce6877620b576fb92",
+        "timing": {
+          "start": 6.2675,
+          "end": 29.235
+        },
+        "query": "conference hall with post\u2011quantum cryptography poster close up",
+        "anchors": [
+          "conference",
+          "hall",
+          "with",
+          "post",
+          "quantum",
+          "cryptography",
+          "poster"
+        ],
+        "broadened": true,
+        "review_scene_sha256": "7d7283457d5f30495e531dfb28326478f38f6dce12be928e2f35b328730f3fe7",
+        "review_media_sha256": "65ce7068343dbf22965f76cebcd4c40136fb46e31b0a02043eaf401739244ca2"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "65ce7068343dbf22965f76cebcd4c40136fb46e31b0a02043eaf401739244ca2",
+        "scene_sha256": "7d7283457d5f30495e531dfb28326478f38f6dce12be928e2f35b328730f3fe7",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 2.756,
+            "frame_sha256": "1d63f2dd2a7c200e84afeb0ee6e7752cc8781b711452ffb2567f0f88fd7a9d94"
+          },
+          {
+            "at_seconds": 11.484,
+            "frame_sha256": "565d6d03a8930717426fbb528cd7a2700205966b6cf75e038cf06da173a1b3b4"
+          },
+          {
+            "at_seconds": 20.211,
+            "frame_sha256": "8ce977c657c4ecb7a51b2a4f3a67ec62ca7615eca1cf5f92b736e9af4d9fd2e4"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.756,
+              "observation": "A busy multi-level conference hall or atrium with booths, tables, banners, and attendees mingling, matching the illustrative conference-hall context.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 11.484,
+              "observation": "The same conference hall continues with people standing at tables and booths along the glass-walled upper level.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 20.211,
+              "observation": "The conference hall scene persists with attendees walking and gathering near booths under the skylit atrium.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows a recognizable conference hall with booths and attendees, satisfying the illustrative physical-context contract even though no specific post-quantum poster is legible."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "38581107",
+      "stock_url": "https://www.pexels.com/video/dynamic-cryptocurrency-trading-screens-38581107/",
+      "stock_video_url": "https://videos.pexels.com/video-files/38581107/16386440_960_540_50fps.mp4",
+      "stock_title": "dynamic cryptocurrency trading screens 38581107",
+      "stock_description": "",
+      "stock_author": "Rafael Minguet Delgado",
+      "stock_author_url": "https://www.pexels.com/@thales13",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "designing cryptography research real world",
+      "below_bar": {
+        "scene": 2,
+        "check": "min_visual_score",
+        "required": 4,
+        "observed": 3,
+        "candidate_url": "https://www.pexels.com/video/dynamic-cryptocurrency-trading-screens-38581107/",
+        "reviewer_reason": "The footage shows a trading/research desk with charts and code, which is broadly related to cryptography research context, but no specific cryptography design activity, cryptographic interface, or required illustrative detail is visible."
+      },
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "4a3cf48192f6215f80436c901722092a0d52e7f2c98da98213301542d3b02e22",
+        "timing": {
+          "start": 29.235,
+          "end": 46.2275
+        },
+        "query": "designing cryptography research real world",
+        "anchors": [
+          "designing",
+          "cryptography",
+          "research"
+        ],
+        "broadened": true,
+        "review_scene_sha256": "a361201288dce6de94f2789551406b2f9d3557e8469455bfe78741fb4e45b741",
+        "review_media_sha256": "51637be819fb7c67cfcd59bcb2986983dd54e4c4c0e655b6452d488673854273"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "51637be819fb7c67cfcd59bcb2986983dd54e4c4c0e655b6452d488673854273",
+        "scene_sha256": "a361201288dce6de94f2789551406b2f9d3557e8469455bfe78741fb4e45b741",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 2.039,
+            "frame_sha256": "62de0b3597bd7bddc424fb9a103fce70252aef1351f9dbee04c9643b506f8c92"
+          },
+          {
+            "at_seconds": 8.496,
+            "frame_sha256": "ec6396c9ef77dcc3a43d3701dc516b41dc10a1bf7d64ba982effcd62ea11712d"
+          },
+          {
+            "at_seconds": 14.953,
+            "frame_sha256": "b1a96af3a42fca359459f32dc811e6edec56cbbe987abb45efd2c999cdf4d70b"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 3,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.039,
+              "observation": "A trading desk with multiple monitors showing candlestick charts, line graphs, order books, and green matrix-style code on a laptop screen.",
+              "subject_box": [
+                0.34,
+                0.0,
+                1.0,
+                0.72
+              ]
+            },
+            {
+              "at_seconds": 8.496,
+              "observation": "The same multi-monitor crypto trading setup continues, with charts updating and green code scrolling on the right-hand laptop.",
+              "subject_box": [
+                0.34,
+                0.0,
+                1.0,
+                0.72
+              ]
+            },
+            {
+              "at_seconds": 14.953,
+              "observation": "The trading screens remain visible with financial charts and green digital code, illustrating a technical research environment.",
+              "subject_box": [
+                0.34,
+                0.0,
+                1.0,
+                0.72
+              ]
+            }
+          ],
+          "reason": "The footage shows a trading/research desk with charts and code, which is broadly related to cryptography research context, but no specific cryptography design activity, cryptographic interface, or required illustrative detail is visible."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6952253",
+      "stock_url": "https://www.pexels.com/video/woman-talking-to-the-press-6952253/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6952253/6952253-sd_960_540_25fps.mp4",
+      "stock_title": "woman talking to the press 6952253",
+      "stock_description": "",
+      "stock_author": "Werner Pfennig",
+      "stock_author_url": "https://www.pexels.com/@werner-pfennig",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Sam McCandlish speaking at press conference",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "8b6160326e644833dc3609f82a70672d2fe15de850f8df100bef0209d659603b",
+        "timing": {
+          "start": 46.2275,
+          "end": 56.2685
+        },
+        "query": "Sam McCandlish speaking at press conference",
+        "anchors": [
+          "sam",
+          "mccandlish",
+          "speaking",
+          "press",
+          "conference"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "d6fc5f28329acc24619e53a038cc1359327d8f83499b4204a35fb39fad4aa5b1",
+        "review_media_sha256": "233e4f9c90038f84869206efc7dfd09f7780af4baeff0f4b6d162cbe6b1b6a63"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "233e4f9c90038f84869206efc7dfd09f7780af4baeff0f4b6d162cbe6b1b6a63",
+        "scene_sha256": "d6fc5f28329acc24619e53a038cc1359327d8f83499b4204a35fb39fad4aa5b1",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 1.205,
+            "frame_sha256": "f0224d8fb7614b6ffdfed5e722428b5f9f1b4e6ece037d3ae3612729be7bc1a1"
+          },
+          {
+            "at_seconds": 5.021,
+            "frame_sha256": "a723f652e49f3a8f280984d2b61345b729a8fb05b07e4ec864751f496cacb106"
+          },
+          {
+            "at_seconds": 8.836,
+            "frame_sha256": "27f730254ed08b06ee13421875707549c791a6008b4839666a07050fc7a4437c"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.205,
+              "observation": "A woman stands at a press conference surrounded by microphones, a smartphone recorder, and a photographer with a DSLR camera, gesturing with both hands raised.",
+              "subject_box": [
+                0.168,
+                0.086,
+                0.615,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 5.021,
+              "observation": "The same woman continues speaking at the press conference with her hands clasped in front of her while microphones and a camera remain aimed at her.",
+              "subject_box": [
+                0.168,
+                0.112,
+                0.615,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 8.836,
+              "observation": "The woman gestures with open palms while speaking at the press conference, flanked by microphones and a photographer on the right.",
+              "subject_box": [
+                0.168,
+                0.125,
+                0.615,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows a woman speaking at a press conference with media equipment, matching the illustrative contract for Sam McCandlish speaking at a press conference; the subject is clearly visible across all three frames."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ],
+  "caption_digest": "ab1572d432aa51582634970ca9a0540be59087d7784f8555f623ad8d56b09ad4"
+}
