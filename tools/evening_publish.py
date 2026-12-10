@@ -256,6 +256,8 @@ def reconcile(day, token, *, edition="after_close", slot="news"):
 def publish(folder, day, token, *, pilot=False, youtube=False, slot="news"):
     saved = json.loads((folder / "script.json").read_text())
     from tools.brand_current import require_approved_for_publish
+    from tools.reel_retention import require_publishable
+    require_publishable(folder, saved)
     require_approved_for_publish(saved.get("brand_v4"))
     edition, replay = saved.get("edition", "after_close"), saved.get("replay", False)
     news_slot = slot

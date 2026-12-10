@@ -407,8 +407,14 @@ def _masthead(image, layout):
     base = PALETTE['black'] if classical else PALETTE['white']
     ink = PALETTE['white'] if classical else PALETTE['red']
     ImageDraw.Draw(image).rectangle(box, fill=base)
-    return _text(image, brand.CURRENT_MASTHEAD, (x + 12, y + 6, right - 10, bottom), role='condensed',
+    reason = layout['story'].get('retention_follow_reason')
+    wordmark_right = x + 264 if reason else right - 10
+    rows = _text(image, brand.CURRENT_MASTHEAD, (x + 12, y + 6, wordmark_right, bottom), role='condensed',
                  size=48, minimum=40, ink=ink, ground=base, limit=1)
+    if reason:
+        rows += _text(image, reason, (wordmark_right + 8, y + 18, right - 10, bottom),
+                      role='condensed', size=24, minimum=16, ink=ink, ground=base, limit=1)
+    return rows
 
 
 def render(layout, folder, *, stage='cover', meme_angle=0):

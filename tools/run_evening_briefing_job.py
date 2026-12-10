@@ -138,6 +138,54 @@ def render_with_visual_recovery(script, folder, *, pilot=False, recent_assets=()
         return revise(revision)
 
 
+def render_retention_preview(script, folder, *, pilot=False, recent_assets=(), previous_reel=""):
+    from shutil import copy2
+
+    from tools.evening_script import EditorialRejected
+    from tools.openrouter_client import ReviewUnavailable
+    from tools.reel_retention import within_news_length
+    from tools.tech_video_review import VisualPlanRejected
+    from tools.video_briefing import SpeechUnavailable
+
+    options = {"pilot": pilot, "recent_assets": recent_assets}
+    quality = render_with_visual_recovery(script, folder, **options)
+    if "length_v1" not in script.get("retention_preview", {}).get("flags", ()) or within_news_length(quality["duration"]):
+        return quality
+    retry = folder / "retention-length-rewrite"
+    # Mark before requesting a new draft so a resumed preview cannot burn
+    # the same rewrite allowance again.
+    if retry.exists():
+        return quality
+    retry.mkdir()
+    prior = json.loads((folder / "script.json").read_text())
+    narration_seconds = quality["narration_duration"]
+    tail = quality["duration"] - narration_seconds
+    word_target = round(len(prior["narration"].split()) * (30 - tail) / narration_seconds)
+    try:
+        revised = build_script(prior["sources"], prior["date"], retry / "writing", previous_reel=previous_reel,
+                               correction="Adjust the measured runtime while retaining the lead, two sourced facts and payoff. "
+                                          "Remove filler and do not introduce unsupported detail.",
+                               word_target=word_target, replay=prior.get("replay", False), retention_length_retry=True)
+        if prior.get("slot"):
+            revised["slot"] = prior["slot"]
+        if revised["narration"] == prior["narration"]:
+            print("::warning::Retention length rewrite returned identical narration; retaining the reviewed preview.", flush=True)
+            return quality
+        measured = render(revised, retry, **options)
+    except (EditorialRejected, ReviewUnavailable, SpeechUnavailable, VisualPlanRejected, ValueError) as exc:
+        print(f"::warning::Retention length rewrite failed; retaining the reviewed preview: {exc}", flush=True)
+        return quality
+    def distance(seconds):
+        return max(25 - seconds, seconds - 35, 0)
+
+    if distance(measured["duration"]) < distance(quality["duration"]):
+        for path in retry.iterdir():
+            if path.is_file():
+                copy2(path, folder / path.name)
+        return measured
+    return quality
+
+
 def wait_for_publication(base, headers, job_id, ledger, day, folder, *, slot="news"):
     for _ in range(36):
         time.sleep(15)
@@ -372,7 +420,8 @@ def main():
         edition = "daily_news"
         if publish and not reuse:
             raise ValueError("Forced News must be previewed first, then published with reuse_run_id")
-    if edition == "after_close" and now.weekday() >= 5:
+    from tools.reel_retention import active_flags
+    if edition == "after_close" and (now.weekday() >= 5 or active_flags("PUBLISH_EVENING", "daily_news")):
         edition = "daily_news"
     earliest = slot_time(slot)
     if event == "schedule" and now.time() < earliest:
@@ -442,7 +491,10 @@ def main():
         restore(checkpoint_kind, day, folder)
     from tools.reel_editorial_retry import (STORY_RETRY_EDITIONS, record_rejected_story,
                                            rejected_urls, require_story_retries, write_story)
-    can_skip_story = not (replay or queued or forced or reuse)
+    retention_flags = active_flags("PUBLISH_EVENING", edition)
+    if retention_flags and (queued or reuse):
+        raise ValueError("Retention previews require a fresh render without queue_id or reuse_run_id")
+    can_skip_story = not (replay or queued or forced or reuse or retention_flags)
     rejected = rejected_urls(folder, day) if can_skip_story else set()
     script = None if forced else resume_script(folder, day, edition, replay=replay, original_sources=original_sources,
                                                 queued=queued, excluded_urls=rejected)
@@ -452,6 +504,8 @@ def main():
         if any(repeated_story(source, recent_stories) for source in script.get("sources", [])):
             print("Previously selected reporting matches a newer published story; selecting a different event.", flush=True)
             script = None
+    if not queued and not reuse and script and set(script.get("retention_preview", {}).get("flags", ())) != retention_flags:
+        script = None
     if queued and not script:
         raise RuntimeError("Queued story failed revalidation; retained unchanged without generating a replacement")
     if script:
@@ -469,6 +523,7 @@ def main():
         except (ValueError, RuntimeError, OSError, KeyError, TypeError):
             pass
     if not reuse:
+        previous_reel = ""
         if script:
             print("Resuming the approved script; source/model work is already complete.", flush=True)
         else:
@@ -518,7 +573,10 @@ def main():
             dump(folder / "sources.json", sources)
             for source in sources:
                 print(f"Verified {source['newsroom']}: {source['title']} ({source['published_at']})", flush=True)
-            script = write_story(build_script, sources, day, folder, previous_reel=previous_reel, replay=replay)
+            if retention_flags:
+                script = build_script(sources, day, folder / "writing", previous_reel=previous_reel, replay=replay)
+            else:
+                script = write_story(build_script, sources, day, folder, previous_reel=previous_reel, replay=replay)
             if slot == "hot":
                 script["slot"] = slot
             if replay:
@@ -528,7 +586,11 @@ def main():
             script["delivery_queue_id"] = queued["id"]
         from tools.tech_video_review import VisualPlanRejected
         try:
-            render_with_visual_recovery(script, folder, pilot=pilot, recent_assets=ledger.recent_assets(day))
+            if retention_flags:
+                render_retention_preview(script, folder, pilot=pilot, recent_assets=ledger.recent_assets(day),
+                                         previous_reel=previous_reel)
+            else:
+                render_with_visual_recovery(script, folder, pilot=pilot, recent_assets=ledger.recent_assets(day))
         except VisualPlanRejected as exc:
             if can_skip_story and all(source.get("edition") in STORY_RETRY_EDITIONS for source in script["sources"]):
                 record_rejected_story(folder, day, script["sources"], f"visual: {exc}")
@@ -549,6 +611,8 @@ def main():
         retain_validated_export(folder, queued["id"], token)
     if publish:
         saved = artifact.get("script", {}) if isinstance(artifact, dict) else {}
+        from tools.reel_retention import require_publishable
+        require_publishable(folder, saved)
         require_approved_for_publish(saved.get("brand_v4"))
         from tools.delivery_queue import defer
         options = {}

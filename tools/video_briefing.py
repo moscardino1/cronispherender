@@ -319,11 +319,10 @@ def verify_media(path: Path, ffmpeg: str, ffprobe: str, *, end_card=None) -> dic
                 raise ValueError("Missing three-second opening title overlay")
             current = end_card.get("style") == CURRENT_THING
             if current:
-                from tools.brand_current import RECEIPTS_SECONDS
                 if title.get("version") != CURRENT_THING:
                     raise ValueError("Missing Current Thing opening motion")
                 require_title(path, title.get("text"), path.parent, ffmpeg, motion=title)
-                card_seconds = RECEIPTS_SECONDS
+                card_seconds = end_card["duration_seconds"]
             else:
                 require_title(path, title.get("text"), path.parent, ffmpeg)
             require_card_frame(path, end_card.get("series_frame", {}), ffmpeg,

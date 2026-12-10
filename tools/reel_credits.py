@@ -125,7 +125,7 @@ def render_end_card(folder: Path, sources: list[str], *, background_photo=None, 
 
 
 def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, ffprobe: str,
-                   *, outro=None, background_photo=None, opening_cover=None, series=None, current_layout=None) -> dict:
+                   *, outro=None, background_photo=None, opening_cover=None, series=None, current_layout=None, retention_flags=(), follow_audio=None) -> dict:
     from tools.youtube_daily import _media_duration
     from tools import brand
     from tools import brand_current as current
@@ -146,7 +146,8 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
         shutil.copyfile(card, series_path)
         entries = list(dict.fromkeys(sources))
         media = visual_credit_lines(folder)
-        hold_seconds = current.RECEIPTS_SECONDS
+        from tools.reel_retention import closing_duration
+        hold_seconds = closing_duration(retention_flags)
         report = {"version": VERSION, "sources": entries, "entries": entries + media, "style": brand.CURRENT_THING,
                   "caption_credits": [line for line in media if not line.startswith(("Pexels", "Pixabay", "Edits:"))],
                   "font_size": min(row["size"] for row in rows), "card_sha256": _digest(card),
@@ -165,6 +166,9 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
             shutil.copyfile(card, series_path)
             series_report["card_sha256"] = _digest(card)
         hold_seconds = HOLD_SECONDS
+    if current_layout and set(retention_flags) & {"follow_v1", "length_v1"}:
+        report["retention_preview_flags"] = list(retention_flags)
+        series_report["retention_preview_flags"] = list(retention_flags)
     duration = _media_duration(video, ffprobe)
     minimum_content = 3.0 if series else hold_seconds
     if duration < minimum_content:
@@ -229,8 +233,21 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
                     "[finished]format=yuv420p[v];")
     else:
         filters += "[credited]format=yuv420p[v];"
-    filters += (f"[0:a]asetpts=PTS-STARTPTS,adelay={round(intro_seconds * 1000)}:all=1,"
-                f"apad=pad_dur={tail_seconds}[a]")
+    body_audio = (f"[0:a]asetpts=PTS-STARTPTS,adelay={round(intro_seconds * 1000)}:all=1,"
+                  f"apad=pad_dur={tail_seconds}")
+    if follow_audio:
+        report["retention_follow"] = {key: value for key, value in follow_audio.items() if key != "path"}
+        if follow_audio["spoken"]:
+            index = 2 + extra_inputs.count("-i")
+            extra_inputs += ["-i", str(follow_audio["path"])]
+            report["retention_follow"]["start_seconds"] = body_end
+            filters += (f"{body_audio}[speech];[{index}:a]asetpts=PTS-STARTPTS,"
+                        f"adelay={round(body_end * 1000)}:all=1[reason];"
+                        "[speech][reason]amix=inputs=2:duration=first:normalize=0[a]")
+        else:
+            filters += f"{body_audio}[a]"
+    else:
+        filters += f"{body_audio}[a]"
     revised = video.with_name(video.stem + ".credited.mp4")
     # The body has fixed portrait geometry, but concatenated stock scenes can
     # change colour metadata. Reinitializing here resets STARTPTS and tpad at
@@ -268,13 +285,13 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
 
 def require_end_card(video: Path, report: dict) -> None:
     from tools.brand import CURRENT_THING
-    from tools.brand_current import RECEIPTS_SECONDS
+    from tools.reel_retention import closing_duration
     current = isinstance(report, dict) and report.get("style") == CURRENT_THING
     if (not isinstance(report, dict) or report.get("version") != VERSION
             or report.get("video_sha256") != _digest(video)
             or not report.get("sources") or not report.get("entries")
             or report.get("font_size", 0) < MIN_FONT_SIZE
-            or (report.get("duration_seconds") != RECEIPTS_SECONDS if current
+            or (report.get("duration_seconds") != closing_duration(report.get("retention_preview_flags", ())) if current
                 else report.get("duration_seconds", 0) < HOLD_SECONDS)):
         raise ValueError("Missing or stale source end card; regenerate before removing caption credits")
 

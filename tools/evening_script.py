@@ -932,10 +932,12 @@ def focus_reports(sources):
     return "one reported technology development", sources
 
 
-def build_script(sources, day, folder, *, correction="", word_target=None, _narrative_revision=0, _revised_narration="", previous_reel="", replay=False):
-    from tools.openrouter_client import generate_json, get_available_free_models
+def build_script(sources, day, folder, *, correction="", word_target=None, _narrative_revision=0, _revised_narration="", previous_reel="", replay=False, retention_length_retry=False):
+    from tools.openrouter_client import ReviewUnavailable, generate_json, get_available_free_models
     from tools.reel_formats import edition_for
     edition = edition_for(sources)
+    from tools import reel_retention as retention
+    flags = retention.active_flags("PUBLISH_EVENING", edition)
     single = single_source(sources)
     from tools.reel_creative import assignment
     creative = assignment(day, edition, replay=replay)
@@ -953,6 +955,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
     folder.mkdir(parents=True, exist_ok=True)
     # Give the writer one job first. Requiring footage, evidence quotations and
     # four JSON scene objects at once produced headline lists, not spoken copy.
+    if "length_v1" in flags and word_target is None:
+        word_target = 55
     target = min(80, max(45, word_target)) if word_target is not None else 65
     # The spoken recording, not a word estimate, is the authoritative cap.
     # Use a tighter band only after a measured overlong recording.
@@ -1012,19 +1016,36 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             "the title names them (or says 'three people'), never the company that merely supplied or was involved. "
             "A company is the subject of a legal headline only when a source says the company itself is the defendant."
         )
+    if "hook_v1" in flags:
+        narrative_input["retention_hook"] = retention.HOOK_RULE
+    if "pace_v1" in flags:
+        narrative_input["retention_pace"] = retention.PACE_RULE
+    if flags & {"hook_v1", "pace_v1"}:
+        narrative_user = json.dumps(narrative_input, ensure_ascii=False)
     attempt_reports = []
     claims = []
+    style_fallback = None
+    narration_budget = 3 if edition != "after_close" else 4
+    if "length_v1" in flags:
+        narration_budget = 1 if retention_length_retry else 2
+    source_text = "\n".join(item["text"] for item in sources) if "hook_v1" in flags else ""
     date_repair_requested = False
-    for attempt in range(3 if edition != "after_close" else 4):
+    for attempt in range(narration_budget):
         # Switch only the automatically selected model, never an explicit override.
         if attempt >= 2 and available:
             tried = {report["requested_model"] for report in attempt_reports}
             model = next((other for other in available if other not in tried), "openrouter/free")
         excluded_models = tuple({report["model"] for report in attempt_reports}) if attempt >= 2 and automatic_model else ()
-        candidate = {"narration": _revised_narration} if attempt == 0 and _revised_narration else generate_json(
-            system=(narrative_system if attempt == 0 else rewrite_system) + "\n\n" + voice_system,
-            user=narrative_user, model=model, max_tokens=1800,
-            exclude_models=excluded_models, include_model=True)
+        try:
+            candidate = {"narration": _revised_narration} if attempt == 0 and _revised_narration else generate_json(
+                system=(narrative_system if attempt == 0 else rewrite_system) + "\n\n" + voice_system,
+                user=narrative_user, model=model, max_tokens=1800,
+                exclude_models=excluded_models, include_model=True)
+        except ReviewUnavailable:
+            if style_fallback is None:
+                raise
+            narration, claims = style_fallback
+            break
         schema_issues = []
         try:
             if edition != "after_close":
@@ -1107,6 +1128,15 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             warnings.append("Longer explanatory sentence; check natural spoken delivery")
         if len(numerical_facts) > 2:
             warnings.append("More than two figures; retain only numbers useful to the same story")
+        style = []
+        if not issues:
+            if "hook_v1" in flags:
+                style += retention.hook_findings(sentences[0], source_text, MAX_OPENING_WORDS)
+            if "pace_v1" in flags and (len(claims) < 2 or retention.second_claim(claims) != claims[1]["text"]):
+                style.append(retention.PACE_RULE)
+            if style:
+                style_fallback = (narration, claims)
+        warnings.extend(style)
         report = {"attempt": attempt + 1, "mode": "write" if attempt == 0 else "rewrite",
                   "model": candidate.get("_review_model", model) if isinstance(candidate, dict) else model,
                   "requested_model": model, "model_is_requested": not (isinstance(candidate, dict) and candidate.get("_review_model")),
@@ -1116,9 +1146,9 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         attempt_reports.append(report)
         (folder / "narration_quality.json").write_text(json.dumps(attempt_reports, indent=2))
         print("Recap narration: " + json.dumps(report), flush=True)
-        if not issues:
+        if not issues and (not style or attempt == narration_budget - 1):
             break
-        if date_errors:
+        if date_errors and style_fallback is None:
             if date_repair_requested:
                 raise EditorialRejected("Original narration failed before packaging: " + " | ".join(issues))
             date_repair_requested = True
@@ -1127,13 +1157,15 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                                "Never round a value or turn an exact reported comparison into an unsupported claim. ")
         narrative_user = json.dumps({**narrative_input,
                                     "previous_narration": narration, "previous_response": candidate,
-                                    "fix_all": issues,
+                                    "fix_all": issues or style,
                                     "revision_instruction": "Repair the failed sentences and keep the valid supported sentences and their evidence references. "
                                     "For a copied passage, explain the whole idea in different words; do not replace it with another quotation from the reports. "
                                     "For a long opening, split its context into the next sentence and aim for 8–12 words in the first. "
                                     + numeric_instruction + "Recheck every returned sentence, including newly introduced wording, within the TOTAL word budget."})
     else:
-        raise EditorialRejected("Original narration failed before packaging: " + " | ".join(issues))
+        if style_fallback is None:
+            raise EditorialRejected("Original narration failed before packaging: " + " | ".join(issues))
+        narration, claims = style_fallback
     def relevant_evidence(source):
         focused = next((s["text"] for s in writing_sources if s["id"] == source["id"]), source["text"])
         words = copy_tokens(focused)
@@ -1221,7 +1253,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 try:
                     repair_numeric_bindings(draft, sources, model, folder)
                 except UnsupportedNarrationEvidence as exc:
-                    if _narrative_revision >= 2:
+                    if retention_length_retry or _narrative_revision >= 2:
                         raise EditorialRejected('Narration still contains unsupported numbers after bounded repairs: ' + str(exc)) from exc
                     revised = repair_narration(narration, writing_sources, [str(exc)], model)
                     return build_script(sources, day, folder / 'narration-revision',
@@ -1298,6 +1330,9 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                  "does not make, including present-tense market claims from a different editorial day. Reject attribution "
                  "to an unnamed group unless the cited source expressly names that group. Preserve the speaker's stated role."
                  if edition == "daily_news" else "") +
+                (" Treat the retention hook, order and timing targets as preview advice. "
+                 "An opening shape alone is not an issue if the line is factual, coherent and clear."
+                 if flags & {"hook_v1", "pace_v1"} else "") +
                 (" This is a single-source story from one newsroom. Block (supported=false) unless: the newsroom is named "
                  "in the narration; every estimate, risk and unknown from the source is kept as such; nothing unconfirmed "
                  "is presented as fact; title and caption do not overstate. The first scene must carry the report's lead "
@@ -1313,7 +1348,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 else:
                     review["narration_issues"] = [issue for issue in review.get("issues", [])
                         if re.search(r"narration|spoken|hook|opening|takeaway|ending", str(issue), re.I)]
-            if review.get("narration_issues") and _narrative_revision < 2:
+            if review.get("narration_issues") and not retention_length_retry and _narrative_revision < 2:
                 if edition != "after_close":
                     return build_script(sources, day, folder / "narration-revision",
                         correction="Rebuild the disputed sentences AND their evidence bindings: " + json.dumps(review["narration_issues"]),
@@ -1341,6 +1376,12 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             script["fact_review"] = review
             if creative:
                 script["creative_experiment"] = {**creative, "opening_words": len(first_sentence(narration).split())}
+            if flags:
+                script["retention_preview"] = {
+                    "flags": sorted(flags), "second_claim": retention.second_claim(claims),
+                    "style": retention.hook_findings(complete_sentences(narration)[0], source_text, MAX_OPENING_WORDS)
+                    if "hook_v1" in flags else [],
+                }
             return script
         except (ValueError, TypeError, KeyError) as exc:
             last_visual_error = exc if isinstance(exc, VisualPlanError) else None

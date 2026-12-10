@@ -192,6 +192,8 @@ def render_episode(episode, day: str, folder: Path, *, token=None) -> dict:
     from tools.openrouter_client import review_request_budget
     from tools.tech_video_editor import prepare_episode
     from tools.tech_video_review import FinalSceneRejected
+    from tools.reel_retention import active_flags
+    flags = active_flags("PUBLISH_HISTORY")
     if (folder / "video_quality.json").exists():
         try:
             from tools.brand import CURRENT_THING
@@ -199,7 +201,9 @@ def render_episode(episode, day: str, folder: Path, *, token=None) -> dict:
             from tools.tech_history_artifact import validate_artifact
             ready = validate_artifact(folder, day, token=token)
             tokens = ready["quality"].get("brand", {}).get("caption_tokens", {})
-            if not preview_requested("PUBLISH_HISTORY") or tokens.get("version") == CURRENT_THING:
+            saved = json.loads((folder / "script.json").read_text())
+            if (set(saved.get("retention_preview", {}).get("flags", ())) == flags
+                    and (not preview_requested("PUBLISH_HISTORY") or tokens.get("version") == CURRENT_THING)):
                 return ready
         except (ValueError, RuntimeError, OSError, KeyError, TypeError):
             pass
@@ -253,6 +257,9 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
     from tools.reel_credits import apply_end_card
     from tools import brand, brand_current as current
     use_current = current.requested("PUBLISH_HISTORY")
+    from tools import reel_retention as retention
+    flags = retention.active_flags("PUBLISH_HISTORY")
+    lane = "scandals" if series_name(episode) == "Tech Scandals" else "origins"
     from tools.tech_history_branding import (cover_contract, require_video_sequence, require_cover_sequence,
                                              BODY_LAYOUT, render_reel_cover)
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
@@ -261,6 +268,8 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
     folder.mkdir(parents=True, exist_ok=True)
     narration = " ".join(scene["narration"] for scene in episode["scenes"])
     script = {**episode, "version": VERSION, "date": day, "narration": narration}
+    if flags:
+        script["retention_preview"] = {"flags": sorted(flags)}
     from tools.post_evidence import bind_headline
     from tools.brand import first_sentence
     evidence_path = folder / "source_evidence.json"
@@ -348,6 +357,8 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
     if use_current:
         story = current.make_story(episode["id"], cover_spec["series"], day, cover_spec["title"],
                                    [episode["source"]["name"]], narration)
+        if "follow_v1" in flags:
+            story["retention_follow_reason"] = retention.FOLLOW_COPY[lane][0]
         layout = current.plan(story, photos)
         current.validate_layout(layout, visuals=sources, photo_proof=cover_relevance)
         script["brand_v4"] = layout
@@ -364,6 +375,9 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
                     "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k",
                     "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-t", str(duration), "-movflags", "+faststart", str(video)],
                    check=True, capture_output=True)
+    if "follow_v1" in flags:
+        options["retention_flags"] = sorted(flags)
+        options["follow_audio"] = retention.closing_audio(flags, lane, folder, ffmpeg, ffprobe, brand.reel_voice())
     end_card = apply_end_card(video, folder,
         [f"Historical source: {episode['source']['name']}\n{episode['source']['url']}"], ffmpeg, ffprobe,
         series=series_name(episode), background_photo=cover_photo, opening_cover=cover, **options)
@@ -376,6 +390,10 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
     require_video_sequence(end_card, episode["scenes"])
     require_cover_sequence(end_card, cover)
     quality = verify_media(video, ffmpeg, ffprobe, end_card=end_card)
+    if flags:
+        proof = retention.origins_second_claim(episode["scenes"], editorial.get("verdict", {}))
+        style = [item["reason"] for item in editorial.get("warnings", []) if item.get("reason")]
+        retention.complete_render(folder, script, words, flags, quality, end_card, proof=proof, style=style)
     from tools.tech_video_review import FinalSceneRejected
     try:
         final_options = {}
@@ -452,6 +470,9 @@ def run_tech_history(date_value=None, *, publish=False, output_dir=None, state_t
     if publish and (not os.getenv("IG_GRAPH_ACCESS_TOKEN") or not os.getenv("IG_GRAPH_USER_ID")):
         raise RuntimeError("Instagram credentials are missing")
     folder = Path(prepared_dir or output_dir) if prepared_dir or output_dir else Path("output/tech_history") / stamp
+    if publish and (folder / "script.json").exists():
+        from tools.reel_retention import require_publishable
+        require_publishable(folder, json.loads((folder / "script.json").read_text()))
     if prepared_dir:
         from tools.tech_history_artifact import validate_artifact
         rendered = validate_artifact(folder, stamp, token=state_token)

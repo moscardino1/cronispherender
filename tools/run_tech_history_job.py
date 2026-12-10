@@ -169,6 +169,9 @@ def main():
         reuse = restore_ready(day, folder, token=token)
     if queued:
         reuse = False
+    from tools.reel_retention import active_flags
+    if active_flags("PUBLISH_HISTORY") and (queued or reuse):
+        raise ValueError("Retention previews require a fresh render without queue_id or reuse_run_id")
     if reuse:
         from tools.tech_history_artifact import validate_artifact
         validate_artifact(folder, stamp, token=token)
@@ -211,6 +214,8 @@ def main():
         saved["delivery_queue_id"] = queued["id"]
         saved_path.write_text(json.dumps(saved, indent=2))
     if publish:
+        from tools.reel_retention import require_publishable
+        require_publishable(folder, json.loads((folder / "script.json").read_text()))
         from tools.delivery_queue import defer
         deferred = defer(folder, "origins", stamp, token, enqueue=queued is None)
         if deferred:

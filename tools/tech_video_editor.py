@@ -108,8 +108,10 @@ HOOK_CORRECTION = (
 )
 
 
-def require_curiosity_hook(scenes, original):
+def require_curiosity_hook(scenes, original, *, retention_preview=False):
     if original.get("source_basis") != "wikipedia_snapshot_v1":
+        return
+    if retention_preview and original.get("series", "Tech Origins") != "Tech Origins":
         return
     from tools.brand import first_sentence
 
@@ -117,6 +119,11 @@ def require_curiosity_hook(scenes, original):
     topic = re.sub(r"\s*\([^)]*\)", "", original["title"]).strip()
     topic_description = topic and re.match(
         rf"^(?:an?|the)?\s*{re.escape(topic)}s?\s+(?:{DEFINITION_VERBS})s?\b", hook, re.I)
+    if retention_preview:
+        from tools.reel_retention import hook_findings
+        findings = hook_findings(hook, reviewed_facts(original), 14)
+        if findings:
+            raise HookStyleError(HOOK_CORRECTION + " " + "; ".join(findings))
     words = re.findall(r"\b[^\W\d_]+\b", hook)
     named = any(word[0].isupper() and word not in {"I", "AI"} for word in words[1:])
     curiosity = HOOK_CURIOSITY.intersection(re.findall(r"\b\w+\b", hook.casefold()))
@@ -586,7 +593,10 @@ def prepare_episode(original, folder: Path, *, correction=""):
             print("Origins depth advisory: absent categories: " +
                   (", ".join(assessment["missing_categories"]) or "none"), flush=True)
         (folder / "editorial_depth_material.json").write_text(json.dumps({"id": original.get("id"), **assessment}, indent=2) + "\n")
-    cache = folder / "editorial_plan.json"
+    from tools import reel_retention as retention
+    flags = retention.active_flags("PUBLISH_HISTORY")
+    cache = (retention.preview_output(folder, flags) / "editorial_plan.json") if flags else folder / "editorial_plan.json"
+    cache.parent.mkdir(parents=True, exist_ok=True)
     if cache.exists() and not correction:
         saved = json.loads(cache.read_text())
         try:
@@ -601,6 +611,7 @@ def prepare_episode(original, folder: Path, *, correction=""):
     preferred_word_range = ([word_range[0], min(word_range[1], word_range[0] + 40)]
                             if wikipedia and len(reviewed_facts(original).split()) < 130 else [135, 150])
     failures = [correction] if correction else []
+    retention_fallback = None
     review_only, invalid_reviewers, draft = False, [], None
     visual_repair_used = False
     structure_repair = False
@@ -624,6 +635,10 @@ def prepare_episode(original, folder: Path, *, correction=""):
                    "source": original["source"], "original_scenes": original["scenes"],
                    "corrections": failures[-2:], "previous_draft": draft,
                    "caption_contract": "Exactly three scenes and at least four complete narration sentences total, with at least three after the opening hook; keep each extra sentence source-supported."}
+        if "hook_v1" in flags and wikipedia and budget:
+            request["retention_hook"] = retention.HOOK_RULE + " Open with surprising use or consequence; at most 14 words."
+        if "pace_v1" in flags:
+            request["retention_pace"] = retention.PACE_RULE
         if budget:
             request["policy"]["word_range"] = list(word_range)
             request["policy"]["preferred_word_range"] = preferred_word_range
@@ -713,12 +728,17 @@ def prepare_episode(original, folder: Path, *, correction=""):
             hook_warning = None
             if wikipedia:
                 try:
-                    require_curiosity_hook(scenes, original)
-                except HookStyleError:
-                    if script_attempts < max_scripts:
+                    if "hook_v1" in flags:
+                        require_curiosity_hook(scenes, original, retention_preview=True)
+                    else:
+                        require_curiosity_hook(scenes, original)
+                except HookStyleError as exc:
+                    if "hook_v1" not in flags and script_attempts < max_scripts:
                         raise
                     from tools.brand import first_sentence
                     hook_warning = {"check": "origins_hook_style", "opening": first_sentence(scenes[0]["narration"])}
+                    if "hook_v1" in flags:
+                        hook_warning["reason"] = str(exc)
             require_visual_subjects(scenes, original)
             require_factual_ceiling({"scenes": scenes}, original)
             from tools.tech_history import build_caption
@@ -769,8 +789,19 @@ def prepare_episode(original, folder: Path, *, correction=""):
                 estimate = round(sum(len(s["narration"].split()) for s in scenes) / 2.6, 1)
                 review_input["estimated_narration_seconds"] = estimate
                 review_input["required_non_obvious_details"] = depth_detail_target(estimate)
-            verdict = review_json(system=(PROMPTS / "tech_video_review.md").read_text(),
-                user=json.dumps(review_input), max_tokens=2500,
+            reviewer_prompt = (PROMPTS / "tech_video_review.md").read_text()
+            if "hook_v1" in flags and wikipedia and budget:
+                reviewer_prompt += ("\nFor this private retention preview, specific_hook is about factual specificity. "
+                                    "If the opening gives a specific sourced detail, treat its definition/date/other "
+                                    "shape and lack of tension only as style advice. Keep every factual and clarity check.")
+            if "pace_v1" in flags:
+                reviewer_prompt += "\nIn this preview also return retention_proof as requested in the input."
+                review_input["retention_proof_request"] = (
+                    "Alongside the required reviews, return retention_proof as two {quote, fact_index} objects. "
+                    "Quote the entire opening spoken sentence, then the earliest complete sentence that states a "
+                    "different fact, exactly as written. Each fact_index must belong to the respective scene's "
+                    "fact_indices and actually support the quoted sentence. Return [] if either binding is unavailable.")
+            verdict = review_json(system=reviewer_prompt, user=json.dumps(review_input), max_tokens=2500,
                                  exclude_models=list(dict.fromkeys([draft["_review_model"], *invalid_reviewers])))
             (folder / f"editorial_verdict_{attempt + 1}.json").write_text(json.dumps(verdict, indent=2))
             require_editor_verdict(verdict, original, scenes, share_reason=reason, cover_title=title)
@@ -788,9 +819,14 @@ def prepare_episode(original, folder: Path, *, correction=""):
             if visual_repair_used and any(w.get('check') == 'unsupported_visual_subject' for w in visual_warnings):
                 report['visual_subject_repair_used'] = True
             if hook_warning:
-                print("::warning::Origins hook style: opening is a definition or lacks a curiosity hook; published best attempt",
+                print("::warning::Origins hook style: opening missed the curiosity rule; using a source-reviewed draft",
                       flush=True)
                 report["warnings"] = [hook_warning]
+                if "hook_v1" in flags and script_attempts < max_scripts:
+                    retention_fallback = (episode, report)
+                    failures.append(hook_warning["reason"])
+                    review_only = False
+                    continue
             cache.write_text(json.dumps({"episode": episode, "review": report}, indent=2))
             return episode, report
         except VisualPlanError as exc:
@@ -834,6 +870,10 @@ def prepare_episode(original, folder: Path, *, correction=""):
             # drafts to repeat unsupported claims beyond the first issue.
             failures.append(detail[:6000])
             (folder / "editorial_failures.json").write_text(json.dumps(failures, indent=2))
+    if retention_fallback:
+        episode, report = retention_fallback
+        cache.write_text(json.dumps({"episode": episode, "review": report}, indent=2))
+        return episode, report
     raise RuntimeError("Automatic editorial revision exhausted: " + failures[-1])
 
 

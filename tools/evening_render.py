@@ -213,6 +213,12 @@ def render(script, folder, *, pilot=False, recent_assets=()):
     from tools import brand, brand_current as current
     series = series_for(script)
     use_current = current.requested("PUBLISH_EVENING")
+    from tools import reel_retention as retention
+    flags = retention.active_flags("PUBLISH_EVENING", script.get("edition"))
+    lane = "hot" if script.get("slot") == "hot" else script.get("edition")
+    preview = script.get("retention_preview", {})
+    if flags:
+        script["retention_preview"] = {**preview, "flags": sorted(flags)}
     from tools.youtube_daily import DailyStory, _media_duration, _render_daily_stock_segment
     from tools.video_briefing import synthesize, align_scenes, write_captions, verify_media
     from tools.tech_history_branding import render_reel_cover, BODY_LAYOUT
@@ -308,6 +314,8 @@ def render(script, folder, *, pilot=False, recent_assets=()):
         story = current.make_story(story_id, "Hot News" if script.get("slot") == "hot" else series, day,
                                    script["headline_claim"]["text"], [s["newsroom"] for s in script["sources"]],
                                    script["narration"])
+        if "follow_v1" in flags:
+            story["retention_follow_reason"] = retention.FOLLOW_COPY[lane][0]
         layout = current.plan(story, photos)
         current.validate_layout(layout, visuals=scene_assets, photo_proof=cover_relevance)
         script["brand_v4"] = layout
@@ -325,6 +333,9 @@ def render(script, folder, *, pilot=False, recent_assets=()):
         "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k",
         "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-t", str(duration), "-movflags", "+faststart", str(video)],
         check=True, capture_output=True)
+    if flags & {"follow_v1", "length_v1"}:
+        options["retention_flags"] = sorted(flags)
+        options["follow_audio"] = retention.closing_audio(flags, lane, folder, ffmpeg, ffprobe, voice)
     end_card = apply_end_card(video, folder,
         source_credits(script["sources"]), ffmpeg, ffprobe,
         series=series, background_photo=cover_photo, opening_cover=cover, **options)
@@ -345,6 +356,8 @@ def render(script, folder, *, pilot=False, recent_assets=()):
     quality["render_run_id"] = os.getenv("GITHUB_RUN_ID", "")
     quality["brand"] = {"caption_tokens": brand.current_tokens() if use_current else brand.tokens(), "cover": brand.manifest(cover), "end": brand.manifest(folder / "source_end_card.png"),
         "cover_relevance": cover_relevance}
+    retention.complete_render(folder, script, words, flags, quality, end_card,
+                              proof=preview.get("second_claim"), style=preview.get("style", ()))
     dump(folder / "video_quality.json", quality)
     from tools.prepublish_qa import check_reel
     check_reel(folder)

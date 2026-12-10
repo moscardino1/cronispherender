@@ -423,6 +423,10 @@ def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostic
     if not pairs:
         raise RuntimeError("Need two independent reports sharing a concrete headline subject; "
                            "refusing to combine unrelated stories")
+    from tools.reel_retention import active_flags, story_weight
+    retention_scores = {id(s): story_weight(s) for s in candidates
+                        if "scoring_v1" in active_flags("PUBLISH_EVENING", s.get("edition"))}
+
     def conflict_count(pair):
         if CONFLICT_BOOST_POINTS and all(s.get("edition") == "daily_news" and s.get("forced") is not True for s in pair):
             return sum(conflict_story(s) for s in pair)
@@ -462,8 +466,11 @@ def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostic
         return (overlap - 3 * repeated - 100 * sum(s["url"] in excluded_urls for s in pair)
                 + recency + COVERAGE_POINTS * min(COVERAGE_CAP, len(coverage))
                 + sum(hot_story_scout.heat_points(s, heat) for s in pair)
-                + CONFLICT_BOOST_POINTS * (conflict_count(pair) or 0))
+                + CONFLICT_BOOST_POINTS * (conflict_count(pair) or 0)
+                + sum(retention_scores.get(id(source), 0) for source in pair))
     pair = max(pairs, key=score)
+    if retention_scores:
+        print(f"Retention preview story weight: {sum(retention_scores.get(id(source), 0) for source in pair):+d}", flush=True)
     matched = conflict_count(pair)
     if matched is not None:
         print(f"Conflict boost: {matched} of 2 selected sources matched ({CONFLICT_BOOST_POINTS} pts each)", flush=True)

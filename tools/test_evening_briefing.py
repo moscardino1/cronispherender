@@ -1135,3 +1135,33 @@ def test_whole_script_fraction_straddles_threshold(draft, reports, tail, blocked
     else:
         validate_draft(draft, reports, DAY, warnings=warnings)
         assert any(w['check'] == 'copied_runs_advisory' for w in warnings)
+
+
+def test_retention_hook_style_uses_existing_writer_attempts_then_previews(draft, reports, tmp_path, monkeypatch):
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
+    monkeypatch.setenv("PUBLISH_EVENING", "false")
+    monkeypatch.setenv("CRONISPHERE_RETENTION_FLAGS", "hook_v1")
+    monkeypatch.setenv("EVENING_SCRIPT_MODEL", "qwen/writer:free")
+    for source in reports:
+        source["edition"] = "daily_news"
+    passages = [
+        "Borrowing costs rose as cheaper oil offered investors some relief across the stock market.",
+        "Investors watched bond yields because they affect borrowing costs for companies across the wider economy.",
+        "The market also watched energy costs as businesses considered whether to invest in new operations.",
+        "The next report could show whether borrowing costs change as investors assess the market.",
+    ]
+    candidate = {"sentences": [
+        {"text": line, "evidence": [{"source_id": "s1" if index == 1 else "s0", "evidence_id": "0"}]}
+        for index, line in enumerate(passages)
+    ]}
+    for scene in draft["scenes"]:
+        scene["evidence"] = [{"source_id": "s1" if scene["role"] == "development" else "s0", "evidence_id": "0"}]
+    verdict = {key: True for key in ("supported", "natural_spoken", "coherent", "visuals_relevant")}
+    verdict.update(issues=[], narration_issues=[])
+    with patch("tools.openrouter_client.generate_json", side_effect=[candidate, candidate, {}, draft, verdict]) as model:
+        script = build_script(reports, DAY, tmp_path)
+    assert "missing named actor" in script["retention_preview"]["style"]
+    assert script["narration"].startswith(passages[0])
+    assert script["fact_review"]["supported"]
+    assert model.call_count == 5
+    assert "retention_hook" in json.loads(model.call_args_list[0].kwargs["user"])

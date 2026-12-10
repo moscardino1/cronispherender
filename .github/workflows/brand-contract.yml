@@ -32,6 +32,7 @@ jobs:
           tests/test_origins_depth.py
           tests/test_origins_evidence.py
           tests/test_origins_hook.py
+          tests/test_reel_retention_preview.py
           tests/test_brand_v4.py
           tests/test_brand_tabloid.py
           tests/test_brand_cover_polish.py
@@ -116,6 +117,7 @@ jobs:
           tools/test_evening_briefing.py::test_writer_preserves_approved_narration_and_uses_ranked_free_model
           tools/test_evening_briefing.py::test_packaging_citation_cleanup_never_removes_factual_numbers_or_unknown_references
           tools/test_evening_briefing.py::test_supported_style_variation_reaches_review_without_writer_retry
+          tools/test_evening_briefing.py::test_retention_hook_style_uses_existing_writer_attempts_then_previews
           tools/test_evening_briefing.py::test_writer_rejects_numeric_headline_list_before_tts
           tools/test_evening_briefing.py::test_oversized_number_heavy_recap_is_rewritten_before_packaging
           tools/test_evening_briefing.py::test_persistent_rewrite_failure_switches_auto_selected_free_writer

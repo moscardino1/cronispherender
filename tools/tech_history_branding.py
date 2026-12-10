@@ -144,8 +144,8 @@ def require_series_outro(report, *, series=None, start=None):
     if report.get("style") in SUPPORTED_VERSIONS:
         expected["style"] = report["style"]
     if report.get("style") == CURRENT_THING:
-        from tools.brand_current import RECEIPTS_SECONDS
-        expected["duration_seconds"] = RECEIPTS_SECONDS
+        from tools.reel_retention import closing_duration
+        expected["duration_seconds"] = closing_duration(report.get("retention_preview_flags", ()))
     if (any(report.get(key) != value for key, value in expected.items())
             or not re.fullmatch(r"[0-9a-f]{64}", str(report.get("card_sha256", "")))):
         raise ValueError("Stale or incorrect series ending; regenerate the Tech Files artifact")

@@ -841,7 +841,7 @@ def require_automated_review(original, script, quality):
     if script.get("brand_v4"):
         from tools.reel_opening import DURATION
         opening_seconds = DURATION
-    episode = {k: v for k, v in script.items() if k not in {"version", "date", "narration", "scene_timing", "headline_claim", "visual_credits", "delivery_queue_id", "speech_start_seconds", "brand_v4"}}
+    episode = {k: v for k, v in script.items() if k not in {"version", "date", "narration", "scene_timing", "headline_claim", "visual_credits", "delivery_queue_id", "speech_start_seconds", "brand_v4", "retention_preview"}}
     review = quality.get("automated_review")
     if not isinstance(review, dict) or review.get("passed") is not True:
         raise ValueError("Missing automated editorial and visual review")
