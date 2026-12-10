@@ -3,7 +3,7 @@ import math
 from pathlib import Path
 import subprocess
 
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageOps
 
 from tools import brand
 from tools.news_card_visuals import asset_file
@@ -15,6 +15,7 @@ INK = "#181818"
 GRAY = "#505050"
 RULE = "#dedede"
 ACCENT = "#163a7a"
+HEADLINE_BOX = (60, 300, 1020, CONTENT[1])
 PARODY_LABEL = "PARODY / FICTIONAL DIALOGUE"
 
 
@@ -52,6 +53,21 @@ def _header(card, source_line, lane, *, synthetic=False):
         for index, row in enumerate(rows):
             draw.text((68, 311 + index * (point + 13)), row, font=font, fill=INK, anchor="lt")
     return image
+
+
+def verify_hot_opening_headline(display_card, *frames):
+    """Compare actual title glyphs, ignoring codec noise and animated content."""
+    def ink_mask(image):
+        if image.size != SIZE:
+            raise ValueError("Hot opening must use portrait card dimensions")
+        return image.crop(HEADLINE_BOX).convert("L").point(lambda level: 255 if level < 128 else 0)
+
+    expected = ink_mask(_header(display_card, "", "HOT NEWS"))
+    expected_ink = expected.histogram()[255]
+    for frame in frames:
+        different = ImageChops.difference(ink_mask(frame), expected).histogram()[255]
+        if different > expected_ink * .02:
+            raise ValueError("Rendered Hot headline differs from the verified claim")
 
 
 def _parody(image, input_folder, asset, text):
@@ -92,22 +108,25 @@ def _fact_panel(fact, path):
     panel.save(path)
 
 
-def render_card_segments(script, scenes, words, plans, folder, ffmpeg, ffprobe):
+def render_card_segments(script, scenes, words, plans, folder, ffmpeg, ffprobe, *, hot_claim=None):
     """Render visual segments only. Shared packaging handles the original audio."""
     from tools.evening_render import dump, source_credits
+    from tools.news_card_plan import hot_opening_card
 
     folder = Path(folder)
     cards = script["cards"]
     if len(cards) != len(scenes) or len(plans) != len(cards) or not words:
         raise ValueError("Every card needs a timed interval and a verified visual plan")
     source_line = "Source · " + " / ".join(dict.fromkeys(line.split(" / ", 1)[0] for line in source_credits(script["sources"])))
+    opening = hot_opening_card(script, hot_claim) if hot_claim is not None else None
     parts, report = [], []
     for index, (card, timing, visual) in enumerate(zip(cards, scenes, plans)):
         seconds = timing["end"] - timing["start"]
         if not math.isfinite(seconds) or seconds < .25:
             raise ValueError("Every card needs enough time to read its content")
         synthetic = script.get("hot_synthetic") is True
-        image = _header(card, "Synthetic test sources" if synthetic else source_line,
+        display_card = opening if index == 0 and opening is not None else card
+        image = _header(display_card, "Synthetic test sources" if synthetic else source_line,
                         "HOT NEWS" if script.get("slot") == "hot" else "TECH FILES", synthetic=synthetic)
         kind = visual["kind"]
         if kind == "parody_art":
@@ -144,6 +163,8 @@ def render_card_segments(script, scenes, words, plans, folder, ffmpeg, ffprobe):
                 "-preset", "ultrafast", "-threads", "2", "-crf", "19", "-pix_fmt", "yuv420p", part)
         report.append({"kind": card["kind"], "text": card["text"], **timing, "visual": visual, "frames": frames_count,
                        "content_box": box, "reveals": reveals, "parody_label": PARODY_LABEL if kind == "parody_art" else None})
+        if index == 0 and opening is not None:
+            report[-1]["display_text"] = opening["text"]
         parts.append(part)
     dump(folder / "card_plan.json", report)
     return parts

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 from copy import deepcopy
 from datetime import date, datetime
 import json
@@ -103,10 +104,47 @@ def require_unique(script, history):
                     raise ValueError("Development already published, queued or rejected in News")
 
 
+def headline_review_binding(script, claim):
+    """Bind the existing review verdict to the Hot headline, speech and reports."""
+    payload = {key: script[key] for key in ("date", "narration", "scenes", "sources", "fact_review")}
+    payload["claim"] = claim
+    canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode()).hexdigest()
+
+
+def checked_headline(script):
+    from tools.attribution_check import attribution_defects
+    from tools.post_contract import news_headline, require_headline
+    from tools.spoken_text import complete_sentences
+
+    if script.get("cover_headline_version") not in (None, "reviewed_short_v1"):
+        raise ValueError("Unknown Hot headline version")
+    claim = require_headline(news_headline(script))
+    if script.get("headline_claim", claim) != claim:
+        raise ValueError("Hot headline metadata differs from its recomputed claim")
+    separate_headline = claim["text"] != complete_sentences(script["narration"])[0]
+    if separate_headline:
+        # An offline receiver can verify extractive support independently of
+        # the verdict. Paraphrases need a separate reviewed format.
+        def comparison(text):
+            return " ".join(text.split()).rstrip(".").casefold()
+
+        urls = {ref["url"] for ref in claim["evidence"]}
+        passages = [ref["passage"] for ref in claim["evidence"]]
+        titles = [report["title"] for report in script["sources"] if report["url"] in urls]
+        if (comparison(claim["text"]) not in {comparison(text) for text in [*titles, *passages]}
+                or attribution_defects(claim["text"], script["sources"])):
+            raise ValueError("Hot short headline lacks direct support in the bound source title or passage")
+    review_pin = script.get("hot_headline_review_sha256")
+    if ((review_pin is not None or separate_headline)
+            and review_pin != headline_review_binding(script, claim)):
+        raise ValueError("Hot headline differs from the reviewed script")
+    return claim
+
+
 def checked_script(script, day, now):
     from tools.evening_script import VERSION, draft_errors, validate_draft
     from tools.news_card_plan import require_one_story
-    from tools.post_contract import news_headline, require_headline
 
     check_context(script, day, now)
     selected, excluded = select_sources(script["sources"], day, now)
@@ -120,7 +158,7 @@ def checked_script(script, day, now):
     validated = validate_draft(deepcopy(script), selected, day)
     if validated["narration"] != script["narration"] or draft_errors(script, selected):
         raise ValueError("Hot candidate failed existing editorial checks")
-    return require_headline(news_headline(script))
+    return checked_headline(script)
 
 
 def manifest_for(folder, script, assets, *, synthetic):
@@ -149,6 +187,7 @@ def input_fingerprint(saved):
 def write_candidate(sources, history, day, folder, *, now):
     """Explicit preparation entry point, separate from the saved/offline renderer."""
     from tools.evening_script import build_script
+    from tools.post_contract import news_headline
 
     if not enabled():
         raise ValueError("Hot candidate writing is disabled")
@@ -156,13 +195,16 @@ def write_candidate(sources, history, day, folder, *, now):
     selected, excluded = select_sources(sources, day, now)
     require_unique({"date": day, "sources": selected}, history)
     script = build_script(selected, day, folder, hot_clock=now, hot_excluded=excluded)
-    return {**script, "slot": "hot", "pilot": False}
+    script.update(slot="hot", pilot=False)
+    script["hot_headline_review_sha256"] = headline_review_binding(script, news_headline(script))
+    checked_script(script, day, now)
+    return script
 
 
 def prepare(saved, out, now, *, synthetic=False):
     from tools.brand import reel_voice
     from tools.news_card_plan import default_cards, validate_cards
-    from tools.reel_credits import apply_end_card
+    from tools.reel_credits import apply_end_card, decoded_frame
     from tools.reel_speech import load
     from tools.tech_history_branding import render_series_outro
     from tools.video_briefing import verify_media
@@ -178,8 +220,6 @@ def prepare(saved, out, now, *, synthetic=False):
     if script.get("cards") is None:
         script["cards"] = default_cards(script["scenes"])
     script["cards"] = validate_cards(script)
-    if script["cards"][0]["text"] != script["headline_claim"]["text"]:
-        raise ValueError("White Hot cover must show the source-bound opening headline")
     voice = reel_voice()
     cached = load(saved, script["narration"], f"edge/{voice['id']}/{voice['rate']}/{voice['pitch']}/tail0.2")
     if cached is None:
@@ -199,12 +239,13 @@ def prepare(saved, out, now, *, synthetic=False):
         audio, words = trim_opening(staged, words, ffmpeg)
         script["speech_start_seconds"] = words[0]["start"]
     video, cover, timings, visuals, frame = render_white_card_body(
-        script, audio, words, out, ffmpeg, ffprobe, assets_folder=saved, transport_assets=True)
+        script, audio, words, out, ffmpeg, ffprobe, assets_folder=saved, transport_assets=True, hot_claim=script["headline_claim"])
     assets = [v["asset"] for v in visuals if "asset" in v]
     script["visual_credits"] = list(dict.fromkeys(a["credit"] for a in assets))
     follow = render_series_outro(out, "Daily Brief", cover, footer="Sources and credits in caption")
     end = apply_end_card(video, out, source_credits(script["sources"]), ffmpeg, ffprobe,
                          outro=follow, background_photo=cover)
+    decoded_frame(video, ffmpeg, frame).save(cover, "JPEG", quality=96)
     dump(out / "script.json", script)
     dump(out / "speech_timing.json", words)
     dump(out / "card_assets.json", assets)
@@ -247,8 +288,8 @@ def validate(folder, day, *, now):
     if record != manifest_for(folder, script, assets, synthetic=record["synthetic"]):
         raise ValueError("Hot artifact digest mismatch")
     claim = checked_script(script, day, now)
-    if script.get("headline_claim") != claim or script["cards"][0]["text"] != claim["text"]:
-        raise ValueError("Hot cover differs from its verified opening claim")
+    if script.get("headline_claim") != claim:
+        raise ValueError("Hot artifact is missing its recomputed headline claim")
     if script.get("visual_credits") != list(dict.fromkeys(a["credit"] for a in assets)):
         raise ValueError("Hot caption credits differ from cleared assets")
     caption = (folder / "caption.txt").read_text()
@@ -276,7 +317,7 @@ def validate(folder, day, *, now):
             raise ValueError("Hot receipt digest mismatch")
         verify_card_frame(video, path, ffmpeg, at_seconds=receipt["start_seconds"] + receipt["duration_seconds"] / 2,
                           filename=f"verified-{name}")
-    qa = check_white_card_body(folder, script, quality)
+    qa = check_white_card_body(folder, script, quality, hot_claim=claim)
     qa["kind"] = FORMAT
     dump(folder / "prepublish_qa.json", qa)
     return {"script": script, "quality": quality, "manifest": record, "qa": qa,

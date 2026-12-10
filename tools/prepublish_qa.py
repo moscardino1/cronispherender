@@ -315,17 +315,21 @@ def check_news_card_preview(folder, script, quality):
     return check_white_card_body(folder, script, quality)
 
 
-def check_white_card_body(folder, script, quality):
+def check_white_card_body(folder, script, quality, *, hot_claim=None):
     import shutil
+    from io import BytesIO
 
-    from PIL import ImageChops, ImageStat
-    from tools.news_card_plan import validate_cards
-    from tools.news_card_render import PARODY_LABEL
+    from PIL import Image, ImageChops, ImageStat
+    from tools.news_card_plan import hot_opening_card, validate_cards
+    from tools.news_card_render import FPS, PARODY_LABEL, verify_hot_opening_headline
     from tools.news_card_visuals import verify_visual
     from tools.reel_credits import decoded_frame, verify_card_frame
 
     reference = quality.get("visual_reference", False)
+    if hot_claim is not None and reference:
+        raise ValueError("Hot cannot use a visual reference")
     cards = validate_cards(script, visual_reference=reference)
+    opening = hot_opening_card(script, hot_claim) if hot_claim is not None else None
     for name, key in (("script.json", "script_sha256"), ("card_plan.json", "plan_sha256"),
                       ("card_assets.json", "assets_sha256"), ("caption.txt", "caption_sha256"),
                       ("evening-briefing.mp4", "sha256"), ("reel_cover.jpg", "cover_sha256")):
@@ -350,6 +354,25 @@ def check_white_card_body(folder, script, quality):
     ffmpeg = shutil.which("ffmpeg")
     first = verify_card_frame(video, cover, ffmpeg, at_seconds=cover_time,
                               filename="card_cover_verified.png")
+    if opening is not None:
+        opening_end = timings[0]["end"]
+        if cover_time != min(1.2, opening_end / 2):
+            raise ValueError("Hot cover must be sampled at the opening card's cover time")
+        # Sample the actual opening and the last frame before the next card.
+        last = (round(opening_end * FPS) - 1) / FPS
+        frame = decoded_frame(video, ffmpeg, cover_time)
+        with Image.open(cover) as uploaded:
+            verify_hot_opening_headline(opening, uploaded, decoded_frame(video, ffmpeg, 0),
+                                        frame, decoded_frame(video, ffmpeg, last))
+            expected_jpeg = BytesIO()
+            frame.save(expected_jpeg, "JPEG", quality=96)
+            with Image.open(expected_jpeg) as expected:
+                # Compare local regions so a wrong graphic cannot hide in a
+                # mostly white cover. Allow small JPEG implementation noise.
+                difference = ImageChops.difference(uploaded.convert("RGB"), expected.convert("RGB"))
+            tiles = difference.resize((30, 48), Image.Resampling.BOX)
+            if any(high > 3 for _, high in tiles.getextrema()):
+                raise ValueError("Hot cover does not match the encoded opening frame")
     if not 0 <= script["speech_start_seconds"] <= .5:
         raise ValueError("Card narration must begin within half a second")
     motion = []
@@ -357,6 +380,9 @@ def check_white_card_body(folder, script, quality):
         if (plan["text"] != card["text"] or plan["kind"] != card["kind"]
                 or any(plan[key] != timing[key] for key in ("start", "end"))):
             raise ValueError("Card copy or timing changed in the export")
+        display = opening["text"] if i == 0 and opening is not None else None
+        if opening is not None and (("display_text" in plan) != (i == 0) or plan.get("display_text") != display):
+            raise ValueError("Card display metadata differs from the verified claim")
         visual = plan["visual"]
         verify_visual(script, card, i, visual, folder, reference=reference)
         if visual["kind"] == "parody_art":

@@ -56,6 +56,7 @@ jobs:
           tests/test_single_source_forced.py
           tests/test_forced_replace.py
           tests/test_hot_slot.py
+          tests/test_hot_white_canary.py
           tests/test_news_cards.py
           tests/test_dated_price_writer.py
           tests/test_origins_writer_validators.py

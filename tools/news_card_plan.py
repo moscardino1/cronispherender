@@ -107,6 +107,17 @@ def validate_cards(script, *, visual_reference=False):
     return cards
 
 
+def hot_opening_card(script, claim):
+    """Supply visual copy without changing the spoken card or its sentence indexes."""
+    from tools.hot_white_canary import FORMAT
+
+    if (script.get("hot_format") != FORMAT or script.get("slot") != "hot"
+            or script.get("edition") != "daily_news" or script.get("headline_claim") != claim):
+        raise ValueError("Reviewed white-card headline is only for the verified Hot format")
+    opening = validate_cards(script)[0]
+    return {**opening, "text": claim["text"]}
+
+
 def can_review_meme(proposal, sources):
     if not isinstance(proposal, dict):
         return False

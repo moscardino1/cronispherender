@@ -426,7 +426,7 @@ def render_card_mode(script, audio, words, folder, ffmpeg, ffprobe, *, assets_fo
 
 
 def render_white_card_body(script, audio, words, folder, ffmpeg, ffprobe, *, assets_folder=None, cuts=None,
-                           visual_reference=False, transport_assets=False):
+                           visual_reference=False, transport_assets=False, hot_claim=None):
     from tools.news_card_plan import card_boundaries
     from tools.news_card_render import encoder, render_card_segments
     from tools.news_card_visuals import asset_file, resolve_visuals
@@ -437,6 +437,8 @@ def render_white_card_body(script, audio, words, folder, ffmpeg, ffprobe, *, ass
     folder.mkdir(parents=True, exist_ok=True)
     duration = _media_duration(audio, ffprobe)
     align_scenes(script, words, duration)
+    if hot_claim is not None and visual_reference:
+        raise ValueError("Hot cannot use a visual reference")
     if cuts is not None and not visual_reference:
         raise ValueError("Only the verified visual reference has explicit cuts")
     boundaries = cuts if cuts is not None else card_boundaries(script, words, duration)
@@ -456,7 +458,7 @@ def render_white_card_body(script, audio, words, folder, ffmpeg, ffprobe, *, ass
         if source.resolve() != target.resolve():
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
-    parts = render_card_segments(script, timings, words, visuals, folder, ffmpeg, ffprobe)
+    parts = render_card_segments(script, timings, words, visuals, folder, ffmpeg, ffprobe, hot_claim=hot_claim)
     listing = folder / "news-cards-concat.txt"
     listing.write_text("".join(f"file '{part.name}'\n" for part in parts))
     video, cover = folder / "evening-briefing.mp4", folder / "reel_cover.jpg"

@@ -19,6 +19,7 @@ LINES = [
     "Its humidity sensor measures changes inside a room.",
     "The device stores readings locally when the connection drops.",
 ]
+COVER = "Northstar launches its pocket weather station."
 QUOTES = [
     "The new Northstar weather station is small enough to carry in one hand.",
     "Users can see the latest measurement on an integrated screen rather than using an app.",
@@ -27,7 +28,7 @@ QUOTES = [
 ]
 
 
-def saved_inputs(folder, *, spoken=False):
+def saved_inputs(folder, *, spoken=False, short_headline=True):
     from tools.evening_render import dump
     from tools.reel_speech import save
 
@@ -39,7 +40,7 @@ def saved_inputs(folder, *, spoken=False):
          "title": title, "published_at": f"{DAY}T09:12:00-05:00",
          "text": " ".join(QUOTES) + remainder * 12}
         for i, (outlet, domain, title) in enumerate([
-            ("The Verge", "www.theverge.com", "Northstar unveils a pocket weather station"),
+            ("The Verge", "www.theverge.com", COVER.rstrip(".")),
             ("Ars Technica", "arstechnica.com", "Northstar weather station gets a local display"),
         ])
     ]
@@ -53,6 +54,11 @@ def saved_inputs(folder, *, spoken=False):
               "caption": "Network interruptions need not erase the record.",
               "question": "Which room would you check first?", "sources": reports, "scenes": scenes,
               "fact_review": dict.fromkeys(("supported", "natural_spoken", "coherent", "visuals_relevant"), True)}
+    if short_headline:
+        from tools.post_contract import news_headline
+
+        script.update(title=COVER, cover_headline_version="reviewed_short_v1")
+        script["hot_headline_review_sha256"] = hot.headline_review_binding(script, news_headline(script))
     dump(folder / "script.json", script)
     dump(folder / "hot-history.json", {"hot": [], "news": []})
     audio = folder / "narration.wav"
@@ -105,6 +111,11 @@ def test_offline_hot_export_keeps_story_and_receipts(candidate):
     assert artifact["qa"]["passed"] and not artifact["qa"]["publication_authorized"]
     assert len(artifact["qa"]["moving_cards"]) == 4
     assert (folder / "series_end_card.png").exists()
+    opening = artifact["script"]["cards"][0]
+    assert opening["text"] == LINES[0] and opening["sentence_indexes"] == [0]
+    assert artifact["script"]["headline_claim"]["text"] == COVER
+    rendered = json.loads((folder / "card_plan.json").read_text())[0]
+    assert rendered["text"] == LINES[0] and rendered["display_text"] == COVER
     with pytest.raises(ValueError, match="exact current Toronto date"):
         hot.validate(folder, DAY, now=NOW + timedelta(days=1))
 
@@ -171,8 +182,24 @@ def forbidden(*args, **kwargs):
     pytest.fail("No-delivery path crossed into network, state or publisher")
 
 
+def rehash(stage, key, filename):
+    from tools.evening_render import dump
+
+    quality = json.loads((stage / "video_quality.json").read_text())
+    quality[key] = hot.digest(stage / filename)
+    dump(stage / "video_quality.json", quality)
+    script = json.loads((stage / "script.json").read_text())
+    dump(stage / "hot-candidate.json", hot.manifest_for(stage, script, [], synthetic=True))
+
+
 def test_flask_receiver_accepts_only_explicit_format_and_returns_before_delivery(candidate, tmp_path, monkeypatch):
     import app
+    import requests
+    from PIL import Image, ImageDraw
+    from tools.evening_render import dump
+    from tools.news_card_render import HEADLINE_BOX, _header
+    from tools.post_contract import news_headline
+    import tools.tech_history_state as history
     import tools.delivery_queue as queue
     import tools.evening_publish as publish
     import tools.instagram_graph as graph
@@ -182,17 +209,19 @@ def test_flask_receiver_accepts_only_explicit_format_and_returns_before_delivery
     monkeypatch.setattr(app, "_scheduled_authorized", lambda _: True)
     monkeypatch.setattr(hot, "current_time", lambda: NOW)
     for module, function in [(app, "_update_job_status"), (app.threading.Thread, "start"),
+                             (requests.sessions.Session, "request"), (history.HistoryLedger, "__init__"),
+                             (queue.DeliveryQueue, "__init__"),
                              (queue, "defer"), (queue.DeliveryQueue, "write"), (graph, "publish_reel"),
                              (publish, "reconcile"), (publish, "publish")]:
         monkeypatch.setattr(module, function, forbidden)
     client = app.app.test_client()
 
-    def send(suffix="", legacy=False, swap=None, publish_requested=False):
+    def send(suffix="", legacy=False, swap=None, publish_requested=False, stage=folder):
         fields = (publish.FILES if legacy else hot.files()).copy()
         query = f"?slot=hot&edition=daily_news&date={DAY}&publish={'true' if publish_requested else 'false'}"
         if not legacy:
             query += f"&format={hot.FORMAT}"
-        files = {key: (io.BytesIO((folder / name).read_bytes() if name != swap else b"{}"), name)
+        files = {key: (io.BytesIO((stage / name).read_bytes() if name != swap else b"{}"), name)
                  for key, (name, _) in fields.items()}
         return client.post("/api/evening-briefing-artifact" + query + suffix,
                            data=files, content_type="multipart/form-data",
@@ -211,6 +240,73 @@ def test_flask_receiver_accepts_only_explicit_format_and_returns_before_delivery
     assert send(swap="script.json").status_code == 400
     assert send(legacy=True).status_code == 400
     assert client.get("/api/evening-briefing-capabilities?slot=news").json.get("hot_white_format") is None
+
+    for mutation, message in (
+        ("metadata", "Card display metadata differs"),
+        ("claim", "metadata differs from its recomputed claim"),
+        ("unsupported", "lacks direct support"),
+        ("unreviewed", "differs from the reviewed script"),
+        ("indexes", "Card sentence indexes must cover narration"),
+        ("binding", "Card text must match its bound narration"),
+        ("cover", "Rendered Hot headline differs"),
+        ("graphic", "Hot cover does not match the encoded opening frame"),
+    ):
+        stage = tmp_path / mutation
+        shutil.copytree(folder, stage)
+        if mutation == "metadata":
+            plan = json.loads((stage / "card_plan.json").read_text())
+            plan[0]["display_text"] = LINES[0]
+            dump(stage / "card_plan.json", plan)
+            rehash(stage, "plan_sha256", "card_plan.json")
+        elif mutation in ("claim", "unsupported", "unreviewed", "indexes", "binding"):
+            script = json.loads((stage / "script.json").read_text())
+            if mutation == "unsupported":
+                script["title"] = "Northstar recalls its pocket weather station."
+                script["headline_claim"] = news_headline(script)
+                script["hot_headline_review_sha256"] = hot.headline_review_binding(script, script["headline_claim"])
+            elif mutation == "claim":
+                script["headline_claim"]["text"] = LINES[0]
+            elif mutation == "unreviewed":
+                script.pop("hot_headline_review_sha256")
+            elif mutation == "indexes":
+                script["cards"][0]["sentence_indexes"] = [1]
+            else:
+                script["cards"][0]["text"] = COVER
+            dump(stage / "script.json", script)
+            rehash(stage, "script_sha256", "script.json")
+        else:
+            with Image.open(stage / "reel_cover.jpg") as source:
+                cover = source.convert("RGB")
+            if mutation == "cover":
+                wrong_title = _header({"kind": "headline", "text": LINES[0]}, "", "HOT NEWS")
+                cover.paste(wrong_title.crop(HEADLINE_BOX), HEADLINE_BOX[:2])
+            else:
+                ImageDraw.Draw(cover).rectangle((80, 600, 150, 670), fill="black")
+            cover.save(stage / "reel_cover.jpg", quality=96)
+            rehash(stage, "cover_sha256", "reel_cover.jpg")
+        response = send(stage=stage)
+        assert response.status_code == 400 and message in response.json["error"]
+        assert not list((tmp_path / "output/evening_briefing" / DAY).iterdir())
+
+    # A wrong encoded opening and matching wrong cover are still rejected.
+    from tools import news_card_render
+
+    def wrong_opening(card, *args, **kwargs):
+        return _header({**card, "text": LINES[0]} if card["kind"] == "headline" else card, *args, **kwargs)
+
+    for key in ("GITHUB_ACTIONS", "GITHUB_EVENT_NAME", "PUBLISH_EVENING"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setattr(news_card_render, "_header", wrong_opening)
+    stage = tmp_path / "wrong-video"
+    # Disable only the local pixel comparison while creating the malformed
+    # files. The receiver uses the real renderer and verifier below.
+    with pytest.MonkeyPatch.context() as render:
+        render.setattr(news_card_render, "verify_hot_opening_headline", lambda *args: None)
+        hot.prepare(folder.parent / "saved", stage, NOW, synthetic=True)
+    monkeypatch.setattr(news_card_render, "_header", _header)
+    response = send(stage=stage)
+    assert response.status_code == 400 and "Rendered Hot headline differs" in response.json["error"]
+    assert not list((tmp_path / "output/evening_briefing" / DAY).iterdir())
 
 
 def test_runner_off_uses_established_path_and_on_skips_before_state(monkeypatch, candidate):
