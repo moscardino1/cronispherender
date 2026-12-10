@@ -940,7 +940,7 @@ def focus_reports(sources):
     return "one reported technology development", sources
 
 
-def build_script(sources, day, folder, *, correction="", word_target=None, _narrative_revision=0, _revised_narration="", previous_reel="", replay=False, local_cards=False):
+def build_script(sources, day, folder, *, correction="", word_target=None, _narrative_revision=0, _revised_narration="", previous_reel="", replay=False, local_cards=False, hot_clock=None, hot_excluded=()):
     from tools.openrouter_client import generate_json, get_available_free_models
     from tools.reel_formats import edition_for
     edition = edition_for(sources)
@@ -953,6 +953,14 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             sources = list(selected)
             if len({source["newsroom"] for source in sources}) < 2:
                 raise EditorialRejected("Card preview found fewer than two reports of the chosen development")
+    if hot_clock is not None:
+        from tools import news_card_plan
+        from tools.hot_white_canary import select_sources
+        if edition != "daily_news" or replay or local_cards:
+            raise ValueError("Hot white writing requires automatic current Daily News")
+        sources, excluded = select_sources(sources, day, hot_clock)
+        excluded_reports = (*hot_excluded, *excluded)
+    card_writer = local_cards or hot_clock is not None
     single = single_source(sources)
     from tools.reel_creative import assignment
     creative = assignment(day, edition, replay=replay)
@@ -1006,7 +1014,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 narrative_input["single_source_rules"].extend(MARKET_RULES)
             else:
                 narrative_input["instruction"] += " " + " ".join(MARKET_RULES)
-    if local_cards:
+    if card_writer:
         narrative_input["story_focus"] = sources[0]["title"]
         narrative_input["instruction"] += (" Every sentence must explain this one chosen development. "
             "Reports about other products or events are for QA only and must never become co-subjects.")
@@ -1139,6 +1147,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         print("Recap narration: " + json.dumps(report), flush=True)
         if not issues:
             break
+        if hot_clock is not None:
+            raise EditorialRejected("Hot development failed grounded narration: " + " | ".join(issues))
         if date_errors:
             if date_repair_requested:
                 raise EditorialRejected("Original narration failed before packaging: " + " | ".join(issues))
@@ -1179,7 +1189,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             "packaging_instruction": "Add metadata to these four immutable passages. Supply short titles, relevant real-video queries and supporting source_id/evidence_id selections. Never rewrite narration or write quotations."}
     from tools.footage_diagnostics import CONCRETE_QUERY_RULE, warn_abstract_queries
     packaging_system += "\n" + CONCRETE_QUERY_RULE
-    if local_cards:
+    if card_writer:
         base["optional_card_meme"] = ("Optional: return card_meme {text, premise, source_id}. "
             "The text is three short lines of clearly fictional dialogue between story subjects, "
             "with the punchline last. Premise is an exact source passage stating the joke's factual basis. "
@@ -1195,7 +1205,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         draft = generate_json(system=packaging_system, user=user, model=model, max_tokens=1800)
         (folder / f"draft_{attempt}.json").write_text(json.dumps(draft, indent=2, ensure_ascii=False))
         meme = None
-        if local_cards:
+        if card_writer:
             draft.pop("cards", None)
             proposal = draft.pop("card_meme", None)
             if news_card_plan.can_review_meme(proposal, sources):
@@ -1266,6 +1276,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 raise ValueError("\n".join(mechanical))
             repair_visual_plans(draft, model, folder, attempt, visual_repairs)
             draft['cover_query'] = draft['scenes'][0]['visual_query']
+            if hot_clock is not None:
+                news_card_plan.require_one_story(draft["scenes"], sources, excluded_reports)
             if local_cards:
                 script = validate_draft(draft, sources, day, warnings=packaging_warnings,
                                         local_cards=True, excluded_reports=excluded_reports)
@@ -1302,7 +1314,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 raise ValueError("Preserve approved_narration exactly when splitting it into scenes")
             preview_review = ""
             review_input = {"reports": sources, "script": draft}
-            if local_cards:
+            if card_writer:
                 preview_review += (" A second unrelated product story or company event is a material narration defect. "
                                    "Reports excluded from writing must never supply any spoken claim.")
                 review_input["excluded_report_titles"] = [report["title"] for report in excluded_reports]
@@ -1357,6 +1369,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                         if re.search(r"narration|spoken|hook|opening|takeaway|ending", str(issue), re.I)]
             if review.get("narration_issues") and _narrative_revision < 2:
                 if edition != "after_close":
+                    if hot_clock is not None:
+                        raise EditorialRejected("Hot development failed review; no regeneration of the rejected story")
                     return build_script(sources, day, folder / "narration-revision",
                         correction="Rebuild the disputed sentences AND their evidence bindings: " + json.dumps(review["narration_issues"]),
                         word_target=word_target, _narrative_revision=_narrative_revision + 1, previous_reel=previous_reel, replay=replay, local_cards=local_cards)
@@ -1381,7 +1395,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             if not all(review.get(k) is True for k in ("supported", "natural_spoken", "coherent", "visuals_relevant")) or review.get("issues"):
                 raise ValueError("Review failed: " + json.dumps(review))
             script["fact_review"] = review
-            if local_cards:
+            if card_writer:
                 meme_review = {}
                 if meme is not None:
                     try:
@@ -1399,6 +1413,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 script["creative_experiment"] = {**creative, "opening_words": len(first_sentence(narration).split())}
             return script
         except (ValueError, TypeError, KeyError) as exc:
+            if hot_clock is not None:
+                raise EditorialRejected(f"Hot development failed editorial validation: {exc}") from exc
             last_visual_error = exc if isinstance(exc, VisualPlanError) else None
             errors.append(str(exc))
             user = json.dumps(base) + "\nPrevious draft:\n" + json.dumps(draft) + "\nCorrect ALL issues:\n" + "\n".join(errors)

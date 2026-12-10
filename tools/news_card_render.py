@@ -36,14 +36,15 @@ def _fit(draw, value, width, size, *, lines=1, minimum=30):
     raise ValueError("Card text exceeds the display area")
 
 
-def _header(card, source_line):
+def _header(card, source_line, lane, *, synthetic=False):
     image = Image.new("RGB", SIZE, "#ffffff")
     draw = ImageDraw.Draw(image)
     draw.text((68, 175), "CRONISPHERE", font=brand.font(29), fill=GRAY, anchor="lt")
-    draw.text((1012, 175), "TECH FILES", font=brand.font(29), fill=GRAY, anchor="rt")
+    draw.text((1012, 175), lane, font=brand.font(29), fill=GRAY, anchor="rt")
     draw.line((68, 232, 1012, 232), fill=RULE, width=2)
     draw.text((68, 1755), source_line, font=brand.font(26), fill=GRAY, anchor="lt")
-    draw.text((68, 1800), "PRIVATE PREVIEW", font=brand.font(22), fill=GRAY, anchor="lt")
+    draw.text((68, 1800), "SYNTHETIC QA / PRIVATE PREVIEW" if synthetic else "PRIVATE PREVIEW",
+              font=brand.font(22), fill=GRAY, anchor="lt")
     if card["kind"] == "meme":
         draw.text((68, 314), PARODY_LABEL, font=brand.font(38), fill=INK, anchor="lt")
     else:
@@ -105,7 +106,9 @@ def render_card_segments(script, scenes, words, plans, folder, ffmpeg, ffprobe):
         seconds = timing["end"] - timing["start"]
         if not math.isfinite(seconds) or seconds < .25:
             raise ValueError("Every card needs enough time to read its content")
-        image = _header(card, source_line)
+        synthetic = script.get("hot_synthetic") is True
+        image = _header(card, "Synthetic test sources" if synthetic else source_line,
+                        "HOT NEWS" if script.get("slot") == "hot" else "TECH FILES", synthetic=synthetic)
         kind = visual["kind"]
         if kind == "parody_art":
             _parody(image, folder, visual["asset"], card["text"])

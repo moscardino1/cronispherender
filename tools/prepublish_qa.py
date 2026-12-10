@@ -309,6 +309,13 @@ def check_drawn_reel(folder, *, quality=None, script=None, video_path=None, capt
 
 def check_news_card_preview(folder, script, quality):
     """Verify white card previews without authorizing an outgoing artifact."""
+    if not (script.get("pilot") and script.get("card_preview_only")
+            and quality.get("card_preview_only") and script.get("edition") == "tech_files"):
+        raise ValueError("Missing local card preview marker")
+    return check_white_card_body(folder, script, quality)
+
+
+def check_white_card_body(folder, script, quality):
     import shutil
 
     from PIL import ImageChops, ImageStat
@@ -317,9 +324,6 @@ def check_news_card_preview(folder, script, quality):
     from tools.news_card_visuals import verify_visual
     from tools.reel_credits import decoded_frame, verify_card_frame
 
-    if not (script.get("pilot") and script.get("card_preview_only")
-            and quality.get("card_preview_only") and script.get("edition") == "tech_files"):
-        raise ValueError("Missing local card preview marker")
     reference = quality.get("visual_reference", False)
     cards = validate_cards(script, visual_reference=reference)
     for name, key in (("script.json", "script_sha256"), ("card_plan.json", "plan_sha256"),

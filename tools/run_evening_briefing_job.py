@@ -342,6 +342,31 @@ def forced_urls_match(folder, urls, *, single_source=False):
         raise ValueError("source_urls do not match the reviewed preview")
 
 
+def _hot_white_job(now, *, forced, single, replace, replay, pilot, publish, reuse, event):
+    from tools import hot_white_canary as hot
+
+    day = now.astimezone(TZ).date().isoformat()
+    try:
+        queued = os.getenv("DELIVERY_QUEUE_ID")
+        if (not publish or forced or single or replace or replay or pilot or reuse
+                or os.getenv("REPLAY_SOURCE_RUN") or os.getenv("UPLOAD_YOUTUBE", "false").lower() == "true"
+                or event != ("workflow_dispatch" if queued else "schedule")):
+            raise ValueError("Hot canary requires the existing scheduled slot or an exact queue resume")
+        if os.getenv("EDITORIAL_DATE") not in (None, "", day):
+            raise ValueError("Hot canary is limited to the exact current Toronto date")
+        path = os.getenv("HOT_WHITE_CANDIDATE_DIR")
+        if not path:
+            raise ValueError("No approved Hot candidate is staged")
+        folder = Path(path)
+        validate_artifact(folder, day, edition="daily_news", slot="hot", hot_format=hot.FORMAT)
+        # Until the shared reservation exists, no capability request, queue
+        # mutation, upload or attempt to render a replacement is appropriate.
+        hot.require_delivery()
+    except (ValueError, RuntimeError, OSError, KeyError, TypeError) as exc:
+        print(f"HOT_WHITE_SKIPPED {exc}", flush=True)
+        return {"date": day, "skipped": True, "reason": str(exc)}
+
+
 def main():
     now = datetime.now(TZ)
     edition = os.getenv("REEL_EDITION", "after_close")
@@ -363,6 +388,9 @@ def main():
     pilot = os.getenv("EVENING_PILOT", "false").lower() == "true"
     replay = os.getenv("REPLAY_EVENING", "false").lower() == "true"
     reuse = os.getenv("REUSE_EVENING_ARTIFACT", "false").lower() == "true"
+    if slot == "hot" and os.getenv("HOT_WHITE_CANARY") == "1":
+        return _hot_white_job(now, forced=forced, single=single, replace=replace, replay=replay, pilot=pilot,
+                              publish=publish, reuse=reuse, event=event)
     if forced:
         if (event != "workflow_dispatch" or os.getenv("DELIVERY_QUEUE_ID") or replay or pilot
                 or edition not in {"after_close", "daily_news"}):

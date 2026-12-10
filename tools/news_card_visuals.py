@@ -109,8 +109,12 @@ def fact_rows(script, card, index, reference):
         return [{"label": label, "value": value, "source_id": report["id"], "quote": XIAOMI_EVIDENCE[n]}
                 for label, value, n in XIAOMI_ROWS[index]]
     spoken = _approved_sentences(script, card)
-    return [{"label": "", "value": line, "sentence_index": card["sentence_indexes"][i]}
-            for i, line in enumerate(spoken[:3])]
+    bound = list(zip(card["sentence_indexes"], spoken))
+    if script.get("slot") == "hot":
+        # The headline is already above the visual. Where there is another
+        # approved sentence, reveal that fact rather than repeating the lead.
+        bound = [(index, line) for index, line in bound if line != card["text"]] or bound
+    return [{"label": "", "value": line, "sentence_index": index} for index, line in bound[:3]]
 
 
 def meme_digest(proposal):
