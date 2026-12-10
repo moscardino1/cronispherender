@@ -1,7 +1,7 @@
 {
   "date": "2026-12-09",
   "edition": "after_close",
-  "state": "publishing",
+  "state": "published",
   "marker": "[After the Close: 2026-12-09]",
   "title": "AI stocks wobble as Fed hike fuels rate worries and security doubts.",
   "narration": "AI stocks ended the session little changed after the Fed\u2019s rate\u2011hike sparked renewed rate\u2011concern. Nvidia fell 0.4% as investors fretted over chips reaching China. The worry is Nvidia\u2019s newest AI chips might aid foreign data centers, raising security flags. No report linked Anthropic\u2019s Claude safeguards to market movements during the session. Overall, AI\u2011related stocks finished close to where they opened.",
@@ -424,5 +424,10 @@
       }
     }
   ],
-  "caption_digest": "34c97e2520bd82a32ca3408ffc0ce4d70039ca6db1c00118521bd74c630d1b4b"
+  "caption_digest": "34c97e2520bd82a32ca3408ffc0ce4d70039ca6db1c00118521bd74c630d1b4b",
+  "reel_posted": true,
+  "instagram_reel_media_id": "17999195505101034",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-10T10:00:03.813192-05:00"
 }
