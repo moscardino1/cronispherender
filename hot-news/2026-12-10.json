@@ -1,0 +1,422 @@
+{
+  "date": "2026-12-10",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Daily Brief: 2026-12-10]",
+  "title": "Border immigration portals had login flaws exposing passports.",
+  "narration": "Security researcher Eaton Zveare found login flaws in six countries\u2019 immigration portals that let anyone approve or deny visas without an account. The countries were Ethiopia, Fiji, Ghana, Nigeria, Sri Lanka, and Zambia. The flaws came from missing authentication checks on login pages, not server bugs. OpenAI confirmed CEO Sam Altman was exposed and said he replaced his passport. Zveare said he saw evidence that other actors had already accessed Nigeria\u2019s border system and defaced part of Sri Lanka\u2019s system. All impacted systems have since been secured.",
+  "editorial_sources": [
+    "https://techcrunch.com/2026/12/10/government-immigration-systems-around-the-world-exposed-millions-of-peoples-passports-and-travel-data/",
+    "https://www.wired.com/story/passport-data-for-world-leaders-and-top-executives-exposed-by-flaws-in-6-countries-border-systems/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-10T17:58:19.111783-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "ebeff82551706faf65084effed34d8226766e51199d3d04f4ecae20cde157551",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7253660",
+      "stock_url": "https://www.pexels.com/video/officers-investigating-7253660/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7253660/7253660-sd_960_506_30fps.mp4",
+      "stock_title": "officers investigating 7253660",
+      "stock_description": "",
+      "stock_author": "TREEDEO.ST",
+      "stock_author_url": "https://www.pexels.com/@treedeo",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "security researcher Eaton",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "bd670add96d61578f9f1360dca80b26c5cdb215731c9c625744fcd3b95dd96e2",
+        "timing": {
+          "start": 0.0,
+          "end": 8.955
+        },
+        "query": "security researcher Eaton",
+        "anchors": [
+          "security",
+          "researcher",
+          "eaton"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "c97a8c309f5276b0761182ef480d87b2ff4baa21d3ded965dc68b3759cabcf2e",
+        "review_media_sha256": "04c342fc45412cb87e526468c6adf27327e7f285347e2e7cd0aea6944c07b43f"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "04c342fc45412cb87e526468c6adf27327e7f285347e2e7cd0aea6944c07b43f",
+        "scene_sha256": "c97a8c309f5276b0761182ef480d87b2ff4baa21d3ded965dc68b3759cabcf2e",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 1.075,
+            "frame_sha256": "a6051a7ec98f72165de906a8f08f047455f1de58e4963f5f70bc48d4ee4c62b4"
+          },
+          {
+            "at_seconds": 4.478,
+            "frame_sha256": "e81de46fd4ae167e7fdc7ffd6cc67c5e4fea6d01c3172ae2a76f4528bb11a53f"
+          },
+          {
+            "at_seconds": 7.88,
+            "frame_sha256": "e278ab16daf5a10b76d1978a41e32d822e52f3ec95f228886e1ddcbbad3d2c0e"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 1.075,
+              "observation": "Three people stand around a desk looking at a large monitor, with multiple screens showing network-style graphics in the background.",
+              "subject_box": [
+                0.235,
+                0.13,
+                0.56,
+                0.98
+              ]
+            },
+            {
+              "at_seconds": 4.478,
+              "observation": "The same three people remain focused on the central monitor while background screens continue to display data visualizations.",
+              "subject_box": [
+                0.235,
+                0.1,
+                0.575,
+                0.99
+              ]
+            },
+            {
+              "at_seconds": 7.88,
+              "observation": "The group continues to examine the monitor together in a dimly lit office environment with data screens behind them.",
+              "subject_box": [
+                0.235,
+                0.11,
+                0.54,
+                0.99
+              ]
+            }
+          ],
+          "reason": "Illustrative footage of people collaborating at computers matches the security-researcher context; the required subject is visible in all three frames."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5028622",
+      "stock_url": "https://www.pexels.com/video/database-storage-of-a-server-5028622/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5028622/5028622-sd_960_540_25fps.mp4",
+      "stock_title": "database storage of a server 5028622",
+      "stock_description": "",
+      "stock_author": "ALL IZ Well",
+      "stock_author_url": "https://www.pexels.com/@all-iz-well-3182153",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "f14e29da1a0a9109274db8d0d167c4bbd088d10e4a40f40dac68a16efd2abe58",
+        "timing": {
+          "start": 8.955,
+          "end": 20.4325
+        },
+        "query": "data center servers",
+        "anchors": [
+          "server",
+          "servers",
+          "data center",
+          "datacenter"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "87ca7c1d4a44d24944e83fbac80e5325e08c84404f2ed02c99eb56fefa2b24e2",
+        "review_media_sha256": "c34cc80c788d15898a1246c6ada27f0ea9540d331cb975f213b93c22f29c5440"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "c34cc80c788d15898a1246c6ada27f0ea9540d331cb975f213b93c22f29c5440",
+        "scene_sha256": "87ca7c1d4a44d24944e83fbac80e5325e08c84404f2ed02c99eb56fefa2b24e2",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 1.377,
+            "frame_sha256": "56000946a29b9ffda0ad45bf1236ce4e03717aa8e0fc89c8c6e84755f05dd847"
+          },
+          {
+            "at_seconds": 5.739,
+            "frame_sha256": "ad57d31b18be2059ef7ebd7f3e1db0ad0cdcf5f999e4baff25f526279e36024c"
+          },
+          {
+            "at_seconds": 10.1,
+            "frame_sha256": "6d15ed434df48aebca1a619ba0da4058b7018fda404cc30b688a2cbcde47473f"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.377,
+              "observation": "Server racks filled with rack-mounted units, blinking status lights, and cabling in a data center room.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.998,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 5.739,
+              "observation": "Server racks filled with rack-mounted units, blinking status lights, and cabling in a data center room.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.998,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 10.1,
+              "observation": "Server racks filled with rack-mounted units, blinking status lights, and cabling in a data center room.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.998,
+                0.998
+              ]
+            }
+          ],
+          "reason": "All three frames show prominent server racks in a data center, matching the required illustrative subject for the authentication-check narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7010560",
+      "stock_url": "https://www.pexels.com/video/person-holding-two-passports-7010560/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7010560/7010560-hd_1080_1920_25fps.mp4",
+      "stock_title": "person holding two passports 7010560",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "hand holding passport",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "4ba995a87472cce724e32ad835eed9c14ea0fe374a8cf04fd42ac56ecc361be5",
+        "timing": {
+          "start": 20.4325,
+          "end": 25.875
+        },
+        "query": "hand holding passport",
+        "anchors": [
+          "hand",
+          "holding",
+          "passport"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "9bb68d80634449dd6c851142653d9692edc5384250fe748215e16f36fac01d1e",
+        "review_media_sha256": "809062debe9623234a1217f95e8b22c2cda6a8511ee6ad52a28d8e7540265ab4"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "809062debe9623234a1217f95e8b22c2cda6a8511ee6ad52a28d8e7540265ab4",
+        "scene_sha256": "9bb68d80634449dd6c851142653d9692edc5384250fe748215e16f36fac01d1e",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 0.653,
+            "frame_sha256": "0fcdacb9e63401d0ac4f6fe11d4efa3b0e6c7a70cdf0cd4b116db30bd220ccc4"
+          },
+          {
+            "at_seconds": 2.721,
+            "frame_sha256": "00249eef213df6149d782c55fd3650d5284682f55076c450f6b0bad4aa9b78a9"
+          },
+          {
+            "at_seconds": 4.789,
+            "frame_sha256": "5f86869c9fd254dc9f695030d2e390a9cfc415190686af43b1ea69bb474bda06"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.653,
+              "observation": "Solid pink background with no hand or passport visible.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 2.721,
+              "observation": "A hand holds two passports, one blue United States passport and one red Russian Federation passport, against a pink background.",
+              "subject_box": [
+                0.462,
+                0.283,
+                1.0,
+                0.544
+              ]
+            },
+            {
+              "at_seconds": 4.789,
+              "observation": "A hand holds the same two passports slightly lower, clearly showing both covers against a pink background.",
+              "subject_box": [
+                0.268,
+                0.289,
+                0.854,
+                0.555
+              ]
+            }
+          ],
+          "reason": "The first frame is a blank pink background with no passport, so the required subject is not visible there; the next two frames clearly show a hand holding passports, matching the illustrative contract."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "10482312",
+      "stock_url": "https://www.pexels.com/video/putting-evidence-number-by-pipe-on-ground-10482312/",
+      "stock_video_url": "https://videos.pexels.com/video-files/10482312/10482312-hd_1080_2048_25fps.mp4",
+      "stock_title": "putting evidence number by pipe on ground 10482312",
+      "stock_description": "",
+      "stock_author": "cottonbro studio",
+      "stock_author_url": "https://www.pexels.com/@cottonbro",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "zveare saw evidence",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "8b3df7f40fe38af550d935317747e0216e219b7f0e9d2131d105ffab8c8c96df",
+        "timing": {
+          "start": 25.875,
+          "end": 36.0275
+        },
+        "query": "zveare saw evidence",
+        "anchors": [
+          "zveare",
+          "saw",
+          "evidence"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "d39196a5debbc7a8cecd6ef7000aa3e6e68dd48ed10e51d3e3b7bb977dfb9274",
+        "review_media_sha256": "c24e04259389da595679cd2e0c3f3a3467965edc2c2f1d647cefa539e61b137a"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "c24e04259389da595679cd2e0c3f3a3467965edc2c2f1d647cefa539e61b137a",
+        "scene_sha256": "d39196a5debbc7a8cecd6ef7000aa3e6e68dd48ed10e51d3e3b7bb977dfb9274",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 1.218,
+            "frame_sha256": "e0c267a3b3d6d35127c33fab5a64268a1c848d789bb6d9006f297ca25d1c7d98"
+          },
+          {
+            "at_seconds": 5.076,
+            "frame_sha256": "0485e6d1ec7516d3ad535edc01a068da09ae5aaf1a68f1833ff68a5d5b26f579"
+          },
+          {
+            "at_seconds": 8.934,
+            "frame_sha256": "a7e589061c0c7dd8b181eb0d53016612c9df01dbd9f9eb42e9cf1966c0753d99"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.218,
+              "observation": "Open metal forensic case on asphalt at night with tools inside and a metal probe lying on the ground in front.",
+              "subject_box": [
+                0.01,
+                0.12,
+                0.99,
+                0.63
+              ]
+            },
+            {
+              "at_seconds": 5.076,
+              "observation": "Same open forensic case with a gloved hand placing evidence marker 9 beside the probe.",
+              "subject_box": [
+                0.01,
+                0.16,
+                0.99,
+                0.64
+              ]
+            },
+            {
+              "at_seconds": 8.934,
+              "observation": "Open forensic case remains visible while evidence marker 9 stands upright next to the probe on the ground.",
+              "subject_box": [
+                0.01,
+                0.18,
+                0.99,
+                0.64
+              ]
+            }
+          ],
+          "reason": "The open forensic case and evidence marker provide a recognizable illustrative physical context for actors accessing systems, matching the illustrative contract without requiring a real breach or named logo."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ],
+  "caption_digest": "8fbaaa1770cd3405bf3f14badb23000b2fdbc11a5f17a51164a4d79afdeb1295"
+}
