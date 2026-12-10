@@ -1,0 +1,28 @@
+{
+  "edition": "tech_files",
+  "date": "2026-12-10",
+  "title": "The cassette player has stereo sound",
+  "narration": "The cassette player has stereo sound. The cassette player works with headphones. The cassette player has two channels. The cassette player fits in a pocket.",
+  "sources": [
+    {
+      "id": "s0",
+      "title": "The cassette player has stereo sound",
+      "url": "https://example.com/cassette",
+      "newsroom": "Fixture Desk",
+      "published_at": "2026-12-10T08:00:00-05:00",
+      "text": "The cassette player has stereo sound. The cassette player works with headphones. The cassette player has two channels. The cassette player fits in a pocket."
+    }
+  ],
+  "scenes": [
+    {"narration": "The cassette player has stereo sound.", "visual_query": "cassette player in use"},
+    {"narration": "The cassette player works with headphones.", "visual_query": "cassette player close up"},
+    {"narration": "The cassette player has two channels.", "visual_query": "cassette player on desk"},
+    {"narration": "The cassette player fits in a pocket.", "visual_query": "portable cassette player"}
+  ],
+  "cards": [
+    {"kind": "headline", "text": "The cassette player has stereo sound.", "sentence_indexes": [0], "still_indexes": [1]},
+    {"kind": "big_number", "text": "The cassette player works with headphones.", "sentence_indexes": [1], "still_indexes": [0]},
+    {"kind": "big_number", "text": "The cassette player has two channels.", "sentence_indexes": [2], "still_indexes": [3]},
+    {"kind": "closer", "text": "The cassette player fits in a pocket.", "sentence_indexes": [3], "still_indexes": [2]}
+  ]
+}

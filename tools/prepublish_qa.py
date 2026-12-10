@@ -45,11 +45,17 @@ def reject(folder, reason):
     raise QARejected(str(reason))
 
 
-def check_reel(folder, *, quality=None, script=None, video_path=None, caption=None, cover_path=None):
+def check_reel(folder, *, quality=None, script=None, video_path=None, caption=None, cover_path=None, local_cards=False):
     folder = Path(folder)
     try:
         quality = quality or json.loads((folder / "video_quality.json").read_text())
         script = script or json.loads((folder / "script.json").read_text())
+        if local_cards:
+            if any(value is not None for value in (video_path, caption, cover_path)):
+                raise ValueError("Card preview QA cannot authorize outgoing media")
+            return check_news_card_preview(folder, script, quality)
+        if script.get("card_preview_only") or quality.get("card_preview_only"):
+            raise ValueError("Card experiments are local previews")
         contract = quality["brand"]
         if not brand.supported_tokens(contract.get("caption_tokens")):
             raise ValueError("Reel captions do not use current shared-brand tokens")
@@ -298,4 +304,85 @@ def check_drawn_reel(folder, *, quality=None, script=None, video_path=None, capt
     except (ValueError,KeyError,TypeError,OSError,RuntimeError,subprocess.SubprocessError) as exc:
         reject(folder,exc)
     (folder/'prepublish_qa.json').write_text(json.dumps(result,indent=2))
+    return result
+
+
+def check_news_card_preview(folder, script, quality):
+    """Verify white card previews without authorizing an outgoing artifact."""
+    import shutil
+
+    from PIL import ImageChops, ImageStat
+    from tools.news_card_plan import validate_cards
+    from tools.news_card_render import PARODY_LABEL
+    from tools.news_card_visuals import verify_visual
+    from tools.reel_credits import decoded_frame, verify_card_frame
+
+    if not (script.get("pilot") and script.get("card_preview_only")
+            and quality.get("card_preview_only") and script.get("edition") == "tech_files"):
+        raise ValueError("Missing local card preview marker")
+    reference = quality.get("visual_reference", False)
+    cards = validate_cards(script, visual_reference=reference)
+    for name, key in (("script.json", "script_sha256"), ("card_plan.json", "plan_sha256"),
+                      ("card_assets.json", "assets_sha256"), ("caption.txt", "caption_sha256"),
+                      ("evening-briefing.mp4", "sha256"), ("reel_cover.jpg", "cover_sha256")):
+        if quality.get(key) != brand.sha(folder / name):
+            raise ValueError(f"Card preview artifact hash mismatch: {name}")
+    rendered = json.loads((folder / "card_plan.json").read_text())
+    assets = json.loads((folder / "card_assets.json").read_text())
+    caption = (folder / "caption.txt").read_text()
+    video, cover = folder / "evening-briefing.mp4", folder / "reel_cover.jpg"
+    timings = quality["card_timing"]
+    body_duration = quality.get("narration_duration", quality["duration"])
+    cover_time = quality["card_cover_time"]
+    if (len(cards) != len(rendered) or len(timings) != len(cards)
+            or not quality["passed"] or timings[0]["start"] != 0 or not 0 <= cover_time < timings[0]["end"]
+            or abs(timings[-1]["end"] - body_duration) > .07
+            or any(a["end"] != b["start"] for a, b in zip(timings, timings[1:]))):
+        raise ValueError("Card timeline does not match its encoded preview")
+    if assets != [row["visual"]["asset"] for row in rendered if "asset" in row["visual"]]:
+        raise ValueError("Card asset provenance differs from the rendered plan")
+    if any(asset["credit"] not in caption for asset in assets):
+        raise ValueError("Caption draft is missing a cleared asset credit")
+    ffmpeg = shutil.which("ffmpeg")
+    first = verify_card_frame(video, cover, ffmpeg, at_seconds=cover_time,
+                              filename="card_cover_verified.png")
+    if not 0 <= script["speech_start_seconds"] <= .5:
+        raise ValueError("Card narration must begin within half a second")
+    motion = []
+    for i, (card, plan, timing) in enumerate(zip(cards, rendered, timings)):
+        if (plan["text"] != card["text"] or plan["kind"] != card["kind"]
+                or any(plan[key] != timing[key] for key in ("start", "end"))):
+            raise ValueError("Card copy or timing changed in the export")
+        visual = plan["visual"]
+        verify_visual(script, card, i, visual, folder, reference=reference)
+        if visual["kind"] == "parody_art":
+            if plan["parody_label"] != PARODY_LABEL:
+                raise ValueError("Painting card requires readable fictional-dialogue disclosure")
+            continue
+        start, end = timing["start"], timing["end"]
+        x, y, r, b = plan["content_box"]
+        if not 0 <= x < r <= 1080 or not 0 <= y < b <= 1920:
+            raise ValueError("Card has invalid content geometry")
+
+        def crop_at(stamp):
+            return decoded_frame(video, ffmpeg, stamp).crop((x, y, r, b)).resize((160, 160))
+
+        if visual["kind"] == "sourced_fact_graphic":
+            reveals = plan["reveals"]
+            if len(reveals) != len(visual["facts"]) or any(not 0 < t < end-start for t in reveals):
+                raise ValueError("Missing staged content reveals")
+            pairs = [(max(start, start+t-.07), min(end-.04, start+t+.15)) for t in reveals]
+        else:
+            duration = end - start
+            points = [start + duration * fraction for fraction in (.12, .5, .85)]
+            pairs = list(zip(points, points[1:]))
+        differences = [sum(ImageStat.Stat(ImageChops.difference(crop_at(a), crop_at(b))).mean)/3 for a, b in pairs]
+        if (max(differences) < .25 or
+                (visual["kind"] == "sourced_fact_graphic" and min(differences) < .18)):
+            raise ValueError(f"Card {i + 1} has no detectable motion in its factual content")
+        motion.append({"card": i, "kind": visual["kind"], "sample_pairs": pairs, "mean_pixel_changes": differences})
+    result = {"passed": True, "kind": "local_card_preview", "publication_authorized": False,
+              "video_sha256": brand.sha(video), "cover": first, "moving_cards": motion,
+              "artwork_credits": [asset["credit"] for asset in assets if asset["kind"] == "parody_art"]}
+    (folder / "prepublish_qa.json").write_text(json.dumps(result, indent=2))
     return result
