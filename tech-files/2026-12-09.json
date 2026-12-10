@@ -1,7 +1,7 @@
 {
   "date": "2026-12-09",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-12-09]",
   "title": "Senator Hawley proposes one-year pause on AI data center construction.",
   "narration": "Senator Josh Hawley introduced the Moratorium on AI Data Centers Act, the first Republican\u2011led proposal to pause AI data center builds for a year. The bill blocks construction or upgrades of any U.S. data center for twelve months unless it meets five stipulated conditions. Those conditions demand that the facility cover all its utility costs, publicly disclose any financial incentives, and provide opportunities for community input. It also requires paying landowners 150 % of fair market value if eminent domain is used and bans non\u2011disclosure agreements that could hide project details. Hawley says the rapid AI data\u2011center buildout is raising American families\u2019 electricity bills, prompting the moratorium until Congress passes a bill of rights guaranteeing no rate increases. A University of Massachusetts Amherst poll found only one in nine Americans support local data\u2011center construction, underscoring voter opposition.",
@@ -419,5 +419,10 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18174194278488273",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-09T20:39:54.577268-05:00"
 }
