@@ -13,7 +13,7 @@ class Card(BaseModel):
     kind: Literal["headline", "meme", "big_number", "closer"]
     text: StrictStr = Field(min_length=1, max_length=280)
     sentence_indexes: list[StrictInt] = Field(min_length=1)
-    still_indexes: list[StrictInt] = Field(min_length=1, max_length=2)
+    still_indexes: list[StrictInt] = Field(default_factory=list, max_length=2)
 
 
 def active(edition, *, pilot=False):
@@ -24,9 +24,9 @@ def active(edition, *, pilot=False):
 
 def style_name(style=None):
     style = style if style is not None else os.getenv("NEWS_CARDS_STYLE", "plain")
-    if style not in {"plain", "tabloid"}:
-        raise ValueError("NEWS_CARDS_STYLE must be plain or tabloid")
-    return style
+    if style not in {"plain", "white"}:
+        raise ValueError("This local preview uses the approved white card style")
+    return "plain"
 
 
 def scope(sources):
@@ -80,8 +80,7 @@ def default_cards(scenes):
         ending = index + len(sentences)
         kind = "headline" if number == 0 else "closer" if number == len(scenes) - 1 else "big_number"
         text = next((line for line in sentences if kind == "big_number" and re.search(r"\d", line)), sentences[0])
-        result.append({"kind": kind, "text": text, "sentence_indexes": list(range(index, ending)),
-                       "still_indexes": [(number + 1) % len(scenes)]})
+        result.append({"kind": kind, "text": text, "sentence_indexes": list(range(index, ending))})
         index = ending
     return result
 
@@ -129,7 +128,7 @@ def reviewed_cards(script, proposal, verdict):
     script.pop("card_meme_review", None)
     if (can_review_meme(proposal, script["sources"]) and verdict.get("meme_supported") is True
             and verdict.get("meme_issues") == []):
-        cards[1] = {**cards[1], "kind": "meme", "text": proposal["text"], "still_indexes": [0, 2]}
+        cards[1] = {**cards[1], "kind": "meme", "text": proposal["text"]}
         script["card_meme_review"] = {"supported": True, "proposal": proposal}
     script["cards"] = cards
     validate_cards(script)

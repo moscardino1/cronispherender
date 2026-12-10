@@ -1,24 +1,21 @@
-"""Render sentence-timed Tech Files cards from licensed, selected inputs."""
-import hashlib
+"""Render approved white Tech Files cards from local typed visual plans."""
 import math
 from pathlib import Path
-import random
 import subprocess
 
 from PIL import Image, ImageDraw, ImageOps
 
-from tools import brand, brand_current
+from tools import brand
+from tools.news_card_visuals import asset_file
 
 SIZE = (1080, 1920)
 FPS = 30
-STRIP = (64, 756, 1016, 1372)
-FOOTAGE_LABEL = "ILLUSTRATIVE FOOTAGE"
-PAINTING_LABEL = "PUBLIC-DOMAIN PAINTING · DECORATION"
-# The curated art catalogue also contains prints, photos and sculptures.
-PAINTING_IDS = {"met_11334", "met_856163"}
-ALLOWED_LICENSES = {"pexels": ("www.pexels.com", "pexels.com"),
-                    "pixabay": ("pixabay.com", "www.pixabay.com"),
-                    "commons": ("commons.wikimedia.org",), "wikimedia commons": ("commons.wikimedia.org",)}
+CONTENT = (66, 580, 1014, 1640)
+INK = "#181818"
+GRAY = "#505050"
+RULE = "#dedede"
+ACCENT = "#163a7a"
+PARODY_LABEL = "PARODY / FICTIONAL DIALOGUE"
 
 
 def encoder(*args):
@@ -27,202 +24,123 @@ def encoder(*args):
                    check=True, capture_output=True)
 
 
-def require_stock(path, meta):
-    from urllib.parse import urlsplit
-
-    from tools.reel_visuals import reusable_license
-
-    provider = str(meta.get("stock_provider", "")).casefold()
-    url = urlsplit(meta.get("stock_url") or "")
-    licence = urlsplit(meta.get("stock_license_url") or "")
-    if (path.is_symlink() or not path.is_file() or provider not in ALLOWED_LICENSES
-            or url.scheme != "https" or url.hostname not in ALLOWED_LICENSES[provider]
-            or not meta.get("stock_author")
-            or not meta.get("stock_license")):
-        raise ValueError("Card media must be licensed stock with source and author")
-    if provider == "pexels":
-        allowed = licence.scheme == "https" and licence.hostname in ALLOWED_LICENSES[provider] and licence.path.rstrip("/") == "/license"
-    elif provider == "pixabay":
-        allowed = licence.scheme == "https" and licence.hostname in ALLOWED_LICENSES[provider] and licence.path.rstrip("/") == "/service/license-summary"
-    else:
-        allowed = reusable_license(meta["stock_license_url"])
-    if not allowed:
-        raise ValueError("Card media uses an unknown stock licence URL")
+def _fit(draw, value, width, size, *, lines=1, minimum=30):
+    for point in range(size, minimum - 1, -2):
+        font = brand.font(point)
+        try:
+            rows = brand.wrap(draw, value, font, width)
+        except ValueError:
+            continue
+        if len(rows) <= lines:
+            return rows, font, point
+    raise ValueError("Card text exceeds the display area")
 
 
-def _fit_headline(canvas, copy, style):
-    draw = ImageDraw.Draw(canvas)
-    for point in range(74 if style == "tabloid" else 70, 41, -2):
-        font = brand.current_font("condensed", point) if style == "tabloid" else brand.font(point)
-        lines = []
-        for row in copy.splitlines():
-            if row.strip():
-                try:
-                    lines.extend(brand.wrap(draw, row.strip(), font, 944))
-                except ValueError:
-                    break
-        else:
-            if 1 <= len(lines) <= 3:
-                break
-    else:
-        raise ValueError("Card text exceeds its three-line display area")
-    for index, line in enumerate(lines):
-        draw.text((68, 313 + index * (point + 12)), line, font=font, fill="#111111", anchor="lt")
-
-
-def _panel_record(box, id_, rng, angle=0):
-    x, y, r, b = box
-    return {"id": id_, "box": list(box), "angle": angle, "border": rng.randint(8, 16),
-            "tape": [rng.choice(("tl", "tr", "bl", "br"))], "crop": [50, 50],
-            "pin": [(x + r) // 2, (y + b) // 2]}
-
-
-def _painting(script, index):
-    art = [asset for asset in brand_current.library().values()
-           if asset["kind"] == "art" and asset["id"] in PAINTING_IDS]
-    tags = set(brand_current.editorial_tags(script["title"], script["narration"]))
-    matches = sorted([asset for asset in art if tags.intersection(asset["tags"])], key=lambda a: a["id"])
-    pool = matches or sorted(art, key=lambda a: a["id"])
-    seed = int(hashlib.sha256(script["title"].encode()).hexdigest(), 16)
-    return pool[(seed + index) % len(pool)]
-
-
-def _frame(ffmpeg, path, stamp, output):
-    encoder(ffmpeg, "-ss", stamp, "-i", path, "-map", "0:v:0", "-frames:v", 1, "-threads", 1, output)
-
-
-def _boxes(count):
-    x, y, r, b = STRIP
-    gap = 12
-    width = r - x
-    widths = [int(width * .58), width - int(width * .58) - gap] if count == 2 else (
-        [int(width * .50), int(width * .25) - gap, width - int(width * .50) - int(width * .25) - gap])
-    boxes = []
-    for w in widths:
-        boxes.append((x, y, x + w, b))
-        x += w + gap
-    return boxes
-
-
-def _layout(script, card, media, frames, style, folder, index, source_line):
-    canvas = Image.new("RGBA", SIZE, "#ffffff" if style == "plain" else brand_current.PALETTE["newsprint"])
-    draw = ImageDraw.Draw(canvas)
-    mini = brand.font(29)
-    label = brand.font(22)
-    draw.text((68, 175), "CRONISPHERE", font=mini, fill="#4A4A4A", anchor="lt")
-    draw.text((1012, 175), "TECH FILES", font=mini, fill="#4A4A4A", anchor="rt")
+def _header(card, source_line):
+    image = Image.new("RGB", SIZE, "#ffffff")
+    draw = ImageDraw.Draw(image)
+    draw.text((68, 175), "CRONISPHERE", font=brand.font(29), fill=GRAY, anchor="lt")
+    draw.text((1012, 175), "TECH FILES", font=brand.font(29), fill=GRAY, anchor="rt")
+    draw.line((68, 232, 1012, 232), fill=RULE, width=2)
+    draw.text((68, 1755), source_line, font=brand.font(26), fill=GRAY, anchor="lt")
+    draw.text((68, 1800), "PRIVATE PREVIEW", font=brand.font(22), fill=GRAY, anchor="lt")
     if card["kind"] == "meme":
-        draw.text((68, 265), "PARODY · FICTIONAL DIALOGUE", font=label, fill="#444444", anchor="lt")
-    _fit_headline(canvas, card["text"], style)
-    draw.text((68, 1810), source_line, font=label, fill="#4A4A4A", anchor="lt")
-    draw.text((68, 1844), "PRIVATE PREVIEW", font=label, fill="#4A4A4A", anchor="lt")
-    boxes = _boxes(len(media))
-    seed = int(hashlib.sha256(f"{script['title']}|{script['date']}|{index}".encode()).hexdigest(), 16)
-    rng = random.Random(seed)
-    motion_box, painting = None, None
-    if style == "tabloid":
-        panels = []
-        assets = {}
-        for i, (box, (_, meta), photo) in enumerate(zip(boxes, media, frames)):
-            asset = brand_current.photo_asset(photo, meta, i)
-            assets[asset["id"]] = asset
-            panel = _panel_record(box, asset["id"], rng, 0 if i == 0 else rng.choice((-3, 0, 3)))
-            panels.append(panel)
-            brand_current._panel(canvas, panel, assets, folder, "combine_collage", i)
-        brand_current.draw_string(canvas, panels, brand_current._string(rng, panels, None))
-        inset = 15 + panels[0]["border"] + 6
-        x, y, r, b = boxes[0]
-        motion_box = (x + inset, y + inset, r - inset, b - inset)
-        art = _painting(script, index)
-        art_file = folder / f"card-{index:02d}-painting.png"
-        decorative = Image.new("RGBA", (384, 276))
-        art_panel = _panel_record((0, 0, 384, 276), art["id"], rng, rng.choice((-3, 0, 3)))
-        art_panel["palette"] = "original"
-        brand_current._panel(decorative, art_panel, {art["id"]: art}, folder, "combine_collage", 0)
-        decorative.save(art_file)
-        draw.text((490, 1510), PAINTING_LABEL, font=label, fill="#623226", anchor="lt")
-        draw.text((490, 1546), art["artist"][:40], font=label, fill="#623226", anchor="lt")
-        painting = {"path": art_file, "id": art["id"], "artist": art["artist"], "title": art["title"],
-                    "license": art["license"], "source_url": art["source_url"], "role": "decoration"}
+        draw.text((68, 314), PARODY_LABEL, font=brand.font(38), fill=INK, anchor="lt")
     else:
-        for box, photo in zip(boxes, frames):
-            with Image.open(photo) as pic:
-                canvas.paste(ImageOps.fit(pic.convert("RGB"), (box[2]-box[0], box[3]-box[1])), box[:2])
-        motion_box = boxes[0]
-    for x, _, r, bottom in boxes:
-        tag = label if r - x >= 330 else brand.font(14)
-        draw.text((x + 3, bottom + 10), FOOTAGE_LABEL, font=tag, fill="#4A4A4A", anchor="lt")
-    # The label is outside the motion box. Keep the center pin and white frame
-    # on the stationary panels without covering the footage in the motion pane.
-    return canvas, motion_box, painting
+        rows, font, point = _fit(draw, card["text"], 940, 68, lines=3, minimum=40)
+        for index, row in enumerate(rows):
+            draw.text((68, 311 + index * (point + 13)), row, font=font, fill=INK, anchor="lt")
+    return image
+
+
+def _parody(image, input_folder, asset, text):
+    left, top, width, height = 66, 588, 948, 750
+    with Image.open(asset_file(input_folder, asset)) as source:
+        painting = ImageOps.fit(source.convert("RGB"), (width, height), Image.Resampling.LANCZOS)
+    image.paste(painting, (left, top))
+    draw = ImageDraw.Draw(image)
+    for x, y in [(left + 12, top - 15), (left + width - 110, top + height - 16)]:
+        draw.polygon([(x, y+7), (x+90, y), (x+99, y+25), (x+8, y+33)], fill="#e7dfc4")
+    quotes = dict(line.split(":", 1) for line in text.splitlines() if line.strip())
+    boxes = {"left": (93, 641, 427, 788), "right": (665, 641, 989, 788), "centre": (332, 1127, 755, 1274)}
+    for speaker in asset["speakers"]:
+        x, y, r, b = boxes[speaker["position"]]
+        target = (round(left + width * speaker["point"][0]), round(top + height * speaker["point"][1]))
+        origin = ((x + r) // 2, y if speaker["position"] == "centre" else b)
+        draw.line((origin, target), fill="black", width=10)
+        draw.line((origin, target), fill="white", width=5)
+        draw.ellipse((target[0]-7, target[1]-7, target[0]+7, target[1]+7), fill="#ffffff", outline=INK, width=2)
+        draw.rounded_rectangle((x, y, r, b), radius=13, fill="#ffffff", outline=INK, width=2)
+        draw.text((x+18, y+13), speaker["name"], font=brand.font(27), fill=ACCENT, anchor="lt")
+        rows, font, point = _fit(draw, quotes[speaker["name"]].strip(), r-x-36, 35, lines=2)
+        for index, row in enumerate(rows):
+            draw.text((x+18, y+53+index*(point+7)), row, font=font, fill=INK, anchor="lt")
+
+
+def _fact_panel(fact, path):
+    panel = Image.new("RGBA", (948, 250))
+    draw = ImageDraw.Draw(panel)
+    draw.line((0, 8, 947, 8), fill=RULE, width=2)
+    if fact["label"]:
+        draw.text((6, 31), fact["label"], font=brand.font(32), fill=GRAY, anchor="lt")
+    value = fact["value"]
+    rows, font, point = _fit(draw, value, 918, 95 if fact["label"] else 59, lines=1 if fact["label"] else 2, minimum=32)
+    for i, row in enumerate(rows):
+        draw.text((6, (88 if fact["label"] else 37) + i*(point+10)), row, font=font,
+                  fill=ACCENT if fact["label"] else INK, anchor="lt")
+    panel.save(path)
 
 
 def render_card_segments(script, scenes, words, plans, folder, ffmpeg, ffprobe):
-    """Encode a muted segment for every card. The caller muxes one voice track."""
-    from tools.evening_render import source_credits
-    from tools.news_card_plan import style_name
-    from tools.youtube_daily import _media_duration
+    """Render visual segments only. Shared packaging handles the original audio."""
+    from tools.evening_render import dump, source_credits
 
     folder = Path(folder)
-    folder.mkdir(parents=True, exist_ok=True)
     cards = script["cards"]
     if len(cards) != len(scenes) or len(plans) != len(cards) or not words:
-        raise ValueError("Every card needs a timed interval and media plan")
-    style = style_name(script.get("card_style"))
-    source_line = "Sources · " + "  /  ".join(dict.fromkeys(line.split(" / ", 1)[0] for line in source_credits(script["sources"])))
+        raise ValueError("Every card needs a timed interval and a verified visual plan")
+    source_line = "Source · " + " / ".join(dict.fromkeys(line.split(" / ", 1)[0] for line in source_credits(script["sources"])))
     parts, report = [], []
-    for index, (card, timing, media) in enumerate(zip(cards, scenes, plans)):
+    for index, (card, timing, visual) in enumerate(zip(cards, scenes, plans)):
         seconds = timing["end"] - timing["start"]
-        if not math.isfinite(seconds) or seconds <= 0 or not 2 <= len(media) <= 3:
-            raise ValueError("Every card needs positive duration and two or three licensed panels")
-        frames = []
-        for panel, (path, meta) in enumerate(media):
-            require_stock(path, meta)
-            duration = _media_duration(path, ffprobe)
-            if duration < .2:
-                raise ValueError("Card footage is too short")
-            frame = folder / f"card-{index:02d}-panel-{panel}.jpg"
-            reference = meta.get("reference_still") if panel > 0 or card["kind"] == "meme" else None
-            if reference:
-                with Image.open(reference) as photo:
-                    photo.convert("RGB").save(frame, "JPEG", quality=96)
-            else:
-                _frame(ffmpeg, path, min(1.0, duration / 2), frame)
-            frames.append(frame)
-        plate, motion, painting = _layout(script, card, media, frames, style, folder, index, source_line)
-        plate_path = folder / f"card-{index:02d}.png"
-        plate.save(plate_path)
-        part = folder / f"card-{index:02d}.mp4"
-        inputs = ["-loop", "1", "-framerate", FPS, "-i", plate_path]
-        filters = []
-        base = "0:v"
-        if card["kind"] != "meme":
-            x, y, r, b = motion
-            width, height = (r - x) // 2 * 2, (b - y) // 2 * 2
-            inputs += ["-stream_loop", "-1", "-i", media[0][0]]
-            filters += [f"[1:v]fps={FPS},scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},setsar=1[panel]",
-                        f"[0:v][panel]overlay={x}:{y}[strip]"]
-            base = "strip"
-        if painting:
-            art_index = inputs.count("-i")
-            inputs += ["-loop", "1", "-framerate", FPS, "-i", painting["path"]]
-            filters.append(f"[{base}][{art_index}:v]overlay=x='76+12*sin(t*2)':y=1433[collage]")
-            base = "collage"
+        if not math.isfinite(seconds) or seconds < .25:
+            raise ValueError("Every card needs enough time to read its content")
+        image = _header(card, source_line)
+        kind = visual["kind"]
+        if kind == "parody_art":
+            _parody(image, folder, visual["asset"], card["text"])
+        plate = folder / f"card-{index:02d}.png"
+        image.save(plate)
+        inputs = ["-loop", "1", "-framerate", FPS, "-i", plate]
+        filters, base, reveals = [], "0:v", []
+        box = list(CONTENT)
+        if kind == "sourced_fact_graphic":
+            for i, fact in enumerate(visual["facts"]):
+                path = folder / f"card-{index:02d}-fact-{i}.png"
+                _fact_panel(fact, path)
+                inputs += ["-loop", "1", "-framerate", FPS, "-i", path]
+                stamp = round((.10 + i*.23) * min(seconds, 3.5), 4)
+                reveals.append(stamp)
+                filters.append(f"[{base}][{i + 1}:v]overlay=x='66+44*max(0,1-(t-{stamp})/.22)':"
+                               f"y={638 + 296 * i}:enable='gte(t,{stamp})'[fact{i}]")
+                base = f"fact{i}"
+        elif kind == "cleared_subject_footage":
+            path = asset_file(folder, visual["asset"])
+            inputs += ["-stream_loop", "-1", "-i", path]
+            filters += ["[1:v]fps=30,scale=948:920:force_original_aspect_ratio=decrease,"
+                        "pad=948:920:(ow-iw)/2:(oh-ih)/2:white,setsar=1[clip]",
+                        "[0:v][clip]overlay=66:625[subject]"]
+            base, box = "subject", [66, 625, 1014, 1545]
         if filters:
             inputs += ["-filter_complex_threads", "1", "-filter_complex", ";".join(filters), "-map", f"[{base}]"]
         else:
             inputs += ["-map", "0:v:0"]
+        part = folder / f"card-{index:02d}.mp4"
         frames_count = round(timing["end"] * FPS) - round(timing["start"] * FPS)
-        if frames_count < 1:
-            raise ValueError("A card is shorter than one encoded frame")
         encoder(ffmpeg, *inputs, "-an", "-frames:v", frames_count, "-r", FPS, "-c:v", "libx264",
                 "-preset", "ultrafast", "-threads", "2", "-crf", "19", "-pix_fmt", "yuv420p", part)
-        report.append({"kind": card["kind"], "text": card["text"], "start": timing["start"], "end": timing["end"],
-                       "frames": frames_count, "motion": card["kind"] != "meme",
-                       "motion_box": motion if card["kind"] != "meme" else None,
-                       "media": [{"url": meta["stock_url"], "label": FOOTAGE_LABEL} for _, meta in media],
-                       "painting": {key: value for key, value in painting.items() if key != "path"} if painting else None})
+        report.append({"kind": card["kind"], "text": card["text"], **timing, "visual": visual, "frames": frames_count,
+                       "content_box": box, "reveals": reveals, "parody_label": PARODY_LABEL if kind == "parody_art" else None})
         parts.append(part)
-    from tools.evening_render import dump
     dump(folder / "card_plan.json", report)
     return parts

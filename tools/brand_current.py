@@ -411,16 +411,6 @@ def _masthead(image, layout):
                  size=48, minimum=40, ink=ink, ground=base, limit=1)
 
 
-def draw_string(image, panels, string):
-    draw = ImageDraw.Draw(image)
-    if len(string['points']) > 1:
-        draw.line([tuple(point) for point in string['points']], fill=PALETTE['red'],
-                  width=string['width'], joint='curve')
-    for panel in panels:
-        px, py = panel['pin']
-        draw.ellipse((px-7, py-7, px+7, py+7), fill=PALETTE['red'], outline=PALETTE['white'], width=2)
-
-
 def render(layout, folder, *, stage='cover', meme_angle=0):
     """Return a full-size transparent opening plate and measured text entries."""
     image = Image.new('RGBA', PORTRAIT)
@@ -456,7 +446,11 @@ def render(layout, folder, *, stage='cover', meme_angle=0):
     for i, panel in enumerate(layout['panels']):
         _panel(image, panel, layout['assets'], folder, variant, i)
     if dressing:
-        draw_string(image, layout['panels'], dressing['string'])
+        string = dressing['string']
+        draw.line([tuple(point) for point in string['points']], fill=PALETTE['red'], width=string['width'], joint='curve')
+        for panel in layout['panels']:
+            px, py = panel['pin']
+            draw.ellipse((px-7, py-7, px+7, py+7), fill=PALETTE['red'], outline=PALETTE['white'], width=2)
     text = _chip(image, layout)
     if polish:
         text += _masthead(image, layout)

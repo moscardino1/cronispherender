@@ -380,12 +380,13 @@ def build_caption(script):
         omit_why=omits_caption_why(script, edition))
 
 
-def render_card_mode(script, audio, words, folder, ffmpeg, ffprobe, *, stock=None,
+def render_card_mode(script, audio, words, folder, ffmpeg, ffprobe, *, assets_folder=None,
                      cuts=None, visual_reference=False):
-    """Shared local delivery for selected clips or a saved reviewed snapshot."""
+    """Package approved local visuals with the exact saved narration."""
     from tools import brand
     from tools.news_card_plan import card_boundaries, validate_cards
     from tools.news_card_render import encoder, render_card_segments
+    from tools.news_card_visuals import asset_file, resolve_visuals
     from tools.prepublish_qa import check_reel
     from tools.reel_credits import apply_end_card, decoded_frame
     from tools.video_briefing import align_scenes, verify_media
@@ -399,7 +400,7 @@ def render_card_mode(script, audio, words, folder, ffmpeg, ffprobe, *, stock=Non
     script = {**script, "cards": validate_cards(script, visual_reference=visual_reference)}
     folder.mkdir(parents=True, exist_ok=True)
     duration = _media_duration(audio, ffprobe)
-    aligned = align_scenes(script, words, duration)
+    align_scenes(script, words, duration)
     if cuts is not None and not visual_reference:
         raise ValueError("Only the verified visual reference has explicit cuts")
     boundaries = cuts if cuts is not None else card_boundaries(script, words, duration)
@@ -407,41 +408,37 @@ def render_card_mode(script, audio, words, folder, ffmpeg, ffprobe, *, stock=Non
             or any(not left < right for left, right in zip(boundaries, boundaries[1:]))):
         raise ValueError("Invalid card timeline")
     timings = [{"start": start, "end": end} for start, end in zip(boundaries, boundaries[1:])]
-    if stock is None:
-        from tools.footage_probe import probe_all
-        from tools.tech_video_review import select_reviewed_clip
-        stock_folder = folder / "stock"
-        used = set()
-        planned = [footage_scene_plan(script, scene, i) for i, scene in enumerate(aligned)]
-        probe_all([p[0] for p in planned], [p[1] for p in planned], folder, used=used, queued=False)
-        stock = []
-        for index, ((story, visual), scene) in enumerate(zip(planned, aligned)):
-            kind, path, meta = select_reviewed_clip(story, visual, folder, stock_folder, index, scene["end"] - scene["start"], used)
-            if kind != "video":
-                raise ValueError("Card mode requires licensed moving footage")
-            stock.append((path, meta))
-    media = []
-    for card, timing in zip(script["cards"], timings):
-        slot = max(i for i, scene in enumerate(aligned) if scene["start"] <= timing["start"] + .05)
-        if visual_reference:
-            slot = len(media)
-        if slot >= len(stock) or any(index >= len(stock) for index in card["still_indexes"]):
-            raise ValueError("Card refers to unavailable saved media")
-        media.append([stock[slot], *(stock[index] for index in card["still_indexes"])])
-    parts = render_card_segments(script, timings, words, media, folder, ffmpeg, ffprobe)
+    assets_folder = Path(assets_folder or folder)
+    visuals = resolve_visuals(script, assets_folder, reference=visual_reference)
+    for visual in visuals:
+        if "asset" not in visual:
+            continue
+        source = asset_file(assets_folder, visual["asset"])
+        target = folder / visual["asset"]["file"]
+        if source.resolve() != target.resolve():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
+    parts = render_card_segments(script, timings, words, visuals, folder, ffmpeg, ffprobe)
     listing = folder / "news-cards-concat.txt"
     listing.write_text("".join(f"file '{part.name}'\n" for part in parts))
     video, cover = folder / "evening-briefing.mp4", folder / "reel_cover.jpg"
     encoder(ffmpeg, "-f", "concat", "-safe", "1", "-i", listing, "-i", audio, "-map", "0:v:0",
             "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-af", "apad",
             "-t", boundaries[-1], "-movflags", "+faststart", video)
-    frame = min(.2, timings[0]["end"] / 2)
+    frame = min(1.2, timings[0]["end"] / 2)
     decoded_frame(video, ffmpeg, frame).save(cover, "JPEG", quality=96)
-    dump(folder / "video_sources.json", [meta for _, meta in stock])
+    assets = [visual["asset"] for visual in visuals if "asset" in visual]
+    dump(folder / "card_assets.json", assets)
+    credits = list(dict.fromkeys(asset["credit"] for asset in assets))
+    sources = list(dict.fromkeys(item["newsroom"] for item in script["sources"]))
+    caption = "\n\n".join(filter(None, [script.get("caption") or script["title"],
+                                            "Source: " + ", ".join(sources) + "\n" + script["sources"][0]["url"],
+                                            *credits]))
+    (folder / "caption.txt").write_text(caption + "\n", encoding="utf-8")
     end_card = None
     if not visual_reference:
         end_card = apply_end_card(video, folder, source_credits(script["sources"]), ffmpeg, ffprobe,
-                                  background_photo=folder / "card-00-panel-0.jpg")
+                                  background_photo=cover)
     quality = verify_media(video, ffmpeg, ffprobe, end_card=end_card)
     quality.update(card_preview_only=True, visual_reference=visual_reference, card_cover_time=frame,
                    card_timing=timings, cover_sha256=digest(cover), speech_sha256=digest(audio),
@@ -450,6 +447,8 @@ def render_card_mode(script, audio, words, folder, ffmpeg, ffprobe, *, stock=Non
     script["speech_start_seconds"] = words[0]["start"]
     dump(folder / "script.json", script)
     dump(folder / "speech_timing.json", words)
+    quality.update(script_sha256=digest(folder / "script.json"), plan_sha256=digest(folder / "card_plan.json"),
+                   assets_sha256=digest(folder / "card_assets.json"), caption_sha256=digest(folder / "caption.txt"))
     dump(folder / "video_quality.json", quality)
     check_reel(folder, quality=quality, script=script, local_cards=True)
     return quality

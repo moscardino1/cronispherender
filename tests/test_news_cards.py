@@ -1,4 +1,3 @@
-import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -6,14 +5,15 @@ import subprocess
 import sys
 
 import pytest
+from PIL import Image
 
 from tools import brand
-from tools.evening_render import digest, dump, footage_scene_plan
+from tools.evening_render import digest, dump
 from tools.news_card_plan import active, card_boundaries, reviewed_cards, scope, validate_cards
 from tools.news_card_preview import preview
+from tools.news_card_render import PARODY_LABEL, _parody
+from tools.news_card_visuals import fact_rows, meme_digest, resolve_visuals, verify_visual
 from tools.reel_speech import save
-from tools.tech_video_editor import digest as scene_digest, policy_digest
-from tools.video_briefing import align_scenes
 
 FIXTURE = Path(__file__).parent / "fixtures" / "news_cards"
 
@@ -79,6 +79,59 @@ def test_unsupported_or_rejected_meme_is_replaced_by_spoken_copy():
     assert reviewed_cards(script, {**joke, "premise": "This supposed report is entirely invented."}, good)["cards"][1]["kind"] != "meme"
 
 
+def test_unsupported_graphic_cannot_add_a_new_fact(tmp_path):
+    script = load_script()
+    card = script["cards"][0]
+    rows = fact_rows(script, card, 0, False)
+    verify_visual(script, card, 0, {"kind": "sourced_fact_graphic", "facts": rows}, tmp_path)
+    rows[0]["value"] = "Stereo sound at 400,000 watts."
+    with pytest.raises(ValueError, match="Unsupported or altered"):
+        verify_visual(script, card, 0, {"kind": "sourced_fact_graphic", "facts": rows}, tmp_path)
+
+
+def joke():
+    return {"text": 'Player: "I brought headphones."\nCassette: "Same."\nStereo: "I heard you twice."',
+            "source_id": "s0", "premise": "The cassette player works with headphones."}
+
+
+def art(folder):
+    painting = folder / "fixture.png"
+    Image.new("RGB", (400, 320), "#7f9360").save(painting)
+    return {
+        "kind": "parody_art", "file": painting.name, "sha256": digest(painting),
+        "title": "Mechanical fixture", "artist": "Fixture artist", "institution": "Fixture museum",
+        "source_url": "https://example.com/work", "rights_url": "https://example.com/open-access",
+        "license": "cc0", "mapping_reviewed": True, "visible_credit_required": False,
+        "rationale": "The three fictional speakers point to the three synthetic areas.",
+        "premise_sha256": meme_digest(joke()), "credit": "Artwork: Caption-only credit.",
+        "speakers": [{"name": "Player", "position": "left", "point": [.25, .43]},
+                     {"name": "Cassette", "position": "right", "point": [.75, .42]},
+                     {"name": "Stereo", "position": "centre", "point": [.5, .48]}],
+    }
+
+
+@pytest.mark.parametrize("changes", [None, {"mapping_reviewed": False}, {"license": "restricted"},
+                                     {"sha256": "wrong"}, {"premise_sha256": "other-story"},
+                                     {"visible_credit_required": True}])
+def test_unfit_or_missing_art_keeps_factual_span(tmp_path, changes):
+    script = reviewed_cards(load_script(), joke(), {"meme_supported": True, "meme_issues": []})
+    before = script["cards"][1]["sentence_indexes"]
+    if changes is not None:
+        dump(tmp_path / "cleared_visuals.json", {"1": {**art(tmp_path), **changes}})
+    visuals = resolve_visuals(script, tmp_path)
+    assert visuals[1]["kind"] == "sourced_fact_graphic"
+    assert script["cards"][1]["sentence_indexes"] == before
+    assert script["cards"][1]["text"] == joke()["premise"]
+
+
+def test_caption_art_credit_does_not_affect_frame_pixels(tmp_path):
+    asset = art(tmp_path)
+    first, second = Image.new("RGB", (1080, 1920), "white"), Image.new("RGB", (1080, 1920), "white")
+    _parody(first, tmp_path, asset, joke()["text"])
+    _parody(second, tmp_path, {**asset, "credit": "Different below-the-reel credit"}, joke()["text"])
+    assert first.tobytes() == second.tobytes()
+
+
 @pytest.fixture
 def saved(tmp_path, monkeypatch):
     ffmpeg = shutil.which("ffmpeg")
@@ -87,74 +140,57 @@ def saved(tmp_path, monkeypatch):
     for key in ("GITHUB_ACTIONS", "GITHUB_EVENT_NAME", "PUBLISH_EVENING", "NEWS_CARDS_STYLE"):
         monkeypatch.delenv(key, raising=False)
     folder = tmp_path / "saved"
-    stock = folder / "stock"
-    stock.mkdir(parents=True)
-    script = load_script()
+    folder.mkdir()
+    script = reviewed_cards(load_script(), joke(), {"meme_supported": True, "meme_issues": []})
     audio = folder / "narration.wav"
+    clip = folder / "cleared-subject.mp4"
     subprocess.run([ffmpeg, "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=510:d=5",
                     "-c:a", "pcm_s16le", str(audio)], check=True)
+    subprocess.run([ffmpeg, "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=size=160x120:rate=30:duration=1.4",
+                    "-an", "-c:v", "libx264", "-threads", "1", str(clip)], check=True)
     words = json.loads((FIXTURE / "speech_timing.json").read_text())
     dump(folder / "script.json", script)
     dump(folder / "speech_timing.json", words)
     voice = brand.reel_voice()
     save(folder, script["narration"], f"edge/{voice['id']}/{voice['rate']}/{voice['pitch']}/tail0.2", audio, words)
-    for index, scene in enumerate(align_scenes(script, words, 5.0)):
-        path = stock / f"clip_{index:02d}.mp4"
-        if index == 0:
-            subprocess.run([ffmpeg, "-loglevel", "error", "-f", "lavfi", "-i",
-                            "testsrc2=size=160x120:rate=20:duration=1.3", "-an", "-c:v", "libx264",
-                            "-threads", "1", str(path)], check=True)
-        else:
-            shutil.copy2(stock / "clip_00.mp4", path)
-        _, visual = footage_scene_plan(script, scene, index)
-        dump(path.with_suffix(".json"), {
-            "stock_provider": "pexels", "stock_url": f"https://www.pexels.com/video/{index + 1}/",
-            "stock_author": "Generated for mechanical QA", "stock_license": "Pexels License",
-            "stock_license_url": "https://www.pexels.com/license/",
-        })
-        times = [.15, .65, 1.15]
-        dump(path.with_suffix(".review.json"), {
-            "media_sha256": digest(path), "scene_sha256": scene_digest(visual),
-            "policy_sha256": policy_digest(), "frame_models": ["mechanical-test"], "frames": [{"at_seconds": t} for t in times],
-            "verdict": {"scene": index, "score": 5, "subject_visible": True, "contradiction": False,
-                        "synthetic_or_still": False, "text_readable": True,
-                        "evidence": [{"at_seconds": t, "observation": "Synthetic motion fixture for tests",
-                                      "subject_box": [0, 0, 1, 1]} for t in times]},
-        })
+    actual = {
+        "kind": "cleared_subject_footage", "file": clip.name, "sha256": digest(clip),
+        "story_title": script["title"], "subject": "cassette player", "source_id": "s0",
+        "identity_quote": script["scenes"][0]["narration"], "source_url": "https://example.com/clip",
+        "identity_url": "https://example.com/identity", "rights_url": "https://example.com/rights",
+        "identity_reviewed": True, "literal_subject": True, "rights_reviewed": True,
+        "license": "cc0", "visible_credit_required": False, "credit": "Footage: Mechanical fixture only.",
+    }
+    dump(folder / "cleared_visuals.json", {"0": actual, "1": art(folder),
+                                          "2": {**actual, "literal_subject": False}})
     return folder, script, words
 
 
-def _encoded_audio(path):
-    audio = subprocess.check_output(["ffmpeg", "-v", "error", "-i", str(path), "-map", "0:a:0", "-c:a", "copy",
-                                     "-f", "adts", "-"])
-    assert audio
-    return hashlib.sha256(audio).hexdigest()
-
-
-def test_saved_preview_renders_both_styles_and_preserves_the_audio(saved, tmp_path, monkeypatch):
+def test_saved_preview_renders_typed_plans_offline(saved, tmp_path, monkeypatch):
     folder, script, words = saved
     assert card_boundaries(script, words, 5) == [0, 1.25, 2.5, 3.75, 5]
-    original = script["cards"][1]
-    original.update(kind="meme", text='Player: "Surprise warranty."\nStereo: "Same."\nTape: "Free product."')
-    dump(folder / "script.json", script)
-    plain, tabloid = [tmp_path / f"{style}.mp4" for style in ("plain", "tabloid")]
-    preview(folder, plain)
+    out = tmp_path / "white.mp4"
     subprocess.run([sys.executable, "-m", "tools.news_card_preview", "--folder", str(folder),
-                    "--style", "tabloid", "--out", str(tabloid)], check=True)
-    assert _encoded_audio(plain) == _encoded_audio(tabloid)
-    assert plain.read_bytes() != tabloid.read_bytes()
-    plans = [json.loads(out.with_suffix(".cards.json").read_text()) for out in (plain, tabloid)]
-    assert all(card["kind"] != "meme" and not card["painting"] for card in plans[0])
-    assert all(card["painting"]["license"] in {"public_domain", "cc0"}
-               and card["painting"]["role"] == "decoration" for card in plans[1])
-    for a, b in zip(*plans):
-        assert {k: v for k, v in a.items() if k not in {"painting", "motion_box"}} == {k: v for k, v in b.items() if k not in {"painting", "motion_box"}}
-    for out in (plain, tabloid):
-        quality = json.loads(out.with_suffix(".quality.json").read_text())
-        assert (quality["width"], quality["height"]) == (1080, 1920)
-        assert quality["narration_duration"] == pytest.approx(5, abs=.05)
-        qa = json.loads(out.with_suffix(".qa.json").read_text())
-        assert qa["passed"] and not qa["publication_authorized"]
+                    "--out", str(out)], check=True)
+    plans = json.loads(out.with_suffix(".cards.json").read_text())
+    assert [row["visual"]["kind"] for row in plans] == [
+        "cleared_subject_footage", "parody_art", "sourced_fact_graphic", "sourced_fact_graphic"]
+    assert plans[1]["parody_label"] == PARODY_LABEL and plans[1]["text"] == joke()["text"]
+    assert plans[2]["reveals"]
+    assert [(row["start"], row["end"]) for row in plans] == [(0, 1.25), (1.25, 2.5), (2.5, 3.75), (3.75, 5)]
+    quality = json.loads(out.with_suffix(".quality.json").read_text())
+    qa = json.loads(out.with_suffix(".qa.json").read_text())
+    assert (quality["width"], quality["height"]) == (1080, 1920)
+    assert quality["narration_duration"] == pytest.approx(5, abs=.05)
+    assert qa["passed"] and qa["cover"]["passed"] and not qa["publication_authorized"]
+    assert len(qa["moving_cards"]) == 3
+    assert "Artwork: Caption-only credit." in out.with_suffix(".caption.txt").read_text()
+    assert json.loads(out.with_suffix(".assets.json").read_text())[1]["sha256"] == digest(folder / "fixture.png")
+    for key in ("GITHUB_ACTIONS", "GITHUB_EVENT_NAME", "PUBLISH_EVENING"):
+        monkeypatch.setenv(key, "true")
+        with pytest.raises(ValueError, match="local Tech Files preview"):
+            preview(folder, tmp_path / "disallowed.mp4")
+        monkeypatch.delenv(key)
     monkeypatch.setenv("YOUTUBE_TTS_VOICE", "en-US-WrongVoice")
     with pytest.raises(ValueError, match="voice"):
         preview(folder, tmp_path / "wrong-voice.mp4")
