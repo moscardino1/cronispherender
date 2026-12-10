@@ -1,0 +1,423 @@
+{
+  "date": "2026-12-09",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-12-09]",
+  "title": "Senator Hawley proposes one-year pause on AI data center construction.",
+  "narration": "Senator Josh Hawley introduced the Moratorium on AI Data Centers Act, the first Republican\u2011led proposal to pause AI data center builds for a year. The bill blocks construction or upgrades of any U.S. data center for twelve months unless it meets five stipulated conditions. Those conditions demand that the facility cover all its utility costs, publicly disclose any financial incentives, and provide opportunities for community input. It also requires paying landowners 150 % of fair market value if eminent domain is used and bans non\u2011disclosure agreements that could hide project details. Hawley says the rapid AI data\u2011center buildout is raising American families\u2019 electricity bills, prompting the moratorium until Congress passes a bill of rights guaranteeing no rate increases. A University of Massachusetts Amherst poll found only one in nine Americans support local data\u2011center construction, underscoring voter opposition.",
+  "editorial_sources": [
+    "https://www.engadget.com/2341643/missouri-senator-proposes-a-one-year-moratorium-on-ai-data-center-construction/",
+    "https://techcrunch.com/2026/12/09/senator-hawley-introduces-a-data-center-moratorium-bill-the-first-from-a-republican/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-09T20:38:10.072987-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "81465d522c1f4f86f03639abd70228cc7cc8095e5b75cad0a35a34d3fe84cc6a",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "41312224",
+      "stock_url": "https://www.pexels.com/video/engaging-public-speaking-at-business-conference-41312224/",
+      "stock_video_url": "https://videos.pexels.com/video-files/41312224/17705931_1080_1920_24fps.mp4",
+      "stock_title": "engaging public speaking at business conference 41312224",
+      "stock_description": "",
+      "stock_author": "Max Medyk",
+      "stock_author_url": "https://www.pexels.com/@maxmedyk",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Senator Josh Hawley speaking",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "c3498addfbe11d58db48bb5484071c11014987b832787ef7ca1508cf5233aee5",
+        "timing": {
+          "start": 0.0,
+          "end": 9.405
+        },
+        "query": "Senator Josh Hawley speaking",
+        "anchors": [
+          "senator",
+          "josh",
+          "hawley",
+          "speaking"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "652269f7c7100cb5e207e48cdcc096d908b5773fe350f227b57c519c7da2b37a",
+        "review_media_sha256": "6b71305088fdd9517fa08d3c0ebf9d7d0be09478e34a4498395bf2ef981a3448"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "6b71305088fdd9517fa08d3c0ebf9d7d0be09478e34a4498395bf2ef981a3448",
+        "scene_sha256": "652269f7c7100cb5e207e48cdcc096d908b5773fe350f227b57c519c7da2b37a",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 1.129,
+            "frame_sha256": "0c3d16d4ee801fffb02825e23d6641bbb9816963e2f6410c685e2291dd68dc1a"
+          },
+          {
+            "at_seconds": 4.702,
+            "frame_sha256": "51e947c7a25b1d5fdc0cd3fe10c043c275f82c5ef633e21c662053afff01227a"
+          },
+          {
+            "at_seconds": 8.276,
+            "frame_sha256": "eee1cb769725eb34ea674135605426dbabdaea15e6da26b0f1d02bf89282d1fa"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.129,
+              "observation": "A man in a dark suit holds a microphone and speaks on stage with yellow text visible behind him.",
+              "subject_box": [
+                0.16,
+                0.23,
+                0.81,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 4.702,
+              "observation": "The same man in a dark suit holds a microphone and speaks in profile with yellow text behind him.",
+              "subject_box": [
+                0.28,
+                0.25,
+                0.9,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 8.276,
+              "observation": "The same man in a dark suit holds a microphone and speaks in profile against a dark background.",
+              "subject_box": [
+                0.44,
+                0.29,
+                0.998,
+                0.998
+              ]
+            }
+          ],
+          "reason": "The footage shows Senator Josh Hawley speaking into a microphone across all three sampled frames, matching the required illustrative subject."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "1085656",
+      "stock_url": "https://www.pexels.com/video/blue-colored-cables-1085656/",
+      "stock_video_url": "https://videos.pexels.com/video-files/1085656/1085656-sd_960_540_25fps.mp4",
+      "stock_title": "blue colored cables 1085656",
+      "stock_description": "",
+      "stock_author": "Dima Krivoy",
+      "stock_author_url": "https://www.pexels.com/@dima-krivoy-413413",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "9b5b7cf8a2faa264b48b2d47d64fbdcbe6b27e0cbcc9708526df59e6c2154eeb",
+        "timing": {
+          "start": 9.405,
+          "end": 26.03
+        },
+        "query": "data center servers",
+        "anchors": [
+          "server",
+          "servers",
+          "data center",
+          "datacenter"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "e3d115515edfada22a274bd2cd2ac05451136238d717d88f1958c65f3bdbdc65",
+        "review_media_sha256": "a41d100a0969f037152e0caa0decaf5275840ff782539fb4982e90a2a4e53eea"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "a41d100a0969f037152e0caa0decaf5275840ff782539fb4982e90a2a4e53eea",
+        "scene_sha256": "e3d115515edfada22a274bd2cd2ac05451136238d717d88f1958c65f3bdbdc65",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 1.995,
+            "frame_sha256": "7143e387408b1356ae4c8a58f092db789868cc1372fc2893a7b29ac4e27246df"
+          },
+          {
+            "at_seconds": 8.312,
+            "frame_sha256": "ca1688a6bc07ccaa60ddcddff7c790d4be18912a0975b54928de93b1a5656291"
+          },
+          {
+            "at_seconds": 14.63,
+            "frame_sha256": "dea180bf3bf3e7deeb989fbe2361c8d63a7c1f57c6435751f6c3bc9370ae6f84"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.995,
+              "observation": "Server rack with blue backlighting, bundled network cables, and blinking green port activity lights on networking hardware.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 8.312,
+              "observation": "Same server rack and cabling with green link lights visible on switch ports.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 14.63,
+              "observation": "Continued view of server rack, network cables, and illuminated port indicators.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows a recognizable server room/data center rack with active networking equipment, matching the illustrative contract for data center servers and server racks."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "14239819",
+      "stock_url": "https://www.pexels.com/video/road-near-grassland-14239819/",
+      "stock_video_url": "https://videos.pexels.com/video-files/14239819/14239819-sd_960_506_24fps.mp4",
+      "stock_title": "road near grassland 14239819",
+      "stock_description": "",
+      "stock_author": "Steven Van Elk",
+      "stock_author_url": "https://www.pexels.com/@steven-van-elk-9757164",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "eminent domain bans",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "e988056ad74af14305ade0116191f600dad7e5325d2a75ab580d75e8e704ff34",
+        "timing": {
+          "start": 26.03,
+          "end": 46.5975
+        },
+        "query": "eminent domain bans",
+        "anchors": [
+          "eminent",
+          "domain",
+          "bans"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "1c4977f3e4fe1a8c9f939d7d3e95905314d71447ff8809bace800a3b8cf8161e",
+        "review_media_sha256": "22a6bde92dbc64fdd2717e83f1e3677c62aa70799fa5ca89d2affbe6fc1a65d6"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "22a6bde92dbc64fdd2717e83f1e3677c62aa70799fa5ca89d2affbe6fc1a65d6",
+        "scene_sha256": "1c4977f3e4fe1a8c9f939d7d3e95905314d71447ff8809bace800a3b8cf8161e",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 2.468,
+            "frame_sha256": "b317cfd17c0a465b76cc64b9a262be940451b784a41880cc2dbd1d8eba7b90b7"
+          },
+          {
+            "at_seconds": 10.284,
+            "frame_sha256": "6484ed9647132895c3372626ae259649d2b11332c6fb07b19a4ef5b4b44d7b33"
+          },
+          {
+            "at_seconds": 18.099,
+            "frame_sha256": "5b352b09322a1698b055b7f0011f1b66f1bb83327e08da302c132ebfecd36565"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 2.468,
+              "observation": "Aerial view of a large rural parcel bounded by white lines, with a road running along its upper edge and trees at the corner.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 10.284,
+              "observation": "Continued aerial view of the same rural parcel and road, showing the property boundary and adjacent land.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 18.099,
+              "observation": "Continued aerial view of the same rural parcel and road, showing the property boundary and adjacent land.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows a rural land parcel with visible boundary lines, serving as illustrative context for eminent domain and landowner compensation; it is real aerial footage rather than generated or still imagery."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7103430",
+      "stock_url": "https://www.pexels.com/video/people-writing-their-votes-7103430/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7103430/7103430-sd_960_540_25fps.mp4",
+      "stock_title": "people writing their votes 7103430",
+      "stock_description": "",
+      "stock_author": "Edmond Dant\u00e8s",
+      "stock_author_url": "https://www.pexels.com/@edmond-dantes",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "University Massachusetts Amherst poll",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "14f3cd4aa0f680d11efe9b9ef9863f97f45d39b5315a06f9371fe20d2c14233a",
+        "timing": {
+          "start": 46.5975,
+          "end": 55.308
+        },
+        "query": "University Massachusetts Amherst poll",
+        "anchors": [
+          "university",
+          "massachusetts",
+          "amherst",
+          "poll"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "98cb232aae7570f07a62d2ec79cc79baa3cc340e2d550b258a9edae45046de3c",
+        "review_media_sha256": "fa71907b8fdebd83094e7f8d596896f93fd7b9d2a03dd103caaf0c72ca05e76c"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "fa71907b8fdebd83094e7f8d596896f93fd7b9d2a03dd103caaf0c72ca05e76c",
+        "scene_sha256": "98cb232aae7570f07a62d2ec79cc79baa3cc340e2d550b258a9edae45046de3c",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 1.045,
+            "frame_sha256": "1420122f9ffc00787bedf3154132a90547ff135c4f68ae0e7f01b0e476c3861e"
+          },
+          {
+            "at_seconds": 4.355,
+            "frame_sha256": "191c40a805eaa76fb9977ab5c99116463bf9d520a7f4f768dd742b380b751e6b"
+          },
+          {
+            "at_seconds": 7.665,
+            "frame_sha256": "9d7f1c2b63b16de795035da5b45825646b2c1f247bb6468b8e06e30c9b8e000f"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.045,
+              "observation": "Three people sit at voting booths in an office-like room, with a large white sign reading VOTE DAY in blue letters on the right.",
+              "subject_box": [
+                0.54,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 4.355,
+              "observation": "The same voting scene continues with the VOTE DAY sign prominent and voters writing at booths.",
+              "subject_box": [
+                0.54,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 7.665,
+              "observation": "Voters remain seated at booths while the VOTE DAY sign stays clearly visible in the foreground.",
+              "subject_box": [
+                0.54,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows a recognizable voting/polling setting matching the voter-opposition narration, with readable VOTE DAY signage and real filmed subjects rather than animation or a still photo."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
