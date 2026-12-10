@@ -1,1 +1,1 @@
-{"code_sha": "8865ca0c4b9ae0a75db17807dd503551b7f1b983", "class": "writer", "error": "RuntimeError", "attempts": 3, "failed_at": "2026-12-10T03:19:27.302379+00:00"}
+{"code_sha": "cfb23498f300faa4fa0789dd734e91ea3a007f90", "class": "visual", "error": "VisualPlanRejected", "attempts": 1, "failed_at": "2026-12-10T05:09:13.828237+00:00"}
