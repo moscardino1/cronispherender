@@ -1,7 +1,7 @@
 {
   "date": "2026-12-10",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Daily Brief: 2026-12-10]",
   "title": "Border immigration portals had login flaws exposing passports.",
   "narration": "Security researcher Eaton Zveare found login flaws in six countries\u2019 immigration portals that let anyone approve or deny visas without an account. The countries were Ethiopia, Fiji, Ghana, Nigeria, Sri Lanka, and Zambia. The flaws came from missing authentication checks on login pages, not server bugs. OpenAI confirmed CEO Sam Altman was exposed and said he replaced his passport. Zveare said he saw evidence that other actors had already accessed Nigeria\u2019s border system and defaced part of Sri Lanka\u2019s system. All impacted systems have since been secured.",
@@ -418,5 +418,10 @@
       }
     }
   ],
-  "caption_digest": "8fbaaa1770cd3405bf3f14badb23000b2fdbc11a5f17a51164a4d79afdeb1295"
+  "caption_digest": "8fbaaa1770cd3405bf3f14badb23000b2fdbc11a5f17a51164a4d79afdeb1295",
+  "reel_posted": true,
+  "instagram_reel_media_id": "17882480667563537",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-10T18:00:06.320255-05:00"
 }
