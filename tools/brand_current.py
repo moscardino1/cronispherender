@@ -113,17 +113,60 @@ def editorial_tags(headline, narration):
     return [tag for tag, pattern in TOPICS.items() if re.search(r'\b(?:' + pattern + r')\b', text, re.I)]
 
 
-def _make_panels(rng, template, visual_ids):
+def _make_panels(rng, template, visual_ids, meme):
     if template == 'classical_band':
-        return [{'id': visual_ids[0], 'box': [64, 500, 1016, 1080], 'angle': 0}]
-    boxes = (
-        [[80, 535, 606, 1080], [639, 543, 992, 793], [639, 823, 992, 1073]]
-        if template == 'combine_collage' else
-        [[70 + col * 310, 524 + row * 272, 390 + col * 310, 810 + row * 272]
-         for row in range(2) for col in range(3)]
-    )
-    return [{'id': visual_ids[i % len(visual_ids)], 'box': box, 'angle': rng.choice((-5, -3, 0, 3, 5))}
-            for i, box in enumerate(boxes)]
+        counts = (rng.randint(2, 3),)
+    elif template == 'combine_collage':
+        counts = (3, rng.randint(2, 4))
+    else:
+        counts = (3, 3)
+    panels = []
+    for row, count in enumerate(counts):
+        y = 795 if template == 'classical_band' else (523 if row == 0 else 778)
+        height = 248 if template == 'classical_band' else 298
+        right = meme['box'][0] - 18 if meme and (row == 1 or template == 'classical_band') else 1001
+        stride = (right - 77) // count
+        width = stride + (46 if template != 'classical_band' else -24)
+        for column in range(count):
+            x = 77 + column * stride + rng.randint(-5, 5)
+            top = y + rng.randint(-5, 5)
+            box = [x, top, min(right, x + width), top + height]
+            angles = (-8, -5, -3, 0, 3, 5, 8) if template == 'combine_collage' else (-5, -3, 0, 3, 5)
+            border = rng.randint(8, 16)
+            corners = rng.sample(('tl', 'tr', 'bl', 'br'), rng.randint(1, 2))
+            panels.append({
+                'id': visual_ids[len(panels) % len(visual_ids)], 'box': box, 'angle': rng.choice(angles),
+                'crop': [rng.randint(24, 76), rng.randint(24, 76)],
+                'border': border, 'tape': corners, 'pin': [(box[0] + box[2]) // 2, (box[1] + box[3]) // 2],
+            })
+    return panels
+
+
+def _hits_segment(a, b, box):
+    left, top, right, bottom = box
+    # Clip the line parametrically against the expanded protected rectangle.
+    start, end = 0.0, 1.0
+    for p, q, lo, hi in zip(a, b, (left - 2, top - 2), (right + 2, bottom + 2)):
+        if p == q:
+            if not lo <= p <= hi:
+                return False
+        else:
+            enter, leave = sorted(((lo - p) / (q - p), (hi - p) / (q - p)))
+            start, end = max(start, enter), min(end, leave)
+    return start <= end
+
+
+def _string(rng, panels, meme):
+    order = list(range(len(panels)))
+    rng.shuffle(order)
+    points = [panels[order[0]]['pin']]
+    for i in order[1:]:
+        point = panels[i]['pin']
+        if meme and _hits_segment(points[-1], point, meme['box']):
+            x, y, _, _ = meme['box']
+            points.extend(([points[-1][0], y - 12], [x - 12, y - 12], [x - 12, point[1]]))
+        points.append(point)
+    return {'order': order, 'points': points, 'width': rng.randint(2, 3)}
 
 
 def plan(story, photos, *, catalogue=None, template=None):
@@ -148,41 +191,41 @@ def plan(story, photos, *, catalogue=None, template=None):
     if art_matches:
         arts = rng.sample(art_matches, k=1)
     refs = {a['id']: a for a in [*photos, *arts]}
-    # The topic photo always anchors the cover. The classical treatment pairs
-    # found art with this photo in one panel so visual proof remains relevant.
     visual_ids = [photos[0]['id'], *(a['id'] for a in arts), *(a['id'] for a in photos[1:])]
-    panels = _make_panels(rng, template, visual_ids)
-    if template == 'classical_band' and arts:
-        panels[0]['secondary'] = arts[0]['id']
+    hero = {'id': arts[0]['id'] if arts else visual_ids[0], 'vignette': rng.randint(105, 155)} if template == 'classical_band' else None
     meme = None
     if arts and meme_matches:
         asset = rng.choice(meme_matches)
         refs[asset['id']] = asset
         meme = {'id': asset['id'], 'caption': EMOTIONS[next(tag for tag in asset['tags'] if tag in tags)],
-                'box': [837, 908, 1008, 1072], 'angle': 6}
-        if template == 'classical_band':
-            meme['box'] = [779, 888, 987, 1052]
-        elif template == 'photo_stack':
-            meme['box'] = [874, 926, 1012, 1080]
-    used = {p['id'] for p in panels} | {p['secondary'] for p in panels if 'secondary' in p}
+                'box': [828, 890, 1006, 1068], 'angle': 6}
+    panels = _make_panels(rng, template, visual_ids, meme)
+    string = _string(rng, panels, meme)
+    used = {p['id'] for p in panels}
+    if hero:
+        used.add(hero['id'])
     if meme:
         used.add(meme['id'])
     refs = {key: asset for key, asset in refs.items() if key in used}
     return {
         'version': brand.CURRENT_THING, 'story': story, 'seed': seed, 'template': template, 'panels': panels,
-        'meme': meme, 'assets': refs, 'credits': [a['credit'] for a in refs.values()],
+        'meme': meme, 'dressing': {'hero': hero, 'string': string}, 'assets': refs, 'credits': [a['credit'] for a in refs.values()],
         'headline_box': [64, 1094, 1016, 1328], 'source_box': [544, 433, 1016, 485],
         'credits_box': [72, 1339, 1008, 1496],
     }
 
 
-def _image(ref, folder, size, *, style=None):
+def _image(ref, folder, size, *, style=None, crop=None):
     path = (folder if ref['kind'] == 'photo' else ROOT) / ref['path']
     if brand.sha(path) != ref['sha256']:
         raise ValueError(f'{ref["id"]}: collage input changed')
     with Image.open(path) as source:
-        img = ImageOps.fit(ImageOps.exif_transpose(source).convert('RGB'), size,
-                           method=Image.Resampling.LANCZOS, centering=tuple(ref['focal_point']))
+        source = ImageOps.exif_transpose(source).convert('RGB')
+        if crop:
+            width, height = source.size
+            left, top = (round(x * .34 * span / 100) for x, span in zip(crop, source.size))
+            source = source.crop((left, top, left + max(1, round(width * .66)), top + max(1, round(height * .66))))
+        img = ImageOps.fit(source, size, method=Image.Resampling.LANCZOS, centering=tuple(ref['focal_point']))
     if style in ('grayscale', 'red', 'blue'):
         shade = '#252525' if style == 'grayscale' else PALETTE[style]
         img = ImageOps.colorize(ImageOps.grayscale(img), shade, PALETTE['newsprint'])
@@ -217,6 +260,32 @@ def _panel(image, panel, assets, folder, variant, i):
     size = (right - x, bottom - y)
     colors = ('blue', 'red')
     style = 'grayscale' if variant == 'classical_band' else (colors[i % 2] if assets[panel['id']]['kind'] == 'art' else None)
+    if 'border' in panel:
+        inset = panel['border']
+        width, height = size
+        print_ = Image.new('RGBA', size)
+        # Keep the corners inside the reserved rectangle at every planned angle.
+        gutter = 15
+        print_width, print_height = width - 2 * gutter, height - 2 * gutter
+        paper = Image.new('RGBA', (print_width, print_height), PALETTE['white'])
+        tear = Image.new('L', paper.size)
+        ImageDraw.Draw(tear).polygon([(0, 5), (print_width - 3, 0), (print_width - 1, print_height - 7),
+                                     (print_width // 2, print_height - 1), (2, print_height - 5)], fill=255)
+        art = _image(assets[panel['id']], folder, (print_width - 2 * inset, print_height - 2 * inset),
+                     crop=panel['crop'], style=style)
+        paper.paste(art, (inset, inset))
+        paper.putalpha(tear)
+        print_.alpha_composite(paper, (gutter, gutter))
+        print_ = print_.rotate(panel['angle'], resample=Image.Resampling.BICUBIC)
+        tape = Image.new('RGBA', size)
+        for corner in panel['tape']:
+            px = 4 if corner.endswith('l') else width - 57
+            py = 13 if corner.startswith('t') else height - 33
+            ImageDraw.Draw(tape).polygon([(px, py+7), (px+49, py), (px+53, py+19), (px+4, py+25)],
+                                        fill=(*brand.rgb(PALETTE['newsprint']), 196))
+        print_.alpha_composite(tape)
+        image.alpha_composite(print_, (x, y))
+        return
     picture = _image(assets[panel['id']], folder, size, style=style)
     if 'secondary' in panel:
         left_width = size[0] // 2
@@ -256,11 +325,28 @@ def render(layout, folder, *, stage='cover', meme_angle=0):
                       size=66, minimum=30, ink=light, ground=ground, highlight=True)
         draw.rectangle((64, 671, 1016, 675), fill=PALETTE['blue'])
         return image, text
-    draw.rectangle((0, COVER_TOP, PORTRAIT[0], COVER_TOP + FEED[1] - 1), fill=ground)
+    dressing = layout.get('dressing')
+    hero = dressing['hero'] if dressing else None
+    if hero:
+        plate = _image(layout['assets'][hero['id']], folder, PORTRAIT, style='grayscale')
+        vignette = Image.radial_gradient('L').resize(PORTRAIT).point(
+            [value * hero['vignette'] // 255 for value in range(256)])
+        plate = Image.composite(Image.new('RGB', PORTRAIT, PALETTE['black']), plate, vignette)
+        image.paste(plate, (0, 0))
+        draw.rectangle((64, 432, 522, 490), fill=ground)
+        draw.rectangle((64, 1333, 1016, 1501), fill=ground)
+    else:
+        draw.rectangle((0, COVER_TOP, PORTRAIT[0], COVER_TOP + FEED[1] - 1), fill=ground)
     draw.rectangle((42, 414, 1038, 420), fill=PALETTE['red'])
     draw.rectangle((42, 1492, 1038, 1498), fill=PALETTE['blue'])
     for i, panel in enumerate(layout['panels']):
         _panel(image, panel, layout['assets'], folder, variant, i)
+    if dressing:
+        string = dressing['string']
+        draw.line([tuple(point) for point in string['points']], fill=PALETTE['red'], width=string['width'], joint='curve')
+        for panel in layout['panels']:
+            px, py = panel['pin']
+            draw.ellipse((px-7, py-7, px+7, py+7), fill=PALETTE['red'], outline=PALETTE['white'], width=2)
     text = _chip(image, layout)
     text += _text(image, layout['story']['date'], (68, 442, 520, 488), role='mono',
                   size=23, minimum=17, ink=light, ground=ground, limit=1)
@@ -411,28 +497,65 @@ def with_photo(folder, media, meta, i):
     return {**photo_asset(photo, meta, i), 'frame_proof': relevance}, relevance
 
 
+def _validate_dressing(panels, string, protected):
+    sx, sy, sr, sb = brand.REEL_CROP_SAFE
+    for panel in panels:
+        x, y, right, bottom = panel['box']
+        if (panel['pin'] != [(x + right) // 2, (y + bottom) // 2] or not 8 <= panel['border'] <= 16
+                or not 1 <= len(panel['tape']) <= 2 or not set(panel['tape']) <= {'tl', 'tr', 'bl', 'br'}
+                or len(panel['crop']) != 2 or any(not 24 <= value <= 76 for value in panel['crop'])
+                or min(right - x, bottom - y) <= 2 * (15 + panel['border'])):
+            raise ValueError('Invalid print border, tape, pin or crop')
+    order, points = string['order'], string['points']
+    if (sorted(order) != list(range(len(panels))) or string['width'] not in (2, 3)
+            or any(not (sx <= x <= sr and sy <= y <= sb) for x, y in points)):
+        raise ValueError('Invalid red string route')
+    path = iter(points)
+    if not all(pin in path for pin in (panels[i]['pin'] for i in order)):
+        raise ValueError('Red string must connect all pins in plan order')
+    if any(_hits_segment(a, b, box) for a, b in zip(points, points[1:]) for box in protected):
+        raise ValueError('Red string intersects a protected zone')
+
+
 def validate_layout(layout, *, visuals=None, photo_proof=None):
     sx, sy, sr, sb = brand.REEL_CROP_SAFE
     if (layout.get('version') != brand.CURRENT_THING or layout.get('template') not in TEMPLATES
             or len(layout['story']['sources']) < 1 or set(layout['story']['tags']) - EMOTIONS.keys()):
         raise ValueError('Invalid Current Thing plan')
-    expected_count = {'classical_band': 1, 'combine_collage': 3, 'photo_stack': 6}
-    if len(layout['panels']) != expected_count[layout['template']]:
+    dressing = layout.get('dressing')
+    counts = ({'classical_band': (2, 3), 'combine_collage': (5, 7), 'photo_stack': (5, 9)}
+              if dressing else {'classical_band': (1, 1), 'combine_collage': (3, 3), 'photo_stack': (6, 6)})
+    minimum, maximum = counts[layout['template']]
+    panels, meme = layout['panels'], layout['meme']
+    if not minimum <= len(panels) <= maximum:
         raise ValueError('Wrong number of collage panels')
-    boxes = layout['panels'] + ([layout['meme']] if layout['meme'] else [])
+    boxes = panels + ([meme] if meme else [])
+    protected = [layout[k] for k in ('headline_box', 'source_box', 'credits_box')]
+    if meme:
+        protected.append(meme['box'])
     for i, item in enumerate(boxes):
         x, y, r, b = item['box']
+        angle_limit = 6 if item is meme else (8 if dressing and layout['template'] == 'combine_collage' else 5)
         if not (sx <= x < r <= sr and sy <= y < b <= layout['headline_box'][1] <= sb
-                and abs(item['angle']) <= (6 if 'caption' in item else 5)):
+                and abs(item['angle']) <= angle_limit):
             raise ValueError('Collage panel intersects the headline or exceeds the crop-safe area')
+        if dressing and any(x < pr and px < r and y < pb and py < b
+                            for px, py, pr, pb in (protected[:-1] if item is meme else protected)):
+            raise ValueError('Collage panel intersects a protected zone')
         for prior in boxes[:i]:
             px, py, pr, pb = prior['box']
             if (x <= (px+pr)/2 <= r and y <= (py+pb)/2 <= b
                     or px <= (x+r)/2 <= pr and py <= (y+b)/2 <= pb):
-                # The inset can occupy a corner without obscuring its host's center.
-                if not ('caption' in item and x > (px+pr)/2):
+                if dressing or not (item is meme and x > (px+pr)/2):
                     raise ValueError('Overlapping collage panel centers')
+    if dressing:
+        hero = dressing['hero']
+        if (layout['template'] == 'classical_band') != bool(hero) or (hero and not 105 <= hero['vignette'] <= 155):
+            raise ValueError('Invalid classical hero plate')
+        _validate_dressing(panels, dressing['string'], protected)
     used = {p['id'] for p in boxes} | {p['secondary'] for p in boxes if 'secondary' in p}
+    if dressing and dressing['hero']:
+        used.add(dressing['hero']['id'])
     assets = layout['assets']
     if used != assets.keys() or set(layout['credits']) != {a['credit'] for a in assets.values()}:
         raise ValueError('Collage credits or asset hashes are incomplete')

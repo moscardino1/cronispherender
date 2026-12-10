@@ -129,6 +129,7 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
     from tools.youtube_daily import _media_duration
     from tools import brand
     from tools import brand_current as current
+    from tools.reel_opening import VIDEO_ENCODE
     if series and outro is not None:
         raise ValueError("Choose the series follow card or a legacy outro, not both")
     subject_box, placement = None, None
@@ -193,12 +194,11 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
     filters = (f"[0:v]setpts=PTS-STARTPTS,fps=30,tpad=start_mode=clone:start_duration={intro_seconds}:"
                f"stop_mode=clone:stop_duration={tail_seconds}[padded];")
     if current_layout:
-        from tools.reel_opening import current_motion
+        from tools.reel_opening import current_motion, current_overlay
         title_track, hud, report["opening_title"] = current_motion(current_layout, folder, ffmpeg)
         extra_inputs += ["-i", str(title_track), "-loop", "1", "-i", str(hud)]
-        filters += ("[2:v]scale=1080:1920:flags=lanczos,setsar=1[motion];"
-                    "[padded][motion]overlay=0:0:eof_action=pass:enable='lt(t,3)'[intro];"
-                    "[3:v]setsar=1[hud];[intro][hud]overlay=0:0:enable='gte(t,3)'[base];")
+        filters += current_overlay("padded", "2:v", "intro")
+        filters += "[3:v]setsar=1[hud];[intro][hud]overlay=0:0:enable='gte(t,3)'[base];"
     elif opening_cover is not None:
         from tools.tech_history_branding import opening_cover_report
         from tools.reel_opening import render_title, DURATION
@@ -239,7 +239,7 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
     subprocess.run([ffmpeg, "-y", "-reinit_filter:v", "0", "-i", str(video), "-loop", "1", "-i", str(card),
         *extra_inputs, "-filter_complex", filters,
         "-map", "[v]", "-map", "[a]", "-t", str(body_end + tail_seconds),
-        "-c:v", "libx264", "-preset", "ultrafast", "-crf", "23",
+        *VIDEO_ENCODE,
         "-threads", os.getenv("YOUTUBE_FFMPEG_THREADS", "1"), "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart",
         str(revised)], check=True, capture_output=True)
     final_duration = _media_duration(revised, ffprobe)
@@ -250,11 +250,8 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
     revised.replace(video)
     if current_layout:
         from tools.tech_history_branding import opening_cover_report
-        frame = decoded_frame(video, ffmpeg, current.COVER_SECOND)
-        cover, rows = current.cover(current_layout, folder, frame=frame)
-        first = current_layout['assets']['photo_0']
-        current.save_card(cover, opening_cover, current_layout, rows, kind='cover',
-                          photo={'sha256': first['sha256'], 'kind': 'real_topic_photo'})
+        from tools.reel_opening import save_current_cover
+        save_current_cover(current_layout, folder, video, opening_cover, ffmpeg)
         report["opening_cover"] = opening_cover_report(opening_cover)
     report.update(placement="after_narration", narration_duration=duration, start_seconds=start, duration_seconds=hold_seconds, video_sha256=_digest(video))
     if series:
