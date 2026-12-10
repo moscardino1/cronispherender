@@ -5,7 +5,6 @@ import hashlib
 import json
 import math
 import os
-import platform
 import re
 import shlex
 import shutil
@@ -790,6 +789,8 @@ def _narration_sentences(text: str) -> list[str]:
 
 def _prepare_daily_narration(text, max_seconds, speed, audio_path, fast_audio_path, ffmpeg, ffprobe, *, preserve_script=False):
     from tools.video_briefing import synthesize, align_scenes
+    from tools.brand import reel_voice
+    voice = reel_voice()
     # No atempo processing: timestamps must describe the actual final voice.
     narration = text.strip() if preserve_script else _fit_daily_video_narration(text, max_seconds, 1.0)
     if preserve_script and " ".join(_narration_sentences(narration)) != narration:
@@ -798,7 +799,7 @@ def _prepare_daily_narration(text, max_seconds, speed, audio_path, fast_audio_pa
         audio_path.unlink(missing_ok=True)
         fast_audio_path.unlink(missing_ok=True)
         words = asyncio.run(synthesize(narration, audio_path,
-            **({"rate": "+0%", "pitch": "+0Hz"} if preserve_script else {})))
+            **({"rate": voice["rate"], "pitch": voice["pitch"]} if preserve_script else {})))
         measured = _media_duration(audio_path, ffprobe)
         if measured <= 0:
             raise RuntimeError("Narration has no measurable audio")
@@ -2347,14 +2348,8 @@ def _draw_youtube_footer(
 
 
 def _create_narration(text: str, destination: Path) -> None:
-    voice_style = _youtube_voice_style()
-    default_voice = "en-US-AriaNeural"
-    default_rate = "-2%" if voice_style in {"market_briefing", "italian_market_radio"} else "+4%"
-    default_pitch = "-1Hz" if voice_style in {"market_briefing", "italian_market_radio"} else "-2Hz"
-    configured_voice = os.getenv("YOUTUBE_TTS_VOICE", "").strip()
-    voice = default_voice if not configured_voice or configured_voice.startswith("it-IT-") else configured_voice
-    tts_rate = os.getenv("YOUTUBE_TTS_RATE", default_rate)
-    tts_pitch = os.getenv("YOUTUBE_TTS_PITCH", default_pitch)
+    from tools.brand import reel_voice
+    voice = reel_voice()
     ffmpeg = shutil.which("ffmpeg")
     ffprobe = shutil.which("ffprobe")
     if not ffmpeg or not ffprobe:
@@ -2363,38 +2358,11 @@ def _create_narration(text: str, destination: Path) -> None:
     # Never mistake a previous attempt's audio for this script's speech.
     destination.unlink(missing_ok=True)
     try:
-        use_macos_say = os.getenv("YOUTUBE_USE_MACOS_SAY", "1").strip().lower() not in {"0", "false", "no"}
-        if use_macos_say and platform.system() == "Darwin" and shutil.which("say"):
-            aiff_path = destination.with_suffix(".aiff")
-            subprocess.run(
-                [
-                    "say",
-                    "-v",
-                    os.getenv("YOUTUBE_MACOS_VOICE", "Samantha"),
-                    "-r",
-                    os.getenv("YOUTUBE_MACOS_RATE", "185"),
-                    "-o",
-                    str(aiff_path),
-                    text,
-                ],
-                check=True,
-                capture_output=True,
-            )
-            subprocess.run(
-                [ffmpeg, "-y", "-i", str(aiff_path), "-codec:a", "libmp3lame", str(destination)],
-                check=True,
-                capture_output=True,
-            )
-            aiff_path.unlink(missing_ok=True)
-            if _audio_is_valid(destination, ffprobe):
-                _polish_narration(destination, ffmpeg, ffprobe)
-                return
-
         import edge_tts
 
         raw_destination = destination.with_name(f"{destination.stem}_raw{destination.suffix}")
         raw_destination.unlink(missing_ok=True)
-        asyncio.run(edge_tts.Communicate(text, voice, rate=tts_rate, pitch=tts_pitch).save(str(raw_destination)))
+        asyncio.run(edge_tts.Communicate(text, voice["id"], rate=voice["rate"], pitch=voice["pitch"]).save(str(raw_destination)))
         if _audio_is_valid(raw_destination, ffprobe):
             raw_destination.replace(destination)
             _polish_narration(destination, ffmpeg, ffprobe)

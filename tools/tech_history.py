@@ -132,17 +132,18 @@ def synthesize_episode(episode: dict, folder: Path, *, stem: str = "narration"):
     from tools.narration_pacing import punctuated_words, apply_syntax_pauses, trim_opening
     narration = " ".join(scene["narration"] for scene in episode["scenes"])
     from tools.reel_speech import load, save
-    voice = os.getenv("REEL_VOICE_ID", "en-US-AvaMultilingualNeural")
+    from tools.brand import reel_voice
+    voice = reel_voice()
     provider = os.getenv("REEL_VOICE_PROVIDER", "edge").lower()
     if provider != "edge":
         raise ValueError("Unsupported free voice provider")
-    voice_key = provider + "/" + voice + "/+0%/+0Hz"
+    voice_key = f"{provider}/{voice['id']}/{voice['rate']}/{voice['pitch']}"
     cached = load(folder, narration, voice_key, stem=stem)
     if cached:
         return trim_opening(*cached, shutil.which("ffmpeg"))
     source = folder / f"{stem}.mp3"
     audio = folder / f"{stem}.wav"
-    words = asyncio.run(synthesize(narration, source, voice=voice, rate="+0%", pitch="+0Hz"))
+    words = asyncio.run(synthesize(narration, source, voice=voice["id"], rate=voice["rate"], pitch=voice["pitch"]))
     words = punctuated_words(narration, words, episode["scenes"])
     words = apply_syntax_pauses(source, words, audio, shutil.which("ffmpeg"))
     save(folder, narration, voice_key, audio, words, stem=stem)
@@ -175,7 +176,11 @@ def check_queue_audio(folder: Path) -> list[dict]:
     return reports
 
 
-def build_caption(episode, day, *, credits=()):
+def build_caption(episode, day, *, credits=(), layout=None):
+    if layout:
+        from tools.brand_current import caption as current_caption
+        return current_caption(layout, layout["story"]["headline"], episode.get("share_reason"),
+                               attributed_to=[episode["source"]["name"]], credits=credits, marker=marker_for(day, episode))
     from tools.post_contract import caption
     from tools.brand import first_sentence
     return caption(first_sentence(episode["scenes"][0]["narration"]),
@@ -189,8 +194,13 @@ def render_episode(episode, day: str, folder: Path, *, token=None) -> dict:
     from tools.tech_video_review import FinalSceneRejected
     if (folder / "video_quality.json").exists():
         try:
+            from tools.brand import CURRENT_THING
+            from tools.brand_current import preview_requested
             from tools.tech_history_artifact import validate_artifact
-            return validate_artifact(folder, day, token=token)
+            ready = validate_artifact(folder, day, token=token)
+            tokens = ready["quality"].get("brand", {}).get("caption_tokens", {})
+            if not preview_requested("PUBLISH_HISTORY") or tokens.get("version") == CURRENT_THING:
+                return ready
         except (ValueError, RuntimeError, OSError, KeyError, TypeError):
             pass
     for stale in ('video_quality.json', 'prepublish_qa.json'):
@@ -241,6 +251,8 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
     from tools.video_briefing import align_scenes, write_captions, verify_media
     from tools.tech_video_review import select_reviewed_clip, review_final_cut, subject_bounds
     from tools.reel_credits import apply_end_card
+    from tools import brand, brand_current as current
+    use_current = current.requested("PUBLISH_HISTORY")
     from tools.tech_history_branding import (cover_contract, require_video_sequence, require_cover_sequence,
                                              BODY_LAYOUT, render_reel_cover)
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
@@ -276,7 +288,7 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
     (folder / "speech_timing.json").write_text(json.dumps(words, indent=2))
     (folder / "script.json").write_text(json.dumps(script, indent=2, ensure_ascii=False))
     cover_spec = cover_contract(episode)
-    used_photos, used_clips, sources, parts = set(), set(), [], []
+    used_clips, sources, parts, photos = set(), [], [], []
     cover_photo = folder / "cover_footage_frame.jpg"
     stock = folder / "stock"
     stock.mkdir(exist_ok=True)
@@ -295,7 +307,8 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
         captions = folder / f"captions_{i}.ass"
         scene_words = [{**w, "start": w["start"] - scene["start"], "end": w["end"] - scene["start"]}
                        for w in words if scene["start"] <= w["start"] < scene["end"]]
-        write_captions(scene_words, captions, post_style=True, story_layout=True)
+        caption_options = {"brand_version": brand.CURRENT_THING} if use_current else {}
+        write_captions(scene_words, captions, post_style=True, story_layout=True, **caption_options)
         plans = scene["visual_queries"]
         story = stories[i]
         destination = folder / f"scene_{i}.mp4"
@@ -311,7 +324,12 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
         if kind != "video":
             raise RuntimeError("Tech Files requires moving footage for every narrated scene")
         sources.append({**meta, "scene": i, "kind": kind})
-        if i == 0:
+        if use_current:
+            photo, relevance = current.with_photo(folder, media, meta, i)
+            photos.append(photo)
+            if i == 0:
+                cover_relevance = relevance
+        elif i == 0:
             from tools.tech_video_review import extract_reviewed_cover
             cover_relevance = extract_reviewed_cover(media, meta["visual_review"], cover_photo)
         from tools.tech_video_review import file_digest
@@ -325,7 +343,17 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
                                         subject_box=subject_bounds(meta), hidden_lead_in=hidden, **kwargs)
         reusable_parts[i] = {'binding': binding, 'part_sha256': file_digest(destination)}
         parts.append(destination)
-    cover = render_reel_cover(cover_photo, cover_spec["title"], folder / "reel_cover.jpg", series=cover_spec["series"])
+    cover = folder / "reel_cover.jpg"
+    options = {}
+    if use_current:
+        story = current.make_story(episode["id"], cover_spec["series"], day, cover_spec["title"],
+                                   [episode["source"]["name"]], narration)
+        layout = current.plan(story, photos)
+        current.validate_layout(layout, visuals=sources, photo_proof=cover_relevance)
+        script["brand_v4"] = layout
+        options["current_layout"] = layout
+    else:
+        cover = render_reel_cover(cover_photo, cover_spec["title"], cover, series=cover_spec["series"])
     (folder / "video_sources.json").write_text(json.dumps(sources, indent=2))
     listing = folder / "scenes.txt"
     if "'" in str(folder.resolve()):
@@ -338,11 +366,11 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
                    check=True, capture_output=True)
     end_card = apply_end_card(video, folder,
         [f"Historical source: {episode['source']['name']}\n{episode['source']['url']}"], ffmpeg, ffprobe,
-        series=series_name(episode), background_photo=cover_photo, opening_cover=cover)
+        series=series_name(episode), background_photo=cover_photo, opening_cover=cover, **options)
     end_card["scene_visuals"] = sources
     script["visual_credits"] = end_card.get("caption_credits", [])
     (folder / "script.json").write_text(json.dumps(script, indent=2))
-    caption = build_caption(episode, day, credits=script["visual_credits"])
+    caption = build_caption(episode, day, credits=script["visual_credits"], layout=script.get("brand_v4"))
     (folder / "caption.txt").write_text(caption, encoding="utf-8")
     (folder / "source_end_card.json").write_text(json.dumps(end_card, indent=2))
     require_video_sequence(end_card, episode["scenes"])
@@ -350,7 +378,11 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
     quality = verify_media(video, ffmpeg, ffprobe, end_card=end_card)
     from tools.tech_video_review import FinalSceneRejected
     try:
-        final_reviews = review_final_cut(video, scenes, folder, sources)
+        final_options = {}
+        if use_current:
+            from tools.reel_opening import DURATION
+            final_options["first_clear_frame"] = DURATION
+        final_reviews = review_final_cut(video, scenes, folder, sources, **final_options)
     except FinalSceneRejected as exc:
         exc.scene_data = scenes[exc.scene]
         exc.reusable_parts = reusable_parts
@@ -366,9 +398,8 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
                     "editorial_review": episode["reviewed_at"], "human_video_review": "not_performed",
                     "automated_review": {"passed": True, "editorial": editorial,
                         "final_scenes": final_reviews}})
-    from tools import brand
     quality["render_run_id"] = os.getenv("GITHUB_RUN_ID", "")
-    quality["brand"] = {"caption_tokens": brand.tokens(), "cover": brand.manifest(cover), "end": brand.manifest(folder / "source_end_card.png"),
+    quality["brand"] = {"caption_tokens": brand.current_tokens() if use_current else brand.tokens(), "cover": brand.manifest(cover), "end": brand.manifest(folder / "source_end_card.png"),
         "cover_relevance": cover_relevance}
     (folder / "video_quality.json").write_text(json.dumps(quality, indent=2))
     from tools.prepublish_qa import check_reel
@@ -432,6 +463,10 @@ def run_tech_history(date_value=None, *, publish=False, output_dir=None, state_t
     if remaining <= 3:
         result["warning"] = f"Only {remaining} reviewed episodes remain after this one. Add more before the queue runs out."
     if publish:
+        from tools.brand import CURRENT_THING
+        from tools.brand_current import require_approved_for_publish
+        tokens = rendered["quality"].get("brand", {}).get("caption_tokens", {})
+        require_approved_for_publish(tokens.get("version") == CURRENT_THING)
         deferred = defer(folder, "origins", stamp, state_token, reserve=True)
         if deferred:
             return deferred

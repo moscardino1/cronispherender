@@ -80,7 +80,7 @@ def validate_artifact(folder: Path, day: str, token=None) -> dict:
         raise ValueError("Artifact caption digest mismatch")
     if not 1 <= len(caption) <= 2200 or marker_for(day, episode) not in caption:
         raise ValueError("Caption is incomplete or exceeds Instagram's limit")
-    if caption != build_caption(episode, day, credits=script.get("visual_credits", [])):
+    if caption != build_caption(episode, day, credits=script.get("visual_credits", []), layout=script.get("brand_v4")):
         raise ValueError("Caption must contain the complete reviewed story")
     from tools.reel_credits import require_end_card
     end_card = quality.get("source_end_card")
@@ -102,8 +102,9 @@ def validate_artifact(folder: Path, day: str, token=None) -> dict:
                 raise ValueError("Cards must be 1080x1920 PNGs")
             image.verify()
     with Image.open(cover) as photo:
-        if photo.format != "JPEG" or photo.size != (1080, 1920):
-            raise ValueError("Cover must be a 1080x1920 JPEG")
+        expected_size = (1080, 1350) if script.get("brand_v4") else (1080, 1920)
+        if photo.format != "JPEG" or photo.size != expected_size:
+            raise ValueError("Cover dimensions do not match the brand contract")
         photo.verify()
     from tools.prepublish_qa import check_reel
     check_reel(folder, quality=quality, script=script)

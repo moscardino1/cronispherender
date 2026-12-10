@@ -799,11 +799,13 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
     return "video", final, {**meta, "visual_review": report}
 
 
-def review_final_cut(video, scenes, folder, sources=None):
+def review_final_cut(video, scenes, folder, sources=None, *, first_clear_frame=0.0):
     from tools.reel_runtime import OPENING_SECONDS
     reports = []
     for index, scene in enumerate(scenes):
         start = scene["start"] + OPENING_SECONDS + .1
+        if index == 0:
+            start = max(start, first_clear_frame)
         end = scene["end"] + OPENING_SECONDS - .15
         if end <= start:
             raise VisualPlanRejected("Narrated scene has no visible moving footage")
@@ -836,7 +838,10 @@ def require_automated_review(original, script, quality):
     opening_seconds = opening_frame_time(quality["source_end_card"].get("opening_cover")) + .1
     offset = narration_offset(quality["source_end_card"]["opening_cover"])
     # Runtime fields are outside the immutable editorial episode.
-    episode = {k: v for k, v in script.items() if k not in {"version", "date", "narration", "scene_timing", "headline_claim", "visual_credits", "delivery_queue_id", "speech_start_seconds"}}
+    if script.get("brand_v4"):
+        from tools.reel_opening import DURATION
+        opening_seconds = DURATION
+    episode = {k: v for k, v in script.items() if k not in {"version", "date", "narration", "scene_timing", "headline_claim", "visual_credits", "delivery_queue_id", "speech_start_seconds", "brand_v4"}}
     review = quality.get("automated_review")
     if not isinstance(review, dict) or review.get("passed") is not True:
         raise ValueError("Missing automated editorial and visual review")

@@ -14,7 +14,14 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageFilter
 
 VERSION = "cronisphere_white_on_black_v3"
 LEGACY_VERSION = "cronisphere_blue_glass_v2"
-SUPPORTED_VERSIONS = (VERSION, LEGACY_VERSION)
+CURRENT_THING = "cronisphere_current_thing_v4"
+SUPPORTED_VERSIONS = (VERSION, LEGACY_VERSION, CURRENT_THING)
+CURRENT_PALETTE = {
+    "newsprint": "#F2EAD8", "black": "#050505", "ink": "#111111", "white": "#FFFFFF",
+    "red": "#D92B20", "blue": "#174EA6", "yellow": "#F4C20D",
+}
+CURRENT_FONTS = Path(__file__).resolve().parents[1] / "assets/brand-v4"
+REEL_VOICE = {"id": "en-US-AndrewNeural", "rate": "+0%", "pitch": "+0Hz"}
 HEADLINE_SURFACE = "#000000"
 BACKGROUND = "#07090D"
 ACCENT = "#65A9FF"  # Change the accent here only.
@@ -48,6 +55,32 @@ def tokens():
                 chip_position=list(CHIP_POSITION), chip_square=list(CHIP_SQUARE), chip_font_size=CHIP_FONT_SIZE)
 
 
+
+def reel_voice(override=None):
+    import os
+
+    choices = (override, os.getenv("REEL_VOICE_ID"), os.getenv("YOUTUBE_TTS_VOICE"))
+    if any(value and (not value.startswith("en-US-") or value != REEL_VOICE["id"]) for value in choices):
+        raise ValueError("Reel voice must match the pinned en-US voice")
+    return REEL_VOICE.copy()
+
+
+def current_tokens():
+    return {
+        "version": CURRENT_THING, "palette": CURRENT_PALETTE.copy(), "voice": REEL_VOICE.copy(),
+        "fonts": {name: sha(CURRENT_FONTS / f"{name}.ttf") for name in ("news-serif", "condensed", "mono")},
+        "caption_style": caption_style(CURRENT_THING), "caption_font_sha256": sha(FONT_FILE),
+        "crop_safe": list(REEL_CROP_SAFE),
+    }
+
+
+def current_font(role, size):
+    face = ImageFont.truetype(str(CURRENT_FONTS / f"{role}.ttf"), size, layout_engine=ImageFont.Layout.BASIC)
+    if role == "news-serif":
+        face.set_variation_by_axes([700])
+    return face
+
+
 def font(size, *, heavy=False):
     face = ImageFont.truetype(str(FONT_FILE), size)
     face.set_variation_by_axes([HEADLINE_WEIGHT if heavy else BODY_WEIGHT, 100])
@@ -73,7 +106,8 @@ def supported_tokens(value):
     # Arbitrary old versions or changed colors/font hashes still fail closed.
     legacy = {**tokens(), "version": LEGACY_VERSION, "headline_weight": 900}
     legacy.pop("headline_surface")
-    return value == tokens() or value == legacy
+    return value == tokens() or value == legacy or (
+        isinstance(value, dict) and value.get("version") == CURRENT_THING and value == current_tokens())
 
 
 def highlight_surface(version=VERSION):
@@ -84,9 +118,9 @@ def highlight_surface(version=VERSION):
     return "#" + "".join(f"{v:02X}" for v in pixel.getpixel((0, 0))[:3])
 
 
-def caption_style():
+def caption_style(version=VERSION):
     """White captions on a dark black backing, readable over bright footage."""
-    surface = highlight_surface()
+    surface = CURRENT_PALETTE["black"] if version == CURRENT_THING else highlight_surface()
     brightest = Image.alpha_composite(Image.new("RGBA", (1, 1), FOREGROUND),
                 Image.new("RGBA", (1, 1), (*rgb(surface), CAPTION_OPACITY)))
     worst = "#" + "".join(f"{v:02X}" for v in brightest.getpixel((0, 0))[:3])
@@ -96,7 +130,8 @@ def caption_style():
         r, g, b = rgb(color)
         return f"&H{255-opacity:02X}{b:02X}{g:02X}{r:02X}"
     ink, plate = ass(FOREGROUND), ass(surface, CAPTION_OPACITY)
-    return f"Style: Speech,Roboto,58,{ink},{ink},{plate},{plate},0,0,0,0,100,100,0,0,3,9,0,2,82,140,490,1"
+    margin = 275 if version == CURRENT_THING else 490
+    return f"Style: Speech,Roboto,58,{ink},{ink},{plate},{plate},0,0,0,0,100,100,0,0,3,9,0,2,82,140,{margin},1"
 
 
 def first_sentence(text):
@@ -342,6 +377,10 @@ def render_end(destination, lane, footer, *, photo=None, subject_box=None, place
 def require_matching_photo_layout(cover, ending):
     """The new closing card must use the opening's original photo and layout."""
     layouts = {"split_photo_cover_v1": "split_photo_series_v1", "split_photo_cover_v2": "split_photo_series_v2"}
+    if cover.get("tokens", {}).get("version") == CURRENT_THING:
+        if ending.get("layout") != "current_receipts" or cover.get("plan_sha256") != ending.get("plan_sha256"):
+            raise ValueError("The cover and receipts must bind to the same collage plan")
+        return
     if cover.get("layout") not in layouts:
         return  # Previously approved queued designs remain valid.
     if (ending.get("layout") != layouts[cover["layout"]]
@@ -352,6 +391,9 @@ def require_matching_photo_layout(cover, ending):
 def validate_card(path, report):
     if not supported_tokens(report.get("tokens")) or report.get("sha256") != sha(path):
         raise ValueError("Missing/stale shared-brand tokens or changed rendered pixels")
+    if report["tokens"]["version"] == CURRENT_THING:
+        from tools.brand_current import validate_card as validate_current_card
+        return validate_current_card(path, report)
     surface = highlight_surface(report["tokens"]["version"])
     with Image.open(path) as source:
         if list(source.size) != report.get("size") or source.width != 1080:

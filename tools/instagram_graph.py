@@ -193,7 +193,12 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
     from tools.prepublish_qa import check_reel, check_drawn_reel
     if qa not in {'footage','drawn'}:
         raise ValueError('Unsupported Reel QA mode')
-    (check_drawn_reel if qa == 'drawn' else check_reel)(output_dir, video_path=video_path, caption=caption, cover_path=cover_path)
+    checked = (check_drawn_reel if qa == 'drawn' else check_reel)(
+        output_dir, video_path=video_path, caption=caption, cover_path=cover_path)
+    from tools.brand import CURRENT_THING
+    from tools.brand_current import require_approved_for_publish
+    current_brand = isinstance(checked, dict) and checked.get('brand') == CURRENT_THING
+    require_approved_for_publish(current_brand)
     token = os.getenv("IG_GRAPH_ACCESS_TOKEN", "").strip()
     ig_user_id = os.getenv("IG_GRAPH_USER_ID", "").strip()
     api_version = os.getenv("IG_GRAPH_API_VERSION", "v23.0").strip()
@@ -204,6 +209,8 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
     if os.getenv("IG_VIDEO_UPLOAD_MODE", "url") == "resumable":
         if qa == 'drawn' and cover_path:
             raise InstagramGraphError('Drawn reels need URL upload to preserve their separate cover')
+        if current_brand:
+            raise InstagramGraphError('Current Thing reels need URL upload to preserve the 1.2-second cover')
         # Recover from media-host outages without changing the reviewed cover.
         # The validated opening hold is also the Reels thumbnail.
         if cover_path:

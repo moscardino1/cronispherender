@@ -1,0 +1,662 @@
+[
+  {
+    "id": "met_371700",
+    "path": "assets/art/met_371700.jpg",
+    "kind": "art",
+    "artist": "Charles Meryon",
+    "title": "The Clock Tower, Paris",
+    "year": 1852,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/371700",
+    "tags": [
+      "tower",
+      "technology",
+      "architecture"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Charles Meryon, The Clock Tower, Paris, 1852 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_371707",
+    "path": "assets/art/met_371707.jpg",
+    "kind": "art",
+    "artist": "Charles Meryon",
+    "title": "The Clock Tower, Paris",
+    "year": 1852,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/371707",
+    "tags": [
+      "tower",
+      "technology",
+      "architecture"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Charles Meryon, The Clock Tower, Paris, 1852 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_337725",
+    "path": "assets/art/met_337725.jpg",
+    "kind": "art",
+    "artist": "Giovanni Battista Piranesi",
+    "title": "The Round Tower, from \"Carceri d'invenzione\" (Imaginary Prisons)",
+    "year": 1755,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/337725",
+    "tags": [
+      "tower",
+      "technology",
+      "architecture"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Giovanni Battista Piranesi, The Round Tower, from \"Carceri d'invenzione\" (Imaginary Prisons), ca. 1749–50 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_342053",
+    "path": "assets/art/met_342053.jpg",
+    "kind": "art",
+    "artist": "Taddeo Zuccaro",
+    "title": "Roman Triumph",
+    "year": 1600,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/342053",
+    "tags": [
+      "empire",
+      "business",
+      "policy"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Taddeo Zuccaro, Roman Triumph, 16th century — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_371002",
+    "path": "assets/art/met_371002.jpg",
+    "kind": "art",
+    "artist": "Andrea Mantegna",
+    "title": "Triumph of Caesar: Soldiers carrying Trophies",
+    "year": 1495,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/371002",
+    "tags": [
+      "empire",
+      "business",
+      "policy"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Andrea Mantegna, Triumph of Caesar: Soldiers carrying Trophies, ca. 1490 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_342660",
+    "path": "assets/art/met_342660.jpg",
+    "kind": "art",
+    "artist": "Marcantonio Raimondi",
+    "title": "The triumph of a Roman Emperor",
+    "year": 1535,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/342660",
+    "tags": [
+      "empire",
+      "business",
+      "policy"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Marcantonio Raimondi, The triumph of a Roman Emperor, ca. 1530–50 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_44410",
+    "path": "assets/art/met_44410.jpg",
+    "kind": "art",
+    "artist": "China",
+    "title": "Horse and cavalry rider",
+    "year": 220,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/44410",
+    "tags": [
+      "horse_charge",
+      "transport",
+      "competition"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "China, Horse and cavalry rider,  — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_35952",
+    "path": "assets/art/met_35952.jpg",
+    "kind": "art",
+    "artist": "Syrian, Iranian, and Turkish",
+    "title": "Armor for Man and Horse",
+    "year": 1575,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/35952",
+    "tags": [
+      "horse_charge",
+      "transport",
+      "competition"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Syrian, Iranian, and Turkish, Armor for Man and Horse, comprehensively ca. 1450–1550 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_35772",
+    "path": "assets/art/met_35772.jpg",
+    "kind": "art",
+    "artist": "Italian, Milan and Brescia",
+    "title": "Armor for Man and Horse",
+    "year": 1900,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/35772",
+    "tags": [
+      "horse_charge",
+      "transport",
+      "competition"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Italian, Milan and Brescia, Armor for Man and Horse, man's armor, ca. 1570 and later; horse armor, ca. 1580–90 and later — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_397931",
+    "path": "assets/art/met_397931.jpg",
+    "kind": "art",
+    "artist": "Salvator Rosa",
+    "title": "A partially dressed man holding a bow in his left hand and pointing with his right, from \"Figurine\"",
+    "year": 1661,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/397931",
+    "tags": [
+      "point_click",
+      "interface",
+      "computing"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Salvator Rosa, A partially dressed man holding a bow in his left hand and pointing with his right, from \"Figurine\", ca. 1656–57 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_282118",
+    "path": "assets/art/met_282118.jpg",
+    "kind": "art",
+    "artist": "Julia Margaret Cameron",
+    "title": "Vivien and Merlin",
+    "year": 1874,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/282118",
+    "tags": [
+      "point_click",
+      "interface",
+      "computing"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Julia Margaret Cameron, Vivien and Merlin, 1874 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_54432",
+    "path": "assets/art/met_54432.jpg",
+    "kind": "art",
+    "artist": "Katsushika Hokusai",
+    "title": "Two Young Ladies at Shore; One Pointing",
+    "year": 1849,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/54432",
+    "tags": [
+      "point_click",
+      "interface",
+      "computing"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Katsushika Hokusai, Two Young Ladies at Shore; One Pointing,  — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_744466",
+    "path": "assets/art/met_744466.jpg",
+    "kind": "art",
+    "artist": "Thomas Rowlandson",
+    "title": "The Post Office",
+    "year": 1809,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/744466",
+    "tags": [
+      "bureaucrat",
+      "policy",
+      "corporate"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Thomas Rowlandson, The Post Office, April 1, 1809 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_744279",
+    "path": "assets/art/met_744279.jpg",
+    "kind": "art",
+    "artist": "Thomas Rowlandson",
+    "title": "Bow Street Office",
+    "year": 1808,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/744279",
+    "tags": [
+      "bureaucrat",
+      "policy",
+      "corporate"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Thomas Rowlandson, Bow Street Office, March 1, 1808 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_744280",
+    "path": "assets/art/met_744280.jpg",
+    "kind": "art",
+    "artist": "Thomas Rowlandson",
+    "title": "Bow Street Office",
+    "year": 1808,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/744280",
+    "tags": [
+      "bureaucrat",
+      "policy",
+      "corporate"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Thomas Rowlandson, Bow Street Office, March 1, 1808 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_856163",
+    "path": "assets/art/met_856163.jpg",
+    "kind": "art",
+    "artist": "King Mindon",
+    "title": "Scenes from Life of the Buddha",
+    "year": 1889,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/856163",
+    "tags": [
+      "founder_messiah",
+      "business",
+      "founder"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "King Mindon, Scenes from Life of the Buddha, 1880s — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_11334",
+    "path": "assets/art/met_11334.jpg",
+    "kind": "art",
+    "artist": "Samuel King",
+    "title": "The Reverend Dr. Ezra Stiles",
+    "year": 1770,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/11334",
+    "tags": [
+      "founder_messiah",
+      "business",
+      "founder"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Samuel King, The Reverend Dr. Ezra Stiles, 1770 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_396544",
+    "path": "assets/art/met_396544.jpg",
+    "kind": "art",
+    "artist": "G. King",
+    "title": "Sitting Satyrs",
+    "year": 1732,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/396544",
+    "tags": [
+      "founder_messiah",
+      "business",
+      "founder"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "G. King, Sitting Satyrs, after 1732 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_22739",
+    "path": "assets/art/met_22739.jpg",
+    "kind": "art",
+    "artist": "Myōchin Muneakira",
+    "title": "Mask",
+    "year": 1745,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/22739",
+    "tags": [
+      "safety_theatre",
+      "security",
+      "policy"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Myōchin Muneakira, Mask, dated 1745 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_310350",
+    "path": "assets/art/met_310350.jpg",
+    "kind": "art",
+    "artist": "Romkun, Breri, or Igana people",
+    "title": "Mask",
+    "year": 1900,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/310350",
+    "tags": [
+      "safety_theatre",
+      "security",
+      "policy"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Romkun, Breri, or Igana people, Mask, 19th century — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_708744",
+    "path": "assets/art/met_708744.jpg",
+    "kind": "art",
+    "artist": "Condorhuasi-Alamito artist(s)",
+    "title": "Mask",
+    "year": 500,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/708744",
+    "tags": [
+      "safety_theatre",
+      "security",
+      "policy"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Condorhuasi-Alamito artist(s), Mask, 400 BCE–500 CE — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_237071",
+    "path": "assets/art/met_237071.jpg",
+    "kind": "art",
+    "artist": "Unknown artist",
+    "title": "Money box",
+    "year": 1799,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/237071",
+    "tags": [
+      "bagholder",
+      "finance",
+      "business"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Unknown artist, Money box, 18th century — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_199321",
+    "path": "assets/art/met_199321.jpg",
+    "kind": "art",
+    "artist": "Unknown artist",
+    "title": "Money box",
+    "year": 1799,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/199321",
+    "tags": [
+      "bagholder",
+      "finance",
+      "business"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Unknown artist, Money box, 18th century — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_449912",
+    "path": "assets/art/met_449912.jpg",
+    "kind": "art",
+    "artist": "Unknown artist",
+    "title": "Money Box",
+    "year": 999,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/449912",
+    "tags": [
+      "bagholder",
+      "finance",
+      "business"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Unknown artist, Money Box, 9th–10th century — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_341322",
+    "path": "assets/art/met_341322.jpg",
+    "kind": "art",
+    "artist": "Caran d'Ache [Emmanuel Poiré]",
+    "title": "Caricature",
+    "year": 1909,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/341322",
+    "tags": [
+      "cope",
+      "business",
+      "social"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Caran d'Ache [Emmanuel Poiré], Caricature, 1858–1909 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_343561",
+    "path": "assets/art/met_343561.jpg",
+    "kind": "art",
+    "artist": "Anonymous, French, 18th century",
+    "title": "Caricature",
+    "year": 1796,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/343561",
+    "tags": [
+      "cope",
+      "business",
+      "social"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Anonymous, French, 18th century, Caricature, ca. 1776–86 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_362271",
+    "path": "assets/art/met_362271.jpg",
+    "kind": "art",
+    "artist": "Anonymous, French, 19th century",
+    "title": "Caricature",
+    "year": 1899,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/362271",
+    "tags": [
+      "cope",
+      "business",
+      "social"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Anonymous, French, 19th century, Caricature, 19th century — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_361020",
+    "path": "assets/art/met_361020.jpg",
+    "kind": "art",
+    "artist": "Wenceslaus Hollar",
+    "title": "Sleeping Huntress",
+    "year": 1652,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/361020",
+    "tags": [
+      "regulator_asleep",
+      "policy",
+      "security"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Wenceslaus Hollar, Sleeping Huntress, 1644–52 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_207866",
+    "path": "assets/art/met_207866.jpg",
+    "kind": "art",
+    "artist": "Philippe Laurent Roland",
+    "title": "Sleeping Boy",
+    "year": 1779,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/207866",
+    "tags": [
+      "regulator_asleep",
+      "policy",
+      "security"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Philippe Laurent Roland, Sleeping Boy, ca. 1774 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_361901",
+    "path": "assets/art/met_361901.jpg",
+    "kind": "art",
+    "artist": "Bartolomeo Coriolano",
+    "title": "A sleeping cupid",
+    "year": 1645,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/361901",
+    "tags": [
+      "regulator_asleep",
+      "policy",
+      "security"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Bartolomeo Coriolano, A sleeping cupid, 1630–45 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  }
+]

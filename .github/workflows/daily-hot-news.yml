@@ -94,8 +94,6 @@ jobs:
           NEWS_REPLACE_QUEUED: ${{ inputs.replace_queued_news }}
           VIDEO_PROVIDERS: pexels,pixabay,commons
           YOUTUBE_FFMPEG_THREADS: "2"
-          YOUTUBE_TTS_VOICE: en-US-AndrewNeural
-          YOUTUBE_TTS_RATE: +0%
         run: python -m tools.run_evening_briefing_job
       - name: Save resumable stages after a failure
         if: always()

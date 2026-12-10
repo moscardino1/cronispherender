@@ -163,7 +163,8 @@ def main():
         print("::error::No historical episode is assigned to this date; Origins was not published.", flush=True)
         raise
     # Actions retains the publication-date directory inside the artifact.
-    if not reuse:
+    from tools.brand_current import preview_requested
+    if not reuse and not preview_requested("PUBLISH_HISTORY"):
         from tools.tech_video_queue import restore_ready
         reuse = restore_ready(day, folder, token=token)
     if queued:

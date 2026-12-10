@@ -210,7 +210,9 @@ def footage_scene_plan(script, scene, index):
 
 def render(script, folder, *, pilot=False, recent_assets=()):
     from tools.reel_formats import series_for
+    from tools import brand, brand_current as current
     series = series_for(script)
+    use_current = current.requested("PUBLISH_EVENING")
     from tools.youtube_daily import DailyStory, _media_duration, _render_daily_stock_segment
     from tools.video_briefing import synthesize, align_scenes, write_captions, verify_media
     from tools.tech_history_branding import render_reel_cover, BODY_LAYOUT
@@ -225,16 +227,16 @@ def render(script, folder, *, pilot=False, recent_assets=()):
     audio = folder / "narration.wav"
     from tools.reel_speech import load, save
     import os
-    voice = os.getenv("REEL_VOICE_ID", "en-US-AvaMultilingualNeural")
+    voice = brand.reel_voice()
     provider = os.getenv("REEL_VOICE_PROVIDER", "edge").lower()
     if provider != "edge":
         raise ValueError("Unsupported free voice provider")
-    voice_key = provider + "/" + voice + "/+0%/+0Hz/tail0.2"
+    voice_key = f"{provider}/{voice['id']}/{voice['rate']}/{voice['pitch']}/tail0.2"
     cached = load(folder, script["narration"], voice_key)
     if cached:
         audio, words = cached
     else:
-        words = asyncio.run(synthesize(script["narration"], source_audio, voice=voice, rate="+0%", pitch="+0Hz"))
+        words = asyncio.run(synthesize(script["narration"], source_audio, voice=voice["id"], rate=voice["rate"], pitch=voice["pitch"]))
         words = punctuated_words(script["narration"], words, script["scenes"])
         words[-1]["pause_after"] = .2
         words = apply_syntax_pauses(source_audio, words, audio, ffmpeg)
@@ -256,7 +258,7 @@ def render(script, folder, *, pilot=False, recent_assets=()):
     cover_photo = folder / "cover_footage_frame.jpg"
     from tools.youtube_daily import _stock_video_memory_key
     used_clips = {_stock_video_memory_key(m) for m in recent_assets}
-    sources, parts, scene_assets = [], [], []
+    sources, parts, scene_assets, photos = [], [], [], []
     stock = folder / "stock"
     stock.mkdir(exist_ok=True)
     plans = [footage_scene_plan(script, scene, i) for i, scene in enumerate(scenes)]
@@ -271,7 +273,8 @@ def render(script, folder, *, pilot=False, recent_assets=()):
         captions = folder / f"captions_{i}.ass"
         scene_words = [{**w, "start": w["start"]-scene["start"], "end": w["end"]-scene["start"]}
                        for w in words if scene["start"] <= w["start"] < scene["end"]]
-        write_captions(scene_words, captions, post_style=True, story_layout=True)
+        caption_options = {"brand_version": brand.CURRENT_THING} if use_current else {}
+        write_captions(scene_words, captions, post_style=True, story_layout=True, **caption_options)
         story, visual_scene = plans[i]
         destination = folder / f"scene_{i}.mp4"
         kwargs = dict(ffmpeg=ffmpeg, audio=segment_audio, subtitles=captions, destination=destination,
@@ -286,14 +289,32 @@ def render(script, folder, *, pilot=False, recent_assets=()):
             raise RuntimeError("A narrated scene requires real licensed moving video")
         sources.append(meta)
         scene_assets.append({"scene": i, "kind": kind, **meta})
-        if i == 0:
+        if use_current:
+            photo, relevance = current.with_photo(folder, media, meta, i)
+            photos.append(photo)
+            if i == 0:
+                cover_relevance = relevance
+        elif i == 0:
             from tools.tech_video_review import extract_reviewed_cover
             cover_relevance = extract_reviewed_cover(media, meta["visual_review"], cover_photo)
         _render_daily_stock_segment(clip=media, source_credit="",
                                     subject_box=subject_bounds(meta), hidden_lead_in=hidden, **kwargs)
         parts.append(destination)
     dating = {"original_day": day} if script.get("replay") else {}
-    cover = render_reel_cover(cover_photo, script["headline_claim"]["text"], folder / "reel_cover.jpg", series=series, **dating)
+    cover = folder / "reel_cover.jpg"
+    options = {}
+    if use_current:
+        story_id = current.digest(sorted(s["url"] for s in script["sources"]))
+        story = current.make_story(story_id, "Hot News" if script.get("slot") == "hot" else series, day,
+                                   script["headline_claim"]["text"], [s["newsroom"] for s in script["sources"]],
+                                   script["narration"])
+        layout = current.plan(story, photos)
+        current.validate_layout(layout, visuals=scene_assets, photo_proof=cover_relevance)
+        script["brand_v4"] = layout
+        options["current_layout"] = layout
+    else:
+        script.pop("brand_v4", None)
+        cover = render_reel_cover(cover_photo, script["headline_claim"]["text"], cover, series=series, **dating)
     dump(folder / "video_sources.json", sources)
     listing = folder / "scenes.txt"
     if "'" in str(folder.resolve()):
@@ -306,7 +327,7 @@ def render(script, folder, *, pilot=False, recent_assets=()):
         check=True, capture_output=True)
     end_card = apply_end_card(video, folder,
         source_credits(script["sources"]), ffmpeg, ffprobe,
-        series=series, background_photo=cover_photo, opening_cover=cover)
+        series=series, background_photo=cover_photo, opening_cover=cover, **options)
     script["visual_credits"] = end_card.get("caption_credits", [])
     # Recovery is operational metadata, not the audience-facing hook. Version
     # this in the saved script so already approved exports still validate.
@@ -321,9 +342,8 @@ def render(script, folder, *, pilot=False, recent_assets=()):
         caption_timing="speech_word_boundaries", narration_pacing="syntax_pauses_v1", human_video_review="not_automated",
         body_layout=BODY_LAYOUT, cover_date=day if script.get("replay") else None,
         visual_assets=sources, scene_visuals=scene_assets)
-    from tools import brand
     quality["render_run_id"] = os.getenv("GITHUB_RUN_ID", "")
-    quality["brand"] = {"caption_tokens": brand.tokens(), "cover": brand.manifest(cover), "end": brand.manifest(folder / "source_end_card.png"),
+    quality["brand"] = {"caption_tokens": brand.current_tokens() if use_current else brand.tokens(), "cover": brand.manifest(cover), "end": brand.manifest(folder / "source_end_card.png"),
         "cover_relevance": cover_relevance}
     dump(folder / "video_quality.json", quality)
     from tools.prepublish_qa import check_reel
@@ -336,6 +356,13 @@ def build_caption(script):
     from tools.reel_formats import marker_for
     from tools.brand import first_sentence
     hook = first_sentence(script["scenes"][0]["narration"])
+    if script.get("brand_v4"):
+        from tools.brand_current import caption as current_caption
+        claim = script["headline_claim"]
+        return current_caption(script["brand_v4"], claim["text"], script.get("why_it_matters") or script["caption"],
+                               attributed_to=[ref["publisher"] for ref in claim["evidence"]],
+                               credits=script.get("visual_credits", []),
+                               marker=marker_for(script["date"], script["edition"]))
     if script.get("pilot"):
         hook = f"PILOT — {script['date']}\n" + hook
     elif script.get("replay") and script.get("caption_style") != "story_first_v1":

@@ -5,7 +5,7 @@ import hashlib
 import re
 from pathlib import Path
 
-from tools.brand import VERSION as CARD_STYLE, SUPPORTED_VERSIONS
+from tools.brand import CURRENT_THING, VERSION as CARD_STYLE, SUPPORTED_VERSIONS
 from tools.reel_runtime import FOLLOW_SECONDS, OPENING_SECONDS
 
 COVER_VERSION = "subject_first_v2"
@@ -143,6 +143,9 @@ def require_series_outro(report, *, series=None, start=None):
     expected = outro_copy(series or report.get("series"))
     if report.get("style") in SUPPORTED_VERSIONS:
         expected["style"] = report["style"]
+    if report.get("style") == CURRENT_THING:
+        from tools.brand_current import RECEIPTS_SECONDS
+        expected["duration_seconds"] = RECEIPTS_SECONDS
     if (any(report.get(key) != value for key, value in expected.items())
             or not re.fullmatch(r"[0-9a-f]{64}", str(report.get("card_sha256", "")))):
         raise ValueError("Stale or incorrect series ending; regenerate the Tech Files artifact")

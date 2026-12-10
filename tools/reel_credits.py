@@ -125,26 +125,45 @@ def render_end_card(folder: Path, sources: list[str], *, background_photo=None, 
 
 
 def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, ffprobe: str,
-                   *, outro=None, background_photo=None, opening_cover=None, series=None) -> dict:
+                   *, outro=None, background_photo=None, opening_cover=None, series=None, current_layout=None) -> dict:
     from tools.youtube_daily import _media_duration
+    from tools import brand
+    from tools import brand_current as current
     if series and outro is not None:
         raise ValueError("Choose the series follow card or a legacy outro, not both")
     subject_box, placement = None, None
-    if opening_cover is not None and Path(opening_cover).with_suffix(".brand.json").exists():
-        from tools import brand
+    if not current_layout and opening_cover is not None and Path(opening_cover).with_suffix(".brand.json").exists():
         opening_brand = brand.manifest(opening_cover)
         subject_box = (opening_brand.get("photo") or {}).get("subject_box")
         placement = opening_brand.get("placement")
-    card, report = render_end_card(folder, sources, background_photo=background_photo,
-                                   series=series or "Daily Brief", subject_box=subject_box, placement=placement)
-    if series:
-        from tools.tech_history_branding import render_series_outro
-        if background_photo is None or opening_cover is None:
-            raise ValueError("Tech Files requires the opening cover and matching card background")
-        series_path, series_report = render_series_outro(folder, series, background_photo, footer=report["brand"]["footer"], subject_box=subject_box, placement=placement)
+    if current_layout:
+        from tools.tech_history_branding import outro_copy
+        card = folder / "source_end_card.png"
+        receipts, rows = current.render_receipts(current_layout)
+        current.save_card(receipts, card, current_layout, rows, kind="series_end")
+        series_path = folder / "series_end_card.png"
         shutil.copyfile(card, series_path)
-        series_report["card_sha256"] = _digest(card)
-    hold_seconds = HOLD_SECONDS
+        entries = list(dict.fromkeys(sources))
+        media = visual_credit_lines(folder)
+        hold_seconds = current.RECEIPTS_SECONDS
+        report = {"version": VERSION, "sources": entries, "entries": entries + media, "style": brand.CURRENT_THING,
+                  "caption_credits": [line for line in media if not line.startswith(("Pexels", "Pixabay", "Edits:"))],
+                  "font_size": min(row["size"] for row in rows), "card_sha256": _digest(card),
+                  "background_sha256": _digest(background_photo),
+                  "brand": brand.manifest(card)}
+        series_report = {**outro_copy(series), "style": brand.CURRENT_THING, "duration_seconds": hold_seconds,
+                         "card_sha256": _digest(card), "background_sha256": _digest(background_photo)}
+    else:
+        card, report = render_end_card(folder, sources, background_photo=background_photo,
+                                       series=series or "Daily Brief", subject_box=subject_box, placement=placement)
+        if series:
+            from tools.tech_history_branding import render_series_outro
+            if background_photo is None or opening_cover is None:
+                raise ValueError("Tech Files requires the opening cover and matching card background")
+            series_path, series_report = render_series_outro(folder, series, background_photo, footer=report["brand"]["footer"], subject_box=subject_box, placement=placement)
+            shutil.copyfile(card, series_path)
+            series_report["card_sha256"] = _digest(card)
+        hold_seconds = HOLD_SECONDS
     duration = _media_duration(video, ffprobe)
     minimum_content = 3.0 if series else hold_seconds
     if duration < minimum_content:
@@ -155,10 +174,11 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
     start = body_end
     extra_inputs, extra_seconds, outro_report = [], 0.0, None
     if series:
-        extra_seconds = series_report["duration_seconds"]
         report["series_card"] = {**series_report, "start_seconds": body_end}
-        start = body_end + extra_seconds
-        extra_inputs = ["-loop", "1", "-i", str(series_path)]
+        if not current_layout:
+            extra_seconds = series_report["duration_seconds"]
+            start = body_end + extra_seconds
+            extra_inputs = ["-loop", "1", "-i", str(series_path)]
     if outro is not None:
         from tools.tech_history_branding import require_series_outro
         outro_path, metadata = outro
@@ -172,7 +192,14 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
     # Keep a defined frame rate after setpts: tpad needs it to convert seconds to frames.
     filters = (f"[0:v]setpts=PTS-STARTPTS,fps=30,tpad=start_mode=clone:start_duration={intro_seconds}:"
                f"stop_mode=clone:stop_duration={tail_seconds}[padded];")
-    if opening_cover is not None:
+    if current_layout:
+        from tools.reel_opening import current_motion
+        title_track, hud, report["opening_title"] = current_motion(current_layout, folder, ffmpeg)
+        extra_inputs += ["-i", str(title_track), "-loop", "1", "-i", str(hud)]
+        filters += ("[2:v]scale=1080:1920:flags=lanczos,setsar=1[motion];"
+                    "[padded][motion]overlay=0:0:eof_action=pass:enable='lt(t,3)'[intro];"
+                    "[3:v]setsar=1[hud];[intro][hud]overlay=0:0:enable='gte(t,3)'[base];")
+    elif opening_cover is not None:
         from tools.tech_history_branding import opening_cover_report
         from tools.reel_opening import render_title, DURATION
         report["opening_cover"] = opening_cover_report(opening_cover)
@@ -188,7 +215,7 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
                     f"enable='lt(t,{hold:.6f})':shortest=1[base];")
     else:
         filters += "[padded]null[base];"
-    if series:
+    if series and not current_layout:
         filters += (f"[2:v]setsar=1[follow];[base][follow]overlay=0:0:"
                     f"enable='gte(t,{body_end:.6f})*lt(t,{start:.6f})':shortest=1[following];")
         base = "following"
@@ -221,12 +248,20 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
                            f"expected {body_end + tail_seconds:.3f}s, measured {final_duration:.3f}s "
                            f"(body {duration:.3f}s, opening {intro_seconds:.3f}s, ending {tail_seconds:.3f}s)")
     revised.replace(video)
+    if current_layout:
+        from tools.tech_history_branding import opening_cover_report
+        frame = decoded_frame(video, ffmpeg, current.COVER_SECOND)
+        cover, rows = current.cover(current_layout, folder, frame=frame)
+        first = current_layout['assets']['photo_0']
+        current.save_card(cover, opening_cover, current_layout, rows, kind='cover',
+                          photo={'sha256': first['sha256'], 'kind': 'real_topic_photo'})
+        report["opening_cover"] = opening_cover_report(opening_cover)
     report.update(placement="after_narration", narration_duration=duration, start_seconds=start, duration_seconds=hold_seconds, video_sha256=_digest(video))
     if series:
         from tools.tech_history_branding import opening_frame_time
         report["opening_frame"] = {"version": "motion_title_v1"}
         report["series_frame"] = verify_card_frame(video, series_path, ffmpeg,
-            at_seconds=body_end + extra_seconds / 2, filename="follow_rendered_frame.png")
+            at_seconds=body_end + series_report["duration_seconds"] / 2, filename="follow_rendered_frame.png")
         report["final_frame"] = verify_final_frame(video, card, ffmpeg)
     if outro_report:
         report["outro"] = outro_report
@@ -235,11 +270,15 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
 
 
 def require_end_card(video: Path, report: dict) -> None:
+    from tools.brand import CURRENT_THING
+    from tools.brand_current import RECEIPTS_SECONDS
+    current = isinstance(report, dict) and report.get("style") == CURRENT_THING
     if (not isinstance(report, dict) or report.get("version") != VERSION
             or report.get("video_sha256") != _digest(video)
             or not report.get("sources") or not report.get("entries")
             or report.get("font_size", 0) < MIN_FONT_SIZE
-            or report.get("duration_seconds", 0) < HOLD_SECONDS):
+            or (report.get("duration_seconds") != RECEIPTS_SECONDS if current
+                else report.get("duration_seconds", 0) < HOLD_SECONDS)):
         raise ValueError("Missing or stale source end card; regenerate before removing caption credits")
 
 
