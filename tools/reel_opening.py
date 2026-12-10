@@ -96,7 +96,7 @@ def current_motion(layout, folder, ffmpeg):
         pop = [render(layout, folder, meme_angle=angle)[0].resize(small, Image.Resampling.LANCZOS)
                for angle in (layout['meme']['angle'], 4, 2)]
     normal_headlines = [row for row in rows if row['highlight']]
-    headline_top = layout['headline_box'][1] // 2
+    headline_top = layout.get('polish', {}).get('kicker_box', layout['headline_box'])[1] // 2
     headline_bottom = layout['headline_box'][3] // 2
     probes = {}
     target = folder / 'current_opening.mov'
@@ -153,7 +153,7 @@ def current_motion(layout, folder, ffmpeg):
     return target, hud_path, {
         'version': brand.CURRENT_THING, 'text': layout['story']['headline'], 'duration_seconds': DURATION,
         'cover_frame_seconds': 1.2, 'plan_sha256': digest(layout),
-        'pixel_probes': probes,
+        'pixel_probes': probes, 'polish': bool(layout.get('polish')),
     }
 
 
@@ -171,13 +171,19 @@ def _pixel_probes(layer, layout, stage):
         if stage == 'strap':
             title_left, title_top, title_right, title_bottom = 70, 505, 1006, 663
         boxes['headline'] = (title_left, title_top, title_right, title_bottom)
+    if layout.get('polish'):
+        boxes['masthead'] = layout['polish']['masthead_box']
+        if stage == 'cover':
+            boxes['kicker'] = layout['polish']['kicker_box']
     groups = {}
     red = brand.rgb(PALETTE['red'])
     if stage == 'strap':
         ink = 'white' if layout['template'] == 'classical_band' else 'ink'
     else:
         ink = 'yellow' if layout['template'] == 'photo_stack' else 'white'
-    title_ink = brand.rgb(PALETTE[ink])
+    inks = {'headline': brand.rgb(PALETTE[ink]),
+            'masthead': brand.rgb(PALETTE['white']) if layout['template'] == 'classical_band' else red,
+            'kicker': red if layout['template'] == 'classical_band' else brand.rgb(PALETTE['yellow'])}
     for name, box in boxes.items():
         x, y, r, b = [v // 2 for v in box]
         probes = []
@@ -188,7 +194,7 @@ def _pixel_probes(layer, layout, stage):
                     continue
                 if name == 'source' and color[:3] != red:
                     continue
-                if name == 'headline' and max(abs(c - expected) for c, expected in zip(color, title_ink)) > 80:
+                if name in inks and max(abs(c - expected) for c, expected in zip(color, inks[name])) > 80:
                     continue
                 probes.append([px * 2, py * 2, *color[:3]])
         samples = probes[::max(1, len(probes) // 72)][:90]
@@ -203,6 +209,8 @@ def require_current_title(video, report, ffmpeg):
         raise ValueError('Invalid Current Thing opening timing')
     for stamp, keys in ((.2, {'source', 'art'}), (1.2, {'source', 'headline'}), (2.8, {'source', 'headline'})):
         groups = report.get('pixel_probes', {}).get(str(stamp), {})
+        if report.get('polish'):
+            keys |= {'masthead', 'kicker'} if stamp == 1.2 else {'masthead'}
         if groups.keys() != keys:
             raise ValueError(f'Missing Current Thing opening checks at {stamp}s')
         img = decoded_frame(video, ffmpeg, stamp).convert('RGB')

@@ -64,9 +64,11 @@ def test_render_matrix_determinism_and_plan_constraints(template, story, photo, 
                           photo={'sha256': photo['sha256']})
         expected = hashlib.sha256(rendered.tobytes()).hexdigest()
         assert expected == hashlib.sha256(repeated.tobytes()).hexdigest()
-        for credit in layout['credits']:
-            credit_text = ' '.join(row['text'] for row in rows if row['box'][0] == 72)
-            assert ' '.join(credit.split()) in credit_text
+        assert sum(row['text'] == layout['polish']['cover_credit'] for row in rows) == 1
+    _, receipt_rows = current.render_receipts(layout)
+    receipt_text = ' '.join(row['text'] for row in receipt_rows)
+    for credit in layout['credits']:
+        assert ' '.join(credit.split()) in receipt_text
     broken = deepcopy(layout)
     broken['panels'][0]['box'][3] = 1200
     with pytest.raises(ValueError, match='intersects'):

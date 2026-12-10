@@ -9,7 +9,7 @@ import random
 import re
 from urllib.parse import urlsplit
 
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw, ImageEnhance, ImageOps, ImageStat
 
 from tools import brand
 
@@ -20,6 +20,10 @@ FEED = (1080, 1350)
 COVER_SECOND = 1.2
 COVER_TOP = 200
 RECEIPTS_SECONDS = 1.2
+MASTHEAD_BOX = (64, 426, 520, 490)
+MEME_SIZE = (420, 320)
+MEME_LABEL_MINIMUM = 56
+FRAGMENT_CONTRAST = 36
 EMOTIONS = {
     'cope': 'STILL FINE', 'bagholder': 'HOLD THAT BAG', 'bureaucrat': 'FILED', 'founder_messiah': 'THE VISION',
     'safety_theatre': 'SAFETY THEATRE', 'regulator_asleep': 'UNDER REVIEW', 'point_click': 'POINT / CLICK',
@@ -114,32 +118,61 @@ def editorial_tags(headline, narration):
 
 
 def _make_panels(rng, template, visual_ids, meme):
-    if template == 'classical_band':
-        counts = (rng.randint(2, 3),)
-    elif template == 'combine_collage':
-        counts = (3, rng.randint(2, 4))
-    else:
-        counts = (3, 3)
+    targets = {'classical_band': (2, 3), 'combine_collage': (5, 7), 'photo_stack': (6, 8)}
+    count = min(len(visual_ids), rng.randint(*targets[template]))
+    upper = min(4 if template == 'photo_stack' else 3, (count + 1) // 2)
+    counts = (count,) if template == 'classical_band' else (upper, count - upper)
     panels = []
     for row, count in enumerate(counts):
-        y = 795 if template == 'classical_band' else (523 if row == 0 else 778)
-        height = 248 if template == 'classical_band' else 298
+        if not count:
+            continue
+        y = 817 if template == 'classical_band' else (537 if row == 0 else 750)
+        height = 270 if template == 'classical_band' else (250 if row == 0 else 345)
         right = meme['box'][0] - 18 if meme and (row == 1 or template == 'classical_band') else 1001
         stride = (right - 77) // count
-        width = stride + (46 if template != 'classical_band' else -24)
+        width = stride + (44 if template != 'classical_band' else -24)
         for column in range(count):
             x = 77 + column * stride + rng.randint(-5, 5)
             top = y + rng.randint(-5, 5)
             box = [x, top, min(right, x + width), top + height]
             angles = (-8, -5, -3, 0, 3, 5, 8) if template == 'combine_collage' else (-5, -3, 0, 3, 5)
-            border = rng.randint(8, 16)
-            corners = rng.sample(('tl', 'tr', 'bl', 'br'), rng.randint(1, 2))
             panels.append({
-                'id': visual_ids[len(panels) % len(visual_ids)], 'box': box, 'angle': rng.choice(angles),
+                'id': visual_ids[len(panels)], 'box': box, 'angle': rng.choice(angles),
                 'crop': [rng.randint(24, 76), rng.randint(24, 76)],
-                'border': border, 'tape': corners, 'pin': [(box[0] + box[2]) // 2, (box[1] + box[3]) // 2],
+                'border': rng.randint(8, 16), 'tape': rng.sample(('tl', 'tr', 'bl', 'br'), rng.randint(1, 2)),
+                'pin': [(box[0] + box[2]) // 2, (box[1] + box[3]) // 2],
             })
     return panels
+
+
+def asset_identity(asset):
+    return {(key, asset[key]) for key in ('id', 'source_url', 'sha256') if asset.get(key)}
+
+
+def kicker_for(story):
+    hooks = {
+        'point_click': 'Apparently the easy part was clicking.',
+        'bureaucrat': 'Please hold for the paperwork.',
+        'founder_messiah': 'Cue the vision deck.',
+        'safety_theatre': 'Put it on the checklist.',
+        'bagholder': 'Read the fine print.',
+        'tower': 'One more layer should do it.',
+    }
+    fallback = next((hooks[tag] for tag in story['tags'] if tag in hooks), 'Cue the press release.')
+    value = story.get('kicker', fallback)
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError('Cover kicker must contain an editorial line')
+    return ' '.join(value.split())
+
+
+def short_credit(asset):
+    if asset['kind'] == 'art':
+        label = f"Art: {asset['artist']}, {asset['title']}, {asset['year']}"
+    else:
+        label = f"Photo: {asset['credit']}"
+    if len(label) > 63:
+        label = label[:63].rsplit(' ', 1)[0] + '…'
+    return label + ' · Sources in caption'
 
 
 def _hits_segment(a, b, box):
@@ -159,7 +192,7 @@ def _hits_segment(a, b, box):
 def _string(rng, panels, meme):
     order = list(range(len(panels)))
     rng.shuffle(order)
-    points = [panels[order[0]]['pin']]
+    points = [panels[order[0]]['pin']] if order else []
     for i in order[1:]:
         point = panels[i]['pin']
         if meme and _hits_segment(points[-1], point, meme['box']):
@@ -180,26 +213,51 @@ def plan(story, photos, *, catalogue=None, template=None):
         _asset_metadata(asset, curated=True)
     art_matches = sorted((a for a in catalogue.values() if a['kind'] == 'art' and tags.intersection(a['tags'])), key=lambda a: a['id'])
     meme_matches = sorted((a for a in catalogue.values() if a['kind'] == 'meme' and tags.intersection(a['tags'])), key=lambda a: a['id'])
+    refs = {}
+    identities = set()
+    for asset in photos:
+        identity = asset_identity(asset)
+        if not identities.intersection(identity):
+            refs[asset['id']] = asset
+            identities.update(identity)
+    visual_ids = list(refs)
+    photos_count = len(visual_ids)
+    for asset in rng.sample(art_matches, len(art_matches)):
+        identity = asset_identity(asset)
+        if not identities.intersection(identity):
+            refs[asset['id']] = asset
+            visual_ids.append(asset['id'])
+            identities.update(identity)
+    if photos_count > 3 and len(visual_ids) > photos_count:
+        visual_ids.insert(3, visual_ids.pop(photos_count))
     lane = story['lane']
-    options = ['combine_collage'] if lane in {'Tech Origins', 'Tech Scandals'} else ['classical_band', 'combine_collage']
-    if lane in {'Hot News', 'Daily Brief'} and len(photos) + len(art_matches) >= 5:
-        options.append('photo_stack')
-    template = template or rng.choice(options)
+    weights = {'combine_collage': 1} if lane in {'Tech Origins', 'Tech Scandals'} else {'classical_band': 2, 'combine_collage': 1}
+    if lane in {'Hot News', 'Daily Brief', 'Tech Files'} and len(visual_ids) >= 5:
+        weights['photo_stack'] = 6
+    template = template or rng.choices(list(weights), weights=list(weights.values()), k=1)[0]
     if template not in TEMPLATES:
         raise ValueError('Unknown collage layout')
-    arts = []
-    if art_matches:
-        arts = rng.sample(art_matches, k=1)
-    refs = {a['id']: a for a in [*photos, *arts]}
-    visual_ids = [photos[0]['id'], *(a['id'] for a in arts), *(a['id'] for a in photos[1:])]
-    hero = {'id': arts[0]['id'] if arts else visual_ids[0], 'vignette': rng.randint(105, 155)} if template == 'classical_band' else None
+    hero = None
+    if template == 'classical_band':
+        key = next((key for key in visual_ids if refs[key]['kind'] == 'art'), visual_ids[0])
+        hero = {'id': key, 'vignette': rng.randint(105, 155)}
+        visual_ids.remove(key)
     meme = None
-    if arts and meme_matches:
-        asset = rng.choice(meme_matches)
-        refs[asset['id']] = asset
-        meme = {'id': asset['id'], 'caption': EMOTIONS[next(tag for tag in asset['tags'] if tag in tags)],
-                'box': [828, 890, 1006, 1068], 'angle': 6}
+    for asset in rng.sample(meme_matches, len(meme_matches)):
+        if not identities.intersection(asset_identity(asset)):
+            refs[asset['id']] = asset
+            meme = {'id': asset['id'], 'caption': EMOTIONS[next(tag for tag in asset['tags'] if tag in tags)],
+                    'box': [580, 799, 1016, 1125], 'angle': 6, 'label_minimum': MEME_LABEL_MINIMUM}
+            break
+    palette_weights = {'red': 8, 'grayscale': 1}
     panels = _make_panels(rng, template, visual_ids, meme)
+    for panel in panels:
+        if refs[panel['id']]['kind'] == 'photo' and template != 'classical_band':
+            panel['palette'] = 'photo'
+        elif template == 'classical_band':
+            panel['palette'] = 'grayscale'
+        else:
+            panel['palette'] = rng.choices(list(palette_weights), weights=list(palette_weights.values()), k=1)[0]
     string = _string(rng, panels, meme)
     used = {p['id'] for p in panels}
     if hero:
@@ -207,11 +265,16 @@ def plan(story, photos, *, catalogue=None, template=None):
     if meme:
         used.add(meme['id'])
     refs = {key: asset for key, asset in refs.items() if key in used}
+    primary = refs[hero['id']] if hero else next((a for a in refs.values() if a['kind'] == 'art'), photos[0])
     return {
         'version': brand.CURRENT_THING, 'story': story, 'seed': seed, 'template': template, 'panels': panels,
         'meme': meme, 'dressing': {'hero': hero, 'string': string}, 'assets': refs, 'credits': [a['credit'] for a in refs.values()],
-        'headline_box': [64, 1094, 1016, 1328], 'source_box': [544, 433, 1016, 485],
-        'credits_box': [72, 1339, 1008, 1496],
+        'headline_box': [64, 1168, 1016, 1420], 'source_box': [544, 432, 1016, 483],
+        'credits_box': [72, 1441, 1008, 1483],
+        'polish': {'masthead_box': list(MASTHEAD_BOX), 'kicker_box': [72, 1131, 1008, 1168],
+                   'kicker': kicker_for(story), 'cover_credit': short_credit(primary),
+                   'template_weights': weights, 'fragment_weights': palette_weights,
+                   'contrast_floor': FRAGMENT_CONTRAST},
     }
 
 
@@ -226,6 +289,10 @@ def _image(ref, folder, size, *, style=None, crop=None):
             left, top = (round(x * .34 * span / 100) for x, span in zip(crop, source.size))
             source = source.crop((left, top, left + max(1, round(width * .66)), top + max(1, round(height * .66))))
         img = ImageOps.fit(source, size, method=Image.Resampling.LANCZOS, centering=tuple(ref['focal_point']))
+    if style == 'deep_red':
+        tone = ImageOps.autocontrast(ImageOps.grayscale(img), cutoff=1)
+        tone = tone.point([int(255 * (value / 255) ** 1.6) for value in range(256)])
+        return ImageOps.colorize(tone, '#240705', '#EBA091', PALETTE['red'], midpoint=168)
     if style in ('grayscale', 'red', 'blue'):
         shade = '#252525' if style == 'grayscale' else PALETTE[style]
         img = ImageOps.colorize(ImageOps.grayscale(img), shade, PALETTE['newsprint'])
@@ -255,6 +322,24 @@ def _text(image, copy, box, *, role, size, minimum, ink, ground, highlight=False
     return rows
 
 
+def fragment_delta(fragment, ground):
+    return abs(ImageStat.Stat(fragment.convert('L')).mean[0] - ImageStat.Stat(ground.convert('L')).mean[0])
+
+
+def _contrast_fragment(fragment, ground):
+    if fragment_delta(fragment, ground) >= FRAGMENT_CONTRAST:
+        return fragment
+    corrected = max((ImageEnhance.Brightness(fragment).enhance(factor) for factor in (.55, 1.6)),
+                    key=lambda image: fragment_delta(image, ground))
+    if fragment_delta(corrected, ground) < FRAGMENT_CONTRAST:
+        # A lifted grayscale print is preferable to an invisible fragment on a dark hero.
+        corrected = max((Image.blend(fragment, Image.new('RGB', fragment.size, color), .45)
+                         for color in ('black', 'white')), key=lambda image: fragment_delta(image, ground))
+    if fragment_delta(corrected, ground) < FRAGMENT_CONTRAST:
+        raise ValueError('Collage fragment failed its luminance contrast floor')
+    return corrected
+
+
 def _panel(image, panel, assets, folder, variant, i):
     x, y, right, bottom = panel['box']
     size = (right - x, bottom - y)
@@ -271,8 +356,13 @@ def _panel(image, panel, assets, folder, variant, i):
         tear = Image.new('L', paper.size)
         ImageDraw.Draw(tear).polygon([(0, 5), (print_width - 3, 0), (print_width - 1, print_height - 7),
                                      (print_width // 2, print_height - 1), (2, print_height - 5)], fill=255)
+        palette = panel.get('palette')
+        if palette:
+            style = 'deep_red' if palette == 'red' else palette
         art = _image(assets[panel['id']], folder, (print_width - 2 * inset, print_height - 2 * inset),
                      crop=panel['crop'], style=style)
+        if palette:
+            art = _contrast_fragment(art, image.crop(panel['box']))
         paper.paste(art, (inset, inset))
         paper.putalpha(tear)
         print_.alpha_composite(paper, (gutter, gutter))
@@ -310,6 +400,17 @@ def _chip(image, layout):
                  role='mono', size=22, minimum=13, ink=PALETTE['white'], ground=PALETTE['red'], limit=1)
 
 
+def _masthead(image, layout):
+    box = layout['polish']['masthead_box']
+    x, y, right, bottom = box
+    classical = layout['template'] == 'classical_band'
+    base = PALETTE['black'] if classical else PALETTE['white']
+    ink = PALETTE['white'] if classical else PALETTE['red']
+    ImageDraw.Draw(image).rectangle(box, fill=base)
+    return _text(image, brand.CURRENT_MASTHEAD, (x + 12, y + 6, right - 10, bottom), role='condensed',
+                 size=48, minimum=40, ink=ink, ground=base, limit=1)
+
+
 def render(layout, folder, *, stage='cover', meme_angle=0):
     """Return a full-size transparent opening plate and measured text entries."""
     image = Image.new('RGBA', PORTRAIT)
@@ -317,10 +418,13 @@ def render(layout, folder, *, stage='cover', meme_angle=0):
     variant = layout['template']
     ground = PALETTE['black'] if variant == 'classical_band' else PALETTE['newsprint']
     light = PALETTE['white'] if variant == 'classical_band' else PALETTE['ink']
+    polish = layout.get('polish')
     headline_face = 'condensed' if layout['story']['lane'] in ('Tech Origins', 'Tech Scandals') else 'news-serif'
     if stage == 'strap':
         draw.rectangle((64, 425, 1016, 672), fill=ground)
         text = _chip(image, layout)
+        if polish:
+            text += _masthead(image, layout)
         text += _text(image, layout['story']['headline'], (78, 510, 1000, 670), role=headline_face,
                       size=66, minimum=30, ink=light, ground=ground, highlight=True)
         draw.rectangle((64, 671, 1016, 675), fill=PALETTE['blue'])
@@ -333,8 +437,8 @@ def render(layout, folder, *, stage='cover', meme_angle=0):
             [value * hero['vignette'] // 255 for value in range(256)])
         plate = Image.composite(Image.new('RGB', PORTRAIT, PALETTE['black']), plate, vignette)
         image.paste(plate, (0, 0))
-        draw.rectangle((64, 432, 522, 490), fill=ground)
-        draw.rectangle((64, 1333, 1016, 1501), fill=ground)
+        draw.rectangle((64, 432, 522, 522 if polish else 490), fill=ground)
+        draw.rectangle((64, 1433 if polish else 1333, 1016, 1501), fill=ground)
     else:
         draw.rectangle((0, COVER_TOP, PORTRAIT[0], COVER_TOP + FEED[1] - 1), fill=ground)
     draw.rectangle((42, 414, 1038, 420), fill=PALETTE['red'])
@@ -348,9 +452,12 @@ def render(layout, folder, *, stage='cover', meme_angle=0):
             px, py = panel['pin']
             draw.ellipse((px-7, py-7, px+7, py+7), fill=PALETTE['red'], outline=PALETTE['white'], width=2)
     text = _chip(image, layout)
-    text += _text(image, layout['story']['date'], (68, 442, 520, 488), role='mono',
+    if polish:
+        text += _masthead(image, layout)
+    date_box = (68, 492, 520, 522) if polish else (68, 442, 520, 488)
+    text += _text(image, layout['story']['date'], date_box, role='mono',
                   size=23, minimum=17, ink=light, ground=ground, limit=1)
-    if variant != 'classical_band':
+    if variant != 'classical_band' and not polish:
         draw.rectangle((75, 510, 176, 543), fill=PALETTE['yellow'])
         draw.polygon([(522, 520), (597, 535), (594, 525), (622, 543), (589, 558), (592, 546), (520, 531)],
                      fill=PALETTE['red'])
@@ -359,22 +466,44 @@ def render(layout, folder, *, stage='cover', meme_angle=0):
     headline = layout['headline_box']
     black = PALETTE['black']
     ink = PALETTE['yellow'] if variant == 'photo_stack' else PALETTE['white']
+    if polish:
+        kicker = polish['kicker']
+        if not isinstance(kicker, str) or not kicker.strip():
+            raise ValueError('Cover kicker must contain an editorial line')
+        x, y, right, bottom = polish['kicker_box']
+        kicker_base = PALETTE['white'] if variant == 'classical_band' else black
+        kicker_ink = PALETTE['red'] if variant == 'classical_band' else PALETTE['yellow']
+        draw.rectangle((x, y, right, bottom), fill=kicker_base)
+        text += _text(image, kicker.upper(), (x + 8, y + 5, right - 8, bottom), role='condensed',
+                      size=29, minimum=18, ink=kicker_ink, ground=kicker_base, limit=1)
     draw.rectangle(headline, fill=black)
-    text += _text(image, layout['story']['headline'], (80, 1110, 1001, 1323),
+    title_box = (80, 1184, 1001, 1414) if polish else (80, 1110, 1001, 1323)
+    text += _text(image, layout['story']['headline'], title_box,
                   role=headline_face,
                   size=86, minimum=32, ink=ink, ground=black, highlight=True)
     if layout['meme'] and stage != 'headline':
         meme = layout['meme']
         x, y, r, b = meme['box']
-        picture = _image(layout['assets'][meme['id']], folder, (r-x-12, b-y-40), style='blue')
+        label_height = 80 if polish else 40
+        picture = _image(layout['assets'][meme['id']], folder, (r-x-12, b-y-label_height),
+                         style='deep_red' if polish else 'blue')
         sticker = Image.new('RGBA', (r-x, b-y), PALETTE['white'])
         sticker.paste(picture, (6, 6))
-        _text(sticker, meme['caption'], (5, b-y-31, r-x-3, b-y-4), role='condensed',
-              size=22, minimum=13, ink=black, ground=PALETTE['white'], limit=1)
+        label_box = (10, b-y-72, r-x-8, b-y-4) if polish else (5, b-y-31, r-x-3, b-y-4)
+        label = _text(sticker, meme['caption'], label_box, role='condensed',
+                      size=62 if polish else 22, minimum=MEME_LABEL_MINIMUM if polish else 13,
+                      ink=black, ground=PALETTE['white'], limit=1)
+        if polish:
+            if r-x < MEME_SIZE[0] or b-y < MEME_SIZE[1]:
+                raise ValueError('Meme inset is below the readability floor')
+            for row in label:
+                for key in ('box', 'bounds'):
+                    row[key] = [coord + (x if i % 2 == 0 else y) for i, coord in enumerate(row[key])]
+            text += label
         sticker = sticker.rotate(meme_angle, resample=Image.Resampling.BICUBIC)
         image.paste(sticker, (x, y), sticker)
-    text += _text(image, ' · '.join(layout['credits']), layout['credits_box'],
-                  role='mono', size=22, minimum=15, ink=light, ground=ground)
+    text += _text(image, polish['cover_credit'] if polish else ' · '.join(layout['credits']), layout['credits_box'],
+                  role='mono', size=22, minimum=15, ink=light, ground=ground, limit=1 if polish else None)
     return image, text
 
 
@@ -387,7 +516,7 @@ def render_receipts(layout):
     entries = (
         ('RECEIPTS', (72, 492, 1008, 635), 'condensed', 126, 80),
         ('Sources: ' + ' / '.join(layout['story']['sources']), (72, 679, 1008, 766), 'mono', 33, 23),
-        ('Art and photography: ' + ' · '.join(layout['credits']), (72, 802, 1008, 1040), 'mono', 25, 18),
+        ('Art and photography: ' + ' · '.join(layout['credits']), (72, 787, 1008, 1119), 'mono', 25, 18),
         ('@cronispherenews', (72, 1145, 1008, 1250), 'condensed', 86, 66),
         ('NO SACRED COWS.', (72, 1301, 1008, 1440), 'news-serif', 61, 50),
     )
@@ -406,6 +535,8 @@ def save_card(image, destination, layout, text, *, kind, photo=None):
         'lane': ('DAILY BRIEF' if layout['story']['lane'] in ('Hot News', 'After the Close') else layout['story']['lane'].upper()), 'credits': layout['credits'],
         'source_box': layout['source_box'] if kind == 'cover' else None, 'photo': photo,
     }
+    if kind == 'cover' and layout.get('polish'):
+        report['polish'] = layout['polish']
     destination.with_suffix('.brand.json').write_text(json.dumps(report, ensure_ascii=False, indent=2))
     brand.validate_card(destination, report)
     return destination
@@ -427,15 +558,7 @@ def cover(layout, folder, size=FEED, *, frame=None):
 
 def caption(layout, fact, consequence, *, attributed_to, credits=(), marker=''):
     story = layout['story']
-    hook = {
-        'point_click': 'Apparently the easy part was clicking.',
-        'bureaucrat': 'Please hold for the paperwork.',
-        'founder_messiah': 'Cue the vision deck.',
-        'safety_theatre': 'Put it on the checklist.',
-        'bagholder': 'Read the fine print.',
-        'tower': 'One more layer should do it.',
-    }
-    lead = next((hook[tag] for tag in story['tags'] if tag in hook), 'Cue the press release.')
+    lead = layout['polish']['kicker'] if layout.get('polish') else kicker_for(story)
     lines = [lead, f"{fact} — Reporting by {' and '.join(dict.fromkeys(attributed_to))}."]
     if consequence and not consequence.startswith('Reported by '):
         from tools.post_contract import require_distinct_why
@@ -469,6 +592,12 @@ def validate_card(path, report):
             actual = img.convert('RGB').getpixel((left + 6, y))
             if max(abs(a-b) for a, b in zip(actual, brand.rgb(PALETTE['red']))) > 40:
                 raise ValueError('Missing red source chip pixels')
+    if report.get('polish'):
+        decoration = report['polish']
+        rows = [row['text'] for row in report['text']]
+        for expected in (brand.CURRENT_MASTHEAD, decoration['kicker'].upper(), decoration['cover_credit']):
+            if rows.count(expected) != 1:
+                raise ValueError('Masthead, kicker and cover credit each need one measured line')
     if not report['text'] or not report['credits']:
         raise ValueError('Missing collage text or asset credits')
     for row in report['text']:
@@ -527,10 +656,24 @@ def validate_layout(layout, *, visuals=None, photo_proof=None):
               if dressing else {'classical_band': (1, 1), 'combine_collage': (3, 3), 'photo_stack': (6, 6)})
     minimum, maximum = counts[layout['template']]
     panels, meme = layout['panels'], layout['meme']
+    polish = layout.get('polish')
+    if polish:
+        minimum = min(minimum, len(layout['assets']) - bool(meme) - bool(dressing['hero']))
+        if layout['template'] == 'photo_stack':
+            maximum = 9
+        if (tuple(polish['masthead_box']) != MASTHEAD_BOX or polish['contrast_floor'] != FRAGMENT_CONTRAST
+                or layout['source_box'][0] < MASTHEAD_BOX[2] or not polish['kicker'].strip()):
+            raise ValueError('Invalid masthead, source chip or kicker placement')
+        if meme and (meme['box'][2] - meme['box'][0] < MEME_SIZE[0]
+                     or meme['box'][3] - meme['box'][1] < MEME_SIZE[1]
+                     or meme['label_minimum'] != MEME_LABEL_MINIMUM):
+            raise ValueError('Meme inset is below the readability floor')
     if not minimum <= len(panels) <= maximum:
         raise ValueError('Wrong number of collage panels')
     boxes = panels + ([meme] if meme else [])
     protected = [layout[k] for k in ('headline_box', 'source_box', 'credits_box')]
+    if polish:
+        protected += [polish['masthead_box'], polish['kicker_box']]
     if meme:
         protected.append(meme['box'])
     for i, item in enumerate(boxes):
@@ -557,6 +700,16 @@ def validate_layout(layout, *, visuals=None, photo_proof=None):
     if dressing and dressing['hero']:
         used.add(dressing['hero']['id'])
     assets = layout['assets']
+    if polish:
+        ids = [panel['id'] for panel in boxes]
+        if dressing['hero']:
+            ids.append(dressing['hero']['id'])
+        seen = set()
+        for key in ids:
+            signatures = asset_identity(assets[key])
+            if seen.intersection(signatures):
+                raise ValueError(f'{key}: repeated collage asset')
+            seen.update(signatures)
     if used != assets.keys() or set(layout['credits']) != {a['credit'] for a in assets.values()}:
         raise ValueError('Collage credits or asset hashes are incomplete')
     for key, asset in assets.items():
