@@ -1,0 +1,428 @@
+{
+  "date": "2026-12-09",
+  "edition": "after_close",
+  "state": "publishing",
+  "marker": "[After the Close: 2026-12-09]",
+  "title": "AI stocks wobble as Fed hike fuels rate worries and security doubts.",
+  "narration": "AI stocks ended the session little changed after the Fed\u2019s rate\u2011hike sparked renewed rate\u2011concern. Nvidia fell 0.4% as investors fretted over chips reaching China. The worry is Nvidia\u2019s newest AI chips might aid foreign data centers, raising security flags. No report linked Anthropic\u2019s Claude safeguards to market movements during the session. Overall, AI\u2011related stocks finished close to where they opened.",
+  "editorial_sources": [
+    "https://www.wptf.com/2026/12/09/19829/",
+    "https://www.kiplinger.com/investing/stocks/stocks-stabilize-after-hawkish-fed-raises-interest-rates-stock-market-today"
+  ],
+  "pilot": false,
+  "replay": true,
+  "created_at": "2026-12-10T09:58:06.332328-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "2113c46155f5ac27f26a39017c8ed813f5656b802f0dc6efe2ab0ae76218e4e7",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "4319342",
+      "stock_url": "https://www.pexels.com/video/finance-nyse-wall-street-new-york-city-4319342/",
+      "stock_video_url": "https://videos.pexels.com/video-files/4319342/4319342-sd_960_540_30fps.mp4",
+      "stock_title": "finance nyse wall street new york city 4319342",
+      "stock_description": "",
+      "stock_author": "CityXcape",
+      "stock_author_url": "https://www.pexels.com/@cityxcape-1143586",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "stock exchange",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "a5e3ea8a86004b8ae76c518c693e1f35699c0ee549c3aafcd5438ed1c19a76cd",
+        "timing": {
+          "start": 0.0,
+          "end": 5.404999999999999
+        },
+        "query": "stock exchange",
+        "anchors": [
+          "stock exchange",
+          "stock market",
+          "trading floor",
+          "nyse",
+          "nasdaq"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "098acf2351844d60e833598ff0f2fd623b541c051ca3edd0ce6dabb675604706",
+        "review_media_sha256": "fc051efa868e29349dbb21bcec13be35193d7331d76c5b131c60ada84d1335a1"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "fc051efa868e29349dbb21bcec13be35193d7331d76c5b131c60ada84d1335a1",
+        "scene_sha256": "098acf2351844d60e833598ff0f2fd623b541c051ca3edd0ce6dabb675604706",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 0.649,
+            "frame_sha256": "1525ee988707705fa7729451907fbb4e9dafa5dd2cc2505de97314b17ae30152"
+          },
+          {
+            "at_seconds": 2.702,
+            "frame_sha256": "791326645ebcd2845dcb075529d71463d393d8c5292fd770c85cc285bec3f803"
+          },
+          {
+            "at_seconds": 4.756,
+            "frame_sha256": "82ecc08db3e69a8374a7a8c3f7cbbf3c2fe55206a2257f302088e721615d154b"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.649,
+              "observation": "Low-angle view of the New York Stock Exchange facade with large fluted columns and gold lettering reading NEW YORK STOCK EXCHANGE above the entrance.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 2.702,
+              "observation": "Slightly closer view of the same NYSE facade, columns and gold inscription remain clearly visible.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 4.756,
+              "observation": "Wider low-angle shot of the NYSE building showing the pediment sculpture, columns, and gold NEW YORK STOCK EXCHANGE lettering.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show the recognizable New York Stock Exchange building, satisfying the illustrative stock-exchange contract; the gold text is readable and the subject is prominent throughout."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "41420271",
+      "stock_url": "https://www.pexels.com/video/counting-money-next-to-computer-graphics-card-41420271/",
+      "stock_video_url": "https://videos.pexels.com/video-files/41420271/17759118_960_540_30fps.mp4",
+      "stock_title": "counting money next to computer graphics card 41420271",
+      "stock_description": "",
+      "stock_author": "Sergei Starostin",
+      "stock_author_url": "https://www.pexels.com/@sejio402",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "nvidia investors",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "1bfe42829d19b32fb701d9aae78e44eb624bddf71cc30347bd8b566d86aaf36c",
+        "timing": {
+          "start": 5.404999999999999,
+          "end": 10.5475
+        },
+        "query": "nvidia investors",
+        "anchors": [
+          "nvidia",
+          "geforce",
+          "rtx",
+          "graphics card",
+          "gpu"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "b1be0de373df3b0da60bb8a728f12464987322969559390acf79e0e451da5513",
+        "review_media_sha256": "6c0b9fab8d868a54a787a17cc1f530ecbb02e3085d04c23faa004a569efa3a52"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "6c0b9fab8d868a54a787a17cc1f530ecbb02e3085d04c23faa004a569efa3a52",
+        "scene_sha256": "b1be0de373df3b0da60bb8a728f12464987322969559390acf79e0e451da5513",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 0.617,
+            "frame_sha256": "2a1fad19c3347b4afc66565a38485897dc95df2001d2be7778eea4e92c7c20e6"
+          },
+          {
+            "at_seconds": 2.571,
+            "frame_sha256": "3bb8190f9d565317a570fa8aec92828136d98f8104d9dce10ab208ed0dc703e9"
+          },
+          {
+            "at_seconds": 4.525,
+            "frame_sha256": "671dfaf56751cef59d1f2e013deda31a20925daaa51044f327542e595a71f824"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.617,
+              "observation": "A black dual-fan Nvidia graphics card lies on a beige surface while hands hold US dollar bills beside it.",
+              "subject_box": [
+                0.32,
+                0.1,
+                0.93,
+                0.65
+              ]
+            },
+            {
+              "at_seconds": 2.571,
+              "observation": "The same Nvidia graphics card remains visible as one bill is placed on the surface below the card.",
+              "subject_box": [
+                0.32,
+                0.1,
+                0.93,
+                0.65
+              ]
+            },
+            {
+              "at_seconds": 4.525,
+              "observation": "The Nvidia graphics card stays in frame while hands arrange the dollar bills nearby.",
+              "subject_box": [
+                0.32,
+                0.1,
+                0.93,
+                0.65
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a recognizable Nvidia graphics card as the required illustrative subject across all three sampled frames, matching the narration about Nvidia stock movement."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5028622",
+      "stock_url": "https://www.pexels.com/video/database-storage-of-a-server-5028622/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5028622/5028622-sd_960_540_25fps.mp4",
+      "stock_title": "database storage of a server 5028622",
+      "stock_description": "",
+      "stock_author": "ALL IZ Well",
+      "stock_author_url": "https://www.pexels.com/@all-iz-well-3182153",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "data center servers",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "c45d94ad5693c738f84f3409bd9dfca9d47092fb6f501a949d899dd176481db7",
+        "timing": {
+          "start": 10.5475,
+          "end": 21.377499999999998
+        },
+        "query": "data center servers",
+        "anchors": [
+          "server",
+          "servers",
+          "data center",
+          "datacenter"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "3e2db0fe4d6d423265caa6e08d72b6c525a232d8c454a3cdd18890f18797b45f",
+        "review_media_sha256": "c34cc80c788d15898a1246c6ada27f0ea9540d331cb975f213b93c22f29c5440"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "c34cc80c788d15898a1246c6ada27f0ea9540d331cb975f213b93c22f29c5440",
+        "scene_sha256": "3e2db0fe4d6d423265caa6e08d72b6c525a232d8c454a3cdd18890f18797b45f",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 1.3,
+            "frame_sha256": "40502781cb5de40e060728fbff82328800b8058d84a7c4265b12feed8d180eee"
+          },
+          {
+            "at_seconds": 5.415,
+            "frame_sha256": "f01a795d8538825aa3ef2dc660cb0f406433824ccb8a1614a4f01be4b6550e1a"
+          },
+          {
+            "at_seconds": 9.53,
+            "frame_sha256": "25fb31a9c2e4a03647ae21e3b62a5712aa4e4179daeb27db103477e2b93e9fe9"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.3,
+              "observation": "Server racks filled with rack-mounted units, blinking status lights, and dense cabling in a server room.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.998,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 5.415,
+              "observation": "Server racks filled with rack-mounted units, blinking status lights, and dense cabling in a server room.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.998,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 9.53,
+              "observation": "Server racks filled with rack-mounted units, blinking status lights, and dense cabling in a server room.",
+              "subject_box": [
+                0.06,
+                0.0,
+                0.998,
+                0.998
+              ]
+            }
+          ],
+          "reason": "All three frames show prominent server racks in a server room, matching the illustrative contract for data-center physical context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8480244",
+      "stock_url": "https://www.pexels.com/video/video-of-a-stock-market-8480244/",
+      "stock_video_url": "https://videos.pexels.com/video-files/8480244/8480244-sd_960_540_25fps.mp4",
+      "stock_title": "video of a stock market 8480244",
+      "stock_description": "",
+      "stock_author": "ArtHouse Studio",
+      "stock_author_url": "https://www.pexels.com/@arthousestudio",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "stock exchange",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "197620bcb856c0afb808e3c1439122d703268130d3e2fdeab89a2d03705dd1e1",
+        "timing": {
+          "start": 21.377499999999998,
+          "end": 25.1205
+        },
+        "query": "stock exchange",
+        "anchors": [
+          "stock exchange",
+          "stock market",
+          "trading floor",
+          "nyse",
+          "nasdaq"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "31e1a7dd603381df09e3b0063647d46be3ecdccf71477e272637dc3d12bb7d21",
+        "review_media_sha256": "b52073273aa88a0136ab37e281781e966478cfb9b3069686a70060e6eeedcc6c"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "b52073273aa88a0136ab37e281781e966478cfb9b3069686a70060e6eeedcc6c",
+        "scene_sha256": "31e1a7dd603381df09e3b0063647d46be3ecdccf71477e272637dc3d12bb7d21",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 0.449,
+            "frame_sha256": "76265fe9e5fd76990ca5faf5405d5b233934e56f44ee103ea1f21358d13de2a9"
+          },
+          {
+            "at_seconds": 1.872,
+            "frame_sha256": "4e1f62c2539b359e0afd3c98a922fbc52a11c6ae008db8939b3ea46b43e45432"
+          },
+          {
+            "at_seconds": 3.294,
+            "frame_sha256": "abf87beaac7e613592a1ec5a92d45fda77feedea9a503821c9813831df149295"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.449,
+              "observation": "A computer monitor displays a live stock trading chart with candlesticks, price labels, and a diagonal trend channel overlay.",
+              "subject_box": [
+                0.12,
+                0.0,
+                0.995,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 1.872,
+              "observation": "A hand enters the frame and points at the stock chart on the monitor, keeping the trading interface prominent.",
+              "subject_box": [
+                0.12,
+                0.0,
+                0.995,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 3.294,
+              "observation": "A hand points along the right side of the stock chart while candlestick data and price levels remain visible on screen.",
+              "subject_box": [
+                0.12,
+                0.0,
+                0.995,
+                0.998
+              ]
+            }
+          ],
+          "reason": "The footage shows a recognizable stock market trading screen with live chart data, satisfying the illustrative stock exchange context; the hand interaction does not contradict the flat-ending narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ],
+  "caption_digest": "34c97e2520bd82a32ca3408ffc0ce4d70039ca6db1c00118521bd74c630d1b4b"
+}
