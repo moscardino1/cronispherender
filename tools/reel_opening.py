@@ -60,6 +60,26 @@ def require_title(video, text, folder, ffmpeg, *, motion=None):
         raise ValueError('Opening footage does not display the factual title strip')
 
 
+
+VIDEO_ENCODE = ('-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23')
+
+
+def current_overlay(base, motion, output):
+    return (f'[{motion}]scale=1080:1920:flags=lanczos,setsar=1[motion];'
+            f"[{base}][motion]overlay=0:0:eof_action=pass:enable='lt(t,3)'[{output}];")
+
+
+def save_current_cover(layout, folder, video, destination, ffmpeg):
+    from tools import brand_current as current
+    from tools.reel_credits import decoded_frame
+
+    frame = decoded_frame(video, ffmpeg, current.COVER_SECOND)
+    cover, rows = current.cover(layout, folder, frame=frame)
+    first = layout['assets']['photo_0']
+    return current.save_card(cover, destination, layout, rows, kind='cover',
+                             photo={'sha256': first['sha256'], 'kind': 'real_topic_photo'})
+
+
 def current_motion(layout, folder, ffmpeg):
     """Encode the deterministic opening as an alpha track over the moving footage."""
     import subprocess
