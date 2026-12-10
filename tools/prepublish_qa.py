@@ -45,11 +45,17 @@ def reject(folder, reason):
     raise QARejected(str(reason))
 
 
-def check_reel(folder, *, quality=None, script=None, video_path=None, caption=None, cover_path=None):
+def check_reel(folder, *, quality=None, script=None, video_path=None, caption=None, cover_path=None, local_cards=False):
     folder = Path(folder)
     try:
         quality = quality or json.loads((folder / "video_quality.json").read_text())
         script = script or json.loads((folder / "script.json").read_text())
+        if local_cards:
+            if any(value is not None for value in (video_path, caption, cover_path)):
+                raise ValueError("Card preview QA cannot authorize outgoing media")
+            return check_news_card_preview(folder, script, quality)
+        if script.get("card_preview_only") or quality.get("card_preview_only"):
+            raise ValueError("Card experiments are local previews")
         contract = quality["brand"]
         if not brand.supported_tokens(contract.get("caption_tokens")):
             raise ValueError("Reel captions do not use current shared-brand tokens")
@@ -298,4 +304,56 @@ def check_drawn_reel(folder, *, quality=None, script=None, video_path=None, capt
     except (ValueError,KeyError,TypeError,OSError,RuntimeError,subprocess.SubprocessError) as exc:
         reject(folder,exc)
     (folder/'prepublish_qa.json').write_text(json.dumps(result,indent=2))
+    return result
+
+
+def check_news_card_preview(folder, script, quality):
+    """Check the alternate card artifact without authorizing any publish path."""
+    import shutil
+
+    from tools.news_card_plan import validate_cards
+    from tools.news_card_render import FOOTAGE_LABEL
+    from PIL import ImageChops, ImageStat
+    from tools.reel_credits import decoded_frame, verify_card_frame
+
+    if not (script.get("pilot") and script.get("card_preview_only")
+            and quality.get("card_preview_only") and script.get("edition") == "tech_files"):
+        raise ValueError("Missing local card preview marker")
+    cards = validate_cards(script, visual_reference=quality.get("visual_reference", False))
+    rendered = json.loads((folder / "card_plan.json").read_text())
+    video, cover = folder / "evening-briefing.mp4", folder / "reel_cover.jpg"
+    timings = quality["card_timing"]
+    body_duration = quality.get("narration_duration", quality["duration"])
+    if (len(cards) != len(rendered) or len(timings) != len(cards)
+            or abs(timings[-1]["end"] - body_duration) > .07
+            or quality["sha256"] != brand.sha(video)
+            or quality["cover_sha256"] != brand.sha(cover) or not quality["passed"]):
+        raise ValueError("Card QA does not match its encoded preview")
+    ffmpeg = shutil.which("ffmpeg")
+    first = verify_card_frame(video, cover, ffmpeg, at_seconds=quality["card_cover_time"],
+                              filename="card_cover_verified.png")
+    if not 0 <= script["speech_start_seconds"] <= .5:
+        raise ValueError("Card narration must begin within half a second")
+    motion = []
+    for i, (card, plan, time) in enumerate(zip(cards, rendered, timings)):
+        if (plan["text"] != card["text"] or plan["kind"] != card["kind"]
+                or any(plan[key] != time[key] for key in ("start", "end"))
+                or any(panel["label"] != FOOTAGE_LABEL for panel in plan["media"])):
+            raise ValueError("Card copy, footage labels or timing changed in the export")
+        if card["kind"] != "meme":
+            start, end = time["start"], time["end"]
+            timestamps = [start + (end - start) * fraction for fraction in (.12, .5, .86)]
+            x, y, r, b = plan["motion_box"]
+            if not 0 <= x < r <= 1080 or not 0 <= y < b <= 1920:
+                raise ValueError("Card has invalid motion-panel geometry")
+            samples = [decoded_frame(video, ffmpeg, t).crop((x, y, r, b)).resize((96, 96))
+                       for t in timestamps]
+            changes = [sum(ImageStat.Stat(ImageChops.difference(a, b)).mean) / 3
+                       for a, b in zip(samples, samples[1:])]
+            if max(changes) < .25:
+                raise ValueError(f"Card {i + 1} has no detectable motion in its stock footage pane")
+            motion.append({"card": i, "sample_times": timestamps, "max_mean_pixel_change": max(changes)})
+    result = {"passed": True, "kind": "local_card_preview", "publication_authorized": False,
+              "video_sha256": brand.sha(video), "cover": first, "moving_cards": motion}
+    (folder / "prepublish_qa.json").write_text(json.dumps(result, indent=2))
     return result
