@@ -459,7 +459,10 @@ def main():
         if replay and not queued:
             script["replay_source_run"] = os.getenv("REPLAY_SOURCE_RUN", "")
             dump(folder / "script.json", script)
-    if not reuse and script and (folder / "video_quality.json").exists():
+    from tools.brand_current import preview_requested, require_approved_for_publish
+    preview_v4 = preview_requested("PUBLISH_EVENING")
+    if (not reuse and script and (folder / "video_quality.json").exists()
+            and (not preview_v4 or script.get("brand_v4"))):
         try:
             validate_artifact(folder, day, pilot=pilot, edition=edition, replay=replay, queued=queued, **slot_options)
             reuse = True
@@ -545,6 +548,8 @@ def main():
         from tools.delivery_queue import retain_validated_export
         retain_validated_export(folder, queued["id"], token)
     if publish:
+        saved = artifact.get("script", {}) if isinstance(artifact, dict) else {}
+        require_approved_for_publish(saved.get("brand_v4"))
         from tools.delivery_queue import defer
         options = {}
         reservation = None

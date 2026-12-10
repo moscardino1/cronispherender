@@ -1,0 +1,402 @@
+[
+  {
+    "id": "met_371706",
+    "path": "assets/memes/met_371706.jpg",
+    "kind": "meme",
+    "artist": "Charles Meryon",
+    "title": "The Clock Tower, Paris",
+    "year": 1852,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/371706",
+    "tags": [
+      "tower"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Charles Meryon, The Clock Tower, Paris, 1852 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_414782",
+    "path": "assets/memes/met_414782.jpg",
+    "kind": "meme",
+    "artist": "Crispijn de Passe the Elder",
+    "title": "Destruction of the Tower of Babel: at right men and women flee from the burning tower, at left men and women raise their hands toward two flying angels, from \"Liber Genesis\"",
+    "year": 1612,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/414782",
+    "tags": [
+      "tower"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Crispijn de Passe the Elder, Destruction of the Tower of Babel: at right men and women flee from the burning tower, at left men and women raise their hands toward two flying angels, from \"Liber Genesis\", 1612 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_664661",
+    "path": "assets/memes/met_664661.jpg",
+    "kind": "meme",
+    "artist": "Francesco Rosselli",
+    "title": "The Triumph of Chastity",
+    "year": 1495,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/664661",
+    "tags": [
+      "empire"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Francesco Rosselli, The Triumph of Chastity, ca. 1480–90 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_195382",
+    "path": "assets/memes/met_195382.jpg",
+    "kind": "meme",
+    "artist": "Unknown artist",
+    "title": "The Triumph of Poverty (one of a series)",
+    "year": 1599,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/195382",
+    "tags": [
+      "empire"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Unknown artist, The Triumph of Poverty (one of a series), last quarter 16th century — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_23360",
+    "path": "assets/memes/met_23360.jpg",
+    "kind": "meme",
+    "artist": "Turkish",
+    "title": "Armor for Man and Horse",
+    "year": 1575,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/23360",
+    "tags": [
+      "horse_charge"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Turkish, Armor for Man and Horse, ca. 1450–1550 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_248756",
+    "path": "assets/memes/met_248756.jpg",
+    "kind": "meme",
+    "artist": "Roman",
+    "title": "Bronze horse muzzle",
+    "year": 199,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/248756",
+    "tags": [
+      "horse_charge"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Roman, Bronze horse muzzle, 1st–2nd century CE — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_371974",
+    "path": "assets/memes/met_371974.jpg",
+    "kind": "meme",
+    "artist": "Louis Maurer",
+    "title": "\"Four-in-Hand\"",
+    "year": 1861,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/371974",
+    "tags": [
+      "point_click"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Louis Maurer, \"Four-in-Hand\", 1861 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_415319",
+    "path": "assets/memes/met_415319.jpg",
+    "kind": "meme",
+    "artist": "Raffaello Schiaminossi",
+    "title": "Plate 9: The Phrygian Sibyl holding the top of a tablet with her left hand and pointing with her right, from \"Sibyls\"",
+    "year": 1609,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/415319",
+    "tags": [
+      "point_click"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Raffaello Schiaminossi, Plate 9: The Phrygian Sibyl holding the top of a tablet with her left hand and pointing with her right, from \"Sibyls\", 1609 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_788244",
+    "path": "assets/memes/met_788244.jpg",
+    "kind": "meme",
+    "artist": "Thomas Rowlandson",
+    "title": "The Post Office",
+    "year": 1813,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/788244",
+    "tags": [
+      "bureaucrat"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Thomas Rowlandson, The Post Office, 1813 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_392958",
+    "path": "assets/memes/met_392958.jpg",
+    "kind": "meme",
+    "artist": "Thomas Rowlandson",
+    "title": "A Rotation Office",
+    "year": 1779,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/392958",
+    "tags": [
+      "bureaucrat"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Thomas Rowlandson, A Rotation Office, June 8, 1774 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_396545",
+    "path": "assets/memes/met_396545.jpg",
+    "kind": "meme",
+    "artist": "G. King",
+    "title": "Sitting Satyrs",
+    "year": 1732,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/396545",
+    "tags": [
+      "founder_messiah"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "G. King, Sitting Satyrs, after 1732 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_158320",
+    "path": "assets/memes/met_158320.jpg",
+    "kind": "meme",
+    "artist": "Grace King",
+    "title": "Afternoon dress",
+    "year": 1875,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/158320",
+    "tags": [
+      "founder_messiah"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Grace King, Afternoon dress, 1870–75 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_22469",
+    "path": "assets/memes/met_22469.jpg",
+    "kind": "meme",
+    "artist": "Myōchin Muneakira",
+    "title": "Mask",
+    "year": 1713,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/22469",
+    "tags": [
+      "safety_theatre"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Myōchin Muneakira, Mask, dated 1713 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_708743",
+    "path": "assets/memes/met_708743.jpg",
+    "kind": "meme",
+    "artist": "Condorhuasi-Alamito artist(s)",
+    "title": "Mask",
+    "year": 500,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/708743",
+    "tags": [
+      "safety_theatre"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Condorhuasi-Alamito artist(s), Mask, 400 BCE–500 CE — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_204067",
+    "path": "assets/memes/met_204067.jpg",
+    "kind": "meme",
+    "artist": "Worcester factory",
+    "title": "Token money",
+    "year": 1785,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/204067",
+    "tags": [
+      "bagholder"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Worcester factory, Token money, ca. 1780 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_204068",
+    "path": "assets/memes/met_204068.jpg",
+    "kind": "meme",
+    "artist": "Worcester factory",
+    "title": "Token money",
+    "year": 1785,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/204068",
+    "tags": [
+      "bagholder"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Worcester factory, Token money, ca. 1780 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_362272",
+    "path": "assets/memes/met_362272.jpg",
+    "kind": "meme",
+    "artist": "Anonymous, French, 19th century",
+    "title": "Caricature",
+    "year": 1899,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/362272",
+    "tags": [
+      "cope"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Anonymous, French, 19th century, Caricature, 19th century — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_459504",
+    "path": "assets/memes/met_459504.jpg",
+    "kind": "meme",
+    "artist": "Follower of Guercino",
+    "title": "Male Caricature",
+    "year": 1700,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/459504",
+    "tags": [
+      "cope"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Follower of Guercino, Male Caricature, mid–late 17th century — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_201375",
+    "path": "assets/memes/met_201375.jpg",
+    "kind": "meme",
+    "artist": "Unknown artist",
+    "title": "Sleeping Cupid",
+    "year": 1515,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/201375",
+    "tags": [
+      "regulator_asleep"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Unknown artist, Sleeping Cupid, early 16th century — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  },
+  {
+    "id": "met_755026",
+    "path": "assets/memes/met_755026.jpg",
+    "kind": "meme",
+    "artist": "Theodor Richard Edward von Holst",
+    "title": "Sleeping man",
+    "year": 1844,
+    "license": "cc0",
+    "source_url": "https://www.metmuseum.org/art/collection/search/755026",
+    "tags": [
+      "regulator_asleep"
+    ],
+    "focal_point": [
+      0.5,
+      0.44
+    ],
+    "credit": "Theodor Richard Edward von Holst, Sleeping man, 1844 — The Met",
+    "institution": "The Metropolitan Museum of Art",
+    "license_url": "https://www.metmuseum.org/hubs/open-access"
+  }
+]

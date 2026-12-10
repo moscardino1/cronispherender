@@ -31,6 +31,7 @@ jobs:
           tests/test_origins_depth.py
           tests/test_origins_evidence.py
           tests/test_origins_hook.py
+          tests/test_brand_v4.py
           tests/test_visual_subject_repair.py
           tools/test_visual_metadata_shape.py
           tests/test_visual_generation_recovery.py

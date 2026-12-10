@@ -45,7 +45,8 @@ def point(value):
 def _check_fixture(data, schema_version):
     from tools.tech_drawn_authoring import validate_source_url
     check_keys(data, {'schema_version','episode_id','title','question','sources','fps','width','height','voice','rate','labels','scenes','authoring'})
-    for key,value in {'schema_version':schema_version,'fps':24,'width':1080,'height':1920,'voice':'en-US-AndrewNeural','rate':'+0%'}.items():
+    from tools.brand import REEL_VOICE
+    for key,value in {'schema_version':schema_version,'fps':24,'width':1080,'height':1920,'voice':REEL_VOICE['id'],'rate':REEL_VOICE['rate']}.items():
         if type(data[key]) is not type(value) or data[key] != value: raise ValueError(f'Invalid {key}')
     if not re.fullmatch(r'[a-z0-9_]{1,64}',str(data['episode_id'])): raise ValueError('Invalid episode id')
     if not isinstance(data['sources'],list) or not data['sources']: raise ValueError('Missing sources')
@@ -400,6 +401,8 @@ def tts_retry_delay(exc, attempt):
 
 
 def get_audio(out,data,reuse,natural_rate=False):
+    from tools.brand import reel_voice
+    reel_voice(data['voice'])
     script=[scene['narration'] for scene in data['scenes']]
     audio=out/'narration.mp3'; wordfile=out/'words.json'; cache=out/'audio_manifest.json'
     if reuse:

@@ -64,13 +64,36 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
                       or ([script["source"]["name"]] if script.get("source", {}).get("name") else
                           [ref["publisher"] for ref in claim["evidence"]]))
         caption_text = (folder / "caption.txt").read_text()
-        if omits_caption_why(script, script.get("edition")):
+        layout = script.get("brand_v4")
+        if layout:
+            from tools import brand_current
+            if any(contract[key]["tokens"]["version"] != brand.CURRENT_THING for key in ("cover", "end")) or (
+                    contract["caption_tokens"]["version"] != brand.CURRENT_THING):
+                raise ValueError("Current Thing artifacts require matching v4 brand tokens")
+            if layout["story"]["headline"] != claim["text"] or layout["story"]["sources"] != list(dict.fromkeys(publishers)):
+                raise ValueError("Collage headline or source chips differ from the stored editorial record")
+            if (brand_current.digest(layout) != contract["cover"].get("plan_sha256")
+                    or brand_current.digest(layout) != quality["source_end_card"]["opening_title"].get("plan_sha256")):
+                raise ValueError("Current Thing cover or opening differs from the stored collage plan")
+            if script.get("sources"):
+                from tools.evening_render import build_caption
+                expected_caption = build_caption(script)
+            else:
+                from tools.tech_history import build_caption
+                expected_caption = build_caption(script, script["date"], credits=script.get("visual_credits", []), layout=layout)
+            if caption_text != expected_caption:
+                raise ValueError("Caption does not match the reviewed Current Thing script")
+        elif contract["cover"].get("tokens", {}).get("version") == brand.CURRENT_THING:
+            raise ValueError("Current Thing cover is missing its collage plan")
+        elif omits_caption_why(script, script.get("edition")):
             from tools.evening_render import build_caption
             if caption_text != build_caption(script):
                 raise ValueError("Caption does not match reviewed script")
         else:
             require_caption(caption_text, publishers=publishers)
         visuals = quality.get("scene_visuals") or quality["source_end_card"]["scene_visuals"]
+        if layout:
+            brand_current.validate_layout(layout, visuals=visuals, photo_proof=contract["cover_relevance"])
         if not visuals or len(visuals) != len(script["scenes"]):
             raise ValueError("Scene/footage count mismatch")
         for i, meta in enumerate(visuals):
@@ -140,7 +163,12 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         require_final_frame(video, end, shutil.which("ffmpeg"))
         if end.get("opening_title", {}).get("text") != claim["text"]:
             raise ValueError("Opening title differs from the factual cover title")
-        require_title(video, claim["text"], folder, shutil.which("ffmpeg"))
+        if layout:
+            from tools.reel_opening import require_current_cover
+            require_title(video, claim["text"], folder, shutil.which("ffmpeg"), motion=end["opening_title"])
+            require_current_cover(video, folder / "reel_cover.jpg", shutil.which("ffmpeg"))
+        else:
+            require_title(video, claim["text"], folder, shutil.which("ffmpeg"))
         _, first = sample_sheet(video, [0.0, .25, .5], folder / "prepublish_motion" / "opening.jpg")
         if not 0 <= script.get("speech_start_seconds", 999) <= .5:
             raise ValueError("Narration must start within half a second")
@@ -152,7 +180,7 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
             raise ValueError("The first half-second of narration is silent")
         if contract["end"].get("kind") != "series_end" or contract["end"].get("lane") not in brand.LANES:
             raise ValueError("The last frame must be the lane's series card")
-        result = {"passed": True, "brand": brand.VERSION, "kind": "reel", "video_sha256": brand.sha(video), "first_frame": first, "moving_scenes": motion}
+        result = {"passed": True, "brand": contract["cover"]["tokens"]["version"] if layout else brand.VERSION, "kind": "reel", "video_sha256": brand.sha(video), "first_frame": first, "moving_scenes": motion}
     except (ValueError, KeyError, TypeError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
         reject(folder, exc)
     (folder / "prepublish_qa.json").write_text(json.dumps(result, indent=2))

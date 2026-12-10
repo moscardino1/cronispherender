@@ -159,17 +159,20 @@ async def synthesize(text: str, path: Path, *, voice: str | None = None, rate: s
     # edge-tts 7.3.1 supplies the v2 token for its own supported endpoint.
     # The old 7.2.8 host override breaks this pairing (HTTP 200, no upgrade).
     # https://github.com/rany2/edge-tts/pull/492
-    voice = voice or os.getenv("REEL_VOICE_ID", os.getenv("YOUTUBE_TTS_VOICE", "en-US-AndrewNeural"))
-    if not voice.startswith("en-"):
-        voice = "en-US-AndrewNeural"
+    from tools.brand import REEL_VOICE, reel_voice
+    if voice is not None:
+        reel_voice(voice)
+    # This low-level function never selects a voice from workflow overrides.
+    # A reel entry point validates all configured overrides before synthesis.
+    voice = REEL_VOICE["id"]
     from aiohttp import ClientConnectionError, ClientResponseError, WSServerHandshakeError
     from edge_tts.exceptions import NoAudioReceived, WebSocketError
     # One complete voice track. A transient service failure restarts from zero, so
     # partial audio/timestamps can never leak into the eventual export.
     for attempt in range(3):
         words = []
-        communicate = edge_tts.Communicate(text, voice, rate=rate or os.getenv("YOUTUBE_TTS_RATE", "+4%"),
-                                         pitch=pitch or os.getenv("YOUTUBE_TTS_PITCH", "+0Hz"), boundary="WordBoundary")
+        communicate = edge_tts.Communicate(text, voice, rate=rate or os.getenv("YOUTUBE_TTS_RATE", REEL_VOICE["rate"]),
+                                         pitch=pitch or os.getenv("YOUTUBE_TTS_PITCH", REEL_VOICE["pitch"]), boundary="WordBoundary")
         try:
             with path.open("wb") as audio:
                 async for chunk in communicate.stream():
@@ -231,7 +234,8 @@ def align_scenes(script: dict, words: list[dict], duration: float) -> list[dict]
     return scenes
 
 
-def write_captions(words: list[dict], path: Path, *, post_style: bool = False, story_layout: bool = False) -> None:
+def write_captions(words: list[dict], path: Path, *, post_style: bool = False, story_layout: bool = False,
+                   brand_version=None) -> None:
     from tools.youtube_daily import _ass_time, _ass_escape
     lines = ["[Script Info]", "ScriptType: v4.00+", "PlayResX: 1080", "PlayResY: 1920",
              "[V4+ Styles]", "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
@@ -241,7 +245,7 @@ def write_captions(words: list[dict], path: Path, *, post_style: bool = False, s
         lines[6] = "Style: Speech,Roboto,58,&H00000000,&H00000000,&H00FFFFFF,&H00FFFFFF,1,0,0,0,100,100,0,0,3,9,0,2,82,82,340,1"
     if story_layout:
         from tools.brand import caption_style
-        lines[6] = caption_style()
+        lines[6] = caption_style(brand_version) if brand_version else caption_style()
     from tools.brand import font as brand_font
     from PIL import ImageDraw
     measure = ImageDraw.Draw(Image.new("RGB", (1, 1)))
@@ -287,6 +291,7 @@ def verify_media(path: Path, ffmpeg: str, ffprobe: str, *, end_card=None) -> dic
     series_card = end_card.get("series_card") if end_card else None
     if end_card and end_card.get("placement") == "after_narration":
         from tools.reel_credits import require_end_card, HOLD_SECONDS
+        from tools.brand import CURRENT_THING
         require_end_card(path, end_card)
         content_duration = float(end_card["narration_duration"])
         if end_card.get("opening_cover"):
@@ -312,14 +317,23 @@ def verify_media(path: Path, ffmpeg: str, ffprobe: str, *, end_card=None) -> dic
             title = end_card.get("opening_title", {})
             if title.get("duration_seconds") != 3.0:
                 raise ValueError("Missing three-second opening title overlay")
-            require_title(path, title.get("text"), path.parent, ffmpeg)
+            current = end_card.get("style") == CURRENT_THING
+            if current:
+                from tools.brand_current import RECEIPTS_SECONDS
+                if title.get("version") != CURRENT_THING:
+                    raise ValueError("Missing Current Thing opening motion")
+                require_title(path, title.get("text"), path.parent, ffmpeg, motion=title)
+                card_seconds = RECEIPTS_SECONDS
+            else:
+                require_title(path, title.get("text"), path.parent, ffmpeg)
             require_card_frame(path, end_card.get("series_frame", {}), ffmpeg,
-                at_seconds=body_end + OUTRO_SECONDS / 2, expected=path.parent / "series_end_card.png")
+                at_seconds=body_end + series_card["duration_seconds"] / 2, expected=path.parent / "series_end_card.png")
             if (end_card["series_frame"].get("card_sha256") != series_card["card_sha256"]
                     or end_card["final_frame"].get("card_sha256") != end_card.get("card_sha256")):
                 raise ValueError("Rendered cards do not match their packaging reports")
-            outro_seconds = OUTRO_SECONDS
-            credits_start += OUTRO_SECONDS
+            if not current:
+                outro_seconds = OUTRO_SECONDS
+                credits_start += OUTRO_SECONDS
         if (abs(end_card["start_seconds"] - credits_start) > 0.1
                 or abs(duration - body_end - card_seconds - outro_seconds) > 0.1):
             raise RuntimeError("Credits must follow the complete narration for the exact card/series hold duration")

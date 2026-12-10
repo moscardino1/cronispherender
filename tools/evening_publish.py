@@ -217,7 +217,8 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
                 raise ValueError("Cards must be 1080x1920 PNGs")
             image.verify()
     with Image.open(cover) as image:
-        if image.format != "JPEG" or image.size != (1080, 1920):
+        expected_size = (1080, 1350) if script.get("brand_v4") else (1080, 1920)
+        if image.format != "JPEG" or image.size != expected_size:
             raise ValueError("Invalid portrait photo cover")
         image.verify()
     from tools.prepublish_qa import check_reel
@@ -254,6 +255,8 @@ def reconcile(day, token, *, edition="after_close", slot="news"):
 
 def publish(folder, day, token, *, pilot=False, youtube=False, slot="news"):
     saved = json.loads((folder / "script.json").read_text())
+    from tools.brand_current import require_approved_for_publish
+    require_approved_for_publish(saved.get("brand_v4"))
     edition, replay = saved.get("edition", "after_close"), saved.get("replay", False)
     news_slot = slot
     slot = slot_for(edition, news_slot)

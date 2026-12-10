@@ -459,10 +459,11 @@ def build_episode(topic, sources, *, authored_at, writer=None, reviewer=None):
 
 
 def _build_fixture(topic, sources, authored_at, result, *, schema_version):
+    from tools.brand import REEL_VOICE
     plan=result['plan']
     return {'schema_version':schema_version, 'episode_id':topic['id'], 'title':plan['title'], 'question':topic['question'],
             'sources':topic['sources'], 'fps':24, 'width':1080, 'height':1920,
-            'voice':'en-US-AndrewNeural', 'rate':'+0%', 'labels':plan['labels'], 'scenes':plan['scenes'],
+            'voice':REEL_VOICE['id'], 'rate':REEL_VOICE['rate'], 'labels':plan['labels'], 'scenes':plan['scenes'],
             'authoring':{'authored_at':authored_at, 'model':result['model'], 'topic_id':topic['id'],
                          'source_hashes':result['source_hashes'], 'review_verdicts':result['review_verdicts'],
                          'source_texts':{s['url']:s['text'] for s in sources},

@@ -67,7 +67,6 @@ jobs:
           REPLAY_SOURCE_RUN: ${{ inputs.source_run_id }}
           VIDEO_PROVIDERS: pexels,pixabay,commons
           YOUTUBE_FFMPEG_THREADS: "2"
-          YOUTUBE_TTS_VOICE: en-US-AndrewNeural
         run: python -m tools.run_evening_briefing_job
       - name: Save resumable stages after a failure
         if: always()
