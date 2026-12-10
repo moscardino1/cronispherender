@@ -1,0 +1,7 @@
+NASA, Apollo 15 Hammer-Feather Drop, July 1971. Two seconds from the NASA
+NSSDCA archival footage (18–20 seconds of the source). Resized and muted
+for the offline video-frame decoding test. U.S. public-domain NASA footage.
+
+Source: https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo_15_feather_drop.html
+Original video: https://nssdc.gsfc.nasa.gov/planetary/image/AS15_Ham_feath_drop.mp4
+Media guidelines: https://www.nasa.gov/nasa-brand-center/images-and-media/

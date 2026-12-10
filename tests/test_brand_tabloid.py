@@ -17,6 +17,7 @@ from tools.brand_preview import render_preview
 ])
 def test_dressing_density_and_clear_pin_routes(story, photo, template, bounds):
     counts = set()
+    story = {**story, 'tags': ['point_click', 'tower', 'empire']}
     for seed in range(30):
         layout = current.plan({**story, 'id': str(seed)}, [photo], template=template)
         current.validate_layout(layout)

@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageFilter
 VERSION = "cronisphere_white_on_black_v3"
 LEGACY_VERSION = "cronisphere_blue_glass_v2"
 CURRENT_THING = "cronisphere_current_thing_v4"
+CURRENT_MASTHEAD = "CRONISPHERE"
 SUPPORTED_VERSIONS = (VERSION, LEGACY_VERSION, CURRENT_THING)
 CURRENT_PALETTE = {
     "newsprint": "#F2EAD8", "black": "#050505", "ink": "#111111", "white": "#FFFFFF",
@@ -67,7 +68,7 @@ def reel_voice(override=None):
 
 def current_tokens():
     return {
-        "version": CURRENT_THING, "palette": CURRENT_PALETTE.copy(), "voice": REEL_VOICE.copy(),
+        "version": CURRENT_THING, "masthead": CURRENT_MASTHEAD, "palette": CURRENT_PALETTE.copy(), "voice": REEL_VOICE.copy(),
         "fonts": {name: sha(CURRENT_FONTS / f"{name}.ttf") for name in ("news-serif", "condensed", "mono")},
         "caption_style": caption_style(CURRENT_THING), "caption_font_sha256": sha(FONT_FILE),
         "crop_safe": list(REEL_CROP_SAFE),
@@ -107,7 +108,8 @@ def supported_tokens(value):
     legacy = {**tokens(), "version": LEGACY_VERSION, "headline_weight": 900}
     legacy.pop("headline_surface")
     return value == tokens() or value == legacy or (
-        isinstance(value, dict) and value.get("version") == CURRENT_THING and value == current_tokens())
+        isinstance(value, dict) and value.get("version") == CURRENT_THING
+        and value in (current_tokens(), {key: token for key, token in current_tokens().items() if key != "masthead"}))
 
 
 def highlight_surface(version=VERSION):
