@@ -439,9 +439,17 @@ def evening_briefing_capabilities():
     from tools import story_claims
     extra = {"news_story_claims": story_claims.CAPABILITY} if story_claims.enabled("news") else {}
     if request.args.get("slot") == "hot":
-        from tools.hot_white_canary import FORMAT, enabled
+        from tools.hot_white_canary import FORMAT, delivery_enabled, enabled
         if enabled():
-            extra.update(hot_white_format=FORMAT, hot_white_delivery=False)
+            extra.update(hot_white_format=FORMAT, hot_white_delivery=delivery_enabled())
+            if delivery_enabled() and story_claims.enabled("hot"):
+                raw = os.getenv("HOT_WHITE_SERVER_APPROVAL", "")
+                try:
+                    approval = json.loads(raw)
+                except ValueError:
+                    approval = None
+                if isinstance(approval, dict):
+                    extra["hot_white_approval_fingerprint"] = story_claims.fingerprint(approval)
     return jsonify({**extra, "ok": True, "artifact_upload": ARTIFACT_VERSION, "script_version": VERSION,
                     "publisher_busy": youtube_daily_lock.locked(),
                     "archived_replay": 1,
@@ -508,7 +516,7 @@ def evening_briefing_artifact():
     try:
         from tools.publishing_window import slot_for
         effective_slot = slot_for(edition, slot)
-        claimed = hot_format is None and publish and story_claims.enabled(effective_slot)
+        claimed = publish and story_claims.enabled(effective_slot)
         if claim_protocol and (not claimed or claim_protocol != story_claims.CAPABILITY):
             raise ValueError("Receiver does not support the News story claim protocol")
         date.fromisoformat(day)
@@ -539,16 +547,13 @@ def evening_briefing_artifact():
             if not publish:
                 shutil.rmtree(folder)
                 return jsonify({"ok": True, "published": False, "quality": artifact["quality"]})
-            if not token:
-                raise ValueError("Durable-state token required for publishing")
-            config = json.loads(os.getenv("HOT_WHITE_SERVER_APPROVAL", "null"))
-            now = hot.current_time()
-            if request.args.get("queue_id", f"{day}-hot") != f"{day}-hot":
-                raise ValueError("Queue resume does not belong to today's Hot slot")
-            hot.approved(folder, artifact, day, now, config=config)
-            # No durable reads or writes while the cross-slot claim is unavailable.
+            if not token or request.args.get("queue_id") != f"{day}-hot" or claim_protocol != story_claims.CAPABILITY:
+                raise ValueError("White Hot publication requires the claimed Hot queue protocol")
             hot.require_delivery()
-        save_upload(request.files, folder)
+            if not hot.delivery_enabled():
+                raise ValueError("Hot white delivery is disabled")
+        else:
+            save_upload(request.files, folder)
         claim_options = {}
         queued = None
         if claimed and request.args.get("queue_id"):
@@ -559,8 +564,11 @@ def evening_briefing_artifact():
             queued = queued_request(token, key)
             claim_options["queue_id"] = key
         validation_options = {"queued": queued} if queued else {}
-        artifact = validate_artifact(folder, day, pilot=pilot, edition=edition, replay=replay,
-                                     **slot_options, **validation_options)
+        if hot_format is None:
+            artifact = validate_artifact(folder, day, pilot=pilot, edition=edition, replay=replay,
+                                         **slot_options, **validation_options)
+        else:
+            hot.receiver_approval(folder, artifact, day, hot.current_time(), queued)
         if not publish:
             return jsonify({"ok": True, "published": False, "quality": artifact["quality"]})
         if claimed:

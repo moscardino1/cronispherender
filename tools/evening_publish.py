@@ -297,9 +297,13 @@ def finalize_claimed_receipt(ledger, day, slot, token):
 
 def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queue_id=None):
     saved = json.loads((folder / "script.json").read_text())
-    if saved.get("hot_format"):
-        from tools.hot_white_canary import require_delivery
-        require_delivery()
+    white = saved.get("hot_format")
+    if white:
+        from tools import hot_white_canary as hot
+
+        hot.require_delivery()
+        if slot != "hot" or not queue_id or youtube or pilot or not hot.delivery_enabled():
+            raise ValueError("Hot white requires its enabled, exact queue delivery route")
     from tools.brand_current import require_approved_for_publish
     require_approved_for_publish(saved.get("brand_v4"))
     edition, replay = saved.get("edition", "after_close"), saved.get("replay", False)
@@ -333,7 +337,11 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
     if not os.getenv("IG_GRAPH_ACCESS_TOKEN") or not os.getenv("IG_GRAPH_USER_ID"):
         raise RuntimeError("Instagram credentials missing")
     gate_now = datetime.now(timezone.utc)
-    artifact = validate_artifact(folder, day, pilot=pilot, replay=replay, queued=queued, **slot_options)
+    if white:
+        artifact = validate_artifact(folder, day, edition=edition, hot_format=white, **slot_options)
+        hot.receiver_approval(folder, artifact, day, hot.current_time(), queued)
+    else:
+        artifact = validate_artifact(folder, day, pilot=pilot, replay=replay, queued=queued, **slot_options)
     if slot in NEWS_SLOTS:
         from tools.daily_news_sources import repeated_story
         peer_slot = "news" if slot == "hot" else "hot"
@@ -346,6 +354,8 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
         claim, binding = story_claims.prepare_artifact(token, day, slot, folder, artifact["script"],
                                                        datetime.now(TZ), queued=queued)
         claim_options["story_claim"] = claim
+        if white:
+            claim_options["hot_approval"] = queued["hot_approval"]
     deferred = defer(folder, slot, day, token, reserve=True, gated_at=gate_now, **claim_options)
     if deferred:
         return deferred
@@ -384,12 +394,26 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
             current = queued_request(token, queue_key)
             if current["story_claim"] != claim:
                 raise story_claims.ClaimBlocked("News queue changed before provider send")
+            if white:
+                hot.receiver_approval(folder, artifact, day, hot.current_time(), current)
         if story_claims.artifact_binding(folder) != binding:
             raise story_claims.ClaimBlocked("News artifact changed before provider send")
         send_id = story_claims.store(token).begin_send(claim, day, slot, binding, datetime.now(TZ),
                                                        queued=queued is not None, replay=replay)
     try:
-        posted = publish_reel(artifact["video"], artifact["caption"], str(folder), cover_path=artifact["cover"])
+        qa = {}
+        if white:
+            def verify_hot_send():
+                now = hot.current_time()
+                hot.receiver_approval(folder, artifact, day, now, queued_request(token, queue_key))
+                if story_claims.artifact_binding(folder) != binding:
+                    raise story_claims.ClaimBlocked("White Hot bytes changed before provider send")
+                row = story_claims.store(token).check(claim, day, slot, binding=binding)
+                if row["state"] != "sending" or row.get("send_id") != send_id:
+                    raise story_claims.ClaimBlocked("White Hot no longer owns the provider send")
+
+            qa = {"qa": "hot_white", "hot_send": verify_hot_send}
+        posted = publish_reel(artifact["video"], artifact["caption"], str(folder), cover_path=artifact["cover"], **qa)
     except WindowClosedBeforePublish:
         if claimed:
             target = f"{day}-{slot}"

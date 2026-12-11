@@ -15,8 +15,7 @@ from tools.evening_render import build_caption, digest, dump, render_white_card_
 from tools.publishing_window import TZ, in_window, slot_time
 
 FORMAT = "hot-white-card-v1"
-# The Daily Brief writer and queue do not yet consult a shared event claim.
-# A date or a hash in configuration cannot assert that the race is closed.
+# An approval pin conveys no authority without shared News enforcement.
 RESERVATION_BLOCK = "cross_slot_development_reservation_unavailable"
 SIDECARS = {"card_plan": ("card_plan.json", 150_000), "card_assets": ("card_assets.json", 100_000),
             "speech_timing": ("speech_timing.json", 100_000), "manifest": ("hot-candidate.json", 20_000)}
@@ -167,8 +166,11 @@ def manifest_for(folder, script, assets, *, synthetic):
     media = {name for name, _ in MEDIA.values()}
     if not names <= ({name for name, _ in files().values()} | media):
         raise ValueError("Unsupported Hot sidecar name")
-    return {"format": FORMAT, "day": script["date"], "slot": "hot", "edition": "daily_news",
-            "synthetic": synthetic, "sha256": {name: digest(folder / name) for name in sorted(names)}}
+    record = {"format": FORMAT, "day": script["date"], "slot": "hot", "edition": "daily_news",
+              "synthetic": synthetic, "sha256": {name: digest(folder / name) for name in sorted(names)}}
+    if script.get("hot_preview_provenance") is not None:
+        record["provenance"] = script["hot_preview_provenance"]
+    return record
 
 
 def transport_fields(upload):
@@ -215,6 +217,12 @@ def prepare(saved, out, now, *, synthetic=False):
         raise ValueError("Saved Hot input differs from its reviewed script/voice fingerprint")
     script = json.loads((saved / "script.json").read_text())
     day = script["date"]
+    if (saved / "hot-preview.json").exists():
+        from tools.hot_white_staging import preview_record
+        from tools.post_contract import news_headline
+
+        script["hot_preview_provenance"] = preview_record(saved, day)
+        script["hot_headline_review_sha256"] = headline_review_binding(script, news_headline(script))
     script["headline_claim"] = checked_script(script, day, now)
     require_unique(script, json.loads((saved / "hot-history.json").read_text()))
     if script.get("cards") is None:
@@ -280,6 +288,8 @@ def validate(folder, day, *, now):
             or type(record.get("synthetic")) is not bool or script.get("hot_synthetic") is not record["synthetic"]):
         raise ValueError("Invalid version or local preview cannot become a Hot candidate")
     media_limits = {name: limit for name, limit in MEDIA.values()}
+    if {name for name in media_limits if (folder / name).exists()} != {asset["file"] for asset in assets}:
+        raise ValueError("Hot media fields differ from the hashed asset manifest")
     for asset in assets:
         path = folder / asset["file"]
         if (asset["file"] not in media_limits or path.is_symlink() or not path.is_file()
@@ -328,28 +338,53 @@ def approved(folder, artifact, day, now, *, queued=None, config=None):
     clock_day(day, now)
     if not in_window(now) or now.astimezone(TZ).time() < slot_time("hot"):
         raise ValueError("Hot canary is outside the authorized delivery window")
-    expected = {"format": FORMAT, "date": day, "slot": "hot",
-                "script_sha256": artifact["quality"]["script_sha256"],
-                "video_sha256": artifact["quality"]["sha256"],
-                "manifest_sha256": digest(folder / "hot-candidate.json")}
+    expected = approval_for(folder, artifact, day)
     if artifact["manifest"]["synthetic"] or config != expected:
         raise ValueError("Exact dated server approval of this Hot export is required")
     if queued is not None:
         due = datetime.fromisoformat(queued["not_before"])
         if (queued.get("id") != f"{day}-hot" or queued.get("date") != day or queued.get("slot") != "hot"
-                or queued.get("state") != "queued" or queued.get("lease_until")
+                or queued.get("state") != "queued"
                 or due.utcoffset() is None or due > now
                 or queued.get("script") != artifact["script"] or queued.get("hot_approval") != expected):
             raise ValueError("Hot queue resume is expired or differs from the approved export")
 
 
+def approval_for(folder, artifact, day):
+    return {"format": FORMAT, "date": day, "slot": "hot",
+            "script_sha256": artifact["quality"]["script_sha256"],
+            "video_sha256": artifact["quality"]["sha256"],
+            "manifest_sha256": digest(folder / "hot-candidate.json")}
+
+
+def delivery_enabled():
+    return enabled() and os.getenv("HOT_WHITE_DELIVERY") == "1"
+
+
 def require_capability(payload):
-    if payload.get("hot_white_format") != FORMAT or payload.get("hot_white_delivery") is not True:
+    from tools.story_claims import CAPABILITY
+
+    if (payload.get("hot_white_format") != FORMAT or payload.get("hot_white_delivery") is not True
+            or payload.get("news_story_claims") != CAPABILITY):
         raise ValueError("Receiver lacks the Hot white delivery capability")
 
 
 def require_delivery():
-    raise ValueError(RESERVATION_BLOCK)
+    from tools.story_claims import enabled as claims_enabled
+
+    if not claims_enabled("hot"):
+        raise ValueError(RESERVATION_BLOCK)
+
+
+def receiver_approval(folder, artifact, day, now, queued):
+    from tools.hot_white_staging import required_provenance
+
+    require_delivery()
+    if not delivery_enabled():
+        raise ValueError("Hot white delivery is disabled")
+    required_provenance(artifact)
+    approved(folder, artifact, day, now, queued=queued,
+             config=json.loads(os.getenv("HOT_WHITE_SERVER_APPROVAL", "null")))
 
 
 def main():

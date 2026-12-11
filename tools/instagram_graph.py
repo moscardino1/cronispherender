@@ -188,13 +188,28 @@ def publish_story(image_path: str, output_dir: str, prepare: bool = True) -> dic
     }
 
 
-def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: str | None = None, qa: str = 'footage') -> dict:
+def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: str | None = None, qa: str = 'footage', hot_send=None) -> dict:
     """Publish a vertical MP4 as an Instagram Reel."""
     from tools.prepublish_qa import check_reel, check_drawn_reel
-    if qa not in {'footage','drawn'}:
-        raise ValueError('Unsupported Reel QA mode')
-    checked = (check_drawn_reel if qa == 'drawn' else check_reel)(
-        output_dir, video_path=video_path, caption=caption, cover_path=cover_path)
+    if qa == "hot_white":
+        from tools import hot_white_canary as hot
+
+        hot.require_delivery()
+        if not callable(hot_send) or not hot.delivery_enabled():
+            raise ValueError("White Hot publication is disabled")
+        now = hot.current_time()
+        folder = Path(output_dir)
+        day = now.date().isoformat()
+        artifact = hot.validate(folder, day, now=now)
+        hot.receiver_approval(folder, artifact, day, now, None)
+        if (artifact["video"], artifact["caption"], artifact["cover"]) != (video_path, caption, cover_path):
+            raise ValueError("Provider paths differ from the approved white Hot export")
+        checked = artifact["qa"]
+    else:
+        if qa not in {"footage", "drawn"}:
+            raise ValueError("Unsupported Reel QA mode")
+        checked = (check_drawn_reel if qa == "drawn" else check_reel)(
+            output_dir, video_path=video_path, caption=caption, cover_path=cover_path)
     from tools.brand import CURRENT_THING
     from tools.brand_current import require_approved_for_publish
     current_brand = isinstance(checked, dict) and checked.get('brand') == CURRENT_THING
@@ -207,6 +222,8 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
         raise InstagramGraphError("Missing IG_GRAPH_ACCESS_TOKEN or IG_GRAPH_USER_ID")
 
     if os.getenv("IG_VIDEO_UPLOAD_MODE", "url") == "resumable":
+        if qa == "hot_white":
+            raise InstagramGraphError("White Hot requires URL upload to preserve its separate cover")
         if qa == 'drawn' and cover_path:
             raise InstagramGraphError('Drawn reels need URL upload to preserve their separate cover')
         if current_brand:
@@ -221,6 +238,11 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
         media_id = _publish_video_file(video_path, "REELS", caption=caption)
         return {"reel_posted": True, "instagram_reel_media_id": media_id}
 
+    if qa == "hot_white":
+        from tools.publishing_window import require_window
+
+        require_window()
+        hot_send()
     video_url = _public_media_url(video_path, output_dir)
     base_url = f"https://graph.facebook.com/{api_version}/{ig_user_id}"
 
@@ -237,6 +259,9 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
             **cover_fields,
         },
     )
+    if qa == "hot_white":
+        require_window()
+        hot_send()
     resp = _publish_request(
         f"{base_url}/media_publish",
         data={"creation_id": container_id, "access_token": token},

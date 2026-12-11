@@ -110,10 +110,17 @@ def fact_rows(script, card, index, reference):
                 for label, value, n in XIAOMI_ROWS[index]]
     spoken = _approved_sentences(script, card)
     bound = list(zip(card["sentence_indexes"], spoken))
-    if script.get("slot") == "hot":
-        # The headline is already above the visual. Where there is another
-        # approved sentence, reveal that fact rather than repeating the lead.
-        bound = [(index, line) for index, line in bound if line != card["text"]] or bound
+    from tools.news_card_plan import require_distinct_slots
+
+    display = script["headline_claim"]["text"] if script.get("hot_format") and index == 0 else card["text"]
+    distinct = []
+    for sentence_index, line in bound:
+        try:
+            require_distinct_slots(display, *(value for _, value in distinct), line)
+        except ValueError:
+            continue
+        distinct.append((sentence_index, line))
+    bound = distinct
     return [{"label": "", "value": line, "sentence_index": index} for index, line in bound[:3]]
 
 

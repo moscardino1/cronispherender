@@ -243,6 +243,7 @@ def test_flask_receiver_accepts_only_explicit_format_and_returns_before_delivery
 
     for mutation, message in (
         ("metadata", "Card display metadata differs"),
+        ("duplicate", "same sentence appears twice"),
         ("claim", "metadata differs from its recomputed claim"),
         ("unsupported", "lacks direct support"),
         ("unreviewed", "differs from the reviewed script"),
@@ -253,9 +254,12 @@ def test_flask_receiver_accepts_only_explicit_format_and_returns_before_delivery
     ):
         stage = tmp_path / mutation
         shutil.copytree(folder, stage)
-        if mutation == "metadata":
+        if mutation in ("metadata", "duplicate"):
             plan = json.loads((stage / "card_plan.json").read_text())
-            plan[0]["display_text"] = LINES[0]
+            if mutation == "metadata":
+                plan[0]["display_text"] = LINES[0]
+            else:
+                plan[0]["visual"]["facts"][0]["value"] = COVER
             dump(stage / "card_plan.json", plan)
             rehash(stage, "plan_sha256", "card_plan.json")
         elif mutation in ("claim", "unsupported", "unreviewed", "indexes", "binding"):
@@ -328,7 +332,8 @@ def test_runner_off_uses_established_path_and_on_skips_before_state(monkeypatch,
     monkeypatch.setenv("HOT_WHITE_CANARY", "1")
     monkeypatch.setenv("HOT_WHITE_CANDIDATE_DIR", str(candidate[0]))
     monkeypatch.setattr(hot, "current_time", lambda: NOW)
-    assert job.main()["reason"] == hot.RESERVATION_BLOCK
+    with pytest.raises(KeyError, match="CRONISPHERE_PUBLIC_URL"):
+        job.main()  # A disabled canary falls through to ordinary Hot.
 
 
 def test_opted_in_writer_narrows_before_model_call(candidate, tmp_path, monkeypatch):

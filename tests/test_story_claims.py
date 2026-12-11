@@ -339,6 +339,8 @@ def test_white_hot_still_blocks_and_other_lanes_never_get_claim_gate(monkeypatch
     monkeypatch.setenv("NEWS_STORY_CLAIMS", "1")
     assert not any(claims.enabled(slot) for slot in ("origins", "tech_files", "tech_drawn", "carousel"))
     assert not hot_white_canary.enabled()
+    assert not hot_white_canary.delivery_enabled()
+    monkeypatch.delenv("NEWS_STORY_CLAIMS")
     with pytest.raises(ValueError, match=hot_white_canary.RESERVATION_BLOCK):
         hot_white_canary.require_delivery()
 

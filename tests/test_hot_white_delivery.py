@@ -1,0 +1,303 @@
+"""Hot staging contract and guarded delivery, using local media and in-memory state."""
+from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
+from io import BytesIO
+import json
+from pathlib import Path
+import shutil
+from threading import Barrier
+from types import SimpleNamespace
+from zipfile import ZipFile
+
+import pytest
+import requests
+
+from tools import delivery_queue, evening_publish, hot_white_canary as hot, hot_white_staging as staging
+from tools import instagram_graph, run_evening_briefing_job as job, story_claims as claims
+from tests.test_hot_white_canary import saved_inputs
+from tests.test_story_claims import (DAY, NOW, OTHER, REPORTS, Fixed, MemoryClaims, boundaries, forbidden, offline)
+
+
+@pytest.fixture(scope="module")
+def prepared(tmp_path_factory):
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+        pytest.skip("FFmpeg required")
+    root = tmp_path_factory.mktemp("stage")
+    source = root / "source"
+    script = saved_inputs(source)
+    hot.dump(source / "sources.json", script["sources"])
+    provenance = staging.save_preview(source, script, "123")
+    with pytest.MonkeyPatch.context() as env:
+        for key in ("GITHUB_ACTIONS", "GITHUB_EVENT_NAME", "PUBLISH_EVENING"):
+            env.delenv(key, raising=False)
+        artifact = hot.prepare(source, root / "candidate", NOW)
+    return source, root / "candidate", artifact, provenance
+
+
+class Response:
+    def __init__(self, value=None, payload=b""):
+        self.value, self.payload = value, payload
+
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        return self.value
+
+    def iter_content(self, size):
+        for offset in range(0, len(self.payload), size):
+            yield self.payload[offset:offset+size]
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        pass
+
+
+@pytest.fixture
+def github(prepared, monkeypatch):
+    source, _, _, _ = prepared
+    archive = BytesIO()
+    with ZipFile(archive, "w") as original:
+        for name in (*staging.INPUTS, staging.PROVENANCE):
+            original.write(source / name, name)
+    base = "https://api.github.com/repos/example/test"
+    release = {"draft": True, "tag_name": f"hot-white-stage-{DAY}", "id": 5}
+    memory = {"release": None, "asset": None, "original": archive.getvalue()}
+
+    def respond(method, url, *, headers, **options):
+        assert headers["Authorization"] == "Bearer fake"
+        if method == "GET" and url == base:
+            return Response({"private": True})
+        if method == "GET" and url == base + "/actions/runs/123":
+            return Response({"id": 123, "path": staging.WORKFLOW, "event": "workflow_dispatch",
+                             "display_title": "[preview] Hot News", "head_branch": "main",
+                             "conclusion": "success", "created_at": NOW.isoformat()})
+        if method == "GET" and url == base + "/actions/runs/123/artifacts":
+            return Response({"artifacts": [{"id": 9, "name": "hot-review-input-123", "expired": False}]})
+        if method == "GET" and url == base + "/actions/artifacts/9/zip":
+            return Response(payload=memory["original"])
+        if method == "GET" and url == base + "/releases":
+            return Response([memory["release"]] if memory["release"] else [])
+        if method == "POST" and url == base + "/releases":
+            assert options["json"]["draft"] is True
+            memory["release"] = release
+            return Response(release)
+        if method == "POST" and url == "https://uploads.github.com/repos/example/test/releases/5/assets":
+            assert options["params"] == {"name": staging.ASSET}
+            memory["asset"] = options["data"].read()
+            return Response()
+        if method == "GET" and url == base + "/releases/5/assets":
+            return Response([{"id": 4, "name": staging.ASSET, "state": "uploaded"}])
+        if method == "GET" and url == base + "/releases/assets/4":
+            assert headers["Accept"] == "application/octet-stream"
+            return Response(payload=memory["asset"])
+        pytest.fail(f"Unexpected mocked GitHub request {method} {url}")
+
+    monkeypatch.setattr(staging.requests, "request", respond)
+    return staging.GitHubStaging("example/test", "fake"), memory
+
+
+def test_draft_asset_round_trip(prepared, github, tmp_path):
+    _, folder, artifact, record = prepared
+    transport, _ = github
+    assert transport.consume(tmp_path / "absent", DAY, NOW) is None
+    assert transport.stage(folder, DAY, NOW) == hot.approval_for(folder, artifact, DAY)
+    restored = transport.consume(tmp_path / "candidate", DAY, NOW)
+    assert restored["manifest"] == artifact["manifest"]
+    assert restored["manifest"]["provenance"] == record
+
+
+@pytest.mark.parametrize("change,error", [
+    ("date", "another Toronto date"), ("synthetic", "synthetic"), ("bytes", "digest mismatch"),
+    ("provenance", "differs from the original workflow artifact"),
+])
+def test_transport_refuses_tampering_before_claim(prepared, github, tmp_path, monkeypatch, change, error):
+    _, folder, artifact, _ = prepared
+    transport, memory = github
+    monkeypatch.setattr(claims, "store", forbidden)
+    transport.stage(folder, DAY, NOW)
+    if change == "provenance":
+        altered = BytesIO()
+        with ZipFile(BytesIO(memory["original"])) as original, ZipFile(altered, "w") as archive:
+            for name in original.namelist():
+                archive.writestr(name, original.read(name) if name != staging.PROVENANCE else b"{}")
+        memory["original"] = altered.getvalue()
+    else:
+        altered = BytesIO()
+        with ZipFile(BytesIO(memory["asset"])) as original, ZipFile(altered, "w") as archive:
+            for name in original.namelist():
+                payload = original.read(name)
+                if name == "hot-candidate.json" and change != "bytes":
+                    record = json.loads(payload)
+                    if change == "date":
+                        record["day"] = "2026-12-09"
+                    else:
+                        record["synthetic"] = True
+                    payload = json.dumps(record)
+                if name == "caption.txt" and change == "bytes":
+                    payload += b"change"
+                archive.writestr(name, payload)
+        memory["asset"] = altered.getvalue()
+    with pytest.raises(ValueError, match=error):
+        transport.consume(tmp_path / "candidate", DAY, NOW)
+
+
+def test_hot_slot_exclusion_compares_slot_even_for_unrelated_stories():
+    backend = MemoryClaims()
+    store = claims.StoryClaims(backend)
+    backend.race = (None, Barrier(2))
+
+    def reserve(sources, white):
+        try:
+            return store.reserve(DAY, "hot", sources, NOW, white=white)
+        except claims.ClaimBlocked as exc:
+            assert "different owner" in str(exc)
+            return None
+
+    with ThreadPoolExecutor(2) as pool:
+        results = [pool.submit(reserve, REPORTS, False), pool.submit(reserve, OTHER, True)]
+        assert len([future for future in results if future.result()]) == 1
+
+
+def test_legacy_today_receipt_blocks_an_unrelated_white_story():
+    backend = MemoryClaims()
+    backend.receipts[(DAY, "hot")] = {"state": "published", "instagram_reel_media_id": "123",
+                                      "editorial_sources": [OTHER[0]["url"]], "title": OTHER[0]["title"]}
+    with pytest.raises(claims.ClaimBlocked, match="different owner"):
+        claims.StoryClaims(backend).reserve(DAY, "hot", REPORTS, NOW, white=True)
+
+
+def test_scheduled_enqueue_watchdog_resume_receiver_send_and_durable_receipt(
+        prepared, boundaries, tmp_path, monkeypatch):
+    import app
+
+    _, candidate, reviewed, _ = prepared
+    backend, queue, ledgers = boundaries
+    monkeypatch.chdir(tmp_path)
+    for key, value in {"HOT_WHITE_CANARY": "1", "HOT_WHITE_DELIVERY": "1", "GITHUB_TOKEN": "fake",
+                       "GITHUB_REPOSITORY": "example/test", "SCHEDULED_POST_SECRET": "fake",
+                       "CRONISPHERE_PUBLIC_URL": "https://receiver.test"}.items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setattr(hot, "current_time", lambda: NOW)
+    monkeypatch.setattr(job, "datetime", Fixed)
+    monkeypatch.setattr(app, "_scheduled_authorized", lambda _: True)
+    monkeypatch.setattr(app, "_update_job_status", lambda *a, **k: None)
+    monkeypatch.setattr(staging.GitHubStaging, "consume",
+                        lambda self, folder, day, now: (shutil.copytree(candidate, folder), reviewed)[1])
+    approval = hot.approval_for(candidate, reviewed, DAY)
+    monkeypatch.setenv("HOT_WHITE_SERVER_APPROVAL", json.dumps(approval))
+    client = app.app.test_client()
+    capability = client.get("/api/evening-briefing-capabilities?slot=hot").json
+    hot.require_capability(capability)
+    for field in ("hot_white_delivery", "news_story_claims"):
+        with pytest.raises(ValueError, match="lacks the Hot white"):
+            hot.require_capability({key: value for key, value in capability.items() if key != field})
+    monkeypatch.setattr(job.requests, "get", lambda *a, **k: Response(capability))
+    monkeypatch.setattr(job, "time", SimpleNamespace(sleep=lambda _: None))
+    sent = []
+
+    def send(video, caption, folder, *, cover_path, qa, hot_send):
+        assert not sent and qa == "hot_white"
+        hot_send()
+        sent.append("receipt")
+        return {"instagram_reel_media_id": "receipt"}
+
+    monkeypatch.setattr(instagram_graph, "publish_reel", send)
+    monkeypatch.delenv("DELIVERY_QUEUE_ID", raising=False)
+    slot = lambda event: job._hot_white_job(NOW, event=event, day=DAY, forced=False, reuse=False)
+    assert slot("schedule")["queued"]
+    key = f"{DAY}-hot"
+    record, sha = queue.read(key)
+    assert record["hot_approval"] == approval
+    with pytest.raises(claims.ClaimBlocked, match="different owner"):
+        claims.store("fake").reserve(DAY, "hot", OTHER, NOW)
+    queue.write({**record, "dispatches": [NOW.isoformat()],
+                 "lease_until": (NOW + timedelta(minutes=30)).isoformat()}, sha)
+    monkeypatch.setenv("DELIVERY_QUEUE_ID", key)
+
+    def run_worker(thread):
+        thread._target(*thread._args, **thread._kwargs)
+
+    monkeypatch.setattr(app.threading.Thread, "start", run_worker)
+
+    def route(url, *, headers, params, files, timeout):
+        assert headers["X-News-Story-Claims"] == claims.CAPABILITY
+        assert params["format"] == hot.FORMAT
+        response = client.post("/api/evening-briefing-artifact", query_string=params, headers=headers,
+                               data={name: (BytesIO(value.read()), filename)
+                                     for name, (filename, value) in files.items()})
+        result = Response(response.json)
+        result.status_code, result.text = response.status_code, response.get_data(as_text=True)
+        return result
+
+    params = {"date": DAY, "edition": "daily_news", "slot": "hot", "publish": "true",
+              "queue_id": key, "format": hot.FORMAT}
+    headers = {"X-News-Story-Claims": claims.CAPABILITY, "X-Content-History-Token": "fake"}
+    def direct(params):
+        return client.post("/api/evening-briefing-artifact", query_string=params, headers=headers,
+                           data={k: (BytesIO((candidate / name).read_bytes()), name)
+                                 for k, (name, _) in hot.files().items()})
+
+    for config in (None, {**approval, "video_sha256": "changed"}):
+        monkeypatch.setenv("HOT_WHITE_SERVER_APPROVAL", json.dumps(config))
+        assert direct(params).status_code == 400
+    monkeypatch.setenv("HOT_WHITE_SERVER_APPROVAL", json.dumps(approval))
+    assert direct({**params, "date": "2026-12-09"}).status_code == 400
+    leased, sha = queue.read(key)
+    for changed in ({"hot_approval": {**approval, "video_sha256": "changed"}},
+                    {"script": {**leased["script"], "title": "Changed title"}}):
+        queue.write({**leased, **changed}, sha)
+        response = direct(params)
+        assert response.status_code == 400 and "differs from the approved export" in response.json["error"]
+        _, sha = queue.read(key)
+    queue.write(leased, sha)
+    assert sent == []
+
+    monkeypatch.setattr(job.requests, "post", route)
+    monkeypatch.setattr(job, "wait_for_publication", lambda *a, **k: ledgers["hot"].read(DAY)[0])
+    assert slot("workflow_dispatch")["instagram_reel_media_id"] == "receipt"
+    assert queue.read(key)[0]["state"] == "published"
+    assert backend.document["claims"][record["story_claim"]]["state"] == "published"
+    assert slot("workflow_dispatch")["instagram_reel_media_id"] == "receipt"
+    assert sent == ["receipt"]
+
+
+def test_preview_and_empty_stage_return_without_receiver(tmp_path, boundaries, monkeypatch):
+    from tools import daily_news_sources, reel_checkpoint
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(job, "datetime", Fixed)
+    monkeypatch.setattr(claims, "store", forbidden)
+    monkeypatch.setattr(job, "upload_artifact", forbidden)
+    monkeypatch.setattr(job, "wait_for_deployment", forbidden)
+    monkeypatch.setattr(delivery_queue, "defer", forbidden)
+    monkeypatch.delenv("DELIVERY_QUEUE_ID", raising=False)
+    for key, value in {"HOT_WHITE_CANARY": "1", "GITHUB_TOKEN": "fake", "GITHUB_REPOSITORY": "example/test",
+                       "CRONISPHERE_PUBLIC_URL": "https://receiver.test", "SCHEDULED_POST_SECRET": "fake",
+                       "REEL_SLOT": "hot", "REEL_EDITION": "daily_news", "GITHUB_RUN_ID": "123",
+                       "EDITORIAL_DATE": DAY, "GITHUB_EVENT_NAME": "workflow_dispatch",
+                       "PUBLISH_EVENING": "false"}.items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.delenv("CRONISPHERE_PUBLIC_URL")
+    monkeypatch.delenv("SCHEDULED_POST_SECRET")
+    fixture = tmp_path / "saved"
+    script = saved_inputs(fixture)
+    monkeypatch.setattr(job, "recent_story_context", lambda *a, **k: [])
+    monkeypatch.setattr(job, "published_peer_context", lambda *a, **k: ("", []))
+    monkeypatch.setattr(reel_checkpoint, "restore", lambda *a, **k: None)
+    monkeypatch.setattr(daily_news_sources, "collect_fresh_reports", lambda *a, **k: script["sources"])
+    monkeypatch.setattr(job, "build_script", lambda *a, **k: script)
+    monkeypatch.setattr(boundaries[2]["hot"], "recent_assets", lambda _: [], raising=False)
+    def render(script, folder, **options):
+        for name in ("narration.wav", "narration_cache.json"):
+            shutil.copyfile(fixture / name, folder / name)
+    monkeypatch.setattr(job, "render_with_visual_recovery", render)
+    monkeypatch.setattr(job, "validate_artifact", lambda *a, **k: {"script": script})
+    result = job.main()
+    assert result["published"] is False and result["preview"]["run_id"] == "123"
+    folder = Path("output/evening_briefing")
+    assert staging.preview_record(folder, DAY) == result["preview"]
+    monkeypatch.setattr(staging.GitHubStaging, "consume", lambda *a, **k: None)
+    assert job._hot_white_job(NOW, event="schedule", day=DAY, forced=False, reuse=False) is None

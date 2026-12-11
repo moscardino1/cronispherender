@@ -85,6 +85,16 @@ def default_cards(scenes):
     return result
 
 
+def require_distinct_slots(*values):
+    seen = set()
+    for value in values:
+        for sentence in complete_sentences(value) or [value]:
+            text = " ".join(sentence.split()).strip(".!?").casefold()
+            if text and text in seen:
+                raise ValueError("The same sentence appears twice on one card")
+            seen.add(text)
+
+
 def validate_cards(script, *, visual_reference=False):
     raw = script.get("cards")
     if not isinstance(raw, list) or not 3 <= len(raw) <= 5:
@@ -101,6 +111,7 @@ def validate_cards(script, *, visual_reference=False):
     if any(index < 0 for card in cards for index in card["still_indexes"]):
         raise ValueError("Card still indexes must be non-negative")
     for card in cards:
+        require_distinct_slots(card["text"])
         spoken = [sentences[i] for i in card["sentence_indexes"]]
         if card["kind"] != "meme" and not visual_reference and card["text"] not in [*spoken, " ".join(spoken)]:
             raise ValueError("Card text must match its bound narration")

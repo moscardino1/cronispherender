@@ -84,7 +84,7 @@ def test_unsupported_graphic_cannot_add_a_new_fact(tmp_path):
     card = script["cards"][0]
     rows = fact_rows(script, card, 0, False)
     verify_visual(script, card, 0, {"kind": "sourced_fact_graphic", "facts": rows}, tmp_path)
-    rows[0]["value"] = "Stereo sound at 400,000 watts."
+    rows.append({"label": "", "value": "Stereo sound at 400,000 watts.", "sentence_index": 0})
     with pytest.raises(ValueError, match="Unsupported or altered"):
         verify_visual(script, card, 0, {"kind": "sourced_fact_graphic", "facts": rows}, tmp_path)
 
