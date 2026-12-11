@@ -68,10 +68,12 @@ def replaceable_queued_news(record, day, ledger_record, now=None, *, slot="news"
 
 
 def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, gated_at=None,
-          replace=False, pacing_override=None, story_claim=None):
+          replace=False, pacing_override=None, story_claim=None, hot_approval=None):
     now = now or datetime.now(TZ)
     key = f"{day}-{slot}"
     claimed = story_claims.enabled(slot)
+    if hot_approval is not None and (not claimed or slot != "hot" or replace):
+        raise story_claims.ClaimBlocked("White approval must use the claimed Hot queue")
     if claimed:
         if stale_news({"slot": slot, "date": day}, now):
             raise DeliveryExpired("stale_news " + key)
@@ -116,6 +118,8 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
     run_id = quality.get("render_run_id") or os.getenv("GITHUB_RUN_ID", "")
     queue = DeliveryQueue(token)
     previous, previous_sha = queue.read(key)
+    if claimed and previous and previous.get("hot_approval") != hot_approval:
+        raise story_claims.ClaimBlocked("The Hot queue already has a different format or approval")
     if claimed and previous and not replace and previous.get("story_claim") != story_claim:
         raise story_claims.ClaimBlocked("Existing News queue belongs to a different or legacy claim")
     if previous is not None and pacing_override is not None and not replace:
@@ -149,6 +153,8 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
             "dispatches": []}
         if claimed:
             record["story_claim"] = story_claim
+        if hot_approval is not None:
+            record["hot_approval"] = hot_approval
         if pacing_override is not None:
             record["pacing_override"] = pacing_override
         if previous is not None:

@@ -84,8 +84,14 @@ def artifact_binding(folder):
                 digest.update(chunk)
         return digest.hexdigest()
 
+    fields = FILES
+    if (Path(folder) / "hot-candidate.json").is_file():
+        from tools.hot_white_canary import MEDIA, files
+
+        fields = {**files(), **{key: field for key, field in MEDIA.items()
+                                if (Path(folder) / field[0]).is_file()}}
     return {name: file_hash(Path(folder) / path)
-            for name, (path, _) in FILES.items()}
+            for name, (path, _) in fields.items()}
 
 
 def require_eligible(day, slot, now, *, queued=False, replay=False):
@@ -257,15 +263,23 @@ class StoryClaims:
                 return key, updated
         raise ClaimBlocked("News claim compare-and-swap attempts exhausted")
 
-    def reserve(self, day, slot, sources, now, *, replay=False):
+    def reserve(self, day, slot, sources, now, *, replay=False, white=False):
         require_eligible(day, slot, now, replay=replay)
         story = development(sources)
         # Include the exact reporting payload, not just the canonical URL.
         proposed = {"day": day, "slot": slot, "story": story, "sources_sha": fingerprint(sources),
                     "state": "reserved"}
+        if white:
+            if slot != "hot":
+                raise ClaimBlocked("White candidates belong to Hot")
+            proposed["white"] = True
         key = fingerprint(proposed)
 
         def change(rows):
+            if slot == "hot" and any(peer != key and row["slot"] == slot and row["day"] == day
+                    and row["state"] not in {"retired", "rejected"}
+                    and (white or row.get("white")) for peer, row in rows.items()):
+                raise ClaimBlocked("The day's Hot slot already has a different owner")
             require_unique_claim(rows, key, story)
             current = rows.get(key, proposed)
             if current["state"] not in {"reserved", "bound"}:
@@ -393,6 +407,9 @@ def prepare_artifact(token, day, slot, folder, script, now, *, queued=None, repl
     current, _ = DeliveryQueue(token).read(f"{day}-{slot}")
     binding = artifact_binding(folder)
     prior, _ = ledger_for("daily_news", token, slot=slot).read(day)
+    white = script.get("hot_format") is not None
+    if white and prior and (prior["state"] == "published" or not prior.get("story_claim")):
+        raise ClaimBlocked("The day's Hot slot already has a durable receipt or intent")
     if prior and prior["state"] == "deferred" and prior.get("no_send_id"):
         if prior.get("story_artifact") != binding:
             raise ClaimBlocked("Deferred News proof belongs to a different artifact")
@@ -417,7 +434,7 @@ def prepare_artifact(token, day, slot, folder, script, now, *, queued=None, repl
             owner = claims.check(current["story_claim"], day, slot, sources=current["script"]["sources"])
             if owner["state"] != "bound":
                 raise ClaimBlocked("News queue has already entered delivery")
-        key = claims.reserve(day, slot, script["sources"], now, replay=script.get("replay", False))
+        key = claims.reserve(day, slot, script["sources"], now, replay=script.get("replay", False), white=white)
     claims.bind(key, day, slot, script["sources"], binding, now, queued=queued is not None,
                 replay=script.get("replay", False), reviewed=script)
     return key, binding

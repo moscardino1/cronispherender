@@ -136,3 +136,18 @@ jobs:
             output/evening_briefing/visual_review/**/*.json
             output/evening_briefing/visual_review/**/*.jpg
             output/evening_briefing/final_review/*
+      - name: Preserve same-day automatic Hot review inputs
+        if: success() && github.event_name == 'workflow_dispatch' && !inputs.publish && hashFiles('output/evening_briefing/hot-preview.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: hot-review-input-${{ github.run_id }}
+          retention-days: 1
+          if-no-files-found: error
+          path: |
+            output/evening_briefing/script.json
+            output/evening_briefing/sources.json
+            output/evening_briefing/narration.wav
+            output/evening_briefing/narration_cache.json
+            output/evening_briefing/hot-history.json
+            output/evening_briefing/hot-preview.json
+            output/evening_briefing/hot-input.json

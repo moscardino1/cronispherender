@@ -320,7 +320,7 @@ def check_white_card_body(folder, script, quality, *, hot_claim=None):
     from io import BytesIO
 
     from PIL import Image, ImageChops, ImageStat
-    from tools.news_card_plan import hot_opening_card, validate_cards
+    from tools.news_card_plan import hot_opening_card, require_distinct_slots, validate_cards
     from tools.news_card_render import FPS, PARODY_LABEL, verify_hot_opening_headline
     from tools.news_card_visuals import verify_visual
     from tools.reel_credits import decoded_frame, verify_card_frame
@@ -384,6 +384,8 @@ def check_white_card_body(folder, script, quality, *, hot_claim=None):
         if opening is not None and (("display_text" in plan) != (i == 0) or plan.get("display_text") != display):
             raise ValueError("Card display metadata differs from the verified claim")
         visual = plan["visual"]
+        if visual["kind"] == "sourced_fact_graphic":
+            require_distinct_slots(display or card["text"], *(row["value"] for row in visual["facts"]))
         verify_visual(script, card, i, visual, folder, reference=reference)
         if visual["kind"] == "parody_art":
             if plan["parody_label"] != PARODY_LABEL:
@@ -399,7 +401,7 @@ def check_white_card_body(folder, script, quality, *, hot_claim=None):
 
         if visual["kind"] == "sourced_fact_graphic":
             reveals = plan["reveals"]
-            if len(reveals) != len(visual["facts"]) or any(not 0 < t < end-start for t in reveals):
+            if len(reveals) != max(1, len(visual["facts"])) or any(not 0 < t < end-start for t in reveals):
                 raise ValueError("Missing staged content reveals")
             pairs = [(max(start, start+t-.07), min(end-.04, start+t+.15)) for t in reveals]
         else:

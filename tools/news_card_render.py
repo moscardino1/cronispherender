@@ -37,15 +37,16 @@ def _fit(draw, value, width, size, *, lines=1, minimum=30):
     raise ValueError("Card text exceeds the display area")
 
 
-def _header(card, source_line, lane, *, synthetic=False):
+def _header(card, source_line, lane, *, synthetic=False, private=True):
     image = Image.new("RGB", SIZE, "#ffffff")
     draw = ImageDraw.Draw(image)
     draw.text((68, 175), "CRONISPHERE", font=brand.font(29), fill=GRAY, anchor="lt")
     draw.text((1012, 175), lane, font=brand.font(29), fill=GRAY, anchor="rt")
     draw.line((68, 232, 1012, 232), fill=RULE, width=2)
     draw.text((68, 1755), source_line, font=brand.font(26), fill=GRAY, anchor="lt")
-    draw.text((68, 1800), "SYNTHETIC QA / PRIVATE PREVIEW" if synthetic else "PRIVATE PREVIEW",
-              font=brand.font(22), fill=GRAY, anchor="lt")
+    if synthetic or private:
+        draw.text((68, 1800), "SYNTHETIC QA / PRIVATE PREVIEW" if synthetic else "PRIVATE PREVIEW",
+                  font=brand.font(22), fill=GRAY, anchor="lt")
     if card["kind"] == "meme":
         draw.text((68, 314), PARODY_LABEL, font=brand.font(38), fill=INK, anchor="lt")
     else:
@@ -127,7 +128,8 @@ def render_card_segments(script, scenes, words, plans, folder, ffmpeg, ffprobe, 
         synthetic = script.get("hot_synthetic") is True
         display_card = opening if index == 0 and opening is not None else card
         image = _header(display_card, "Synthetic test sources" if synthetic else source_line,
-                        "HOT NEWS" if script.get("slot") == "hot" else "TECH FILES", synthetic=synthetic)
+                        "HOT NEWS" if script.get("slot") == "hot" else "TECH FILES", synthetic=synthetic,
+                        private=not script.get("hot_preview_provenance"))
         kind = visual["kind"]
         if kind == "parody_art":
             _parody(image, folder, visual["asset"], card["text"])
@@ -137,9 +139,17 @@ def render_card_segments(script, scenes, words, plans, folder, ffmpeg, ffprobe, 
         filters, base, reveals = [], "0:v", []
         box = list(CONTENT)
         if kind == "sourced_fact_graphic":
-            for i, fact in enumerate(visual["facts"]):
+            facts = visual["facts"]
+            # A one-sentence card still moves, using a rule instead of
+            # printing the same sentence below the title.
+            for i, fact in enumerate(facts or [{"label": "", "value": ""}]):
                 path = folder / f"card-{index:02d}-fact-{i}.png"
-                _fact_panel(fact, path)
+                if fact["value"]:
+                    _fact_panel(fact, path)
+                else:
+                    rule = Image.new("RGBA", (948, 250))
+                    ImageDraw.Draw(rule).rectangle((0, 0, 947, 14), fill=ACCENT)
+                    rule.save(path)
                 inputs += ["-loop", "1", "-framerate", FPS, "-i", path]
                 stamp = round((.10 + i*.23) * min(seconds, 3.5), 4)
                 reveals.append(stamp)

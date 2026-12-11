@@ -57,6 +57,7 @@ jobs:
           tests/test_forced_replace.py
           tests/test_hot_slot.py
           tests/test_hot_white_canary.py
+          tests/test_hot_white_delivery.py
           tests/test_story_claims.py
           tests/test_news_cards.py
           tests/test_dated_price_writer.py

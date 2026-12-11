@@ -231,7 +231,7 @@ def restore_queue_script(folder, queued, *, immutable=False):
     dump(folder / "script.json", {**queued["script"], "delivery_queue_id": queued["id"]})
 
 
-def upload_artifact(base, headers, params, ledger, folder):
+def upload_artifact(base, headers, params, ledger, folder, *, transport=None):
     """Wait cheaply for the shared publisher; reconcile ambiguous HTTP outcomes."""
     day, publish = params["date"], params["publish"] == "true"
     slot_options = {"slot": params["slot"]} if params.get("slot") == "hot" else {}
@@ -249,9 +249,14 @@ def upload_artifact(base, headers, params, ledger, folder):
             dump(folder / "publication.json", previous)
             return previous
         try:
-            capacity = requests.get(base + "/api/evening-briefing-capabilities", headers=headers, timeout=(10, 30))
+            options = {"params": {"slot": "hot"}} if transport is not None else {}
+            capacity = requests.get(base + "/api/evening-briefing-capabilities", headers=headers,
+                                    timeout=(10, 30), **options)
             capacity.raise_for_status()
             busy = capacity.json().get("publisher_busy")
+            if transport is not None:
+                from tools.hot_white_canary import require_capability
+                require_capability(capacity.json())
             if headers.get("X-News-Story-Claims") and capacity.json().get("news_story_claims") != story_claims.CAPABILITY:
                 raise story_claims.ClaimBlocked("Receiver lacks the News story claim protocol")
             if busy is not False:
@@ -272,7 +277,7 @@ def upload_artifact(base, headers, params, ledger, folder):
             if uploads >= 3:
                 break
             with ExitStack() as stack:
-                files = {key: (name, stack.enter_context((folder / name).open("rb"))) for key, (name, _) in FILES.items()}
+                files = {key: (name, stack.enter_context((folder / name).open("rb"))) for key, (name, _) in (transport or FILES).items()}
                 uploads += 1
                 response = requests.post(base + "/api/evening-briefing-artifact", headers=headers,
                     params=params, files=files, timeout=(10, 180))
@@ -361,29 +366,79 @@ def forced_urls_match(folder, urls, *, single_source=False):
         raise ValueError("source_urls do not match the reviewed preview")
 
 
-def _hot_white_job(now, *, forced, single, replace, replay, pilot, publish, reuse, event):
+def _hot_white_job(now, *, event, day, forced, reuse):
+    from tempfile import TemporaryDirectory
     from tools import hot_white_canary as hot
+    from tools.delivery_queue import DeliveryQueue, defer, request as queued_request
+    from tools.evening_publish import finalize_claimed_receipt, ledger_for
+    from tools.hot_white_staging import GitHubStaging, StaleCandidate
 
-    day = now.astimezone(TZ).date().isoformat()
+    queue_key = os.getenv("DELIVERY_QUEUE_ID")
+    if event != ("workflow_dispatch" if queue_key else "schedule") or forced or reuse:
+        return None
+    if queue_key and queue_key != f"{day}-hot":
+        return None  # Ordinary queue carry retains its existing route.
+    # A staged candidate may never suppress an ordinary dispatch without
+    # the duplicate-protection protocol available on both sides.
     try:
-        queued = os.getenv("DELIVERY_QUEUE_ID")
-        if (not publish or forced or single or replace or replay or pilot or reuse
-                or os.getenv("REPLAY_SOURCE_RUN") or os.getenv("UPLOAD_YOUTUBE", "false").lower() == "true"
-                or event != ("workflow_dispatch" if queued else "schedule")):
-            raise ValueError("Hot canary requires the existing scheduled slot or an exact queue resume")
-        if os.getenv("EDITORIAL_DATE") not in (None, "", day):
-            raise ValueError("Hot canary is limited to the exact current Toronto date")
-        path = os.getenv("HOT_WHITE_CANDIDATE_DIR")
-        if not path:
-            raise ValueError("No approved Hot candidate is staged")
-        folder = Path(path)
-        validate_artifact(folder, day, edition="daily_news", slot="hot", hot_format=hot.FORMAT)
-        # Until the shared reservation exists, no capability request, queue
-        # mutation, upload or attempt to render a replacement is appropriate.
         hot.require_delivery()
-    except (ValueError, RuntimeError, OSError, KeyError, TypeError) as exc:
+    except ValueError as exc:
         print(f"HOT_WHITE_SKIPPED {exc}", flush=True)
-        return {"date": day, "skipped": True, "reason": str(exc)}
+        return None
+    token = os.environ["GITHUB_TOKEN"]
+    queued = None
+    if queue_key:
+        record, _ = DeliveryQueue(token).read(queue_key)
+        if not record or not record.get("hot_approval"):
+            return None
+        ledger = ledger_for("daily_news", token, slot="hot")
+        receipt, _ = ledger.read(day)
+        if receipt and receipt.get("state") == "published":
+            if (receipt.get("story_claim") != record.get("story_claim")
+                    or receipt.get("story_artifact", {}).get("manifest") != record["hot_approval"]["manifest_sha256"]
+                    or receipt.get("claim_queue_id") != queue_key):
+                raise story_claims.ClaimBlocked("Published receipt belongs to another Hot white export")
+            finalize_claimed_receipt(ledger, day, "hot", token)
+            return receipt
+        queued = queued_request(token, queue_key)
+    if now.astimezone(TZ).time() < slot_time("hot"):
+        return None
+    with TemporaryDirectory(prefix="hot-white-stage-") as temporary:
+        folder = Path(temporary) / "candidate"
+        staging = GitHubStaging(os.environ["GITHUB_REPOSITORY"], token)
+        try:
+            artifact = staging.consume(folder, day, now)
+        except StaleCandidate:
+            if queued:
+                raise
+            artifact = None
+        if artifact is None:
+            if queued:
+                raise ValueError("Claimed Hot white queue lost its exact staged export")
+            print("HOT_WHITE_SKIPPED no same-day candidate staged", flush=True)
+            return None
+        approval = hot.approval_for(folder, artifact, day)
+        hot.approved(folder, artifact, day, now, queued=queued, config=approval)
+        base = os.environ["CRONISPHERE_PUBLIC_URL"].rstrip("/")
+        headers = {"X-Scheduled-Post-Secret": os.environ["SCHEDULED_POST_SECRET"],
+                   "X-Content-History-Token": token, "X-News-Story-Claims": story_claims.CAPABILITY}
+        capacity = requests.get(base + "/api/evening-briefing-capabilities", params={"slot": "hot"},
+                                headers=headers, timeout=(10, 30))
+        capacity.raise_for_status()
+        capabilities = capacity.json()
+        hot.require_capability(capabilities)
+        if capabilities.get("hot_white_approval_fingerprint") != story_claims.fingerprint(approval):
+            raise story_claims.ClaimBlocked("Receiver has not pinned this exact Hot white approval")
+        key, _ = story_claims.prepare_artifact(token, day, "hot", folder, artifact["script"], now,
+                                                queued=queued, allow_enqueue=True)
+        if not queued:
+            return defer(folder, "hot", day, token, enqueue=True, story_claim=key, hot_approval=approval, now=now)
+        ledger = ledger_for("daily_news", token, slot="hot")
+        params = {"date": day, "edition": "daily_news", "slot": "hot", "publish": "true",
+                  "queue_id": queue_key, "format": hot.FORMAT}
+        fields = {**hot.files(), **{key: value for key, value in hot.MEDIA.items()
+                                   if (folder / value[0]).is_file()}}
+        return upload_artifact(base, headers, params, ledger, folder, transport=fields)
 
 
 def main():
@@ -407,9 +462,14 @@ def main():
     pilot = os.getenv("EVENING_PILOT", "false").lower() == "true"
     replay = os.getenv("REPLAY_EVENING", "false").lower() == "true"
     reuse = os.getenv("REUSE_EVENING_ARTIFACT", "false").lower() == "true"
-    if slot == "hot" and os.getenv("HOT_WHITE_CANARY") == "1":
-        return _hot_white_job(now, forced=forced, single=single, replace=replace, replay=replay, pilot=pilot,
-                              publish=publish, reuse=reuse, event=event)
+    day_today = now.date().isoformat()
+    if (slot == "hot" and publish and os.getenv("HOT_WHITE_CANARY") == "1"
+            and not any((forced, single, replace, replay, pilot, reuse, os.getenv("REPLAY_SOURCE_RUN")))
+            and os.getenv("UPLOAD_YOUTUBE", "false").lower() != "true"
+            and os.getenv("EDITORIAL_DATE") in (None, "", day_today)):
+        white = _hot_white_job(now, event=event, day=day_today, forced=forced, reuse=reuse)
+        if white is not None:
+            return white
     if forced:
         if (event != "workflow_dispatch" or os.getenv("DELIVERY_QUEUE_ID") or replay or pilot
                 or edition not in {"after_close", "daily_news"}):
@@ -425,10 +485,18 @@ def main():
     if event == "schedule" and now.time() < earliest:
         print("Scheduled trigger arrived outside a completed weekday session; skipping stale news.", flush=True)
         return {"skipped": True, "reason": "before_slot"}
-    base = os.environ["CRONISPHERE_PUBLIC_URL"].rstrip("/")
-    secret, token = os.environ["SCHEDULED_POST_SECRET"], os.environ["GITHUB_TOKEN"]
-    if not base.startswith("https://") or not secret or not token:
-        raise RuntimeError("Missing Render URL, scheduled secret or GitHub state token")
+    automatic_preview = (slot == "hot" and event == "workflow_dispatch"
+                         and not any((publish, replay, pilot, forced, reuse, os.getenv("REPLAY_SOURCE_RUN"),
+                                      os.getenv("DELIVERY_QUEUE_ID")))
+                         and os.getenv("GITHUB_RUN_ID") and os.getenv("EDITORIAL_DATE") in (None, "", day_today))
+    if automatic_preview:
+        base = secret = ""
+        token = os.environ["GITHUB_TOKEN"]
+    else:
+        base = os.environ["CRONISPHERE_PUBLIC_URL"].rstrip("/")
+        secret, token = os.environ["SCHEDULED_POST_SECRET"], os.environ["GITHUB_TOKEN"]
+        if not base.startswith("https://") or not secret or not token:
+            raise RuntimeError("Missing Render URL, scheduled secret or GitHub state token")
     from tools.delivery_queue import DeliveryQueue, request as queued_request
     claimed = publish and story_claims.enabled(slot)
     if not publish and story_claims.enabled(slot) and os.getenv("DELIVERY_QUEUE_ID"):
@@ -480,6 +548,8 @@ def main():
             finalize_claimed_receipt(ledger, day, slot, token)
         print("Already published; skipping before source/model/media requests.", flush=True)
         return {"date": day, "skipped": True, "reason": "already_published"}
+    if previous and automatic_preview:
+        return {"ok": True, "published": False, "skipped": True, "reason": "existing_publication_intent"}
     if previous and not (claimed and story_claims.unarmed_intent(token, previous, day, slot)):
         wait_for_deployment(base, headers, replay=replay, **slot_options)
         response = requests.post(base + "/api/evening-briefing-reconcile", headers=headers,
@@ -632,6 +702,13 @@ def main():
             raise ValueError("forced preview must be published with source_urls")
         if any(source.get("single_source") is True for source in saved_sources):
             raise ValueError("single_source flag does not match the reviewed preview")
+    if automatic_preview:
+        from tools.hot_white_staging import save_preview
+
+        saved = artifact["script"]
+        dump(folder / "sources.json", saved["sources"])
+        dump(folder / "hot-history.json", {"hot": [], "news": recent_stories})
+        return {"ok": True, "published": False, "preview": save_preview(folder, saved, os.environ["GITHUB_RUN_ID"])}
     if queued and not claimed:
         from tools.delivery_queue import retain_validated_export
         retain_validated_export(folder, queued["id"], token)
