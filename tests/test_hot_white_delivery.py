@@ -289,7 +289,8 @@ def test_hosted_runner_only_requests_white_on_trial_date(monkeypatch, trial_day)
         assert called == []
 
 
-def test_preview_and_empty_stage_return_without_receiver(tmp_path, boundaries, monkeypatch):
+@pytest.mark.parametrize("incompatible_checkpoint", [False, True])
+def test_preview_and_empty_stage_return_without_receiver(tmp_path, boundaries, monkeypatch, incompatible_checkpoint):
     from tools import daily_news_sources, reel_checkpoint
 
     monkeypatch.chdir(tmp_path)
@@ -303,7 +304,7 @@ def test_preview_and_empty_stage_return_without_receiver(tmp_path, boundaries, m
                        "CRONISPHERE_PUBLIC_URL": "https://receiver.test", "SCHEDULED_POST_SECRET": "fake",
                        "REEL_SLOT": "hot", "REEL_EDITION": "daily_news", "GITHUB_RUN_ID": "123",
                        "EDITORIAL_DATE": DAY, "GITHUB_EVENT_NAME": "workflow_dispatch",
-                       "PUBLISH_EVENING": "false"}.items():
+                       "PUBLISH_EVENING": "false", "HOT_WHITE_REVIEW_INPUT": "true"}.items():
         monkeypatch.setenv(key, value)
     monkeypatch.delenv("CRONISPHERE_PUBLIC_URL")
     monkeypatch.delenv("SCHEDULED_POST_SECRET")
@@ -312,17 +313,47 @@ def test_preview_and_empty_stage_return_without_receiver(tmp_path, boundaries, m
     monkeypatch.setattr(job, "recent_story_context", lambda *a, **k: [])
     monkeypatch.setattr(job, "published_peer_context", lambda *a, **k: ("", []))
     monkeypatch.setattr(reel_checkpoint, "restore", lambda *a, **k: None)
-    monkeypatch.setattr(daily_news_sources, "collect_fresh_reports", lambda *a, **k: script["sources"])
-    monkeypatch.setattr(job, "build_script", lambda *a, **k: script)
+    if incompatible_checkpoint:
+        from copy import deepcopy
+        cached = deepcopy(script)
+        cached["title"] = "Officials debate new sentencing powers."
+        for report in cached["sources"]:
+            report["url"] += "-old"
+        corrected = job.check_hot_preview_script(cached, DAY, NOW)
+        assert corrected["title"] == corrected["scenes"][0]["narration"]
+        assert corrected["narration"] == cached["narration"]
+        monkeypatch.setattr(job, "resume_script", lambda *a, **k: cached)
+    def select(*args, **options):
+        assert not incompatible_checkpoint
+        return script["sources"]
+    def write(*args, **options):
+        assert "opening scene's evidence" in options["correction"]
+        return script
+    monkeypatch.setattr(daily_news_sources, "collect_fresh_reports", select)
+    monkeypatch.setattr(job, "build_script", write)
     monkeypatch.setattr(boundaries[2]["hot"], "recent_assets", lambda _: [], raising=False)
-    def render(script, folder, **options):
+    def cache(script, folder, ffmpeg):
         for name in ("narration.wav", "narration_cache.json"):
             shutil.copyfile(fixture / name, folder / name)
-    monkeypatch.setattr(job, "render_with_visual_recovery", render)
-    monkeypatch.setattr(job, "validate_artifact", lambda *a, **k: {"script": script})
+    monkeypatch.setattr(job, "cache_narration", cache)
+    monkeypatch.setattr(job, "render_with_visual_recovery", forbidden)
+    monkeypatch.setattr(job, "validate_artifact", forbidden)
     result = job.main()
     assert result["published"] is False and result["preview"]["run_id"] == "123"
     folder = Path("output/evening_briefing")
     assert staging.preview_record(folder, DAY) == result["preview"]
+    assert not (folder / "writing/rejected_stories.json").exists()
     monkeypatch.setattr(staging.GitHubStaging, "consume", lambda *a, **k: None)
     assert job._hot_white_job(NOW, event="schedule", day=DAY, forced=False, reuse=False) is None
+
+
+def test_white_review_input_rejects_publish_before_delivery(monkeypatch):
+    monkeypatch.setattr(job, "datetime", Fixed)
+    monkeypatch.setenv("HOT_WHITE_REVIEW_INPUT", "true")
+    monkeypatch.setenv("HOT_WHITE_TRIAL_DATE", DAY)
+    monkeypatch.setenv("REEL_SLOT", "hot")
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
+    monkeypatch.setenv("PUBLISH_EVENING", "true")
+    monkeypatch.setattr(job, "_hot_white_job", forbidden)
+    with pytest.raises(ValueError, match="requires an automatic same-day Hot preview"):
+        job.main()

@@ -209,21 +209,11 @@ def footage_scene_plan(script, scene, index):
     return story, visual_scene
 
 
-def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
-    from tools.reel_formats import series_for
-    from tools import brand, brand_current as current
-    series = series_for(script)
-    use_current = current.requested("PUBLISH_EVENING")
-    from tools.youtube_daily import DailyStory, _media_duration, _render_daily_stock_segment
-    from tools.video_briefing import synthesize, align_scenes, write_captions, verify_media
-    from tools.tech_history_branding import render_reel_cover, BODY_LAYOUT
-    from tools.tech_video_review import select_reviewed_clip, subject_bounds
-    from tools.reel_credits import apply_end_card
-    from tools.narration_pacing import punctuated_words, apply_syntax_pauses, trim_opening
-    ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
-    if not ffmpeg or not ffprobe:
-        raise RuntimeError("ffmpeg and ffprobe are required")
-    folder.mkdir(parents=True, exist_ok=True)
+def cache_narration(script, folder, ffmpeg):
+    from tools import brand
+    from tools.narration_pacing import punctuated_words, apply_syntax_pauses
+    from tools.video_briefing import synthesize
+
     source_audio = folder / "narration.mp3"
     audio = folder / "narration.wav"
     from tools.reel_speech import load, save
@@ -242,6 +232,25 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
         words[-1]["pause_after"] = .2
         words = apply_syntax_pauses(source_audio, words, audio, ffmpeg)
         save(folder, script["narration"], voice_key, audio, words)
+    return audio, words
+
+
+def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
+    from tools.reel_formats import series_for
+    from tools import brand, brand_current as current
+    series = series_for(script)
+    use_current = current.requested("PUBLISH_EVENING")
+    from tools.youtube_daily import DailyStory, _media_duration, _render_daily_stock_segment
+    from tools.video_briefing import align_scenes, write_captions, verify_media
+    from tools.tech_history_branding import render_reel_cover, BODY_LAYOUT
+    from tools.tech_video_review import select_reviewed_clip, subject_bounds
+    from tools.reel_credits import apply_end_card
+    from tools.narration_pacing import trim_opening
+    ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
+    if not ffmpeg or not ffprobe:
+        raise RuntimeError("ffmpeg and ffprobe are required")
+    folder.mkdir(parents=True, exist_ok=True)
+    audio, words = cache_narration(script, folder, ffmpeg)
     audio, words = trim_opening(audio, words, ffmpeg)
     duration = _media_duration(audio, ffprobe)
     print(f"Measured narration: {duration:.2f}s / {len(script['narration'].split())} words", flush=True)
