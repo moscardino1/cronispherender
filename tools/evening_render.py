@@ -384,13 +384,10 @@ def render_card_mode(script, audio, words, folder, ffmpeg, ffprobe, *, assets_fo
                      cuts=None, visual_reference=False):
     """Package approved local visuals with the exact saved narration."""
     from tools import brand
-    from tools.news_card_plan import card_boundaries, validate_cards
-    from tools.news_card_render import encoder, render_card_segments
-    from tools.news_card_visuals import asset_file, resolve_visuals
+    from tools.news_card_plan import validate_cards
     from tools.prepublish_qa import check_reel
-    from tools.reel_credits import apply_end_card, decoded_frame
-    from tools.video_briefing import align_scenes, verify_media
-    from tools.youtube_daily import _media_duration
+    from tools.reel_credits import apply_end_card
+    from tools.video_briefing import verify_media
 
     if (script.get("edition") != "tech_files" or not script.get("pilot")
             or os.getenv("GITHUB_ACTIONS") or os.getenv("GITHUB_EVENT_NAME")
@@ -398,35 +395,9 @@ def render_card_mode(script, audio, words, folder, ffmpeg, ffprobe, *, assets_fo
         raise ValueError("Card rendering is available only in a local Tech Files preview")
     brand.reel_voice()
     script = {**script, "cards": validate_cards(script, visual_reference=visual_reference)}
-    folder.mkdir(parents=True, exist_ok=True)
-    duration = _media_duration(audio, ffprobe)
-    align_scenes(script, words, duration)
-    if cuts is not None and not visual_reference:
-        raise ValueError("Only the verified visual reference has explicit cuts")
-    boundaries = cuts if cuts is not None else card_boundaries(script, words, duration)
-    if (len(boundaries) != len(script["cards"]) + 1 or boundaries[0] != 0
-            or any(not left < right for left, right in zip(boundaries, boundaries[1:]))):
-        raise ValueError("Invalid card timeline")
-    timings = [{"start": start, "end": end} for start, end in zip(boundaries, boundaries[1:])]
-    assets_folder = Path(assets_folder or folder)
-    visuals = resolve_visuals(script, assets_folder, reference=visual_reference)
-    for visual in visuals:
-        if "asset" not in visual:
-            continue
-        source = asset_file(assets_folder, visual["asset"])
-        target = folder / visual["asset"]["file"]
-        if source.resolve() != target.resolve():
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(source, target)
-    parts = render_card_segments(script, timings, words, visuals, folder, ffmpeg, ffprobe)
-    listing = folder / "news-cards-concat.txt"
-    listing.write_text("".join(f"file '{part.name}'\n" for part in parts))
-    video, cover = folder / "evening-briefing.mp4", folder / "reel_cover.jpg"
-    encoder(ffmpeg, "-f", "concat", "-safe", "1", "-i", listing, "-i", audio, "-map", "0:v:0",
-            "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-af", "apad",
-            "-t", boundaries[-1], "-movflags", "+faststart", video)
-    frame = min(1.2, timings[0]["end"] / 2)
-    decoded_frame(video, ffmpeg, frame).save(cover, "JPEG", quality=96)
+    video, cover, timings, visuals, frame = render_white_card_body(
+        script, audio, words, folder, ffmpeg, ffprobe, assets_folder=assets_folder, cuts=cuts,
+        visual_reference=visual_reference)
     assets = [visual["asset"] for visual in visuals if "asset" in visual]
     dump(folder / "card_assets.json", assets)
     credits = list(dict.fromkeys(asset["credit"] for asset in assets))
@@ -452,3 +423,48 @@ def render_card_mode(script, audio, words, folder, ffmpeg, ffprobe, *, assets_fo
     dump(folder / "video_quality.json", quality)
     check_reel(folder, quality=quality, script=script, local_cards=True)
     return quality
+
+
+def render_white_card_body(script, audio, words, folder, ffmpeg, ffprobe, *, assets_folder=None, cuts=None,
+                           visual_reference=False, transport_assets=False, hot_claim=None):
+    from tools.news_card_plan import card_boundaries
+    from tools.news_card_render import encoder, render_card_segments
+    from tools.news_card_visuals import asset_file, resolve_visuals
+    from tools.reel_credits import decoded_frame
+    from tools.video_briefing import align_scenes
+    from tools.youtube_daily import _media_duration
+
+    folder.mkdir(parents=True, exist_ok=True)
+    duration = _media_duration(audio, ffprobe)
+    align_scenes(script, words, duration)
+    if hot_claim is not None and visual_reference:
+        raise ValueError("Hot cannot use a visual reference")
+    if cuts is not None and not visual_reference:
+        raise ValueError("Only the verified visual reference has explicit cuts")
+    boundaries = cuts if cuts is not None else card_boundaries(script, words, duration)
+    if (len(boundaries) != len(script["cards"]) + 1 or boundaries[0] != 0
+            or any(not left < right for left, right in zip(boundaries, boundaries[1:]))):
+        raise ValueError("Invalid card timeline")
+    timings = [{"start": start, "end": end} for start, end in zip(boundaries, boundaries[1:])]
+    assets_folder = Path(assets_folder or folder)
+    visuals = resolve_visuals(script, assets_folder, reference=visual_reference)
+    for index, visual in enumerate(visuals):
+        if "asset" not in visual:
+            continue
+        source = asset_file(assets_folder, visual["asset"])
+        if transport_assets:
+            visual["asset"] = {**visual["asset"], "file": f"hot-asset-{index}"}
+        target = folder / visual["asset"]["file"]
+        if source.resolve() != target.resolve():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
+    parts = render_card_segments(script, timings, words, visuals, folder, ffmpeg, ffprobe, hot_claim=hot_claim)
+    listing = folder / "news-cards-concat.txt"
+    listing.write_text("".join(f"file '{part.name}'\n" for part in parts))
+    video, cover = folder / "evening-briefing.mp4", folder / "reel_cover.jpg"
+    encoder(ffmpeg, "-f", "concat", "-safe", "1", "-i", listing, "-i", audio, "-map", "0:v:0",
+            "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-af", "apad",
+            "-t", boundaries[-1], "-movflags", "+faststart", video)
+    frame = min(1.2, timings[0]["end"] / 2)
+    decoded_frame(video, ffmpeg, frame).save(cover, "JPEG", quality=96)
+    return video, cover, timings, visuals, frame

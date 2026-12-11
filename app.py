@@ -436,7 +436,12 @@ def evening_briefing_capabilities():
         return jsonify({"ok": False}), 404
     from tools.evening_script import VERSION
     from tools.evening_publish import ARTIFACT_VERSION
-    return jsonify({"ok": True, "artifact_upload": ARTIFACT_VERSION, "script_version": VERSION,
+    extra = {}
+    if request.args.get("slot") == "hot":
+        from tools.hot_white_canary import FORMAT, enabled
+        if enabled():
+            extra = {"hot_white_format": FORMAT, "hot_white_delivery": False}
+    return jsonify({**extra, "ok": True, "artifact_upload": ARTIFACT_VERSION, "script_version": VERSION,
                     "publisher_busy": youtube_daily_lock.locked(),
                     "archived_replay": 1,
                     "slots": ["news", "hot"],
@@ -479,6 +484,13 @@ def evening_briefing_artifact():
     from uuid import uuid4
     import shutil
     from tools.evening_publish import MAX_UPLOAD, save_upload, validate_artifact, publication_guard
+    hot_format = request.args.get("format")
+    fields = None
+    if hot_format is not None:
+        from tools import hot_white_canary as hot
+        if not hot.enabled() or hot_format != hot.FORMAT:
+            return jsonify({"ok": False, "error": "Hot white capability disabled"}), 400
+        MAX_UPLOAD += sum(limit for _, limit in (*hot.SIDECARS.values(), *hot.MEDIA.values()))
     if request.content_length is None or request.content_length > MAX_UPLOAD:
         return jsonify({"ok": False, "error": "Missing/excessive upload size"}), 413
     day = request.args.get("date", "")
@@ -494,12 +506,18 @@ def evening_briefing_artifact():
         from tools.publishing_window import slot_for
         slot_for(edition, slot)
         date.fromisoformat(day)
-        if publish:
+        if hot_format is not None:
+            if (slot != "hot" or edition != "daily_news" or pilot or replay or youtube
+                    or any(request.args.get(key) for key in ("source_urls", "forced", "single_source", "replace"))
+                    or (not publish and request.args.get("queue_id"))):
+                raise ValueError("Hot white requires automatic Hot/daily_news without replay or replacement")
+            fields = hot.transport_fields(request.files)
+        elif publish:
             if not request.args.get("queue_id"):
                 publication_guard(day, pilot, edition=edition, replay=replay, **slot_options)
             if not token:
                 raise ValueError("Durable-state token required for publishing")
-    except ValueError as exc:
+    except (ValueError, TypeError) as exc:
         return jsonify({"ok": False, "error": str(exc)}), 400
     if not youtube_daily_lock.acquire(blocking=False):
         return jsonify({"ok": False, "state": "busy"}), 409
@@ -509,6 +527,21 @@ def evening_briefing_artifact():
     try:
         folder.mkdir(parents=True, exist_ok=False)
         created = True
+        if hot_format is not None:
+            save_upload(request.files, folder, fields=fields)
+            artifact = validate_artifact(folder, day, edition=edition, slot=slot, hot_format=hot_format)
+            if not publish:
+                shutil.rmtree(folder)
+                return jsonify({"ok": True, "published": False, "quality": artifact["quality"]})
+            if not token:
+                raise ValueError("Durable-state token required for publishing")
+            config = json.loads(os.getenv("HOT_WHITE_SERVER_APPROVAL", "null"))
+            now = hot.current_time()
+            if request.args.get("queue_id", f"{day}-hot") != f"{day}-hot":
+                raise ValueError("Queue resume does not belong to today's Hot slot")
+            hot.approved(folder, artifact, day, now, config=config)
+            # No durable reads or writes while the cross-slot claim is unavailable.
+            hot.require_delivery()
         save_upload(request.files, folder)
         artifact = validate_artifact(folder, day, pilot=pilot, edition=edition, replay=replay, **slot_options)
         if not publish:

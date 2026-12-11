@@ -98,10 +98,11 @@ def publication_guard(day, pilot=False, *, now=None, edition="after_close", repl
         raise ValueError("Live briefings require today's completed Eastern session")
 
 
-def save_upload(files, folder):
-    if set(files) != set(FILES) or any(len(files.getlist(k)) != 1 for k in FILES):
+def save_upload(files, folder, *, fields=None):
+    fields = FILES if fields is None else fields
+    if set(files) != set(fields) or any(len(files.getlist(k)) != 1 for k in fields):
         raise ValueError("Upload requires exactly one of each fixed artifact field")
-    for field, (filename, limit) in FILES.items():
+    for field, (filename, limit) in fields.items():
         size = 0
         with (folder / filename).open("wb") as output:
             while chunk := files[field].stream.read(262144):
@@ -137,7 +138,15 @@ def validate_queued_source(source, day, queued, *, now=None):
     return validate_source(source, day, now=carried_now(queued, real_now))
 
 
-def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, queued=None, slot="news"):
+def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, queued=None, slot="news",
+                      hot_format=None):
+    if hot_format is not None:
+        from tools import hot_white_canary as hot
+        if (not hot.enabled() or hot_format != hot.FORMAT or slot != "hot" or edition != "daily_news"
+                or pilot or replay or queued is not None):
+            raise ValueError("Hot white artifact validation is disabled or invalid for this request")
+        return hot.validate(folder, day, now=hot.current_time())
+
     from PIL import Image
     from tools.video_briefing import verify_media
     from tools.reel_credits import require_end_card
@@ -146,6 +155,8 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
         if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= limit:
             raise ValueError("Missing/oversized artifact: " + filename)
     script = json.loads((folder / "script.json").read_text())
+    if script.get("hot_format"):
+        raise ValueError("Hot white artifacts require the guarded receiver format")
     if script.get("slot", "news") != slot:
         raise ValueError("Artifact belongs to another daily reel slot")
     slot_for(script.get("edition", "after_close"), slot)
@@ -255,6 +266,9 @@ def reconcile(day, token, *, edition="after_close", slot="news"):
 
 def publish(folder, day, token, *, pilot=False, youtube=False, slot="news"):
     saved = json.loads((folder / "script.json").read_text())
+    if saved.get("hot_format"):
+        from tools.hot_white_canary import require_delivery
+        require_delivery()
     from tools.brand_current import require_approved_for_publish
     require_approved_for_publish(saved.get("brand_v4"))
     edition, replay = saved.get("edition", "after_close"), saved.get("replay", False)
