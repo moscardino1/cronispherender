@@ -77,6 +77,8 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           REEL_SLOT: hot
           REEL_EDITION: daily_news
+          HOT_WHITE_TRIAL_DATE: ${{ vars.HOT_WHITE_TRIAL_DATE }}
+          NEWS_STORY_CLAIMS: ${{ vars.NEWS_STORY_CLAIMS }}
           DELIVERY_QUEUE_ID: ${{ inputs.queue_id }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           JSON_PRIMARY_PROVIDER: groq

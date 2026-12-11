@@ -463,7 +463,11 @@ def main():
     replay = os.getenv("REPLAY_EVENING", "false").lower() == "true"
     reuse = os.getenv("REUSE_EVENING_ARTIFACT", "false").lower() == "true"
     day_today = now.date().isoformat()
-    if (slot == "hot" and publish and os.getenv("HOT_WHITE_CANARY") == "1"
+    # The hosted runner supplies the approved Toronto date. An unset repo
+    # variable arrives as an empty string and leaves ordinary scheduling in place.
+    trial_day = os.getenv("HOT_WHITE_TRIAL_DATE")
+    white_requested = trial_day == day_today if trial_day is not None else os.getenv("HOT_WHITE_CANARY") == "1"
+    if (slot == "hot" and publish and white_requested
             and not any((forced, single, replace, replay, pilot, reuse, os.getenv("REPLAY_SOURCE_RUN")))
             and os.getenv("UPLOAD_YOUTUBE", "false").lower() != "true"
             and os.getenv("EDITORIAL_DATE") in (None, "", day_today)):

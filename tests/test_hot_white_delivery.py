@@ -264,6 +264,31 @@ def test_scheduled_enqueue_watchdog_resume_receiver_send_and_durable_receipt(
     assert sent == ["receipt"]
 
 
+@pytest.mark.parametrize("trial_day", ["", "2026-12-09", "2026-12-11", DAY])
+def test_hosted_runner_only_requests_white_on_trial_date(monkeypatch, trial_day):
+    monkeypatch.setattr(job, "datetime", Fixed)
+    monkeypatch.setenv("HOT_WHITE_TRIAL_DATE", trial_day)
+    monkeypatch.setenv("HOT_WHITE_CANARY", "1")
+    monkeypatch.setenv("REEL_SLOT", "hot")
+    monkeypatch.setenv("REEL_EDITION", "daily_news")
+    monkeypatch.setenv("PUBLISH_EVENING", "true")
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "schedule")
+    monkeypatch.delenv("CRONISPHERE_PUBLIC_URL", raising=False)
+    called = []
+    def selected(now, **kwargs):
+        called.append(kwargs["day"])
+        return {"selected": True}
+    monkeypatch.setattr(job, "_hot_white_job", selected)
+    if trial_day == DAY:
+        monkeypatch.delenv("HOT_WHITE_CANARY")
+        assert job.main() == {"selected": True}
+        assert called == [DAY]
+    else:
+        with pytest.raises(KeyError, match="CRONISPHERE_PUBLIC_URL"):
+            job.main()
+        assert called == []
+
+
 def test_preview_and_empty_stage_return_without_receiver(tmp_path, boundaries, monkeypatch):
     from tools import daily_news_sources, reel_checkpoint
 

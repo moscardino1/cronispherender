@@ -41,6 +41,13 @@ def test_schedule_and_workflow_add_hot_with_no_existing_time_changes():
     steps = workflow["jobs"]["evening-reel"]["steps"]
     env = next(step["env"] for step in steps if step.get("name") == "Source, write, render and publish")
     assert env["REEL_SLOT"] == "hot" and env["REEL_EDITION"] == "daily_news"
+    assert env["HOT_WHITE_TRIAL_DATE"] == "${{ vars.HOT_WHITE_TRIAL_DATE }}"
+    assert env["NEWS_STORY_CLAIMS"] == "${{ vars.NEWS_STORY_CLAIMS }}"
+    brief = yaml.load((ROOT / ".github/workflows/daily-youtube-summary.yml").read_text(), Loader=yaml.BaseLoader)
+    brief_env = next(step["env"] for step in brief["jobs"]["evening-reel"]["steps"]
+                     if step.get("name") == "Source, write, render and publish")
+    assert brief_env["NEWS_STORY_CLAIMS"] == env["NEWS_STORY_CLAIMS"]
+    assert "HOT_WHITE_TRIAL_DATE" not in brief_env
     assert workflow["jobs"]["evening-reel"]["concurrency"]["group"] == "cronisphere-hot-reel"
     assert next(step["with"]["name"] for step in steps if step.get("uses") == "actions/download-artifact@v4").startswith("hot-news-")
     assert reel_checkpoint.key("hot", DAY).startswith(f"reel-work-hot-{DAY}-")
