@@ -9,6 +9,7 @@ from pathlib import Path
 
 import requests
 
+from tools import story_claims
 from tools.evening_sources import TZ, collect_reports
 from tools.evening_script import VERSION, build_script, has_immediate_time_wording
 from tools.evening_render import dump, render
@@ -153,6 +154,9 @@ def wait_for_publication(base, headers, job_id, ledger, day, folder, *, slot="ne
             # Its status cannot invalidate our durable publication receipt.
             confirmed, _ = ledger.read(day)
             if confirmed and confirmed.get("state") == "published" and confirmed.get("instagram_reel_media_id"):
+                if headers.get("X-News-Story-Claims") and confirmed.get("story_claim"):
+                    from tools.evening_publish import finalize_claimed_receipt
+                    finalize_claimed_receipt(ledger, day, slot, headers["X-Content-History-Token"])
                 dump(folder / "publication.json", confirmed)
                 return confirmed
             raise RuntimeError("Publisher restarted; reconcile the durable intent, never republish blindly")
@@ -207,8 +211,14 @@ def recent_story_context(token, day, edition, *, days=7, slot="news"):
         return [record for record in pool.map(read, requests_to_make) if record]
 
 
-def restore_queue_script(folder, queued):
+def restore_queue_script(folder, queued, *, immutable=False):
     """Keep exact approved export bytes, including its dated catch-up metadata."""
+    if immutable:
+        # Existing claim binds original bytes. Restore with the media checkpoint,
+        # then require the receiver to compare every byte before any send.
+        if json.loads((folder / "script.json").read_text()) != queued["script"]:
+            raise story_claims.ClaimBlocked("Queued News checkpoint does not match its reviewed script")
+        return
     try:
         saved = json.loads((folder / "script.json").read_text())
         if (saved.get("delivery_queue_id") == queued["id"]
@@ -233,18 +243,25 @@ def upload_artifact(base, headers, params, ledger, folder):
         # A lost HTTP response is not proof that Instagram did not publish.
         previous = ledger.read(day)[0] if publish else None
         if previous and previous.get("state") == "published" and previous.get("instagram_reel_media_id"):
+            if headers.get("X-News-Story-Claims") and previous.get("story_claim"):
+                from tools.evening_publish import finalize_claimed_receipt
+                finalize_claimed_receipt(ledger, day, params.get("slot", "news"), headers["X-Content-History-Token"])
             dump(folder / "publication.json", previous)
             return previous
         try:
             capacity = requests.get(base + "/api/evening-briefing-capabilities", headers=headers, timeout=(10, 30))
             capacity.raise_for_status()
             busy = capacity.json().get("publisher_busy")
+            if headers.get("X-News-Story-Claims") and capacity.json().get("news_story_claims") != story_claims.CAPABILITY:
+                raise story_claims.ClaimBlocked("Receiver lacks the News story claim protocol")
             if busy is not False:
                 # Missing capability also fails closed during a rolling deployment.
                 last_error = "Publisher busy or availability not yet known"
                 print(last_error + "; retaining the approved export.", flush=True)
                 continue
-            if previous and previous.get("state") != "deferred":
+            if (previous and previous.get("state") != "deferred"
+                    and not (headers.get("X-News-Story-Claims") and
+                             story_claims.unarmed_intent(headers["X-Content-History-Token"], previous, day, params.get("slot", "news")))):
                 response = requests.post(base + "/api/evening-briefing-reconcile", headers=headers,
                     params={"date": day, "edition": params["edition"], **slot_options}, timeout=(10, 90))
                 if response.status_code == 200 and response.json().get("instagram_reel_media_id"):
@@ -283,6 +300,8 @@ def wait_for_deployment(base, headers, *, replay=False, slot="news"):
             if (response.status_code == 200 and response.json().get("artifact_upload") == ARTIFACT_VERSION
                     and response.json().get("script_version") == VERSION
                     and "publisher_busy" in response.json()
+                    and (not headers.get("X-News-Story-Claims")
+                         or response.json().get("news_story_claims") == story_claims.CAPABILITY)
                     and (slot != "hot" or slot in response.json().get("slots", []))
                     and (not replay or response.json().get("archived_replay") == 1)):
                 break
@@ -411,6 +430,21 @@ def main():
     if not base.startswith("https://") or not secret or not token:
         raise RuntimeError("Missing Render URL, scheduled secret or GitHub state token")
     from tools.delivery_queue import DeliveryQueue, request as queued_request
+    claimed = publish and story_claims.enabled(slot)
+    if not publish and story_claims.enabled(slot) and os.getenv("DELIVERY_QUEUE_ID"):
+        raise story_claims.ClaimBlocked("A News preview cannot acquire or mutate a delivery queue")
+    if claimed and (queue_key := os.getenv("DELIVERY_QUEUE_ID")):
+        if queue_key.rsplit("-", 1)[-1] != slot:
+            raise story_claims.ClaimBlocked("Queued episode belongs to another daily reel slot")
+        queued_day = queue_key.rsplit("-", 1)[0]
+        from tools.evening_publish import finalize_claimed_receipt, ledger_for
+        claimed_ledger = ledger_for(edition, token, **slot_options)
+        finished, _ = claimed_ledger.read(queued_day)
+        if finished and finished.get("state") == "published" and finished.get("story_claim"):
+            if finished.get("claim_queue_id") != queue_key:
+                raise story_claims.ClaimBlocked("Published receipt belongs to another News queue")
+            finalize_claimed_receipt(claimed_ledger, queued_day, slot, token)
+            return {"ok": True, "skipped": True, "published": True, **finished}
     queued = None if forced else queued_request(token)
     day = queued["date"] if queued else os.getenv("EDITORIAL_DATE") or now.date().isoformat()
     if forced and day != now.date().isoformat():
@@ -419,11 +453,16 @@ def main():
         if queued["slot"] != slot:
             raise ValueError("Queued episode belongs to another daily reel slot")
         edition = queued["script"].get("edition", edition)
-    replay = (queued is not None and day != now.date().isoformat()) or replay
+    if claimed and queued:
+        replay = queued["script"].get("replay", False)
+    else:
+        replay = (queued is not None and day != now.date().isoformat()) or replay
     youtube = os.getenv("UPLOAD_YOUTUBE", "false").lower() == "true"
     if publish:
         publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued, forced=forced, **slot_options)
     headers = {"X-Scheduled-Post-Secret": secret, "X-Content-History-Token": token}
+    if claimed:
+        headers["X-News-Story-Claims"] = story_claims.CAPABILITY
     from tools.evening_publish import ledger_for
     ledger = ledger_for(edition, token, **slot_options)
     previous, _ = ledger.read(day)
@@ -436,9 +475,12 @@ def main():
     if previous and previous["state"] == "deferred":
         previous = None
     if previous and previous["state"] == "published":
+        if claimed and previous.get("story_claim"):
+            from tools.evening_publish import finalize_claimed_receipt
+            finalize_claimed_receipt(ledger, day, slot, token)
         print("Already published; skipping before source/model/media requests.", flush=True)
         return {"date": day, "skipped": True, "reason": "already_published"}
-    if previous:
+    if previous and not (claimed and story_claims.unarmed_intent(token, previous, day, slot)):
         wait_for_deployment(base, headers, replay=replay, **slot_options)
         response = requests.post(base + "/api/evening-briefing-reconcile", headers=headers,
                                  params={"date": day, "edition": edition, **slot_options}, timeout=(10, 90))
@@ -457,7 +499,10 @@ def main():
         source_run = os.getenv("REPLAY_SOURCE_RUN") or queued.get("source_run_id")
         if source_run:
             restore_run(checkpoint_kind, day, folder, source_run)
-        restore_queue_script(folder, queued)
+        if claimed:
+            restore_queue_script(folder, queued, immutable=True)
+        else:
+            restore_queue_script(folder, queued)
     elif forced or reuse:
         pass  # Explicit sources and reviewed exports take precedence over checkpoints.
     elif replay and os.getenv("REPLAY_SOURCE_RUN"):
@@ -496,8 +541,13 @@ def main():
             reuse = True
         except (ValueError, RuntimeError, OSError, KeyError, TypeError):
             pass
+    active_claim = None
+    if claimed and queued and not reuse:
+        raise story_claims.ClaimBlocked("Queued News requires the original validated export")
     if not reuse:
         if script:
+            if claimed:
+                active_claim = story_claims.store(token).reserve(day, slot, script["sources"], now, replay=replay)
             print("Resuming the approved script; source/model work is already complete.", flush=True)
         else:
             previous_reel, excluded_urls = published_peer_context(token, day, edition, **slot_options)
@@ -546,7 +596,15 @@ def main():
             dump(folder / "sources.json", sources)
             for source in sources:
                 print(f"Verified {source['newsroom']}: {source['title']} ({source['published_at']})", flush=True)
-            script = write_story(build_script, sources, day, folder, previous_reel=previous_reel, replay=replay)
+            if claimed:
+                active_claim = story_claims.store(token).reserve(day, slot, sources, now, replay=replay)
+            from tools.evening_script import EditorialRejected
+            try:
+                script = write_story(build_script, sources, day, folder, previous_reel=previous_reel, replay=replay)
+            except EditorialRejected:
+                if active_claim:
+                    story_claims.store(token).reject(active_claim, day, slot, datetime.now(TZ))
+                raise
             if slot == "hot":
                 script["slot"] = slot
             if replay:
@@ -558,6 +616,8 @@ def main():
         try:
             render_with_visual_recovery(script, folder, pilot=pilot, recent_assets=ledger.recent_assets(day))
         except VisualPlanRejected as exc:
+            if active_claim:
+                story_claims.store(token).reject(active_claim, day, slot, datetime.now(TZ))
             if can_skip_story and all(source.get("edition") in STORY_RETRY_EDITIONS for source in script["sources"]):
                 record_rejected_story(folder, day, script["sources"], f"visual: {exc}")
                 print("::warning::Footage not findable for this story; checkpoint records rejected sources. "
@@ -572,7 +632,7 @@ def main():
             raise ValueError("forced preview must be published with source_urls")
         if any(source.get("single_source") is True for source in saved_sources):
             raise ValueError("single_source flag does not match the reviewed preview")
-    if queued:
+    if queued and not claimed:
         from tools.delivery_queue import retain_validated_export
         retain_validated_export(folder, queued["id"], token)
     if publish:
@@ -580,6 +640,11 @@ def main():
         require_approved_for_publish(saved.get("brand_v4"))
         from tools.delivery_queue import defer
         options = {}
+        if claimed:
+            wait_for_deployment(base, headers, replay=replay, **slot_options)
+            claim, _ = story_claims.prepare_artifact(token, day, slot, folder, saved, datetime.now(TZ),
+                                                     queued=queued, replace=replace, allow_enqueue=True)
+            options["story_claim"] = claim
         reservation = None
         if forced and not queued and slot in NEWS_SLOTS:
             from tools.publishing_window import in_window
@@ -611,7 +676,8 @@ def main():
         if deferred:
             return deferred
         publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued, forced=forced, **slot_options)
-    wait_for_deployment(base, headers, replay=replay, **slot_options)
+    if not claimed:
+        wait_for_deployment(base, headers, replay=replay, **slot_options)
     result = upload_artifact(base, headers,
         {"date": day, "edition": edition, "publish": str(publish).lower(), "pilot": str(pilot).lower(),
          "replay": str(replay).lower(), "youtube": str(youtube).lower(), "queue_id": queued["id"] if queued else "",

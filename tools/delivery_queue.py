@@ -12,6 +12,7 @@ import json
 import os
 import re
 
+from tools import story_claims
 from tools.tech_history_state import HistoryLedger
 from tools.publishing_window import NEWS_SLOTS, TZ, in_window, next_window
 from tools.reel_delivery_policy import DeliveryExpired, stale_news, expired_record
@@ -67,9 +68,20 @@ def replaceable_queued_news(record, day, ledger_record, now=None, *, slot="news"
 
 
 def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, gated_at=None,
-          replace=False, pacing_override=None):
+          replace=False, pacing_override=None, story_claim=None):
     now = now or datetime.now(TZ)
     key = f"{day}-{slot}"
+    claimed = story_claims.enabled(slot)
+    if claimed:
+        if stale_news({"slot": slot, "date": day}, now):
+            raise DeliveryExpired("stale_news " + key)
+        from pathlib import Path
+        script_path = Path(folder) / "script.json"
+        approved = json.loads(script_path.read_text())
+        row = story_claims.store(token).check(story_claim, day, slot, sources=approved["sources"],
+                                              binding=story_claims.artifact_binding(folder))
+        if row["state"] != "bound":
+            raise story_claims.ClaimBlocked("News must bind its artifact before enqueue")
     if replace and slot not in NEWS_SLOTS:
         raise ValueError("Only today's queued News can be replaced")
     if replace:
@@ -104,6 +116,8 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
     run_id = quality.get("render_run_id") or os.getenv("GITHUB_RUN_ID", "")
     queue = DeliveryQueue(token)
     previous, previous_sha = queue.read(key)
+    if claimed and previous and not replace and previous.get("story_claim") != story_claim:
+        raise story_claims.ClaimBlocked("Existing News queue belongs to a different or legacy claim")
     if previous is not None and pacing_override is not None and not replace:
         raise ValueError("Today's News was queued before the forced story could be saved")
     replaced = None
@@ -115,7 +129,7 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
         # replace its obsolete media checkpoint. Never replace another story,
         # its reporting, or an episode already acknowledged by Instagram.
         original = previous.get("script", {})
-        if (record["state"] == "queued" and slot != "carousel" and run_id
+        if (not claimed and record["state"] == "queued" and slot != "carousel" and run_id
                 and run_id != previous.get("source_run_id")
                 and script.get("narration") and script["narration"] == original.get("narration")
                 and script.get("sources") and script["sources"] == original.get("sources")):
@@ -133,6 +147,8 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
             "gated_at": (gated_at or datetime.now(timezone.utc)).isoformat(),
             "source_run_id": run_id,
             "dispatches": []}
+        if claimed:
+            record["story_claim"] = story_claim
         if pacing_override is not None:
             record["pacing_override"] = pacing_override
         if previous is not None:
@@ -147,6 +163,11 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
                 if not str(exc).startswith(("History state HTTP 409", "History state HTTP 422")):
                     raise
                 raise RuntimeError("Today's News queue changed while replacing; nothing was replaced") from exc
+            if claimed and previous.get("story_claim"):
+                try:
+                    story_claims.store(token).retire_replaced(previous["story_claim"], day, slot, now)
+                except (RuntimeError, OSError):
+                    print("::warning::Replaced News queue saved, prior claim retained for review", flush=True)
             print(f"DELIVERY_REPLACED {key} {replaced['story_title']} (run {replaced['source_run_id']})", flush=True)
         else:
             queue.write(record)
@@ -173,6 +194,8 @@ def retain_validated_export(folder, key, token):
     previous, sha = queue.read(key)
     if not previous or previous.get("state") != "queued":
         return
+    if previous.get("story_claim"):
+        raise story_claims.ClaimBlocked("Claimed News must retain its original export")
     original = previous["script"]
     if (script.get("delivery_queue_id") != key or script.get("date") != previous["date"]
             or script.get("narration") != original.get("narration")
@@ -193,6 +216,19 @@ def request(token, key=None):
         return None
     queue = DeliveryQueue(token)
     record, sha = queue.read(key)
+    claimed = story_claims.enabled(key.rsplit("-", 1)[-1])
+    if record and record.get("story_claim") and not claimed:
+        raise story_claims.ClaimBlocked("Claimed News delivery is disabled")
+    if claimed:
+        now = datetime.now(TZ)
+        if record and stale_news(record, now):
+            raise DeliveryExpired("stale_news " + key)
+        story_claims.verify_queue(record, now, sending=True)
+        row = story_claims.store(token).check(record["story_claim"], record["date"], record["slot"],
+                                              sources=record["script"]["sources"])
+        if row["state"] not in {"bound", "sending", "published"}:
+            raise story_claims.ClaimBlocked("Deferred News has no bound claim")
+        return record
     if record and (record["state"] == "expired" or record["state"] == "queued" and stale_news(record, datetime.now(TZ))):
         if record["state"] != "expired":
             queue.write(expired_record(record, datetime.now(TZ)), sha)
@@ -209,6 +245,14 @@ def acknowledge(token, key, media_id):
         return
     queue = DeliveryQueue(token)
     record, sha = queue.read(key)
+    if record and story_claims.enabled(record["slot"]):
+        from tools.evening_publish import ledger_for
+        day, slot = record["date"], record["slot"]
+        receipt, _ = ledger_for("daily_news", token, slot=slot).read(day)
+        if (not receipt or receipt.get("story_claim") != record.get("story_claim")
+                or receipt.get("instagram_reel_media_id") != media_id):
+            raise story_claims.ClaimBlocked("News queue acknowledgement requires its exact receipt")
+        story_claims.store(token).finalize(day, slot, receipt, datetime.now(TZ))
     if record and record["state"] == "queued":
         queue.write({**record, "state": "published", "instagram_reel_media_id": media_id,
                      "delivered_at": datetime.now(TZ).isoformat()}, sha)
