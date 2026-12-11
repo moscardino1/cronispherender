@@ -436,11 +436,12 @@ def evening_briefing_capabilities():
         return jsonify({"ok": False}), 404
     from tools.evening_script import VERSION
     from tools.evening_publish import ARTIFACT_VERSION
-    extra = {}
+    from tools import story_claims
+    extra = {"news_story_claims": story_claims.CAPABILITY} if story_claims.enabled("news") else {}
     if request.args.get("slot") == "hot":
         from tools.hot_white_canary import FORMAT, enabled
         if enabled():
-            extra = {"hot_white_format": FORMAT, "hot_white_delivery": False}
+            extra.update(hot_white_format=FORMAT, hot_white_delivery=False)
     return jsonify({**extra, "ok": True, "artifact_upload": ARTIFACT_VERSION, "script_version": VERSION,
                     "publisher_busy": youtube_daily_lock.locked(),
                     "archived_replay": 1,
@@ -483,6 +484,7 @@ def evening_briefing_artifact():
     from datetime import date
     from uuid import uuid4
     import shutil
+    from tools import story_claims
     from tools.evening_publish import MAX_UPLOAD, save_upload, validate_artifact, publication_guard
     hot_format = request.args.get("format")
     fields = None
@@ -502,9 +504,13 @@ def evening_briefing_artifact():
     replay = _request_bool("replay", {}, default=False)
     youtube = _request_bool("youtube", {}, default=False)
     token = request.headers.get("X-Content-History-Token", "").strip()
+    claim_protocol = request.headers.get("X-News-Story-Claims")
     try:
         from tools.publishing_window import slot_for
-        slot_for(edition, slot)
+        effective_slot = slot_for(edition, slot)
+        claimed = hot_format is None and publish and story_claims.enabled(effective_slot)
+        if claim_protocol and (not claimed or claim_protocol != story_claims.CAPABILITY):
+            raise ValueError("Receiver does not support the News story claim protocol")
         date.fromisoformat(day)
         if hot_format is not None:
             if (slot != "hot" or edition != "daily_news" or pilot or replay or youtube
@@ -543,14 +549,31 @@ def evening_briefing_artifact():
             # No durable reads or writes while the cross-slot claim is unavailable.
             hot.require_delivery()
         save_upload(request.files, folder)
-        artifact = validate_artifact(folder, day, pilot=pilot, edition=edition, replay=replay, **slot_options)
+        claim_options = {}
+        queued = None
+        if claimed and request.args.get("queue_id"):
+            from tools.delivery_queue import request as queued_request
+            key = request.args["queue_id"]
+            if key != f"{day}-{effective_slot}":
+                raise ValueError("News queue does not match receiver slot and date")
+            queued = queued_request(token, key)
+            claim_options["queue_id"] = key
+        validation_options = {"queued": queued} if queued else {}
+        artifact = validate_artifact(folder, day, pilot=pilot, edition=edition, replay=replay,
+                                     **slot_options, **validation_options)
         if not publish:
             return jsonify({"ok": True, "published": False, "quality": artifact["quality"]})
+        if claimed:
+            script = artifact["script"]
+            if script.get("delivery_queue_id") and script["delivery_queue_id"] != claim_options.get("queue_id"):
+                raise ValueError("Upload must name its claimed News queue explicitly")
+            story_claims.prepare_artifact(token, day, effective_slot, folder, script,
+                                          story_claims.current_time(), queued=queued)
         _update_job_status(evening_briefing_status, "evening_briefing", {
             "state": "queued", "job_id": job_id, "date": day, "slot": slot, "result": None, "error": None,
             "updated_at": time.time()})
         threading.Thread(target=_run_evening_briefing,
-            args=(folder, day, token, pilot, youtube, job_id), kwargs=slot_options, daemon=True).start()
+            args=(folder, day, token, pilot, youtube, job_id), kwargs={**slot_options, **claim_options}, daemon=True).start()
         started = True
         return jsonify({"ok": True, "state": "started", "job_id": job_id, "date": day}), 202
     except (ValueError, RuntimeError, OSError, KeyError, TypeError) as exc:
@@ -562,13 +585,15 @@ def evening_briefing_artifact():
             youtube_daily_lock.release()
 
 
-def _run_evening_briefing(folder, day, token, pilot, youtube, job_id, *, slot="news"):
+def _run_evening_briefing(folder, day, token, pilot, youtube, job_id, *, slot="news", queue_id=None):
     try:
         from tools.evening_publish import publish
         _update_job_status(evening_briefing_status, "evening_briefing", {
             "state": "running", "job_id": job_id, "date": day, "updated_at": time.time()})
-        result = publish(folder, day, token, pilot=pilot, youtube=youtube,
-                         **({"slot": slot} if slot == "hot" else {}))
+        options = {"slot": slot} if slot == "hot" else {}
+        if queue_id:
+            options["queue_id"] = queue_id
+        result = publish(folder, day, token, pilot=pilot, youtube=youtube, **options)
         _update_job_status(evening_briefing_status, "evening_briefing", {
             "state": "completed", "job_id": job_id, "date": day, "result": result, "error": None,
             "updated_at": time.time()})

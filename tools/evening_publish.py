@@ -8,6 +8,7 @@ import shutil
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
+from tools import story_claims
 from tools.evening_sources import TZ, validate_source
 from tools.evening_script import VERSION, validate_draft
 from tools.evening_render import digest, build_caption
@@ -250,6 +251,23 @@ def reconcile(day, token, *, edition="after_close", slot="news"):
         return None
     if previous["state"] == "deferred":
         return None
+    claimed_slot = slot_for(edition, slot)
+    claimed = story_claims.enabled(claimed_slot)
+    if claimed:
+        # A legacy durable receipt can safely remain read-only. An unresolved
+        # legacy intent needs independent reconciliation before cutover.
+        if not previous.get("story_claim"):
+            if previous["state"] != "published" or not previous.get("instagram_reel_media_id"):
+                raise story_claims.ClaimBlocked("Uncertain legacy News publication intent")
+        elif previous["state"] == "publishing":
+            binding = previous.get("story_artifact")
+            if not binding:
+                raise story_claims.ClaimBlocked("News intent lacks its artifact binding")
+            row = story_claims.store(token).check(previous["story_claim"], day, claimed_slot, binding=binding)
+            if row["state"] == "bound":
+                return None  # The provider was never authorized for this intent.
+            if row["state"] != "sending":
+                raise story_claims.ClaimBlocked("News intent has unknown send authority")
     if previous["state"] == "publishing":
         if previous.get("caption_digest"):
             media_id = find_published(previous["marker"], caption_digest=previous["caption_digest"])
@@ -261,10 +279,23 @@ def reconcile(day, token, *, edition="after_close", slot="news"):
             raise RuntimeError("Previous publication is uncertain; blind retry blocked. Review Instagram first.")
         previous.update(state="published", instagram_reel_media_id=media_id)
         ledger.write(previous, sha)
+    if claimed and previous.get("story_claim"):
+        finalize_claimed_receipt(ledger, day, claimed_slot, token)
     return {"ok": True, "skipped": True, "published": True, **previous}
 
 
-def publish(folder, day, token, *, pilot=False, youtube=False, slot="news"):
+def finalize_claimed_receipt(ledger, day, slot, token):
+    """Repair the claim and queue from a reread of the durable receipt."""
+    from tools.delivery_queue import acknowledge
+
+    receipt, _ = ledger.read(day)
+    if not receipt:
+        raise story_claims.ClaimBlocked("Durable News receipt could not be read")
+    story_claims.store(token).finalize(day, slot, receipt, datetime.now(TZ))
+    acknowledge(token, receipt.get("claim_queue_id"), receipt["instagram_reel_media_id"])
+
+
+def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queue_id=None):
     saved = json.loads((folder / "script.json").read_text())
     if saved.get("hot_format"):
         from tools.hot_white_canary import require_delivery
@@ -278,7 +309,21 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news"):
         raise ValueError("Artifact belongs to another daily reel slot")
     slot_options = {"slot": news_slot} if news_slot == "hot" else {}
     from tools.delivery_queue import request as queued_request, defer, acknowledge
-    queued = queued_request(token, saved.get("delivery_queue_id")) if saved.get("delivery_queue_id") else None
+    claimed = story_claims.enabled(slot)
+    if claimed and queue_id and saved.get("delivery_queue_id") not in (None, queue_id):
+        raise story_claims.ClaimBlocked("News upload names two different queue entries")
+    queue_key = (queue_id if claimed else None) or saved.get("delivery_queue_id")
+    ledger = ledger_for(edition, token, **slot_options) if claimed else None
+    if claimed:
+        prior, _ = ledger.read(day)
+        if prior and prior.get("story_claim") and (
+                prior.get("story_artifact") != story_claims.artifact_binding(folder)
+                or (prior.get("claim_queue_id") != queue_key
+                    and not (prior["state"] == "deferred" and prior.get("no_send_id") and queue_key is None))):
+            raise story_claims.ClaimBlocked("Prior News intent belongs to a different artifact or queue")
+        if prior and prior["state"] == "published":
+            return reconcile(day, token, edition=edition, **slot_options)
+    queued = queued_request(token, queue_key) if queue_key else None
     if queued and (queued["date"] != day or queued["slot"] != slot or queued["script"].get("sources") != saved.get("sources")):
         raise ValueError("Queued episode reporting/date mismatch")
     publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued, **slot_options)
@@ -296,11 +341,16 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news"):
         if peer and peer.get("state") in {"publishing", "published"} and any(
                 repeated_story(source, [peer]) for source in saved["sources"]):
             raise ValueError("The other News slot already covered this development")
-    deferred = defer(folder, slot, day, token, reserve=True, gated_at=gate_now)
+    claim, binding, claim_options = None, None, {}
+    if claimed:
+        claim, binding = story_claims.prepare_artifact(token, day, slot, folder, artifact["script"],
+                                                       datetime.now(TZ), queued=queued)
+        claim_options["story_claim"] = claim
+    deferred = defer(folder, slot, day, token, reserve=True, gated_at=gate_now, **claim_options)
     if deferred:
         return deferred
     publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued, **slot_options)
-    ledger = ledger_for(edition, token, **slot_options)
+    ledger = ledger or ledger_for(edition, token, **slot_options)
     from tools.reel_formats import marker_for
     intent = {"date": day, "edition": edition, "state": "publishing", "marker": marker_for(day, edition),
               "title": artifact["script"]["title"], "narration": artifact["script"]["narration"],
@@ -311,14 +361,44 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news"):
               "video_sha256": artifact["quality"]["sha256"],
               "visual_assets": artifact["quality"].get("visual_assets", [])}
     if slot in NEWS_SLOTS:
-        intent["caption_digest"] = hashlib.sha256(artifact["caption"].strip().encode()).hexdigest()
+        caption_for_receipt = artifact["caption"]
+        if claimed:
+            from tools.instagram_tags import prepare_instagram_caption
+            caption_for_receipt = prepare_instagram_caption(caption_for_receipt)[:2200]
+        intent["caption_digest"] = hashlib.sha256(caption_for_receipt.strip().encode()).hexdigest()
     prior_intent, prior_sha = ledger.read(day)
-    sha = ledger.write(intent, prior_sha if prior_intent and prior_intent["state"] == "deferred" else None)
+    if claimed:
+        intent.update(story_claim=claim, story_artifact=binding, claim_queue_id=queue_key)
+        if prior_intent and prior_intent["state"] == "publishing":
+            if any(prior_intent.get(key) != intent[key] for key in ("story_claim", "story_artifact", "claim_queue_id")):
+                raise story_claims.ClaimBlocked("Concurrent News intent belongs to another claim")
+            sha = prior_sha  # An exact unarmed intent can survive a lost ledger write acknowledgement.
+        else:
+            sha = ledger.write(intent, prior_sha if prior_intent and prior_intent["state"] == "deferred" else None)
+    else:
+        sha = ledger.write(intent, prior_sha if prior_intent and prior_intent["state"] == "deferred" else None)
     from tools.instagram_graph import publish_reel
     from tools.publishing_window import WindowClosedBeforePublish
+    if claimed:
+        if queue_key:
+            current = queued_request(token, queue_key)
+            if current["story_claim"] != claim:
+                raise story_claims.ClaimBlocked("News queue changed before provider send")
+        if story_claims.artifact_binding(folder) != binding:
+            raise story_claims.ClaimBlocked("News artifact changed before provider send")
+        send_id = story_claims.store(token).begin_send(claim, day, slot, binding, datetime.now(TZ),
+                                                       queued=queued is not None, replay=replay)
     try:
         posted = publish_reel(artifact["video"], artifact["caption"], str(folder), cover_path=artifact["cover"])
     except WindowClosedBeforePublish:
+        if claimed:
+            target = f"{day}-{slot}"
+            # Persist positive no-send evidence before reopening the claim.
+            # A resume can recover the same transition after a lost response.
+            ledger.write({**intent, "state": "deferred", "queue_id": target,
+                          "claim_queue_id": target, "no_send_id": send_id}, sha)
+            story_claims.store(token).no_send(claim, day, slot, send_id, datetime.now(TZ))
+            return defer(folder, slot, day, token, gated_at=gate_now, enqueue=True, **claim_options)
         deferred = defer(folder, slot, day, token, gated_at=gate_now)
         ledger.write({**intent, "state": "deferred", "queue_id": deferred["queue_id"]}, sha)
         return deferred
@@ -330,7 +410,10 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news"):
     sha = ledger.write(result, sha)
     from tools.reel_pacing import confirm
     confirm(token, f"{day}-{slot}", media_id)
-    acknowledge(token, saved.get("delivery_queue_id"), media_id)
+    if claimed:
+        finalize_claimed_receipt(ledger, day, slot, token)
+    else:
+        acknowledge(token, saved.get("delivery_queue_id"), media_id)
     if youtube:
         from tools.youtube_daily import youtube_credentials_configured, upload_youtube_video
         if youtube_credentials_configured():
