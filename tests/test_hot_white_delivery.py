@@ -360,3 +360,82 @@ def test_white_review_input_rejects_publish_before_delivery(monkeypatch):
     monkeypatch.setattr(job, "_hot_white_job", forbidden)
     with pytest.raises(ValueError, match="requires an automatic same-day Hot preview"):
         job.main()
+
+
+@pytest.mark.parametrize("scenario", ["eligible", "retained_invalid", "no_alternative", "ordinary"])
+def test_hot_selects_corroborated_pair_only_for_white_preview(tmp_path, boundaries, monkeypatch, capsys, scenario):
+    from unittest.mock import Mock
+
+    from tests.test_news_source_pool import airport_pair_reports, mock_airport_feeds
+    from tools import daily_news_sources, evening_render, reel_checkpoint, reel_editorial_retry, reel_run_result
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(job, "datetime", Fixed)
+    monkeypatch.setattr(daily_news_sources, "datetime", Fixed)
+    for key in ("DELIVERY_QUEUE_ID", "NEWS_SOURCE_URLS", "NEWS_SINGLE_SOURCE", "NEWS_REPLACE_QUEUED",
+                "REPLAY_SOURCE_RUN", "REPLAY_EVENING", "REUSE_EVENING_ARTIFACT", "EVENING_PILOT"):
+        monkeypatch.delenv(key, raising=False)
+    for key, value in {"GITHUB_TOKEN": "test", "GITHUB_REPOSITORY": "example/test", "GITHUB_RUN_ID": "123",
+                       "EDITORIAL_DATE": DAY, "REEL_SLOT": "hot", "REEL_EDITION": "daily_news",
+                       "GITHUB_EVENT_NAME": "workflow_dispatch", "PUBLISH_EVENING": "false",
+                       "HOT_WHITE_REVIEW_INPUT": str(scenario != "ordinary").lower()}.items():
+        monkeypatch.setenv(key, value)
+
+    reports = airport_pair_reports(NOW)
+    fetched = mock_airport_feeds(monkeypatch, reports[:2] if scenario == "no_alternative" else reports)
+    folder = Path("output/evening_briefing")
+
+    def restore(kind, stamp, dest, *, publish_intent):
+        assert not publish_intent
+        if scenario == "retained_invalid":
+            retained = daily_news_sources.select_reports(reports[:2], now=NOW)
+            hot.dump(dest / "sources.json", retained)
+
+    monkeypatch.setattr(reel_checkpoint, "restore", restore)
+    monkeypatch.setattr(job, "recent_story_context", lambda *args, **kwargs: [])
+    monkeypatch.setattr(job, "published_peer_context", lambda *args, **kwargs: ("", ()))
+    for module, method in [(claims, "store"), (delivery_queue, "defer"), (staging.GitHubStaging, "stage"),
+                           (job, "upload_artifact"), (job, "wait_for_deployment"), (job, "render_with_visual_recovery")]:
+        monkeypatch.setattr(module, method, forbidden)
+
+    class AtOrdinaryWriter(Exception):
+        pass
+
+    def write(writer, sources, day, folder, **options):
+        if scenario == "ordinary":
+            raise AtOrdinaryWriter()
+        return {"date": day, "sources": sources}
+
+    writer = Mock(side_effect=write)
+    narration = Mock()
+    save = Mock(return_value={"run_id": "123"})
+    monkeypatch.setattr(reel_editorial_retry, "write_story", writer)
+    monkeypatch.setattr(job, "cache_narration", narration)
+    monkeypatch.setattr(staging, "save_preview", save)
+    monkeypatch.setattr(job, "check_hot_preview_script", lambda script, *args: script)
+    monkeypatch.setattr(evening_render, "build_caption", lambda script: "caption")
+
+    if scenario == "ordinary":
+        with pytest.raises(AtOrdinaryWriter):
+            job.main()
+    else:
+        result = reel_run_result._report(job.main, "hot")
+        assert result["published"] is False
+    if scenario == "no_alternative":
+        assert result["skipped"] and result["reason"] == "no_corroborated_white_hot_pair"
+        assert capsys.readouterr().out.count("SKIPPED no_corroborated_white_hot_pair") == 1
+        writer.assert_not_called()
+        assert not (folder / "sources.json").exists()
+    else:
+        writer.assert_called_once()
+        sources = writer.call_args.args[1]
+        assert {source["newsroom"] for source in sources} == (
+            {"Engadget", "Wired"} if scenario == "ordinary" else {"Engadget", "Ars Technica"})
+        assert [source["id"] for source in sources] == ["s0", "s1"]
+        assert set(fetched) == {report["url"] for report in reports}
+    if scenario in {"eligible", "retained_invalid"}:
+        narration.assert_called_once()
+        save.assert_called_once()
+    else:
+        narration.assert_not_called()
+        save.assert_not_called()

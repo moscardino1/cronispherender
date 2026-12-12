@@ -21,6 +21,14 @@ FORCED_MAX_AGE_HOURS = 48
 TOPICS = re.compile(r"\b(?:ai|artificial intelligence|chips?|semiconductors?|nvidia|openai|anthropic|privacy|security|data|computing|software|crypto|bitcoin|finance|payments?|technology|robots?|robotaxis|cloud|storage|drives?|ssd|ethernet|cables?|routers?|phones?|smartphones?|devices?|smart glasses|smart tv|google|apple|microsoft|tiktok|gaming|games?|nintendo|playstation|xbox|cameras?|batter(?:y|ies)|wearables?|science|quantum|space|internet|laptops?|computers?|displays?)\b", re.I)
 
 
+class IneligibleReport(ValueError):
+    """A parsed report falls outside the existing source policy."""
+
+
+class NoEligibleSourcePair(RuntimeError):
+    """The requested source pair is unavailable in the collected reports."""
+
+
 def max_age_hours(edition, day):
     target = date.fromisoformat(day) if isinstance(day, str) else day
     return 48 if edition in {'tech_files', 'tech_backup'} or target.weekday() >= 5 else 24
@@ -31,7 +39,7 @@ def validate_report(source, day, *, now=None):
     target = date.fromisoformat(day)
     edition = source.get("edition")
     if edition not in {"daily_news", "tech_files", "tech_backup"}:
-        raise ValueError("Unsupported current-report edition")
+        raise IneligibleReport("Unsupported current-report edition")
     stamp = datetime.fromisoformat(source["published_at"])
     hours = 48 if edition in {"tech_files", "tech_backup"} or target.weekday() >= 5 else 24
     if edition == 'daily_news' and source.get('breaking_window') is True:
@@ -40,16 +48,16 @@ def validate_report(source, day, *, now=None):
     if forced:
         hours = max(hours, FORCED_MAX_AGE_HOURS)
     if stamp.tzinfo is None or stamp > now or not timedelta(0) <= now - stamp <= timedelta(hours=hours):
-        raise ValueError("Current report is stale or from the future")
+        raise IneligibleReport("Current report is stale or from the future")
     if target != now.astimezone(TZ).date() or stamp.astimezone(TZ).date() > target:
-        raise ValueError("Current reports require today's publication date")
+        raise IneligibleReport("Current reports require today's publication date")
     feeds = json.loads(CONFIG.read_text())["feeds"]
     approved = next((f for f in feeds if f["newsroom"] == source.get("newsroom")
                      and f["host"] == urlparse(source["url"]).hostname), None)
     if (not approved or source.get("publisher") != approved["newsroom"]
             or not source.get("author") or len(source.get("text", "")) < 800
             or (not forced and not TOPICS.search(source["title"] + " " + source["text"][:1500]))):
-        raise ValueError("Need an attributed full-text report from an approved technology newsroom")
+        raise IneligibleReport("Need an attributed full-text report from an approved technology newsroom")
     return source
 
 
@@ -193,7 +201,8 @@ def collect_explicit_reports(urls, day, *, now=None, previous_reel="", excluded_
                           recent_stories=recent_stories, now=now, heat=())
 
 
-def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_urls=(), recent_stories=(), heat=None):
+def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_urls=(), recent_stories=(), heat=None,
+                          pair_validator=None):
     now = now or datetime.now(timezone.utc)
     excluded_urls = set(excluded_urls)
     config = json.loads(CONFIG.read_text())
@@ -275,7 +284,8 @@ def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_
         except Empty:
             heat = []
     return select_reports(candidates, previous_reel=previous_reel, excluded_urls=excluded_urls,
-                          diagnostics=diagnostics, recent_stories=recent_stories, now=now, heat=heat)
+                          diagnostics=diagnostics, recent_stories=recent_stories, now=now, heat=heat,
+                          pair_validator=pair_validator)
 
 
 def ignored_words():
@@ -387,12 +397,29 @@ def conflict_story(source):
                for index, word in enumerate(words))
 
 
-def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostics=(), recent_stories=(), now=None, heat=()):
+def _numbered_pair(pair):
+    return [{**source, "id": f"s{i}"} for i, source in enumerate(pair)]
+
+
+def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostics=(), recent_stories=(), now=None, heat=(),
+                   pair_validator=None):
     # Keep publisher identity explicit; TechCrunch moved from Yahoo to Regent
     # in March 2025. Reprints from one newsroom never count twice.
     excluded_urls = set(excluded_urls)
     now = now or datetime.now(timezone.utc)
     candidates = [s for s in candidates if s["url"] not in excluded_urls and not repeated_story(s, recent_stories)]
+    owners = {"Engadget": "yahoo", "TechCrunch": "regent"}
+    pairs = [(a, b) for a, b in combinations(candidates, 2)
+             if owners.get(a["newsroom"], a["newsroom"]) != owners.get(b["newsroom"], b["newsroom"])]
+    has_independent_pair = bool(pairs)
+    # Shared headline terms are the existing minimum for all callers.
+    pairs = [(a, b) for a, b in pairs if shared_development_words(a, b)]
+    if pair_validator is not None:
+        pairs = [pair for pair in pairs if pair_validator(_numbered_pair(pair))]
+        # Preserve the existing collection error if feed/article failures
+        # prevent us from assembling even two independent reports.
+        if not pairs and (has_independent_pair or not diagnostics):
+            raise NoEligibleSourcePair("No eligible pair in the collected reports")
     decisions = [(source, entity_cooldown.entity_cooled(source, recent_stories, now)
                   if source.get("edition") != "tech_backup" else (False, "")) for source in candidates]
     fresh = [source for source, (blocked, _) in decisions if not blocked]
@@ -400,14 +427,7 @@ def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostic
         if blocked:
             print(f"Entity cooldown: skipping {source['title']} ({reason})", flush=True)
     cooled_count = len(candidates) - len(fresh)
-    owners = {"Engadget": "yahoo", "TechCrunch": "regent"}
-    pairs = [(a, b) for a, b in combinations(candidates, 2)
-             if owners.get(a["newsroom"], a["newsroom"]) != owners.get(b["newsroom"], b["newsroom"])]
-    has_independent_pair = bool(pairs)
     ignored = ignored_words()
-    # A broad theme or a headline word such as "problem" cannot corroborate
-    # a story. Filter before repeat penalties can promote an unrelated pair.
-    pairs = [(a, b) for a, b in pairs if shared_development_words(a, b)]
     pre_cooldown_candidates, pre_cooldown_pairs = candidates, pairs
     if cooled_count:
         fresh_ids = {id(source) for source in fresh}
@@ -482,4 +502,4 @@ def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostic
             break
     chosen = " ".join(pair[0]["title"].split())
     print(f"Selection: chosen={chosen} | top5=" + ", ".join(f"{title}(cooled={status})" for title, status in top.items()), flush=True)
-    return [{**source, "id": f"s{i}"} for i, source in enumerate(pair)]
+    return _numbered_pair(pair)
