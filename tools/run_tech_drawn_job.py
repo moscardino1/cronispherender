@@ -93,12 +93,12 @@ def prepare_episode(day,folder,state,*,queued_concept=None):
     return episode if preferred else state.retain_episode(day,episode)
 
 
-def restore_weekly(day, folder, source_run):
+def restore_weekly(day, folder, source_run, *, publish_intent):
     from tools.reel_checkpoint import restore,restore_run
     with tempfile.TemporaryDirectory(dir=folder.parent) as temporary:
         stage=Path(temporary)
-        if source_run: restore_run('tech_drawn',day,stage,source_run)
-        else: restore('tech_drawn',day,stage)
+        if source_run: restore_run('tech_drawn',day,stage,source_run,publish_intent=publish_intent)
+        else: restore('tech_drawn',day,stage,publish_intent=publish_intent)
         path=stage/'episode.json'
         if path.is_file() and json.loads(path.read_text()).get('schema_version')==3:
             return
@@ -147,10 +147,10 @@ def main():
     queued_concept=queued_episode if queued_episode and queued_episode.get('schema_version')==3 else None
     if queued_concept is not None:
         source_run=queued.get('source_run_id')
-        if not source_run or (not reuse and not restore_run('tech_drawn',stamp,folder,source_run)):
+        if not source_run or (not reuse and not restore_run('tech_drawn',stamp,folder,source_run,publish_intent=publish)):
             raise ValueError('Exact reviewed concept export unavailable for queue delivery')
     elif not reuse and not preferred:
-        restore_weekly(stamp,folder,source_run)
+        restore_weekly(stamp,folder,source_run,publish_intent=publish)
     episode=prepare_episode(stamp,folder,state,queued_concept=queued_concept) if queued_concept else prepare_episode(stamp,folder,state)
     episode_path=folder/'episode.json'
     if episode_path.exists() and json.loads(episode_path.read_text())!=episode:

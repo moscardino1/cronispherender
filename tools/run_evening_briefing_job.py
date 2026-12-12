@@ -601,7 +601,7 @@ def main():
     if queued:
         source_run = os.getenv("REPLAY_SOURCE_RUN") or queued.get("source_run_id")
         if source_run:
-            restore_run(checkpoint_kind, day, folder, source_run)
+            restore_run(checkpoint_kind, day, folder, source_run, publish_intent=publish)
         if claimed:
             restore_queue_script(folder, queued, immutable=True)
         else:
@@ -611,11 +611,11 @@ def main():
     elif replay and os.getenv("REPLAY_SOURCE_RUN"):
         from tools.reel_replay import archived_sources
         original_sources = archived_sources(os.environ["REPLAY_SOURCE_RUN"], checkpoint_kind,
-                                            day, token, os.environ.get("GITHUB_REPOSITORY", ""), restore_folder=folder)
+                                            day, token, os.environ.get("GITHUB_REPOSITORY", ""), restore_folder=folder, publish_intent=publish)
     elif os.getenv("REPLAY_SOURCE_RUN"):
-        restore_run(checkpoint_kind, day, folder, os.environ["REPLAY_SOURCE_RUN"])
+        restore_run(checkpoint_kind, day, folder, os.environ["REPLAY_SOURCE_RUN"], publish_intent=publish)
     else:
-        restore(checkpoint_kind, day, folder)
+        restore(checkpoint_kind, day, folder, publish_intent=publish)
     from tools.reel_editorial_retry import (STORY_RETRY_EDITIONS, record_rejected_story,
                                            rejected_urls, require_story_retries, write_story)
     can_skip_story = not (replay or queued or forced or reuse)

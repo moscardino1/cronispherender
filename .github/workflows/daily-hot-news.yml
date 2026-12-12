@@ -106,6 +106,7 @@ jobs:
         if: always()
         id: checkpoint
         env:
+          CHECKPOINT_PUBLISH_INPUT: ${{ inputs.publish }}
           EDITORIAL_DATE: ${{ inputs.date }}
         run: python -m tools.reel_checkpoint hot --folder output/evening_briefing
       - uses: actions/upload-artifact@v4

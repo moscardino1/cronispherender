@@ -24,7 +24,7 @@ def validate_replay_source(source, day):
     return validate_source(source, day, now=reference)
 
 
-def archived_sources(run_id, kind, day, token, repo, *, restore_folder=None):
+def archived_sources(run_id, kind, day, token, repo, *, restore_folder=None, publish_intent=True):
     """Read archived reports; optionally restore validated media stages, never code."""
     if not str(run_id).isdigit() or kind not in {"news", "hot", "tech_files", "tech_backup"} or not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
         raise ValueError("A source workflow run and supported replay slot are required")
@@ -39,23 +39,23 @@ def archived_sources(run_id, kind, day, token, repo, *, restore_folder=None):
     if not candidates:
         raise RuntimeError("Original reporting checkpoint is missing or expired; no replay produced")
     artifact = max(candidates, key=lambda a: a["id"])
-    from tools.reel_checkpoint import download_artifact
-    payload = download_artifact(base + f"/actions/artifacts/{artifact['id']}/zip", headers)
-    with zipfile.ZipFile(BytesIO(payload)) as outer:
-        if outer.namelist() != ["checkpoint.zip"] or outer.infolist()[0].file_size > 40_000_000:
-            raise ValueError("Unexpected archived checkpoint wrapper")
-        checkpoint = outer.read("checkpoint.zip")
-        with zipfile.ZipFile(BytesIO(checkpoint)) as inner:
-            for name in ("checkpoint.json", "sources.json"):
-                if inner.getinfo(name).file_size > 1_000_000:
-                    raise ValueError("Archived reporting JSON is oversized")
-            manifest = json.loads(inner.read("checkpoint.json"))
-            raw = inner.read("sources.json")
-            expected = manifest["files"]["sources.json"]
-            if (manifest["key"] != artifact["name"] or len(raw) != expected["bytes"]
-                    or hashlib.sha256(raw).hexdigest() != expected["sha256"]):
-                raise ValueError("Archived reporting checksum/date mismatch")
-            sources = json.loads(raw)
+    from tools.reel_checkpoint import corroborate_producer, read_checkpoint, unpack
+
+    producer = corroborate_producer(artifact, base, headers, run_id) if publish_intent else None
+    checkpoint = read_checkpoint(artifact, base, headers)
+    with zipfile.ZipFile(BytesIO(checkpoint)) as inner:
+        for name in ("checkpoint.json", "sources.json"):
+            if inner.getinfo(name).file_size > 1_000_000:
+                raise ValueError("Archived reporting JSON is oversized")
+        manifest = json.loads(inner.read("checkpoint.json"))
+        if publish_intent and manifest.get("provenance") != "publish":
+            raise ValueError("Archived reporting requires publish checkpoint provenance")
+        raw = inner.read("sources.json")
+        expected = manifest["files"]["sources.json"]
+        if (manifest["key"] != artifact["name"] or len(raw) != expected["bytes"]
+                or hashlib.sha256(raw).hexdigest() != expected["sha256"]):
+            raise ValueError("Archived reporting checksum/date mismatch")
+        sources = json.loads(raw)
     if not isinstance(sources, list) or len(sources) < 2:
         raise ValueError("Replay requires the original independent reports")
     editions = {"news": {"after_close", "daily_news"}, "hot": {"daily_news"},
@@ -65,7 +65,6 @@ def archived_sources(run_id, kind, day, token, repo, *, restore_folder=None):
             raise ValueError("Archived reporting belongs to a different editorial slot")
         validate_replay_source(source, day)
     if restore_folder is not None:
-        from tools.reel_checkpoint import unpack
-        unpack(checkpoint, restore_folder, artifact["name"])
+        unpack(checkpoint, restore_folder, artifact["name"], publish_intent=publish_intent, producer=producer)
     print(f"Verified archived reporting from run {run_id}, editorial date {day}.", flush=True)
     return sources

@@ -86,6 +86,7 @@ jobs:
         if: always()
         id: checkpoint
         env:
+          CHECKPOINT_PUBLISH_INPUT: ${{ inputs.publish }}
           EDITORIAL_DATE: ${{ inputs.date }}
         run: python -m tools.reel_checkpoint origins --folder output/tech_history
       - uses: actions/upload-artifact@v4
@@ -98,6 +99,8 @@ jobs:
       - name: Save alternative-story stages when needed
         if: always()
         id: backup_checkpoint
+        env:
+          CHECKPOINT_PUBLISH_INPUT: ${{ inputs.publish }}
         run: python -m tools.reel_checkpoint tech_backup --folder output/tech_backup
       - uses: actions/upload-artifact@v4
         if: always() && steps.backup_checkpoint.outputs.created == 'true'

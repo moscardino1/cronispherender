@@ -142,7 +142,7 @@ def test_worker_drops_only_eligible_story(github, case, tmp_path, monkeypatch):
     assert Path(f"output/tech_history/{DAY}").exists() == (case != "second")
     assert bool(skips.read(DAY)) == (case in {"second", "replacement"})
     if previous:
-        assert restore.call_args.kwargs == {"not_before": previous["created_at"]}
+        assert restore.call_args.kwargs == {"not_before": previous["created_at"], "publish_intent": True}
         assert render.call_args.args[0]["id"] == previous["replacement_id"]
 
 

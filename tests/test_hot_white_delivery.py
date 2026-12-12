@@ -99,7 +99,10 @@ def github(prepared, monkeypatch):
     return staging.GitHubStaging("example/test", "fake"), memory
 
 
-def test_draft_asset_round_trip(prepared, github, tmp_path):
+def test_draft_asset_round_trip(prepared, github, tmp_path, monkeypatch):
+    from tools import reel_checkpoint
+    for checkpoint_operation in ("pack", "unpack", "restore", "restore_run"):
+        monkeypatch.setattr(reel_checkpoint, checkpoint_operation, forbidden)
     _, folder, artifact, record = prepared
     transport, _ = github
     assert transport.consume(tmp_path / "absent", DAY, NOW) is None

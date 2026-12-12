@@ -126,7 +126,7 @@ def test_checkpoint_switches_to_new_reporting_with_its_own_revision(runner, tmp_
     assert pack(folder, archive, "fixture")
     backup = tmp_path / "previous-run"
     folder.rename(backup)
-    monkeypatch.setattr("tools.reel_checkpoint.restore", lambda kind, day, dest: unpack(archive.read_bytes(), dest, "fixture"))
+    monkeypatch.setattr("tools.reel_checkpoint.restore", lambda kind, day, dest, **options: unpack(archive.read_bytes(), dest, "fixture"))
     news.collect_fresh_reports.return_value = new
     renderer, writer = runner
     with pytest.raises(VisualPlanRejected):
