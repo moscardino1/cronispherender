@@ -1,0 +1,423 @@
+{
+  "date": "2026-12-11",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-12-11]",
+  "title": "NVIDIA adopts ownership model to curb AI chip diversion.",
+  "narration": "NVIDIA will keep ownership of the AI computer systems it sells to cloud providers. The company will require those providers to disclose every end user and obtain U.S. export licenses when required. To verify location, NVIDIA will use its Fleet Intelligence software that monitors each GPU after deployment. Periodic in\u2011person inspections of the installed systems will add another layer of confirmation. Huang says these steps would let NVIDIA see where every system is and who is using it, preventing chips from being diverted to unauthorized buyers in China. If the model had been in place, the alleged diversion through Singapore\u2011based Megaspeed could have been stopped.",
+  "editorial_sources": [
+    "https://www.engadget.com/2342845/jensen-huang-tells-lawmakers-what-nvidia-plans-to-do-about-chips-being-diverted-to-china/",
+    "https://techcrunch.com/2026/12/10/here-is-jensen-huangs-plan-to-stop-nvidia-chip-diversion/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-11T20:37:53.782927-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "567315caaf8a5af796273c4ea722140e79ad1f53b545f532674403bb485da2f6",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5467289",
+      "stock_url": "https://www.pexels.com/video/close-up-video-of-a-computer-graphics-card-5467289/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5467289/5467289-sd_960_540_30fps.mp4",
+      "stock_title": "close up video of a computer graphics card 5467289",
+      "stock_description": "",
+      "stock_author": "Atakan Ozkan",
+      "stock_author_url": "https://www.pexels.com/@atakan-ozkan-1068907",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Nvidia graphics card",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "a03093b56f4d8962dcfcc187ade1dbd0a5655d5646d42e39f8f32d0f65daf13d",
+        "timing": {
+          "start": 0.0,
+          "end": 12.3375
+        },
+        "query": "Nvidia graphics card",
+        "anchors": [
+          "nvidia",
+          "geforce",
+          "rtx",
+          "graphics card",
+          "gpu"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "6e565c1d049eb0088310a649a05b32571dd1b65152afc7732a2fe0f7c4117a23",
+        "review_media_sha256": "2f94a89b83f952eb69ba216325be09412071a2687365f46e0299786dbd5ad6a7"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "2f94a89b83f952eb69ba216325be09412071a2687365f46e0299786dbd5ad6a7",
+        "scene_sha256": "6e565c1d049eb0088310a649a05b32571dd1b65152afc7732a2fe0f7c4117a23",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 1.48,
+            "frame_sha256": "28a7ba612cae2ae13f22f11a3ed6e00870384afbad7d039a5e66748749ba0a96"
+          },
+          {
+            "at_seconds": 6.169,
+            "frame_sha256": "cf80525a8b0ff850515c819e5d30eb115460dab6a6d1ccf2a08d7114d71042f6"
+          },
+          {
+            "at_seconds": 10.857,
+            "frame_sha256": "aae005acfcc3efaf11864b29b69d59a0b5184e85fbb44f838e596d8582722f37"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.48,
+              "observation": "Close-up of a white NVIDIA RTX graphics card with blue illuminated GeForce branding and visible RTX text.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 6.169,
+              "observation": "Same NVIDIA RTX graphics card shown with purple illuminated GeForce branding.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 10.857,
+              "observation": "Same NVIDIA RTX graphics card shown with red illuminated GeForce branding.",
+              "subject_box": [
+                0.0,
+                0.0,
+                1.0,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a recognizable NVIDIA RTX graphics card, satisfying the illustrative visual contract for NVIDIA ownership systems."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "38779109",
+      "stock_url": "https://www.pexels.com/video/advanced-traffic-management-control-room-38779109/",
+      "stock_video_url": "https://videos.pexels.com/video-files/38779109/16477658_960_540_25fps.mp4",
+      "stock_title": "advanced traffic management control room 38779109",
+      "stock_description": "",
+      "stock_author": "Kiwi and Camera",
+      "stock_author_url": "https://www.pexels.com/@kiwi-and-camera-2158354883",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "NVIDIA fleet intelligence software",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "176b50b34ccaf43407b642c7dca87d4f90e9e6b194c8539137b90e339f03d567",
+        "timing": {
+          "start": 12.3375,
+          "end": 19.18
+        },
+        "query": "NVIDIA fleet intelligence software",
+        "anchors": [
+          "nvidia",
+          "geforce",
+          "rtx",
+          "graphics card",
+          "gpu"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "cb742fe47a0ed3ac38cc3346aa32aa2524f3dfa75a70d24e406cfeeea7be83b0",
+        "review_media_sha256": "928a7f58be07fa48a3b1c13f802adfd90b43d8d9b3f38f310278d96c743688e2"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "928a7f58be07fa48a3b1c13f802adfd90b43d8d9b3f38f310278d96c743688e2",
+        "scene_sha256": "cb742fe47a0ed3ac38cc3346aa32aa2524f3dfa75a70d24e406cfeeea7be83b0",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 0.821,
+            "frame_sha256": "bd27060ad63b7edcf74b64a323c53beb145f942f05a18d428fe6848f4cf5404c"
+          },
+          {
+            "at_seconds": 3.421,
+            "frame_sha256": "125d02e7f498f250a30b804cabb60f073805394d1889ace505ce9a8a08fcfd61"
+          },
+          {
+            "at_seconds": 6.021,
+            "frame_sha256": "3fbfefb40d0f74b61c6866d63634bc906167479bbb640c155b467a4e86482a44"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.821,
+              "observation": "Control room with operators at desks and multiple monitors showing dashboards and map-like feeds; foreground person faces a bank of screens.",
+              "subject_box": [
+                0.112,
+                0.32,
+                0.604,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 3.421,
+              "observation": "Same control room from behind a seated operator; several monitors display graphical interfaces, maps, and data panels.",
+              "subject_box": [
+                0.19,
+                0.468,
+                0.612,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 6.021,
+              "observation": "Operator seated before a multi-monitor workstation with roadway imagery and data dashboards; room filled with similar stations.",
+              "subject_box": [
+                0.112,
+                0.448,
+                0.552,
+                0.998
+              ]
+            }
+          ],
+          "reason": "Illustrative footage of a busy operations center with prominent monitors and GPU-style workstation context matching Fleet Intelligence tracking; not synthetic or still, and subject remains visible across all samples."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8482300",
+      "stock_url": "https://www.pexels.com/video/man-showing-the-house-construction-to-the-clients-8482300/",
+      "stock_video_url": "https://videos.pexels.com/video-files/8482300/8482300-hd_1080_1920_25fps.mp4",
+      "stock_title": "man showing the house construction to the clients 8482300",
+      "stock_description": "",
+      "stock_author": "Thirdman",
+      "stock_author_url": "https://www.pexels.com/@thirdman",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "periodic inspections",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "7db9e0bd8a3cd619e46de445bf6d87b099294dae99fee546d09cbe1fa3a4eee2",
+        "timing": {
+          "start": 19.18,
+          "end": 32.635
+        },
+        "query": "periodic inspections",
+        "anchors": [
+          "periodic",
+          "inspections"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "cb9f35ef02f0f86426226bfba392082dadba2dfa01fb1f686f5e2e83bd8c2f94",
+        "review_media_sha256": "6cc6e336aed9801adb3195ca4c2a74924cf672fe0d55aaeb2f3c5a06664192e2"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "6cc6e336aed9801adb3195ca4c2a74924cf672fe0d55aaeb2f3c5a06664192e2",
+        "scene_sha256": "cb9f35ef02f0f86426226bfba392082dadba2dfa01fb1f686f5e2e83bd8c2f94",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 1.615,
+            "frame_sha256": "774a76a0281f83fd8a25e0716f06e56c89e41237562e65c331c22a14bb035c69"
+          },
+          {
+            "at_seconds": 6.727,
+            "frame_sha256": "686c82137b18a470f878765e22d024f0449b4c105a958eb8161c2de66f1ac5d7"
+          },
+          {
+            "at_seconds": 11.84,
+            "frame_sha256": "2902addf7f11c70fa7eef0f5707fd9605ad73526020fdb020667f9f76be6f36a"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.615,
+              "observation": "Four people wearing hard hats and masks walk through an unfinished concrete building, one carrying a red level, illustrating an in-person site inspection.",
+              "subject_box": [
+                0.37,
+                0.235,
+                0.91,
+                0.745
+              ]
+            },
+            {
+              "at_seconds": 6.727,
+              "observation": "The same inspection group moves forward through the doorway, with the woman in the beige dress leading and others following behind her.",
+              "subject_box": [
+                0.45,
+                0.25,
+                0.97,
+                0.765
+              ]
+            },
+            {
+              "at_seconds": 11.84,
+              "observation": "The group continues walking into the room, with the woman stepping through the doorway and the men following, maintaining the inspection context.",
+              "subject_box": [
+                0.4,
+                0.22,
+                0.99,
+                0.77
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable group conducting a physical walkthrough of an unfinished building, matching the narration's periodic in-person inspections; the footage is live-action, not synthetic or still."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "32212990",
+      "stock_url": "https://www.pexels.com/video/bustling-street-with-singapore-skyline-32212990/",
+      "stock_video_url": "https://videos.pexels.com/video-files/32212990/13738753_960_540_30fps.mp4",
+      "stock_title": "bustling street with singapore skyline 32212990",
+      "stock_description": "",
+      "stock_author": "CK Seng",
+      "stock_author_url": "https://www.pexels.com/@keat007",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "singapore based megaspeed",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "f1c67055cc019017a1b1f73fd6fcc8fabb72782cf1359cb036545869aee330ce",
+        "timing": {
+          "start": 32.635,
+          "end": 38.41
+        },
+        "query": "singapore based megaspeed",
+        "anchors": [
+          "singapore",
+          "based",
+          "megaspeed"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "947b8900ff1133e1649e2256749070f5f01b332b96b215f4b5d6450c7cce2ac2",
+        "review_media_sha256": "4cb6644b0d781f32620fad0d4744cada0504f1e4bcab92804e56236283d2efa7"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "4cb6644b0d781f32620fad0d4744cada0504f1e4bcab92804e56236283d2efa7",
+        "scene_sha256": "947b8900ff1133e1649e2256749070f5f01b332b96b215f4b5d6450c7cce2ac2",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 0.693,
+            "frame_sha256": "27228f82517b989bd95567e93376a5265c46ec5f87a85cca412214d30f6d83e9"
+          },
+          {
+            "at_seconds": 2.887,
+            "frame_sha256": "efbcccf842a4369dcca06f7d70fbf0371b6451b6413ec33940c85c8379134447"
+          },
+          {
+            "at_seconds": 5.082,
+            "frame_sha256": "fb9e31df1c400eb7762a105fb324d8980fb8e7bd377b3e139da0a97c30193e2b"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.693,
+              "observation": "Singapore city skyline with tall skyscrapers behind trees and road traffic, including a red car in the foreground",
+              "subject_box": [
+                0.25,
+                0.25,
+                0.7,
+                0.65
+              ]
+            },
+            {
+              "at_seconds": 2.887,
+              "observation": "Same Singapore skyline view with skyscrapers, trees, and vehicles on the road",
+              "subject_box": [
+                0.25,
+                0.25,
+                0.7,
+                0.65
+              ]
+            },
+            {
+              "at_seconds": 5.082,
+              "observation": "Continued view of Singapore skyline with high-rise buildings, road traffic, and trees",
+              "subject_box": [
+                0.25,
+                0.25,
+                0.7,
+                0.65
+              ]
+            }
+          ],
+          "reason": "Illustrative footage of Singapore's skyline provides the physical context for the Singapore-based Megaspeed narration; no logo or specific company identification is required."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
