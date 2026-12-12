@@ -1077,8 +1077,16 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         malformed_items = ()
         try:
             if edition != "after_close":
-                narration, claims = grounded_narration(
-                    candidate, sources, check_sentence_shape_repair=check_sentence_shape_repair)
+                try:
+                    narration, claims = grounded_narration(
+                        candidate, sources, check_sentence_shape_repair=check_sentence_shape_repair and attempt > 0)
+                except GroundedSentenceShapeError:
+                    if not check_sentence_shape_repair or attempt != 0:
+                        raise
+                    # Keep the normal first pass. Inspect raw item boundaries
+                    # only to decide whether a failed first pass can be repaired.
+                    grounded_narration(candidate, sources, check_sentence_shape_repair=True)
+                    raise
                 compacted = compact_grounded_numbers(claims, sources)
                 if len(compacted) < len(claims):
                     (folder / f"numerical_edit_{attempt}.json").write_text(json.dumps({

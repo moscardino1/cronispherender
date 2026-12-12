@@ -462,6 +462,7 @@ def grounded_responses(tmp_path):
 @pytest.mark.parametrize("failure,calls,match", [
     (None, 4, None),
     ("missing_stop", 4, None),
+    ("semicolon_cleanup", 3, None),
     ("repair_shape", 2, "one complete sentence"),
     ("repair_evidence", 2, "supplied source_id/evidence_id"),
     ("repair_figure", 2, "absent from its selected source"),
@@ -505,6 +506,17 @@ def test_private_hot_sentence_shape_repair_is_bounded(
     monkeypatch.setattr(staging, "save_preview", save)
 
     first, second = malformed, good
+    if failure == "semicolon_cleanup":
+        first = good
+        first["sentences"][2]["text"] = (
+            "Its dedicated humidity sensor measures changes in indoor moisture as the air around the device changes; "
+            "the dedicated sensor built into the casing lets the weather station track humidity inside a room."
+        )
+        # This candidate is accepted by the original deterministic splitter.
+        expected_narration, _ = evening_script.grounded_narration(first, sources)
+        assert len(evening_script.split_long_clauses(first)["sentences"]) == 5
+        packaging["scenes"][1]["visual_query"] = "humidity sensor"
+        packaging["scenes"][2]["visual_query"] = "weather station casing"
     if failure == "missing_stop":
         first["sentences"][2]["text"] = good["sentences"][2]["text"].rstrip(".")
     if failure == "first_evidence":
@@ -529,7 +541,8 @@ def test_private_hot_sentence_shape_repair_is_bounded(
     elif failure == "review_rejects":
         verdict.update(supported=False, issues=["Unsupported spoken claim"], narration_issues=["Unsupported spoken claim"])
 
-    provider = Mock(side_effect=[first, second, packaging, verdict][:calls])
+    responses = [first, packaging, verdict] if failure == "semicolon_cleanup" else [first, second, packaging, verdict]
+    provider = Mock(side_effect=responses[:calls])
     monkeypatch.setattr(openrouter_client, "generate_json", provider)
     if match is None:
         result = job.main()
@@ -545,14 +558,17 @@ def test_private_hot_sentence_shape_repair_is_bounded(
     assert provider.call_count == calls
     requests = [json.loads(call.kwargs["user"]) for call in provider.call_args_list]
     writes = [payload for payload in requests if "response_schema" in payload]
-    assert len(writes) == min(calls, 2)
+    assert len(writes) == (1 if failure == "semicolon_cleanup" else min(calls, 2))
     if len(writes) == 2:
         assert writes[0]["reports"] == writes[1]["reports"] == sources
         assert writes[0]["source_evidence"] == writes[1]["source_evidence"]
         assert writes[1]["sentence_shape_items"] == [3]
         assert "Fix only" in writes[1]["revision_instruction"]
         assert provider.call_args_list[0].kwargs["model"] == provider.call_args_list[1].kwargs["model"]
-    if calls == 4:
+    if failure == "semicolon_cleanup":
+        (review,) = [payload for payload in requests if "script" in payload]
+        assert " ".join(scene["narration"] for scene in review["script"]["scenes"]) == expected_narration
+    elif calls == 4:
         (review,) = [payload for payload in requests if "script" in payload]
         assert review["reports"] == sources
         assert [scene["narration"] for scene in review["script"]["scenes"]] == [
