@@ -1,6 +1,7 @@
 """Source and rights bindings for the local white Tech Files cards."""
 import hashlib
 import json
+from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -75,8 +76,14 @@ def load_overrides(folder):
     if path.is_symlink():
         raise ValueError("Cleared visuals manifest must be a local file")
     manifest = json.loads(path.read_text())
-    if not isinstance(manifest, dict) or any(not key.isdecimal() or not isinstance(record, dict)
-                                             for key, record in manifest.items()):
+    if not isinstance(manifest, dict) or any(
+        not key.isdecimal() or not (
+            isinstance(record, dict)
+            or isinstance(record, list) and 1 <= len(record) <= 8
+            and all(isinstance(item, dict) and item.get("kind") == "parody_art" for item in record)
+        )
+        for key, record in manifest.items()
+    ):
         raise ValueError("Cleared visuals needs a mapping from card index to local asset records")
     return manifest
 
@@ -205,15 +212,24 @@ def resolve_visuals(script, folder, *, reference=False):
     import subprocess
     import tempfile
 
-    overrides = {} if reference else load_overrides(folder)
+    try:
+        overrides = {} if reference else load_overrides(folder)
+    except (OSError, ValueError) as exc:
+        print(f"Optional card visuals unavailable: {exc}", flush=True)
+        overrides = {}
     resolved = []
     for index, card in enumerate(script["cards"]):
-        asset = overrides.get(str(index))
+        assets = overrides.get(str(index), [])
+        if isinstance(assets, list) and assets:
+            offset = date.fromisoformat(script["date"]).toordinal() % len(assets)
+            assets = assets[offset:] + assets[:offset]
+        elif isinstance(assets, dict):
+            assets = [assets]
         if reference and card["kind"] == "meme":
             proposal = {"source_id": _xiaomi_source(script)["id"], "premise": XIAOMI_EVIDENCE[0], "text": XIAOMI_JOKE}
-            asset = {**XIAOMI_ART, "premise_sha256": meme_digest(proposal),
-                     "premise": proposal["premise"], "source_id": proposal["source_id"]}
-        if asset:
+            assets = [{**XIAOMI_ART, "premise_sha256": meme_digest(proposal),
+                       "premise": proposal["premise"], "source_id": proposal["source_id"]}]
+        for asset in assets:
             visual = {"kind": asset.get("kind"), "asset": asset}
             try:
                 verify_visual(script, card, index, visual, folder, reference=reference)
@@ -235,8 +251,9 @@ def resolve_visuals(script, folder, *, reference=False):
                 print(f"Local card {index + 1}: using sourced graphics ({exc})", flush=True)
             else:
                 resolved.append(visual)
-                continue
-        if card["kind"] == "meme":
-            card.update(kind="big_number", text=_approved_sentences(script, card)[0])
-        resolved.append({"kind": "sourced_fact_graphic", "facts": fact_rows(script, card, index, reference)})
+                break
+        else:
+            if card["kind"] == "meme":
+                card.update(kind="big_number", text=_approved_sentences(script, card)[0])
+            resolved.append({"kind": "sourced_fact_graphic", "facts": fact_rows(script, card, index, reference)})
     return resolved

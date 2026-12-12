@@ -124,6 +124,22 @@ def test_unfit_or_missing_art_keeps_factual_span(tmp_path, changes):
     assert script["cards"][1]["text"] == joke()["premise"]
 
 
+def test_reviewed_painting_rotates_and_tries_valid_alternative(tmp_path):
+    script = reviewed_cards(load_script(), joke(), {"meme_supported": True, "meme_issues": []})
+    first = art(tmp_path)
+    path = tmp_path / "second.png"
+    Image.new("RGB", (400, 320), "#c98860").save(path)
+    second = {**first, "file": path.name, "sha256": digest(path), "title": "Second work"}
+    dump(tmp_path / "cleared_visuals.json", {"1": [first, second]})
+    selected = []
+    for day in ("2026-12-10", "2026-12-11"):
+        script["date"] = day
+        selected.append(resolve_visuals(script, tmp_path)[1]["asset"]["file"])
+    assert set(selected) == {first["file"], second["file"]}
+    dump(tmp_path / "cleared_visuals.json", {"1": [first, {**second, "license": "restricted"}]})
+    assert resolve_visuals(script, tmp_path)[1]["asset"] == first
+
+
 def test_caption_art_credit_does_not_affect_frame_pixels(tmp_path):
     asset = art(tmp_path)
     first, second = Image.new("RGB", (1080, 1920), "white"), Image.new("RGB", (1080, 1920), "white")

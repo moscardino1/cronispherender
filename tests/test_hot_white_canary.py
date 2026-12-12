@@ -282,7 +282,7 @@ def test_flask_receiver_accepts_only_explicit_format_and_returns_before_delivery
             with Image.open(stage / "reel_cover.jpg") as source:
                 cover = source.convert("RGB")
             if mutation == "cover":
-                wrong_title = _header({"kind": "headline", "text": LINES[0]}, "", "HOT NEWS")
+                wrong_title = _header({"kind": "headline", "text": LINES[0]}, "", "HOT NEWS", illustrated=True)
                 cover.paste(wrong_title.crop(HEADLINE_BOX), HEADLINE_BOX[:2])
             else:
                 ImageDraw.Draw(cover).rectangle((80, 600, 150, 670), fill="black")
@@ -305,7 +305,7 @@ def test_flask_receiver_accepts_only_explicit_format_and_returns_before_delivery
     # Disable only the local pixel comparison while creating the malformed
     # files. The receiver uses the real renderer and verifier below.
     with pytest.MonkeyPatch.context() as render:
-        render.setattr(news_card_render, "verify_hot_opening_headline", lambda *args: None)
+        render.setattr(news_card_render, "verify_hot_opening_headline", lambda *args, **kwargs: None)
         hot.prepare(folder.parent / "saved", stage, NOW, synthetic=True)
     monkeypatch.setattr(news_card_render, "_header", _header)
     response = send(stage=stage)

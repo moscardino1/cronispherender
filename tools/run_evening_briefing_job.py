@@ -717,7 +717,7 @@ def main():
             try:
                 writer = build_script
                 if white_preview:
-                    writer = partial(build_script, correction=(
+                    writer = partial(build_script, hot_clock=now, correction=(
                         "Ground the spoken sentences in excerpts from both independent newsrooms. "
                         "Use the first spoken sentence as the cover title, or reproduce an exact short "
                         "source title or passage from the opening scene's evidence. Keep the source's attribution."
