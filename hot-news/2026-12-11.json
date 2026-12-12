@@ -1,7 +1,7 @@
 {
   "date": "2026-12-11",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Daily Brief: 2026-12-11]",
   "title": "Border-control flaws exposed passports of global leaders.",
   "narration": "Security researcher Eaton Zveare found flaws in border-control systems across six countries. The flaws exposed passport scans, biometric data and travel records of high-profile people including OpenAI CEO Sam Altman and Microsoft co-founder Bill Gates. Basic missing authentication checks left critical systems open to compromise from the internet. In Nigeria alone, an attacker could have reached more than 800,000 international passports and more than 700,000 visas and e-visas. Zveare said he used purely manual tools and no AI, though AI could have done the work in under a day. All affected systems have since been secured after Zveare disclosed the flaws to the relevant authorities.",
@@ -416,5 +416,10 @@
       }
     }
   ],
-  "caption_digest": "9e883337c5c0e90339779e404a94d812d8638a4675657a013d6e5a7e04d7d3de"
+  "caption_digest": "9e883337c5c0e90339779e404a94d812d8638a4675657a013d6e5a7e04d7d3de",
+  "reel_posted": true,
+  "instagram_reel_media_id": "18112741543947008",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-12T09:58:58.334087-05:00"
 }
