@@ -1,0 +1,433 @@
+{
+  "date": "2026-12-12",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Daily Brief: 2026-12-12]",
+  "title": "Hyprlabs' Roobot Offers Free Delivery at Low Cost.",
+  "narration": "A robot delivered a salad to a woman's table at a San Francisco event on Thursday. Hyprlabs says each delivery costs about 20 cents, so restaurants pay a flat 10% fee while customers pay nothing for delivery. Amazon separately acquired Fauna Robotics in March, but that deal is unrelated to Hyprlabs' Roobot. Hyprlabs is assembling 40 hardened robots at its Cologne factory for a pilot program next year.",
+  "editorial_sources": [
+    "https://techcrunch.com/2026/12/11/zoox-co-founders-newest-project-is-a-shape-shifting-delivery-robot/",
+    "https://www.cnbc.com/2026/12/12/amazons-fauna-is-building-robots-for-everyone-its-still-early.html"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-12T17:57:15.891320-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "f6ee42efcef8414a2543a8f6b0a04974d3a69f55635a4eb60e37f1b46dd9afd9",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8084494",
+      "stock_url": "https://www.pexels.com/video/close-up-of-a-robot-8084494/",
+      "stock_video_url": "https://videos.pexels.com/video-files/8084494/8084494-sd_960_540_25fps.mp4",
+      "stock_title": "close up of a robot 8084494",
+      "stock_description": "",
+      "stock_author": "Pavel Danilyuk",
+      "stock_author_url": "https://www.pexels.com/@pavel-danilyuk",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "robot delivering salad on table close up",
+      "below_bar": {
+        "scene": 0,
+        "check": "min_visual_score",
+        "required": 4,
+        "observed": 3,
+        "candidate_url": "https://www.pexels.com/video/close-up-of-a-robot-8084494/",
+        "reviewer_reason": "The robot is clearly visible and illustrative, but no salad, table, delivery action, or event context appears in any sampled frame, so the required detail is missing."
+      },
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "1df8771e5fab91edb93fb84ee7d91151bb063b206521e98ff5f5f7f54fb3500e",
+        "timing": {
+          "start": 0.0,
+          "end": 5.08
+        },
+        "query": "robot delivering salad on table close up",
+        "anchors": [
+          "robot",
+          "delivering",
+          "salad",
+          "table"
+        ],
+        "broadened": true,
+        "review_scene_sha256": "684429781f47f53cb7bb2d5d0d0fade860c6ffa1e3127cc7bac6f1ca5d4a1d39",
+        "review_media_sha256": "f62a70447e70b5045232bb1e7bd686d4eaf3a1dfaa08af72ab565de945cc63ba"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "f62a70447e70b5045232bb1e7bd686d4eaf3a1dfaa08af72ab565de945cc63ba",
+        "scene_sha256": "684429781f47f53cb7bb2d5d0d0fade860c6ffa1e3127cc7bac6f1ca5d4a1d39",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 0.61,
+            "frame_sha256": "8a6af5749409a3278f31ac323452df33728d5faecf748f4585a0c0cacc01a51b"
+          },
+          {
+            "at_seconds": 2.54,
+            "frame_sha256": "89a3d4ecd16bd2e2b8cffbb10b0c8a0b86a7f3cd6f55660f82b3e2496645fb84"
+          },
+          {
+            "at_seconds": 4.47,
+            "frame_sha256": "c34c88920b473bc0b86e21fb610a23f8994af630ea4033f2289374b1df5ae7ab"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 3,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 0.61,
+              "observation": "White humanoid robot torso and head with glowing blue eye slits, shoulder joint and coiled cable visible against dark background.",
+              "subject_box": [
+                0.0,
+                0.0,
+                0.588,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 2.54,
+              "observation": "Same white robot upper body, head and shoulder joint, no salad or table visible.",
+              "subject_box": [
+                0.0,
+                0.0,
+                0.588,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 4.47,
+              "observation": "Same white robot upper body, head and shoulder joint, no salad or table visible.",
+              "subject_box": [
+                0.0,
+                0.0,
+                0.588,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The robot is clearly visible and illustrative, but no salad, table, delivery action, or event context appears in any sampled frame, so the required detail is missing."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8566716",
+      "stock_url": "https://www.pexels.com/video/a-robotic-rover-with-cameras-and-sensors-8566716/",
+      "stock_video_url": "https://videos.pexels.com/video-files/8566716/8566716-sd_960_540_30fps.mp4",
+      "stock_title": "a robotic rover with cameras and sensors 8566716",
+      "stock_description": "",
+      "stock_author": "Kindel Media",
+      "stock_author_url": "https://www.pexels.com/@kindelmedia",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "delivery robot with price tag close up",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "2667e8372867c84adeb686eb169712f5c432385bd579456014c4ed08572580e7",
+        "timing": {
+          "start": 5.08,
+          "end": 13.11
+        },
+        "query": "delivery robot with price tag close up",
+        "anchors": [
+          "delivery",
+          "robot",
+          "with",
+          "price",
+          "tag"
+        ],
+        "broadened": true,
+        "review_scene_sha256": "ea9300a750e38e8e9bff6818ea13aec6c5586091a17bdf2f020670d52e9fcf7c",
+        "review_media_sha256": "cff4d7f688b6312eb9fdf2ad8defc5ef2303b374830e8469377e93888c536a98"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "cff4d7f688b6312eb9fdf2ad8defc5ef2303b374830e8469377e93888c536a98",
+        "scene_sha256": "ea9300a750e38e8e9bff6818ea13aec6c5586091a17bdf2f020670d52e9fcf7c",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 0.964,
+            "frame_sha256": "10c84f5c0ea6ef780e6e0f9fcce686028d15902b9d91b23b7f4a6ae0b688e01f"
+          },
+          {
+            "at_seconds": 4.015,
+            "frame_sha256": "2f49682928bf4d8b3544b3c800e05160df8411fb3d2d9bc5ac01da472561be59"
+          },
+          {
+            "at_seconds": 7.066,
+            "frame_sha256": "248df031ed915600ac98322d5343d8d0b81edf73c6c5f198905352bd47f77be3"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.964,
+              "observation": "Close-up of a white delivery robot with red trim, camera/sensor strip, and \"Open here\" text on its lid.",
+              "subject_box": [
+                0.2,
+                0.13,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 4.015,
+              "observation": "White delivery robot in foreground with \"Open here\" text and a second robot visible behind it on a paved path.",
+              "subject_box": [
+                0.27,
+                0.12,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "at_seconds": 7.066,
+              "observation": "White delivery robot with \"Open here\" text, wheels visible, moving along an outdoor paved corridor.",
+              "subject_box": [
+                0.34,
+                0.12,
+                0.81,
+                1.0
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable delivery robot, matching the illustrative contract for low-cost delivery robot footage."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8979503",
+      "stock_url": "https://www.pexels.com/video/a-spinning-clicbot-8979503/",
+      "stock_video_url": "https://videos.pexels.com/video-files/8979503/8979503-sd_960_540_30fps.mp4",
+      "stock_title": "a spinning clicbot 8979503",
+      "stock_description": "",
+      "stock_author": "Kindel Media",
+      "stock_author_url": "https://www.pexels.com/@kindelmedia",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Amazon acquired Fauna Robotics",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "b26000b993f0443950162914f29f0206c5726c3acfa0b6fab8ee25a48dccfdcc",
+        "timing": {
+          "start": 13.11,
+          "end": 19.3275
+        },
+        "query": "Amazon acquired Fauna Robotics",
+        "anchors": [
+          "amazon",
+          "acquired",
+          "fauna",
+          "robotics"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "fff718bddd7752ae7c31018f847179a73766b51fae5793e60b4767022e03c656",
+        "review_media_sha256": "b21e23a3af15ae071efac99ef4a1109bfefdf5cfbeaf6e6026c54a42196f5c78"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "b21e23a3af15ae071efac99ef4a1109bfefdf5cfbeaf6e6026c54a42196f5c78",
+        "scene_sha256": "fff718bddd7752ae7c31018f847179a73766b51fae5793e60b4767022e03c656",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 0.746,
+            "frame_sha256": "ff9b19b42a72f9a715cb8762d51973129c17d2eb4cb5a180571da9c4539db670"
+          },
+          {
+            "at_seconds": 3.109,
+            "frame_sha256": "af1f987ef359790be272cad594a2530119eac77c37d7969606f009665b3d37ef"
+          },
+          {
+            "at_seconds": 5.471,
+            "frame_sha256": "2cf4d556f2dcebe6ea1428a9466afb1bb28cb33887acb3ecfa6bf98f5ada2868"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.746,
+              "observation": "White articulated robot arm with glowing joints and a blue-lit camera head, holding a flat gray end effector against a blurred indoor background.",
+              "subject_box": [
+                0.085,
+                0.12,
+                0.915,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 3.109,
+              "observation": "Same white robot arm shown from a slightly different angle, with multiple circular glowing joints and a gray gripper end effector.",
+              "subject_box": [
+                0.08,
+                0.12,
+                0.85,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 5.471,
+              "observation": "Robot arm continues to be visible with its camera head glowing blue and gray end effector extended, maintaining the same illustrative subject.",
+              "subject_box": [
+                0.085,
+                0.12,
+                0.92,
+                0.998
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a physical robot arm, which is an appropriate illustrative subject for an acquisition involving a robotics company; the narration explains the unseen business context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "32386627",
+      "stock_url": "https://www.pexels.com/video/futuristic-factory-floor-with-advanced-machinery-32386627/",
+      "stock_video_url": "https://videos.pexels.com/video-files/32386627/13815475_960_540_100fps.mp4",
+      "stock_title": "futuristic factory floor with advanced machinery 32386627",
+      "stock_description": "",
+      "stock_author": "Usman AbdulrasheedGambo",
+      "stock_author_url": "https://www.pexels.com/@theonlyabdulla",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "factory floor assembling robots",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "8a1a2b715b933426ff3c568c22b0b7d0489d4aaea4015229525c8a35213130fc",
+        "timing": {
+          "start": 19.3275,
+          "end": 25.0485
+        },
+        "query": "factory floor assembling robots",
+        "anchors": [
+          "floor",
+          "assembling",
+          "robots"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "ea54f0f258f13628228e563603b3c1c944cac70616e0054362488948b5225987",
+        "review_media_sha256": "74714fe1f30c40c6d31acd4c99d914944ba369d5d5212295c20cd304c9ac01ed"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "74714fe1f30c40c6d31acd4c99d914944ba369d5d5212295c20cd304c9ac01ed",
+        "scene_sha256": "ea54f0f258f13628228e563603b3c1c944cac70616e0054362488948b5225987",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 0.687,
+            "frame_sha256": "d14908bf7fefbe2abe8f9217f62275bf377ddf5a12b9a5961d4c4da81a7ac066"
+          },
+          {
+            "at_seconds": 2.861,
+            "frame_sha256": "0d1fa4a26d254d34d7dfa20add1a62bf278b12a1cbafd4a31753545b2cbf601e"
+          },
+          {
+            "at_seconds": 5.034,
+            "frame_sha256": "e37bb19af0acb9019c904abc4587e5293f26eefebd193ed8dc7b52c30b73a265"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.687,
+              "observation": "Clean factory floor with rows of white enclosed machine cells under bright overhead fluorescent lighting.",
+              "subject_box": [
+                0.0,
+                0.56,
+                1.0,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 2.861,
+              "observation": "Same factory floor with white machine cells and a red cart visible in the center aisle.",
+              "subject_box": [
+                0.0,
+                0.56,
+                1.0,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 5.034,
+              "observation": "Factory floor with white machine cells and a red cart near the center background.",
+              "subject_box": [
+                0.0,
+                0.56,
+                1.0,
+                0.998
+              ]
+            }
+          ],
+          "reason": "The footage shows a recognizable factory floor with industrial machine cells, matching the illustrative contract for robot assembly context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ],
+  "caption_digest": "29c6ba68e7e92f76fabddfdd5bf6c056667a7667cd447aecb4b5576494bdeb2e"
+}
