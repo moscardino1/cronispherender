@@ -1,7 +1,7 @@
 {
   "date": "2026-12-12",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Daily Brief: 2026-12-12]",
   "title": "Hyprlabs' Roobot Offers Free Delivery at Low Cost.",
   "narration": "A robot delivered a salad to a woman's table at a San Francisco event on Thursday. Hyprlabs says each delivery costs about 20 cents, so restaurants pay a flat 10% fee while customers pay nothing for delivery. Amazon separately acquired Fauna Robotics in March, but that deal is unrelated to Hyprlabs' Roobot. Hyprlabs is assembling 40 hardened robots at its Cologne factory for a pilot program next year.",
@@ -429,5 +429,10 @@
       }
     }
   ],
-  "caption_digest": "29c6ba68e7e92f76fabddfdd5bf6c056667a7667cd447aecb4b5576494bdeb2e"
+  "caption_digest": "29c6ba68e7e92f76fabddfdd5bf6c056667a7667cd447aecb4b5576494bdeb2e",
+  "reel_posted": true,
+  "instagram_reel_media_id": "18139365745737078",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-12T17:58:53.817916-05:00"
 }
