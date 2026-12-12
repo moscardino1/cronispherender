@@ -104,6 +104,26 @@ def candidate(tmp_path_factory):
     return root / "candidate", artifact
 
 
+def test_illustrated_hot_exports_library_painting_and_credit(tmp_path, monkeypatch):
+    from tools.news_card_plan import reviewed_cards
+    from tools.news_card_visuals import library_backdrop
+
+    for key in ("GITHUB_ACTIONS", "GITHUB_EVENT_NAME", "PUBLISH_EVENING"):
+        monkeypatch.delenv(key, raising=False)
+    saved, out = tmp_path / "saved", tmp_path / "out"
+    script = saved_inputs(saved)
+    proposal = {"source_id": "s0", "premise": QUOTES[0],
+                "text": 'Sensor: "I fit in one hand."\nScreen: "Same here."\nDesk: "Was I invited?"'}
+    reviewed_cards(script, proposal, {"meme_supported": True, "meme_issues": []})
+    assert script["cards"][1]["kind"] == "meme"
+    hot.dump(saved / "script.json", script)
+    hot.dump(saved / "hot-input.json", hot.input_fingerprint(saved))
+    result = hot.prepare(saved, out, NOW, synthetic=True)
+    backdrop = library_backdrop(result["script"])
+    assert backdrop["credit"] in result["caption"]
+    assert result["qa"]["artwork_credits"] == [backdrop["credit"]]
+
+
 def test_offline_hot_export_keeps_story_and_receipts(candidate):
     folder, artifact = candidate
     assert artifact["script"]["slot"] == "hot" and artifact["script"]["edition"] == "daily_news"

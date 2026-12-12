@@ -87,6 +87,15 @@ def _parody(image, input_folder, asset, text):
         painting = ImageOps.fit(source.convert("RGB"), (width, height), Image.Resampling.LANCZOS)
     image.paste(painting, (left, top))
     draw = ImageDraw.Draw(image)
+    if asset.get("library_id"):
+        for index, line in enumerate(line.strip() for line in text.splitlines() if line.strip()):
+            y = 980 + 118 * index
+            draw.rounded_rectangle((90, y, 990, y + 104), radius=26, fill="#ffffff", outline=HOT_INK, width=3)
+            rows, font, point = _fit(draw, line, 850, 42, lines=2, minimum=26)
+            top_line = y + (104 - len(rows) * (point + 7)) // 2
+            for row, value in enumerate(rows):
+                draw.text((540, top_line + row * (point + 7)), value, font=font, fill=HOT_INK, anchor="mt")
+        return
     for x, y in [(left + 12, top - 15), (left + width - 110, top + height - 16)]:
         draw.polygon([(x, y+7), (x+90, y), (x+99, y+25), (x+8, y+33)], fill="#e7dfc4")
     quotes = dict(line.split(":", 1) for line in text.splitlines() if line.strip())

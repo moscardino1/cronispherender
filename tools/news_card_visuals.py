@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 
 from tools.spoken_text import complete_sentences
 
+ROOT = Path(__file__).resolve().parents[1]
 XIAOMI_SOURCE = "https://www.theverge.com/tech/1053560/xiaomi-18-launch-china-cameras-specs-price"
 MET_OBJECT = "https://www.metmuseum.org/art/collection/search/435868"
 MET_RIGHTS = "https://collectionapi.metmuseum.org/public/collection/v1/objects/435868"
@@ -136,6 +137,22 @@ def meme_digest(proposal):
     return hashlib.sha256(json.dumps(record, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
+def library_backdrop(script):
+    from tools.brand_current import load_manifest
+
+    pool = load_manifest(ROOT / "assets/memes/manifest.json", "meme", root=ROOT)
+    order = sorted(pool)
+    if not order:
+        raise ValueError("The public-domain meme library is empty")
+    item = pool[order[date.fromisoformat(script["date"]).toordinal() % len(order)]]
+    return {
+        "kind": "parody_art", "library_id": item["id"], "file": item["path"],
+        "sha256": item["sha256"], "credit": item["credit"],
+        "license": item["license"], "source_url": item["source_url"],
+        "rights_url": item["license_url"],
+    }
+
+
 def _art_binding(script, card, record, reference):
     if reference:
         report = _xiaomi_source(script)
@@ -150,7 +167,16 @@ def _art_binding(script, card, record, reference):
     review = script.get("card_meme_review", {})
     proposal = review.get("proposal")
     if (review.get("supported") is not True or not can_review_meme(proposal, script["sources"])
-            or proposal["text"] != card["text"] or record.get("premise_sha256") != meme_digest(proposal)):
+            or proposal["text"] != card["text"]):
+        raise ValueError("Art is not bound to the independently reviewed joke premise")
+    if "library_id" in record:
+        if (script.get("slot"), script.get("hot_layout")) != ("hot", "illustrated_v1"):
+            raise ValueError("Library backdrops are available only for illustrated Hot")
+        expected = library_backdrop(script)
+        if record != {**expected, "file": record["file"]}:
+            raise ValueError("Parody backdrop differs from the dated public-domain library selection")
+        return
+    if record.get("premise_sha256") != meme_digest(proposal):
         raise ValueError("Art is not bound to the independently reviewed joke premise")
     if (record.get("mapping_reviewed") is not True or not record.get("rationale")
             or any(not isinstance(record.get(key), str) or not record[key].strip()
@@ -253,6 +279,18 @@ def resolve_visuals(script, folder, *, reference=False):
                 resolved.append(visual)
                 break
         else:
+            if card["kind"] == "meme" and (script.get("slot"), script.get("hot_layout")) == ("hot", "illustrated_v1"):
+                try:
+                    asset = library_backdrop(script)
+                    visual = {"kind": "parody_art", "asset": asset}
+                    verify_visual(script, card, index, visual, ROOT)
+                    with Image.open(asset_file(ROOT, asset)) as image:
+                        image.verify()
+                except (KeyError, OSError, ValueError) as exc:
+                    print(f"Optional library backdrop unavailable: {exc}", flush=True)
+                else:
+                    resolved.append(visual)
+                    continue
             if card["kind"] == "meme":
                 card.update(kind="big_number", text=_approved_sentences(script, card)[0])
             resolved.append({"kind": "sourced_fact_graphic", "facts": fact_rows(script, card, index, reference)})

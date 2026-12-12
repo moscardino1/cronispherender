@@ -140,6 +140,21 @@ def test_reviewed_painting_rotates_and_tries_valid_alternative(tmp_path):
     assert resolve_visuals(script, tmp_path)[1]["asset"] == first
 
 
+def test_hot_uses_rotating_library_art_without_a_topic_match_or_custom_mapping(tmp_path):
+    script = reviewed_cards(load_script(), joke(), {"meme_supported": True, "meme_issues": []})
+    script.update(slot="hot", hot_layout="illustrated_v1", date="2026-12-10")
+    first = resolve_visuals(script, tmp_path)[1]["asset"]
+    script["date"] = "2026-12-11"
+    second = resolve_visuals(script, tmp_path)[1]["asset"]
+    assert second["library_id"] != first["library_id"]
+    assert second["license"] in {"public_domain", "cc0"}
+    assert "speakers" not in second and script["cards"][1]["text"] == joke()["text"]
+    second["license"] = "restricted"
+    from tools.news_card_visuals import ROOT
+    with pytest.raises(ValueError, match="dated public-domain library"):
+        verify_visual(script, script["cards"][1], 1, {"kind": "parody_art", "asset": second}, ROOT)
+
+
 def test_caption_art_credit_does_not_affect_frame_pixels(tmp_path):
     asset = art(tmp_path)
     first, second = Image.new("RGB", (1080, 1920), "white"), Image.new("RGB", (1080, 1920), "white")

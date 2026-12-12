@@ -438,7 +438,7 @@ def render_white_card_body(script, audio, words, folder, ffmpeg, ffprobe, *, ass
                            visual_reference=False, transport_assets=False, hot_claim=None):
     from tools.news_card_plan import card_boundaries
     from tools.news_card_render import encoder, render_card_segments
-    from tools.news_card_visuals import asset_file, resolve_visuals
+    from tools.news_card_visuals import ROOT as VISUAL_ROOT, asset_file, library_backdrop, resolve_visuals
     from tools.reel_credits import decoded_frame
     from tools.video_briefing import align_scenes
     from tools.youtube_daily import _media_duration
@@ -460,7 +460,9 @@ def render_white_card_body(script, audio, words, folder, ffmpeg, ffprobe, *, ass
     for index, visual in enumerate(visuals):
         if "asset" not in visual:
             continue
-        source = asset_file(assets_folder, visual["asset"])
+        asset = visual["asset"]
+        source = (asset_file(VISUAL_ROOT, library_backdrop(script)) if asset.get("library_id")
+                  else asset_file(assets_folder, asset))
         if transport_assets:
             visual["asset"] = {**visual["asset"], "file": f"hot-asset-{index}"}
         target = folder / visual["asset"]["file"]
