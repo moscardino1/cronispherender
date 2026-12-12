@@ -1,7 +1,7 @@
 {
   "date": "2026-12-11",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-12-11]",
   "title": "NVIDIA adopts ownership model to curb AI chip diversion.",
   "narration": "NVIDIA will keep ownership of the AI computer systems it sells to cloud providers. The company will require those providers to disclose every end user and obtain U.S. export licenses when required. To verify location, NVIDIA will use its Fleet Intelligence software that monitors each GPU after deployment. Periodic in\u2011person inspections of the installed systems will add another layer of confirmation. Huang says these steps would let NVIDIA see where every system is and who is using it, preventing chips from being diverted to unauthorized buyers in China. If the model had been in place, the alleged diversion through Singapore\u2011based Megaspeed could have been stopped.",
@@ -419,5 +419,10 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18136953724763339",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-11T20:39:35.173651-05:00"
 }
