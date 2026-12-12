@@ -1,0 +1,420 @@
+{
+  "date": "2026-12-11",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Daily Brief: 2026-12-11]",
+  "title": "Border-control flaws exposed passports of global leaders.",
+  "narration": "Security researcher Eaton Zveare found flaws in border-control systems across six countries. The flaws exposed passport scans, biometric data and travel records of high-profile people including OpenAI CEO Sam Altman and Microsoft co-founder Bill Gates. Basic missing authentication checks left critical systems open to compromise from the internet. In Nigeria alone, an attacker could have reached more than 800,000 international passports and more than 700,000 visas and e-visas. Zveare said he used purely manual tools and no AI, though AI could have done the work in under a day. All affected systems have since been secured after Zveare disclosed the flaws to the relevant authorities.",
+  "editorial_sources": [
+    "https://arstechnica.com/security/2026/12/the-passport-data-of-world-leaders-was-exposed-by-flaws-in-border-systems/",
+    "https://www.cnbc.com/2026/12/11/passport-data-cyber-hack-altman-gates-royals.html"
+  ],
+  "pilot": false,
+  "replay": true,
+  "created_at": "2026-12-12T09:57:06.791269-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "75c209ad046892800219626f37fc2f799defb8ff1586d1afb2ec8e9766c2e910",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "30350799",
+      "stock_url": "https://www.pexels.com/video/professional-workspace-with-typing-hands-30350799/",
+      "stock_video_url": "https://videos.pexels.com/video-files/30350799/13009468_960_540_25fps.mp4",
+      "stock_title": "professional workspace with typing hands 30350799",
+      "stock_description": "",
+      "stock_author": "Jakub Zerdzicki",
+      "stock_author_url": "https://www.pexels.com/@jakubzerdzicki",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "security researcher at laptop",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "8bb95134c27048b5afed77c148dbf27d9f4233dc6b9622de79db0968f19c1630",
+        "timing": {
+          "start": 0.0,
+          "end": 5.68
+        },
+        "query": "security researcher at laptop",
+        "anchors": [
+          "security",
+          "researcher"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "bd37cb1b78393d0a556d593c7814c951c73e76a99d9fef8518dbc89f65d96599",
+        "review_media_sha256": "d8c17e71fc66481a45e72feed3fe85a6f38c9ac6f4b0367d477acf47e8eaa1c3"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "d8c17e71fc66481a45e72feed3fe85a6f38c9ac6f4b0367d477acf47e8eaa1c3",
+        "scene_sha256": "bd37cb1b78393d0a556d593c7814c951c73e76a99d9fef8518dbc89f65d96599",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 0.682,
+            "frame_sha256": "f03ff5f50775bae8dcaa50e6cc8ad86ccdb30ef4e97e4b4a8dec456be09cc2b1"
+          },
+          {
+            "at_seconds": 2.84,
+            "frame_sha256": "eedb3bb170333a86a3480a359d580457a95500b3e6a4738364505f9a9ed9cae1"
+          },
+          {
+            "at_seconds": 4.998,
+            "frame_sha256": "46424eaca4e768be2e8104c1ba41c95cc6cbe3cc35e5b297548a62ac9502d6a9"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.682,
+              "observation": "A person's hands rest on a laptop keyboard and trackpad on a wooden desk, with another laptop visible in the background.",
+              "subject_box": [
+                0.24,
+                0.54,
+                1.0,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 2.84,
+              "observation": "The same person's hands remain on the laptop keyboard and trackpad, illustrating a researcher at a computer.",
+              "subject_box": [
+                0.24,
+                0.54,
+                1.0,
+                0.998
+              ]
+            },
+            {
+              "at_seconds": 4.998,
+              "observation": "The hands have moved out of frame, leaving the laptop keyboard and trackpad visible on the desk.",
+              "subject_box": [
+                0.24,
+                0.54,
+                1.0,
+                0.998
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows a person using a laptop, matching the illustrative contract for a security researcher at a computer."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7821368",
+      "stock_url": "https://www.pexels.com/video/woman-holding-papers-while-using-laptop-7821368/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7821368/7821368-sd_960_540_25fps.mp4",
+      "stock_title": "woman holding papers while using laptop 7821368",
+      "stock_description": "",
+      "stock_author": "Mikhail Nilov",
+      "stock_author_url": "https://www.pexels.com/@mikhail-nilov",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "person reviewing passport scans",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "e88f6d939522e0bbc01cfdcc2b8cf536b79e7d5a90a8f78aad34f6785c02762d",
+        "timing": {
+          "start": 5.68,
+          "end": 21.56
+        },
+        "query": "person reviewing passport scans",
+        "anchors": [
+          "reviewing",
+          "passport",
+          "scans"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "3ab2061975de01ff969e93c3baa18fafda17491debb38b376d1d4413c0c82d1d",
+        "review_media_sha256": "5ca926c2485fd2081de7c4fb4082d3218712f70fb23ff0b4c1698f164b026cfc"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "5ca926c2485fd2081de7c4fb4082d3218712f70fb23ff0b4c1698f164b026cfc",
+        "scene_sha256": "3ab2061975de01ff969e93c3baa18fafda17491debb38b376d1d4413c0c82d1d",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 1.906,
+            "frame_sha256": "769a369c7cef92fb741520bcbcae51408f1cbb72ae9696dfb4dccf7461db6897"
+          },
+          {
+            "at_seconds": 7.94,
+            "frame_sha256": "88b9903b123cb125bf0c3008ea864c7d7a485af3e594e9964fa9e08616de7eca"
+          },
+          {
+            "at_seconds": 13.974,
+            "frame_sha256": "1f6012e40378020a8d3eff1f211b813fad843bf5e258260c7e61bae5cfd6284e"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.906,
+              "observation": "A person in black clothing sits at a wooden table using a silver laptop while their other hand rests on printed documents beside a brown wallet.",
+              "subject_box": [
+                0.385,
+                0.07,
+                0.843,
+                0.862
+              ]
+            },
+            {
+              "at_seconds": 7.94,
+              "observation": "The same person continues using the laptop with printed documents and a brown wallet visible on the table beside them.",
+              "subject_box": [
+                0.692,
+                0.0,
+                1.0,
+                0.5
+              ]
+            },
+            {
+              "at_seconds": 13.974,
+              "observation": "The person wearing glasses looks down at documents, consistent with reviewing passport scans or travel records.",
+              "subject_box": [
+                0.242,
+                0.142,
+                0.687,
+                1.0
+              ]
+            }
+          ],
+          "reason": "The footage shows a person reviewing documents on a laptop and printed papers, matching the illustrative contract for passport scans and travel records; all three frames show the required subject clearly."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "9207809",
+      "stock_url": "https://www.pexels.com/video/video-of-passport-9207809/",
+      "stock_video_url": "https://videos.pexels.com/video-files/9207809/9207809-sd_960_540_30fps.mp4",
+      "stock_title": "video of passport 9207809",
+      "stock_description": "",
+      "stock_author": "FLPhotography .li",
+      "stock_author_url": "https://www.pexels.com/@flphotography-li-2691390",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "international passports visas",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "504120bdc25ecc65f545a4408f95dec43f792389f93138e05526de21555c6512",
+        "timing": {
+          "start": 21.56,
+          "end": 36.2
+        },
+        "query": "international passports visas",
+        "anchors": [
+          "international",
+          "passports",
+          "visas"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "448b351bdd07365a47017f21fee742eb5502ce6d0b19d3aac7d185fa4cd88ca5",
+        "review_media_sha256": "5e7959c3902042bea12cca7f28146833d518b6b6c14c40aa4d6edcd77b14bc93"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "5e7959c3902042bea12cca7f28146833d518b6b6c14c40aa4d6edcd77b14bc93",
+        "scene_sha256": "448b351bdd07365a47017f21fee742eb5502ce6d0b19d3aac7d185fa4cd88ca5",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 1.757,
+            "frame_sha256": "87e44be5900589854026e59e20abf26bf0141c711d5c5155d47ae14e084e829e"
+          },
+          {
+            "at_seconds": 7.32,
+            "frame_sha256": "76bafc489a445a4ad6bc98d9164d8e053bc3a9d2cfe51cb5eb7d1a87336987e3"
+          },
+          {
+            "at_seconds": 12.883,
+            "frame_sha256": "8d6778c7e5333e3d7e6435451973d6f1b3bd4cc1ddf0f5403942c4d45528e807"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.757,
+              "observation": "A blue United States passport lies on a white surface with a red passport partially visible behind it.",
+              "subject_box": [
+                0.732,
+                0.244,
+                1.0,
+                0.893
+              ]
+            },
+            {
+              "at_seconds": 7.32,
+              "observation": "Three passports are fanned out: a blue United States passport on top, a dark Canadian passport in the middle, and a red passport behind.",
+              "subject_box": [
+                0.472,
+                0.375,
+                0.988,
+                0.962
+              ]
+            },
+            {
+              "at_seconds": 12.883,
+              "observation": "The same three passports remain visible, now including text on the red European Union United Kingdom passport.",
+              "subject_box": [
+                0.198,
+                0.078,
+                0.732,
+                0.997
+              ]
+            }
+          ],
+          "reason": "All three frames show prominent recognizable international passports, matching the illustrative contract for passports and visas."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7255101",
+      "stock_url": "https://www.pexels.com/video/police-officer-monitoring-security-camera-while-looking-at-the-monitor-screen-7255101/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7255101/7255101-sd_960_506_30fps.mp4",
+      "stock_title": "police officer monitoring security camera while looking at the monitor screen 7255101",
+      "stock_description": "",
+      "stock_author": "TREEDEO.ST",
+      "stock_author_url": "https://www.pexels.com/@treedeo",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "systems secured authorities",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "d67cd9efbf41c983e9d1c465408a3fbd448dddb502ba8d72adc8ca18bf87ef9e",
+        "timing": {
+          "start": 36.2,
+          "end": 41.895
+        },
+        "query": "systems secured authorities",
+        "anchors": [
+          "systems",
+          "secured",
+          "authorities"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "ff072f839e0249b00ff1239f30e6a27b872c7211d0c61913213a1ad04d20e65d",
+        "review_media_sha256": "62ee55fdd561cbf50af8019c8a885fa1597a887da9fe6dd9cc3a4db43a0ce644"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "62ee55fdd561cbf50af8019c8a885fa1597a887da9fe6dd9cc3a4db43a0ce644",
+        "scene_sha256": "ff072f839e0249b00ff1239f30e6a27b872c7211d0c61913213a1ad04d20e65d",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 0.683,
+            "frame_sha256": "21f79e4f3a1d789d634f43ce0dc0d8e7f868d1fb505afaf0b0d700058f536dcd"
+          },
+          {
+            "at_seconds": 2.848,
+            "frame_sha256": "729e4a76bb500e3c2cf66b97511c989d277c58b9cbc05a79117fd7f2ffdcd779"
+          },
+          {
+            "at_seconds": 5.012,
+            "frame_sha256": "75c084a26cf2b76401a2c30f15ddfc576d6d1467bca3058c84002425c84c40cd"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 0.683,
+              "observation": "Security operations center with multiple monitors showing camera feeds and three personnel reviewing screens",
+              "subject_box": [
+                0.25,
+                0.12,
+                0.84,
+                0.7
+              ]
+            },
+            {
+              "at_seconds": 2.848,
+              "observation": "Same security operations center with personnel standing before wall of monitors displaying surveillance feeds",
+              "subject_box": [
+                0.25,
+                0.12,
+                0.84,
+                0.7
+              ]
+            },
+            {
+              "at_seconds": 5.012,
+              "observation": "Security operations center continues with staff monitoring multiple screens showing camera footage",
+              "subject_box": [
+                0.25,
+                0.12,
+                0.84,
+                0.7
+              ]
+            }
+          ],
+          "reason": "Illustrative security operations center with monitors and personnel matches the systems-secured context; subject is visible and footage is live-action rather than still or synthetic."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ],
+  "caption_digest": "9e883337c5c0e90339779e404a94d812d8638a4675657a013d6e5a7e04d7d3de"
+}
