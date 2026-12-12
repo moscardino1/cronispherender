@@ -176,15 +176,28 @@ def require_single_source_coverage(scenes, cover):
         raise ValueError("Single-source hook must carry the report's lead")
 
 
-def grounded_narration(candidate, sources):
+class GroundedSentenceShapeError(ValueError):
+    def __init__(self, claims=(), items=()):
+        super().__init__("Each grounded item must be one complete sentence")
+        self.claims = claims
+        self.items = items
+
+
+def grounded_narration(candidate, sources, *, check_sentence_shape_repair=False):
     """Bind each spoken sentence to supplied evidence before packaging."""
-    parsed = GroundedNarrationResponse.model_validate(split_long_clauses(candidate))
+    parsed = GroundedNarrationResponse.model_validate(
+        candidate if check_sentence_shape_repair else split_long_clauses(candidate))
     claims = [item.model_dump() for item in parsed.sentences]
     used = set()
+    malformed_items = []
     for index, claim in enumerate(claims):
         text = claim["text"] = re.sub(r"\s+", " ", claim["text"]).strip()
         if complete_sentences(text) != [text]:
-            raise ValueError("Each grounded item must be one complete sentence")
+            if not check_sentence_shape_repair:
+                raise GroundedSentenceShapeError()
+            # Reject evidence, figures or newsroom failures before considering
+            # an item-shape repair. Keep the model's item boundaries and refs.
+            malformed_items.append(index + 1)
         resolve_evidence({"scenes": [claim]}, sources)
         supporting = [source["text"] for source in sources
                       if source["id"] in {e["source_id"] for e in claim["evidence"]}]
@@ -195,6 +208,8 @@ def grounded_narration(candidate, sources):
         used.update(e["source_id"] for e in claim["evidence"])
     if len({s["newsroom"] for s in sources if s["id"] in used}) < (1 if single_source(sources) else 2):
         raise ValueError("Grounded narration needs two independent newsrooms")
+    if malformed_items:
+        raise GroundedSentenceShapeError(claims, malformed_items)
     return " ".join(claim["text"] for claim in claims), claims
 
 
@@ -940,7 +955,9 @@ def focus_reports(sources):
     return "one reported technology development", sources
 
 
-def build_script(sources, day, folder, *, correction="", word_target=None, _narrative_revision=0, _revised_narration="", previous_reel="", replay=False, local_cards=False, hot_clock=None, hot_excluded=()):
+def build_script(sources, day, folder, *, correction="", word_target=None, _narrative_revision=0, _revised_narration="",
+                 previous_reel="", replay=False, local_cards=False, hot_clock=None, hot_excluded=(),
+                 allow_hot_sentence_shape_repair=False):
     from tools.openrouter_client import generate_json, get_available_free_models
     from tools.reel_formats import edition_for
     edition = edition_for(sources)
@@ -961,6 +978,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         sources, excluded = select_sources(sources, day, hot_clock)
         excluded_reports = (*hot_excluded, *excluded)
     card_writer = local_cards or hot_clock is not None
+    check_sentence_shape_repair = hot_clock is not None and allow_hot_sentence_shape_repair
     single = single_source(sources)
     from tools.reel_creative import assignment
     creative = assignment(day, edition, replay=replay)
@@ -1044,7 +1062,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
     attempt_reports = []
     claims = []
     date_repair_requested = False
-    for attempt in range(3 if edition != "after_close" else 4):
+    narration_attempts = 2 if check_sentence_shape_repair else (3 if edition != "after_close" else 4)
+    for attempt in range(narration_attempts):
         # Switch only the automatically selected model, never an explicit override.
         if attempt >= 2 and available:
             tried = {report["requested_model"] for report in attempt_reports}
@@ -1055,9 +1074,19 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             user=narrative_user, model=model, max_tokens=1800,
             exclude_models=excluded_models, include_model=True)
         schema_issues = []
+        malformed_items = ()
         try:
             if edition != "after_close":
-                narration, claims = grounded_narration(candidate, sources)
+                try:
+                    narration, claims = grounded_narration(
+                        candidate, sources, check_sentence_shape_repair=check_sentence_shape_repair and attempt > 0)
+                except GroundedSentenceShapeError:
+                    if not check_sentence_shape_repair or attempt != 0:
+                        raise
+                    # Keep the normal first pass. Inspect raw item boundaries
+                    # only to decide whether a failed first pass can be repaired.
+                    grounded_narration(candidate, sources, check_sentence_shape_repair=True)
+                    raise
                 compacted = compact_grounded_numbers(claims, sources)
                 if len(compacted) < len(claims):
                     (folder / f"numerical_edit_{attempt}.json").write_text(json.dumps({
@@ -1072,6 +1101,10 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             narration = ""
             schema_issues = ["Narration response schema/evidence: " + (json.dumps(
                 exc.errors(include_url=False, include_context=False, include_input=False)) if isinstance(exc, ValidationError) else str(exc))]
+            if isinstance(exc, GroundedSentenceShapeError) and exc.items:
+                malformed_items, claims = exc.items, exc.claims
+                # Diagnostic only. This narration cannot pass with a schema issue.
+                narration = " ".join(claim["text"] for claim in claims)
         dump_path = folder / f"narration_{attempt}.json"
         dump_path.write_text(json.dumps(candidate, indent=2))
         if edition == "after_close" and 40 <= len(narration.split()) < minimum and complete_sentences(narration):
@@ -1080,7 +1113,13 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 (folder / f"expanded_{attempt}.json").write_text(json.dumps({"narration": narration}, indent=2))
             except (ValueError, TypeError, KeyError):
                 pass
-        sentences = complete_sentences(narration)
+        if malformed_items:
+            # Diagnose item lengths without letting a missing stop join two
+            # separate model items into an artificial overlong sentence.
+            sentences = [sentence for claim in claims
+                         for sentence in (complete_sentences(claim["text"]) or [claim["text"]])]
+        else:
+            sentences = complete_sentences(narration)
         issues, warnings = list(schema_issues), []
         if single and not schema_issues and sources[0]["newsroom"] not in narration:
             issues.append(f"Name {sources[0]['newsroom']} in the first or second spoken sentence.")
@@ -1117,7 +1156,12 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         if unsupported:
             issues.append("Remove unsupported or rounded numerical values: " + repr(sorted(unsupported)))
         date_errors = []
-        if edition == "daily_news" and claims and len(sentences) >= 4:
+        if edition == "daily_news" and claims and malformed_items:
+            catalog = {source["id"]: source["text"] for source in sources}
+            for i, claim in enumerate(claims):
+                if undated_market_figure(claim["text"], [catalog[ref["source_id"]] for ref in claim["evidence"]]):
+                    date_errors.append(f"sentences[{i}]: date the price/market figure")
+        elif edition == "daily_news" and claims and len(sentences) >= 4:
             catalog = {source["id"]: source["text"] for source in sources}
             for i, scene in enumerate(narration_scenes(narration)):
                 if any(undated_market_figure(claim["text"], [catalog[ref["source_id"]] for ref in claim["evidence"]])
@@ -1147,22 +1191,33 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         print("Recap narration: " + json.dumps(report), flush=True)
         if not issues:
             break
-        if hot_clock is not None:
+        repair_shape = bool(attempt == 0 and malformed_items and issues == schema_issues)
+        if hot_clock is not None and not repair_shape:
             raise EditorialRejected("Hot development failed grounded narration: " + " | ".join(issues))
         if date_errors:
             if date_repair_requested:
                 raise EditorialRejected("Original narration failed before packaging: " + " | ".join(issues))
             date_repair_requested = True
-        numeric_instruction = (f"Keep at most {MAX_NUMERICAL_FACTS} essential source-supported figures. "
-                               "Remove secondary figures even when supported; retain only those needed for the main explanation. "
-                               "Never round a value or turn an exact reported comparison into an unsupported claim. ")
-        narrative_user = json.dumps({**narrative_input,
-                                    "previous_narration": narration, "previous_response": candidate,
-                                    "fix_all": issues,
-                                    "revision_instruction": "Repair the failed sentences and keep the valid supported sentences and their evidence references. "
-                                    "For a copied passage, explain the whole idea in different words; do not replace it with another quotation from the reports. "
-                                    "For a long opening, split its context into the next sentence and aim for 8–12 words in the first. "
-                                    + numeric_instruction + "Recheck every returned sentence, including newly introduced wording, within the TOTAL word budget."})
+        rewrite = {**narrative_input, "previous_narration": narration, "previous_response": candidate, "fix_all": issues}
+        if repair_shape:
+            rewrite["sentence_shape_items"] = malformed_items
+            rewrite["revision_instruction"] = (
+                "Fix only the listed 1-based items so each item contains exactly one complete sentence. "
+                "Keep the valid items unchanged. Preserve claims, attribution, figures and uncertainty. "
+                "Add no claims. Use only the same reports and select the exact excerpt for every "
+                "repaired sentence. Do not copy evidence references across sentences without support."
+            )
+        else:
+            rewrite["revision_instruction"] = (
+                "Repair the failed sentences and keep the valid supported sentences and their evidence references. "
+                "For a copied passage, explain the whole idea in different words; do not replace it with another quotation from the reports. "
+                "For a long opening, split its context into the next sentence and aim for 8–12 words in the first. "
+                f"Keep at most {MAX_NUMERICAL_FACTS} essential source-supported figures. "
+                "Remove secondary figures even when supported; retain only those needed for the main explanation. "
+                "Never round a value or turn an exact reported comparison into an unsupported claim. "
+                "Recheck every returned sentence, including newly introduced wording, within the TOTAL word budget."
+            )
+        narrative_user = json.dumps(rewrite)
     else:
         raise EditorialRejected("Original narration failed before packaging: " + " | ".join(issues))
     def relevant_evidence(source):
