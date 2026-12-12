@@ -50,6 +50,10 @@ def check_context(script, day, now):
         raise ValueError("Hot white candidate requires automatic same-day Hot/daily_news")
 
 
+class IneligibleHotWhiteSources(ValueError):
+    """The reports cannot support one automatic Hot White story."""
+
+
 def select_sources(sources, day, now):
     from tools.daily_news_sources import shared_development_words
     from tools.evening_sources import validate_source
@@ -57,7 +61,7 @@ def select_sources(sources, day, now):
 
     if not sources or any(s.get("edition") != "daily_news" or s.get("forced") or s.get("single_source")
                           for s in sources):
-        raise ValueError("Hot white requires automatic, multi-source daily_news reporting")
+        raise IneligibleHotWhiteSources("Hot white requires automatic, multi-source daily_news reporting")
     selected, excluded = scope(sources)
     owners = {"Engadget": "yahoo", "TechCrunch": "regent"}
     for source in selected:
@@ -66,8 +70,20 @@ def select_sources(sources, day, now):
             or len({s["url"] for s in selected}) < 2
             or len({s["id"] for s in selected}) != len(selected)
             or not any(shared_development_words(selected[0], peer) for peer in selected[1:])):
-        raise ValueError("Hot white needs independent corroboration of one development")
+        raise IneligibleHotWhiteSources("Hot white needs independent corroboration of one development")
     return list(selected), excluded
+
+
+def corroborated_pair(pair, *, day, now):
+    from tools.daily_news_sources import IneligibleReport
+
+    if len(pair) != 2:
+        return False
+    try:
+        selected, _ = select_sources(pair, day, now)
+    except (IneligibleHotWhiteSources, IneligibleReport):
+        return False
+    return selected == list(pair)
 
 
 def require_unique(script, history):

@@ -667,6 +667,10 @@ def main():
         else:
             previous_reel, excluded_urls = published_peer_context(token, day, edition, **slot_options)
             from tools.daily_news_sources import repeated_story
+            pair_validator = None
+            if white_preview:
+                from tools.hot_white_canary import corroborated_pair
+                pair_validator = partial(corroborated_pair, day=day, now=now)
             if recent_stories:
                 excluded_urls = set(excluded_urls) | {url for record in recent_stories
                                                        for url in record.get("editorial_sources", [])}
@@ -688,8 +692,9 @@ def main():
                 sources = collect_explicit_reports(urls, day, previous_reel=previous_reel,
                                                    excluded_urls=excluded_urls, recent_stories=recent_stories,
                                                    single_source=single)
-            elif (retained := resume_reports(folder, day, edition, excluded_urls=excluded_urls)) and not any(
-                    repeated_story(s, recent_stories) for s in retained):
+            elif ((retained := resume_reports(folder, day, edition, excluded_urls=excluded_urls))
+                  and not any(repeated_story(s, recent_stories) for s in retained)
+                  and (pair_validator is None or pair_validator(retained))):
                 from tools.reel_formats import edition_for
                 sources, edition = retained, edition_for(retained)
                 print("Resuming verified original reporting from the failed run; source selection is complete.", flush=True)
@@ -706,8 +711,17 @@ def main():
                     from tools.daily_news_sources import collect_fresh_reports
                     sources = collect_fresh_reports(day, edition, previous_reel=previous_reel, excluded_urls=excluded_urls, recent_stories=recent_stories)
             else:
-                from tools.daily_news_sources import collect_fresh_reports
-                sources = collect_fresh_reports(day, edition, previous_reel=previous_reel, excluded_urls=excluded_urls, recent_stories=recent_stories)
+                from tools.daily_news_sources import NoEligibleSourcePair, collect_fresh_reports
+                selection = {"now": now, "pair_validator": pair_validator} if white_preview else {}
+                try:
+                    sources = collect_fresh_reports(day, edition, previous_reel=previous_reel,
+                                                   excluded_urls=excluded_urls, recent_stories=recent_stories,
+                                                   **selection)
+                except NoEligibleSourcePair:
+                    if not white_preview:
+                        raise
+                    return {"ok": True, "published": False, "skipped": True, "date": day,
+                            "reason": "no_corroborated_white_hot_pair"}
             dump(folder / "sources.json", sources)
             for source in sources:
                 print(f"Verified {source['newsroom']}: {source['title']} ({source['published_at']})", flush=True)

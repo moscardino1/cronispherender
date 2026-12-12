@@ -181,3 +181,89 @@ def test_shared_window_behavior_across_news_and_explainer_editions(monkeypatch):
     records = {host: [{**entry(host), 'published': weekend - timedelta(hours=40)}] for host in hosts[:2]}
     items = collected(monkeypatch, records, day='2026-12-06', now=weekend)
     assert len(items) == 2 and all('breaking_window' not in item for item in items)
+
+
+def airport_pair_reports(now):
+    # The two lead headlines share "security", but only the Denver pilot
+    # corroborates the event in the scanner report.
+    airport = {**source("Engadget", "www.engadget.com"), "title": "What shows up on TSA airport security body scanners?",
+               "text": ("The TSA expanded its scanner pilot at Denver. The technology helps screen travelers. "
+                        "The checkpoint uses imaging to flag an area for a second screening. ") * 10}
+    security = {**source(), "title": "AI Security Risks Have Created a Closing Window of Peril",
+                "text": ("A new investigation considers general AI security risks and privacy. "
+                         "The researchers describe organizational safeguards for technology. ") * 10}
+    corroboration = {**source("Ars Technica", "arstechnica.com"),
+                     "title": "TSA expands scanner pilot at Denver with updated technology",
+                     "text": ("Denver's pilot uses TSA scanners to screen travelers. "
+                              "The new devices are part of a checkpoint equipment trial. ") * 10}
+    return [{**report, "published_at": (now - timedelta(hours=age)).isoformat()}
+            for report, age in zip((airport, security, corroboration), (1, 2, 19))]
+
+
+def mock_airport_feeds(monkeypatch, reports):
+    configured = {feed["url"]: feed["host"] for feed in feeds()}
+    articles = {report["url"]: report for report in reports}
+    fetched = []
+
+    def read(url):
+        if url in configured:
+            return rss([{"title": report["title"], "url": report["url"], "author": report["author"],
+                         "published": datetime.fromisoformat(report["published_at"])}
+                        for report in reports if urlparse(report["url"]).hostname == configured[url]])
+        fetched.append(url)
+        return ("<article><p>" + escape(articles[url]["text"]) + "</p></article>").encode()
+
+    monkeypatch.setattr(news, "read_public", read)
+    monkeypatch.setattr(news.hot_story_scout, "collect", lambda **kwargs: [])
+    return fetched
+
+
+def test_optional_pair_validator_filters_before_ranking_without_more_fetches(monkeypatch):
+    from tools.hot_white_canary import corroborated_pair
+
+    reports = airport_pair_reports(NOW)
+    fetched = mock_airport_feeds(monkeypatch, reports)
+    ordinary = news.collect_fresh_reports(DAY, "daily_news", now=NOW, heat=[])
+    assert {report["newsroom"] for report in ordinary} == {"Engadget", "Wired"}
+    assert not corroborated_pair(ordinary, day=DAY, now=NOW)
+    original_fetches = list(fetched)
+    fetched.clear()
+    eligible = []
+
+    def validate(pair):
+        assert [report["id"] for report in pair] == ["s0", "s1"]
+        if corroborated_pair(pair, day=DAY, now=NOW):
+            eligible.append(pair)
+            return True
+        return False
+
+    selected = news.collect_fresh_reports(DAY, "daily_news", now=NOW, heat=[], pair_validator=validate)
+    assert {report["newsroom"] for report in selected} == {"Engadget", "Ars Technica"}
+    assert eligible == [selected]  # Same lead order and IDs as the winner.
+    assert fetched == original_fetches
+
+
+def test_pair_filter_preserves_provider_and_parsing_failures():
+    from tools.hot_white_canary import corroborated_pair
+
+    with pytest.raises(RuntimeError, match="ReadTimeout") as error:
+        news.select_reports([], now=NOW, diagnostics=["Wired: ReadTimeout"], pair_validator=lambda pair: False)
+    assert not isinstance(error.value, news.NoEligibleSourcePair)
+    candidate = airport_pair_reports(NOW)
+    candidate[0]["published_at"] = "invalid"
+    with pytest.raises(ValueError, match="Invalid isoformat"):
+        news.select_reports(candidate, now=NOW,
+                            pair_validator=lambda pair: corroborated_pair(pair, day=DAY, now=NOW))
+
+
+def test_cooldown_fresh_pairs_only_include_eligible_reports(monkeypatch):
+    from tools.hot_white_canary import corroborated_pair
+
+    reports = airport_pair_reports(NOW)
+    monkeypatch.setattr(news.entity_cooldown, "entity_cooled",
+                        lambda source, history, now: (source["newsroom"] == "Ars Technica", "recent coverage"))
+    selected = news.select_reports(reports, now=NOW,
+                                   pair_validator=lambda pair: corroborated_pair(pair, day=DAY, now=NOW))
+    # The fresh but unrelated pair cannot prevent the existing cooldown
+    # fallback when only the cooled report independently corroborates the lead.
+    assert [report["newsroom"] for report in selected] == ["Engadget", "Ars Technica"]
