@@ -716,6 +716,7 @@ def test_selected_failure_restores_only_checksummed_stages_for_the_same_slot_and
     (folder / "stock/clip_00.mp4").write_bytes(b"accepted clip bytes")
     old_name = f"reel-work-{kind}-2026-10-23-" + "0" * 16
     archive = tmp_path / "checkpoint.zip"
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "schedule")
     pack(folder, archive, old_name)
     wrapper = BytesIO()
     with zipfile.ZipFile(wrapper, "w") as outer:
@@ -726,7 +727,8 @@ def test_selected_failure_restores_only_checksummed_stages_for_the_same_slot_and
     download = MagicMock()
     download.__enter__.return_value = download
     download.iter_content.return_value = [wrapper.getvalue()]
-    with patch("tools.reel_checkpoint.requests.get", side_effect=[listing, download]):
+    producer = Mock(json=lambda: {"id": 123, "event": "schedule", "display_title": "[publish] Reel"})
+    with patch("tools.reel_checkpoint.requests.get", side_effect=[listing, producer, download]):
         assert restore_run(kind, "2026-10-23", tmp_path / "resumed", 123)
     for name in ["script.json", "narration.wav", "stock/clip_00.mp4"]:
         assert (tmp_path / "resumed" / name).read_bytes() == (folder / name).read_bytes()
@@ -757,7 +759,8 @@ def test_origins_keeps_completed_stages_and_never_substitutes_news(tmp_path, mon
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "narration.wav").write_bytes(b"completed recording")
         raise errors[temporary]
-    def restore_checkpoint(kind, day, folder):
+    def restore_checkpoint(kind, day, folder, *, publish_intent):
+        assert publish_intent
         if temporary == "legacy_failure":
             folder.mkdir(parents=True, exist_ok=True)
             (folder / "production_failure.json").write_text('{"fallback":"tech_backup"}')

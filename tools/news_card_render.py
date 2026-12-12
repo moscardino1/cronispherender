@@ -17,6 +17,8 @@ RULE = "#dedede"
 ACCENT = "#163a7a"
 HEADLINE_BOX = (60, 300, 1020, CONTENT[1])
 PARODY_LABEL = "PARODY / FICTIONAL DIALOGUE"
+HOT_INK = "#101D30"
+HOT_BLUE = "#174ADC"
 
 
 def encoder(*args):
@@ -37,11 +39,16 @@ def _fit(draw, value, width, size, *, lines=1, minimum=30):
     raise ValueError("Card text exceeds the display area")
 
 
-def _header(card, source_line, lane, *, synthetic=False, private=True):
-    image = Image.new("RGB", SIZE, "#ffffff")
+def _header(card, source_line, lane, *, synthetic=False, private=True, illustrated=False):
+    hot = lane == "HOT NEWS" and illustrated
+    image = Image.new("RGB", SIZE, "#f8faff" if hot else "#ffffff")
     draw = ImageDraw.Draw(image)
-    draw.text((68, 175), "CRONISPHERE", font=brand.font(29), fill=GRAY, anchor="lt")
-    draw.text((1012, 175), lane, font=brand.font(29), fill=GRAY, anchor="rt")
+    draw.text((68, 175), "CRONISPHERE", font=brand.font(29, heavy=hot), fill=HOT_INK if hot else GRAY, anchor="lt")
+    if hot:
+        draw.rounded_rectangle((790, 167, 1012, 220), radius=26, fill=HOT_BLUE)
+        draw.text((901, 194), lane, font=brand.font(24, heavy=True), fill="white", anchor="mm")
+    else:
+        draw.text((1012, 175), lane, font=brand.font(29), fill=GRAY, anchor="rt")
     draw.line((68, 232, 1012, 232), fill=RULE, width=2)
     draw.text((68, 1755), source_line, font=brand.font(26), fill=GRAY, anchor="lt")
     if synthetic or private:
@@ -52,18 +59,21 @@ def _header(card, source_line, lane, *, synthetic=False, private=True):
     else:
         rows, font, point = _fit(draw, card["text"], 940, 68, lines=3, minimum=40)
         for index, row in enumerate(rows):
-            draw.text((68, 311 + index * (point + 13)), row, font=font, fill=INK, anchor="lt")
+            top = 311 + index * (point + 13)
+            if hot:
+                draw.rectangle((64, top - 6, 84 + int(draw.textlength(row, font=font)), top + point + 5), fill=HOT_INK)
+            draw.text((74 if hot else 68, top), row, font=font, fill="white" if hot else INK, anchor="lt")
     return image
 
 
-def verify_hot_opening_headline(display_card, *frames):
+def verify_hot_opening_headline(display_card, *frames, illustrated=False):
     """Compare actual title glyphs, ignoring codec noise and animated content."""
     def ink_mask(image):
         if image.size != SIZE:
             raise ValueError("Hot opening must use portrait card dimensions")
         return image.crop(HEADLINE_BOX).convert("L").point(lambda level: 255 if level < 128 else 0)
 
-    expected = ink_mask(_header(display_card, "", "HOT NEWS"))
+    expected = ink_mask(_header(display_card, "", "HOT NEWS", illustrated=illustrated))
     expected_ink = expected.histogram()[255]
     for frame in frames:
         different = ImageChops.difference(ink_mask(frame), expected).histogram()[255]
@@ -77,6 +87,15 @@ def _parody(image, input_folder, asset, text):
         painting = ImageOps.fit(source.convert("RGB"), (width, height), Image.Resampling.LANCZOS)
     image.paste(painting, (left, top))
     draw = ImageDraw.Draw(image)
+    if asset.get("library_id"):
+        for index, line in enumerate(line.strip() for line in text.splitlines() if line.strip()):
+            y = 980 + 118 * index
+            draw.rounded_rectangle((90, y, 990, y + 104), radius=26, fill="#ffffff", outline=HOT_INK, width=3)
+            rows, font, point = _fit(draw, line, 850, 42, lines=2, minimum=26)
+            top_line = y + (104 - len(rows) * (point + 7)) // 2
+            for row, value in enumerate(rows):
+                draw.text((540, top_line + row * (point + 7)), value, font=font, fill=HOT_INK, anchor="mt")
+        return
     for x, y in [(left + 12, top - 15), (left + width - 110, top + height - 16)]:
         draw.polygon([(x, y+7), (x+90, y), (x+99, y+25), (x+8, y+33)], fill="#e7dfc4")
     quotes = dict(line.split(":", 1) for line in text.splitlines() if line.strip())
@@ -129,7 +148,8 @@ def render_card_segments(script, scenes, words, plans, folder, ffmpeg, ffprobe, 
         display_card = opening if index == 0 and opening is not None else card
         image = _header(display_card, "Synthetic test sources" if synthetic else source_line,
                         "HOT NEWS" if script.get("slot") == "hot" else "TECH FILES", synthetic=synthetic,
-                        private=not script.get("hot_preview_provenance"))
+                        private=not script.get("hot_preview_provenance"),
+                        illustrated=script.get("hot_layout") == "illustrated_v1")
         kind = visual["kind"]
         if kind == "parody_art":
             _parody(image, folder, visual["asset"], card["text"])

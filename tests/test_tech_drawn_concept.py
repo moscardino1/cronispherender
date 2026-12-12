@@ -381,14 +381,15 @@ def test_chosen_preview_is_not_a_weekly_checkpoint(inputs, episode, tmp_path, mo
 def test_unqualified_restore_ignores_manually_rendered_concept(tmp_path, episode, monkeypatch):
     from tools import reel_checkpoint
 
-    def restore(kind, day, stage):
+    def restore(kind, day, stage, *, publish_intent):
+        assert publish_intent
         (stage/'episode.json').write_text(json.dumps(episode))
         (stage/'narration.mp3').write_bytes(b'stale audio')
 
     monkeypatch.setattr(reel_checkpoint, 'restore', restore)
     folder = tmp_path/'2026-12-06'
     folder.mkdir()
-    worker.restore_weekly(folder.name, folder, None)
+    worker.restore_weekly(folder.name, folder, None, publish_intent=True)
     assert not list(folder.iterdir())
 
 
@@ -473,7 +474,7 @@ def test_delivery_uses_receipted_preview_bytes(episode, tmp_path, monkeypatch, q
             worker.main()
         defer.assert_not_called()
     if queued:
-        restore.assert_called_once_with('tech_drawn', today, Path('output/tech_drawn')/today, '321')
+        restore.assert_called_once_with('tech_drawn', today, Path('output/tech_drawn')/today, '321', publish_intent=True)
     else:
         restore.assert_not_called()
     renderer.assert_not_called()

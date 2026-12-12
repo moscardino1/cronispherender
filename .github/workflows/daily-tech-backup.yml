@@ -1,4 +1,5 @@
 name: Tech Files — reviewed afternoon fallback
+run-name: "${{ github.event_name == 'workflow_dispatch' && !inputs.publish && '[preview]' || '[publish]' }} Tech Backup"
 
 on:
   workflow_dispatch:
@@ -58,6 +59,8 @@ jobs:
       - name: Save resumable stages after a failure
         if: always()
         id: checkpoint
+        env:
+          CHECKPOINT_PUBLISH_INPUT: ${{ inputs.publish }}
         run: python -m tools.reel_checkpoint tech_backup --folder output/tech_backup
       - uses: actions/upload-artifact@v4
         if: always() && steps.checkpoint.outputs.created == 'true'

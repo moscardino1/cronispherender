@@ -209,21 +209,11 @@ def footage_scene_plan(script, scene, index):
     return story, visual_scene
 
 
-def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
-    from tools.reel_formats import series_for
-    from tools import brand, brand_current as current
-    series = series_for(script)
-    use_current = current.requested("PUBLISH_EVENING")
-    from tools.youtube_daily import DailyStory, _media_duration, _render_daily_stock_segment
-    from tools.video_briefing import synthesize, align_scenes, write_captions, verify_media
-    from tools.tech_history_branding import render_reel_cover, BODY_LAYOUT
-    from tools.tech_video_review import select_reviewed_clip, subject_bounds
-    from tools.reel_credits import apply_end_card
-    from tools.narration_pacing import punctuated_words, apply_syntax_pauses, trim_opening
-    ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
-    if not ffmpeg or not ffprobe:
-        raise RuntimeError("ffmpeg and ffprobe are required")
-    folder.mkdir(parents=True, exist_ok=True)
+def cache_narration(script, folder, ffmpeg):
+    from tools import brand
+    from tools.narration_pacing import punctuated_words, apply_syntax_pauses
+    from tools.video_briefing import synthesize
+
     source_audio = folder / "narration.mp3"
     audio = folder / "narration.wav"
     from tools.reel_speech import load, save
@@ -242,6 +232,25 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
         words[-1]["pause_after"] = .2
         words = apply_syntax_pauses(source_audio, words, audio, ffmpeg)
         save(folder, script["narration"], voice_key, audio, words)
+    return audio, words
+
+
+def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
+    from tools.reel_formats import series_for
+    from tools import brand, brand_current as current
+    series = series_for(script)
+    use_current = current.requested("PUBLISH_EVENING")
+    from tools.youtube_daily import DailyStory, _media_duration, _render_daily_stock_segment
+    from tools.video_briefing import align_scenes, write_captions, verify_media
+    from tools.tech_history_branding import render_reel_cover, BODY_LAYOUT
+    from tools.tech_video_review import select_reviewed_clip, subject_bounds
+    from tools.reel_credits import apply_end_card
+    from tools.narration_pacing import trim_opening
+    ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
+    if not ffmpeg or not ffprobe:
+        raise RuntimeError("ffmpeg and ffprobe are required")
+    folder.mkdir(parents=True, exist_ok=True)
+    audio, words = cache_narration(script, folder, ffmpeg)
     audio, words = trim_opening(audio, words, ffmpeg)
     duration = _media_duration(audio, ffprobe)
     print(f"Measured narration: {duration:.2f}s / {len(script['narration'].split())} words", flush=True)
@@ -429,7 +438,7 @@ def render_white_card_body(script, audio, words, folder, ffmpeg, ffprobe, *, ass
                            visual_reference=False, transport_assets=False, hot_claim=None):
     from tools.news_card_plan import card_boundaries
     from tools.news_card_render import encoder, render_card_segments
-    from tools.news_card_visuals import asset_file, resolve_visuals
+    from tools.news_card_visuals import ROOT as VISUAL_ROOT, asset_file, library_backdrop, resolve_visuals
     from tools.reel_credits import decoded_frame
     from tools.video_briefing import align_scenes
     from tools.youtube_daily import _media_duration
@@ -451,7 +460,9 @@ def render_white_card_body(script, audio, words, folder, ffmpeg, ffprobe, *, ass
     for index, visual in enumerate(visuals):
         if "asset" not in visual:
             continue
-        source = asset_file(assets_folder, visual["asset"])
+        asset = visual["asset"]
+        source = (asset_file(VISUAL_ROOT, library_backdrop(script)) if asset.get("library_id")
+                  else asset_file(assets_folder, asset))
         if transport_assets:
             visual["asset"] = {**visual["asset"], "file": f"hot-asset-{index}"}
         target = folder / visual["asset"]["file"]

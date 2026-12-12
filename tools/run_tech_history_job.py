@@ -134,7 +134,9 @@ def main():
     from tools import origins_substitution
     from tools.reel_checkpoint import restore, restore_run
     substitution = origins_substitution.read(stamp, token)
-    checkpoint_filter = {"not_before": substitution["created_at"]} if substitution else {}
+    checkpoint_filter = {"publish_intent": publish}
+    if substitution:
+        checkpoint_filter["not_before"] = substitution["created_at"]
     if substitution:
         reuse = False  # Ready artifact names already bind the replacement identity.
     if queued:

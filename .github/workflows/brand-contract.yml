@@ -56,6 +56,7 @@ jobs:
           tests/test_single_source_forced.py
           tests/test_forced_replace.py
           tests/test_hot_slot.py
+          tests/test_reel_checkpoint.py
           tests/test_hot_white_canary.py
           tests/test_hot_white_delivery.py
           tests/test_story_claims.py

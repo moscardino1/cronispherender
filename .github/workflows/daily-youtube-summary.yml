@@ -84,6 +84,7 @@ jobs:
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
           GITHUB_TOKEN: ${{ github.token }}
           DELIVERY_QUEUE_ID: ${{ inputs.queue_id }}
+          NEWS_STORY_CLAIMS: ${{ vars.NEWS_STORY_CLAIMS }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           JSON_PRIMARY_PROVIDER: groq
           REVIEW_PRIMARY_PROVIDER: groq
@@ -107,6 +108,7 @@ jobs:
         if: always()
         id: checkpoint
         env:
+          CHECKPOINT_PUBLISH_INPUT: ${{ inputs.publish }}
           EDITORIAL_DATE: ${{ inputs.date }}
         run: python -m tools.reel_checkpoint news --folder output/evening_briefing
       - uses: actions/upload-artifact@v4

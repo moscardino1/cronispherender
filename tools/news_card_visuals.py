@@ -1,11 +1,13 @@
 """Source and rights bindings for the local white Tech Files cards."""
 import hashlib
 import json
+from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from tools.spoken_text import complete_sentences
 
+ROOT = Path(__file__).resolve().parents[1]
 XIAOMI_SOURCE = "https://www.theverge.com/tech/1053560/xiaomi-18-launch-china-cameras-specs-price"
 MET_OBJECT = "https://www.metmuseum.org/art/collection/search/435868"
 MET_RIGHTS = "https://collectionapi.metmuseum.org/public/collection/v1/objects/435868"
@@ -75,8 +77,14 @@ def load_overrides(folder):
     if path.is_symlink():
         raise ValueError("Cleared visuals manifest must be a local file")
     manifest = json.loads(path.read_text())
-    if not isinstance(manifest, dict) or any(not key.isdecimal() or not isinstance(record, dict)
-                                             for key, record in manifest.items()):
+    if not isinstance(manifest, dict) or any(
+        not key.isdecimal() or not (
+            isinstance(record, dict)
+            or isinstance(record, list) and 1 <= len(record) <= 8
+            and all(isinstance(item, dict) and item.get("kind") == "parody_art" for item in record)
+        )
+        for key, record in manifest.items()
+    ):
         raise ValueError("Cleared visuals needs a mapping from card index to local asset records")
     return manifest
 
@@ -129,6 +137,22 @@ def meme_digest(proposal):
     return hashlib.sha256(json.dumps(record, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
+def library_backdrop(script):
+    from tools.brand_current import load_manifest
+
+    pool = load_manifest(ROOT / "assets/memes/manifest.json", "meme", root=ROOT)
+    order = sorted(pool)
+    if not order:
+        raise ValueError("The public-domain meme library is empty")
+    item = pool[order[date.fromisoformat(script["date"]).toordinal() % len(order)]]
+    return {
+        "kind": "parody_art", "library_id": item["id"], "file": item["path"],
+        "sha256": item["sha256"], "credit": item["credit"],
+        "license": item["license"], "source_url": item["source_url"],
+        "rights_url": item["license_url"],
+    }
+
+
 def _art_binding(script, card, record, reference):
     if reference:
         report = _xiaomi_source(script)
@@ -143,7 +167,16 @@ def _art_binding(script, card, record, reference):
     review = script.get("card_meme_review", {})
     proposal = review.get("proposal")
     if (review.get("supported") is not True or not can_review_meme(proposal, script["sources"])
-            or proposal["text"] != card["text"] or record.get("premise_sha256") != meme_digest(proposal)):
+            or proposal["text"] != card["text"]):
+        raise ValueError("Art is not bound to the independently reviewed joke premise")
+    if "library_id" in record:
+        if (script.get("slot"), script.get("hot_layout")) != ("hot", "illustrated_v1"):
+            raise ValueError("Library backdrops are available only for illustrated Hot")
+        expected = library_backdrop(script)
+        if record != {**expected, "file": record["file"]}:
+            raise ValueError("Parody backdrop differs from the dated public-domain library selection")
+        return
+    if record.get("premise_sha256") != meme_digest(proposal):
         raise ValueError("Art is not bound to the independently reviewed joke premise")
     if (record.get("mapping_reviewed") is not True or not record.get("rationale")
             or any(not isinstance(record.get(key), str) or not record[key].strip()
@@ -205,15 +238,24 @@ def resolve_visuals(script, folder, *, reference=False):
     import subprocess
     import tempfile
 
-    overrides = {} if reference else load_overrides(folder)
+    try:
+        overrides = {} if reference else load_overrides(folder)
+    except (OSError, ValueError) as exc:
+        print(f"Optional card visuals unavailable: {exc}", flush=True)
+        overrides = {}
     resolved = []
     for index, card in enumerate(script["cards"]):
-        asset = overrides.get(str(index))
+        assets = overrides.get(str(index), [])
+        if isinstance(assets, list) and assets:
+            offset = date.fromisoformat(script["date"]).toordinal() % len(assets)
+            assets = assets[offset:] + assets[:offset]
+        elif isinstance(assets, dict):
+            assets = [assets]
         if reference and card["kind"] == "meme":
             proposal = {"source_id": _xiaomi_source(script)["id"], "premise": XIAOMI_EVIDENCE[0], "text": XIAOMI_JOKE}
-            asset = {**XIAOMI_ART, "premise_sha256": meme_digest(proposal),
-                     "premise": proposal["premise"], "source_id": proposal["source_id"]}
-        if asset:
+            assets = [{**XIAOMI_ART, "premise_sha256": meme_digest(proposal),
+                       "premise": proposal["premise"], "source_id": proposal["source_id"]}]
+        for asset in assets:
             visual = {"kind": asset.get("kind"), "asset": asset}
             try:
                 verify_visual(script, card, index, visual, folder, reference=reference)
@@ -235,8 +277,21 @@ def resolve_visuals(script, folder, *, reference=False):
                 print(f"Local card {index + 1}: using sourced graphics ({exc})", flush=True)
             else:
                 resolved.append(visual)
-                continue
-        if card["kind"] == "meme":
-            card.update(kind="big_number", text=_approved_sentences(script, card)[0])
-        resolved.append({"kind": "sourced_fact_graphic", "facts": fact_rows(script, card, index, reference)})
+                break
+        else:
+            if card["kind"] == "meme" and (script.get("slot"), script.get("hot_layout")) == ("hot", "illustrated_v1"):
+                try:
+                    asset = library_backdrop(script)
+                    visual = {"kind": "parody_art", "asset": asset}
+                    verify_visual(script, card, index, visual, ROOT)
+                    with Image.open(asset_file(ROOT, asset)) as image:
+                        image.verify()
+                except (KeyError, OSError, ValueError) as exc:
+                    print(f"Optional library backdrop unavailable: {exc}", flush=True)
+                else:
+                    resolved.append(visual)
+                    continue
+            if card["kind"] == "meme":
+                card.update(kind="big_number", text=_approved_sentences(script, card)[0])
+            resolved.append({"kind": "sourced_fact_graphic", "facts": fact_rows(script, card, index, reference)})
     return resolved

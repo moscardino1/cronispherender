@@ -236,7 +236,8 @@ def prepare(saved, out, now, *, synthetic=False):
     audio, words = cached
     # The normal renderer also trims the cached speech before alignment. Put
     # any derived file in the candidate directory, leaving saved inputs intact.
-    script.update(hot_format=FORMAT, hot_synthetic=synthetic, speech_start_seconds=words[0]["start"])
+    script.update(hot_format=FORMAT, hot_synthetic=synthetic, hot_layout="illustrated_v1",
+                  speech_start_seconds=words[0]["start"])
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
     if not ffmpeg or not ffprobe:
         raise RuntimeError("FFmpeg and FFprobe required")
@@ -284,6 +285,7 @@ def validate(folder, day, *, now):
     script, quality, assets = read("script.json"), read("video_quality.json"), read("card_assets.json")
     record = read("hot-candidate.json")
     if (script.get("hot_format") != FORMAT or quality.get("hot_format") != FORMAT
+            or script.get("hot_layout") not in (None, "illustrated_v1")
             or quality.get("card_preview_only") or quality.get("visual_reference")
             or type(record.get("synthetic")) is not bool or script.get("hot_synthetic") is not record["synthetic"]):
         raise ValueError("Invalid version or local preview cannot become a Hot candidate")

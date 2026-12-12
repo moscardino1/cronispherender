@@ -1,4 +1,5 @@
 name: Tech, Drawn — weekly illustrated explainer
+run-name: "${{ github.event_name == 'workflow_dispatch' && !inputs.publish && '[preview]' || '[publish]' }} Tech, Drawn"
 
 on:
   schedule:
@@ -88,6 +89,7 @@ jobs:
         if: always()
         id: checkpoint
         env:
+          CHECKPOINT_PUBLISH_INPUT: ${{ inputs.publish }}
           EDITORIAL_DATE: ${{ inputs.date }}
         run: python -m tools.reel_checkpoint tech_drawn --folder output/tech_drawn
       - uses: actions/upload-artifact@v4

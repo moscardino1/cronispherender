@@ -52,7 +52,7 @@ def test_selected_run_sources_need_original_date_and_valid_checksum(tamper, rest
     name = f"reel-work-{kind}-2026-10-20-" + "a" * 16
     reports = [{**s, "edition": kind} for s in archived_reports()]
     raw = json.dumps(reports).encode()
-    manifest = {"key": name, "files": {"sources.json": {"bytes": len(raw),
+    manifest = {"key": name, "provenance": "publish", "files": {"sources.json": {"bytes": len(raw),
                                                         "sha256": hashlib.sha256(raw).hexdigest()}}}
     inner_data = BytesIO()
     with ZipFile(inner_data, "w") as inner:
@@ -66,7 +66,8 @@ def test_selected_run_sources_need_original_date_and_valid_checksum(tamper, rest
     download = MagicMock()
     download.__enter__.return_value = download
     download.iter_content.return_value = [outer_data.getvalue()]
-    with patch("tools.reel_replay.requests.get", side_effect=[listing, download]):
+    producer = Mock(json=lambda: {"id": 123, "event": "schedule", "display_title": "[publish] Reel"})
+    with patch("tools.reel_replay.requests.get", side_effect=[listing, producer, download]):
         kwargs = {"restore_folder": tmp_path} if restore else {}
         if tamper:
             with pytest.raises(ValueError, match="checksum"):

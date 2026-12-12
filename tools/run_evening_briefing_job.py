@@ -5,14 +5,16 @@ import re
 import time
 from contextlib import ExitStack
 from datetime import date, datetime, timedelta, timezone
+from functools import partial
 from pathlib import Path
+import shutil
 
 import requests
 
 from tools import story_claims
 from tools.evening_sources import TZ, collect_reports
 from tools.evening_script import VERSION, build_script, has_immediate_time_wording
-from tools.evening_render import dump, render
+from tools.evening_render import cache_narration, dump, render
 from tools.evening_publish import ARTIFACT_VERSION, FILES, EveningLedger, publication_guard, validate_artifact
 from tools.publishing_window import NEWS_SLOTS, slot_for, slot_time
 
@@ -366,6 +368,30 @@ def forced_urls_match(folder, urls, *, single_source=False):
         raise ValueError("source_urls do not match the reviewed preview")
 
 
+def check_hot_preview_script(script, day, now):
+    """Check the local card exporter's copy contract before spending on footage."""
+    from tools import hot_white_canary as hot
+    from tools.post_contract import news_headline
+
+    candidate = {**script, "pilot": False}
+    claim = news_headline(candidate)
+    candidate.setdefault("hot_headline_review_sha256", hot.headline_review_binding(candidate, claim))
+    try:
+        hot.checked_headline(candidate)
+    except ValueError:
+        if candidate.get("cover_headline_version") != "reviewed_short_v1":
+            raise
+        from tools.brand import first_sentence
+
+        candidate["title"] = first_sentence(candidate["scenes"][0]["narration"])
+        candidate.pop("cover_headline_version")
+        candidate.pop("headline_claim", None)
+        claim = news_headline(candidate)
+        candidate["hot_headline_review_sha256"] = hot.headline_review_binding(candidate, claim)
+    candidate["headline_claim"] = hot.checked_script(candidate, day, now)
+    return candidate
+
+
 def _hot_white_job(now, *, event, day, forced, reuse):
     from tempfile import TemporaryDirectory
     from tools import hot_white_canary as hot
@@ -463,7 +489,18 @@ def main():
     replay = os.getenv("REPLAY_EVENING", "false").lower() == "true"
     reuse = os.getenv("REUSE_EVENING_ARTIFACT", "false").lower() == "true"
     day_today = now.date().isoformat()
-    if (slot == "hot" and publish and os.getenv("HOT_WHITE_CANARY") == "1"
+    automatic_preview = (slot == "hot" and event == "workflow_dispatch"
+                         and not any((publish, replay, pilot, forced, reuse, os.getenv("REPLAY_SOURCE_RUN"),
+                                      os.getenv("DELIVERY_QUEUE_ID")))
+                         and os.getenv("GITHUB_RUN_ID") and os.getenv("EDITORIAL_DATE") in (None, "", day_today))
+    white_preview = os.getenv("HOT_WHITE_REVIEW_INPUT", "").lower() == "true"
+    if white_preview and not automatic_preview:
+        raise ValueError("White-card review input requires an automatic same-day Hot preview")
+    # The hosted runner supplies the approved Toronto date. An unset repo
+    # variable arrives as an empty string and leaves ordinary scheduling in place.
+    trial_day = os.getenv("HOT_WHITE_TRIAL_DATE")
+    white_requested = trial_day == day_today if trial_day is not None else os.getenv("HOT_WHITE_CANARY") == "1"
+    if (slot == "hot" and publish and white_requested
             and not any((forced, single, replace, replay, pilot, reuse, os.getenv("REPLAY_SOURCE_RUN")))
             and os.getenv("UPLOAD_YOUTUBE", "false").lower() != "true"
             and os.getenv("EDITORIAL_DATE") in (None, "", day_today)):
@@ -485,10 +522,6 @@ def main():
     if event == "schedule" and now.time() < earliest:
         print("Scheduled trigger arrived outside a completed weekday session; skipping stale news.", flush=True)
         return {"skipped": True, "reason": "before_slot"}
-    automatic_preview = (slot == "hot" and event == "workflow_dispatch"
-                         and not any((publish, replay, pilot, forced, reuse, os.getenv("REPLAY_SOURCE_RUN"),
-                                      os.getenv("DELIVERY_QUEUE_ID")))
-                         and os.getenv("GITHUB_RUN_ID") and os.getenv("EDITORIAL_DATE") in (None, "", day_today))
     if automatic_preview:
         base = secret = ""
         token = os.environ["GITHUB_TOKEN"]
@@ -568,7 +601,7 @@ def main():
     if queued:
         source_run = os.getenv("REPLAY_SOURCE_RUN") or queued.get("source_run_id")
         if source_run:
-            restore_run(checkpoint_kind, day, folder, source_run)
+            restore_run(checkpoint_kind, day, folder, source_run, publish_intent=publish)
         if claimed:
             restore_queue_script(folder, queued, immutable=True)
         else:
@@ -578,11 +611,11 @@ def main():
     elif replay and os.getenv("REPLAY_SOURCE_RUN"):
         from tools.reel_replay import archived_sources
         original_sources = archived_sources(os.environ["REPLAY_SOURCE_RUN"], checkpoint_kind,
-                                            day, token, os.environ.get("GITHUB_REPOSITORY", ""), restore_folder=folder)
+                                            day, token, os.environ.get("GITHUB_REPOSITORY", ""), restore_folder=folder, publish_intent=publish)
     elif os.getenv("REPLAY_SOURCE_RUN"):
-        restore_run(checkpoint_kind, day, folder, os.environ["REPLAY_SOURCE_RUN"])
+        restore_run(checkpoint_kind, day, folder, os.environ["REPLAY_SOURCE_RUN"], publish_intent=publish)
     else:
-        restore(checkpoint_kind, day, folder)
+        restore(checkpoint_kind, day, folder, publish_intent=publish)
     from tools.reel_editorial_retry import (STORY_RETRY_EDITIONS, record_rejected_story,
                                            rejected_urls, require_story_retries, write_story)
     can_skip_story = not (replay or queued or forced or reuse)
@@ -590,6 +623,18 @@ def main():
     script = None if forced else resume_script(folder, day, edition, replay=replay, original_sources=original_sources,
                                                 queued=queued, excluded_urls=rejected)
     recent_stories = [] if queued or replay or reuse else recent_story_context(token, day, edition, **slot_options)
+    if script and white_preview:
+        try:
+            script = check_hot_preview_script(script, day, now)
+        except ValueError as exc:
+            # This exclusion belongs to this preview only. Ordinary Hot can
+            # still use its original reviewed reporting and headline.
+            urls = [source["url"] for source in script["sources"]]
+            rejected = rejected | set(urls)
+            recent_stories = [*recent_stories, {"state": "rejected", "title": script["title"],
+                "sources": script["sources"], "narration": script["narration"], "editorial_sources": urls}]
+            print(f"Hot white preview needs different reporting: {exc}", flush=True)
+            script = None
     if script and recent_stories:
         from tools.daily_news_sources import repeated_story
         if any(repeated_story(source, recent_stories) for source in script.get("sources", [])):
@@ -604,7 +649,7 @@ def main():
             dump(folder / "script.json", script)
     from tools.brand_current import preview_requested, require_approved_for_publish
     preview_v4 = preview_requested("PUBLISH_EVENING")
-    if (not reuse and script and (folder / "video_quality.json").exists()
+    if (not white_preview and not reuse and script and (folder / "video_quality.json").exists()
             and (not preview_v4 or script.get("brand_v4"))):
         try:
             validate_artifact(folder, day, pilot=pilot, edition=edition, replay=replay, queued=queued, **slot_options)
@@ -670,7 +715,14 @@ def main():
                 active_claim = story_claims.store(token).reserve(day, slot, sources, now, replay=replay)
             from tools.evening_script import EditorialRejected
             try:
-                script = write_story(build_script, sources, day, folder, previous_reel=previous_reel, replay=replay)
+                writer = build_script
+                if white_preview:
+                    writer = partial(build_script, hot_clock=now, correction=(
+                        "Ground the spoken sentences in excerpts from both independent newsrooms. "
+                        "Use the first spoken sentence as the cover title, or reproduce an exact short "
+                        "source title or passage from the opening scene's evidence. Keep the source's attribution."
+                    ))
+                script = write_story(writer, sources, day, folder, previous_reel=previous_reel, replay=replay)
             except EditorialRejected:
                 if active_claim:
                     story_claims.store(token).reject(active_claim, day, slot, datetime.now(TZ))
@@ -680,6 +732,20 @@ def main():
             if replay:
                 script["replay_source_run"] = os.getenv("REPLAY_SOURCE_RUN", "")
             dump(folder / "script.json", script)
+        if white_preview:
+            from tools.evening_render import build_caption
+            from tools.hot_white_staging import save_preview
+
+            script = check_hot_preview_script(script, day, now)
+            build_caption(script)
+            ffmpeg = shutil.which("ffmpeg")
+            if not ffmpeg:
+                raise RuntimeError("FFmpeg is required for Hot narration preparation")
+            cache_narration(script, folder, ffmpeg)
+            dump(folder / "script.json", script)
+            dump(folder / "sources.json", script["sources"])
+            dump(folder / "hot-history.json", {"hot": [], "news": recent_stories})
+            return {"ok": True, "published": False, "preview": save_preview(folder, script, os.environ["GITHUB_RUN_ID"])}
         if queued:
             script["delivery_queue_id"] = queued["id"]
         from tools.tech_video_review import VisualPlanRejected

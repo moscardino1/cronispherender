@@ -15,6 +15,7 @@ import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 40_000_000
+RESTORED_MARKER = ".reel-restored-from.json"
 KINDS = {"origins", "news", "hot", "tech_files", "tech_backup", "tech_drawn"}
 FILES = {"tech-history.mp4", "evening-briefing.mp4", "tech-drawn.mp4", "episode.json", "words.json", "aligned_scenes.json", "captions.ass", "audio_manifest.json", "reel_cover.jpg", "script.json", "sources.json",
          "video_quality.json", "caption.txt", "editorial_plan.json", "speech_timing.json", "narration.mp3",
@@ -51,12 +52,33 @@ def key(kind, day):
     return f"reel-work-{kind}-{day}-{fingerprint}"
 
 
+def producer_provenance():
+    event = os.getenv("GITHUB_EVENT_NAME")
+    publish_input = os.getenv("CHECKPOINT_PUBLISH_INPUT", "").lower()
+    if event == "schedule" or event == "workflow_dispatch" and publish_input == "true":
+        return "publish"
+    return "preview"
+
+
+def restored_preview(folder):
+    path = folder / RESTORED_MARKER
+    if path.is_symlink():
+        return True
+    if not path.exists():
+        return False
+    try:
+        return json.loads(path.read_text()).get("provenance") != "publish"
+    except (OSError, ValueError, AttributeError):
+        return True
+
+
 def pack(folder, destination, name):
     if not folder.exists():
         return False
     publication = folder / "publication.json"
     if publication.exists() and json.loads(publication.read_text()).get("published"):
         return False
+    provenance = "preview" if restored_preview(folder) else producer_provenance()
     # Prefer script/audio metadata, then a finished approved export before raw
     # clips. Otherwise a ready reel can silently lose its MP4 at the size cap
     # and need another encode/review merely to publish later.
@@ -86,11 +108,11 @@ def pack(folder, destination, name):
             archive.writestr(relative, payload)
             manifest[relative] = {"bytes": len(payload), "sha256": hashlib.sha256(payload).hexdigest()}
             size += count
-        archive.writestr("checkpoint.json", json.dumps({"key": name, "files": manifest}))
+        archive.writestr("checkpoint.json", json.dumps({"key": name, "provenance": provenance, "files": manifest}))
     return bool(manifest)
 
 
-def unpack(payload, folder, name):
+def unpack(payload, folder, name, *, publish_intent=False, producer=None):
     if len(payload) > LIMIT + 1_000_000:
         raise ValueError("Checkpoint exceeds download allowance")
     with zipfile.ZipFile(BytesIO(payload)) as archive:
@@ -101,6 +123,12 @@ def unpack(payload, folder, name):
         manifest = json.loads(archive.read("checkpoint.json"))
         if manifest.get("key") != name or set(manifest["files"]) != {e.filename for e in entries} - {"checkpoint.json"}:
             raise ValueError("Checkpoint fingerprint/files mismatch")
+        provenance = manifest.get("provenance", "preview")
+        if provenance not in ("publish", "preview"):
+            raise ValueError("Unknown checkpoint provenance")
+        carried_preview = restored_preview(folder)
+        if publish_intent and (provenance != "publish" or producer is None or carried_preview):
+            raise ValueError("Publish restore requires corroborated publish provenance")
         with tempfile.TemporaryDirectory(prefix="reel-restore-") as temporary:
             stage = Path(temporary)
             for entry in entries:
@@ -117,14 +145,23 @@ def unpack(payload, folder, name):
                 path = stage / entry.filename
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(data)
-            # Validate everything before mutating the workspace.
-            for path in stage.rglob("*"):
-                if path.is_file():
-                    target = folder / path.relative_to(stage)
-                    if target.is_symlink() or any(p.is_symlink() for p in target.parents):
-                        raise ValueError("Checkpoint destination contains a symlink")
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    target.write_bytes(path.read_bytes())
+            # Inspect every destination before the first write.
+            staged = [(path, folder / path.relative_to(stage)) for path in stage.rglob("*") if path.is_file()]
+            marker = folder / RESTORED_MARKER
+            for target in [marker, *(destination for _, destination in staged)]:
+                if (target.is_symlink() or target.exists() and not target.is_file()
+                        or any(parent.is_symlink() or parent.exists() and not parent.is_dir()
+                               for parent in target.parents)):
+                    raise ValueError("Unsafe checkpoint destination")
+            # Unknown publishers from legacy preview restores remain preview.
+            # Once a directory contains preview work it cannot be promoted.
+            marker_provenance = "publish" if publish_intent and not carried_preview else "preview"
+            folder.mkdir(parents=True, exist_ok=True)
+            marker.write_text(json.dumps({"provenance": marker_provenance, "source_provenance": manifest.get("provenance"),
+                                          "artifact": name, "run_id": producer}))
+            for path, target in staged:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(path.read_bytes())
 
 
 def download_artifact(url, headers):
@@ -152,12 +189,54 @@ def download_artifact(url, headers):
             time.sleep(delay)
 
 
-def _restore_artifact(item, base, headers, folder):
+def corroborate_producer(item, base, headers, run_id=None):
+    association = item.get("workflow_run")
+    producer = association.get("id") if isinstance(association, dict) else None
+    if run_id is not None:
+        if producer is not None and str(producer) != str(run_id):
+            raise ValueError("Checkpoint does not belong to the requested run")
+        # The authenticated run-specific artifact listing also binds its run ID.
+        producer = run_id
+    if not re.fullmatch(r"[1-9][0-9]*", str(producer)):
+        raise ValueError("Checkpoint has no verifiable producer")
+    response = requests.get(base + f"/actions/runs/{producer}", headers=headers, timeout=(5, 20))
+    response.raise_for_status()
+    run = response.json()
+    title = run.get("display_title") or ""
+    event = run.get("event")
+    if (str(run.get("id")) != str(producer) or title.startswith("[preview] ")
+            or not (event == "schedule" or event == "workflow_dispatch" and title.startswith("[publish] "))):
+        raise ValueError("Checkpoint producer was not a publish run")
+    return int(producer)
+
+
+def read_checkpoint(item, base, headers):
     payload = download_artifact(base + f"/actions/artifacts/{item['id']}/zip", headers)
     with zipfile.ZipFile(BytesIO(payload)) as outer:
         if outer.namelist() != ["checkpoint.zip"] or outer.infolist()[0].file_size > LIMIT + 1_000_000:
             raise ValueError("Unexpected checkpoint wrapper")
-        unpack(outer.read("checkpoint.zip"), folder, item["name"])
+        return outer.read("checkpoint.zip")
+
+
+def _restore_artifact(item, base, headers, folder, *, publish_intent, run_id=None):
+    producer = corroborate_producer(item, base, headers, run_id) if publish_intent else None
+    unpack(read_checkpoint(item, base, headers), folder, item["name"],
+           publish_intent=publish_intent, producer=producer)
+
+
+RESTORE_ERRORS = (requests.RequestException, ValueError, KeyError, TypeError, AttributeError, OSError,
+                  RuntimeError, zipfile.BadZipFile)
+
+
+def _restore_candidates(candidates, base, headers, folder, *, publish_intent, run_id=None):
+    for item in sorted(candidates, key=lambda candidate: candidate["id"], reverse=True)[:2]:
+        try:
+            _restore_artifact(item, base, headers, folder, publish_intent=publish_intent, run_id=run_id)
+        except RESTORE_ERRORS:
+            continue
+        print(f"Resumed verified reel stages from artifact {item['id']}; current validation still applies.", flush=True)
+        return True
+    return False
 
 
 def _checkpoint_is_current(item, not_before):
@@ -171,7 +250,7 @@ def _checkpoint_is_current(item, not_before):
         return False
 
 
-def restore_run(kind, day, folder, run_id, not_before=None):
+def restore_run(kind, day, folder, run_id, not_before=None, *, publish_intent=True):
     """Resume a selected failed run; current callers validate every restored stage."""
     if kind not in KINDS or not str(run_id).isdigit():
         raise ValueError("A supported slot and numeric source run are required")
@@ -188,17 +267,15 @@ def restore_run(kind, day, folder, run_id, not_before=None):
         candidates = [item for item in response.json().get("artifacts", [])
                       if not item.get("expired") and expected.fullmatch(item.get("name", ""))
                       and _checkpoint_is_current(item, not_before)]
-        for item in sorted(candidates, key=lambda item: item["id"], reverse=True)[:2]:
-            _restore_artifact(item, base, headers, folder)
-            print(f"Resumed verified {kind} stages from failed run {run_id}; current validation still applies.", flush=True)
+        if _restore_candidates(candidates, base, headers, folder, publish_intent=publish_intent, run_id=run_id):
             return True
-    except (requests.RequestException, ValueError, KeyError, TypeError, OSError, zipfile.BadZipFile):
+    except RESTORE_ERRORS:
         pass
     print("Selected checkpoint missing/expired/rejected; preparing a fresh reviewed reel.", flush=True)
     return False
 
 
-def restore(kind, day, folder, not_before=None):
+def restore(kind, day, folder, not_before=None, *, publish_intent=True):
     token, repo = os.getenv("GITHUB_TOKEN"), os.getenv("GITHUB_REPOSITORY", "")
     if not token or not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
         return False
@@ -209,17 +286,13 @@ def restore(kind, day, folder, not_before=None):
         response = requests.get(base + "/actions/artifacts", headers=headers, params={"name": name, "per_page": 10}, timeout=(5, 20))
         response.raise_for_status()
         candidates = [item for item in response.json().get("artifacts", [])
-                      if _checkpoint_is_current(item, not_before)]
-        if not_before is not None and not candidates:
-            print("Selected checkpoint missing/expired/rejected; preparing a fresh reviewed reel.", flush=True)
-        for item in sorted(candidates, key=lambda a: a["id"], reverse=True)[:2]:
-            if item.get("expired") or item.get("name") != name:
-                continue
-            _restore_artifact(item, base, headers, folder)
-            print(f"Resumed verified {kind} stages from artifact {item['id']}.", flush=True)
+                      if item.get("name") == name and not item.get("expired")
+                      and _checkpoint_is_current(item, not_before)]
+        if _restore_candidates(candidates, base, headers, folder, publish_intent=publish_intent):
             return True
-    except (requests.RequestException, ValueError, KeyError, TypeError, OSError, zipfile.BadZipFile):
-        print("Checkpoint unavailable/rejected; preparing a fresh reviewed reel.", flush=True)
+    except RESTORE_ERRORS:
+        pass
+    print("Checkpoint missing/expired/rejected; preparing a fresh reviewed reel.", flush=True)
     return False
 
 

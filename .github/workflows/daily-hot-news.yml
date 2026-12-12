@@ -8,6 +8,10 @@ on:
     # The shared 20:30 watchdog owns recovery across all lanes.
   workflow_dispatch:
     inputs:
+      white_review_input:
+        description: Prepare reviewed script and voice for a private white-card preview
+        type: boolean
+        default: false
       queue_id:
         description: Durable deferred episode to resume
         type: string
@@ -77,6 +81,9 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           REEL_SLOT: hot
           REEL_EDITION: daily_news
+          HOT_WHITE_REVIEW_INPUT: ${{ inputs.white_review_input }}
+          HOT_WHITE_TRIAL_DATE: ${{ vars.HOT_WHITE_TRIAL_DATE }}
+          NEWS_STORY_CLAIMS: ${{ vars.NEWS_STORY_CLAIMS }}
           DELIVERY_QUEUE_ID: ${{ inputs.queue_id }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           JSON_PRIMARY_PROVIDER: groq
@@ -99,6 +106,7 @@ jobs:
         if: always()
         id: checkpoint
         env:
+          CHECKPOINT_PUBLISH_INPUT: ${{ inputs.publish }}
           EDITORIAL_DATE: ${{ inputs.date }}
         run: python -m tools.reel_checkpoint hot --folder output/evening_briefing
       - uses: actions/upload-artifact@v4

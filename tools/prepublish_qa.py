@@ -363,7 +363,8 @@ def check_white_card_body(folder, script, quality, *, hot_claim=None):
         frame = decoded_frame(video, ffmpeg, cover_time)
         with Image.open(cover) as uploaded:
             verify_hot_opening_headline(opening, uploaded, decoded_frame(video, ffmpeg, 0),
-                                        frame, decoded_frame(video, ffmpeg, last))
+                                        frame, decoded_frame(video, ffmpeg, last),
+                                        illustrated=script.get("hot_layout") == "illustrated_v1")
             expected_jpeg = BytesIO()
             frame.save(expected_jpeg, "JPEG", quality=96)
             with Image.open(expected_jpeg) as expected:

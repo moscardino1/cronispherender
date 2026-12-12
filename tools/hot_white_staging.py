@@ -122,7 +122,7 @@ class GitHubStaging:
                 if name == "script.json":
                     original_script = json.loads(value)
                     for field in ("date", "slot", "edition", "sources", "title", "narration", "scenes", "fact_review",
-                                  "caption", "question", "cover_headline_version"):
+                                  "caption", "question", "cover_headline_version", "card_meme_review"):
                         if original_script.get(field) != script.get(field):
                             raise ValueError("Candidate story differs from the original reviewed Hot preview")
 
