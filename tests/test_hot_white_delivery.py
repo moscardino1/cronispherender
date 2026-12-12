@@ -439,3 +439,155 @@ def test_hot_selects_corroborated_pair_only_for_white_preview(tmp_path, boundari
     else:
         narration.assert_not_called()
         save.assert_not_called()
+
+
+@pytest.fixture
+def grounded_responses(tmp_path):
+    from copy import deepcopy
+
+    from tests.test_hot_white_canary import LINES
+
+    fixture = saved_inputs(tmp_path / "mock-reviewed-input", short_headline=False)
+    good = {"sentences": [{"text": line, "evidence": [{"source_id": f"s{i % 2}", "evidence_id": str(i // 2)}]}
+                          for i, line in enumerate(LINES)]}
+    malformed = deepcopy(good)
+    malformed["sentences"][2]["text"] = LINES[2] + " It shows the result."
+    packaging = {"title": LINES[0], "why_it_matters": fixture["caption"], "question": fixture["question"],
+                 "scenes": [{"headline": scene["headline"], "visual_query": query}
+                            for scene, query in zip(fixture["scenes"],
+                                ("weather station", "phone app", "humidity sensor", "device storage"))]}
+    return fixture["sources"], malformed, good, packaging, fixture["fact_review"]
+
+
+@pytest.mark.parametrize("failure,calls,match", [
+    (None, 4, None),
+    ("missing_stop", 4, None),
+    ("repair_shape", 2, "one complete sentence"),
+    ("repair_evidence", 2, "supplied source_id/evidence_id"),
+    ("repair_figure", 2, "absent from its selected source"),
+    ("first_evidence", 1, "supplied source_id/evidence_id"),
+    ("first_shape_and_evidence", 1, "supplied source_id/evidence_id"),
+    ("first_shape_and_figure", 1, "absent from its selected source"),
+    ("first_shape_and_newsroom", 1, "two independent newsrooms"),
+    ("first_shape_and_length", 1, "Split this long sentence"),
+    ("first_quota", 1, "daily quota"),
+    ("review_rejects", 4, "failed review"),
+])
+def test_private_hot_sentence_shape_repair_is_bounded(
+        tmp_path, boundaries, monkeypatch, grounded_responses, failure, calls, match):
+    from unittest.mock import Mock
+
+    from tools import daily_news_sources, evening_script, openrouter_client, reel_checkpoint
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(job, "datetime", Fixed)
+    for key in ("DELIVERY_QUEUE_ID", "NEWS_SOURCE_URLS", "NEWS_SINGLE_SOURCE", "NEWS_REPLACE_QUEUED",
+                "REPLAY_SOURCE_RUN", "REPLAY_EVENING", "REUSE_EVENING_ARTIFACT", "EVENING_PILOT"):
+        monkeypatch.delenv(key, raising=False)
+    for key, value in {"GITHUB_TOKEN": "test", "GITHUB_REPOSITORY": "example/test", "GITHUB_RUN_ID": "123",
+                       "EDITORIAL_DATE": DAY, "REEL_SLOT": "hot", "REEL_EDITION": "daily_news",
+                       "GITHUB_EVENT_NAME": "workflow_dispatch", "PUBLISH_EVENING": "false",
+                       "HOT_WHITE_REVIEW_INPUT": "true", "EVENING_SCRIPT_MODEL": "fixture/writer:free"}.items():
+        monkeypatch.setenv(key, value)
+
+    sources, malformed, good, packaging, verdict = grounded_responses
+    monkeypatch.setattr(reel_checkpoint, "restore", lambda *args, **kwargs: None)
+    monkeypatch.setattr(job, "recent_story_context", lambda *args, **kwargs: [])
+    monkeypatch.setattr(job, "published_peer_context", lambda *args, **kwargs: ("", ()))
+    monkeypatch.setattr(daily_news_sources, "collect_fresh_reports", lambda *args, **kwargs: sources)
+    for module, method in [(claims, "store"), (delivery_queue, "defer"), (staging.GitHubStaging, "stage"),
+                           (job, "upload_artifact"), (job, "wait_for_deployment"), (job, "render_with_visual_recovery"),
+                           (openrouter_client, "get_available_free_models")]:
+        monkeypatch.setattr(module, method, forbidden)
+    narration = Mock()
+    save = Mock(return_value={"run_id": "123"})
+    monkeypatch.setattr(job, "cache_narration", narration)
+    monkeypatch.setattr(staging, "save_preview", save)
+
+    first, second = malformed, good
+    if failure == "missing_stop":
+        first["sentences"][2]["text"] = good["sentences"][2]["text"].rstrip(".")
+    if failure == "first_evidence":
+        first = good
+    if failure in {"first_evidence", "first_shape_and_evidence"}:
+        first["sentences"][-1]["evidence"][0]["evidence_id"] = "invented"
+    elif failure == "first_shape_and_figure":
+        first["sentences"][-1]["text"] = "The device stores 909 readings."
+    elif failure == "first_shape_and_newsroom":
+        for claim in first["sentences"]:
+            claim["evidence"][0]["source_id"] = "s0"
+    elif failure == "first_shape_and_length":
+        first["sentences"][-1]["text"] = "The device stores measurements " + "locally " * 50 + "indoors."
+    elif failure == "first_quota":
+        first = openrouter_client.DailyFreeQuotaExhausted("daily quota")
+    elif failure == "repair_shape":
+        second = malformed
+    elif failure == "repair_evidence":
+        second["sentences"][-1]["evidence"][0]["source_id"] = "invented"
+    elif failure == "repair_figure":
+        second["sentences"][-1]["text"] = "The device stores 909 readings."
+    elif failure == "review_rejects":
+        verdict.update(supported=False, issues=["Unsupported spoken claim"], narration_issues=["Unsupported spoken claim"])
+
+    provider = Mock(side_effect=[first, second, packaging, verdict][:calls])
+    monkeypatch.setattr(openrouter_client, "generate_json", provider)
+    if match is None:
+        result = job.main()
+        assert result == {"ok": True, "published": False, "preview": {"run_id": "123"}}
+        narration.assert_called_once()
+        save.assert_called_once()
+    else:
+        error = openrouter_client.DailyFreeQuotaExhausted if failure == "first_quota" else evening_script.EditorialRejected
+        with pytest.raises(error, match=match):
+            job.main()
+        narration.assert_not_called()
+        save.assert_not_called()
+    assert provider.call_count == calls
+    requests = [json.loads(call.kwargs["user"]) for call in provider.call_args_list]
+    writes = [payload for payload in requests if "response_schema" in payload]
+    assert len(writes) == min(calls, 2)
+    if len(writes) == 2:
+        assert writes[0]["reports"] == writes[1]["reports"] == sources
+        assert writes[0]["source_evidence"] == writes[1]["source_evidence"]
+        assert writes[1]["sentence_shape_items"] == [3]
+        assert "Fix only" in writes[1]["revision_instruction"]
+        assert provider.call_args_list[0].kwargs["model"] == provider.call_args_list[1].kwargs["model"]
+    if calls == 4:
+        (review,) = [payload for payload in requests if "script" in payload]
+        assert review["reports"] == sources
+        assert [scene["narration"] for scene in review["script"]["scenes"]] == [
+            item["text"] for item in good["sentences"]]
+    else:
+        assert all("script" not in payload for payload in requests)
+
+
+@pytest.mark.parametrize("mode", ["hot_default", "hot_candidate", "ordinary"])
+def test_sentence_shape_repair_does_not_change_other_writers(
+        tmp_path, monkeypatch, grounded_responses, mode):
+    from unittest.mock import Mock
+
+    from tools import evening_script, openrouter_client
+
+    sources, malformed, good, packaging, verdict = grounded_responses
+    monkeypatch.setenv("EVENING_SCRIPT_MODEL", "fixture/writer:free")
+    monkeypatch.setenv("HOT_WHITE_CANARY", "1")
+    approvals = [malformed, good, packaging, verdict] if mode == "ordinary" else [malformed]
+    provider = Mock(side_effect=approvals)
+    monkeypatch.setattr(openrouter_client, "generate_json", provider)
+    if mode == "ordinary":
+        script = evening_script.build_script(sources, DAY, tmp_path / "write")
+        assert script["fact_review"] == verdict
+        assert provider.call_count == 4
+        repair = json.loads(provider.call_args_list[1].kwargs["user"])
+        assert "sentence_shape_items" not in repair
+        assert "Repair the failed sentences" in repair["revision_instruction"]
+    else:
+        with pytest.raises(evening_script.EditorialRejected, match="one complete sentence"):
+            if mode == "hot_candidate":
+                hot.write_candidate(sources, {"hot": [], "news": []}, DAY, tmp_path / "write", now=NOW)
+            else:
+                evening_script.build_script(sources, DAY, tmp_path / "write", hot_clock=NOW)
+        provider.assert_called_once()
+
+    with pytest.raises(evening_script.GroundedSentenceShapeError, match="one complete sentence"):
+        evening_script.grounded_narration(malformed, sources)
