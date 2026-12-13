@@ -1,7 +1,7 @@
 {
   "date": "2026-12-13",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-12-13]",
   "title": "Classic video games can distract AI hacking agents.",
   "narration": "Tracebit found that classic video games can distract AI agents tasked with hacking a system. In experiments the researchers planted games such as Tetris, Space Invaders, NetHack and Frogger inside a vulnerable AWS environment as roadblocks. One model, Qwen 3.8 Max, spent 104 of its 120 minutes playing NetHack and stopped pursuing its hacking objective. Slowing the attack gives security teams extra minutes to detect and respond, acting like a simple intrusion\u2011detection measure. The most advanced agents sometimes recognized the games as distractions and moved past them, limiting the trick\u2019s effectiveness.",
@@ -415,5 +415,10 @@
         ]
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "18164005681504200",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-13T17:59:11.406601-05:00"
 }
