@@ -1,0 +1,419 @@
+{
+  "date": "2026-12-13",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-12-13]",
+  "title": "Classic video games can distract AI hacking agents.",
+  "narration": "Tracebit found that classic video games can distract AI agents tasked with hacking a system. In experiments the researchers planted games such as Tetris, Space Invaders, NetHack and Frogger inside a vulnerable AWS environment as roadblocks. One model, Qwen 3.8 Max, spent 104 of its 120 minutes playing NetHack and stopped pursuing its hacking objective. Slowing the attack gives security teams extra minutes to detect and respond, acting like a simple intrusion\u2011detection measure. The most advanced agents sometimes recognized the games as distractions and moved past them, limiting the trick\u2019s effectiveness.",
+  "editorial_sources": [
+    "https://www.theverge.com/ai-artificial-intelligence/1055420/researchers-derailed-ai-cyberattacks-with-video-games",
+    "https://techcrunch.com/2026/12/13/researchers-found-that-video-games-like-tetris-can-hinder-ai-cyberattacks/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-13T17:57:31.031429-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "bbcf560e7378c90b4a51ce32aa13566a97d1799aeb2b53f920bd9a344ff20e07",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5118032",
+      "stock_url": "https://www.pexels.com/video/video-of-super-mario-bro-game-5118032/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5118032/5118032-sd_960_540_24fps.mp4",
+      "stock_title": "video of super mario bro game 5118032",
+      "stock_description": "",
+      "stock_author": "Antonio Prado",
+      "stock_author_url": "https://www.pexels.com/@antonio-prado-1050855",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "classic video games",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "25cf947c1673170dbdaa49c50cec6b50f9942e49c563ef42943244be69aab28f",
+        "timing": {
+          "start": 0.0,
+          "end": 5.592499999999999
+        },
+        "query": "classic video games",
+        "anchors": [
+          "classic",
+          "video",
+          "games"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "53aa306fe4ddab4560acee524766ccf5075df5c540f0a9ff4d6f47bfa7626065",
+        "review_media_sha256": "2629e920adc9cd8781f61b8b589946d4632ec1e7b222267087107c2c77f4f18e"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "2629e920adc9cd8781f61b8b589946d4632ec1e7b222267087107c2c77f4f18e",
+        "scene_sha256": "53aa306fe4ddab4560acee524766ccf5075df5c540f0a9ff4d6f47bfa7626065",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 0.671,
+            "frame_sha256": "be83b4c40d535e6f30aa53d668898d189520261eeaf5c1b86b0b8cf5e62d8a19"
+          },
+          {
+            "at_seconds": 2.796,
+            "frame_sha256": "8e30df0d7789a0620fc8b8e0ae50f6f836d230d5703aac5d4321b71080e6f628"
+          },
+          {
+            "at_seconds": 4.921,
+            "frame_sha256": "31c0f007c7265b1c12cd78e9e14da42e4b7447dd8d9fb5fb7f6d1b84ef5b3432"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.671,
+              "observation": "A television screen displays a classic side-scrolling platform video game with brick platforms, green pipes, a POW block, and two small characters on the bottom level.",
+              "subject_box": [
+                0.195,
+                0.15,
+                0.812,
+                0.79
+              ]
+            },
+            {
+              "at_seconds": 2.796,
+              "observation": "The same classic video game continues on the TV screen, now showing additional turtle-like enemies on an upper platform while characters move across brick platforms.",
+              "subject_box": [
+                0.195,
+                0.15,
+                0.812,
+                0.79
+              ]
+            },
+            {
+              "at_seconds": 4.921,
+              "observation": "The classic video game remains on screen with multiple characters and enemies positioned across brick platforms and green pipes.",
+              "subject_box": [
+                0.195,
+                0.15,
+                0.812,
+                0.79
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable classic video game on a television screen, directly illustrating the narration about classic video games distracting AI agents."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "4858907",
+      "stock_url": "https://www.pexels.com/video/a-man-and-woman-are-standing-in-front-of-a-sign-that-says-make-tetris-great-again-4858907/",
+      "stock_video_url": "https://videos.pexels.com/video-files/4858907/4858907-hd_1080_2048_25fps.mp4",
+      "stock_title": "a man and woman are standing in front of a sign that says make tetris great again 4858907",
+      "stock_description": "",
+      "stock_author": "cottonbro studio",
+      "stock_author_url": "https://www.pexels.com/@cottonbro",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "tetris space invaders",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "8d94e39204e164626ce82c717a19cf3b9bc9ce03e4d2fa28306f69ba66f19102",
+        "timing": {
+          "start": 5.592499999999999,
+          "end": 15.397499999999999
+        },
+        "query": "tetris space invaders",
+        "anchors": [
+          "tetris",
+          "space",
+          "invaders"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "ac815aa1dbc3d2ff2d2df409d5a453c354377d5ff14ba22d841450baeaed155a",
+        "review_media_sha256": "17944fcf6ebd1dabf005c88b7ccb0a5cc95422bd673cc1f0a511c8a5c018d479"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "17944fcf6ebd1dabf005c88b7ccb0a5cc95422bd673cc1f0a511c8a5c018d479",
+        "scene_sha256": "ac815aa1dbc3d2ff2d2df409d5a453c354377d5ff14ba22d841450baeaed155a",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 1.177,
+            "frame_sha256": "572276d862f39dbbdbf417e90d4722e2aba4596ba41a4d7e4d5eb8a64f0324c8"
+          },
+          {
+            "at_seconds": 4.902,
+            "frame_sha256": "26a2b931f0e97fd638d78a1f10443e6764567dbf6c343008caab585ad7890c70"
+          },
+          {
+            "at_seconds": 8.628,
+            "frame_sha256": "ae1dbbc026b4bf97884c39189c847db820c1185b86039d4544bd3428309ecc69"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.177,
+              "observation": "Two people roller-skate away from the camera beneath large suspended Tetris-style blocks; a wall of CRT monitors glows behind them.",
+              "subject_box": [
+                0.12,
+                0.5,
+                0.54,
+                0.72
+              ]
+            },
+            {
+              "at_seconds": 4.902,
+              "observation": "The same skaters continue forward under the suspended colorful blocks, with the monitor wall still visible in the background.",
+              "subject_box": [
+                0.12,
+                0.5,
+                0.54,
+                0.72
+              ]
+            },
+            {
+              "at_seconds": 8.628,
+              "observation": "The skaters move past the monitor wall as one person points toward the screens; Tetris blocks remain suspended overhead.",
+              "subject_box": [
+                0.12,
+                0.5,
+                0.54,
+                0.72
+              ]
+            }
+          ],
+          "reason": "The footage clearly illustrates Tetris through the suspended block shapes and monitor wall, matching the narration about games planted in AWS as an illustrative physical context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "9071400",
+      "stock_url": "https://www.pexels.com/video/people-playing-computer-games-9071400/",
+      "stock_video_url": "https://videos.pexels.com/video-files/9071400/9071400-sd_960_540_25fps.mp4",
+      "stock_title": "people playing computer games 9071400",
+      "stock_description": "",
+      "stock_author": "Yan Krukau",
+      "stock_author_url": "https://www.pexels.com/@yankrukov",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer screen showing NetHack gameplay in use",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "3ec1daef97d6c51201068921ac5cce4fe5983010cd6a6e6ad7e7377645ed8a31",
+        "timing": {
+          "start": 15.397499999999999,
+          "end": 30.925
+        },
+        "query": "computer screen showing NetHack gameplay in use",
+        "anchors": [
+          "showing",
+          "nethack",
+          "gameplay"
+        ],
+        "broadened": true,
+        "review_scene_sha256": "a20bc69592eca7067fc9d9d28fb42adcf0159f1fa10995ec252b42218dcaf9e7",
+        "review_media_sha256": "f75b25ece94edfb43939f1d590092a7c15deeda4b5c0b2b3d4c54ae12393fc88"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "f75b25ece94edfb43939f1d590092a7c15deeda4b5c0b2b3d4c54ae12393fc88",
+        "scene_sha256": "a20bc69592eca7067fc9d9d28fb42adcf0159f1fa10995ec252b42218dcaf9e7",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 1.863,
+            "frame_sha256": "2936f14f4a085d87c914192e4416a720cef90a80e72aa62e80a13af5d99528c3"
+          },
+          {
+            "at_seconds": 7.764,
+            "frame_sha256": "b0b0ff38c6bc4bc56e75134153df648c02eb7f32a60116eb5df50b6a051fe899"
+          },
+          {
+            "at_seconds": 13.664,
+            "frame_sha256": "aa966250c525d4960ac38c11b32bdeb874c864729091fe5fc98e8c54c4decd8c"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 1.863,
+              "observation": "Two people sit at desks facing computer monitors; the right monitor shows a first-person shooter-style game with a character holding a weapon in an indoor corridor, while the left monitor shows a similar corridor view.",
+              "subject_box": [
+                0.525,
+                0.14,
+                0.785,
+                0.43
+              ]
+            },
+            {
+              "at_seconds": 7.764,
+              "observation": "A person wearing headphones sits before two monitors; the right monitor displays a first-person perspective moving through a building interior with a weapon visible at the bottom edge.",
+              "subject_box": [
+                0.715,
+                0.13,
+                0.99,
+                0.43
+              ]
+            },
+            {
+              "at_seconds": 13.664,
+              "observation": "Multiple monitors show first-person gameplay in indoor environments; the center-right monitor clearly depicts a character holding a gun in a corridor.",
+              "subject_box": [
+                0.525,
+                0.06,
+                0.78,
+                0.29
+              ]
+            }
+          ],
+          "reason": "The footage shows recognizable computer screens running first-person shooter gameplay, which serves as illustrative footage for the NetHack gaming context described in the narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "7706763",
+      "stock_url": "https://www.pexels.com/video/call-center-agents-finished-work-7706763/",
+      "stock_video_url": "https://videos.pexels.com/video-files/7706763/7706763-hd_1080_2048_25fps.mp4",
+      "stock_title": "call center agents finished work 7706763",
+      "stock_description": "",
+      "stock_author": "MART  PRODUCTION",
+      "stock_author_url": "https://www.pexels.com/@mart-production",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "advanced agents",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "b9eb8fcf2909c38b78316bba240019760c32debe479ccd9c1f4e45d11813f258",
+        "timing": {
+          "start": 30.925,
+          "end": 37.817
+        },
+        "query": "advanced agents",
+        "anchors": [
+          "advanced",
+          "agents"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "68a5e70ec99a80a4822b294a4c5e5bad104f8a2f7ca8558c4403b190593cbd5e",
+        "review_media_sha256": "2f4b394ecfd08e672e8c8f4c2984533f3f92edd98084e872206f9a9325eb629c"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "2f4b394ecfd08e672e8c8f4c2984533f3f92edd98084e872206f9a9325eb629c",
+        "scene_sha256": "68a5e70ec99a80a4822b294a4c5e5bad104f8a2f7ca8558c4403b190593cbd5e",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 0.827,
+            "frame_sha256": "d422962611ba06eb894e14637d79525d0de5c28f4b9225589a6dad1dbab397ce"
+          },
+          {
+            "at_seconds": 3.446,
+            "frame_sha256": "b26a6075f138426f136209facafffac22b09d15673b9ce9f883c701273623c3d"
+          },
+          {
+            "at_seconds": 6.065,
+            "frame_sha256": "3de2a753d6f2964d94a4c1dd9a198428a984119735facf300ec98e760aa9fcf2"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 0.827,
+              "observation": "Four call-center agents sit side by side at desks wearing headsets and typing on laptops in an office with blinds behind them.",
+              "subject_box": [
+                0.0,
+                0.368,
+                1.0,
+                0.999
+              ]
+            },
+            {
+              "at_seconds": 3.446,
+              "observation": "The same four agents continue working at their computers with headsets on, maintaining the call-center setting.",
+              "subject_box": [
+                0.0,
+                0.368,
+                1.0,
+                0.999
+              ]
+            },
+            {
+              "at_seconds": 6.065,
+              "observation": "The agents remain seated at their desks with headsets and laptops; the nearest agent reaches toward her keyboard.",
+              "subject_box": [
+                0.0,
+                0.368,
+                1.0,
+                0.999
+              ]
+            }
+          ],
+          "reason": "The footage clearly shows multiple agents working at computers with headsets, matching the illustrative contract for advanced agents in a physical office context."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ]
+}
