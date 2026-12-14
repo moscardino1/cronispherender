@@ -1,0 +1,424 @@
+{
+  "date": "2026-12-14",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Daily Brief: 2026-12-14]",
+  "title": "Apple delays Siri Recap and Live Rewind features for Apple Watch.",
+  "narration": "Apple is delaying Siri Recap and Live Rewind, two features that would let the Apple Watch Series 12 and Ultra 4 become always\u2011listening devices. The company says it needs more time to refine the tools and address feedback from customers and the broader community. Both features belong to Apple\u2019s Audio Intelligence suite and require the secure enclave in the new S11 chip, so they only work on the latest hardware. Siri Recap creates AI\u2011generated summaries of real\u2011world conversations, while Live Rewind shows a transcript of the last 15 seconds on the watch. Apple will keep the features available in developer and public betas, but has not provided a date for the public release. Testing shows Siri Recap can mistake broadcast audio from TikToks or TV as conversation, and Live Rewind\u2019s chime and animation can be easy to miss in loud surroundings.",
+  "editorial_sources": [
+    "https://www.theverge.com/news/1055729/apple-is-delaying-siri-recap-and-live-rewind",
+    "https://www.engadget.com/2345768/apple-is-delaing-siri-recap-and-live-rewind-audio-intelligence-apple-watch-features/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-14T15:32:45.848787-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "8ba025f87141dfcdbcbd13ab09753c91eaaef634db45290abdafed3ae27ddbcd",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6612135",
+      "stock_url": "https://www.pexels.com/video/apple-technology-display-mockup-6612135/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6612135/6612135-sd_960_540_25fps.mp4",
+      "stock_title": "apple technology display mockup 6612135",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Apple Watch Series 12 on wrist",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "d8ce13581cfa3215dc1ea387a56a26c616dee7b2291d4c6d285837380ad0a9af",
+        "timing": {
+          "start": 0.0,
+          "end": 8.905
+        },
+        "query": "Apple Watch Series 12 on wrist",
+        "anchors": [
+          "apple",
+          "watch",
+          "series",
+          "wrist"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "dca98fb87101517db15ef0817946ad66385b4731dfba2eb8c0f35e5ac53e2f9c",
+        "review_media_sha256": "a9f8d4016a5e7c0284562a09edcaaa0223a88d5f60eb6b92d7b9d6373e4b36dc"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "media_sha256": "a9f8d4016a5e7c0284562a09edcaaa0223a88d5f60eb6b92d7b9d6373e4b36dc",
+        "scene_sha256": "dca98fb87101517db15ef0817946ad66385b4731dfba2eb8c0f35e5ac53e2f9c",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 1.069,
+            "frame_sha256": "fcc11c57d3794bbaedf645eedd3cb824e26a514918e4b374e5801960f0ef5594"
+          },
+          {
+            "at_seconds": 4.452,
+            "frame_sha256": "f71cd3f95e33508b780b805514f8d1be7fa624ca687a58b79d53c2335ff49a3c"
+          },
+          {
+            "at_seconds": 7.836,
+            "frame_sha256": "a7207b74204a53084f4e83f24231d087ed4d56595cd27fea6f8e55bef1a20edc"
+          }
+        ],
+        "verdict": {
+          "scene": 0,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.069,
+              "observation": "A person's wrist wearing a black Apple Watch with a white screen against a pink background.",
+              "subject_box": [
+                0.444,
+                0.333,
+                0.575,
+                0.672
+              ]
+            },
+            {
+              "at_seconds": 4.452,
+              "observation": "The same Apple Watch on the wrist remains clearly visible in the second frame.",
+              "subject_box": [
+                0.462,
+                0.35,
+                0.594,
+                0.694
+              ]
+            },
+            {
+              "at_seconds": 7.836,
+              "observation": "The Apple Watch on the wrist is still prominently shown in the third frame.",
+              "subject_box": [
+                0.444,
+                0.417,
+                0.575,
+                0.778
+              ]
+            }
+          ],
+          "reason": "All three frames clearly show a recognizable Apple Watch on a wrist, matching the required illustrative subject for the narration about Apple Watch features."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6755158",
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-electronic-chip-6755158/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6755158/6755158-sd_960_540_25fps.mp4",
+      "stock_title": "close up shot of electronic chip 6755158",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "30bb27f2884a94abe11600651c13f2bf842c670cc80b268d7a5cb9c496ae50d8",
+        "timing": {
+          "start": 8.905,
+          "end": 23.735
+        },
+        "query": "electronic chip close up",
+        "anchors": [
+          "chip",
+          "microchip",
+          "processor",
+          "cpu",
+          "semiconductor"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "f95491592a6d0e1055c24ef0873f65addec34f72aca0541ad52c467d924698f0",
+        "review_media_sha256": "65891b324ab4418fdb533ad588fdde80a1c15afb5c8d534e7df0001a52fb84d7"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "media_sha256": "65891b324ab4418fdb533ad588fdde80a1c15afb5c8d534e7df0001a52fb84d7",
+        "scene_sha256": "f95491592a6d0e1055c24ef0873f65addec34f72aca0541ad52c467d924698f0",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 1.78,
+            "frame_sha256": "01538274df59f5625d4fb9f5e4b45d062d43f0e5dc72920b6056c7d8199f4d67"
+          },
+          {
+            "at_seconds": 7.415,
+            "frame_sha256": "b36b20c8deca184b7a5e927004910563c11c2561a0299c55b26ad88ac37fe312"
+          },
+          {
+            "at_seconds": 13.05,
+            "frame_sha256": "bd97f0bddf79a567699b4cb731f8054395a3fbfacdeec96d7cec0e45895dec64"
+          }
+        ],
+        "verdict": {
+          "scene": 1,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.78,
+              "observation": "A square electronic chip with a grid of solder balls sits on a dark textured surface, showing copper traces and metallic bumps.",
+              "subject_box": [
+                0.365,
+                0.294,
+                0.64,
+                0.667
+              ]
+            },
+            {
+              "at_seconds": 7.415,
+              "observation": "The same square chip remains centered on the dark surface with its ball-grid array and copper circuitry clearly visible.",
+              "subject_box": [
+                0.365,
+                0.294,
+                0.64,
+                0.667
+              ]
+            },
+            {
+              "at_seconds": 13.05,
+              "observation": "The chip is still shown in close-up on the dark background, maintaining its recognizable electronic package and solder-ball grid.",
+              "subject_box": [
+                0.365,
+                0.294,
+                0.64,
+                0.667
+              ]
+            }
+          ],
+          "reason": "All three frames show a prominent recognizable electronic chip close-up, matching the required illustrative subject for the S11 chip narration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5083292",
+      "stock_url": "https://www.pexels.com/video/a-person-wearing-an-apple-watch-on-their-wrist-5083292/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5083292/5083292-sd_960_506_25fps.mp4",
+      "stock_title": "a person wearing an apple watch on their wrist 5083292",
+      "stock_description": "",
+      "stock_author": "cottonbro studio",
+      "stock_author_url": "https://www.pexels.com/@cottonbro",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "hand tapping watch screen",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "ec4ca1ee5b516e39ae342d97645cfd9152305f97b5159e15e6b77bf8d80425cc",
+        "timing": {
+          "start": 23.735,
+          "end": 39.5775
+        },
+        "query": "hand tapping watch screen",
+        "anchors": [
+          "hand",
+          "tapping",
+          "watch"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "c4e1b210ea641a77d6844e5e8e5acf10887d8db70c1c9abd6364f1556aadf5e0",
+        "review_media_sha256": "69a266dab8eba911616707196d46b6373caeec587f9b6eac8291aaad70e0c51b"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "69a266dab8eba911616707196d46b6373caeec587f9b6eac8291aaad70e0c51b",
+        "scene_sha256": "c4e1b210ea641a77d6844e5e8e5acf10887d8db70c1c9abd6364f1556aadf5e0",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 1.901,
+            "frame_sha256": "4dd745add00205a1350fe4a74752e1f7cc90d23e3780be9198905d63dfb523ad"
+          },
+          {
+            "at_seconds": 7.921,
+            "frame_sha256": "ef460cd8d56b92745ca624094ed8a86e093eac59768f4673d24b2b77bf7e1af9"
+          },
+          {
+            "at_seconds": 13.941,
+            "frame_sha256": "20cca53a023d5e125f27e810bdb5c2340599579c40b4d411abd6ff57698ff148"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.901,
+              "observation": "A person wearing a white long-sleeve shirt has an Apple Watch on their left wrist; the watch screen is dark and the hand is relaxed at the side.",
+              "subject_box": [
+                0.625,
+                0.285,
+                0.809,
+                0.786
+              ]
+            },
+            {
+              "at_seconds": 7.921,
+              "observation": "The same wrist and Apple Watch appear with the hand slightly more open and fingers beginning to extend toward the watch face.",
+              "subject_box": [
+                0.498,
+                0.31,
+                0.662,
+                0.765
+              ]
+            },
+            {
+              "at_seconds": 13.941,
+              "observation": "The hand is now raised toward the watch with fingers extended, poised to tap the watch screen.",
+              "subject_box": [
+                0.392,
+                0.375,
+                0.548,
+                0.815
+              ]
+            }
+          ],
+          "reason": "All three frames show a recognizable Apple Watch on a wrist with the hand moving toward the screen, matching the required hand-tapping-watch illustrative subject."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "20143642",
+      "stock_url": "https://www.pexels.com/video/a-man-is-touching-the-bells-in-a-temple-20143642/",
+      "stock_video_url": "https://videos.pexels.com/video-files/20143642/20143642-sd_960_540_24fps.mp4",
+      "stock_title": "a man is touching the bells in a temple 20143642",
+      "stock_description": "",
+      "stock_author": "K",
+      "stock_author_url": "https://www.pexels.com/@kelly",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "live rewind chime",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "829c06df59be86fce54bdb55bdb8f1111e4b0334d761344342cfe270af880bd5",
+        "timing": {
+          "start": 39.5775,
+          "end": 50.1525
+        },
+        "query": "live rewind chime",
+        "anchors": [
+          "live",
+          "rewind",
+          "chime"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "9d8b7ecb7deaf46dcf17a4b98618bb8166ed37a850f74f6f1890374fd036f43c",
+        "review_media_sha256": "95f1cf1fb78d209699341ed6992b5cc5e00f09b7d88542226b6929d0eb915f28"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "media_sha256": "95f1cf1fb78d209699341ed6992b5cc5e00f09b7d88542226b6929d0eb915f28",
+        "scene_sha256": "9d8b7ecb7deaf46dcf17a4b98618bb8166ed37a850f74f6f1890374fd036f43c",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 1.269,
+            "frame_sha256": "6044fdc004fa50722c543f761a4e4454c147b54f14e8baab482e306ab87a9d31"
+          },
+          {
+            "at_seconds": 5.288,
+            "frame_sha256": "50995b1681bee2e54e7bbcaf18e927090bf04bdde1f7812ef963a86079ceca92"
+          },
+          {
+            "at_seconds": 9.306,
+            "frame_sha256": "50a146929042ea527de0aa8c86bea0a8c196486d6aabf156a563e157541cb909"
+          }
+        ],
+        "verdict": {
+          "scene": 3,
+          "score": 4,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": false,
+          "evidence": [
+            {
+              "at_seconds": 1.269,
+              "observation": "A person reaches up to strike a large hanging brass temple bell with a small mallet while other bells hang nearby.",
+              "subject_box": [
+                0.38,
+                0.22,
+                0.62,
+                0.62
+              ]
+            },
+            {
+              "at_seconds": 5.288,
+              "observation": "The person's hand is raised against the bell as it is struck, producing the physical chime context.",
+              "subject_box": [
+                0.32,
+                0.22,
+                0.57,
+                0.62
+              ]
+            },
+            {
+              "at_seconds": 9.306,
+              "observation": "The bell swings slightly after being struck, with its clapper visible inside, while the person stands below.",
+              "subject_box": [
+                0.32,
+                0.2,
+                0.54,
+                0.6
+              ]
+            }
+          ],
+          "reason": "The footage shows a recognizable physical bell being struck and chiming, matching the illustrative live-rewind chime context; the narration explains the software behavior while the bells provide the audible/physical illustration."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    }
+  ],
+  "caption_digest": "cbeca0a9b57c1cdf9a85ba7887f0764f9f4193c7eaa964f6f2c3dd8e01966a95"
+}
