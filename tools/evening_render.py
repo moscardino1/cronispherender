@@ -435,7 +435,8 @@ def render_card_mode(script, audio, words, folder, ffmpeg, ffprobe, *, assets_fo
 
 
 def render_white_card_body(script, audio, words, folder, ffmpeg, ffprobe, *, assets_folder=None, cuts=None,
-                           visual_reference=False, transport_assets=False, hot_claim=None):
+                           visual_reference=False, transport_assets=False, hot_claim=None,
+                           require_story_opening=False, asset_prefix="hot"):
     from tools.news_card_plan import card_boundaries
     from tools.news_card_render import encoder, render_card_segments
     from tools.news_card_visuals import ROOT as VISUAL_ROOT, asset_file, library_backdrop, resolve_visuals
@@ -457,6 +458,8 @@ def render_white_card_body(script, audio, words, folder, ffmpeg, ffprobe, *, ass
     timings = [{"start": start, "end": end} for start, end in zip(boundaries, boundaries[1:])]
     assets_folder = Path(assets_folder or folder)
     visuals = resolve_visuals(script, assets_folder, reference=visual_reference)
+    if require_story_opening and visuals[0]["kind"] != "cleared_subject_footage":
+        raise ValueError("White opening requires cleared moving footage of the reviewed story")
     for index, visual in enumerate(visuals):
         if "asset" not in visual:
             continue
@@ -464,7 +467,7 @@ def render_white_card_body(script, audio, words, folder, ffmpeg, ffprobe, *, ass
         source = (asset_file(VISUAL_ROOT, library_backdrop(script)) if asset.get("library_id")
                   else asset_file(assets_folder, asset))
         if transport_assets:
-            visual["asset"] = {**visual["asset"], "file": f"hot-asset-{index}"}
+            visual["asset"] = {**visual["asset"], "file": f"{asset_prefix}-asset-{index}"}
         target = folder / visual["asset"]["file"]
         if source.resolve() != target.resolve():
             target.parent.mkdir(parents=True, exist_ok=True)

@@ -14,7 +14,7 @@ import requests
 
 from tools import delivery_queue, evening_publish, hot_white_canary as hot, hot_white_staging as staging
 from tools import instagram_graph, run_evening_briefing_job as job, story_claims as claims
-from tests.test_hot_white_canary import saved_inputs
+from tests.test_hot_white_canary import cleared_fixture, saved_inputs
 from tests.test_story_claims import (DAY, NOW, OTHER, REPORTS, Fixed, MemoryClaims, boundaries, forbidden, offline)
 
 
@@ -25,6 +25,7 @@ def prepared(tmp_path_factory):
     root = tmp_path_factory.mktemp("stage")
     source = root / "source"
     script = saved_inputs(source)
+    cleared_fixture(source, script)
     hot.dump(source / "sources.json", script["sources"])
     provenance = staging.save_preview(source, script, "123")
     with pytest.MonkeyPatch.context() as env:
@@ -239,9 +240,11 @@ def test_scheduled_enqueue_watchdog_resume_receiver_send_and_durable_receipt(
               "queue_id": key, "format": hot.FORMAT}
     headers = {"X-News-Story-Claims": claims.CAPABILITY, "X-Content-History-Token": "fake"}
     def direct(params):
+        fields = {**hot.files(), **{key: value for key, value in hot.MEDIA.items()
+                                   if (candidate / value[0]).is_file()}}
         return client.post("/api/evening-briefing-artifact", query_string=params, headers=headers,
                            data={k: (BytesIO((candidate / name).read_bytes()), name)
-                                 for k, (name, _) in hot.files().items()})
+                                 for k, (name, _) in fields.items()})
 
     for config in (None, {**approval, "video_sha256": "changed"}):
         monkeypatch.setenv("HOT_WHITE_SERVER_APPROVAL", json.dumps(config))

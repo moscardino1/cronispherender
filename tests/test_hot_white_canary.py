@@ -91,6 +91,31 @@ def transcode(*args):
     subprocess.run(["ffmpeg", "-v", "error", "-y", *args], check=True, capture_output=True)
 
 
+def cleared_fixture(folder, script):
+    """Use a generated moving pattern only as mocked, local QA media."""
+    clip = folder / "files-asset-0"
+    transcode("-f", "lavfi", "-i", "testsrc2=size=384x216:rate=30:duration=3",
+              "-c:v", "libx264", "-threads", "1", "-f", "mp4", str(clip))
+    source = script["sources"][0]
+    asset = {"file": clip.name, "kind": "cleared_subject_footage", "sha256": hot.digest(clip),
+             "subject": "weather station", "identity_quote": QUOTES[0], "source_id": source["id"],
+             "story_title": script["title"], "license": "cc0", "credit": "Synthetic QA motion",
+             "rights_reviewed": True, "identity_reviewed": True, "literal_subject": True,
+             "visible_credit_required": False, "source_url": "https://example.org/movie",
+             "identity_url": source["url"], "rights_url": "https://example.org/license"}
+    hot.dump(folder / "cleared_visuals.json", {"0": asset})
+    return asset
+
+
+def test_non_synthetic_hot_rejects_graphic_only_opening(tmp_path, monkeypatch):
+    for key in ("GITHUB_ACTIONS", "GITHUB_EVENT_NAME", "PUBLISH_EVENING"):
+        monkeypatch.delenv(key, raising=False)
+    saved = tmp_path / "saved"
+    saved_inputs(saved)
+    with pytest.raises(ValueError, match="cleared moving footage"):
+        hot.prepare(saved, tmp_path / "out", NOW)
+
+
 @pytest.fixture(scope="module")
 def candidate(tmp_path_factory):
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):

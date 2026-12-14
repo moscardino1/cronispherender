@@ -201,6 +201,9 @@ def _art_binding(script, card, record, reference):
 
 def _footage_binding(script, card, record):
     subject = record.get("subject")
+    year = record.get("archival_year")
+    if year is not None and (type(year) is not int or not 1888 <= year < date.fromisoformat(script["date"]).year):
+        raise ValueError("Archival footage requires a documented earlier year")
     source = next((s for s in script["sources"] if s["id"] == record.get("source_id")), {})
     if (record.get("identity_reviewed") is not True or record.get("literal_subject") is not True
             or record.get("rights_reviewed") is not True or record.get("story_title") != script["title"]

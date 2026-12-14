@@ -11,6 +11,9 @@ from tools.news_card_visuals import asset_file
 SIZE = (1080, 1920)
 FPS = 30
 CONTENT = (66, 580, 1014, 1640)
+FOOTAGE_BOX = (66, 625, 1014, 1545)
+FOOTAGE_FILTER = ("fps=30,scale=948:920:force_original_aspect_ratio=decrease,"
+                  "pad=948:920:(ow-iw)/2:(oh-ih)/2:white,setsar=1")
 INK = "#181818"
 GRAY = "#505050"
 RULE = "#dedede"
@@ -40,7 +43,7 @@ def _fit(draw, value, width, size, *, lines=1, minimum=30):
 
 
 def _header(card, source_line, lane, *, synthetic=False, private=True, illustrated=False):
-    hot = lane == "HOT NEWS" and illustrated
+    hot = illustrated and lane in {"HOT NEWS", "TECH FILES"}
     image = Image.new("RGB", SIZE, "#f8faff" if hot else "#ffffff")
     draw = ImageDraw.Draw(image)
     draw.text((68, 175), "CRONISPHERE", font=brand.font(29, heavy=hot), fill=HOT_INK if hot else GRAY, anchor="lt")
@@ -66,14 +69,14 @@ def _header(card, source_line, lane, *, synthetic=False, private=True, illustrat
     return image
 
 
-def verify_hot_opening_headline(display_card, *frames, illustrated=False):
+def verify_hot_opening_headline(display_card, *frames, illustrated=False, lane="HOT NEWS"):
     """Compare actual title glyphs, ignoring codec noise and animated content."""
     def ink_mask(image):
         if image.size != SIZE:
             raise ValueError("Hot opening must use portrait card dimensions")
         return image.crop(HEADLINE_BOX).convert("L").point(lambda level: 255 if level < 128 else 0)
 
-    expected = ink_mask(_header(display_card, "", "HOT NEWS", illustrated=illustrated))
+    expected = ink_mask(_header(display_card, "", lane, illustrated=illustrated))
     expected_ink = expected.histogram()[255]
     for frame in frames:
         different = ImageChops.difference(ink_mask(frame), expected).histogram()[255]
@@ -144,13 +147,16 @@ def render_card_segments(script, scenes, words, plans, folder, ffmpeg, ffprobe, 
         seconds = timing["end"] - timing["start"]
         if not math.isfinite(seconds) or seconds < .25:
             raise ValueError("Every card needs enough time to read its content")
-        synthetic = script.get("hot_synthetic") is True
+        synthetic = script.get("hot_synthetic") is True or script.get("files_white_synthetic") is True
         display_card = opening if index == 0 and opening is not None else card
         image = _header(display_card, "Synthetic test sources" if synthetic else source_line,
                         "HOT NEWS" if script.get("slot") == "hot" else "TECH FILES", synthetic=synthetic,
-                        private=not script.get("hot_preview_provenance"),
-                        illustrated=script.get("hot_layout") == "illustrated_v1")
+                        private=not (script.get("hot_preview_provenance") or script.get("files_white_format")),
+                        illustrated=script.get("hot_layout") == "illustrated_v1" or bool(script.get("files_white_format")))
         kind = visual["kind"]
+        if kind == "cleared_subject_footage" and visual["asset"].get("archival_year"):
+            ImageDraw.Draw(image).text((68, 1570), f"ARCHIVAL FOOTAGE · {visual['asset']['archival_year']}",
+                                      font=brand.font(28, heavy=True), fill=HOT_INK, anchor="lt")
         if kind == "parody_art":
             _parody(image, folder, visual["asset"], card["text"])
         plate = folder / f"card-{index:02d}.png"
@@ -179,10 +185,9 @@ def render_card_segments(script, scenes, words, plans, folder, ffmpeg, ffprobe, 
         elif kind == "cleared_subject_footage":
             path = asset_file(folder, visual["asset"])
             inputs += ["-stream_loop", "-1", "-i", path]
-            filters += ["[1:v]fps=30,scale=948:920:force_original_aspect_ratio=decrease,"
-                        "pad=948:920:(ow-iw)/2:(oh-ih)/2:white,setsar=1[clip]",
+            filters += [f"[1:v]{FOOTAGE_FILTER}[clip]",
                         "[0:v][clip]overlay=66:625[subject]"]
-            base, box = "subject", [66, 625, 1014, 1545]
+            base, box = "subject", list(FOOTAGE_BOX)
         if filters:
             inputs += ["-filter_complex_threads", "1", "-filter_complex", ";".join(filters), "-map", f"[{base}]"]
         else:

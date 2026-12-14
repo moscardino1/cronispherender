@@ -264,7 +264,8 @@ def prepare(saved, out, now, *, synthetic=False):
         audio, words = trim_opening(staged, words, ffmpeg)
         script["speech_start_seconds"] = words[0]["start"]
     video, cover, timings, visuals, frame = render_white_card_body(
-        script, audio, words, out, ffmpeg, ffprobe, assets_folder=saved, transport_assets=True, hot_claim=script["headline_claim"])
+        script, audio, words, out, ffmpeg, ffprobe, assets_folder=saved, transport_assets=True,
+        hot_claim=script["headline_claim"], require_story_opening=not synthetic)
     assets = [v["asset"] for v in visuals if "asset" in v]
     script["visual_credits"] = list(dict.fromkeys(a["credit"] for a in assets))
     follow = render_series_outro(out, "Daily Brief", cover, footer="Sources and credits in caption")
@@ -346,6 +347,13 @@ def validate(folder, day, *, now):
         verify_card_frame(video, path, ffmpeg, at_seconds=receipt["start_seconds"] + receipt["duration_seconds"] / 2,
                           filename=f"verified-{name}")
     qa = check_white_card_body(folder, script, quality, hot_claim=claim)
+    plan = read("card_plan.json")[0]
+    if not record["synthetic"] or plan["visual"]["kind"] == "cleared_subject_footage":
+        from tools.news_card_plan import hot_opening_card
+        from tools.white_story_opening import require_opening
+
+        require_opening(folder, video, cover, hot_opening_card(script, claim), plan, quality, ffmpeg,
+                        lane="HOT NEWS", illustrated=script.get("hot_layout") == "illustrated_v1")
     qa["kind"] = FORMAT
     dump(folder / "prepublish_qa.json", qa)
     return {"script": script, "quality": quality, "manifest": record, "qa": qa,
