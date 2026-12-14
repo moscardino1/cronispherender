@@ -1,5 +1,6 @@
 """Burn and verify the reviewed narration in the reserved White caption rail."""
 import hashlib
+from io import BytesIO
 import json
 import math
 from pathlib import Path
@@ -114,22 +115,26 @@ def burn(video, script, words, duration, ffmpeg):
     count = round(duration * FPS)
     revised = video.with_name("white-captioned-body.mp4")
     with TemporaryDirectory(prefix="white-caption-") as folder:
-        temp = Path(folder)
-        parts = []
-        for index, (start, end, text) in enumerate(intervals(cues, count)):
-            name = f"rail-{index:03d}.png"
-            plate(text).save(temp / name)
-            parts.append(f"file '{name}'\noption framerate {FPS}\nduration {(end - start) / FPS:.9f}\n")
-        # Concat retains the last still for its reported duration only with a final packet.
-        parts.append(f"file '{name}'\noption framerate {FPS}\n")
-        listing = temp / "cues.ffconcat"
-        listing.write_text("ffconcat version 1.0\n" + "".join(parts))
-        encoder(ffmpeg, "-i", video, "-f", "concat", "-safe", "0", "-i", listing,
-                "-filter_complex_threads", "1", "-filter_complex",
-                f"[1:v]fps={FPS}[captions];[0:v][captions]overlay={RAIL[0]}:{RAIL[1]}:shortest=1[v]",
-                "-map", "[v]", "-map", "0:a:0", "-frames:v", count, "-c:v", "libx264",
-                "-threads", "2", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p",
-                "-c:a", "copy", "-movflags", "+faststart", revised)
+        rail = Path(folder) / "rail.png"
+        # Explicit frames keep the caption clock independent of still-image demuxer defaults.
+        with rail.open("wb") as stream:
+            for start, end, text in intervals(cues, count):
+                png = BytesIO()
+                plate(text).save(png, format="PNG")
+                packet = png.getvalue()
+                for _ in range(end - start):
+                    stream.write(packet)
+        try:
+            encoder(ffmpeg, "-threads", "1", "-i", video, "-f", "image2pipe", "-framerate", FPS,
+                    "-c:v", "png", "-threads", "1", "-i", rail,
+                    "-filter_complex_threads", "1", "-filter_complex",
+                    f"[0:v][1:v]overlay={RAIL[0]}:{RAIL[1]}:shortest=1[v]",
+                    "-map", "[v]", "-map", "0:a:0", "-frames:v", count, "-c:v", "libx264",
+                    "-threads", "2", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p",
+                    "-c:a", "copy", "-movflags", "+faststart", revised)
+        except subprocess.CalledProcessError as exc:
+            details = (exc.stderr or b"").decode(errors="replace").strip()
+            raise RuntimeError(f"White caption encoding failed: {details[-1200:]}") from exc
     revised.replace(video)
 
 

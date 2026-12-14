@@ -338,13 +338,15 @@ def test_preview_and_empty_stage_return_without_receiver(tmp_path, boundaries, m
         cached["title"] = "Officials debate new sentencing powers."
         for report in cached["sources"]:
             report["url"] += "-old"
-        corrected = job.check_hot_preview_script(cached, DAY, NOW)
-        assert corrected["title"] == corrected["scenes"][0]["narration"]
-        assert corrected["narration"] == cached["narration"]
+        with pytest.raises(ValueError, match="Hot headline (?:metadata differs|differs)"):
+            job.check_hot_preview_script(cached, DAY, NOW)
         monkeypatch.setattr(job, "resume_script", lambda *a, **k: cached)
+
     def select(*args, **options):
-        assert not incompatible_checkpoint
+        expected_exclusions = {report["url"] for report in cached["sources"]} if incompatible_checkpoint else set()
+        assert options["excluded_urls"] == expected_exclusions
         return script["sources"]
+
     def write(*args, **options):
         assert "opening scene's evidence" in options["correction"]
         return script
@@ -623,3 +625,62 @@ def test_sentence_shape_repair_does_not_change_other_writers(
 
     with pytest.raises(evening_script.GroundedSentenceShapeError, match="one complete sentence"):
         evening_script.grounded_narration(malformed, sources)
+
+
+@pytest.mark.parametrize("mode", ["hot", "private"])
+@pytest.mark.parametrize("defect", [None, "rewritten", "invented"])
+def test_hot_can_add_one_grounded_sentence(tmp_path, monkeypatch, grounded_responses, mode, defect):
+    from copy import deepcopy
+    from unittest.mock import Mock
+
+    from tools import evening_script, openrouter_client
+
+    sources, _, complete, packaging, verdict = grounded_responses
+    short = {"sentences": deepcopy(complete["sentences"][:3])}
+    if defect == "rewritten":
+        complete["sentences"][0]["text"] = complete["sentences"][1]["text"]
+    elif defect == "invented":
+        complete["sentences"][3]["evidence"][0]["evidence_id"] = "invented"
+    provider = Mock(side_effect=[short, complete] + ([packaging, verdict] if defect is None else []))
+    monkeypatch.setenv("EVENING_SCRIPT_MODEL", "fixture/writer:free")
+    monkeypatch.setattr(openrouter_client, "generate_json", provider)
+    options = {"hot_slot": True} if mode == "hot" else {"hot_clock": NOW, "allow_hot_sentence_shape_repair": True}
+    if defect is None:
+        script = evening_script.build_script(sources, DAY, tmp_path / "write", **options)
+        assert script["narration"] == " ".join(item["text"] for item in complete["sentences"])
+        assert provider.call_count == 4  # Initial write, one addition, packaging, independent review.
+    else:
+        error = "preserve the first three" if defect == "rewritten" else "supplied source_id/evidence_id"
+        with pytest.raises(evening_script.EditorialRejected, match=error):
+            evening_script.build_script(sources, DAY, tmp_path / "write", **options)
+        assert provider.call_count == 2
+    initial, repair = [json.loads(call.kwargs["user"]) for call in provider.call_args_list[:2]]
+    assert repair["previous_response"] == short
+    assert initial["source_evidence"] == repair["source_evidence"]
+    assert "Append exactly one" in repair["revision_instruction"]
+
+
+def test_files_accepts_one_cited_report_and_supported_figures(tmp_path, monkeypatch, grounded_responses):
+    from unittest.mock import Mock
+
+    from tools import evening_script, openrouter_client
+
+    sources, _, response, packaging, verdict = grounded_responses
+    for source in sources:
+        source["edition"] = "tech_files"
+    sources[0]["text"] += " The device has ranges of 20, 21, 22, 23 and 24 units for sensor readings."
+    for item in response["sentences"]:
+        item["evidence"] = [{"source_id": "s0", "evidence_id": "0"}]
+    response["sentences"][2]["text"] = "Its humidity sensor has 20, 21, 22, 23 and 24 unit ranges."
+    provider = Mock(side_effect=[response, packaging, verdict])
+    monkeypatch.setenv("EVENING_SCRIPT_MODEL", "fixture/writer:free")
+    monkeypatch.setattr(openrouter_client, "generate_json", provider)
+    script = evening_script.build_script(sources, DAY, tmp_path / "write")
+    assert len(script["sources"]) == 2
+    assert {ref["source_id"] for scene in script["scenes"] for ref in scene["evidence"]} == {"s0"}
+    assert provider.call_count == 3
+    audit = json.loads((tmp_path / "write/narration_quality.json").read_text())
+    assert audit[0]["passed"] and audit[0]["numerical_facts"] == 5
+    assert any("exceed the preferred" in message for message in audit[0]["warnings"])
+    with pytest.raises(ValueError, match="two independent newsrooms"):
+        evening_script.grounded_narration(response, sources[:1])

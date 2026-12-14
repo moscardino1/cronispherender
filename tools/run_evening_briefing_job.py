@@ -820,7 +820,7 @@ def main():
                 active_claim = story_claims.store(token).reserve(day, slot, sources, now, replay=replay)
             from tools.evening_script import EditorialRejected
             try:
-                writer = build_script
+                writer = partial(build_script, hot_slot=True) if slot == "hot" and not (forced or replay) else build_script
                 if white_preview:
                     writer = partial(build_script, hot_clock=now, allow_hot_sentence_shape_repair=True, correction=(
                         "Ground the spoken sentences in excerpts from both independent newsrooms. "
