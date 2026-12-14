@@ -267,6 +267,10 @@ def upload_artifact(base, headers, params, ledger, folder, *, transport=None):
                 quality = json.loads((folder / "video_quality.json").read_text())
                 if (quality.get("source_end_card") or {}).get("white_follow"):
                     require_white_follow_capability(capabilities)
+                from tools.white_spoken import require_capability as require_spoken
+                saved = json.loads((folder / "script.json").read_text())
+                if saved.get("white_spoken"):
+                    require_spoken(capabilities, saved)
             if headers.get("X-News-Story-Claims") and capabilities.get("news_story_claims") != story_claims.CAPABILITY:
                 raise story_claims.ClaimBlocked("Receiver lacks the News story claim protocol")
             if busy is not False:
@@ -386,7 +390,7 @@ def check_hot_preview_script(script, day, now):
     candidate.setdefault("hot_headline_review_sha256", hot.headline_review_binding(candidate, claim))
     try:
         hot.checked_headline(candidate)
-    except ValueError:
+    except hot.UnusableShortHeadline:
         if candidate.get("cover_headline_version") != "reviewed_short_v1":
             raise
         from tools.brand import first_sentence
@@ -463,6 +467,9 @@ def _hot_white_job(now, *, event, day, forced, reuse):
         hot.require_capability(capabilities)
         if artifact["quality"]["source_end_card"].get("white_follow"):
             require_white_follow_capability(capabilities)
+        if not queued or artifact["script"].get("white_spoken"):
+            from tools.white_spoken import require_capability as require_spoken
+            require_spoken(capabilities, artifact["script"])
         if capabilities.get("hot_white_approval_fingerprint") != story_claims.fingerprint(approval):
             raise story_claims.ClaimBlocked("Receiver has not pinned this exact Hot white approval")
         key, _ = story_claims.prepare_artifact(token, day, "hot", folder, artifact["script"], now,
@@ -507,13 +514,16 @@ def _files_white_job(folder, day, now, queued, base, headers, token, ledger):
         restore("tech_files", day, folder, publish_intent=True)
     if restored_preview(folder) or not (folder / "script.json").is_file():
         raise ValueError("White Files requires a saved publish-intended reviewed script and cleared opening")
+    from tools.white_spoken import require_capability as require_spoken
     if (folder / files_white.MANIFEST).exists():
         restored = files_white.validate(folder, day, now=now)
         if restored["quality"]["source_end_card"].get("white_follow"):
             require_white_follow_capability(capabilities)
+        require_spoken(capabilities, restored["script"])
         binding = restored["binding"]
     else:
         require_white_follow_capability(capabilities)
+        require_spoken(capabilities)
         binding = files_white.prepare_checkpoint(folder, now)
     return defer(folder, "tech_files", day, token, enqueue=True, files_binding=binding, gated_at=now)
 
@@ -558,6 +568,8 @@ def main():
         white = _hot_white_job(now, event=event, day=day_today, forced=forced, reuse=reuse)
         if white is not None:
             return white
+        if trial_day == day_today and event == "schedule" and not os.getenv("DELIVERY_QUEUE_ID"):
+            return {"date": day_today, "skipped": True, "reason": "no_authorized_white_hot_candidate"}
     if forced:
         if (event != "workflow_dispatch" or os.getenv("DELIVERY_QUEUE_ID") or replay or pilot
                 or edition not in {"after_close", "daily_news"}):

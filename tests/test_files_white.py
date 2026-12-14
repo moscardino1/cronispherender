@@ -20,7 +20,7 @@ class Fixed(datetime):
 
 
 def files_input(folder):
-    script = saved_inputs(folder, short_headline=False)
+    script = saved_inputs(folder, short_headline=False, progress=True)
     script.update(edition="tech_files", slot="news")
     for source in script["sources"]:
         source["edition"] = "tech_files"
@@ -47,6 +47,7 @@ def prepared(tmp_path_factory):
     cleared = white.read(saved, "cleared_visuals.json")
     cleared["1"] = {"kind": "parody_art", "file": "unavailable.jpg"}
     white.dump(saved / "cleared_visuals.json", cleared)
+    (saved / "music.mp3").write_bytes(b"Unreviewed soundtrack must be ignored")
     out = root / "export"
     artifact = white.prepare(root / "input", out, NOW, synthetic=False)
     return out, artifact
@@ -237,6 +238,9 @@ def test_tampering_preview_and_factual_fallback(prepared, tmp_path):
     out, artifact = prepared
     assert white.read(out, "card_plan.json")[1]["visual"]["kind"] == "sourced_fact_graphic"
     assert artifact["quality"]["audio"] == "audible"
+    assert "music.mp3" not in white.read(out, white.MANIFEST)["files"]
+    assert artifact["script"]["white_meme"]["attempts"] == 1
+    assert artifact["script"]["white_meme"]["shown"] is False
     end = artifact["quality"]["source_end_card"]
     assert end["white_follow"]["series"] == "Tech Files"
     assert end["duration_seconds"] == 2.5 and "outro" not in end

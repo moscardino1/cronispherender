@@ -325,7 +325,10 @@ def check_white_card_body(folder, script, quality, *, hot_claim=None):
     from tools.news_card_visuals import verify_visual
     from tools.reel_credits import decoded_frame, verify_card_frame
 
+    from tools import white_spoken, white_story_edit
+    from tools.news_card_render import fact_plate
     reference = quality.get("visual_reference", False)
+    white = script.get("white_spoken") is not None
     if hot_claim is not None and reference:
         raise ValueError("Hot cannot use a visual reference")
     cards = validate_cards(script, visual_reference=reference)
@@ -352,8 +355,26 @@ def check_white_card_body(folder, script, quality, *, hot_claim=None):
     if any(asset["credit"] not in caption for asset in assets):
         raise ValueError("Caption draft is missing a cleared asset credit")
     ffmpeg = shutil.which("ffmpeg")
-    first = verify_card_frame(video, cover, ffmpeg, at_seconds=cover_time,
-                              filename="card_cover_verified.png")
+    warnings = []
+    captions = None
+    if white:
+        words = json.loads((folder / "speech_timing.json").read_text())
+        captions = white_spoken.verify(video, script, words, quality, ffmpeg)
+        white_story_edit.verify_meme(script, rendered)
+        if opening is None:
+            frame = white_spoken.clean_cover_frame(decoded_frame(video, ffmpeg, cover_time))
+            jpeg = BytesIO()
+            frame.save(jpeg, "JPEG", quality=96)
+            with Image.open(cover) as image, Image.open(jpeg) as expected:
+                difference = ImageChops.difference(image.convert("RGB"), expected.convert("RGB"))
+            if any(high > 3 for _, high in difference.resize((30, 48), Image.Resampling.BOX).getextrema()):
+                raise ValueError("White cover must match the decoded opening with a clean caption rail")
+        first = {"passed": True, "at_seconds": cover_time, "card_sha256": brand.sha(cover)}
+        if not 24 <= quality["duration"] <= 32:
+            warnings.append("outside_preferred_24_to_32_seconds")
+    else:
+        first = verify_card_frame(video, cover, ffmpeg, at_seconds=cover_time,
+                                  filename="card_cover_verified.png")
     if opening is not None:
         opening_end = timings[0]["end"]
         if cover_time != min(1.2, opening_end / 2):
@@ -366,7 +387,7 @@ def check_white_card_body(folder, script, quality, *, hot_claim=None):
                                         frame, decoded_frame(video, ffmpeg, last),
                                         illustrated=script.get("hot_layout") == "illustrated_v1")
             expected_jpeg = BytesIO()
-            frame.save(expected_jpeg, "JPEG", quality=96)
+            (white_spoken.clean_cover_frame(frame) if white else frame).save(expected_jpeg, "JPEG", quality=96)
             with Image.open(expected_jpeg) as expected:
                 # Compare local regions so a wrong graphic cannot hide in a
                 # mostly white cover. Allow small JPEG implementation noise.
@@ -377,6 +398,7 @@ def check_white_card_body(folder, script, quality, *, hot_claim=None):
     if not 0 <= script["speech_start_seconds"] <= .5:
         raise ValueError("Card narration must begin within half a second")
     motion = []
+    progressing = False
     for i, (card, plan, timing) in enumerate(zip(cards, rendered, timings)):
         if (plan["text"] != card["text"] or plan["kind"] != card["kind"]
                 or any(plan[key] != timing[key] for key in ("start", "end"))):
@@ -391,18 +413,20 @@ def check_white_card_body(folder, script, quality, *, hot_claim=None):
         if visual["kind"] == "parody_art":
             if plan["parody_label"] != PARODY_LABEL:
                 raise ValueError("Painting card requires readable fictional-dialogue disclosure")
-            if script.get("hot_white_edit") == "footage_first_v1":
+            if white or script.get("hot_white_edit") == "footage_first_v1":
                 start, end = timing["start"], timing["end"]
-                cut = hot_parody_start(start, end)
-                if plan.get("parody_start") != cut or not start < cut < end:
+                cut = (white_story_edit.parody_time if white else hot_parody_start)(start, end)
+                if cut is None or plan.get("parody_start") != cut or not start < cut < end:
                     raise ValueError("Hot painting must use the second half of its factual beat")
                 frames = hot_parody_plates(script, card, visual, folder)
                 # Check the encoded factual lead-in and the labeled painting.
                 for timestamp, expected in zip(((start + cut) / 2, (cut + end) / 2), frames):
                     actual = decoded_frame(video, ffmpeg, timestamp)
                     delta = ImageChops.difference(actual, expected)
+                    if white:
+                        delta = delta.crop((32, 300, 1048, 1432))
                     if max(ImageStat.Stat(delta).mean) > 8:
-                        raise ValueError("Encoded Hot painting or factual lead-in differs from its reviewed plan")
+                        raise ValueError("Encoded painting or factual lead-in differs from its reviewed plan")
             continue
         start, end = timing["start"], timing["end"]
         x, y, r, b = plan["content_box"]
@@ -412,7 +436,32 @@ def check_white_card_body(folder, script, quality, *, hot_claim=None):
         def crop_at(stamp):
             return decoded_frame(video, ffmpeg, stamp).crop((x, y, r, b)).resize((160, 160))
 
-        if visual["kind"] == "sourced_fact_graphic":
+        if white and visual["kind"] == "sourced_fact_graphic":
+            from PIL import ImageColor
+            cues = white_story_edit.reveals(script, visual, words, timing)
+            if plan.get("spoken_reveals") != cues or plan.get("reveals") != [cue["at"] - start for cue in cues]:
+                raise ValueError("White fact reveal is not timed to the approved spoken claim")
+            if len(cues) < len(visual["facts"]):
+                warnings.append(f"card_{i + 1}_simplified_reveals")
+            facts = {row["sentence_index"]: row for row in visual["facts"]}
+            pairs = []
+            for row, cue in enumerate(cues):
+                top = 638 + 296 * row
+                region = (66, top, 1014, top + 250)
+                before = max(start, cue["at"] - .08)
+                after = min(end - .05, cue["at"] + .31)
+                plain = Image.new("RGB", (948, 250), ImageColor.getrgb(white_spoken.PAPER))
+                panel = fact_plate(facts[cue["sentence_index"]])
+                settled = plain.copy()
+                settled.paste(panel, mask=panel.getchannel("A"))
+                for moment, expected in ((before, plain), (after, settled)):
+                    actual = decoded_frame(video, ffmpeg, moment).crop(region)
+                    delta = ImageChops.difference(actual, expected)
+                    if max(high for _, high in delta.resize((19, 10), Image.Resampling.BOX).getextrema()) > 25:
+                        raise ValueError("Encoded White fact is missing, changed or mistimed")
+                pairs.append((before, after))
+            progressing |= i > 0 and bool(cues)
+        elif visual["kind"] == "sourced_fact_graphic":
             reveals = plan["reveals"]
             if len(reveals) != max(1, len(visual["facts"])) or any(not 0 < t < end-start for t in reveals):
                 raise ValueError("Missing staged content reveals")
@@ -422,12 +471,38 @@ def check_white_card_body(folder, script, quality, *, hot_claim=None):
             points = [start + duration * fraction for fraction in (.12, .5, .85)]
             pairs = list(zip(points, points[1:]))
         differences = [sum(ImageStat.Stat(ImageChops.difference(crop_at(a), crop_at(b))).mean)/3 for a, b in pairs]
-        if (max(differences) < .25 or
+        if white:
+            if visual["kind"] == "cleared_subject_footage":
+                from tools.white_story_opening import verify_footage_at
+                from tools.news_card_render import footage_layout
+                box, transform = footage_layout(white=True)
+                if tuple(plan["content_box"]) != box:
+                    raise ValueError("White footage window does not match the safe layout")
+                verify_footage_at(folder, video, visual["asset"], box, transform, ffmpeg, start, start + .12)
+                if visual["asset"].get("archival_year"):
+                    from tools.news_card_render import archival_label
+                    expected = archival_label(visual["asset"])
+                    actual = decoded_frame(video, ffmpeg, start + .15).crop((60, 1444, 1018, 1492))
+                    if max(ImageStat.Stat(ImageChops.difference(actual, expected)).mean) > 3:
+                        raise ValueError("White archival footage must have its verified date in the encoded frame")
+                moving = max(differences, default=0) >= .25
+                if i == 0:
+                    early = ImageChops.difference(crop_at(0), crop_at(min(.65, end / 2)))
+                    if not moving or max(ImageStat.Stat(early).mean) < .15:
+                        raise ValueError("White opening has no detectable footage motion at the start")
+                progressing |= i > 0 and moving
+                if not moving:
+                    warnings.append(f"card_{i + 1}_subtle_video")
+        elif (max(differences) < .25 or
                 (visual["kind"] == "sourced_fact_graphic" and min(differences) < .18)):
             raise ValueError(f"Card {i + 1} has no detectable motion in its factual content")
         motion.append({"card": i, "kind": visual["kind"], "sample_pairs": pairs, "mean_pixel_changes": differences})
+    if white and not progressing:
+        raise ValueError("White body requires relevant motion or a timed factual reveal after the opening")
     result = {"passed": True, "kind": "local_card_preview", "publication_authorized": False,
               "video_sha256": brand.sha(video), "cover": first, "moving_cards": motion,
               "artwork_credits": [asset["credit"] for asset in assets if asset["kind"] == "parody_art"]}
+    if white:
+        result.update(spoken_captions=captions, warnings=warnings)
     (folder / "prepublish_qa.json").write_text(json.dumps(result, indent=2))
     return result

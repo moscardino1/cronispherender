@@ -28,11 +28,14 @@ QUOTES = [
 ]
 
 
-def saved_inputs(folder, *, spoken=False, short_headline=True):
+def saved_inputs(folder, *, spoken=False, short_headline=True, scene_seconds=1.7, progress=False):
     from tools.evening_render import dump
     from tools.reel_speech import save
 
     folder.mkdir(parents=True)
+    lines = list(LINES)
+    if progress:
+        lines[2] += " The display shows indoor humidity. It tracks indoor moisture. Readings appear on the device."
     remainder = " The manufacturer described the portable sensor technology to reporters at an industry event."
     reports = [
         {"id": f"s{i}", "edition": "daily_news", "newsroom": outlet, "publisher": outlet, "author": "Synthetic",
@@ -47,10 +50,10 @@ def saved_inputs(folder, *, spoken=False, short_headline=True):
     scenes = [{"role": role, "narration": line, "headline": headline, "visual_query": "portable weather station",
                "evidence": [{"source_id": f"s{i % 2}", "quote": QUOTES[i]}]}
               for i, (role, line, headline) in enumerate(zip(
-                  ("hook", "development", "explanation", "takeaway"), LINES,
+                  ("hook", "development", "explanation", "takeaway"), lines,
                   ("Northstar weather station", "A visible display", "Indoor humidity sensor", "Local storage buffer")))]
     script = {"date": DAY, "slot": "hot", "edition": "daily_news", "version": VERSION, "pilot": False,
-              "title": LINES[0], "cover_query": "portable weather station", "narration": " ".join(LINES),
+              "title": LINES[0], "cover_query": "portable weather station", "narration": " ".join(lines),
               "caption": "Network interruptions need not erase the record.",
               "question": "Which room would you check first?", "sources": reports, "scenes": scenes,
               "fact_review": dict.fromkeys(("supported", "natural_spoken", "coherent", "visuals_relevant"), True)}
@@ -62,12 +65,12 @@ def saved_inputs(folder, *, spoken=False, short_headline=True):
     dump(folder / "script.json", script)
     dump(folder / "hot-history.json", {"hot": [], "news": []})
     audio = folder / "narration.wav"
-    offsets = [0, 1.7, 3.4, 5.1, 6.8]
+    offsets = [i * scene_seconds for i in range(5)]
     if spoken:
         from tools.youtube_daily import _media_duration
 
         offsets = [0]
-        for i, line in enumerate(LINES):
+        for i, line in enumerate(lines):
             aiff, wav = folder / f"speech-{i}.aiff", folder / f"speech-{i}.wav"
             subprocess.run(["say", "-v", "Samantha", "-o", str(aiff), line], check=True)
             transcode("-i", str(aiff), "-ar", "24000", "-ac", "1", str(wav))
@@ -75,9 +78,9 @@ def saved_inputs(folder, *, spoken=False, short_headline=True):
         (folder / "concat.txt").write_text("".join(f"file 'speech-{i}.wav'\n" for i in range(4)))
         transcode("-f", "concat", "-safe", "1", "-i", str(folder / "concat.txt"), str(audio))
     else:
-        transcode("-f", "lavfi", "-i", "sine=frequency=510:d=6.8", "-c:a", "pcm_s16le", str(audio))
+        transcode("-f", "lavfi", "-i", f"sine=frequency=510:d={offsets[-1]}", "-c:a", "pcm_s16le", str(audio))
     words = []
-    for line, start, end in zip(LINES, offsets, offsets[1:]):
+    for line, start, end in zip(lines, offsets, offsets[1:]):
         step = (end - start - .12) / len(line.split())
         words.extend({"text": word, "start": start + .04 + i*step, "end": start + .04 + (i+.85)*step}
                      for i, word in enumerate(line.split()))
@@ -124,7 +127,7 @@ def candidate(tmp_path_factory):
     with pytest.MonkeyPatch.context() as env:
         for key in ("GITHUB_ACTIONS", "GITHUB_EVENT_NAME", "PUBLISH_EVENING"):
             env.delenv(key, raising=False)
-        saved_inputs(root / "saved")
+        saved_inputs(root / "saved", progress=True)
         artifact = hot.prepare(root / "saved", root / "candidate", NOW, synthetic=True)
     return root / "candidate", artifact
 
@@ -136,7 +139,7 @@ def test_illustrated_hot_exports_library_painting_and_credit(tmp_path, monkeypat
     for key in ("GITHUB_ACTIONS", "GITHUB_EVENT_NAME", "PUBLISH_EVENING"):
         monkeypatch.delenv(key, raising=False)
     saved, out = tmp_path / "saved", tmp_path / "out"
-    script = saved_inputs(saved)
+    script = saved_inputs(saved, scene_seconds=5.25, progress=True)
     proposal = {"source_id": "s0", "premise": QUOTES[0],
                 "text": 'Sensor: "I fit in one hand."\nScreen: "Same here."\nDesk: "Was I invited?"'}
     reviewed_cards(script, proposal, {"meme_supported": True, "meme_issues": []})
@@ -148,8 +151,9 @@ def test_illustrated_hot_exports_library_painting_and_credit(tmp_path, monkeypat
     assert backdrop["credit"] in result["caption"]
     assert result["qa"]["artwork_credits"] == [backdrop["credit"]]
     painting = json.loads((out / "card_plan.json").read_text())[1]
-    assert painting["parody_start"] - painting["start"] == pytest.approx(
-        painting["end"] - painting["parody_start"], abs=1 / 30)
+    assert 4 <= painting["end"] - painting["parody_start"] <= 6
+    assert result["qa"]["spoken_captions"]["frames_checked"] > 0
+    assert result["script"]["white_meme"]["shown"] is True
 
 
 def test_offline_hot_export_keeps_story_and_receipts(candidate):
@@ -158,6 +162,7 @@ def test_offline_hot_export_keeps_story_and_receipts(candidate):
     assert artifact["manifest"]["synthetic"]
     assert artifact["qa"]["passed"] and not artifact["qa"]["publication_authorized"]
     assert len(artifact["qa"]["moving_cards"]) == 4
+    assert "card_3_simplified_reveals" in artifact["qa"]["warnings"]
     assert (folder / "series_end_card.png").exists()
     end = artifact["quality"]["source_end_card"]
     assert end["white_follow"]["series"] == "Daily Brief"

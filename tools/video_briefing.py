@@ -235,7 +235,7 @@ def align_scenes(script: dict, words: list[dict], duration: float) -> list[dict]
 
 
 def write_captions(words: list[dict], path: Path, *, post_style: bool = False, story_layout: bool = False,
-                   brand_version=None) -> None:
+                   brand_version=None, white=False):
     from tools.youtube_daily import _ass_time, _ass_escape
     lines = ["[Script Info]", "ScriptType: v4.00+", "PlayResX: 1080", "PlayResY: 1920",
              "[V4+ Styles]", "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
@@ -252,7 +252,7 @@ def write_captions(words: list[dict], path: Path, *, post_style: bool = False, s
     speech_font = brand_font(58, heavy=True)
     chunks, chunk = [], []
     for word in words:
-        if post_style and chunk and word["start"] - chunk[-1]["end"] >= 0.28:
+        if (post_style or white) and chunk and word["start"] - chunk[-1]["end"] >= 0.28:
             chunks.append(chunk)
             chunk = []
         if post_style and chunk and (len(" ".join(w["text"] for w in [*chunk, word])) > 34 or measure.textlength(" ".join(w["text"] for w in [*chunk, word]), font=speech_font) > 858):
@@ -266,6 +266,9 @@ def write_captions(words: list[dict], path: Path, *, post_style: bool = False, s
             chunk = []
     if chunk:
         chunks.append(chunk)
+    if white:
+        return [{"start": chunk[0]["start"], "end": chunk[-1]["end"],
+                 "text": " ".join(word["text"] for word in chunk)} for chunk in chunks]
     for chunk in chunks:
         lines.append(f"Dialogue: 0,{_ass_time(chunk[0]['start'])},{_ass_time(chunk[-1]['end'])},Speech,,0,0,0,,{_ass_escape(' '.join(w['text'] for w in chunk))}")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")

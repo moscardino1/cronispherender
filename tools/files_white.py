@@ -122,6 +122,8 @@ def prepare(saved, out, now, *, synthetic):
     from tools.reel_credits import apply_end_card, decoded_frame
     from tools.reel_speech import load
     from tools.video_briefing import verify_media
+    from tools.white_spoken import VERSION as SPOKEN, clean_cover_frame
+    from tools.white_story_edit import load_policy, plan_meme
 
     if not synthetic and restored_preview(saved):
         raise ValueError("White Files cannot promote a preview checkpoint")
@@ -146,6 +148,9 @@ def prepare(saved, out, now, *, synthetic):
         audio, words = trim_opening(staged, words, ffmpeg)
     script.update(files_white_format=FORMAT, files_white_synthetic=synthetic,
                   speech_start_seconds=words[0]["start"])
+    script["white_spoken"] = SPOKEN
+    load_policy(script, saved)
+    plan_meme(script)
     video, cover, timings, visuals, timestamp = render_white_card_body(
         script, audio, words, out, ffmpeg, ffprobe, assets_folder=saved, transport_assets=True,
         asset_prefix="files", require_story_opening=True)
@@ -153,7 +158,7 @@ def prepare(saved, out, now, *, synthetic):
     script["visual_credits"] = list(dict.fromkeys(asset["credit"] for asset in assets))
     end = apply_end_card(video, out, source_credits(script["sources"]), ffmpeg, ffprobe,
                          white_follow="Tech Files")
-    decoded_frame(video, ffmpeg, timestamp).save(cover, "JPEG", quality=96)
+    clean_cover_frame(decoded_frame(video, ffmpeg, timestamp)).save(cover, "JPEG", quality=96)
     dump(out / "script.json", script)
     dump(out / "speech_timing.json", words)
     dump(out / "card_assets.json", assets)
@@ -238,7 +243,7 @@ def validate(folder, day, *, now, preview=False, queued=None):
                               filename=f"verified-{name}")
     qa = check_white_card_body(folder, script, quality)
     require_opening(folder, video, cover, script["cards"][0], read(folder, "card_plan.json")[0], quality, ffmpeg,
-                    lane="TECH FILES", illustrated=True)
+                    lane="TECH FILES", illustrated=True, white=bool(script.get("white_spoken")))
     qa["kind"] = FORMAT
     dump(folder / "prepublish_qa.json", qa)
     return {"script": script, "quality": quality, "binding": binding, "qa": qa,

@@ -24,7 +24,7 @@ def prepared(tmp_path_factory):
         pytest.skip("FFmpeg required")
     root = tmp_path_factory.mktemp("stage")
     source = root / "source"
-    script = saved_inputs(source)
+    script = saved_inputs(source, progress=True)
     cleared_fixture(source, script)
     hot.dump(source / "sources.json", script["sources"])
     provenance = staging.save_preview(source, script, "123")
@@ -293,6 +293,19 @@ def test_hosted_runner_only_requests_white_on_trial_date(monkeypatch, trial_day)
         with pytest.raises(KeyError, match="CRONISPHERE_PUBLIC_URL"):
             job.main()
         assert called == []
+
+
+def test_scheduled_dated_hot_trial_does_not_substitute_an_ordinary_post(monkeypatch):
+    monkeypatch.setattr(job, "datetime", Fixed)
+    monkeypatch.setenv("HOT_WHITE_TRIAL_DATE", DAY)
+    monkeypatch.setenv("REEL_SLOT", "hot")
+    monkeypatch.setenv("REEL_EDITION", "daily_news")
+    monkeypatch.setenv("PUBLISH_EVENING", "true")
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "schedule")
+    monkeypatch.delenv("DELIVERY_QUEUE_ID", raising=False)
+    monkeypatch.delenv("CRONISPHERE_PUBLIC_URL", raising=False)
+    monkeypatch.setattr(job, "_hot_white_job", lambda *a, **k: None)
+    assert job.main() == {"date": DAY, "skipped": True, "reason": "no_authorized_white_hot_candidate"}
 
 
 @pytest.mark.parametrize("incompatible_checkpoint", [False, True])

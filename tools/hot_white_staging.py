@@ -120,11 +120,7 @@ class GitHubStaging:
                 elif sha256(value).hexdigest() != record["files"][name]:
                     raise ValueError("Hot preview input differs from the original workflow artifact")
                 if name == "script.json":
-                    original_script = json.loads(value)
-                    for field in ("date", "slot", "edition", "sources", "title", "narration", "scenes", "fact_review",
-                                  "caption", "question", "cover_headline_version", "card_meme_review"):
-                        if original_script.get(field) != script.get(field):
-                            raise ValueError("Candidate story differs from the original reviewed Hot preview")
+                    require_reviewed_copy(json.loads(value), script)
 
     def draft(self, day):
         tag = f"hot-white-stage-{day}"
@@ -140,7 +136,11 @@ class GitHubStaging:
             self.request("DELETE", self.base + f"/releases/{int(release['id'])}")
 
     def stage(self, folder, day, now):
+        from tools.white_spoken import VERSION as SPOKEN
+
         artifact = hot.validate(folder, day, now=now)
+        if artifact["script"].get("white_spoken") != SPOKEN:
+            raise ValueError("A new Hot trial needs the burned-in caption format")
         record = required_provenance(artifact)
         self.verify_preview(record, day, artifact["script"])
         repo = self.request("GET", self.base).json()
@@ -192,6 +192,32 @@ class GitHubStaging:
         self.verify_preview(record, day, artifact["script"])
         return artifact
 
+
+
+def require_reviewed_copy(original, script):
+    """Permit only removing optional treatments from the exact reviewed story."""
+    from tools.white_spoken import VERSION as SPOKEN
+
+    fields = ("date", "slot", "edition", "sources", "title", "narration", "scenes", "fact_review",
+              "caption", "question")
+    if any(original.get(field) != script.get(field) for field in fields):
+        raise ValueError("Candidate story differs from the original reviewed Hot preview")
+    changed_headline = original.get("cover_headline_version") != script.get("cover_headline_version")
+    changed_meme = original.get("card_meme_review") != script.get("card_meme_review")
+    if not changed_headline and not changed_meme:
+        return
+    if script.get("white_spoken") != SPOKEN:
+        raise ValueError("Candidate story differs from the original reviewed Hot preview")
+    if changed_headline:
+        from tools.post_contract import news_headline, require_headline
+        spoken = require_headline(news_headline({**original, "cover_headline_version": None}))
+        if (original.get("cover_headline_version") != "reviewed_short_v1"
+                or script.get("cover_headline_version") is not None or script.get("headline_claim") != spoken):
+            raise ValueError("Candidate headline differs from its original review")
+    if changed_meme and (script.get("card_meme_review") is not None
+                         or script.get("white_meme", {}).get("shown") is not False
+                         or not script.get("white_meme", {}).get("reason")):
+        raise ValueError("Candidate parody differs from its original review")
 
 def pack_limits():
     required = {name: size for name, size in hot.files().values()}

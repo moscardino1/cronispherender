@@ -127,6 +127,37 @@ def headline_review_binding(script, claim):
     return hashlib.sha256(canonical.encode()).hexdigest()
 
 
+class UnusableShortHeadline(ValueError):
+    """The optional display copy can fall back to the verified spoken opening."""
+
+
+def prepare_headline(script, day, now):
+    from tools.news_card_render import _header
+    from tools.post_contract import news_headline
+
+    if script.get("cover_headline_version") != "reviewed_short_v1":
+        return checked_script(script, day, now)
+    proposed = news_headline(script)
+    if (script.get("headline_claim", proposed) != proposed
+            or script.get("hot_headline_review_sha256") != headline_review_binding(script, proposed)):
+        raise ValueError("Hot headline differs from the reviewed script")
+    try:
+        claim = checked_script(script, day, now)
+        try:
+            _header({"kind": "headline", "text": claim["text"]}, "", "HOT NEWS", illustrated=True)
+        except ValueError as exc:
+            raise UnusableShortHeadline("reviewed short title does not fit") from exc
+        return claim
+    except UnusableShortHeadline:
+        script.pop("cover_headline_version")
+        script.pop("headline_claim", None)
+        script.pop("hot_headline_review_sha256")
+        claim = checked_script(script, day, now)
+        _header({"kind": "headline", "text": claim["text"]}, "", "HOT NEWS", illustrated=True)
+        print("WHITE_HOT_HEADLINE using the unchanged reviewed spoken opening", flush=True)
+        return claim
+
+
 def checked_headline(script):
     from tools.attribution_check import attribution_defects
     from tools.post_contract import news_headline, require_headline
@@ -138,6 +169,10 @@ def checked_headline(script):
     if script.get("headline_claim", claim) != claim:
         raise ValueError("Hot headline metadata differs from its recomputed claim")
     separate_headline = claim["text"] != complete_sentences(script["narration"])[0]
+    review_pin = script.get("hot_headline_review_sha256")
+    if ((review_pin is not None or separate_headline)
+            and review_pin != headline_review_binding(script, claim)):
+        raise ValueError("Hot headline differs from the reviewed script")
     if separate_headline:
         # An offline receiver can verify extractive support independently of
         # the verdict. Paraphrases need a separate reviewed format.
@@ -149,11 +184,7 @@ def checked_headline(script):
         titles = [report["title"] for report in script["sources"] if report["url"] in urls]
         if (comparison(claim["text"]) not in {comparison(text) for text in [*titles, *passages]}
                 or attribution_defects(claim["text"], script["sources"])):
-            raise ValueError("Hot short headline lacks direct support in the bound source title or passage")
-    review_pin = script.get("hot_headline_review_sha256")
-    if ((review_pin is not None or separate_headline)
-            and review_pin != headline_review_binding(script, claim)):
-        raise ValueError("Hot headline differs from the reviewed script")
+            raise UnusableShortHeadline("Hot short headline lacks direct support in the bound source title or passage")
     return claim
 
 
@@ -225,6 +256,8 @@ def prepare(saved, out, now, *, synthetic=False):
     from tools.reel_credits import apply_end_card, decoded_frame
     from tools.reel_speech import load
     from tools.video_briefing import verify_media
+    from tools.white_spoken import VERSION as SPOKEN, clean_cover_frame
+    from tools.white_story_edit import load_policy, plan_meme
 
     if any(os.getenv(key) for key in ("GITHUB_ACTIONS", "GITHUB_EVENT_NAME")) or os.getenv("PUBLISH_EVENING", "").lower() == "true":
         raise ValueError("Hot candidate preparation is local and has no publishing mode")
@@ -238,7 +271,7 @@ def prepare(saved, out, now, *, synthetic=False):
 
         script["hot_preview_provenance"] = preview_record(saved, day)
         script["hot_headline_review_sha256"] = headline_review_binding(script, news_headline(script))
-    script["headline_claim"] = checked_script(script, day, now)
+    script["headline_claim"] = prepare_headline(script, day, now)
     require_unique(script, json.loads((saved / "hot-history.json").read_text()))
     if script.get("cards") is None:
         script["cards"] = default_cards(script["scenes"])
@@ -263,6 +296,9 @@ def prepare(saved, out, now, *, synthetic=False):
         shutil.copyfile(audio, staged)
         audio, words = trim_opening(staged, words, ffmpeg)
         script["speech_start_seconds"] = words[0]["start"]
+    script["white_spoken"] = SPOKEN
+    load_policy(script, saved)
+    plan_meme(script)
     video, cover, timings, visuals, frame = render_white_card_body(
         script, audio, words, out, ffmpeg, ffprobe, assets_folder=saved, transport_assets=True,
         hot_claim=script["headline_claim"], require_story_opening=not synthetic)
@@ -270,7 +306,7 @@ def prepare(saved, out, now, *, synthetic=False):
     script["visual_credits"] = list(dict.fromkeys(a["credit"] for a in assets))
     end = apply_end_card(video, out, source_credits(script["sources"]), ffmpeg, ffprobe,
                          white_follow="Daily Brief")
-    decoded_frame(video, ffmpeg, frame).save(cover, "JPEG", quality=96)
+    clean_cover_frame(decoded_frame(video, ffmpeg, frame)).save(cover, "JPEG", quality=96)
     dump(out / "script.json", script)
     dump(out / "speech_timing.json", words)
     dump(out / "card_assets.json", assets)
@@ -360,7 +396,8 @@ def validate(folder, day, *, now):
 
         require_opening(folder, video, cover, hot_opening_card(script, claim), plan, quality, ffmpeg,
                         lane="HOT NEWS", illustrated=script.get("hot_layout") == "illustrated_v1",
-                        large=script.get("hot_white_edit") == "footage_first_v1")
+                        large=script.get("hot_white_edit") == "footage_first_v1",
+                        white=bool(script.get("white_spoken")))
     qa["kind"] = FORMAT
     dump(folder / "prepublish_qa.json", qa)
     return {"script": script, "quality": quality, "manifest": record, "qa": qa,

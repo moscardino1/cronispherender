@@ -25,7 +25,7 @@ FILES = {"tech-history.mp4", "evening-briefing.mp4", "tech-drawn.mp4", "episode.
 
 def allowed(name, checkpoint=""):
     if checkpoint.startswith("reel-work-tech_files-"):
-        if name in {"files-white.json", "card_plan.json", "card_assets.json", "cleared_visuals.json"} or re.fullmatch(r"files-asset-[0-4]", name):
+        if name in {"files-white.json", "card_plan.json", "card_assets.json", "cleared_visuals.json", "white-meme-policy.json"} or re.fullmatch(r"files-asset-[0-4]", name):
             return True
     return (name in FILES or bool(re.fullmatch(r"stock/clip_\d{2}(?:\.review)?\.(?:mp4|json)", name))
             or bool(re.fullmatch(r"visual_review/scene_\d+/finished_[0-9a-f]{16}/finished_\d+(?:_frame_\d+)?\.jpg", name))

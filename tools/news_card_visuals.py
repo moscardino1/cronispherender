@@ -220,6 +220,11 @@ def _footage_binding(script, card, record, index):
                 or re.search(rf"\b{re.escape(alias)}\b", spoken) is None):
             raise ValueError("Archival subject alias must match the person introduced in the opening")
         named_in_card = True
+    if script.get("white_spoken") and record.get("license") == "cc_by_4_0":
+        credit = record.get("credit") or ""
+        if (not record.get("author") or not all(isinstance(value, str) and value and value in credit
+                for value in (record.get("author"), record.get("source_url"), record.get("rights_url")))):
+            raise ValueError("White CC BY footage needs author, source and licence in its caption credit")
     if (record.get("identity_reviewed") is not True or record.get("literal_subject") is not True
             or record.get("rights_reviewed") is not True or record.get("story_title") != script["title"]
             or record.get("license") not in {"public_domain", "cc0", "cc_by_4_0"}
@@ -310,6 +315,10 @@ def resolve_visuals(script, folder, *, reference=False):
                     resolved.append(visual)
                     continue
             if card["kind"] == "meme":
-                card.update(kind="big_number", text=_approved_sentences(script, card)[0])
+                if script.get("white_spoken"):
+                    from tools.news_card_plan import default_cards
+                    card.update(default_cards(script["scenes"])[index])
+                else:
+                    card.update(kind="big_number", text=_approved_sentences(script, card)[0])
             resolved.append({"kind": "sourced_fact_graphic", "facts": fact_rows(script, card, index, reference)})
     return resolved

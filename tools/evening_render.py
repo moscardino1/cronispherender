@@ -456,8 +456,33 @@ def render_white_card_body(script, audio, words, folder, ffmpeg, ffprobe, *, ass
             or any(not left < right for left, right in zip(boundaries, boundaries[1:]))):
         raise ValueError("Invalid card timeline")
     timings = [{"start": start, "end": end} for start, end in zip(boundaries, boundaries[1:])]
+    white = bool(script.get("white_spoken"))
+    if white:
+        from tools.white_story_edit import parody_time
+        from tools.news_card_plan import default_cards
+        for index, (card, timing) in enumerate(zip(script["cards"], timings)):
+            if card["kind"] == "meme" and parody_time(timing["start"], timing["end"]) is None:
+                script["cards"][index] = default_cards(script["scenes"])[index]
+                script["white_meme"]["reason"] = "parody_beat_too_short"
     assets_folder = Path(assets_folder or folder)
     visuals = resolve_visuals(script, assets_folder, reference=visual_reference)
+    if white:
+        from tools.news_card_render import hot_parody_plates
+        from tools.news_card_visuals import fact_rows
+        from tools.white_story_edit import finish_meme
+
+        for index, visual in enumerate(visuals):
+            if visual["kind"] != "parody_art":
+                continue
+            input_dir = VISUAL_ROOT if visual["asset"].get("library_id") else assets_folder
+            try:
+                hot_parody_plates(script, script["cards"][index], visual, input_dir)
+            except (OSError, ValueError, KeyError):
+                card = default_cards(script["scenes"])[index]
+                script["cards"][index] = card
+                visuals[index] = {"kind": "sourced_fact_graphic", "facts": fact_rows(script, card, index, False)}
+                script["white_meme"]["reason"] = "parody_does_not_fit"
+        finish_meme(script, visuals)
     if require_story_opening and visuals[0]["kind"] != "cleared_subject_footage":
         raise ValueError("White opening requires cleared moving footage of the reviewed story")
     for index, visual in enumerate(visuals):
@@ -481,4 +506,7 @@ def render_white_card_body(script, audio, words, folder, ffmpeg, ffprobe, *, ass
             "-t", boundaries[-1], "-movflags", "+faststart", video)
     frame = min(1.2, timings[0]["end"] / 2)
     decoded_frame(video, ffmpeg, frame).save(cover, "JPEG", quality=96)
+    if white:
+        from tools.white_spoken import burn
+        burn(video, script, words, duration, ffmpeg)
     return video, cover, timings, visuals, frame
