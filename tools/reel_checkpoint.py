@@ -23,7 +23,10 @@ FILES = {"tech-history.mp4", "evening-briefing.mp4", "tech-drawn.mp4", "episode.
          "visual_revision.json", "headline_evidence.json", "source_evidence.json", "prepublish_qa.json", "delivery_queue.json"}
 
 
-def allowed(name):
+def allowed(name, checkpoint=""):
+    if checkpoint.startswith("reel-work-tech_files-"):
+        if name in {"files-white.json", "card_plan.json", "card_assets.json", "cleared_visuals.json"} or re.fullmatch(r"files-asset-[0-4]", name):
+            return True
     return (name in FILES or bool(re.fullmatch(r"stock/clip_\d{2}(?:\.review)?\.(?:mp4|json)", name))
             or bool(re.fullmatch(r"visual_review/scene_\d+/finished_[0-9a-f]{16}/finished_\d+(?:_frame_\d+)?\.jpg", name))
             or bool(re.fullmatch(r"(?:writing/)?(?:[a-z0-9_-]+/)*[a-z0-9_-]+\.json", name))
@@ -82,8 +85,13 @@ def pack(folder, destination, name):
     # Prefer script/audio metadata, then a finished approved export before raw
     # clips. Otherwise a ready reel can silently lose its MP4 at the size cap
     # and need another encode/review merely to publish later.
-    paths = [p for p in folder.rglob("*") if p.is_file() and not p.is_symlink() and allowed(p.relative_to(folder).as_posix())]
-    if (folder / "production_failure.json").exists():
+    paths = [p for p in folder.rglob("*") if p.is_file() and not p.is_symlink() and allowed(p.relative_to(folder).as_posix(), name)]
+    if name.startswith("reel-work-tech_files-") and (folder / "files-white.json").exists():
+        from tools.files_white import export_fields, verify_binding
+
+        verify_binding(folder)
+        paths = [folder / filename for filename, _ in export_fields(folder).values()]
+    elif (folder / "production_failure.json").exists():
         # Retry the alternative story, not an already exhausted footage plan.
         paths = [folder / "production_failure.json"]
     try:
@@ -134,7 +142,7 @@ def unpack(payload, folder, name, *, publish_intent=False, producer=None):
             for entry in entries:
                 if entry.filename == "checkpoint.json":
                     continue
-                if (not allowed(entry.filename) or ".." in Path(entry.filename).parts
+                if (not allowed(entry.filename, name) or ".." in Path(entry.filename).parts
                         or Path(entry.filename).is_absolute() or entry.is_dir()
                         or (entry.external_attr >> 16) & 0o170000 == 0o120000):
                     raise ValueError("Unsafe checkpoint path")

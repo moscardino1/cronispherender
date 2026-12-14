@@ -195,3 +195,19 @@ def test_expiry_is_skipped_but_real_failure_stays_failed(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError):
         report(broken, 'news')
     assert 'SKIPPED stale_news' in summary.read_text() and 'FAILED' in summary.read_text()
+
+
+def test_watchdog_white_files_acknowledges_only_the_bound_receipt():
+    day = "2026-12-11"
+    queued = {**episode(day, "tech_files"), "format": "tech-files-white-card-v1", "binding": {"video_sha256": "x"}}
+    state = State([queued])
+    lane = next(slot for slot in CONFIG["slots"] if slot["id"] == "tech_files")
+    receipt_path = f"/contents/{lane['ledger']}/{day}.json"
+    state.records[receipt_path] = {"state": "published", "instagram_reel_media_id": "receipt",
+                                   "files_queue_id": queued["id"], "files_binding": {"video_sha256": "wrong"}}
+    now = datetime.fromisoformat(f"{day}T13:00:00-05:00")
+    assert drain.recover_queue(state, now, CONFIG)[0]["status"] == "queued_publication_uncertain"
+    assert not state.sent
+    state.records[receipt_path]["files_binding"] = queued["binding"]
+    assert drain.recover_queue(state, now, CONFIG)[0]["status"] == "published"
+    assert not state.sent

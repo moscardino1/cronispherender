@@ -62,6 +62,7 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PUBLISH_EVENING: ${{ github.event_name == 'schedule' || inputs.publish }}
           REEL_EDITION: tech_files
+          TECH_FILES_WHITE: ${{ vars.TECH_FILES_WHITE }}
           EDITORIAL_DATE: ${{ inputs.date }}
           REPLAY_EVENING: ${{ inputs.replay || false }}
           REPLAY_SOURCE_RUN: ${{ inputs.source_run_id }}

@@ -275,6 +275,11 @@ def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=No
         receipt = api.request(f"/contents/{slot['ledger']}/{record['date']}.json", ref="cronisphere-history-state")
         delivered = json.loads(base64.b64decode(receipt["content"])) if receipt else {}
         if delivered.get("state") == "published" and delivered.get("instagram_reel_media_id"):
+            if record["slot"] == "tech_files" and record.get("format") and (
+                    delivered.get("files_queue_id") != record["id"] or not record.get("binding")
+                    or delivered.get("files_binding") != record["binding"]):
+                statuses.append({**status, "status": "queued_publication_uncertain"})
+                continue
             record.update(state="published", instagram_reel_media_id=delivered["instagram_reel_media_id"], delivered_at=now.isoformat())
         elif stale_news(record, now):
             if delivered.get("state") == "publishing":

@@ -188,7 +188,7 @@ def publish_story(image_path: str, output_dir: str, prepare: bool = True) -> dic
     }
 
 
-def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: str | None = None, qa: str = 'footage', hot_send=None) -> dict:
+def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: str | None = None, qa: str = 'footage', hot_send=None, files_send=None) -> dict:
     """Publish a vertical MP4 as an Instagram Reel."""
     from tools.prepublish_qa import check_reel, check_drawn_reel
     if qa == "hot_white":
@@ -204,6 +204,15 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
         hot.receiver_approval(folder, artifact, day, now, None)
         if (artifact["video"], artifact["caption"], artifact["cover"]) != (video_path, caption, cover_path):
             raise ValueError("Provider paths differ from the approved white Hot export")
+        checked = artifact["qa"]
+    elif qa == "files_white":
+        from tools import files_white
+        if not callable(files_send) or not files_white.receiver_enabled():
+            raise ValueError("White Files publication is disabled")
+        artifact = files_send()
+        if (artifact["qa"].get("kind") != files_white.FORMAT
+                or (artifact["video"], artifact["caption"], artifact["cover"]) != (video_path, caption, cover_path)):
+            raise ValueError("Provider paths differ from the approved White Files export")
         checked = artifact["qa"]
     else:
         if qa not in {"footage", "drawn"}:
@@ -222,8 +231,8 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
         raise InstagramGraphError("Missing IG_GRAPH_ACCESS_TOKEN or IG_GRAPH_USER_ID")
 
     if os.getenv("IG_VIDEO_UPLOAD_MODE", "url") == "resumable":
-        if qa == "hot_white":
-            raise InstagramGraphError("White Hot requires URL upload to preserve its separate cover")
+        if qa in {"hot_white", "files_white"}:
+            raise InstagramGraphError("White cards require URL upload to preserve the separate cover")
         if qa == 'drawn' and cover_path:
             raise InstagramGraphError('Drawn reels need URL upload to preserve their separate cover')
         if current_brand:
@@ -238,11 +247,11 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
         media_id = _publish_video_file(video_path, "REELS", caption=caption)
         return {"reel_posted": True, "instagram_reel_media_id": media_id}
 
-    if qa == "hot_white":
+    if qa in {"hot_white", "files_white"}:
         from tools.publishing_window import require_window
 
         require_window()
-        hot_send()
+        (hot_send if qa == "hot_white" else files_send)()
     video_url = _public_media_url(video_path, output_dir)
     base_url = f"https://graph.facebook.com/{api_version}/{ig_user_id}"
 
@@ -259,9 +268,9 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
             **cover_fields,
         },
     )
-    if qa == "hot_white":
+    if qa in {"hot_white", "files_white"}:
         require_window()
-        hot_send()
+        (hot_send if qa == "hot_white" else files_send)()
     resp = _publish_request(
         f"{base_url}/media_publish",
         data={"creation_id": container_id, "access_token": token},

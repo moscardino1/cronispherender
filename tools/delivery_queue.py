@@ -68,7 +68,7 @@ def replaceable_queued_news(record, day, ledger_record, now=None, *, slot="news"
 
 
 def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, gated_at=None,
-          replace=False, pacing_override=None, story_claim=None, hot_approval=None):
+          replace=False, pacing_override=None, story_claim=None, hot_approval=None, files_binding=None):
     now = now or datetime.now(TZ)
     key = f"{day}-{slot}"
     claimed = story_claims.enabled(slot)
@@ -84,6 +84,8 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
                                               binding=story_claims.artifact_binding(folder))
         if row["state"] != "bound":
             raise story_claims.ClaimBlocked("News must bind its artifact before enqueue")
+    if files_binding is not None and (slot != "tech_files" or replace):
+        raise ValueError("White Files must use the existing Tech Files queue")
     if replace and slot not in NEWS_SLOTS:
         raise ValueError("Only today's queued News can be replaced")
     if replace:
@@ -91,6 +93,8 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
         if stale_news({"slot": slot, "date": day}, now):
             raise ValueError("Today's News queue record is stale")
     if stale_news({"slot": slot, "date": day}, now):
+        if files_binding is not None:
+            raise DeliveryExpired("stale_news " + key)
         queue = DeliveryQueue(token)
         previous, sha = queue.read(key)
         if previous and previous["state"] == "published":
@@ -99,6 +103,29 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
             queue.write(expired_record(previous or {"id": key, "slot": slot, "date": day,
                 "state": "queued", "dispatches": []}, now), sha)
         return {"ok": True, "skipped": True, "reason": "stale_news", "queue_id": key}
+    files_queue = None
+    if slot == "tech_files" and (files_binding is not None or reserve):
+        from pathlib import Path
+        from tools import files_white
+        from tools.evening_publish import ledger_for
+
+        files_queue = DeliveryQueue(token).read(key)
+        existing, _ = files_queue
+        if files_binding is not None:
+            folder = Path(folder)
+            if (files_white.verify_binding(folder) != files_binding
+                    or files_white.read(folder, files_white.MANIFEST)["synthetic"]):
+                raise ValueError("White Files cannot queue a changed or preview export")
+            if enqueue:
+                run_id = os.getenv("GITHUB_RUN_ID", "")
+                if existing is not None or ledger_for("tech_files", token).read(day)[0] is not None:
+                    raise ValueError("White Files cannot replace an existing queue entry or receipt")
+                if not run_id.isdecimal():
+                    raise ValueError("White Files requires a durable workflow checkpoint run ID")
+            else:
+                files_white.verify_queue(existing, day, now, files_binding, files_white.read(folder, "script.json"))
+        elif existing and existing.get("format"):
+            raise ValueError("White Files queue must retain its original export")
     reason = "outside_publishing_window"
     due = next_window(now)
     if in_window(now):
@@ -117,7 +144,9 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
     quality = json.loads(quality_path.read_text()) if quality_path.exists() else {}
     run_id = quality.get("render_run_id") or os.getenv("GITHUB_RUN_ID", "")
     queue = DeliveryQueue(token)
-    previous, previous_sha = queue.read(key)
+    previous, previous_sha = files_queue if files_queue is not None else queue.read(key)
+    if slot == "tech_files" and files_binding is None and previous and previous.get("format"):
+        raise ValueError("White Files queue must retain its original export")
     if claimed and previous and previous.get("hot_approval") != hot_approval:
         raise story_claims.ClaimBlocked("The Hot queue already has a different format or approval")
     if claimed and previous and not replace and previous.get("story_claim") != story_claim:
@@ -133,7 +162,7 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
         # replace its obsolete media checkpoint. Never replace another story,
         # its reporting, or an episode already acknowledged by Instagram.
         original = previous.get("script", {})
-        if (not claimed and record["state"] == "queued" and slot != "carousel" and run_id
+        if (not claimed and files_binding is None and record["state"] == "queued" and slot != "carousel" and run_id
                 and run_id != previous.get("source_run_id")
                 and script.get("narration") and script["narration"] == original.get("narration")
                 and script.get("sources") and script["sources"] == original.get("sources")):
@@ -153,6 +182,8 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
             "dispatches": []}
         if claimed:
             record["story_claim"] = story_claim
+        if files_binding is not None:
+            record.update(format=files_white.FORMAT, binding=files_binding, source_run_id=os.environ["GITHUB_RUN_ID"])
         if hot_approval is not None:
             record["hot_approval"] = hot_approval
         if pacing_override is not None:
@@ -198,6 +229,8 @@ def retain_validated_export(folder, key, token):
     quality = json.loads((folder / "video_quality.json").read_text())
     queue = DeliveryQueue(token)
     previous, sha = queue.read(key)
+    if script.get("files_white_format") or previous and previous.get("format"):
+        raise ValueError("White Files queue must retain its original export")
     if not previous or previous.get("state") != "queued":
         return
     if previous.get("story_claim"):
@@ -243,6 +276,9 @@ def request(token, key=None):
         raise ValueError("Deferred episode missing or already acknowledged")
     if datetime.fromisoformat(record["not_before"]) > datetime.now(TZ):
         raise ValueError("Deferred episode is not due yet")
+    if record.get("format"):
+        from tools.files_white import verify_queue
+        verify_queue(record, record["date"], datetime.now(TZ))
     return record
 
 
@@ -259,6 +295,13 @@ def acknowledge(token, key, media_id):
                 or receipt.get("instagram_reel_media_id") != media_id):
             raise story_claims.ClaimBlocked("News queue acknowledgement requires its exact receipt")
         story_claims.store(token).finalize(day, slot, receipt, datetime.now(TZ))
+    if record and record.get("format"):
+        from tools.evening_publish import ledger_for
+        receipt, _ = ledger_for("tech_files", token).read(record["date"])
+        if (not receipt or receipt.get("state") != "published" or receipt.get("files_queue_id") != key
+                or receipt.get("files_binding") != record.get("binding")
+                or receipt.get("instagram_reel_media_id") != media_id):
+            raise ValueError("White Files queue acknowledgement needs its exact durable receipt")
     if record and record["state"] == "queued":
         queue.write({**record, "state": "published", "instagram_reel_media_id": media_id,
                      "delivered_at": datetime.now(TZ).isoformat()}, sha)

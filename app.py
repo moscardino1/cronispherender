@@ -450,6 +450,10 @@ def evening_briefing_capabilities():
                     approval = None
                 if isinstance(approval, dict):
                     extra["hot_white_approval_fingerprint"] = story_claims.fingerprint(approval)
+    if request.args.get("slot") == "tech_files":
+        from tools import files_white
+        if files_white.receiver_enabled():
+            extra["tech_files_white_format"] = files_white.FORMAT
     return jsonify({**extra, "ok": True, "artifact_upload": ARTIFACT_VERSION, "script_version": VERSION,
                     "publisher_busy": youtube_daily_lock.locked(),
                     "archived_replay": 1,
@@ -494,8 +498,16 @@ def evening_briefing_artifact():
     import shutil
     from tools import story_claims
     from tools.evening_publish import MAX_UPLOAD, save_upload, validate_artifact, publication_guard
-    hot_format = request.args.get("format")
-    fields = None
+    from tools import files_white
+    from tools.reel_checkpoint import LIMIT
+    artifact_format = request.args.get("format")
+    files_format = artifact_format if artifact_format == files_white.FORMAT else None
+    hot_format = artifact_format if files_format is None else None
+    fields = files_queue = None
+    if files_format:
+        if not files_white.receiver_enabled():
+            return jsonify({"ok": False, "error": "White Files capability disabled"}), 400
+        MAX_UPLOAD = LIMIT + 1_000_000
     if hot_format is not None:
         from tools import hot_white_canary as hot
         if not hot.enabled() or hot_format != hot.FORMAT:
@@ -506,6 +518,9 @@ def evening_briefing_artifact():
     day = request.args.get("date", "")
     edition = request.args.get("edition", "after_close")
     slot = request.args.get("slot", "news")
+    wire_slot = slot
+    if files_format and wire_slot == "tech_files":
+        slot = "news"  # Preserve the existing Tech Files ledger and worker.
     slot_options = {"slot": slot} if slot == "hot" else {}
     publish = _request_bool("publish", {}, default=False)
     pilot = _request_bool("pilot", {}, default=False)
@@ -519,8 +534,19 @@ def evening_briefing_artifact():
         claimed = publish and story_claims.enabled(effective_slot)
         if claim_protocol and (not claimed or claim_protocol != story_claims.CAPABILITY):
             raise ValueError("Receiver does not support the News story claim protocol")
-        date.fromisoformat(day)
-        if hot_format is not None:
+        if date.fromisoformat(day).isoformat() != day:
+            raise ValueError("Use a canonical editorial date")
+        if files_format:
+            if (wire_slot != "tech_files" or edition != "tech_files" or pilot or replay or youtube or not publish
+                    or not token or request.args.get("queue_id") != f"{day}-tech_files"
+                    or any(request.args.get(key) for key in ("source_urls", "forced", "single_source", "replace"))):
+                raise ValueError("White Files requires its explicit Tech Files slot, date and queue")
+            from tools.delivery_queue import request as queued_request
+            files_queue = queued_request(token, request.args["queue_id"])
+            if files_queue.get("format") != files_format:
+                raise ValueError("White Files upload requires the matching queued format")
+            fields = files_white.transport_fields(request.files)
+        elif hot_format is not None:
             if (slot != "hot" or edition != "daily_news" or pilot or replay or youtube
                     or any(request.args.get(key) for key in ("source_urls", "forced", "single_source", "replace"))
                     or (not publish and request.args.get("queue_id"))):
@@ -531,7 +557,7 @@ def evening_briefing_artifact():
                 publication_guard(day, pilot, edition=edition, replay=replay, **slot_options)
             if not token:
                 raise ValueError("Durable-state token required for publishing")
-    except (ValueError, TypeError) as exc:
+    except (ValueError, RuntimeError, OSError, KeyError, TypeError) as exc:
         return jsonify({"ok": False, "error": str(exc)}), 400
     if not youtube_daily_lock.acquire(blocking=False):
         return jsonify({"ok": False, "state": "busy"}), 409
@@ -553,7 +579,7 @@ def evening_briefing_artifact():
             if not hot.delivery_enabled():
                 raise ValueError("Hot white delivery is disabled")
         else:
-            save_upload(request.files, folder)
+            save_upload(request.files, folder, **({"fields": fields} if files_format else {}))
         claim_options = {}
         queued = None
         if claimed and request.args.get("queue_id"):
@@ -564,7 +590,10 @@ def evening_briefing_artifact():
             queued = queued_request(token, key)
             claim_options["queue_id"] = key
         validation_options = {"queued": queued} if queued else {}
-        if hot_format is None:
+        if files_format:
+            artifact = validate_artifact(folder, day, edition=edition, queued=files_queue, files_format=files_format)
+            claim_options["queue_id"] = files_queue["id"]
+        elif hot_format is None:
             artifact = validate_artifact(folder, day, pilot=pilot, edition=edition, replay=replay,
                                          **slot_options, **validation_options)
         else:

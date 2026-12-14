@@ -140,7 +140,15 @@ def validate_queued_source(source, day, queued, *, now=None):
 
 
 def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, queued=None, slot="news",
-                      hot_format=None):
+                      hot_format=None, files_format=None):
+    if files_format is not None:
+        from tools import files_white
+        if (not files_white.receiver_enabled() or files_format != files_white.FORMAT or edition != "tech_files"
+                or slot != "news" or pilot or replay or queued is None or hot_format is not None):
+            raise ValueError("White Files requires its enabled Tech Files queue route")
+        return files_white.validate(folder, day, now=datetime.now(TZ), queued=queued)
+    if queued and queued.get("format"):
+        raise ValueError("White Files queue requires the exact White export")
     if hot_format is not None:
         from tools import hot_white_canary as hot
         if (not hot.enabled() or hot_format != hot.FORMAT or slot != "hot" or edition != "daily_news"
@@ -156,8 +164,8 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
         if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= limit:
             raise ValueError("Missing/oversized artifact: " + filename)
     script = json.loads((folder / "script.json").read_text())
-    if script.get("hot_format"):
-        raise ValueError("Hot white artifacts require the guarded receiver format")
+    if script.get("hot_format") or script.get("files_white_format"):
+        raise ValueError("White artifacts require their guarded receiver format")
     if script.get("slot", "news") != slot:
         raise ValueError("Artifact belongs to another daily reel slot")
     slot_for(script.get("edition", "after_close"), slot)
@@ -281,6 +289,9 @@ def reconcile(day, token, *, edition="after_close", slot="news"):
         ledger.write(previous, sha)
     if claimed and previous.get("story_claim"):
         finalize_claimed_receipt(ledger, day, claimed_slot, token)
+    if claimed_slot == "tech_files" and previous.get("files_queue_id"):
+        from tools.delivery_queue import acknowledge
+        acknowledge(token, previous["files_queue_id"], previous.get("instagram_reel_media_id"))
     return {"ok": True, "skipped": True, "published": True, **previous}
 
 
@@ -298,6 +309,14 @@ def finalize_claimed_receipt(ledger, day, slot, token):
 def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queue_id=None):
     saved = json.loads((folder / "script.json").read_text())
     white = saved.get("hot_format")
+    files_format = saved.get("files_white_format")
+    if files_format is not None:
+        from tools import files_white
+        if (files_format != files_white.FORMAT or not files_white.receiver_enabled()
+                or slot != "news" or saved.get("edition") != "tech_files" or queue_id != f"{day}-tech_files"
+                or youtube or pilot or white):
+            raise ValueError("White Files delivery requires its explicit enabled queue route")
+        files_binding = files_white.verify_binding(folder)
     if white:
         from tools import hot_white_canary as hot
 
@@ -316,7 +335,14 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
     claimed = story_claims.enabled(slot)
     if claimed and queue_id and saved.get("delivery_queue_id") not in (None, queue_id):
         raise story_claims.ClaimBlocked("News upload names two different queue entries")
-    queue_key = (queue_id if claimed else None) or saved.get("delivery_queue_id")
+    queue_key = (queue_id if claimed or files_format else None) or saved.get("delivery_queue_id")
+    if files_format:
+        files_ledger = ledger_for(edition, token)
+        prior, _ = files_ledger.read(day)
+        if prior and (prior.get("files_binding") != files_binding or prior.get("files_queue_id") != queue_key):
+            raise ValueError("Existing Tech Files intent belongs to another export")
+        if prior and prior["state"] == "published":
+            return reconcile(day, token, edition=edition)
     ledger = ledger_for(edition, token, **slot_options) if claimed else None
     if claimed:
         prior, _ = ledger.read(day)
@@ -328,6 +354,8 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
         if prior and prior["state"] == "published":
             return reconcile(day, token, edition=edition, **slot_options)
     queued = queued_request(token, queue_key) if queue_key else None
+    if slot == "tech_files" and (queued or {}).get("format") != files_format:
+        raise ValueError("Tech Files artifact and queue format differ")
     if queued and (queued["date"] != day or queued["slot"] != slot or queued["script"].get("sources") != saved.get("sources")):
         raise ValueError("Queued episode reporting/date mismatch")
     publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued, **slot_options)
@@ -340,6 +368,8 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
     if white:
         artifact = validate_artifact(folder, day, edition=edition, hot_format=white, **slot_options)
         hot.receiver_approval(folder, artifact, day, hot.current_time(), queued)
+    elif files_format:
+        artifact = validate_artifact(folder, day, edition=edition, queued=queued, files_format=files_format)
     else:
         artifact = validate_artifact(folder, day, pilot=pilot, replay=replay, queued=queued, **slot_options)
     if slot in NEWS_SLOTS:
@@ -356,6 +386,8 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
         claim_options["story_claim"] = claim
         if white:
             claim_options["hot_approval"] = queued["hot_approval"]
+    if files_format:
+        claim_options["files_binding"] = files_binding
     deferred = defer(folder, slot, day, token, reserve=True, gated_at=gate_now, **claim_options)
     if deferred:
         return deferred
@@ -370,9 +402,11 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
               "creative_experiment": artifact["script"].get("creative_experiment"),
               "video_sha256": artifact["quality"]["sha256"],
               "visual_assets": artifact["quality"].get("visual_assets", [])}
-    if slot in NEWS_SLOTS:
+    if files_format:
+        intent.update(files_binding=files_binding, files_queue_id=queue_key)
+    if slot in NEWS_SLOTS or files_format:
         caption_for_receipt = artifact["caption"]
-        if claimed:
+        if claimed or files_format:
             from tools.instagram_tags import prepare_instagram_caption
             caption_for_receipt = prepare_instagram_caption(caption_for_receipt)[:2200]
         intent["caption_digest"] = hashlib.sha256(caption_for_receipt.strip().encode()).hexdigest()
@@ -386,6 +420,9 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
         else:
             sha = ledger.write(intent, prior_sha if prior_intent and prior_intent["state"] == "deferred" else None)
     else:
+        if files_format and prior_intent and (prior_intent["state"] != "deferred"
+                or prior_intent.get("files_binding") != files_binding or prior_intent.get("files_queue_id") != queue_key):
+            raise ValueError("Tech Files queue cannot inherit an existing delivery intent")
         sha = ledger.write(intent, prior_sha if prior_intent and prior_intent["state"] == "deferred" else None)
     from tools.instagram_graph import publish_reel
     from tools.publishing_window import WindowClosedBeforePublish
@@ -413,6 +450,18 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
                     raise story_claims.ClaimBlocked("White Hot no longer owns the provider send")
 
             qa = {"qa": "hot_white", "hot_send": verify_hot_send}
+        elif files_format:
+            def verify_files_send():
+                if not files_white.receiver_enabled() or files_white.verify_binding(folder) != files_binding:
+                    raise ValueError("White Files bytes changed before provider send")
+                files_white.verify_queue(queued_request(token, queue_key), day, datetime.now(TZ),
+                                         files_binding, artifact["script"])
+                current, current_sha = ledger.read(day)
+                if current_sha != sha or current != intent:
+                    raise ValueError("White Files no longer owns the publication intent")
+                return artifact
+
+            qa = {"qa": "files_white", "files_send": verify_files_send}
         posted = publish_reel(artifact["video"], artifact["caption"], str(folder), cover_path=artifact["cover"], **qa)
     except WindowClosedBeforePublish:
         if claimed:
@@ -423,6 +472,9 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
                           "claim_queue_id": target, "no_send_id": send_id}, sha)
             story_claims.store(token).no_send(claim, day, slot, send_id, datetime.now(TZ))
             return defer(folder, slot, day, token, gated_at=gate_now, enqueue=True, **claim_options)
+        if files_format:
+            ledger.write({**intent, "state": "deferred", "queue_id": queue_key}, sha)
+            return defer(folder, slot, day, token, gated_at=gate_now, **claim_options)
         deferred = defer(folder, slot, day, token, gated_at=gate_now)
         ledger.write({**intent, "state": "deferred", "queue_id": deferred["queue_id"]}, sha)
         return deferred
@@ -437,7 +489,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
     if claimed:
         finalize_claimed_receipt(ledger, day, slot, token)
     else:
-        acknowledge(token, saved.get("delivery_queue_id"), media_id)
+        acknowledge(token, queue_key, media_id)
     if youtube:
         from tools.youtube_daily import youtube_credentials_configured, upload_youtube_video
         if youtube_credentials_configured():

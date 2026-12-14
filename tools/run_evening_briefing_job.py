@@ -251,13 +251,16 @@ def upload_artifact(base, headers, params, ledger, folder, *, transport=None):
             dump(folder / "publication.json", previous)
             return previous
         try:
-            options = {"params": {"slot": "hot"}} if transport is not None else {}
+            options = {"params": {"slot": params["slot"]}} if transport is not None else {}
             capacity = requests.get(base + "/api/evening-briefing-capabilities", headers=headers,
                                     timeout=(10, 30), **options)
             capacity.raise_for_status()
             busy = capacity.json().get("publisher_busy")
             if transport is not None:
-                from tools.hot_white_canary import require_capability
+                if params["slot"] == "tech_files":
+                    from tools.files_white import require_capability
+                else:
+                    from tools.hot_white_canary import require_capability
                 require_capability(capacity.json())
             if headers.get("X-News-Story-Claims") and capacity.json().get("news_story_claims") != story_claims.CAPABILITY:
                 raise story_claims.ClaimBlocked("Receiver lacks the News story claim protocol")
@@ -467,6 +470,41 @@ def _hot_white_job(now, *, event, day, forced, reuse):
         return upload_artifact(base, headers, params, ledger, folder, transport=fields)
 
 
+
+def _files_white_job(folder, day, now, queued, base, headers, token, ledger):
+    from tools import files_white
+    from tools.delivery_queue import DeliveryQueue, defer
+    from tools.reel_checkpoint import restore, restore_run, restored_preview
+
+    response = requests.get(base + "/api/evening-briefing-capabilities", headers=headers,
+                            params={"slot": "tech_files"}, timeout=(10, 30))
+    response.raise_for_status()
+    files_white.require_capability(response.json())
+    if queued is not None:
+        files_white.verify_queue(queued, day, now)
+        if not restore_run("tech_files", day, folder, queued["source_run_id"], publish_intent=True):
+            raise ValueError("White Files checkpoint unavailable; original queued export held")
+        artifact = files_white.validate(folder, day, now=now, queued=queued)
+        return upload_artifact(base, headers, {
+            "date": day, "edition": "tech_files", "slot": "tech_files", "publish": "true",
+            "format": files_white.FORMAT, "queue_id": queued["id"],
+        }, ledger, folder, transport=files_white.export_fields(folder))
+    if DeliveryQueue(token).read(f"{day}-tech_files")[0] is not None:
+        raise ValueError("White Files cannot replace an existing Tech Files queue entry")
+    source_run = os.getenv("REPLAY_SOURCE_RUN")
+    if source_run:
+        if not restore_run("tech_files", day, folder, source_run, publish_intent=True):
+            raise ValueError("White Files reviewed input checkpoint unavailable")
+    else:
+        restore("tech_files", day, folder, publish_intent=True)
+    if restored_preview(folder) or not (folder / "script.json").is_file():
+        raise ValueError("White Files requires a saved publish-intended reviewed script and cleared opening")
+    if (folder / files_white.MANIFEST).exists():
+        binding = files_white.validate(folder, day, now=now)["binding"]
+    else:
+        binding = files_white.prepare_checkpoint(folder, now)
+    return defer(folder, "tech_files", day, token, enqueue=True, files_binding=binding, gated_at=now)
+
 def main():
     now = datetime.now(TZ)
     edition = os.getenv("REEL_EDITION", "after_close")
@@ -546,6 +584,15 @@ def main():
                 raise story_claims.ClaimBlocked("Published receipt belongs to another News queue")
             finalize_claimed_receipt(claimed_ledger, queued_day, slot, token)
             return {"ok": True, "skipped": True, "published": True, **finished}
+    if publish and slot == "tech_files" and (files_key := os.getenv("DELIVERY_QUEUE_ID")):
+        from tools.evening_publish import ledger_for
+        if files_key.endswith("-tech_files"):
+            files_day = files_key.removesuffix("-tech_files")
+            finished, _ = ledger_for("tech_files", token).read(files_day)
+            if (finished and finished.get("state") == "published" and finished.get("files_queue_id") == files_key):
+                from tools.delivery_queue import acknowledge
+                acknowledge(token, files_key, finished["instagram_reel_media_id"])
+                return {"ok": True, "skipped": True, **finished}
     queued = None if forced else queued_request(token)
     day = queued["date"] if queued else os.getenv("EDITORIAL_DATE") or now.date().isoformat()
     if forced and day != now.date().isoformat():
@@ -554,6 +601,8 @@ def main():
         if queued["slot"] != slot:
             raise ValueError("Queued episode belongs to another daily reel slot")
         edition = queued["script"].get("edition", edition)
+        if queued.get("format") and (slot != "tech_files" or edition != "tech_files"):
+            raise ValueError("White Files queue does not match the effective Tech Files lane")
     if claimed and queued:
         replay = queued["script"].get("replay", False)
     else:
@@ -576,6 +625,9 @@ def main():
     if previous and previous["state"] == "deferred":
         previous = None
     if previous and previous["state"] == "published":
+        if slot == "tech_files" and previous.get("files_queue_id"):
+            from tools.delivery_queue import acknowledge
+            acknowledge(token, previous["files_queue_id"], previous["instagram_reel_media_id"])
         if claimed and previous.get("story_claim"):
             from tools.evening_publish import finalize_claimed_receipt
             finalize_claimed_receipt(ledger, day, slot, token)
@@ -593,6 +645,13 @@ def main():
         return response.json()
     folder = Path("output/" + edition if edition in {"tech_files", "tech_backup"} else "output/evening_briefing")
     folder.mkdir(parents=True, exist_ok=True)
+    from tools import files_white
+    if queued and queued.get("format") and not publish:
+        raise ValueError("White Files queue requires publish-intended resume")
+    if files_white.selected(slot, edition, publish, queued):
+        if any((pilot, forced, reuse, youtube)) or (replay and not queued) or (queued and os.getenv("REPLAY_SOURCE_RUN")):
+            raise ValueError("White Files requires ordinary Files delivery and its own checkpoint")
+        return _files_white_job(folder, day, now, queued, base, headers, token, ledger)
     original_sources = queued["script"]["sources"] if queued else None
     if forced and reuse:
         forced_urls_match(folder, urls, single_source=single)
