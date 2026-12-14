@@ -1,7 +1,7 @@
 {
   "date": "2026-12-14",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Daily Brief: 2026-12-14]",
   "title": "Apple delays Siri Recap and Live Rewind features for Apple Watch.",
   "narration": "Apple is delaying Siri Recap and Live Rewind, two features that would let the Apple Watch Series 12 and Ultra 4 become always\u2011listening devices. The company says it needs more time to refine the tools and address feedback from customers and the broader community. Both features belong to Apple\u2019s Audio Intelligence suite and require the secure enclave in the new S11 chip, so they only work on the latest hardware. Siri Recap creates AI\u2011generated summaries of real\u2011world conversations, while Live Rewind shows a transcript of the last 15 seconds on the watch. Apple will keep the features available in developer and public betas, but has not provided a date for the public release. Testing shows Siri Recap can mistake broadcast audio from TikToks or TV as conversation, and Live Rewind\u2019s chime and animation can be easy to miss in loud surroundings.",
@@ -420,5 +420,10 @@
       }
     }
   ],
-  "caption_digest": "cbeca0a9b57c1cdf9a85ba7887f0764f9f4193c7eaa964f6f2c3dd8e01966a95"
+  "caption_digest": "cbeca0a9b57c1cdf9a85ba7887f0764f9f4193c7eaa964f6f2c3dd8e01966a95",
+  "reel_posted": true,
+  "instagram_reel_media_id": "18145228732622979",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-14T15:34:53.466852-05:00"
 }
