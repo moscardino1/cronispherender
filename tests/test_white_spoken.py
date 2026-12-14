@@ -18,21 +18,23 @@ def sample():
     return script, words
 
 
-def render_plain(path):
+def render_plain(path, *, short_video=False):
+    trim = ["-vf", "trim=end_frame=65"] if short_video else []
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=0xf8faff:s=1080x1920:r=30:d=2.2",
                     "-f", "lavfi", "-i", "sine=frequency=440:d=2.2",
-                    "-c:v", "libx264", "-threads", "2", "-pix_fmt", "yuv420p", "-c:a", "aac", str(path)],
+                    *trim, "-c:v", "libx264", "-threads", "2", "-pix_fmt", "yuv420p", "-c:a", "aac", str(path)],
                    check=True, capture_output=True)
 
 
-def test_encoded_cues_cannot_be_replaced_by_metadata_or_different_audio_text(tmp_path, sample):
+@pytest.mark.parametrize("short_video", [False, True])
+def test_encoded_cues_cannot_be_replaced_by_metadata_or_different_audio_text(tmp_path, sample, short_video):
     if not shutil.which("ffmpeg"):
         pytest.skip("FFmpeg required")
     script, words = sample
     path = tmp_path / "video.mp4"
-    render_plain(path)
+    render_plain(path, short_video=short_video)
     quality = {"narration_duration": 2.2}
-    with pytest.raises(ValueError, match="burned-in White caption"):
+    with pytest.raises(ValueError, match="burned-in White caption|decode the complete body"):
         white_spoken.verify(path, script, words, quality, "ffmpeg")
     white_spoken.burn(path, script, words, 2.2, "ffmpeg")
     outcome = white_spoken.verify(path, script, words, quality, "ffmpeg")

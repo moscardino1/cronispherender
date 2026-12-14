@@ -128,8 +128,12 @@ def burn(video, script, words, duration, ffmpeg):
             encoder(ffmpeg, "-threads", "1", "-i", video, "-f", "image2pipe", "-framerate", FPS,
                     "-c:v", "png", "-threads", "1", "-i", rail,
                     "-filter_complex_threads", "1", "-filter_complex",
-                    f"[0:v][1:v]overlay={RAIL[0]}:{RAIL[1]}:shortest=1[v]",
-                    "-map", "[v]", "-map", "0:a:0", "-frames:v", count, "-c:v", "libx264",
+                    # Synchronize by frame index. Pad the base by one frame so
+                    # an early EOF at the audio/concat cut cannot eat the last cue.
+                    f"[0:v]tpad=stop_mode=clone:stop=1,settb=1/{FPS},setpts=N[body];"
+                    f"[1:v]settb=1/{FPS},setpts=N[captions];"
+                    f"[body][captions]overlay={RAIL[0]}:{RAIL[1]}:eof_action=repeat[v]",
+                    "-map", "[v]", "-map", "0:a:0", "-frames:v", count, "-r", FPS, "-c:v", "libx264",
                     "-threads", "2", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p",
                     "-c:a", "copy", "-movflags", "+faststart", revised)
         except subprocess.CalledProcessError as exc:
