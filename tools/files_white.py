@@ -123,6 +123,7 @@ def prepare(saved, out, now, *, synthetic):
     from tools.reel_speech import load
     from tools.video_briefing import verify_media
     from tools.white_spoken import VERSION as SPOKEN, clean_cover_frame
+    from tools.white_motion import VERSION as MOTION
     from tools.white_story_edit import load_policy, plan_meme
 
     if not synthetic and restored_preview(saved):
@@ -148,7 +149,7 @@ def prepare(saved, out, now, *, synthetic):
         audio, words = trim_opening(staged, words, ffmpeg)
     script.update(files_white_format=FORMAT, files_white_synthetic=synthetic,
                   speech_start_seconds=words[0]["start"])
-    script["white_spoken"] = SPOKEN
+    script.update(white_spoken=SPOKEN, white_motion=MOTION)
     load_policy(script, saved)
     plan_meme(script)
     video, cover, timings, visuals, timestamp = render_white_card_body(

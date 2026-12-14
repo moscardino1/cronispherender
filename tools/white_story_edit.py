@@ -19,22 +19,35 @@ UNSAFE_DIALOGUE = re.compile(
 
 def candidate(script):
     """One extractive premise and one original local joke, using no provider."""
-    refs = script["scenes"][1]["evidence"]
     catalog = {source["id"]: source["text"] for source in script["sources"]}
-    evidence = next((ref for ref in refs if len(ref["quote"].split()) >= 5
-                     and ref["quote"] in catalog.get(ref["source_id"], "")), None)
-    if evidence is None:
+    angles = (
+        (r"\b(?:safety|test|standards?|audits?)\b", "THE PRESS RELEASE PASSED THE SAFETY TEST."),
+        (r"\b(?:privacy|tracking|personal data|consent)\b", "IT'S PERSONAL DATA UNTIL IT'S A BUSINESS MODEL."),
+        (r"\b(?:layoffs?|buyouts?|cut jobs|cuts jobs)\b", "THE CUTS CAME WITH A MISSION STATEMENT."),
+        (r"\b(?:outage|downtime|went down|disruption)\b", "THE STATUS PAGE IS DOING GREAT."),
+        (r"\b(?:price|cost|subscription|fees?)\b", "THE PRICE WENT UP. THEY CALLED IT INNOVATION."),
+        (r"\b(?:subsidy|subsidies|bailout|tax breaks?)\b", "FREE MARKET. INVOICE ATTACHED."),
+        (r"\b(?:deadline|delay|pushed back)\b", "PUT THE DEADLINE ON A VISION BOARD."),
+        (r"\b(?:regulators?|rules?|regulation|oversight)\b", "THEY DIDN'T FIX IT. THEY OPENED A CONSULTATION."),
+    )
+    ordered = [script["scenes"][i] for i in (2, 1, 3, 0)]
+    supported = [
+        (scene, ref) for scene in ordered for ref in scene["evidence"]
+        if len(ref["quote"].split()) >= 5 and ref["quote"] in catalog.get(ref["source_id"], "")
+    ]
+    if not supported:
         return None
-    headline = script["scenes"][1].get("headline", "")
-    focus = re.sub(r'["“”:\x00-\x1f]', "", headline).strip(" .!?")
-    if not 4 <= len(focus) <= 38:
+    # Prefer the exact evidence passage that carries the angle of the joke.
+    scene, evidence, punch = next(
+        ((scene, ref, punch) for scene, ref in supported for pattern, punch in angles
+         if re.search(pattern, ref["quote"], re.I)),
+        (*supported[0], "WE MADE A PROBLEM. NOW IT'S A ROADMAP."),
+    )
+    focus = re.sub(r'["“”:\x00-\x1f]', "", scene.get("headline", "")).strip(" .!?")
+    if not focus or len(focus) > 48:
         return None
-    facts = script["scenes"][1]["narration"] + " " + script["scenes"][2]["narration"]
-    punch = ("THE MEETING PASSED. DID THE TEST?" if re.search(r"\b(?:safety|test|standards?)\b", facts, re.I)
-             else "THE DEADLINE CAN ATTEND THE NEXT MEETING." if re.search(r"\bdeadline\b", facts, re.I)
-             else "MORE SLIDES. SAME PROBLEM.")
     return {"source_id": evidence["source_id"], "premise": evidence["quote"],
-            "text": f'Memo: "Agenda: {focus}."\nReviewer: "What changed?"\nAuditor: "{punch}"'}
+            "text": f'Memo: "{focus}."\nReviewer: "Okay. Sell me on this."\nAuditor: "{punch}"'}
 
 
 POLICY_REFERENCES = frozenset({

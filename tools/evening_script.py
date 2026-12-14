@@ -1250,10 +1250,12 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             "with the punchline last. Premise is an exact source passage stating the joke's factual basis. "
             "Skip it unless that premise is supported. Do not add the joke to the narration.")
         if hot_clock is not None:
-            base["optional_card_meme"] += (" Make the attempt once from the reviewed facts. Use fictional roles "
-                "like Reviewer, Builder, Auditor, Memo or Rulebook. Write a blunt, story-specific punchline "
-                "about a decision or tradeoff, with selective ALL CAPS. No real-name speakers, slurs, harassment, "
-                "threats or invented facts. Keep the narration and factual copy straight.")
+            base["optional_card_meme"] += (" Always attempt one original joke about the actual tradeoff in "
+                "this story. Use fictional roles such as Reviewer, Builder, Auditor, Memo or Rulebook. "
+                "Make the joke caustic and internet-native. Satirize PR spin, bad incentives, bailouts or "
+                "bureaucracy when the reporting supports the angle. Play the first two lines straight, "
+                "then land a short ALL-CAPS punchline. No real-name speakers, slurs, targeted harassment, "
+                "threats, or invented facts. Keep narration and factual cards straight.")
     user, errors = json.dumps(base, ensure_ascii=False), []
     last_visual_error = None
     visual_repairs = {}

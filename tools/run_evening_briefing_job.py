@@ -271,6 +271,8 @@ def upload_artifact(base, headers, params, ledger, folder, *, transport=None):
                 saved = json.loads((folder / "script.json").read_text())
                 if saved.get("white_spoken"):
                     require_spoken(capabilities, saved)
+                from tools.white_motion import require_capability as require_motion
+                require_motion(capabilities, saved)
             if headers.get("X-News-Story-Claims") and capabilities.get("news_story_claims") != story_claims.CAPABILITY:
                 raise story_claims.ClaimBlocked("Receiver lacks the News story claim protocol")
             if busy is not False:
@@ -470,6 +472,8 @@ def _hot_white_job(now, *, event, day, forced, reuse):
         if not queued or artifact["script"].get("white_spoken"):
             from tools.white_spoken import require_capability as require_spoken
             require_spoken(capabilities, artifact["script"])
+        from tools.white_motion import require_capability as require_motion
+        require_motion(capabilities, artifact["script"])
         if capabilities.get("hot_white_approval_fingerprint") != story_claims.fingerprint(approval):
             raise story_claims.ClaimBlocked("Receiver has not pinned this exact Hot white approval")
         key, _ = story_claims.prepare_artifact(token, day, "hot", folder, artifact["script"], now,
@@ -515,15 +519,18 @@ def _files_white_job(folder, day, now, queued, base, headers, token, ledger):
     if restored_preview(folder) or not (folder / "script.json").is_file():
         raise ValueError("White Files requires a saved publish-intended reviewed script and cleared opening")
     from tools.white_spoken import require_capability as require_spoken
+    from tools.white_motion import require_capability as require_motion
     if (folder / files_white.MANIFEST).exists():
         restored = files_white.validate(folder, day, now=now)
         if restored["quality"]["source_end_card"].get("white_follow"):
             require_white_follow_capability(capabilities)
         require_spoken(capabilities, restored["script"])
+        require_motion(capabilities, restored["script"])
         binding = restored["binding"]
     else:
         require_white_follow_capability(capabilities)
         require_spoken(capabilities)
+        require_motion(capabilities)
         binding = files_white.prepare_checkpoint(folder, now)
     return defer(folder, "tech_files", day, token, enqueue=True, files_binding=binding, gated_at=now)
 

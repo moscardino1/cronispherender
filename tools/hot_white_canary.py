@@ -257,6 +257,7 @@ def prepare(saved, out, now, *, synthetic=False):
     from tools.reel_speech import load
     from tools.video_briefing import verify_media
     from tools.white_spoken import VERSION as SPOKEN, clean_cover_frame
+    from tools.white_motion import VERSION as MOTION
     from tools.white_story_edit import load_policy, plan_meme
 
     if any(os.getenv(key) for key in ("GITHUB_ACTIONS", "GITHUB_EVENT_NAME")) or os.getenv("PUBLISH_EVENING", "").lower() == "true":
@@ -296,7 +297,7 @@ def prepare(saved, out, now, *, synthetic=False):
         shutil.copyfile(audio, staged)
         audio, words = trim_opening(staged, words, ffmpeg)
         script["speech_start_seconds"] = words[0]["start"]
-    script["white_spoken"] = SPOKEN
+    script.update(white_spoken=SPOKEN, white_motion=MOTION)
     load_policy(script, saved)
     plan_meme(script)
     video, cover, timings, visuals, frame = render_white_card_body(

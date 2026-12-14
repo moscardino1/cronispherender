@@ -325,10 +325,12 @@ def check_white_card_body(folder, script, quality, *, hot_claim=None):
     from tools.news_card_visuals import verify_visual
     from tools.reel_credits import decoded_frame, verify_card_frame
 
-    from tools import white_spoken, white_story_edit
+    from tools import white_motion, white_spoken, white_story_edit
     from tools.news_card_render import fact_plate
     reference = quality.get("visual_reference", False)
     white = script.get("white_spoken") is not None
+    if script.get("white_motion") is not None and (not white or script["white_motion"] != white_motion.VERSION):
+        raise ValueError("Unknown White motion layout")
     if hot_claim is not None and reference:
         raise ValueError("Hot cannot use a visual reference")
     cards = validate_cards(script, visual_reference=reference)
@@ -444,9 +446,16 @@ def check_white_card_body(folder, script, quality, *, hot_claim=None):
             if len(cues) < len(visual["facts"]):
                 warnings.append(f"card_{i + 1}_simplified_reveals")
             facts = {row["sentence_index"]: row for row in visual["facts"]}
+            diagram, fact_tops = white_motion.layout(script, i, card, timing, words, cues)
+            for layer in diagram:
+                moment = min(end - .05, layer.at + .31)
+                x, y = white_motion.LEFT, layer.top
+                actual = decoded_frame(video, ffmpeg, moment).crop((x, y, x + layer.image.width, y + layer.image.height))
+                difference = ImageChops.difference(actual, layer.image)
+                if max(ImageStat.Stat(difference).mean) > 6:
+                    raise ValueError("Encoded White diagram differs from its verified spoken claim")
             pairs = []
-            for row, cue in enumerate(cues):
-                top = 638 + 296 * row
+            for top, cue in zip(fact_tops, cues):
                 region = (66, top, 1014, top + 250)
                 before = max(start, cue["at"] - .08)
                 after = min(end - .05, cue["at"] + .31)
@@ -460,7 +469,7 @@ def check_white_card_body(folder, script, quality, *, hot_claim=None):
                     if max(high for _, high in delta.resize((19, 10), Image.Resampling.BOX).getextrema()) > 25:
                         raise ValueError("Encoded White fact is missing, changed or mistimed")
                 pairs.append((before, after))
-            progressing |= i > 0 and bool(cues)
+            progressing |= i > 0 and (bool(cues) or len(diagram) > 1)
         elif visual["kind"] == "sourced_fact_graphic":
             reveals = plan["reveals"]
             if len(reveals) != max(1, len(visual["facts"])) or any(not 0 < t < end-start for t in reveals):

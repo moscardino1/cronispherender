@@ -95,7 +95,7 @@ def verify_hot_opening_headline(display_card, *frames, illustrated=False, lane="
             raise ValueError("Rendered Hot headline differs from the verified claim")
 
 
-def _parody(image, input_folder, asset, text):
+def _parody(image, input_folder, asset, text, *, loud=False):
     left, top, width, height = 66, 588, 948, 750
     with Image.open(asset_file(input_folder, asset)) as source:
         painting = ImageOps.fit(source.convert("RGB"), (width, height), Image.Resampling.LANCZOS)
@@ -104,7 +104,10 @@ def _parody(image, input_folder, asset, text):
     if asset.get("library_id"):
         for index, line in enumerate(line.strip() for line in text.splitlines() if line.strip()):
             y = 980 + 118 * index
-            draw.rounded_rectangle((90, y, 990, y + 104), radius=26, fill="#ffffff", outline=HOT_INK, width=3)
+            punch = loud and index == 2
+            draw.rounded_rectangle((90, y, 990, y + 104), radius=26,
+                                   fill="#F6E05C" if punch else "#ffffff",
+                                   outline="#5024D1" if loud else HOT_INK, width=4 if punch else 3)
             rows, font, point = _fit(draw, line, 850, 42, lines=2, minimum=26)
             top_line = y + (104 - len(rows) * (point + 7)) // 2
             for row, value in enumerate(rows):
@@ -114,7 +117,8 @@ def _parody(image, input_folder, asset, text):
         draw.polygon([(x, y+7), (x+90, y), (x+99, y+25), (x+8, y+33)], fill="#e7dfc4")
     quotes = dict(line.split(":", 1) for line in text.splitlines() if line.strip())
     boxes = {"left": (93, 641, 427, 788), "right": (665, 641, 989, 788), "centre": (332, 1127, 755, 1274)}
-    for speaker in asset["speakers"]:
+    for index, speaker in enumerate(asset["speakers"]):
+        punch = loud and index == 2
         x, y, r, b = boxes[speaker["position"]]
         target = (round(left + width * speaker["point"][0]), round(top + height * speaker["point"][1]))
         origin = ((x + r) // 2, y if speaker["position"] == "centre" else b)
@@ -154,7 +158,7 @@ def hot_parody_plates(script, card, visual, folder):
                "private": not script.get("hot_preview_provenance"), "illustrated": True,
                "white": bool(script.get("white_spoken"))}
     painting = _header(card, sources, "HOT NEWS", **options)
-    _parody(painting, folder, visual["asset"], card["text"])
+    _parody(painting, folder, visual["asset"], card["text"], loud=bool(script.get("white_motion")))
     sentence = complete_sentences(script["narration"])[card["sentence_indexes"][0]]
     fact = _header({**card, "kind": "big_number", "text": sentence}, sources, "HOT NEWS", **options)
     return fact, painting
@@ -191,6 +195,7 @@ def render_card_segments(script, scenes, words, plans, folder, ffmpeg, ffprobe, 
     from tools.evening_render import dump, source_credits
     from tools.news_card_plan import hot_opening_card
     from tools.white_story_edit import parody_time, reveals as spoken_reveals
+    from tools.white_motion import LEFT as MOTION_LEFT, layout as motion_layout
 
     folder = Path(folder)
     cards = script["cards"]
@@ -224,12 +229,16 @@ def render_card_segments(script, scenes, words, plans, folder, ffmpeg, ffprobe, 
             parody_start = (parody_time if white else hot_parody_start)(timing["start"], timing["end"])
         elif kind == "parody_art":
             _parody(image, folder, visual["asset"], card["text"])
+        moving_facts = spoken_reveals(script, visual, words, timing) if white and kind == "sourced_fact_graphic" else None
+        diagram, fact_tops = motion_layout(script, index, card, timing, words, moving_facts) if moving_facts is not None else ([], [])
+        # The header stays in the lower panel and starts with the beat.
+        if diagram:
+            image.paste(diagram[0].image, (MOTION_LEFT, diagram[0].top))
         plate = folder / f"card-{index:02d}.png"
         image.save(plate)
         inputs = ["-loop", "1", "-framerate", FPS, "-i", plate]
         filters, base, reveals = [], "0:v", []
         box = list(CONTENT if not white else (66, 580, 1014, 1476))
-        moving_facts = spoken_reveals(script, visual, words, timing) if white and kind == "sourced_fact_graphic" else None
         if shortened:
             inputs += ["-loop", "1", "-framerate", FPS, "-i", painting_path]
             split = round(parody_start * FPS) - round(timing["start"] * FPS)
@@ -254,9 +263,19 @@ def render_card_segments(script, scenes, words, plans, folder, ffmpeg, ffprobe, 
                 stamp = (moving_facts[i]["at"] - timing["start"] if white
                          else round((.10 + i*.23) * min(seconds, 3.5), 4))
                 reveals.append(stamp)
+                top = fact_tops[i] if white else 638 + 296 * i
                 filters.append(f"[{base}][{i + 1}:v]overlay=x='66+44*max(0,1-(t-{stamp})/.22)':"
-                               f"y={638 + 296 * i}:enable='gte(t,{stamp})'[fact{i}]")
+                               f"y={top}:enable='gte(t,{stamp})'[fact{i}]")
                 base = f"fact{i}"
+            for i, layer in enumerate(diagram[1:]):
+                path = folder / f"card-{index:02d}-motion-{i}.png"
+                layer.image.save(path)
+                track = len(filters) + 1
+                inputs += ["-loop", "1", "-framerate", FPS, "-i", path]
+                stamp = layer.at - timing["start"]
+                filters.append(f"[{base}][{track}:v]overlay=x='{MOTION_LEFT}+36*max(0,1-(t-{stamp})/.22)':"
+                               f"y={layer.top}:enable='gte(t,{stamp})'[step{i}]")
+                base = f"step{i}"
         elif kind == "cleared_subject_footage":
             path = asset_file(folder, visual["asset"])
             inputs += ["-stream_loop", "-1", "-i", path]
