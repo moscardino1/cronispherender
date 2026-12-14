@@ -147,6 +147,9 @@ def test_illustrated_hot_exports_library_painting_and_credit(tmp_path, monkeypat
     backdrop = library_backdrop(result["script"])
     assert backdrop["credit"] in result["caption"]
     assert result["qa"]["artwork_credits"] == [backdrop["credit"]]
+    painting = json.loads((out / "card_plan.json").read_text())[1]
+    assert painting["parody_start"] - painting["start"] == pytest.approx(
+        painting["end"] - painting["parody_start"], abs=1 / 30)
 
 
 def test_offline_hot_export_keeps_story_and_receipts(candidate):
@@ -156,6 +159,10 @@ def test_offline_hot_export_keeps_story_and_receipts(candidate):
     assert artifact["qa"]["passed"] and not artifact["qa"]["publication_authorized"]
     assert len(artifact["qa"]["moving_cards"]) == 4
     assert (folder / "series_end_card.png").exists()
+    end = artifact["quality"]["source_end_card"]
+    assert end["white_follow"]["series"] == "Daily Brief"
+    assert end["duration_seconds"] == 2.5 and "outro" not in end
+    assert (folder / "source_end_card.png").read_bytes() == (folder / "series_end_card.png").read_bytes()
     opening = artifact["script"]["cards"][0]
     assert opening["text"] == LINES[0] and opening["sentence_indexes"] == [0]
     assert artifact["script"]["headline_claim"]["text"] == COVER

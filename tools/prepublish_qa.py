@@ -321,7 +321,7 @@ def check_white_card_body(folder, script, quality, *, hot_claim=None):
 
     from PIL import Image, ImageChops, ImageStat
     from tools.news_card_plan import hot_opening_card, require_distinct_slots, validate_cards
-    from tools.news_card_render import FPS, PARODY_LABEL, verify_hot_opening_headline
+    from tools.news_card_render import FPS, PARODY_LABEL, hot_parody_plates, hot_parody_start, verify_hot_opening_headline
     from tools.news_card_visuals import verify_visual
     from tools.reel_credits import decoded_frame, verify_card_frame
 
@@ -391,6 +391,18 @@ def check_white_card_body(folder, script, quality, *, hot_claim=None):
         if visual["kind"] == "parody_art":
             if plan["parody_label"] != PARODY_LABEL:
                 raise ValueError("Painting card requires readable fictional-dialogue disclosure")
+            if script.get("hot_white_edit") == "footage_first_v1":
+                start, end = timing["start"], timing["end"]
+                cut = hot_parody_start(start, end)
+                if plan.get("parody_start") != cut or not start < cut < end:
+                    raise ValueError("Hot painting must use the second half of its factual beat")
+                frames = hot_parody_plates(script, card, visual, folder)
+                # Check the encoded factual lead-in and the labeled painting.
+                for timestamp, expected in zip(((start + cut) / 2, (cut + end) / 2), frames):
+                    actual = decoded_frame(video, ffmpeg, timestamp)
+                    delta = ImageChops.difference(actual, expected)
+                    if max(ImageStat.Stat(delta).mean) > 8:
+                        raise ValueError("Encoded Hot painting or factual lead-in differs from its reviewed plan")
             continue
         start, end = timing["start"], timing["end"]
         x, y, r, b = plan["content_box"]

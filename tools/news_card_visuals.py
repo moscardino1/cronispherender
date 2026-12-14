@@ -1,6 +1,7 @@
 """Source and rights bindings for the local white Tech Files cards."""
 import hashlib
 import json
+import re
 from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -199,12 +200,26 @@ def _art_binding(script, card, record, reference):
         raise ValueError("Painting pointers do not match their reviewed positions")
 
 
-def _footage_binding(script, card, record):
+def _footage_binding(script, card, record, index):
     subject = record.get("subject")
     year = record.get("archival_year")
     if year is not None and (type(year) is not int or not 1888 <= year < date.fromisoformat(script["date"]).year):
         raise ValueError("Archival footage requires a documented earlier year")
     source = next((s for s in script["sources"] if s["id"] == record.get("source_id")), {})
+    spoken = " ".join(_approved_sentences(script, card))
+    named_in_card = isinstance(subject, str) and subject.casefold() in spoken.casefold()
+    alias = record.get("spoken_alias")
+    if alias is not None:
+        # A later Files card can use the surname of an identified person.
+        # Its opening must have introduced the exact named archival subject.
+        if (not script.get("files_white_format") or index == 0 or year is None
+                or not isinstance(alias, str) or not isinstance(subject, str)
+                or re.fullmatch(r"[A-Z][a-z'-]{2,}", alias) is None
+                or not subject.endswith(" " + alias)
+                or subject not in " ".join(_approved_sentences(script, script["cards"][0]))
+                or re.search(rf"\b{re.escape(alias)}\b", spoken) is None):
+            raise ValueError("Archival subject alias must match the person introduced in the opening")
+        named_in_card = True
     if (record.get("identity_reviewed") is not True or record.get("literal_subject") is not True
             or record.get("rights_reviewed") is not True or record.get("story_title") != script["title"]
             or record.get("license") not in {"public_domain", "cc0", "cc_by_4_0"}
@@ -214,7 +229,7 @@ def _footage_binding(script, card, record):
             or not isinstance(subject, str) or len(subject.split()) < 2
             or not _passage(source, record.get("identity_quote"), False)
             or subject.casefold() not in record["identity_quote"].casefold()
-            or subject.casefold() not in " ".join(_approved_sentences(script, card)).casefold()):
+            or not named_in_card):
         raise ValueError("Footage is generic or lacks documented identity or compatible rights")
 
 
@@ -231,7 +246,7 @@ def verify_visual(script, card, index, visual, folder, *, reference=False):
     if kind == "parody_art" and card["kind"] == "meme":
         _art_binding(script, card, asset, reference)
     elif kind == "cleared_subject_footage" and card["kind"] != "meme" and not reference:
-        _footage_binding(script, card, asset)
+        _footage_binding(script, card, asset, index)
     else:
         raise ValueError("Visual type is not permitted for this card")
 

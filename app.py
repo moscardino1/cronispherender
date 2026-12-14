@@ -454,6 +454,9 @@ def evening_briefing_capabilities():
         from tools import files_white
         if files_white.receiver_enabled():
             extra["tech_files_white_format"] = files_white.FORMAT
+    if "hot_white_format" in extra or "tech_files_white_format" in extra:
+        from tools.reel_credits import WHITE_FOLLOW_VERSION
+        extra["white_follow_version"] = WHITE_FOLLOW_VERSION
     return jsonify({**extra, "ok": True, "artifact_upload": ARTIFACT_VERSION, "script_version": VERSION,
                     "publisher_busy": youtube_daily_lock.locked(),
                     "archived_replay": 1,

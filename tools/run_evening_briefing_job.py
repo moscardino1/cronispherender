@@ -17,6 +17,7 @@ from tools.evening_script import VERSION, build_script, has_immediate_time_wordi
 from tools.evening_render import cache_narration, dump, render
 from tools.evening_publish import ARTIFACT_VERSION, FILES, EveningLedger, publication_guard, validate_artifact
 from tools.publishing_window import NEWS_SLOTS, slot_for, slot_time
+from tools.reel_credits import require_white_follow_capability
 
 
 def resume_script(folder, day, edition, *, replay=False, original_sources=None, queued=None, excluded_urls=()):
@@ -255,14 +256,18 @@ def upload_artifact(base, headers, params, ledger, folder, *, transport=None):
             capacity = requests.get(base + "/api/evening-briefing-capabilities", headers=headers,
                                     timeout=(10, 30), **options)
             capacity.raise_for_status()
-            busy = capacity.json().get("publisher_busy")
+            capabilities = capacity.json()
+            busy = capabilities.get("publisher_busy")
             if transport is not None:
                 if params["slot"] == "tech_files":
                     from tools.files_white import require_capability
                 else:
                     from tools.hot_white_canary import require_capability
-                require_capability(capacity.json())
-            if headers.get("X-News-Story-Claims") and capacity.json().get("news_story_claims") != story_claims.CAPABILITY:
+                require_capability(capabilities)
+                quality = json.loads((folder / "video_quality.json").read_text())
+                if (quality.get("source_end_card") or {}).get("white_follow"):
+                    require_white_follow_capability(capabilities)
+            if headers.get("X-News-Story-Claims") and capabilities.get("news_story_claims") != story_claims.CAPABILITY:
                 raise story_claims.ClaimBlocked("Receiver lacks the News story claim protocol")
             if busy is not False:
                 # Missing capability also fails closed during a rolling deployment.
@@ -456,6 +461,8 @@ def _hot_white_job(now, *, event, day, forced, reuse):
         capacity.raise_for_status()
         capabilities = capacity.json()
         hot.require_capability(capabilities)
+        if artifact["quality"]["source_end_card"].get("white_follow"):
+            require_white_follow_capability(capabilities)
         if capabilities.get("hot_white_approval_fingerprint") != story_claims.fingerprint(approval):
             raise story_claims.ClaimBlocked("Receiver has not pinned this exact Hot white approval")
         key, _ = story_claims.prepare_artifact(token, day, "hot", folder, artifact["script"], now,
@@ -479,12 +486,13 @@ def _files_white_job(folder, day, now, queued, base, headers, token, ledger):
     response = requests.get(base + "/api/evening-briefing-capabilities", headers=headers,
                             params={"slot": "tech_files"}, timeout=(10, 30))
     response.raise_for_status()
-    files_white.require_capability(response.json())
+    capabilities = response.json()
+    files_white.require_capability(capabilities)
     if queued is not None:
         files_white.verify_queue(queued, day, now)
         if not restore_run("tech_files", day, folder, queued["source_run_id"], publish_intent=True):
             raise ValueError("White Files checkpoint unavailable; original queued export held")
-        artifact = files_white.validate(folder, day, now=now, queued=queued)
+        files_white.validate(folder, day, now=now, queued=queued)
         return upload_artifact(base, headers, {
             "date": day, "edition": "tech_files", "slot": "tech_files", "publish": "true",
             "format": files_white.FORMAT, "queue_id": queued["id"],
@@ -500,10 +508,15 @@ def _files_white_job(folder, day, now, queued, base, headers, token, ledger):
     if restored_preview(folder) or not (folder / "script.json").is_file():
         raise ValueError("White Files requires a saved publish-intended reviewed script and cleared opening")
     if (folder / files_white.MANIFEST).exists():
-        binding = files_white.validate(folder, day, now=now)["binding"]
+        restored = files_white.validate(folder, day, now=now)
+        if restored["quality"]["source_end_card"].get("white_follow"):
+            require_white_follow_capability(capabilities)
+        binding = restored["binding"]
     else:
+        require_white_follow_capability(capabilities)
         binding = files_white.prepare_checkpoint(folder, now)
     return defer(folder, "tech_files", day, token, enqueue=True, files_binding=binding, gated_at=now)
+
 
 def main():
     now = datetime.now(TZ)

@@ -224,7 +224,6 @@ def prepare(saved, out, now, *, synthetic=False):
     from tools.news_card_plan import default_cards, validate_cards
     from tools.reel_credits import apply_end_card, decoded_frame
     from tools.reel_speech import load
-    from tools.tech_history_branding import render_series_outro
     from tools.video_briefing import verify_media
 
     if any(os.getenv(key) for key in ("GITHUB_ACTIONS", "GITHUB_EVENT_NAME")) or os.getenv("PUBLISH_EVENING", "").lower() == "true":
@@ -253,6 +252,7 @@ def prepare(saved, out, now, *, synthetic=False):
     # The normal renderer also trims the cached speech before alignment. Put
     # any derived file in the candidate directory, leaving saved inputs intact.
     script.update(hot_format=FORMAT, hot_synthetic=synthetic, hot_layout="illustrated_v1",
+                  hot_white_edit="footage_first_v1",
                   speech_start_seconds=words[0]["start"])
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
     if not ffmpeg or not ffprobe:
@@ -268,15 +268,14 @@ def prepare(saved, out, now, *, synthetic=False):
         hot_claim=script["headline_claim"], require_story_opening=not synthetic)
     assets = [v["asset"] for v in visuals if "asset" in v]
     script["visual_credits"] = list(dict.fromkeys(a["credit"] for a in assets))
-    follow = render_series_outro(out, "Daily Brief", cover, footer="Sources and credits in caption")
     end = apply_end_card(video, out, source_credits(script["sources"]), ffmpeg, ffprobe,
-                         outro=follow, background_photo=cover)
+                         white_follow="Daily Brief")
     decoded_frame(video, ffmpeg, frame).save(cover, "JPEG", quality=96)
     dump(out / "script.json", script)
     dump(out / "speech_timing.json", words)
     dump(out / "card_assets.json", assets)
     (out / "caption.txt").write_text(build_caption(script))
-    quality = verify_media(video, ffmpeg, ffprobe, end_card=end)
+    quality = verify_media(video, ffmpeg, ffprobe, end_card=end, allow_white=True)
     quality.update(hot_format=FORMAT, source_end_card=end, card_cover_time=frame, card_timing=timings,
                    cover_sha256=digest(cover), script_sha256=digest(out / "script.json"),
                    plan_sha256=digest(out / "card_plan.json"), assets_sha256=digest(out / "card_assets.json"),
@@ -303,6 +302,7 @@ def validate(folder, day, *, now):
     record = read("hot-candidate.json")
     if (script.get("hot_format") != FORMAT or quality.get("hot_format") != FORMAT
             or script.get("hot_layout") not in (None, "illustrated_v1")
+            or script.get("hot_white_edit") not in (None, "footage_first_v1")
             or quality.get("card_preview_only") or quality.get("visual_reference")
             or type(record.get("synthetic")) is not bool or script.get("hot_synthetic") is not record["synthetic"]):
         raise ValueError("Invalid version or local preview cannot become a Hot candidate")
@@ -327,10 +327,12 @@ def validate(folder, day, *, now):
     video, cover = folder / "evening-briefing.mp4", folder / "reel_cover.jpg"
     end = quality["source_end_card"]
     if (end.get("series_card") or end.get("opening_cover") or end.get("sources") != source_credits(script["sources"])
-            or end.get("outro", {}).get("series") != "Daily Brief"):
+            or (end.get("white_follow") or end.get("outro", {})).get("series") != "Daily Brief"):
         raise ValueError("Invalid Hot source/follow receipts")
+    if bool(end.get("white_follow")) != (script.get("hot_white_edit") == "footage_first_v1"):
+        raise ValueError("Hot follow card does not match its bound edit")
     ffmpeg = shutil.which("ffmpeg")
-    measured = verify_media(video, ffmpeg, shutil.which("ffprobe"), end_card=end)
+    measured = verify_media(video, ffmpeg, shutil.which("ffprobe"), end_card=end, allow_white=True)
     if any(quality.get(key) != measured[key] for key in ("sha256", "narration_duration", "duration", "width", "height")):
         raise ValueError("Hot media measurement mismatch")
     words = read("speech_timing.json")
@@ -340,12 +342,16 @@ def validate(folder, day, *, now):
     if (script["speech_start_seconds"] != words[0]["start"]
             or quality["card_timing"] != [{"start": a, "end": b} for a, b in zip(bounds, bounds[1:])]):
         raise ValueError("Hot timing differs from pinned speech")
-    for name, receipt in (("source_end_card.png", end), ("series_end_card.png", end["outro"])):
-        path = folder / name
-        if receipt["card_sha256"] != digest(path):
-            raise ValueError("Hot receipt digest mismatch")
-        verify_card_frame(video, path, ffmpeg, at_seconds=receipt["start_seconds"] + receipt["duration_seconds"] / 2,
-                          filename=f"verified-{name}")
+    if end.get("white_follow"):
+        from tools.reel_credits import require_white_follow
+        require_white_follow(video, end, "Daily Brief", ffmpeg)
+    else:
+        for name, receipt in (("source_end_card.png", end), ("series_end_card.png", end["outro"])):
+            path = folder / name
+            if receipt["card_sha256"] != digest(path):
+                raise ValueError("Hot receipt digest mismatch")
+            verify_card_frame(video, path, ffmpeg, at_seconds=receipt["start_seconds"] + receipt["duration_seconds"] / 2,
+                              filename=f"verified-{name}")
     qa = check_white_card_body(folder, script, quality, hot_claim=claim)
     plan = read("card_plan.json")[0]
     if not record["synthetic"] or plan["visual"]["kind"] == "cleared_subject_footage":
@@ -353,7 +359,8 @@ def validate(folder, day, *, now):
         from tools.white_story_opening import require_opening
 
         require_opening(folder, video, cover, hot_opening_card(script, claim), plan, quality, ffmpeg,
-                        lane="HOT NEWS", illustrated=script.get("hot_layout") == "illustrated_v1")
+                        lane="HOT NEWS", illustrated=script.get("hot_layout") == "illustrated_v1",
+                        large=script.get("hot_white_edit") == "footage_first_v1")
     qa["kind"] = FORMAT
     dump(folder / "prepublish_qa.json", qa)
     return {"script": script, "quality": quality, "manifest": record, "qa": qa,

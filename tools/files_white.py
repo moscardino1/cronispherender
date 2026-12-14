@@ -121,7 +121,6 @@ def prepare(saved, out, now, *, synthetic):
     from tools.reel_checkpoint import restored_preview
     from tools.reel_credits import apply_end_card, decoded_frame
     from tools.reel_speech import load
-    from tools.tech_history_branding import render_series_outro
     from tools.video_briefing import verify_media
 
     if not synthetic and restored_preview(saved):
@@ -152,15 +151,14 @@ def prepare(saved, out, now, *, synthetic):
         asset_prefix="files", require_story_opening=True)
     assets = [visual["asset"] for visual in visuals if "asset" in visual]
     script["visual_credits"] = list(dict.fromkeys(asset["credit"] for asset in assets))
-    outro = render_series_outro(out, "Tech Files", cover, footer="Sources and credits in caption")
     end = apply_end_card(video, out, source_credits(script["sources"]), ffmpeg, ffprobe,
-                         outro=outro, background_photo=cover)
+                         white_follow="Tech Files")
     decoded_frame(video, ffmpeg, timestamp).save(cover, "JPEG", quality=96)
     dump(out / "script.json", script)
     dump(out / "speech_timing.json", words)
     dump(out / "card_assets.json", assets)
     (out / "caption.txt").write_text(build_caption(script))
-    quality = verify_media(video, ffmpeg, ffprobe, end_card=end)
+    quality = verify_media(video, ffmpeg, ffprobe, end_card=end, allow_white=True)
     quality.update(files_white_format=FORMAT, source_end_card=end, card_cover_time=timestamp, card_timing=timings,
                    cover_sha256=digest(cover), script_sha256=digest(out / "script.json"),
                    plan_sha256=digest(out / "card_plan.json"), assets_sha256=digest(out / "card_assets.json"),
@@ -216,10 +214,10 @@ def validate(folder, day, *, now, preview=False, queued=None):
     video, cover = folder / "evening-briefing.mp4", folder / "reel_cover.jpg"
     end = quality["source_end_card"]
     if (end.get("opening_cover") or end.get("series_card") or end["sources"] != source_credits(script["sources"])
-            or end.get("outro", {}).get("series") != "Tech Files"):
+            or (end.get("white_follow") or end.get("outro", {})).get("series") != "Tech Files"):
         raise ValueError("White Files requires source and follow cards")
     ffmpeg = shutil.which("ffmpeg")
-    measured = verify_media(video, ffmpeg, shutil.which("ffprobe"), end_card=end)
+    measured = verify_media(video, ffmpeg, shutil.which("ffprobe"), end_card=end, allow_white=True)
     if any(quality.get(key) != measured[key] for key in ("sha256", "narration_duration", "duration", "width", "height")):
         raise ValueError("White Files encoded measurements differ")
     words = read(folder, "speech_timing.json")
@@ -228,12 +226,16 @@ def validate(folder, day, *, now, preview=False, queued=None):
     if (script["speech_start_seconds"] != words[0]["start"]
             or quality["card_timing"] != [{"start": a, "end": b} for a, b in zip(bounds, bounds[1:])]):
         raise ValueError("White Files export differs from its approved speech timing")
-    for name, receipt in (("source_end_card.png", end), ("series_end_card.png", end["outro"])):
-        path = folder / name
-        if receipt["card_sha256"] != digest(path):
-            raise ValueError("White Files receipt card changed")
-        verify_card_frame(video, path, ffmpeg, at_seconds=receipt["start_seconds"] + receipt["duration_seconds"] / 2,
-                          filename=f"verified-{name}")
+    if end.get("white_follow"):
+        from tools.reel_credits import require_white_follow
+        require_white_follow(video, end, "Tech Files", ffmpeg)
+    else:
+        for name, receipt in (("source_end_card.png", end), ("series_end_card.png", end["outro"])):
+            path = folder / name
+            if receipt["card_sha256"] != digest(path):
+                raise ValueError("White Files receipt card changed")
+            verify_card_frame(video, path, ffmpeg, at_seconds=receipt["start_seconds"] + receipt["duration_seconds"] / 2,
+                              filename=f"verified-{name}")
     qa = check_white_card_body(folder, script, quality)
     require_opening(folder, video, cover, script["cards"][0], read(folder, "card_plan.json")[0], quality, ffmpeg,
                     lane="TECH FILES", illustrated=True)

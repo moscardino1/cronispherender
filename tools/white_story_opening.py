@@ -5,16 +5,17 @@ import subprocess
 
 from PIL import Image, ImageChops, ImageStat
 
-from tools.news_card_render import FOOTAGE_BOX, FOOTAGE_FILTER, FPS, HEADLINE_BOX, SIZE, verify_hot_opening_headline
+from tools.news_card_render import FPS, HEADLINE_BOX, SIZE, footage_layout, verify_hot_opening_headline
 from tools.news_card_visuals import asset_file
 from tools.reel_credits import decoded_frame
 
 GRID_CROP = (0, 240, 1080, 1680)
 
 
-def require_opening(folder, video, cover, opening, plan, quality, ffmpeg, *, lane, illustrated):
+def require_opening(folder, video, cover, opening, plan, quality, ffmpeg, *, lane, illustrated, large=False):
     visual = plan["visual"]
-    if visual["kind"] != "cleared_subject_footage" or tuple(plan["content_box"]) != FOOTAGE_BOX:
+    box, transform = footage_layout(hot_opening=large)
+    if visual["kind"] != "cleared_subject_footage" or tuple(plan["content_box"]) != box:
         raise ValueError("White opening requires cleared moving footage of the reviewed story")
     if quality["card_cover_time"] != min(1.2, quality["card_timing"][0]["end"] / 2):
         raise ValueError("White cover must use the reviewed opening frame")
@@ -26,12 +27,12 @@ def require_opening(folder, video, cover, opening, plan, quality, ffmpeg, *, lan
         # substituting another frame if the opening clip is too short.
         index = math.ceil(timestamp * FPS - 1e-7)
         command = [ffmpeg, "-v", "error", "-i", str(footage), "-vf",
-                   f"{FOOTAGE_FILTER},select=eq(n\\,{index})", "-frames:v", "1", "-c:v", "png",
+                   f"{transform},select=eq(n\\,{index})", "-frames:v", "1", "-c:v", "png",
                    "-threads", "1", "-f", "image2pipe", "pipe:1"]
         try:
             result = subprocess.run(command, check=True, capture_output=True, timeout=20)
             with Image.open(BytesIO(result.stdout)) as expected:
-                difference = ImageChops.difference(frame.crop(FOOTAGE_BOX), expected.convert("RGB"))
+                difference = ImageChops.difference(frame.crop(box), expected.convert("RGB"))
         except (OSError, subprocess.SubprocessError) as exc:
             raise ValueError("Cleared footage must cover the opening and grid frame") from exc
         # Compare local regions so another picture cannot hide behind white

@@ -12,12 +12,14 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageStat
 from tools.reel_runtime import CREDITS_SECONDS
 
 VERSION = "series_end_card_v2"
 HOLD_SECONDS = CREDITS_SECONDS
 MIN_FONT_SIZE = 18
+WHITE_FOLLOW_SECONDS = 2.5
+WHITE_FOLLOW_VERSION = "white_full_screen_v1"
 
 
 def _digest(path):
@@ -101,6 +103,59 @@ def _wrap(draw, text, font, width):
     return lines
 
 
+
+
+def require_white_follow_capability(capabilities):
+    if capabilities.get("white_follow_version") != WHITE_FOLLOW_VERSION:
+        raise ValueError("Receiver does not support the full-screen White follow card")
+
+def white_follow_frame(series, sources):
+    """One portrait frame with the follow prompt and compact source credits."""
+    from tools import brand
+    from tools.tech_history_branding import HANDLE
+
+    if series not in {"Daily Brief", "Tech Files"}:
+        raise ValueError("Unknown White reel series")
+    image = Image.new("RGB", (1080, 1920), "#f8faff")
+    draw = ImageDraw.Draw(image)
+    ink, accent = "#101D30", "#174ADC"
+    draw.rounded_rectangle((448, 623, 632, 630), radius=3, fill=accent)
+    draw.text((540, 682), "CRONISPHERE", font=brand.font(39, heavy=True), fill=accent, anchor="mt")
+    draw.text((540, 782), series.upper(), font=brand.font(113, heavy=True), fill=ink, anchor="mt")
+    draw.rounded_rectangle((132, 979, 948, 1104), radius=62, fill=ink)
+    draw.text((540, 1042), f"follow {HANDLE}", font=brand.font(53), fill="white", anchor="mm")
+    draw.text((540, 1160), "New story every day", font=brand.font(37), fill=ink, anchor="mt")
+    publishers = list(dict.fromkeys(source.split(" / ", 1)[0] for source in sources))
+    credit = "Sources: " + " · ".join(publishers)
+    font = brand.font(25)
+    if font.getlength(credit) > 920:
+        credit = f"Sources: {len(publishers)} verified publishers"
+    draw.text((540, 1515), credit, font=font, fill=ink, anchor="mt")
+    draw.text((540, 1560), "Reporting and footage credits in caption", font=font, fill=ink, anchor="mt")
+    return image
+
+
+def require_white_follow(video, end, series, ffmpeg):
+    """Check both artifact fields and the final decoded frame against the actual series design."""
+    expected = white_follow_frame(series, end["sources"])
+    if end.get("white_follow") != {"version": WHITE_FOLLOW_VERSION, "series": series}:
+        raise ValueError("White follow card names the wrong series")
+    for name in ("source_end_card.png", "series_end_card.png"):
+        path = video.parent / name
+        with Image.open(path) as rendered:
+            title = (100, 755, 980, 938)
+            if rendered.size != expected.size:
+                raise ValueError("White follow card must fill the portrait frame")
+            delta = ImageChops.difference(rendered.convert("RGB"), expected)
+            if max(ImageStat.Stat(delta).mean) > .8 or max(ImageStat.Stat(delta.crop(title)).mean) > 2:
+                raise ValueError("White follow card pixels differ from the expected series")
+        if _digest(path) != end["card_sha256"]:
+            raise ValueError("White follow card changed")
+    frame = video.parent / "series_end_card.png"
+    verify_card_frame(video, frame, ffmpeg, at_seconds=end["start_seconds"] + .12,
+                      filename="follow_rendered_frame.png")
+    verify_card_frame(video, frame, ffmpeg)
+
 def render_end_card(folder: Path, sources: list[str], *, background_photo=None, series="Daily Brief", subject_box=None, placement=None) -> tuple[Path, dict]:
     from tools import brand
     entries = list(dict.fromkeys(str(s).strip() for s in sources if str(s).strip()))
@@ -125,11 +180,14 @@ def render_end_card(folder: Path, sources: list[str], *, background_photo=None, 
 
 
 def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, ffprobe: str,
-                   *, outro=None, background_photo=None, opening_cover=None, series=None, current_layout=None) -> dict:
+                   *, outro=None, background_photo=None, opening_cover=None, series=None, current_layout=None,
+                   white_follow=None) -> dict:
     from tools.youtube_daily import _media_duration
     from tools import brand
     from tools import brand_current as current
     from tools.reel_opening import VIDEO_ENCODE
+    if white_follow and (series or outro is not None or opening_cover is not None or current_layout):
+        raise ValueError("White follow is the single full-screen closing card")
     if series and outro is not None:
         raise ValueError("Choose the series follow card or a legacy outro, not both")
     subject_box, placement = None, None
@@ -154,6 +212,15 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
                   "brand": brand.manifest(card)}
         series_report = {**outro_copy(series), "style": brand.CURRENT_THING, "duration_seconds": hold_seconds,
                          "card_sha256": _digest(card), "background_sha256": _digest(background_photo)}
+    elif white_follow:
+        entries = list(dict.fromkeys(sources))
+        card = folder / "source_end_card.png"
+        white_follow_frame(white_follow, entries).save(card)
+        shutil.copyfile(card, folder / "series_end_card.png")
+        hold_seconds = WHITE_FOLLOW_SECONDS
+        report = {"version": VERSION, "sources": entries, "entries": entries, "caption_credits": [],
+                  "font_size": 25, "card_sha256": _digest(card),
+                  "white_follow": {"version": WHITE_FOLLOW_VERSION, "series": white_follow}}
     else:
         card, report = render_end_card(folder, sources, background_photo=background_photo,
                                        series=series or "Daily Brief", subject_box=subject_box, placement=placement)
@@ -266,16 +333,22 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
     return report
 
 
-def require_end_card(video: Path, report: dict) -> None:
+def require_end_card(video: Path, report: dict, *, allow_white=False) -> None:
     from tools.brand import CURRENT_THING
     from tools.brand_current import RECEIPTS_SECONDS
     current = isinstance(report, dict) and report.get("style") == CURRENT_THING
+    white = report.get("white_follow") if isinstance(report, dict) else None
+    if white is not None:
+        if (not allow_white or not isinstance(white, dict) or white.get("version") != WHITE_FOLLOW_VERSION or white.get("series") not in {"Daily Brief", "Tech Files"}
+                or report.get("duration_seconds") != WHITE_FOLLOW_SECONDS
+                or any(report.get(key) for key in ("series_card", "outro", "opening_cover", "style"))):
+            raise ValueError("Invalid full-screen White follow timing or layout")
     if (not isinstance(report, dict) or report.get("version") != VERSION
             or report.get("video_sha256") != _digest(video)
             or not report.get("sources") or not report.get("entries")
             or report.get("font_size", 0) < MIN_FONT_SIZE
             or (report.get("duration_seconds") != RECEIPTS_SECONDS if current
-                else report.get("duration_seconds", 0) < HOLD_SECONDS)):
+                else white is None and report.get("duration_seconds", 0) < HOLD_SECONDS)):
         raise ValueError("Missing or stale source end card; regenerate before removing caption credits")
 
 

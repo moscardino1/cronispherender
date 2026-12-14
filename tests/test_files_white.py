@@ -106,6 +106,12 @@ def test_exact_checkpoint_receiver_and_one_receipt(prepared, state, tmp_path, mo
 
     saved = tmp_path / "output/tech_files"
     shutil.copytree(out, saved)
+    with monkeypatch.context() as old_receiver:
+        capabilities = {key: value for key, value in capability.items() if key != "white_follow_version"}
+        old_receiver.setattr(job.requests, "get", lambda *a, **k: Response(capabilities))
+        with pytest.raises(ValueError, match="full-screen White follow"):
+            job.main()
+        assert not queue.data
     assert job.main()["queued"]
     key = f"{DAY}-tech_files"
     record, sha = queue.read(key)
@@ -231,6 +237,10 @@ def test_tampering_preview_and_factual_fallback(prepared, tmp_path):
     out, artifact = prepared
     assert white.read(out, "card_plan.json")[1]["visual"]["kind"] == "sourced_fact_graphic"
     assert artifact["quality"]["audio"] == "audible"
+    end = artifact["quality"]["source_end_card"]
+    assert end["white_follow"]["series"] == "Tech Files"
+    assert end["duration_seconds"] == 2.5 and "outro" not in end
+    assert (out / "source_end_card.png").read_bytes() == (out / "series_end_card.png").read_bytes()
     stage = tmp_path / "changed"
     shutil.copytree(out, stage)
     with pytest.raises(ValueError, match="preview marker"):

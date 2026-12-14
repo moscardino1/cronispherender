@@ -14,6 +14,9 @@ CONTENT = (66, 580, 1014, 1640)
 FOOTAGE_BOX = (66, 625, 1014, 1545)
 FOOTAGE_FILTER = ("fps=30,scale=948:920:force_original_aspect_ratio=decrease,"
                   "pad=948:920:(ow-iw)/2:(oh-ih)/2:white,setsar=1")
+HOT_FOOTAGE_BOX = (32, 604, 1048, 1484)
+HOT_FOOTAGE_FILTER = ("fps=30,scale=1016:880:force_original_aspect_ratio=increase,"
+                      "crop=1016:880,setsar=1")
 INK = "#181818"
 GRAY = "#505050"
 RULE = "#dedede"
@@ -117,6 +120,27 @@ def _parody(image, input_folder, asset, text):
             draw.text((x+18, y+53+index*(point+7)), row, font=font, fill=INK, anchor="lt")
 
 
+
+def footage_layout(*, hot_opening=False):
+    return (HOT_FOOTAGE_BOX, HOT_FOOTAGE_FILTER) if hot_opening else (FOOTAGE_BOX, FOOTAGE_FILTER)
+
+
+def hot_parody_start(start, end):
+    return round((start + end) * FPS / 2) / FPS
+
+
+def hot_parody_plates(script, card, visual, folder):
+    from tools.spoken_text import complete_sentences
+
+    sources = "Source · " + " / ".join(dict.fromkeys(source["newsroom"] for source in script["sources"]))
+    options = {"synthetic": script.get("hot_synthetic") is True,
+               "private": not script.get("hot_preview_provenance"), "illustrated": True}
+    painting = _header(card, sources, "HOT NEWS", **options)
+    _parody(painting, folder, visual["asset"], card["text"])
+    sentence = complete_sentences(script["narration"])[card["sentence_indexes"][0]]
+    fact = _header({**card, "kind": "big_number", "text": sentence}, sources, "HOT NEWS", **options)
+    return fact, painting
+
 def _fact_panel(fact, path):
     panel = Image.new("RGBA", (948, 250))
     draw = ImageDraw.Draw(panel)
@@ -149,7 +173,7 @@ def render_card_segments(script, scenes, words, plans, folder, ffmpeg, ffprobe, 
             raise ValueError("Every card needs enough time to read its content")
         synthetic = script.get("hot_synthetic") is True or script.get("files_white_synthetic") is True
         display_card = opening if index == 0 and opening is not None else card
-        image = _header(display_card, "Synthetic test sources" if synthetic else source_line,
+        image = _header(display_card, source_line,
                         "HOT NEWS" if script.get("slot") == "hot" else "TECH FILES", synthetic=synthetic,
                         private=not (script.get("hot_preview_provenance") or script.get("files_white_format")),
                         illustrated=script.get("hot_layout") == "illustrated_v1" or bool(script.get("files_white_format")))
@@ -157,14 +181,26 @@ def render_card_segments(script, scenes, words, plans, folder, ffmpeg, ffprobe, 
         if kind == "cleared_subject_footage" and visual["asset"].get("archival_year"):
             ImageDraw.Draw(image).text((68, 1570), f"ARCHIVAL FOOTAGE · {visual['asset']['archival_year']}",
                                       font=brand.font(28, heavy=True), fill=HOT_INK, anchor="lt")
-        if kind == "parody_art":
+        parody_start = None
+        shortened = kind == "parody_art" and script.get("hot_white_edit") == "footage_first_v1"
+        if shortened:
+            image, painting = hot_parody_plates(script, card, visual, folder)
+            painting_path = folder / f"card-{index:02d}-parody.png"
+            painting.save(painting_path)
+            parody_start = hot_parody_start(timing["start"], timing["end"])
+        elif kind == "parody_art":
             _parody(image, folder, visual["asset"], card["text"])
         plate = folder / f"card-{index:02d}.png"
         image.save(plate)
         inputs = ["-loop", "1", "-framerate", FPS, "-i", plate]
         filters, base, reveals = [], "0:v", []
         box = list(CONTENT)
-        if kind == "sourced_fact_graphic":
+        if shortened:
+            inputs += ["-loop", "1", "-framerate", FPS, "-i", painting_path]
+            split = round(parody_start * FPS) - round(timing["start"] * FPS)
+            filters.append(f"[0:v][1:v]overlay=0:0:enable='gte(n,{split})'[painting]")
+            base = "painting"
+        elif kind == "sourced_fact_graphic":
             facts = visual["facts"]
             # A one-sentence card still moves, using a rule instead of
             # printing the same sentence below the title.
@@ -185,9 +221,11 @@ def render_card_segments(script, scenes, words, plans, folder, ffmpeg, ffprobe, 
         elif kind == "cleared_subject_footage":
             path = asset_file(folder, visual["asset"])
             inputs += ["-stream_loop", "-1", "-i", path]
-            filters += [f"[1:v]{FOOTAGE_FILTER}[clip]",
-                        "[0:v][clip]overlay=66:625[subject]"]
-            base, box = "subject", list(FOOTAGE_BOX)
+            footage_box, transform = footage_layout(
+                hot_opening=index == 0 and script.get("hot_white_edit") == "footage_first_v1")
+            x, y, _, _ = footage_box
+            filters += [f"[1:v]{transform}[clip]", f"[0:v][clip]overlay={x}:{y}[subject]"]
+            base, box = "subject", list(footage_box)
         if filters:
             inputs += ["-filter_complex_threads", "1", "-filter_complex", ";".join(filters), "-map", f"[{base}]"]
         else:
@@ -198,6 +236,8 @@ def render_card_segments(script, scenes, words, plans, folder, ffmpeg, ffprobe, 
                 "-preset", "ultrafast", "-threads", "2", "-crf", "19", "-pix_fmt", "yuv420p", part)
         report.append({"kind": card["kind"], "text": card["text"], **timing, "visual": visual, "frames": frames_count,
                        "content_box": box, "reveals": reveals, "parody_label": PARODY_LABEL if kind == "parody_art" else None})
+        if parody_start is not None:
+            report[-1]["parody_start"] = parody_start
         if index == 0 and opening is not None:
             report[-1]["display_text"] = opening["text"]
         parts.append(part)

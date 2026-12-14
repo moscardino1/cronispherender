@@ -6,8 +6,8 @@ Tech Files and the midday Daily Brief (the `hot` slot) have independent routes. 
 
 1. Choose one Toronto editorial date with time left in the 09:00–21:00 publishing window and room under the existing pacing clock. Check that Hot and Daily Brief have no conflicting claim, queue entry, or unresolved receipt for the development. Verify ordinary Hot delivery and available free runner/provider headroom.
 2. Obtain an automatic, same-day private Hot reviewed-input artifact with corroborating independent reports and pinned Andrew narration. A successful run that skipped source selection supplies no eligible input.
-3. Review the exact vertical export, centered 3:4 cover crop, headline and source evidence, actual opening footage and reuse rights, caption and credits. A painting is optional and needs a reviewed premise and cleared art. Historical fixtures do not qualify.
-4. With separate approval for this date and exact export, stage the approved files. Confirm the receiver advertises matching White Hot delivery and News claim capabilities, with the fingerprint of this exact approval. Confirm the runner uses the matching shared claim protocol. Only then set its agreed trial date.
+3. Review the exact vertical export, exported cover JPEG and its centered 3:4 crop, headline and source evidence, actual opening footage and reuse rights, caption and credits. A painting is optional and needs a reviewed premise and cleared art. Historical fixtures do not qualify.
+4. With separate approval for this date and exact export, stage the approved files. Confirm the receiver advertises matching White Hot delivery and News claim capabilities, the `white_follow_version` for the 2.5-second full-screen card, and the fingerprint of this exact approval. Confirm the runner uses the matching shared claim protocol. Only then set its agreed trial date.
 5. The scheduled Hot run does the first enqueue. The watchdog only resumes the same bound export. Verify the queue acknowledgement and durable Instagram media ID. If the date, eligibility, approval, timing, or receipt validation fails, hold or skip the trial. A later daily rollout needs a separate decision.
 
 ## Tech Files
@@ -22,4 +22,4 @@ To render a non-publishing fixture with staged files and a fixed review clock, u
 python -m tools.files_white --saved /path/to/input --out /path/to/new-output --now 2026-12-11T09:04:00-05:00
 ```
 
-The fixture marker blocks delivery. Before a separate Files rollout, verify a genuine reviewed Files checkpoint has the required opening asset and that the deployed receiver advertises the exact version.
+The fixture marker blocks delivery. Before a separate Files rollout, verify a genuine reviewed Files checkpoint has the required opening asset and that the deployed receiver advertises the exact format and the matching `white_follow_version`.
