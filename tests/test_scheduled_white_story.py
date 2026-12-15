@@ -1,7 +1,7 @@
 from PIL import Image
 import pytest
 
-from tools import white_spoken, white_story
+from tools import white_spoken, white_story, white_story_meme
 
 
 def test_only_three_scheduled_lanes_can_select_new_presentation(monkeypatch):
@@ -19,7 +19,7 @@ def test_only_three_scheduled_lanes_can_select_new_presentation(monkeypatch):
 
 def test_illustration_is_selected_from_reviewed_passage_and_numbers_stay_grounded():
     script = {"date": "2026-12-14", "edition": "daily_news",
-              "headline_claim": {"text": "Two Watch features stay in beta"},
+              "headline_claim": {"text": "Always-listening Watch audio stays in beta"},
               "scenes": [
                   {"narration": "The watch stays in beta."},
                   {"narration": "Live Rewind covers fifteen seconds.",
@@ -27,15 +27,21 @@ def test_illustration_is_selected_from_reviewed_passage_and_numbers_stay_grounde
                   {"narration": "Siri Recap summarizes conversations."},
                   {"narration": "There is no release date."}],
               "scene_timing": [{"start": n, "end": n + 4} for n in (0, 4, 8, 12)]}
-    panels, meme = white_story.story_panels(script, 16)
+    plan = white_story.plan_meme(script, 16)
+    panels, art = white_story.story_panels(script, plan)
     assert len(panels) == 3
-    assert panels[1][0:2] == (4, 7)
-    assert meme[0]["path"].endswith("eavesdropper.jpg")
-    assert "public domain" in meme[0]["credit"]
-    script["scenes"][1]["evidence"] = []
-    factual, omitted = white_story.story_panels(script, 16)
-    assert len(factual) == 2
-    assert omitted is None
+    assert panels[1][:2] == (4, 7)
+    assert plan["angle"] == "privacy"
+    assert art["id"] in {"eavesdropper", "met_744466"}
+    assert art["license"] in {"cc0", "public_domain"}
+    assert plan == white_story.plan_meme(script, 16)
+
+    # Keep a full meme beat even when the last scene is much shorter.
+    script["scene_timing"][-2]["end"] = script["scene_timing"][-1]["start"] = 15.1
+    panels, _ = white_story.story_panels(script, white_story.plan_meme(script, 16))
+    start, stop, _ = panels[-1]
+    assert start == pytest.approx(13.3) and stop == 16
+    assert start < script["scene_timing"][-1]["start"]
 
 
 def test_both_kinds_of_caption_are_rgba_to_preserve_ffmpeg_clock():
@@ -63,7 +69,12 @@ def test_pixel_validation_catches_changed_title():
         white_story.required_text_pixels(Image.new("RGB", white_story.SIZE, "white"), plate, box)
 
 
-def test_scheduled_export_encodes_full_story_subtitles_and_follow(tmp_path):
+@pytest.mark.parametrize("slot,edition,title,angle", [
+    ("tech_files", "tech_files", "OpenAI launches Skydive for macOS", "agent_launch"),
+    ("hot", "daily_news", "Always-listening Watch audio stays in beta", "privacy"),
+    ("news", "after_close", "Apple delays two Watch releases", "fallback"),
+])
+def test_scheduled_export_encodes_full_story_subtitles_and_follow(tmp_path, monkeypatch, slot, edition, title, angle):
     """Exercise the new scheduled layout against this runner's FFmpeg."""
     import shutil
 
@@ -75,10 +86,10 @@ def test_scheduled_export_encodes_full_story_subtitles_and_follow(tmp_path):
     if not ffmpeg or not ffprobe:
         pytest.skip("FFmpeg and ffprobe required")
     lines = [
-        "Apple held back two features.",
+        "Apple held back two releases.",
         "Live Rewind captures fifteen seconds.",
         "Siri Recap summarizes conversations.",
-        "Both features are still in beta.",
+        "Both are still in beta.",
     ]
     seconds = 12.0
     words = [{"text": word, "start": 3 * i + .12 + j * .35, "end": 3 * i + .4 + j * .35}
@@ -90,15 +101,17 @@ def test_scheduled_export_encodes_full_story_subtitles_and_follow(tmp_path):
     cover_frame = tmp_path / "reviewed-frame.jpg"
     decoded_frame(video, ffmpeg, .6).save(cover_frame)
     script = {
-        "date": "2026-12-14", "edition": "daily_news", "slot": "hot",
-        "headline_claim": {"text": "Apple delays two Watch listening features"},
+        "date": "2026-12-14", "edition": edition, "slot": slot,
+        "headline_claim": {"text": title},
         "white_spoken": white_spoken.VERSION, "narration": " ".join(lines),
-        "scenes": [{"narration": line, "evidence": [{"quote": "Two always-listening features were delayed."}]}
+        "scenes": [{"narration": line, "evidence": [{"quote": "Two releases were delayed."}]}
                    for line in lines],
         "scene_timing": [{"start": 3 * i, "end": 3 * (i + 1)} for i in range(4)],
         "sources": [{"newsroom": "First", "url": "https://example.com/first", "published_at": "2026-12-14T16:00:00+00:00"},
                     {"newsroom": "Second", "url": "https://example.org/second", "published_at": "2026-12-14T17:00:00+00:00"}],
     }
+    script["white_story_meme"] = white_story.plan_meme(script, seconds)
+    assert script["white_story_meme"]["angle"] == angle
     end = white_story.finish(video, tmp_path, script, cover_frame, words, seconds, ffmpeg)
     script["visual_credits"] = end["caption_credits"]
     quality = verify_media(video, ffmpeg, ffprobe, end_card=end, allow_white=True)
@@ -106,7 +119,26 @@ def test_scheduled_export_encodes_full_story_subtitles_and_follow(tmp_path):
         {**quality, "source_end_card": end, "white_words": words}, ffmpeg)
     assert report["frames_checked"] == 360
     assert quality["duration"] == pytest.approx(14.5, abs=.05)
-    assert end["caption_credits"]  # The matched, labeled painting was encoded.
+    art, _, _ = white_story_meme.asset_for(script["white_story_meme"]["art"], white_story.ROOT)
+    assert end["caption_credits"] == [art["credit"] + " / " + art["source_url"]]
+    if slot == "tech_files":
+        omitted = {k: v for k, v in script.items() if k != "white_story_meme"}
+        with pytest.raises(white_story_meme.MemeMissing, match="missing_or_changed_bound_meme_plan"):
+            white_story.validate_presentation(video, tmp_path, omitted,
+                {**quality, "source_end_card": end, "white_words": words}, ffmpeg)
+
+        from PIL import ImageDraw
+        def erase_punchline(path, encoder, instant):
+            frame = decoded_frame(path, encoder, instant)
+            if seconds - 2.7 <= instant < seconds:
+                x, y, right, bottom = white_story.MEME_COPY_BOX
+                ImageDraw.Draw(frame).rectangle((x + 18, y + 18, right - 18, bottom - 18), fill=white_story.YELLOW)
+            return frame
+
+        monkeypatch.setattr(white_story, "decoded_frame", erase_punchline)
+        with pytest.raises(white_story_meme.MemeMissing, match="punchline_pixels_differ"):
+            white_story.validate_presentation(video, tmp_path, script,
+                {**quality, "source_end_card": end, "white_words": words}, ffmpeg)
 
 
 def test_proper_noun_is_not_an_aviation_subject_for_desktop_software():
@@ -136,3 +168,64 @@ def test_white_story_normalizes_nonbreaking_hyphen_and_refuses_missing_glyphs():
     caption = white_story.caption_plate("macOS computer‑control")
     assert cover.tobytes() == white_story.headline_plate("macOS computer-control", cover=True).tobytes()
     assert caption.tobytes() == white_story.caption_plate("macOS computer-control").tobytes()
+
+
+def test_meme_rotation_covers_every_angle_and_each_line_fits():
+    from datetime import date, timedelta
+
+    headlines = {
+        "privacy": "Eavesdropping complaint",
+        "empire": "Antitrust hearing",
+        "cope": "Server outage",
+        "detention": "New account suspensions",
+        "layoffs": "Tech layoffs",
+        "chips_export": "New chip sanctions",
+        "regulator": "Congress hearing",
+        "safety": "A safety guardrail",
+        "money": "Subscription price rises",
+        "founder": "The CEO pitches a mission",
+        "agent_launch": "Microsoft launches a new assistant",
+        "fallback": "A change in the calendar",
+    }
+    for angle, headline in headlines.items():
+        script = {"edition": "tech_files", "headline_claim": {"text": headline},
+                  "scenes": [{"narration": headline}]}
+        picks = []
+        for advance in range(7):
+            script["date"] = (date(2026, 12, 15) + timedelta(days=advance)).isoformat()
+            pick = white_story.plan_meme(script, 20.0)
+            assert pick["angle"] == angle
+            assert pick == white_story.plan_meme(script, 20.0)
+            white_story.meme_plate(pick)
+            picks.append((pick["art"], pick["punchline"]))
+        assert len({art for art, _ in picks}) >= 2
+        assert all(a != b for a, b in zip(picks, picks[1:]))
+
+
+def test_missing_meme_art_fails_closed(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(white_story, "ROOT", tmp_path)
+    script = {"date": "2026-12-15", "edition": "tech_files",
+              "headline_claim": {"text": "OpenAI launches Skydive for macOS"},
+              "scenes": [{"narration": "OpenAI announced desktop computer use."}]}
+    with pytest.raises(white_story_meme.MemeMissing, match="unavailable_or_uncleared_art"):
+        white_story.plan_meme(script, 45)
+    assert "WHITE_STORY meme_missing reason=" in capsys.readouterr().out
+
+
+def test_white_caption_keeps_reviewed_headline_source_and_art_credit():
+    from tools.evening_render import build_caption
+
+    script = {"date": "2026-12-15", "edition": "tech_files", "presentation": white_story.FORMAT,
+              "headline_claim": {"text": "OpenAI launches Skydive for macOS."},
+              "scenes": [{"narration": line} for line in (
+                  "OpenAI released Skydive on macOS.", "It can control the open application.",
+                  "The first release is restricted to eligible subscribers.", "It uses a live screen feed.")],
+              "sources": [{"newsroom": "The Verge"}, {"newsroom": "TechCrunch"}],
+              "why_it_matters": "The rollout gives browser extensions another competitor.",
+              "question": "Would you use it?",
+              "visual_credits": ["Public-domain artwork / https://example.com/art"]}
+    caption = build_caption(script)
+    assert caption.startswith(script["headline_claim"]["text"] + "\n\n")
+    assert script["scenes"][0]["narration"] in caption
+    assert script["visual_credits"][0] in caption
+    assert caption.endswith("Source: The Verge; TechCrunch")

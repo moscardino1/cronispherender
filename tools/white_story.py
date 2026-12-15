@@ -1,7 +1,6 @@
 """Moving White presentation for the three scheduled news and explainer Reels."""
 from __future__ import annotations
 
-import hashlib
 from functools import lru_cache
 import os
 from pathlib import Path
@@ -10,7 +9,7 @@ import shutil
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps, ImageStat
 
-from tools import brand, white_spoken
+from tools import brand, white_spoken, white_story_meme
 from tools.news_card_render import encoder
 from tools.reel_credits import decoded_frame, decoded_final_frame
 
@@ -22,12 +21,10 @@ HOLD = 2.5
 BLUE, INK, CREAM, PINK, YELLOW = "#2346db", "#101d30", "#fff5db", "#ff9ecc", "#fae261"
 EDITIONS_BY_SLOT = {"tech_files": {"tech_files"}, "hot": {"daily_news"},
                     "news": {"daily_news", "after_close"}}
-ANGLE_DECK = (
-    (r"\beavesdropp\w*|\balways[- ]listening\b", "privacy", "SHHH. I’M TAKING MINUTES."),
-    (r"\bantitrust\b|\bmonopol\w*", "empire", "THE EMPIRE WOULD LIKE A WORD."),
-    (r"\boutage\b|\bdowntime\b", "cope", "THE STATUS PAGE IS DOING GREAT."),
-    (r"\bsuspension\b|\bsuspensions\b", "detention", "ACHIEVEMENT UNLOCKED: DETENTION."),
-)
+MEME_FRAMES = 81
+MEME_LABEL_BOX = (75, 566, 340, 642)
+MEME_ART_BOX = (75, 651, 961, 1175)
+MEME_COPY_BOX = (75, 1187, 961, 1367)
 UNITS = r"seconds?|minutes?|hours?|days?|million|billion|points?|Gamerscore"
 NUMBER_WORDS = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
                 "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty")
@@ -141,33 +138,51 @@ def follow_plate(series, publishers):
     return image
 
 
-def meme_for(script):
-    from tools.brand_current import library
-    from tools.reel_formats import series_for
-
-    additions = {
-        "privacy": {"kind": "art", "path": "assets/white-story/eavesdropper.jpg", "focal_point": [.42, .45],
-                    "credit": "Nicolaes Maes, Eavesdropper with a Scolding Woman (1655), public domain",
-                    "source_url": "https://commons.wikimedia.org/wiki/File:Nicolaes_Maes_-_Eavesdropper_with_a_Scolding_Woman_-_WGA13817.jpg"},
-        "detention": {"kind": "art", "path": "assets/white-story/village-school.jpg", "focal_point": [.45, .51],
-                      "credit": "Jan Steen, The Village School, National Gallery of Ireland, public domain",
-                      "source_url": "https://commons.wikimedia.org/wiki/File:Jan_Steen_-_The_Village_School_(National_Gallery_of_Ireland).jpg"},
-    }
-    quotes = [ref["quote"] for scene in script["scenes"] for ref in scene.get("evidence", [])]
-    for pattern, tag, punchline in ANGLE_DECK:
-        if not any(re.search(pattern, quote, re.I) for quote in quotes):
-            continue
-        choices = [additions[tag]] if tag in additions else [
-            item for item in library().values() if item["kind"] == "art" and tag in item["tags"]]
-        if choices:
-            identity = script["date"] + series_for(script)
-            i = int(hashlib.sha256(identity.encode()).hexdigest(), 16) % len(choices)
-            return choices[i], punchline
-    return None
+def plan_meme(script, duration):
+    angle, asset_id, punchline = white_story_meme.select(script)
+    asset, _, digest = white_story_meme.asset_for(asset_id, ROOT)
+    end = round(duration * white_spoken.FPS)
+    start = end - MEME_FRAMES
+    if start < 1:
+        white_story_meme.fail("insufficient_body_for_opening_and_meme")
+    return {"version": white_story_meme.VERSION, "angle": angle, "art": asset_id, "art_sha256": digest,
+            "punchline": punchline, "focal_point": asset["focal_point"], "start_frame": start, "end_frame": end}
 
 
-def story_panels(script, duration):
-    panels = [(0.0, 3.0, headline_plate(script["headline_claim"]["text"]))]
+def meme_plate(plan):
+    asset, path, digest = white_story_meme.asset_for(plan["art"], ROOT)
+    if digest != plan["art_sha256"] or asset["focal_point"] != plan["focal_point"]:
+        white_story_meme.fail("planned_art_changed")
+    image = Image.new("RGBA", SIZE)
+    x, y, right, bottom = MEME_ART_BOX
+    try:
+        with Image.open(path) as art:
+            image.paste(ImageOps.fit(art.convert("RGB"), (right-x, bottom-y),
+                                     centering=tuple(asset["focal_point"])), (x, y))
+    except (OSError, ValueError) as exc:
+        white_story_meme.fail(f"art_decode:{plan['art']}:{type(exc).__name__}")
+    card(image, "PARODY", MEME_LABEL_BOX, background=PINK, ink=INK, size=37)
+    draw = ImageDraw.Draw(image)
+    x, y, right, bottom = MEME_COPY_BOX
+    try:
+        text = display_text(plan["punchline"], cover=True)
+    except ValueError:
+        white_story_meme.fail("punchline_has_unsupported_glyph")
+    for point in range(60, 41, -1):
+        face = font(point, cover=True)
+        if draw.textlength(text, font=face) <= right - x - 48:
+            break
+    else:
+        white_story_meme.fail("punchline_cannot_fit_one_line")
+    draw.rounded_rectangle(MEME_COPY_BOX, 10, fill=YELLOW)
+    draw.text(((x + right) // 2, (y + bottom) // 2), text, anchor="mm", font=face, fill=INK)
+    return image, asset
+
+
+
+def story_panels(script, plan):
+    start, stop = (plan[key] / white_spoken.FPS for key in ("start_frame", "end_frame"))
+    panels = [(0.0, min(3.0, start), headline_plate(script["headline_claim"]["text"]))]
     figures = set()
     for i, scene in enumerate(script["scenes"][1:3], 1):
         timings = script["scene_timing"][i]
@@ -181,18 +196,9 @@ def story_panels(script, duration):
         number = str(NUMBER_WORDS.index(amount.lower()) + 1) if amount.lower() in NUMBER_WORDS else amount
         card(image, (number + space + unit).upper(), (72, 390, 870, 548), background=background, ink=INK)
         panels.append((max(3.0, timings["start"]), min(timings["end"], timings["start"] + 3), image))
-    meme = meme_for(script)
-    if meme and duration - max(3, script["scene_timing"][-1]["start"]) >= 2.6:
-        asset, punchline = meme
-        image = Image.new("RGBA", SIZE)
-        art = Image.open(ROOT / asset["path"]).convert("RGB")
-        image.paste(ImageOps.fit(art, (886, 625), centering=tuple(asset["focal_point"])), (75, 520))
-        card(image, "PARODY", (75, 428, 340, 510), background=PINK, ink=INK, size=36)
-        card(image, punchline, (75, 1150, 961, 1377), background=YELLOW, ink=INK, size=66)
-        panels.append((max(duration - 3.0, script["scene_timing"][-1]["start"]), duration, image))
-    elif meme:
-        meme = None
-    return panels, meme
+    image, asset = meme_plate(plan)
+    panels.append((start, stop, image))
+    return panels, asset
 
 
 def required_text_pixels(frame, plate, box):
@@ -205,8 +211,8 @@ def required_text_pixels(frame, plate, box):
 
 
 
-def visual_credits(meme, footage):
-    credits = [meme[0]["credit"] + " / " + meme[0]["source_url"]] if meme else []
+def visual_credits(art, footage):
+    credits = [art["credit"] + " / " + art["source_url"]]
     credits.extend("Footage: " + record["stock_author"] + " / " + record["stock_license_url"]
                    for record in footage)
     return list(dict.fromkeys(credits))
@@ -219,7 +225,10 @@ def finish(video, folder, script, cover_photo, words, duration, ffmpeg, *, foota
 
     series = series_for(script)
     publishers = list(dict.fromkeys(s["newsroom"] for s in script["sources"]))
-    panels, meme = story_panels(script, duration)
+    plan = script.get("white_story_meme")
+    if not plan:
+        white_story_meme.fail("missing_render_plan")
+    panels, art = story_panels(script, plan)
     title = headline_plate(script["headline_claim"]["text"], cover=True)
     with Image.open(cover_photo) as original:
         clean_cover = ImageOps.fit(original.convert("RGBA"), SIZE)
@@ -244,7 +253,11 @@ def finish(video, folder, script, cover_photo, words, duration, ffmpeg, *, foota
         path = folder / f"white-overlay-{i}.png"
         plate.save(path)
         args.extend(["-loop", 1, "-framerate", 30, "-i", path])
-        filters.append(f"[{label}][{i}:v]overlay=eof_action=pass:enable='gte(t,{start:.5f})*lt(t,{stop:.5f})'[v{i}];")
+        if i == len(panels) + 2:
+            enable = f"gte(t,{plan['start_frame']}/{white_spoken.FPS})*lt(t,{plan['end_frame']}/{white_spoken.FPS})"
+        else:
+            enable = f"gte(t,{start:.5f})*lt(t,{stop:.5f})"
+        filters.append(f"[{label}][{i}:v]overlay=eof_action=pass:enable='{enable}'[v{i}];")
         label = f"v{i}"
     output = folder / "white-finished.mp4"
     encoder(ffmpeg, *args, "-filter_complex_threads", 1, "-filter_complex", "".join(filters).rstrip(";"),
@@ -254,8 +267,8 @@ def finish(video, folder, script, cover_photo, words, duration, ffmpeg, *, foota
     output.replace(video)
     clean_body.unlink()
     credits = source_credits(script["sources"])
-    media_credits = visual_credits(meme, footage)
-    print(f"WHITE_STORY meme={'shown' if meme else 'no_matching_art'}", flush=True)
+    media_credits = visual_credits(art, footage)
+    print(f"WHITE_STORY meme={plan['angle']} art={plan['art']} punchline={plan['punchline']}", flush=True)
     return {"version": VERSION, "white_follow": {"version": FORMAT, "series": series},
             "placement": "after_narration", "narration_duration": duration, "start_seconds": duration,
             "duration_seconds": HOLD, "video_sha256": brand.sha(video), "card_sha256": brand.sha(follow_path),
@@ -271,15 +284,37 @@ def validate_presentation(video, folder, script, quality, ffmpeg):
     duration = end["narration_duration"]
     if end.get("white_follow") != {"version": FORMAT, "series": series} or end["sources"] != source_credits(script["sources"]):
         raise ValueError("White Story follow card has the wrong lane or sources")
-    panels, meme = story_panels(script, duration)
-    credits = visual_credits(meme, quality.get("scene_visuals", ()))
+    plan = plan_meme(script, duration)
+    if script.get("white_story_meme") != plan:
+        white_story_meme.fail("missing_or_changed_bound_meme_plan")
+    panels, art = story_panels(script, plan)
+    credits = visual_credits(art, quality.get("scene_visuals", ()))
     if script.get("visual_credits") != credits or end.get("caption_credits") != credits:
-        raise ValueError("White Story art credits do not match the selected asset")
+        white_story_meme.fail("art_credit_does_not_match")
     cover = Image.open(folder / "reel_cover.jpg")
     required_text_pixels(cover, headline_plate(script["headline_claim"]["text"], cover=True), HEADLINE_BOX)
-    for start, stop, plate in panels:
+    for start, stop, plate in panels[:-1]:
         frame = decoded_frame(video, ffmpeg, (start + stop) / 2)
         required_text_pixels(frame, plate, (64, 245, 1010, 1390))
+    start, stop, plate = panels[-1]
+    for instant in (start + .08, (start + stop) / 2, stop - .08):
+        try:
+            frame = decoded_frame(video, ffmpeg, instant)
+            # Check the ink separately so a sound yellow box cannot mask a
+            # missing or altered line in an average of the whole card.
+            x, y, right, bottom = MEME_COPY_BOX
+            text_box = (x + 18, y + 18, right - 18, bottom - 18)
+            expected = plate.crop(text_box).convert("RGB")
+            ink = expected.convert("L").point(lambda shade: 255 if shade < 85 else 0)
+            actual = frame.crop(text_box).convert("RGB")
+            if not ink.getbbox() or max(ImageStat.Stat(ImageChops.difference(actual, expected), ink).mean) > 22:
+                white_story_meme.fail("punchline_pixels_differ")
+            for box in (MEME_LABEL_BOX, MEME_ART_BOX, MEME_COPY_BOX):
+                required_text_pixels(frame, plate, box)
+        except white_story_meme.MemeMissing:
+            raise
+        except (ValueError, OSError):
+            white_story_meme.fail("meme_panel_pixels_differ")
     follow = follow_plate(series, list(dict.fromkeys(s["newsroom"] for s in script["sources"])))
     for name in ("source_end_card.png", "series_end_card.png"):
         if ImageChops.difference(Image.open(folder / name).convert("RGBA"), follow).getbbox(alpha_only=False):

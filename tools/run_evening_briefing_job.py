@@ -315,6 +315,8 @@ def upload_artifact(base, headers, params, ledger, folder, *, transport=None):
 
 
 def wait_for_deployment(base, headers, *, replay=False, slot="news"):
+    from tools.white_story_meme import VERSION as meme_version
+
     for _ in range(20):
         try:
             response = requests.get(base + "/api/evening-briefing-capabilities", headers=headers, timeout=(10, 30))
@@ -324,7 +326,8 @@ def wait_for_deployment(base, headers, *, replay=False, slot="news"):
                     and (not headers.get("X-News-Story-Claims")
                          or response.json().get("news_story_claims") == story_claims.CAPABILITY)
                     and (not headers.get("X-White-Story")
-                         or response.json().get("white_story") == headers["X-White-Story"])
+                         or (response.json().get("white_story") == headers["X-White-Story"]
+                             and response.json().get("white_story_meme") == meme_version))
                     and (slot != "hot" or slot in response.json().get("slots", []))
                     and (not replay or response.json().get("archived_replay") == 1)):
                 break
