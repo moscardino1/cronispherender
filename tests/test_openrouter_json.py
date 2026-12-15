@@ -2,6 +2,7 @@ import json
 from unittest.mock import Mock
 
 import pytest
+import requests
 from tools import openrouter_client as client
 
 
@@ -188,3 +189,30 @@ def test_vision_transport_retries_then_rotates_models_with_observability(monkeyp
     log = capsys.readouterr().out
     assert "model=first status=429" in log and "retry_delay_seconds=4.50" in log
     assert "model=second status=503" in log and "model=third status=malformed_response" in log
+
+
+@pytest.mark.parametrize("endpoint", ["review", "writing"])
+@pytest.mark.parametrize("failure", ["429", "timeout"])
+def test_actions_provider_errors_exit_without_sleep(monkeypatch, endpoint, failure):
+    monkeypatch.setenv("ACTIONS_PROVIDER_FAST_FAIL", "1")
+    response = Mock(status_code=429, headers={"Retry-After": "90"})
+    response.__enter__ = Mock(return_value=response)
+    response.__exit__ = Mock(return_value=False)
+    post = Mock(return_value=response)
+    if failure == "timeout":
+        post.side_effect = requests.Timeout()
+    sleep = Mock()
+    monkeypatch.setattr(client.requests, "post", post)
+    monkeypatch.setattr(client.time, "sleep", sleep)
+    monkeypatch.setattr(client, "_check_daily_quota", lambda _: None)
+    deadline = client.time.monotonic() + 60
+    with pytest.raises(client.ReviewUnavailable, match="provider unavailable") as result:
+        with client.review_request_budget():
+            if endpoint == "review":
+                client._review_request("key", {"model": "test", "messages": [{"content": []}]}, deadline)
+            else:
+                client._json_post_with_retry(deadline=deadline)
+    assert result.value.provider == "openrouter"
+    assert bool(result.value.reset_at) == (failure == "429")
+    post.assert_called_once()
+    sleep.assert_not_called()

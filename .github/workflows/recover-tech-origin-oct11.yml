@@ -1,7 +1,9 @@
 name: Recover October 11 Tech Origins after free quota reset
 
 on:
-  workflow_dispatch:
+  schedule:
+    - cron: "10 20 * * *"
+      timezone: "America/New_York"
 
 permissions:
   contents: read
@@ -9,6 +11,9 @@ permissions:
 
 jobs:
   retry-missing-reel:
+    # A temporary recovery request: two scheduled attempts maximum. Subsequent
+    # events skip the job without allocating a runner. No paid-model fallback.
+    if: github.run_number <= 2
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

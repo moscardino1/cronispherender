@@ -1,8 +1,0 @@
-{
-  "included_minutes": 2000,
-  "snapshot_at": "2026-12-15T22:34:00Z",
-  "snapshot_used_minutes": 1886,
-  "protected_slots": ["tech_files", "news"],
-  "protected_minutes_per_day": 38,
-  "optional_minutes_per_day": 25
-}

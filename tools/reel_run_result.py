@@ -1,19 +1,12 @@
 """One truthful outcome line for each production workflow invocation."""
 from datetime import datetime
-import json
 import os
-import time
 
 from tools.publishing_window import TZ
 from tools.reel_delivery_policy import DeliveryExpired
 
 
 def emit(line):
-    if line.split(maxsplit=1)[0] in {"PUBLISHED", "QUEUED", "HELD", "FAILED", "SKIPPED"}:
-        if started := os.getenv("CRONISPHERE_RUN_STARTED"):
-            duration = max(0, round(time.time() - int(started)))
-            workflow = json.dumps(os.getenv("GITHUB_WORKFLOW", "publishing"))
-            line += f" workflow={workflow} duration_seconds={duration}"
     print(line, flush=True)
     if path := os.getenv("GITHUB_STEP_SUMMARY"):
         with open(path, "a") as stream:

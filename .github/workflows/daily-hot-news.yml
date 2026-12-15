@@ -1,7 +1,11 @@
 name: Hot News
-run-name: "${{ github.event_name == 'workflow_dispatch' && !inputs.publish && '[preview]' || '[publish]' }} Hot News ${{ inputs.queue_id != '' && '[queue]' || '' }}"
+run-name: "${{ github.event_name == 'workflow_dispatch' && !inputs.publish && '[preview]' || '[publish]' }} Hot News"
 
 on:
+  schedule:
+    - cron: "30 11 * * *"
+      timezone: America/Toronto
+    # The shared 20:30 watchdog owns recovery across all lanes.
   workflow_dispatch:
     inputs:
       white_review_input:
@@ -54,14 +58,10 @@ jobs:
     env:
       ACTIONS_PROVIDER_FAST_FAIL: "1"
     steps:
-      - name: Start run duration measurement
-        run: echo "CRONISPHERE_RUN_STARTED=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: pip
-          cache-dependency-path: requirements-evening.txt
       - run: python -m pip install -r requirements-evening.txt
       - run: |
           if ! command -v ffmpeg || ! command -v ffprobe; then
