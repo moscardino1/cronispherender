@@ -1,7 +1,7 @@
 {
   "date": "2026-12-15",
   "edition": "tech_files",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Tech Files: 2026-12-15]",
   "title": "OpenAI launches Skydive, a faster AI computer\u2011control feature for macOS.",
   "narration": "OpenAI is rolling out Skydive, a new ChatGPT macOS desktop feature that can control your computer in a fraction of human time. Skydive runs on the GPT\u20116.1 Terra model and can click, edit and browse about 17 times faster than the prior voice interface. Instead of using screenshots, the model receives a live video feed of your screen, letting it draw overlays or text to point out actions. In the OSWorld 2.1 benchmark, Skydive finished a task in roughly two minutes versus eleven minutes with the older setup. A real\u2011time safety stack probes the model\u2019s internal activations and flags unsafe actions before they run. Skydive is currently available to Pro and business\u2011premium users on macOS, but not to users in the EEA, Switzerland or the UK.",
@@ -325,5 +325,10 @@
         }
       }
     }
-  ]
+  ],
+  "reel_posted": true,
+  "instagram_reel_media_id": "17993622303083259",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-15T12:36:40.823163-05:00"
 }
