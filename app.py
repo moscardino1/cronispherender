@@ -436,8 +436,8 @@ def evening_briefing_capabilities():
         return jsonify({"ok": False}), 404
     from tools.evening_script import VERSION
     from tools.evening_publish import ARTIFACT_VERSION
-    from tools import story_claims, white_story
-    extra = {"white_story": white_story.FORMAT}
+    from tools import story_claims, white_story, white_story_meme
+    extra = {"white_story": white_story.FORMAT, "white_story_meme": white_story_meme.VERSION}
     if story_claims.enabled("news"):
         extra["news_story_claims"] = story_claims.CAPABILITY
     if request.args.get("slot") == "hot":

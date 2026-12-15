@@ -303,6 +303,7 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
     script["headline_claim"] = require_headline(news_headline(script))
     if white:
         script["white_spoken"] = white_spoken.VERSION
+        script["white_story_meme"] = white_story.plan_meme(script, duration)
     scenes = align_scenes(script, words, duration)
     script["scene_timing"] = [{"start": scene["start"], "end": scene["end"]} for scene in scenes]
     dump(folder / "speech_timing.json", words)
@@ -438,12 +439,20 @@ def build_caption(script):
                                attributed_to=[ref["publisher"] for ref in claim["evidence"]],
                                credits=script.get("visual_credits", []),
                                marker=marker_for(script["date"], script["edition"]))
+    facts = [scene["narration"] for scene in script["scenes"]]
+    from tools.white_story import FORMAT
+    if script.get("presentation") == FORMAT:
+        title = script["headline_claim"]["text"]
+        # Preserve the whole spoken lead when it adds detail to the headline.
+        if title != hook and re.findall(r"\w+", title.casefold()) == re.findall(r"\w+", hook.casefold()):
+            facts[0] = facts[0][len(hook):].strip()
+        hook = title
     if script.get("pilot"):
         hook = f"PILOT — {script['date']}\n" + hook
     elif script.get("replay") and script.get("caption_style") != "story_first_v1":
         hook = f"CATCH-UP — {script['date']}\n" + hook
     edition = script.get("edition", "after_close")
-    return caption(hook, [scene["narration"] for scene in script["scenes"]],
+    return caption(hook, facts,
         script.get("why_it_matters") or script["caption"], script["question"],
         [source["newsroom"] for source in script["sources"]],
         marker=marker_for(script["date"], edition), credits=script.get("visual_credits", []),

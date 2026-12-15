@@ -201,6 +201,9 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
     from tools import white_story
     presentation = script.get("presentation")
     white = presentation == white_story.FORMAT
+    if white and not script.get("white_story_meme"):
+        from tools.white_story_meme import fail
+        fail("missing_bound_meme_plan")
     if presentation is not None and (not white or pilot
             or not white_story.eligible(slot_for(script["edition"], slot), script["edition"])
             or script.get("delivery_queue_id") != f'{day}-{slot_for(script["edition"], slot)}'):
@@ -257,6 +260,7 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
     qa = check_reel(folder, quality=quality, script=script)
     if white:
         quality["white_caption_verification"] = qa["white_caption_verification"]
+        quality["white_story_meme"] = qa["white_story_meme"]
         quality["footage_metadata_reviews"] = qa["footage_metadata_reviews"]
     measured = verify_media(video, shutil.which("ffmpeg"), shutil.which("ffprobe"),
                             end_card=quality.get("source_end_card"), allow_white=white)

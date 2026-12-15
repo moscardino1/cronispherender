@@ -209,6 +209,7 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         result = {"passed": True, "brand": white_story.FORMAT if white else brand.CURRENT_THING if layout else brand.VERSION, "kind": "reel", "video_sha256": brand.sha(video), "first_frame": first, "moving_scenes": motion}
         if white:
             result["white_caption_verification"] = caption_verification
+            result["white_story_meme"] = script["white_story_meme"]
             result["footage_metadata_reviews"] = metadata_reviews
     except (ValueError, KeyError, TypeError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
         reject(folder, exc)
