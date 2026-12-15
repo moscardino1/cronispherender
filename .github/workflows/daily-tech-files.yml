@@ -60,6 +60,7 @@ jobs:
           REVIEW_PRIMARY_PROVIDER: groq
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          SCHEDULED_WHITE_STORY: ${{ vars.SCHEDULED_WHITE_STORY == '' && '1' || vars.SCHEDULED_WHITE_STORY }}
           PUBLISH_EVENING: ${{ github.event_name == 'schedule' || inputs.publish }}
           REEL_EDITION: tech_files
           TECH_FILES_WHITE: ${{ vars.TECH_FILES_WHITE }}

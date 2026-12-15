@@ -107,7 +107,7 @@ def intervals(cues, frame_count):
         yield start, frame_count, None
 
 
-def burn(video, script, words, duration, ffmpeg):
+def burn(video, script, words, duration, ffmpeg, *, plate_renderer=plate):
     """Apply frame-quantized speech cues while preserving the body audio."""
     from tools.news_card_render import encoder
 
@@ -120,17 +120,17 @@ def burn(video, script, words, duration, ffmpeg):
         with rail.open("wb") as stream:
             for start, end, text in intervals(cues, count):
                 png = BytesIO()
-                plate(text).save(png, format="PNG")
+                plate_renderer(text).save(png, format="PNG")
                 packet = png.getvalue()
                 for _ in range(end - start):
                     stream.write(packet)
         try:
-            encoder(ffmpeg, "-threads", "1", "-i", video, "-f", "image2pipe", "-framerate", FPS,
+            encoder(ffmpeg, "-threads", "1", "-reinit_filter:v", "0", "-i", video, "-f", "image2pipe", "-framerate", FPS,
                     "-c:v", "png", "-threads", "1", "-i", rail,
                     "-filter_complex_threads", "1", "-filter_complex",
                     # Synchronize by frame index. Pad the base by one frame so
                     # an early EOF at the audio/concat cut cannot eat the last cue.
-                    f"[0:v]tpad=stop_mode=clone:stop=1,settb=1/{FPS},setpts=N[body];"
+                    f"[0:v]fps={FPS},tpad=stop_mode=clone:stop=1,settb=1/{FPS},setpts=N[body];"
                     f"[1:v]settb=1/{FPS},setpts=N[captions];"
                     f"[body][captions]overlay={RAIL[0]}:{RAIL[1]}:eof_action=repeat[v]",
                     "-map", "[v]", "-map", "0:a:0", "-frames:v", count, "-r", FPS, "-c:v", "libx264",
@@ -142,7 +142,7 @@ def burn(video, script, words, duration, ffmpeg):
     revised.replace(video)
 
 
-def verify(video, script, words, quality, ffmpeg):
+def verify(video, script, words, quality, ffmpeg, *, plate_renderer=plate, transparent_gaps=False):
     """Read every decoded body frame in the rail and compare the expected caption pixels."""
     duration = quality["narration_duration"]
     cues = transcript(script, words, duration)
@@ -157,7 +157,9 @@ def verify(video, script, words, quality, ffmpeg):
     if len(samples) != count * stride:
         raise ValueError("White caption QA could not decode the complete body")
     for start, end, text in intervals(cues, count):
-        expected = plate(text).resize(SAMPLE, Image.Resampling.BOX)
+        if transparent_gaps and text is None:
+            continue  # Clear caption rail leaves the moving picture visible.
+        expected = plate_renderer(text).convert("RGB").resize(SAMPLE, Image.Resampling.BOX)
         for index in range(start, end):
             actual = Image.frombytes("RGB", SAMPLE, samples[index * stride:(index + 1) * stride])
             delta = ImageChops.difference(actual, expected)

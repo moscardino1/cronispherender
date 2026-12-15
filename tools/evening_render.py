@@ -239,7 +239,9 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
     from tools.reel_formats import series_for
     from tools import brand, brand_current as current
     series = series_for(script)
-    use_current = current.requested("PUBLISH_EVENING")
+    from tools import white_spoken, white_story
+    white = script.get("presentation") == white_story.FORMAT
+    use_current = not white and current.requested("PUBLISH_EVENING")
     from tools.youtube_daily import DailyStory, _media_duration, _render_daily_stock_segment
     from tools.video_briefing import align_scenes, write_captions, verify_media
     from tools.tech_history_branding import render_reel_cover, BODY_LAYOUT
@@ -265,6 +267,8 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
             return render_card_mode({**script, "card_style": style_name()}, audio, words, folder, ffmpeg, ffprobe)
     from tools.post_contract import news_headline, require_headline
     script["headline_claim"] = require_headline(news_headline(script))
+    if white:
+        script["white_spoken"] = white_spoken.VERSION
     scenes = align_scenes(script, words, duration)
     script["scene_timing"] = [{"start": scene["start"], "end": scene["end"]} for scene in scenes]
     dump(folder / "speech_timing.json", words)
@@ -288,10 +292,11 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
         scene_words = [{**w, "start": w["start"]-scene["start"], "end": w["end"]-scene["start"]}
                        for w in words if scene["start"] <= w["start"] < scene["end"]]
         caption_options = {"brand_version": brand.CURRENT_THING} if use_current else {}
-        write_captions(scene_words, captions, post_style=True, story_layout=True, **caption_options)
+        if not white:
+            write_captions(scene_words, captions, post_style=True, story_layout=True, **caption_options)
         story, visual_scene = plans[i]
         destination = folder / f"scene_{i}.mp4"
-        kwargs = dict(ffmpeg=ffmpeg, audio=segment_audio, subtitles=captions, destination=destination,
+        kwargs = dict(ffmpeg=ffmpeg, audio=segment_audio, subtitles=None if white else captions, destination=destination,
                       duration=seconds, label="", headline="", date_label="", story_layout=True)
         # The first footage begins immediately; every spoken second is visible.
         hidden = 0.0
@@ -328,7 +333,8 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
         options["current_layout"] = layout
     else:
         script.pop("brand_v4", None)
-        cover = render_reel_cover(cover_photo, script["headline_claim"]["text"], cover, series=series, **dating)
+        if not white:
+            cover = render_reel_cover(cover_photo, script["headline_claim"]["text"], cover, series=series, **dating)
     dump(folder / "video_sources.json", sources)
     listing = folder / "scenes.txt"
     if "'" in str(folder.resolve()):
@@ -339,9 +345,13 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
         "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k",
         "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-t", str(duration), "-movflags", "+faststart", str(video)],
         check=True, capture_output=True)
-    end_card = apply_end_card(video, folder,
-        source_credits(script["sources"]), ffmpeg, ffprobe,
-        series=series, background_photo=cover_photo, opening_cover=cover, **options)
+    if white:
+        end_card = white_story.finish(video, folder, script, cover_photo, words, duration, ffmpeg,
+                                      footage=scene_assets)
+    else:
+        end_card = apply_end_card(video, folder,
+            source_credits(script["sources"]), ffmpeg, ffprobe,
+            series=series, background_photo=cover_photo, opening_cover=cover, **options)
     script["visual_credits"] = end_card.get("caption_credits", [])
     # Recovery is operational metadata, not the audience-facing hook. Version
     # this in the saved script so already approved exports still validate.
@@ -349,16 +359,22 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
     dump(folder / "script.json", script)
     caption = build_caption(script)
     (folder / "caption.txt").write_text(caption, encoding="utf-8")
-    quality = verify_media(video, ffmpeg, ffprobe, end_card=end_card)
+    quality = verify_media(video, ffmpeg, ffprobe, end_card=end_card, allow_white=white)
     quality.update(version=script["version"], script_sha256=digest(folder / "script.json"),
         cover_sha256=digest(cover), caption_sha256=digest(folder / "caption.txt"),
         source_end_card=end_card, fact_review=script["fact_review"],
         caption_timing="speech_word_boundaries", narration_pacing="syntax_pauses_v1", human_video_review="not_automated",
-        body_layout=BODY_LAYOUT, cover_date=day if script.get("replay") else None,
+        body_layout=white_story.FORMAT if white else BODY_LAYOUT, cover_date=day if script.get("replay") else None,
         visual_assets=sources, scene_visuals=scene_assets)
     quality["render_run_id"] = os.getenv("GITHUB_RUN_ID", "")
-    quality["brand"] = {"caption_tokens": brand.current_tokens() if use_current else brand.tokens(), "cover": brand.manifest(cover), "end": brand.manifest(folder / "source_end_card.png"),
-        "cover_relevance": cover_relevance}
+    if white:
+        quality["white_words"] = words
+        quality["brand"] = {"cover": {"sha256": digest(cover),
+            "photo": {"sha256": digest(cover_photo)}}, "cover_relevance": cover_relevance}
+    else:
+        quality["brand"] = {"caption_tokens": brand.current_tokens() if use_current else brand.tokens(),
+            "cover": brand.manifest(cover), "end": brand.manifest(folder / "source_end_card.png"),
+            "cover_relevance": cover_relevance}
     dump(folder / "video_quality.json", quality)
     from tools.prepublish_qa import check_reel
     check_reel(folder)
