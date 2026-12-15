@@ -1,0 +1,329 @@
+{
+  "date": "2026-12-15",
+  "edition": "tech_files",
+  "state": "publishing",
+  "marker": "[Tech Files: 2026-12-15]",
+  "title": "OpenAI launches Skydive, a faster AI computer\u2011control feature for macOS.",
+  "narration": "OpenAI is rolling out Skydive, a new ChatGPT macOS desktop feature that can control your computer in a fraction of human time. Skydive runs on the GPT\u20116.1 Terra model and can click, edit and browse about 17 times faster than the prior voice interface. Instead of using screenshots, the model receives a live video feed of your screen, letting it draw overlays or text to point out actions. In the OSWorld 2.1 benchmark, Skydive finished a task in roughly two minutes versus eleven minutes with the older setup. A real\u2011time safety stack probes the model\u2019s internal activations and flags unsafe actions before they run. Skydive is currently available to Pro and business\u2011premium users on macOS, but not to users in the EEA, Switzerland or the UK.",
+  "editorial_sources": [
+    "https://www.theverge.com/ai-artificial-intelligence/1055846/openai-skydive-chatgpt-computer-use",
+    "https://techcrunch.com/2026/12/14/openais-skydive-offers-high-speed-voice-controlled-computer-use/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-15T12:33:31.838122-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "c1faa6ff8d12636c50f3a1e83a3031a8d2bbc16b25f47dbf85e113c957a717a7",
+  "visual_assets": [
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8523640",
+      "stock_url": "https://www.pexels.com/video/woman-using-a-laptop-8523640/",
+      "stock_video_url": "https://videos.pexels.com/video-files/8523640/8523640-sd_960_540_25fps.mp4",
+      "stock_title": "woman using a laptop 8523640",
+      "stock_description": "",
+      "stock_author": "olia danilevich",
+      "stock_author_url": "https://www.pexels.com/@olia-danilevich",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "MacBook laptop screen in use",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "54bd6ea991315db34d2fd113d9b1386f7d96248964ba4b5159617cecc00f4aa1",
+        "timing": {
+          "start": 0.0,
+          "end": 8.317499999999999
+        },
+        "query": "MacBook laptop screen in use",
+        "anchors": [
+          "macbook",
+          "mac",
+          "computer",
+          "desktop",
+          "laptop",
+          "screen",
+          "monitor",
+          "cursor"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "f92f67bc423a131271de02887c06667a9dcda99374ae8b0e3f3d32b5a94653e1",
+        "review_media_sha256": "cadb4e3b25321ed7f32787c333ac8af4ab58a2dbc8cb833ad54db6c1a4143bff"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "scene_sha256": "f92f67bc423a131271de02887c06667a9dcda99374ae8b0e3f3d32b5a94653e1",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "cadb4e3b25321ed7f32787c333ac8af4ab58a2dbc8cb833ad54db6c1a4143bff",
+        "frames": [
+          {
+            "at_seconds": 0.998,
+            "frame_sha256": "1a1f765c5de2c91738ea1b65d820c700af7f2a64193189da44e5ef27fa8669a8"
+          },
+          {
+            "at_seconds": 4.159,
+            "frame_sha256": "40eafb868e05fb632a886f125868366d495250e46eeb202efd182dd504eb2f7a"
+          },
+          {
+            "at_seconds": 7.319,
+            "frame_sha256": "00dc3de30b05391387e570cc266c8e49068738872e35032e5c09c60a277b2cfc"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_desktop_metadata_v1",
+          "provider": "pexels",
+          "asset_id": "8523640",
+          "matched_terms": [
+            "laptop",
+            "using"
+          ],
+          "rejected_terms": []
+        }
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "6611946",
+      "stock_url": "https://www.pexels.com/video/person-typing-on-laptop-6611946/",
+      "stock_video_url": "https://videos.pexels.com/video-files/6611946/6611946-sd_960_540_25fps.mp4",
+      "stock_title": "person typing on laptop 6611946",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "MacBook laptop screen in use",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "9c08de8253bc7726eeb7f321c30082386c99bb88cf69a9f5517acf081430d03c",
+        "timing": {
+          "start": 8.317499999999999,
+          "end": 24.86
+        },
+        "query": "MacBook laptop screen in use",
+        "anchors": [
+          "macbook",
+          "mac",
+          "computer",
+          "desktop",
+          "laptop",
+          "screen",
+          "monitor",
+          "cursor"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "24259d04474f79bd54126d658bcb8847593790bc1d2d1699284926cf476830b8",
+        "review_media_sha256": "8b1b1e82452a4b54faa2c42d28177ca5b537ea530fb3572188ebd45048247ecd"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "scene_sha256": "24259d04474f79bd54126d658bcb8847593790bc1d2d1699284926cf476830b8",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "8b1b1e82452a4b54faa2c42d28177ca5b537ea530fb3572188ebd45048247ecd",
+        "frames": [
+          {
+            "at_seconds": 1.985,
+            "frame_sha256": "af568467a09958ff41597f72ee2274eed3b1242f6622aa8c58d3fcea120bad17"
+          },
+          {
+            "at_seconds": 8.271,
+            "frame_sha256": "e6927696ba5649db1e350d743b89ef2ed569f6df0d85ac32067e8acdc2fd3906"
+          },
+          {
+            "at_seconds": 14.557,
+            "frame_sha256": "f13dcd28cf6929a8f252c00c9181febdf4237ff074bc53e6ddf00ee3f23a50e5"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_desktop_metadata_v1",
+          "provider": "pexels",
+          "asset_id": "6611946",
+          "matched_terms": [
+            "laptop",
+            "typing"
+          ],
+          "rejected_terms": []
+        }
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "5083553",
+      "stock_url": "https://www.pexels.com/video/a-man-is-sitting-at-a-desk-with-a-computer-monitor-5083553/",
+      "stock_video_url": "https://videos.pexels.com/video-files/5083553/5083553-hd_1080_2048_25fps.mp4",
+      "stock_title": "a man is sitting at a desk with a computer monitor 5083553",
+      "stock_description": "",
+      "stock_author": "cottonbro studio",
+      "stock_author_url": "https://www.pexels.com/@cottonbro",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "engineer reviewing benchmark on monitor",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "09d2388e7b665362b138a06dd8be93ea76986f3d1056d0192143c49b920794a7",
+        "timing": {
+          "start": 24.86,
+          "end": 38.7275
+        },
+        "query": "engineer reviewing benchmark on monitor",
+        "anchors": [
+          "engineer",
+          "reviewing",
+          "benchmark",
+          "monitor"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "891bc9973f62f75900e688c664a1c12ea638d98ffe3778173f36f1edd87a149d",
+        "review_media_sha256": "eaca411f5b497489bd8469b3264df98a39fc84521420d80e7f1444910ec5af8c"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "media_sha256": "eaca411f5b497489bd8469b3264df98a39fc84521420d80e7f1444910ec5af8c",
+        "scene_sha256": "891bc9973f62f75900e688c664a1c12ea638d98ffe3778173f36f1edd87a149d",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "frames": [
+          {
+            "at_seconds": 1.664,
+            "frame_sha256": "e6a3ed9fd041b22e6f38a298729d526257aca50d95c575d9fe6927bf95fe15de"
+          },
+          {
+            "at_seconds": 6.934,
+            "frame_sha256": "95d5ce9557c7d53d4d05667fcffbec49ed6fd62bdaf4c3a6ca3c5b0da4ab67f7"
+          },
+          {
+            "at_seconds": 12.203,
+            "frame_sha256": "8e66868d1129387e11493d341988b777cac74571089589febd5ff07f066e044a"
+          }
+        ],
+        "verdict": {
+          "scene": 2,
+          "score": 5,
+          "coordinate_space": "normalized_1",
+          "subject_visible": true,
+          "contradiction": false,
+          "synthetic_or_still": false,
+          "text_readable": true,
+          "evidence": [
+            {
+              "at_seconds": 1.664,
+              "observation": "A person sits at a desk facing a computer monitor, hands clasped, wearing a smartwatch, illustrating an engineer reviewing benchmark results on a monitor.",
+              "subject_box": [
+                0.54,
+                0.27,
+                1.0,
+                0.81
+              ]
+            },
+            {
+              "at_seconds": 6.934,
+              "observation": "The same person remains seated before the monitor with hands clasped and smartwatch visible, maintaining the engineer-at-computer context.",
+              "subject_box": [
+                0.09,
+                0.27,
+                1.0,
+                0.81
+              ]
+            },
+            {
+              "at_seconds": 12.203,
+              "observation": "The monitor now displays a dashboard with charts and graphs while a hand reaches toward the keyboard, clearly showing benchmark-style data on screen.",
+              "subject_box": [
+                0.045,
+                0.2,
+                1.0,
+                0.81
+              ]
+            }
+          ],
+          "reason": "All three frames show a real person at a computer monitor, with the final frame displaying a readable dashboard, satisfying the illustrative engineer-reviewing-benchmark contract."
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "frame_models": [
+          "nvidia/nemotron-3.5-super-vl:free"
+        ]
+      }
+    },
+    {
+      "stock_provider": "pexels",
+      "stock_remote_id": "8946810",
+      "stock_url": "https://www.pexels.com/video/a-woman-typing-using-laptop-8946810/",
+      "stock_video_url": "https://videos.pexels.com/video-files/8946810/8946810-sd_960_506_25fps.mp4",
+      "stock_title": "a woman typing using laptop 8946810",
+      "stock_description": "",
+      "stock_author": "kaboompics",
+      "stock_author_url": "https://www.pexels.com/@karola-g",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "MacBook laptop screen in use",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "30db21525d039ded7cf1e1f863f62f5f2d659e75e4a6d6b3493a4aa026d3be28",
+        "timing": {
+          "start": 38.7275,
+          "end": 47.2965
+        },
+        "query": "MacBook laptop screen in use",
+        "anchors": [
+          "macbook",
+          "mac",
+          "computer",
+          "desktop",
+          "laptop",
+          "screen",
+          "monitor",
+          "cursor"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "41cfbefbffa0467d5c7f20afe8e9d026148cd189b48e7ce851258fb740475ec9",
+        "review_media_sha256": "e6dc5ed03de2ce6a1f63b67d9ca1d2905fab9870f53f5ba7d75b500ef1fb72dc"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "scene_sha256": "41cfbefbffa0467d5c7f20afe8e9d026148cd189b48e7ce851258fb740475ec9",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "e6dc5ed03de2ce6a1f63b67d9ca1d2905fab9870f53f5ba7d75b500ef1fb72dc",
+        "frames": [
+          {
+            "at_seconds": 1.028,
+            "frame_sha256": "a73e7121f525b0f9a84fe077f9df2b9e5b9a2aecd4fa2cfefdcbb1b90260c34f"
+          },
+          {
+            "at_seconds": 4.285,
+            "frame_sha256": "eaba194cc2f969e815d9e3fe2df37c523b55f9b4b14ee3b80887846b483ff3ef"
+          },
+          {
+            "at_seconds": 7.541,
+            "frame_sha256": "768db51d240e28800441b880dfa89c472e6075e00a2478d8262950131e807b18"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_desktop_metadata_v1",
+          "provider": "pexels",
+          "asset_id": "8946810",
+          "matched_terms": [
+            "laptop",
+            "typing",
+            "using"
+          ],
+          "rejected_terms": []
+        }
+      }
+    }
+  ]
+}
