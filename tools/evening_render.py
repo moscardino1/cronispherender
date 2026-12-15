@@ -227,6 +227,9 @@ def footage_scene_plan(script, scene, index):
             "Do not require a named company logo, private facility, AI reasoning, a real breach, key recovery or today's actual event.",
         "reject": ["unrelated stock", "generated or animated scenes", "still photographs"]}}
     if desktop_feature_needs_subject(scene['visual_query'], script['narration']):
+        from tools.white_story import FORMAT
+        if script.get("presentation") == FORMAT:
+            visual_scene["metadata_subject"] = "desktop_workflow"
         visual_scene['visual_contract']['must_show'] = (
             'A real Mac or desktop computer prominently showing a computer workflow. '
             'This illustrates desktop software; never show planes, parachutes or skydiving. '
@@ -312,8 +315,14 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
     stock.mkdir(exist_ok=True)
     plans = [footage_scene_plan(script, scene, i) for i, scene in enumerate(scenes)]
     from tools.footage_probe import probe_all
-    probe_all([p[0] for p in plans], [p[1] for p in plans], folder,
-              used=used_clips, queued=bool(os.getenv('DELIVERY_QUEUE_ID') if white else script.get('delivery_queue_id')))
+    from tools.openrouter_client import FootageReviewUnavailable, ReviewUnavailable
+    try:
+        probe_all([p[0] for p in plans], [p[1] for p in plans], folder,
+                  used=used_clips, queued=bool(os.getenv('DELIVERY_QUEUE_ID') if white else script.get('delivery_queue_id')))
+    except ReviewUnavailable as exc:
+        if white:
+            raise FootageReviewUnavailable.from_error(exc) from exc
+        raise
     for i, scene in enumerate(scenes):
         seconds = scene["end"] - scene["start"]
         segment_audio = folder / f"voice_{i}.wav"
@@ -334,7 +343,12 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
         visible_seconds = seconds
         if visible_seconds <= 0:
             raise RuntimeError("Narrated scene needs visible moving footage")
-        kind, media, meta = select_reviewed_clip(story, visual_scene, folder, stock, i, visible_seconds, used_clips)
+        try:
+            kind, media, meta = select_reviewed_clip(story, visual_scene, folder, stock, i, visible_seconds, used_clips)
+        except ReviewUnavailable as exc:
+            if white:
+                raise FootageReviewUnavailable.from_error(exc) from exc
+            raise
         if kind != "video":
             raise RuntimeError("A narrated scene requires real licensed moving video")
         sources.append(meta)

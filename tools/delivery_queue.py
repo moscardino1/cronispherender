@@ -145,6 +145,9 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
     run_id = quality.get("render_run_id") or os.getenv("GITHUB_RUN_ID", "")
     queue = DeliveryQueue(token)
     previous, previous_sha = files_queue if files_queue is not None else queue.read(key)
+    if previous and previous.get("hold") and not previous["hold"].get("released_at"):
+        return {"ok": True, "held": True, "queue_id": key, "reason": previous["reason"],
+                "not_before": previous["not_before"]}
     if slot == "tech_files" and files_binding is None and previous and previous.get("format"):
         raise ValueError("White Files queue must retain its original export")
     if claimed and previous and previous.get("hot_approval") != hot_approval:
@@ -162,7 +165,8 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
         # replace its obsolete media checkpoint. Never replace another story,
         # its reporting, or an episode already acknowledged by Instagram.
         original = previous.get("script", {})
-        if (not claimed and files_binding is None and record["state"] == "queued" and slot != "carousel" and run_id
+        if (not claimed and files_binding is None and not record.get("corrected_export")
+                and record["state"] == "queued" and slot != "carousel" and run_id
                 and run_id != previous.get("source_run_id")
                 and script.get("presentation") == original.get("presentation")
                 and script.get("narration") and script["narration"] == original.get("narration")
@@ -243,6 +247,8 @@ def retain_validated_export(folder, key, token):
             or script.get("sources") != original.get("sources")):
         raise ValueError("Validated export cannot replace a different queued story")
     run_id = quality.get("render_run_id") or os.getenv("GITHUB_RUN_ID", "")
+    if previous.get("corrected_export") or (previous.get("hold") and not previous["hold"].get("released_at")):
+        return
     if not run_id or (run_id == previous.get("source_run_id") and script == original):
         return
     record = {**previous, "script": script, "source_run_id": run_id,
@@ -276,6 +282,8 @@ def request(token, key=None):
         raise DeliveryExpired("stale_news " + key)
     if not record or record["state"] != "queued":
         raise ValueError("Deferred episode missing or already acknowledged")
+    if record.get("hold") and not record["hold"].get("released_at"):
+        raise ValueError("Held White Story requires a verified repair checkpoint")
     if datetime.fromisoformat(record["not_before"]) > datetime.now(TZ):
         raise ValueError("Deferred episode is not due yet")
     if record.get("format"):

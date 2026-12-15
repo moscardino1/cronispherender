@@ -123,3 +123,60 @@ def test_user_agent_default_and_config(monkeypatch):
     assert 'https://github.com/moscardino1/cronispherender' in reel_visuals.footage_user_agent()
     monkeypatch.setenv('FOOTAGE_CONTACT_URL', 'https://example.org/contact')
     assert 'https://example.org/contact' in reel_visuals.footage_user_agent()
+
+
+def test_white_desktop_metadata_survives_vision_outage(tmp_path, monkeypatch, setup_scene):
+    from tools.white_footage import require_evidence
+    from tools.tech_video_query_plan import provenance
+
+    story, scene, _ = setup_scene
+    story.visual_queries = [("laptop screen", ("laptop", "computer")),
+                            ("desktop workstation", ("desktop", "workstation"))]
+    scene.update(start=0, end=6, visual_queries=story.visual_queries, metadata_subject="desktop_workflow",
+                 visual_contract={"must_show": "A real desktop computer showing software use."})
+
+    def pexels(label, ident):
+        return {**candidate("pexels", ident), "title": f"{label} {ident}",
+                "source_url": f"https://www.pexels.com/video/{label.replace(' ', '-')}-{ident}/",
+                "video_url": f"https://videos.pexels.com/video-files/{ident}/{ident}.mp4",
+                "license": "Pexels License", "license_url": "https://www.pexels.com/license/",
+                "context": "Illustrative footage"}
+
+    ambiguous = pexels("a laptop on a table", 11)
+    plane = pexels("a computer screen in a skydiving plane using software", 12)
+    cleared = pexels("woman using a laptop", 13)
+    monkeypatch.setattr(youtube_daily, "_search_stock_video_candidates",
+                        lambda query, **opts: [ambiguous, plane] if query == "laptop screen" else [cleared])
+    vision = Mock(side_effect=ReviewUnavailable("all free vision models returned HTTP 429"))
+    monkeypatch.setattr(review, "review_frames", vision)
+    downloads = []
+    def download(url, path):
+        downloads.append(url)
+        path.write_bytes(b"stock")
+    monkeypatch.setattr(youtube_daily, "_download_stock_video", download)
+    monkeypatch.setattr(review, "sample_sheet", lambda _, times, path:
+                        (b"", [{"at_seconds": t, "frame_sha256": "a" * 64} for t in times]))
+
+    _, _, meta = select(tmp_path, setup_scene)
+    assert vision.call_count == 1
+    assert plane["video_url"] not in downloads
+    assert meta["stock_remote_id"] == "13"
+    assert require_evidence(scene, meta, 0)["matched_terms"] == ["laptop", "using"]
+    assert "verdict" not in meta["visual_review"]
+    assert json.loads((tmp_path / "visual_review/scene_0/attempts.json").read_text())[0]["failure_type"] == "footage_review_provider_unavailable"
+    with pytest.raises(ValueError, match="Invalid White desktop"):
+        require_evidence(scene, {**meta, "stock_description": "Parachute footage"}, 0)
+    broken = {**meta, "visual_review": {**meta["visual_review"], "media_sha256": "b" * 64}}
+    assert broken["query_provenance"] != provenance(scene, 0, meta["stock_query"], broken["visual_review"])
+    with pytest.raises(ValueError, match="Invalid White desktop"):
+        require_evidence(scene, broken, 0)
+
+    monkeypatch.setattr(youtube_daily, "_search_stock_video_candidates", lambda *a, **k: [plane])
+    with pytest.raises(review.VisualPlanRejected):
+        select(tmp_path, setup_scene, index=1)
+    assert vision.call_count == 1
+    assert plane["video_url"] not in downloads
+
+    monkeypatch.setattr(youtube_daily, "_search_stock_video_candidates", lambda *a, **k: [ambiguous])
+    with pytest.raises(ReviewUnavailable, match="HTTP 429"):
+        select(tmp_path, setup_scene, index=2)

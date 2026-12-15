@@ -6,6 +6,13 @@ from tools.publishing_window import TZ
 from tools.reel_delivery_policy import DeliveryExpired
 
 
+def emit(line):
+    print(line, flush=True)
+    if path := os.getenv("GITHUB_STEP_SUMMARY"):
+        with open(path, "a") as stream:
+            stream.write("\n" + line + "\n")
+
+
 def report(main, slot):
     from tools.review_budget import flush, start, stop
     tokens = start("news" if slot == "hot" else slot)
@@ -22,11 +29,6 @@ def _report(main, slot):
     queue_id = os.getenv("DELIVERY_QUEUE_ID", "")
     day = os.getenv("EDITORIAL_DATE") or (queue_id[:10] if queue_id else datetime.now(TZ).date().isoformat())
     episode = queue_id or f"{day}-{slot}"
-    def emit(line):
-        print(line, flush=True)
-        if path := os.getenv("GITHUB_STEP_SUMMARY"):
-            with open(path, "a") as stream:
-                stream.write("\n" + line + "\n")
     try:
         result = main() or {}
     except DeliveryExpired as exc:
@@ -35,13 +37,16 @@ def _report(main, slot):
         write_outcome_report(slot, day, 'skipped: stale news')
         return {"skipped": True, "reason": "stale_news"}
     except Exception as exc:
-        from tools.openrouter_client import ReviewUnavailable
+        from tools.openrouter_client import FootageReviewUnavailable, ReviewUnavailable
+        held = False
         if isinstance(exc, ReviewUnavailable):
             try:
                 from tools.review_retry_state import record_unavailable
                 hold = record_unavailable(day, slot, os.getenv("GITHUB_TOKEN"), error=exc)
-                if hold:
-                    emit(f"REVIEW_RETRY {episode} after {hold['not_before']} ({hold['reason']})")
+                if hold and isinstance(exc, FootageReviewUnavailable):
+                    held = True
+                    due = hold["not_before"] if not hold.get("retry_exhausted") else "none_before_expiry"
+                    emit(f"HELD {episode} reason={hold['reason']} next_retry={due}")
             except (RuntimeError, ValueError, OSError) as state_error:
                 emit(f"REVIEW_RETRY_STATE_FAILED {episode} {type(state_error).__name__}")
         else:
@@ -56,7 +61,9 @@ def _report(main, slot):
                     record_deterministic(day, slot, exc, token)
             except (RuntimeError, ValueError, OSError) as state_error:
                 emit(f"DETERMINISTIC_STATE_FAILED {episode} {type(state_error).__name__}")
-        emit(f"FAILED {episode} {type(exc).__name__}")
+        if not held:
+            stage = "footage_review" if isinstance(exc, FootageReviewUnavailable) else "production"
+            emit(f"FAILED {episode} stage={stage} error={type(exc).__name__}")
         if not getattr(exc, "story_dropped", False):
             from tools.below_bar_report import write_outcome_report
             write_outcome_report(slot, day, 'failed before confirmed publication')
@@ -72,12 +79,14 @@ def _report(main, slot):
             clear_deterministic(episode[:10], slot, os.getenv("GITHUB_TOKEN"))
         except (RuntimeError, ValueError, OSError) as state_error:
             emit(f"REVIEW_RETRY_CLEAR_FAILED {episode} {type(state_error).__name__}")
-    if result.get("skipped"):
+    if result.get("held"):
+        emit(f"HELD {episode} reason={result['reason']} next_retry={result.get('not_before', 'none')}")
+    elif result.get("skipped"):
         emit(f"SKIPPED {result.get('reason') or result.get('skip_reason') or 'already_handled'} {episode}")
     elif (result.get("published") or result.get("state") == "published") and result.get("instagram_reel_media_id"):
-        emit("PUBLISHED " + episode)
+        emit(f"PUBLISHED {episode} media_id={result['instagram_reel_media_id']}")
     elif result.get("queued"):
-        emit("QUEUED " + episode)
+        emit(f"QUEUED {episode} not_before={result.get('not_before', 'unknown')}")
     else:
         emit(f"SKIPPED {result.get('reason', 'no_publication')} {episode}")
     from tools.below_bar_report import write_outcome_report

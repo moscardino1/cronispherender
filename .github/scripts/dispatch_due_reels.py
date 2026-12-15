@@ -14,7 +14,8 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from tools.publishing_window import NEWS_SLOTS, in_window, next_window
-from tools.reel_delivery_policy import stale_news, expired_record, queue_priority
+from tools.reel_delivery_policy import (stale_news, expired_record, queue_priority, FOOTAGE_REVIEW_HOLD,
+    MAX_WHITE_REPAIR_ATTEMPTS, WHITE_REPAIR_RUNNING)
 
 
 def deterministic_hold(api, key):
@@ -275,6 +276,10 @@ def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=No
         receipt = api.request(f"/contents/{slot['ledger']}/{record['date']}.json", ref="cronisphere-history-state")
         delivered = json.loads(base64.b64decode(receipt["content"])) if receipt else {}
         if delivered.get("state") == "published" and delivered.get("instagram_reel_media_id"):
+            corrected = record.get("corrected_export")
+            if corrected and delivered.get("video_sha256") != corrected["binding"]["video"]:
+                statuses.append({**status, "status": "queued_publication_uncertain"})
+                continue
             if record["slot"] == "tech_files" and record.get("format") and (
                     delivered.get("files_queue_id") != record["id"] or not record.get("binding")
                     or delivered.get("files_binding") != record["binding"]):
@@ -286,6 +291,24 @@ def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=No
                 statuses.append({**status, "status": "queued_publication_uncertain"})
                 continue
             record = expired_record(record, now)
+        elif record.get("hold") and not record["hold"].get("released_at"):
+            due = datetime.fromisoformat(record["not_before"])
+            statuses.append({**status, "status": "held", "reason": record["reason"],
+                             "not_before": record["not_before"]})
+            if (record["slot"] != "tech_files" or record.get("script", {}).get("presentation") != "white_story_v1"
+                    or record.get("reason") not in {FOOTAGE_REVIEW_HOLD, WHITE_REPAIR_RUNNING}
+                    or record.get("repair_retry_exhausted") or not in_window(now) or due > now or active or delivered
+                    or record.get("repair_attempts", 0) >= MAX_WHITE_REPAIR_ATTEMPTS
+                    or record.get("repair_dispatch_until") and datetime.fromisoformat(record["repair_dispatch_until"]) > now):
+                continue
+            record["repair_dispatch_until"] = (now + timedelta(minutes=30)).isoformat()
+            api.request("/contents/reel-delivery-queue/" + item["name"], method="PUT", body={
+                "message": "Lease held White Story for repair only", "branch": "cronisphere-history-state",
+                "sha": file["sha"], "content": base64.b64encode(json.dumps(record).encode()).decode()})
+            api.request(f"/actions/workflows/{slot['workflow']}/dispatches", method="POST", body={
+                "ref": "main", "inputs": {slot["publish_input"]: "true", "date": record["date"], "repair_held_white": "true"}})
+            statuses[-1]["status"] = "queued_repair_dispatched"
+            return statuses
         elif not in_window(now):
             statuses.append({**status, "status": "outside_publishing_window"})
             continue
@@ -373,7 +396,7 @@ def recover_due(api, now, config, *, trigger_id=None):
                          "not_before": publish_not_before.isoformat()})
     # A just-dispatched job may not yet appear in GitHub's list. Its queue lease
     # still prevents another dispatch from replacing the workflow's pending job.
-    if any(s["status"] in {"queued_episode_dispatched", "queued_waiting", "already_running"} for s in statuses):
+    if any(s["status"] in {"queued_episode_dispatched", "queued_repair_dispatched", "queued_waiting", "already_running"} for s in statuses):
         return statuses
     if any(not response or any(r.get("status") != "completed" for r in response.get("workflow_runs", [])
                               if r.get("head_branch") == "main") for response in runs.values()):

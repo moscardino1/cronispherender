@@ -163,3 +163,28 @@ def test_temporary_json_failure_retries_with_backoff_before_model_fallback(monke
     assert all(call.kwargs['json']['model'] == 'preferred' for call in post.call_args_list)
     sleep.assert_called_once_with(8)
     limited.close.assert_called_once()
+
+
+def test_vision_transport_retries_then_rotates_models_with_observability(monkeypatch, capsys):
+    setup(monkeypatch)
+    monkeypatch.setenv("OPENROUTER_API_KEY", "fake")
+    monkeypatch.setattr(client, "_CACHED_REVIEW_MODELS", {True: ["first", "second", "third"]})
+    monkeypatch.setattr(client, "_check_daily_quota", lambda response: None)
+    monkeypatch.setattr(client, "_remember_rate_limited_model", lambda model: None)
+    monkeypatch.setattr(client.random, "uniform", lambda *args: .5)
+    sleep = Mock()
+    monkeypatch.setattr(client.time, "sleep", sleep)
+    rate_limit = Mock(status_code=429, headers={"Retry-After": "4"})
+    unavailable = Mock(status_code=503, headers={"Retry-After": "60"})
+    malformed = response("this is not a JSON verdict")
+    from unittest.mock import MagicMock
+    wrapped = [MagicMock(__enter__=Mock(return_value=r)) for r in (rate_limit, rate_limit, unavailable, malformed)]
+    post = Mock(side_effect=wrapped)
+    monkeypatch.setattr(client.requests, "post", post)
+    with client.review_request_budget(), pytest.raises(client.ReviewUnavailable, match="first: HTTP 429"):
+        client.review_json(system="Review", user="Scene", images=[b"fake image"])
+    assert [call.kwargs["json"]["model"] for call in post.call_args_list] == ["first", "first", "second", "third"]
+    sleep.assert_called_once_with(4.5)
+    log = capsys.readouterr().out
+    assert "model=first status=429" in log and "retry_delay_seconds=4.50" in log
+    assert "model=second status=503" in log and "model=third status=malformed_response" in log

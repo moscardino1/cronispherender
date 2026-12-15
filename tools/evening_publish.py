@@ -174,6 +174,7 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
     if script.get("replay", False) is not replay:
         raise ValueError("Catch-up must be explicitly requested and match the artifact")
     sources = script.get("sources", [])
+    corrected = queued.get("corrected_export") if isinstance(queued, dict) else None
     if not (isinstance(queued, dict) and queued.get('date') == day
             and isinstance(queued.get('script'), dict)
             and queued['script'].get('sources') == sources and not pilot):
@@ -227,8 +228,8 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
                             ("cover_sha256", "reel_cover.jpg"), ("caption_sha256", "caption.txt")]:
         if quality.get(field) != digest(folder / filename):
             raise ValueError("Artifact digest mismatch: " + filename)
-    if queued and queued.get("corrected_export") is not None:
-        if not white or story_claims.artifact_binding(folder) != queued["corrected_export"].get("binding"):
+    if corrected is not None:
+        if not queued or not white or story_claims.artifact_binding(folder) != corrected.get("binding"):
             raise ValueError("Corrected White export differs from its bound queue checkpoint")
     caption = (folder / "caption.txt").read_text()
     if caption != build_caption(script) or len(caption) > 2200:
@@ -256,6 +257,7 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
     qa = check_reel(folder, quality=quality, script=script)
     if white:
         quality["white_caption_verification"] = qa["white_caption_verification"]
+        quality["footage_metadata_reviews"] = qa["footage_metadata_reviews"]
     measured = verify_media(video, shutil.which("ffmpeg"), shutil.which("ffprobe"),
                             end_card=quality.get("source_end_card"), allow_white=white)
     from tools.reel_runtime import require_reel_runtime

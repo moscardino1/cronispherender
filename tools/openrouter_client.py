@@ -7,6 +7,7 @@ Reuses the "The Sentinel" persona and structured JSON output.
 from __future__ import annotations
 import json
 import os
+import random
 import re
 import time
 from contextlib import contextmanager
@@ -55,6 +56,14 @@ class ReviewUnavailable(RuntimeError):
         self.provider, self.modality, self.reset_at = provider, modality, reset_at
 
 
+class FootageReviewUnavailable(ReviewUnavailable):
+    """No subject verdict was issued. Resume the same footage plan later."""
+
+    @classmethod
+    def from_error(cls, error):
+        return cls(str(error), provider=error.provider, modality="vision", reset_at=error.reset_at)
+
+
 def require_vision_review_available():
     """Avoid starting footage work while the required free vision quota is known exhausted."""
     from tools.review_retry_state import provider_reset
@@ -81,8 +90,23 @@ def review_request_budget():
         _REVIEW_REQUESTS.reset(token)
 
 
+def _retry_delay(value, attempt):
+    from email.utils import parsedate_to_datetime
+
+    if value:
+        try:
+            return max(0, float(value))
+        except ValueError:
+            try:
+                return max(0, parsedate_to_datetime(value).timestamp() - time.time())
+            except (TypeError, ValueError, OverflowError):
+                pass
+    return 2 * (2 ** attempt)
+
+
 def _review_request(key, payload, deadline):
-    """Retry a temporary transport failure once within the existing episode cap."""
+    """Retry transient transport failures within the existing episode cap."""
+    vision = isinstance((payload.get("messages") or [{}])[-1].get("content"), list)
     for attempt in range(2):
         if _REVIEW_REQUESTS.get() >= _REVIEW_REQUEST_LIMIT:
             raise ReviewUnavailable("Free review request budget exhausted; retry on a later run")
@@ -93,12 +117,14 @@ def _review_request(key, payload, deadline):
         from tools.review_budget import current_lane, record_call, require_lane_budget
         require_lane_budget(current_lane.get(), 1)
         record_call()
+        start = time.monotonic()
+        status, delay = "transport", 0
         try:
             with requests.post(_BASE_URL, headers={"Authorization": f"Bearer {key}"}, json=payload,
-                               timeout=(min(10, remaining), min(45, remaining)), stream=True) as response:
+                               timeout=(min(10, remaining), min(40 if vision else 45, remaining)), stream=True) as response:
                 status = response.status_code
                 if status == 429:
-                    _check_daily_quota(response)  # Daily exhaustion must never be retried.
+                    _check_daily_quota(response)
                 if status == 200:
                     chunks, size = [], 0
                     for chunk in response.iter_content(chunk_size=None):
@@ -107,19 +133,26 @@ def _review_request(key, payload, deadline):
                             raise ValueError("Review response exceeded bounds")
                         chunks.append(chunk)
                     return status, json.loads(b"".join(chunks))
-                try:
-                    delay = float(response.headers.get("Retry-After", "8"))
-                except (ValueError, TypeError):
-                    delay = 8
-                if (attempt or status not in {408, 425, 429, 500, 502, 503, 504}
-                        or not 0 < delay <= 30 or deadline - time.monotonic() < delay + 5):
+                wait = _retry_delay(response.headers.get("Retry-After"), attempt) + random.uniform(.15, .65)
+                if (attempt or (status not in {408, 425, 429} and status < 500)
+                        or wait > 30 or deadline - time.monotonic() < wait + 3):
                     return status, None
-        except (requests.ConnectionError, requests.Timeout):
-            delay = 8
-            if attempt or deadline - time.monotonic() < delay + 5:
+                delay = wait
+        except (requests.ConnectionError, requests.Timeout) as exc:
+            status = type(exc).__name__
+            wait = _retry_delay(None, attempt) + random.uniform(.15, .65)
+            if attempt or deadline - time.monotonic() < wait + 3:
                 raise
-        print(f"Free review temporary failure; retrying the same stage in {delay:g}s.", flush=True)
-        time.sleep(delay)
+            delay = wait
+        except ValueError:
+            status = "malformed_response"
+            raise
+        finally:
+            if vision:
+                print(f"FOOTAGE_REVIEW_ATTEMPT model={payload['model']} status={status} "
+                      f"latency_seconds={time.monotonic() - start:.2f} retry_delay_seconds={delay:.2f}", flush=True)
+        if delay:
+            time.sleep(delay)
 
 
 def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, exclude_models=()) -> dict:
@@ -187,7 +220,7 @@ def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, ex
     excluded = {str(m).removesuffix(":free") for m in exclude_models}
     choices = [m for m in _filter_rate_limited_models(models) if m.removesuffix(":free") not in excluded]
     failures = []
-    for model in choices[:3]:
+    for model in choices[:4 if vision else 3]:
         if time.monotonic() >= deadline:
             failures.append("review deadline reached")
             break
@@ -215,6 +248,8 @@ def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, ex
             if isinstance(result, dict) and str(actual_model).removesuffix(":free") not in excluded:
                 return {**result, "_review_model": actual_model}
             failures.append(f"{model}: non-object or excluded-model response")
+            if vision:
+                print(f"FOOTAGE_REVIEW_RESPONSE model={model} status=malformed_response", flush=True)
         except DailyFreeQuotaExhausted as exc:
             raise ReviewUnavailable("Daily free review quota exhausted", provider='openrouter',
                                     modality='vision' if vision else 'text', reset_at=_DAILY_QUOTA_RESET or None) from exc
@@ -222,6 +257,8 @@ def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, ex
             # Report status/type only: response bodies, prompts and image bytes
             # can contain private data and are not needed to diagnose an outage.
             failures.append(f"{model}: {type(exc).__name__}")
+            if vision and not isinstance(exc, requests.RequestException):
+                print(f"FOOTAGE_REVIEW_RESPONSE model={model} status=malformed_response", flush=True)
             continue
     reason = "; ".join(failures) or "no eligible free models outside cooldown/exclusions"
     raise ReviewUnavailable("Free review providers unavailable; no approval issued: " + reason)

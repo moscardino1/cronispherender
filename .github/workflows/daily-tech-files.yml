@@ -88,6 +88,7 @@ jobs:
           EDITORIAL_DATE: ${{ inputs.date }}
         run: python -m tools.reel_checkpoint tech_files --folder output/tech_files
       - uses: actions/upload-artifact@v4
+        id: checkpoint_upload
         if: always() && steps.checkpoint.outputs.created == 'true'
         with:
           name: ${{ steps.checkpoint.outputs.name }}
@@ -114,3 +115,11 @@ jobs:
             output/tech_files/shipped_below_bar.json
             output/tech_files/visual_review/**/*.json
             output/tech_files/final_rendered_frame.png
+      - name: Bind the verified repair checkpoint
+        if: inputs.repair_held_white && steps.checkpoint_upload.outcome == 'success' && hashFiles('output/tech_files/held_repair.json') != ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EDITORIAL_DATE: ${{ inputs.date }}
+          PUBLISH_EVENING: ${{ inputs.publish }}
+          CHECKPOINT_ARTIFACT_ID: ${{ steps.checkpoint_upload.outputs.artifact-id }}
+        run: python -m tools.repair_held_white_story bind "$CHECKPOINT_ARTIFACT_ID"
