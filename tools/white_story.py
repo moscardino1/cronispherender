@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+from functools import lru_cache
 import os
 from pathlib import Path
 import re
@@ -42,6 +43,7 @@ def scheduled(slot, edition, *, publish, override):
             and eligible(slot, edition))
 
 
+@lru_cache(maxsize=192)
 def font(size, *, cover=False, bold=True):
     file = "assets/white-story/BricolageGrotesque.ttf" if cover else (
         "assets/white-story/IBMPlexMono-Bold.ttf" if bold else "assets/brand-v4/mono.ttf")
@@ -51,9 +53,29 @@ def font(size, *, cover=False, bold=True):
     return face
 
 
+HYPHENS = str.maketrans({chr(codepoint): "-" for codepoint in (0x2010, 0x2011, 0x2012, 0x2013, 0x2014, 0x2212)})
+
+
+@lru_cache(maxsize=2048)
+def has_glyph(char, *, cover=False, bold=True):
+    face = font(48, cover=cover, bold=bold)
+    glyph = face.getmask(char)
+    missing = face.getmask(chr(0x10FFFF))
+    return glyph.size != missing.size or bytes(glyph) != bytes(missing)
+
+
+def display_text(text, *, cover=False, bold=True):
+    text = text.translate(HYPHENS)
+    for char in set(text):
+        if not char.isspace() and not has_glyph(char, cover=cover, bold=bold):
+            raise ValueError(f"White Story font cannot render U+{ord(char):04X}")
+    return text
+
+
 def card(image, text, box, *, background=INK, ink=CREAM, size=75, cover=False):
     draw = ImageDraw.Draw(image)
     x, y, right, bottom = box
+    text = display_text(text, cover=cover)
     for point in range(size, 21, -2):
         face = font(point, cover=cover)
         try:
@@ -83,6 +105,7 @@ def headline_plate(headline, *, cover=False):
 def caption_plate(text=None):
     if not text:
         return Image.new("RGBA", white_spoken.SIZE)
+    text = display_text(text, bold=False)
     width, height = white_spoken.SIZE
     image = Image.new("RGB", (width, height), INK)
     draw = ImageDraw.Draw(image)
@@ -263,4 +286,4 @@ def validate_presentation(video, folder, script, quality, ffmpeg):
             raise ValueError("White Story follow overlay differs from the deterministic layout")
     required_text_pixels(decoded_final_frame(video, ffmpeg), follow, (64, 540, 1010, 1460))
     return white_spoken.verify(video, script, quality["white_words"], quality, ffmpeg,
-                               plate_renderer=caption_plate, transparent_gaps=True)
+                               plate_renderer=caption_plate, transparent_gaps=True, measure=True)

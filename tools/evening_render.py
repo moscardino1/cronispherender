@@ -46,8 +46,34 @@ def approved_scene_queries(scene, narration):
     return query_plan(scene['visual_query'], scene['narration'], context=narration)
 
 
+DESKTOP_WORKFLOW = re.compile(
+    r"\b(?:macos|osworld|computer[\s‐-—-]+control|desktop (?:app|feature|agent|client)|live (?:screen|desktop) feed)\b",
+    re.I,
+)
+VISIBLE_DESKTOP_SUBJECT = re.compile(
+    r"\b(?:macbook|imac|laptop|computer|keyboard|mouse|monitor|workstation|browser|screen|cursor)\b", re.I
+)
+
+
+def desktop_feature_needs_subject(query, narration):
+    if not DESKTOP_WORKFLOW.search(narration):
+        return False
+    if re.search(r"\bskydive\b", query, re.I):
+        return True
+    if VISIBLE_DESKTOP_SUBJECT.search(query):
+        return False
+    return bool(re.search(r"\b(?:feature|agent|tool|ai|gpt|app|software|model|platform|users?)\b", query, re.I)
+                or (len(query.split()) == 1 and query[:1].isupper()))
+
+
 def query_plan(query, narration="", *, context=""):
     lower = query.lower()
+    if desktop_feature_needs_subject(query, narration + " " + context):
+        # Names like Skydive refer to software. Anchor the search on the visible
+        # computer workflow rather than footage of the unrelated literal name.
+        anchors = ("macbook", "mac", "computer", "desktop", "laptop", "screen", "monitor", "cursor")
+        return [(q, anchors) for q in ("MacBook laptop screen in use", "Mac desktop computer mouse cursor",
+                                      "Mac computer app navigation")]
     if re.search(r"\b(?:emoji|emojis|emoticons?)\b", lower):
         # Keep the visible subject even when the wider story mentions software;
         # generic typing footage does not show an emoji. Frame review still
@@ -200,7 +226,12 @@ def footage_scene_plan(script, scene, index):
             ". This illustrates the physical context; narration and captions explain the invisible software or financial mechanism. "
             "Do not require a named company logo, private facility, AI reasoning, a real breach, key recovery or today's actual event.",
         "reject": ["unrelated stock", "generated or animated scenes", "still photographs"]}}
-    if scene.get('visual_subject_plan'):
+    if desktop_feature_needs_subject(scene['visual_query'], script['narration']):
+        visual_scene['visual_contract']['must_show'] = (
+            'A real Mac or desktop computer prominently showing a computer workflow. '
+            'This illustrates desktop software; never show planes, parachutes or skydiving. '
+            'No real brand logo, readable text or exact software interface is required.')
+    elif scene.get('visual_subject_plan'):
         plan = scene['visual_subject_plan']
         visual_scene['visual_contract']['must_show'] = (
             'A recognizable ' + plan['subject'] + '. Illustrative only: ' + plan['relationship'] +

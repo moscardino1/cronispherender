@@ -217,17 +217,19 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
             item.get("scene") != i or item.get("kind") != "video" or not all(item.get(k) for k in
                 ("stock_url", "stock_author", "stock_license", "stock_license_url")) for i, item in enumerate(visuals))):
         raise ValueError("Every narrated scene requires licensed moving video")
-    from tools.evening_render import query_plan
+    from tools.evening_render import footage_scene_plan
     from tools.tech_video_review import known_subject_mismatch
-    for scene, asset in zip(script["scenes"], visuals):
-        subjects = query_plan(scene["visual_query"], scene["narration"], context=script["narration"])
-        contract = {"visual_contract": {"must_show": "; ".join(query for query, _ in subjects)}}
+    for index, (scene, asset) in enumerate(zip(script["scenes"], visuals)):
+        _, contract = footage_scene_plan(script, scene, index)
         if known_subject_mismatch(contract, asset):
             raise ValueError("Known wrong footage cannot satisfy the narrated subject")
     for field, filename in [("sha256", "evening-briefing.mp4"), ("script_sha256", "script.json"),
                             ("cover_sha256", "reel_cover.jpg"), ("caption_sha256", "caption.txt")]:
         if quality.get(field) != digest(folder / filename):
             raise ValueError("Artifact digest mismatch: " + filename)
+    if queued and queued.get("corrected_export") is not None:
+        if not white or story_claims.artifact_binding(folder) != queued["corrected_export"].get("binding"):
+            raise ValueError("Corrected White export differs from its bound queue checkpoint")
     caption = (folder / "caption.txt").read_text()
     if caption != build_caption(script) or len(caption) > 2200:
         raise ValueError("Caption does not match reviewed script")
@@ -251,7 +253,9 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
             raise ValueError("Invalid portrait photo cover")
         image.verify()
     from tools.prepublish_qa import check_reel
-    check_reel(folder, quality=quality, script=script)
+    qa = check_reel(folder, quality=quality, script=script)
+    if white:
+        quality["white_caption_verification"] = qa["white_caption_verification"]
     measured = verify_media(video, shutil.which("ffmpeg"), shutil.which("ffprobe"),
                             end_card=quality.get("source_end_card"), allow_white=white)
     from tools.reel_runtime import require_reel_runtime

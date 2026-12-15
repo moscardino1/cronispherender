@@ -20,8 +20,12 @@ on:
       source_run_id:
         description: Failed original workflow run containing archived reporting
         type: string
+      repair_held_white:
+        description: Rebuild an explicitly held White export and measure on Render without publishing
+        type: boolean
+        default: false
       publish:
-        description: Publish the reviewed explainer
+        description: Publish the reviewed explainer (required for repair checkpoint provenance)
         type: boolean
         default: false
 
@@ -54,6 +58,7 @@ jobs:
           SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
           GITHUB_TOKEN: ${{ github.token }}
           DELIVERY_QUEUE_ID: ${{ inputs.queue_id }}
+          REPAIR_HELD_WHITE: ${{ inputs.repair_held_white }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           JSON_PRIMARY_PROVIDER: groq
@@ -69,7 +74,12 @@ jobs:
           REPLAY_SOURCE_RUN: ${{ inputs.source_run_id }}
           VIDEO_PROVIDERS: pexels,pixabay,commons
           YOUTUBE_FFMPEG_THREADS: "2"
-        run: python -m tools.run_evening_briefing_job
+        run: |
+          if [ "$REPAIR_HELD_WHITE" = true ]; then
+            python -m tools.repair_held_white_story
+          else
+            python -m tools.run_evening_briefing_job
+          fi
       - name: Save resumable stages after a failure
         if: always()
         id: checkpoint
@@ -91,6 +101,7 @@ jobs:
           retention-days: 1
           if-no-files-found: ignore
           path: |
+            output/tech_files/held_repair.json
             output/tech_files/prepublish_qa.json
             output/tech_files/delivery_queue.json
             output/tech_files/evening-briefing.mp4
