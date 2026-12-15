@@ -1,1 +1,1 @@
-{"retry_exhausted": false, "id": "2026-12-15-hot", "count_date": "2026-12-15", "defers": 2, "not_before": "2026-12-15T17:41:00.295450-05:00", "reason": "review_unavailable"}
+{"retry_exhausted": false, "id": "2026-12-15-hot", "count_date": "2026-12-15", "defers": 3, "not_before": "2026-12-16T09:00:00-05:00", "reason": "review_unavailable_daily_limit", "provider": "openrouter", "modality": "vision"}
