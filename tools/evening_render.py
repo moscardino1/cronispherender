@@ -282,7 +282,7 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
     plans = [footage_scene_plan(script, scene, i) for i, scene in enumerate(scenes)]
     from tools.footage_probe import probe_all
     probe_all([p[0] for p in plans], [p[1] for p in plans], folder,
-              used=used_clips, queued=bool(script.get('delivery_queue_id')))
+              used=used_clips, queued=bool(os.getenv('DELIVERY_QUEUE_ID') if white else script.get('delivery_queue_id')))
     for i, scene in enumerate(scenes):
         seconds = scene["end"] - scene["start"]
         segment_audio = folder / f"voice_{i}.wav"

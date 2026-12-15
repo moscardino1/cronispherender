@@ -201,7 +201,8 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
     presentation = script.get("presentation")
     white = presentation == white_story.FORMAT
     if presentation is not None and (not white or pilot
-            or not white_story.eligible(slot_for(script["edition"], slot), script["edition"])):
+            or not white_story.eligible(slot_for(script["edition"], slot), script["edition"])
+            or script.get("delivery_queue_id") != f'{day}-{slot_for(script["edition"], slot)}'):
         raise ValueError("Artifact carries an invalid scheduled White presentation")
     if queued and (queued["script"].get("presentation") != presentation):
         raise ValueError("Queued episode cannot change presentation")

@@ -752,7 +752,8 @@ def main():
     from tools.brand_current import preview_requested, require_approved_for_publish
     preview_v4 = preview_requested("PUBLISH_EVENING")
     if (not white_preview and not reuse and script and (folder / "video_quality.json").exists()
-            and (not presentation or script.get("presentation") == presentation)
+            and (not presentation or (script.get("presentation") == presentation
+                                      and script.get("delivery_queue_id") == f"{day}-{slot}"))
             and (not preview_v4 or script.get("brand_v4"))):
         try:
             validate_artifact(folder, day, pilot=pilot, edition=edition, replay=replay, queued=queued, **slot_options)
@@ -865,6 +866,7 @@ def main():
             return {"ok": True, "published": False, "preview": save_preview(folder, script, os.environ["GITHUB_RUN_ID"])}
         if presentation:
             script["presentation"] = presentation
+            script["delivery_queue_id"] = f"{day}-{slot}"
         else:
             script.pop("presentation", None)
         if queued:
