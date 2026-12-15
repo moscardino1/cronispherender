@@ -1,10 +1,7 @@
 name: Tech, Drawn — weekly illustrated explainer
-run-name: "${{ github.event_name == 'workflow_dispatch' && !inputs.publish && '[preview]' || '[publish]' }} Tech, Drawn"
+run-name: "${{ github.event_name == 'workflow_dispatch' && !inputs.publish && '[preview]' || '[publish]' }} Tech, Drawn ${{ inputs.queue_id != '' && '[queue]' || '' }}"
 
 on:
-  schedule:
-    - cron: '30 20 * * 6'
-      timezone: America/Toronto
   workflow_dispatch:
     inputs:
       topic_id:
@@ -42,11 +39,15 @@ permissions:
 jobs:
   drawn-reel:
     runs-on: ubuntu-22.04
-    timeout-minutes: 40
+    timeout-minutes: 20
     concurrency:
       group: cronisphere-tech-drawn
       cancel-in-progress: false
+    env:
+      ACTIONS_PROVIDER_FAST_FAIL: "1"
     steps:
+      - name: Start run duration measurement
+        run: echo "CRONISPHERE_RUN_STARTED=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:

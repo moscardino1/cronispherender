@@ -104,8 +104,20 @@ def _retry_delay(value, attempt):
     return 2 * (2 ** attempt)
 
 
+def actions_fast_fail():
+    return os.getenv("ACTIONS_PROVIDER_FAST_FAIL") == "1"
+
+
+def actions_provider_unavailable(provider, status, retry_after=None, modality=None):
+    reset_at = time.time() + _retry_delay(retry_after, 0) if retry_after else None
+    raise ReviewUnavailable(f"{provider} provider unavailable ({status})", provider=provider,
+                            modality=modality, reset_at=reset_at)
+
+
+
 def _review_request(key, payload, deadline):
     """Retry transient transport failures within the existing episode cap."""
+    fast = actions_fast_fail()
     vision = isinstance((payload.get("messages") or [{}])[-1].get("content"), list)
     for attempt in range(2):
         if _REVIEW_REQUESTS.get() >= _REVIEW_REQUEST_LIMIT:
@@ -121,10 +133,14 @@ def _review_request(key, payload, deadline):
         status, delay = "transport", 0
         try:
             with requests.post(_BASE_URL, headers={"Authorization": f"Bearer {key}"}, json=payload,
-                               timeout=(min(10, remaining), min(40 if vision else 45, remaining)), stream=True) as response:
+                               timeout=(min(5 if fast else 10, remaining), min(20 if fast else 40 if vision else 45, remaining)),
+                               stream=True) as response:
                 status = response.status_code
                 if status == 429:
                     _check_daily_quota(response)
+                if fast and (status in {408, 425, 429} or status >= 500):
+                    actions_provider_unavailable("openrouter", f"HTTP {status}", response.headers.get("Retry-After"),
+                                                 "vision" if vision else "text")
                 if status == 200:
                     chunks, size = [], 0
                     for chunk in response.iter_content(chunk_size=None):
@@ -140,6 +156,8 @@ def _review_request(key, payload, deadline):
                 delay = wait
         except (requests.ConnectionError, requests.Timeout) as exc:
             status = type(exc).__name__
+            if fast:
+                actions_provider_unavailable("openrouter", status, modality="vision" if vision else "text")
             wait = _retry_delay(None, attempt) + random.uniform(.15, .65)
             if attempt or deadline - time.monotonic() < wait + 3:
                 raise
@@ -172,7 +190,9 @@ def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, ex
             from tools.groq_client import generate_json as groq_json
             return groq_json(system=system, user=user, max_tokens=max_tokens,
                              exclude_models=exclude_models, include_model=True)
-        except RuntimeError:
+        except RuntimeError as exc:
+            if actions_fast_fail() and isinstance(exc, ReviewUnavailable):
+                raise
             # An independent free model is still required. Never route to a
             # paid model or silently re-use an excluded writer.
             pass
@@ -384,7 +404,9 @@ def generate_copy_openrouter(
         if _DAILY_QUOTA_RESET > time.time():
             raise DailyFreeQuotaExhausted(_DAILY_QUOTA_MESSAGE)
         return _generate_copy_openrouter(topic, category, tone, article_context)
-    except RuntimeError:
+    except RuntimeError as exc:
+        if actions_fast_fail() and isinstance(exc, ReviewUnavailable):
+            raise
         if not os.getenv("GROQ_API_KEY", "").strip():
             raise
         from tools.groq_client import generate_json as groq_json
@@ -522,7 +544,9 @@ def generate_json(*, system: str, user: str, max_tokens: int = 6000, model: str 
         from tools.groq_client import generate_json as groq_json
         try:
             return groq_json(system=system, user=user, max_tokens=max_tokens, **routing)
-        except RuntimeError:
+        except RuntimeError as exc:
+            if actions_fast_fail() and isinstance(exc, ReviewUnavailable):
+                raise
             console.print("   [yellow]Groq Free unavailable; trying free OpenRouter JSON models.[/yellow]")
         if _DAILY_QUOTA_RESET > time.time():
             raise DailyFreeQuotaExhausted(_DAILY_QUOTA_MESSAGE)
@@ -548,14 +572,26 @@ def _json_post_with_retry(*, deadline, **kwargs):
             record_call()
             response = requests.post(_BASE_URL, **kwargs)
             if response.status_code == 429:
-                _check_daily_quota(response)
+                try:
+                    _check_daily_quota(response)
+                except DailyFreeQuotaExhausted as exc:
+                    if actions_fast_fail():
+                        raise ReviewUnavailable(str(exc), provider="openrouter", modality="text",
+                                                reset_at=_DAILY_QUOTA_RESET) from exc
+                    raise
+            if actions_fast_fail() and (response.status_code in {408, 425, 429} or response.status_code >= 500):
+                status, retry_after = response.status_code, response.headers.get("Retry-After")
+                response.close()
+                actions_provider_unavailable("openrouter", f"HTTP {status}", retry_after, "text")
             if response.status_code not in {408, 425, 429, 500, 502, 503, 504}:
                 return response
             try:
                 delay = float(response.headers.get("Retry-After", "8"))
             except (ValueError, TypeError):
                 delay = 8
-        except (requests.ConnectionError, requests.Timeout):
+        except (requests.ConnectionError, requests.Timeout) as exc:
+            if actions_fast_fail():
+                actions_provider_unavailable("openrouter", type(exc).__name__, modality="text")
             delay = 8
             if attempt or deadline - time.monotonic() < delay + 5:
                 raise
@@ -592,7 +628,7 @@ def _generate_json_openrouter(*, system: str, user: str, max_tokens: int = 6000,
                       "reasoning": {"enabled": False},
                       "response_format": {"type": "json_object"}, "max_tokens": max_tokens,
                       "provider": {"max_price": {"prompt": 0, "completion": 0, "image": 0, "request": 0}}},
-                timeout=(10, 45), stream=True)
+                timeout=(5, 20) if actions_fast_fail() else (10, 45), stream=True)
             if response.status_code == 429:
                 _check_daily_quota(response)
                 _remember_rate_limited_model(model)
