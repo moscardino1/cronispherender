@@ -23,7 +23,7 @@ HOT = f"{DAY}-hot"
 NEWS = f"{DAY}-news"
 
 
-def test_schedule_and_workflow_preserve_hot_slot_with_budgeted_dispatch():
+def test_schedule_and_workflow_add_hot_with_no_existing_time_changes():
     slots = CONFIG["slots"]
     assert len({slot["id"] for slot in slots}) == len(slots)
     assert {slot["id"]: slot["time"] for slot in slots if not slot.get("weekly")} == {
@@ -37,7 +37,7 @@ def test_schedule_and_workflow_preserve_hot_slot_with_budgeted_dispatch():
         "daily-hot-news.yml", "hot-news", "hot", "publish")
     workflow = yaml.load((ROOT / ".github/workflows" / hot["workflow"]).read_text(), Loader=yaml.BaseLoader)
     assert workflow["name"] == "Hot News" and "[preview]" in workflow["run-name"] and "[publish]" in workflow["run-name"]
-    assert set(workflow["on"]) == {"workflow_dispatch"}
+    assert workflow["on"]["schedule"] == [{"cron": "30 11 * * *", "timezone": "America/Toronto"}]
     steps = workflow["jobs"]["evening-reel"]["steps"]
     env = next(step["env"] for step in steps if step.get("name") == "Source, write, render and publish")
     assert env["REEL_SLOT"] == "hot" and env["REEL_EDITION"] == "daily_news"
