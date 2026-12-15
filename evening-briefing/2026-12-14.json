@@ -1,7 +1,7 @@
 {
   "date": "2026-12-14",
   "edition": "after_close",
-  "state": "publishing",
+  "state": "published",
   "marker": "[After the Close: 2026-12-14]",
   "title": "NSA warning fuels AI stock pullback.",
   "narration": "The NSA warned AI could soon break current encryption, sparking fresh security worries. Stocks tied to AI fell, with Apple down 1.8% and Nvidia 3.1%. AI chip makers lost early gains as the market turned sour. Investors fear the flood of AI money could overheat chip valuations. Analysts note demand remains because data centers need faster processing. The index closed lower, erasing the rally and showing security worries can curb AI optimism.",
@@ -420,5 +420,10 @@
       }
     }
   ],
-  "caption_digest": "274a61a93166475a246330b505ae27a9ab80801e4e66e5c6db278c2144f4b98a"
+  "caption_digest": "274a61a93166475a246330b505ae27a9ab80801e4e66e5c6db278c2144f4b98a",
+  "reel_posted": true,
+  "instagram_reel_media_id": "18028049318948227",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-14T20:39:50.805493-05:00"
 }
