@@ -61,3 +61,49 @@ def test_pixel_validation_catches_changed_title():
     white_story.required_text_pixels(frame, plate, box)
     with pytest.raises(ValueError, match="pixels"):
         white_story.required_text_pixels(Image.new("RGB", white_story.SIZE, "white"), plate, box)
+
+
+def test_scheduled_export_encodes_full_story_subtitles_and_follow(tmp_path):
+    """Exercise the new scheduled layout against this runner's FFmpeg."""
+    import shutil
+
+    from tools.news_card_render import encoder
+    from tools.reel_credits import decoded_frame
+    from tools.video_briefing import verify_media
+
+    ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
+    if not ffmpeg or not ffprobe:
+        pytest.skip("FFmpeg and ffprobe required")
+    lines = [
+        "Apple held back two features.",
+        "Live Rewind captures fifteen seconds.",
+        "Siri Recap summarizes conversations.",
+        "Both features are still in beta.",
+    ]
+    seconds = 12.0
+    words = [{"text": word, "start": 3 * i + .12 + j * .35, "end": 3 * i + .4 + j * .35}
+             for i, line in enumerate(lines) for j, word in enumerate(line.split())]
+    video = tmp_path / "evening-briefing.mp4"
+    encoder(ffmpeg, "-f", "lavfi", "-i", "testsrc2=s=1080x1920:r=25", "-f", "lavfi", "-i", "sine=f=440",
+            "-t", seconds, "-pix_fmt", "yuv420p", "-c:v", "libx264", "-preset", "ultrafast", "-threads", 2,
+            "-c:a", "aac", video)
+    cover_frame = tmp_path / "reviewed-frame.jpg"
+    decoded_frame(video, ffmpeg, .6).save(cover_frame)
+    script = {
+        "date": "2026-12-14", "edition": "daily_news", "slot": "hot",
+        "headline_claim": {"text": "Apple delays two Watch listening features"},
+        "white_spoken": white_spoken.VERSION, "narration": " ".join(lines),
+        "scenes": [{"narration": line, "evidence": [{"quote": "Two always-listening features were delayed."}]}
+                   for line in lines],
+        "scene_timing": [{"start": 3 * i, "end": 3 * (i + 1)} for i in range(4)],
+        "sources": [{"newsroom": "First", "url": "https://example.com/first", "published_at": "2026-12-14T16:00:00+00:00"},
+                    {"newsroom": "Second", "url": "https://example.org/second", "published_at": "2026-12-14T17:00:00+00:00"}],
+    }
+    end = white_story.finish(video, tmp_path, script, cover_frame, words, seconds, ffmpeg)
+    script["visual_credits"] = end["caption_credits"]
+    quality = verify_media(video, ffmpeg, ffprobe, end_card=end, allow_white=True)
+    report = white_story.validate_presentation(video, tmp_path, script,
+        {**quality, "source_end_card": end, "white_words": words}, ffmpeg)
+    assert report["frames_checked"] == 360
+    assert quality["duration"] == pytest.approx(14.5, abs=.05)
+    assert end["caption_credits"]  # The matched, labeled painting was encoded.
