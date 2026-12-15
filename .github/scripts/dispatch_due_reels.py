@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+from tools import actions_quota
 from tools.publishing_window import NEWS_SLOTS, in_window, next_window
 from tools.reel_delivery_policy import (stale_news, expired_record, queue_priority, FOOTAGE_REVIEW_HOLD,
     MAX_WHITE_REPAIR_ATTEMPTS, WHITE_REPAIR_RUNNING)
@@ -246,21 +247,33 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None, only_revie
     return statuses
 
 
-def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=None, publish_clock_key=None):
-    """Expire old news, then drain current news and oldest evergreen episodes."""
+def queued_records(api, config):
     listing = api.request("/contents/reel-delivery-queue", ref="cronisphere-history-state") or []
+    suffixes = tuple(f"-{slot['id']}.json" for slot in config["slots"] if not slot.get("weekly"))
+    saved = []
+    for item in listing:
+        if item["name"].endswith(suffixes):
+            file = api.request("/contents/reel-delivery-queue/" + item["name"], ref="cronisphere-history-state")
+            if file:
+                row = json.loads(base64.b64decode(file["content"]))
+                saved.append((item, file, row))
+    return saved
+
+
+def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=None, publish_clock_key=None,
+                  saved=None):
+    """Expire old news, then drain current news and oldest evergreen episodes."""
+    saved = queued_records(api, config) if saved is None else saved
+    if not any(row.get("state") == "queued" for _, _, row in saved):
+        return []
     workflow_runs = workflow_runs if workflow_runs is not None else {
         slot["workflow"]: api.request(f"/actions/workflows/{slot['workflow']}/runs", per_page=30)
         for slot in config["slots"] if not slot.get("weekly")}
     active = any(not response or any(r.get("status") != "completed"
                  for r in response.get("workflow_runs", []) if r.get("head_branch") == "main")
                  for response in workflow_runs.values())
-    saved = []
-    for item in sorted(listing, key=lambda item: item["name"]):
-        if item["name"].endswith(".json"):
-            file = api.request("/contents/reel-delivery-queue/" + item["name"], ref="cronisphere-history-state")
-            saved.append((item, file, json.loads(base64.b64decode(file["content"]))))
-    saved.sort(key=lambda entry: queue_priority(entry[2], now))
+    protected = config.get("protected_slots", ())
+    saved.sort(key=lambda entry: (entry[2]["slot"] not in protected, queue_priority(entry[2], now)))
     daily_ids = {slot['id'] for slot in config['slots'] if not slot.get('weekly')}
     leased = any(record.get('slot') in daily_ids and record.get("state") == "queued" and not stale_news(record, now) and record.get("lease_until")
                  and datetime.fromisoformat(record["lease_until"]) > now
@@ -373,7 +386,11 @@ def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=No
     return statuses
 
 
-def recover_due(api, now, config, *, trigger_id=None):
+def recover_due(api, now, config, *, trigger_id=None, saved=None, queue_only=False):
+    saved = queued_records(api, config) if saved is None else saved
+    has_queue = any(row.get("state") == "queued" for _, _, row in saved)
+    if queue_only and not has_queue:
+        return [{"slot": "publisher", "status": "queue_empty"}]
     publish_not_before = None
     publish_clock_key = None
     if in_window(now):
@@ -390,7 +407,9 @@ def recover_due(api, now, config, *, trigger_id=None):
     # Workers validate first, then durably queue without contacting Render when
     # publication is not due. Keep serialization and bounded attempt budgets.
     statuses = recover_queue(api, now, config, workflow_runs=runs,
-                             publish_not_before=publish_not_before, publish_clock_key=publish_clock_key)
+                             publish_not_before=publish_not_before, publish_clock_key=publish_clock_key, saved=saved)
+    if queue_only:
+        return statuses
     if publish_not_before:
         statuses.append({"slot": "publisher", "status": "spacing_wait",
                          "not_before": publish_not_before.isoformat()})
@@ -414,20 +433,23 @@ def recover_due(api, now, config, *, trigger_id=None):
 def main():
     config = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
     api = GitHub(os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_TOKEN"])
-    trigger_id = None
-    if os.getenv("GITHUB_EVENT_NAME") == "workflow_run":
-        event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
-        run = event.get("workflow_run", {})
-        if run.get("head_branch") == "main" and run.get("conclusion") == "failure":
-            trigger_id = run.get("id")
     now = datetime.now(timezone.utc)
-    from tools.review_cache import cleanup
-    cleanup(api, now)
-    statuses = recover_due(api, now, config, trigger_id=trigger_id)
+    policy = json.loads(actions_quota.POLICY.read_text())
+    forecast = actions_quota.project(api, now, policy)
+    quota_line = actions_quota.emit(forecast)
+    protected = config["protected_slots"] = policy["protected_slots"]
+    config["slots"].sort(key=lambda slot: slot["id"] not in protected)
+    if forecast["mode"] == "protected_only":
+        config["slots"] = [slot for slot in config["slots"] if slot["id"] in protected]
+    completion = os.getenv("GITHUB_EVENT_NAME") == "workflow_run"
+    # Successful render completions only drain saved work. The two schedules
+    # also cover a producer whose native GitHub cron ran early or never started.
+    statuses = recover_due(api, now, config, queue_only=completion)
     for status in statuses:
         print(json.dumps(status))
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as stream:
+            stream.write(f"`{quota_line}`\n\n")
             stream.write("| Daily slot | Delivery state |\n|---|---|\n")
             for status in statuses:
                 stream.write(f"| {status['slot']} | {status['status']} |\n")

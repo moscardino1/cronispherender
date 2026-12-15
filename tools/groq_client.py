@@ -12,6 +12,9 @@ FREE_MODELS = ("openai/gpt-oss-120b", "qwen/qwen3.8-27b")
 
 
 def generate_json(*, system: str, user: str, max_tokens: int = 6000, exclude_models=(), include_model=False) -> dict:
+    from tools.openrouter_client import actions_fast_fail, actions_provider_unavailable
+
+    fast = actions_fast_fail()
     key = os.getenv("GROQ_API_KEY", "").strip()
     if not key:
         raise RuntimeError("Groq fallback needs GROQ_API_KEY from a Free-plan account")
@@ -35,7 +38,7 @@ def generate_json(*, system: str, user: str, max_tokens: int = 6000, exclude_mod
                 "include_reasoning": False}
             try:
                 with requests.post(URL, headers={"Authorization": f"Bearer {key}"}, json=payload,
-                                   timeout=(10, 45), stream=True) as response:
+                                   timeout=(5, 20) if fast else (10, 45), stream=True) as response:
                     if response.status_code in {401, 403}:
                         raise RuntimeError(f"Groq credentials rejected (HTTP {response.status_code}); check GROQ_API_KEY")
                     if response.status_code in {408, 425, 429, 500, 502, 503, 504}:
@@ -56,6 +59,9 @@ def generate_json(*, system: str, user: str, max_tokens: int = 6000, exclude_mod
                             delay = (int(hours[1]) * 3600 if hours else 0) + (int(minutes[1]) * 60 if minutes else 0) + (int(seconds[1]) if seconds else 0)
                             if delay:
                                 remember_provider("groq", time.time() + delay)
+                        if fast:
+                            actions_provider_unavailable("groq", f"HTTP {response.status_code}",
+                                                         response.headers.get("retry-after"), "text")
                         if attempt == 0 and remaining != "0" and 0 < wait <= 45 and time.monotonic() + wait + 5 < deadline:
                             print(f"   Groq temporary HTTP {response.status_code}; retrying in {wait:.1f}s", flush=True)
                             time.sleep(wait)
@@ -76,7 +82,9 @@ def generate_json(*, system: str, user: str, max_tokens: int = 6000, exclude_mod
                     if not isinstance(result, dict):
                         raise ValueError("Groq JSON is not an object")
                     return {**result, "_review_model": "groq/" + model} if include_model else result
-            except (requests.ConnectionError, requests.Timeout):
+            except (requests.ConnectionError, requests.Timeout) as exc:
+                if fast:
+                    actions_provider_unavailable("groq", type(exc).__name__, modality="text")
                 if attempt == 0 and time.monotonic() + 13 < deadline:
                     print("   Groq temporary connection failure; retrying in 8s", flush=True)
                     time.sleep(8)
