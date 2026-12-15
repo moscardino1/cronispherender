@@ -761,6 +761,8 @@ def main():
         except (ValueError, RuntimeError, OSError, KeyError, TypeError):
             pass
     active_claim = None
+    if queued and queued.get("corrected_export") and not reuse:
+        raise ValueError("Repaired White Story requires the exact restored export")
     if claimed and queued and not reuse:
         raise story_claims.ClaimBlocked("Queued News requires the original validated export")
     if not reuse:

@@ -112,8 +112,17 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
             brand_current.validate_layout(layout, visuals=visuals, photo_proof=contract["cover_relevance"])
         if not visuals or len(visuals) != len(script["scenes"]):
             raise ValueError("Scene/footage count mismatch")
+        metadata_reviews = []
         for i, meta in enumerate(visuals):
             review = meta.get("visual_review", {})
+            if "metadata_evidence" in review:
+                if not white or meta.get("kind") != "video" or meta.get("scene") != i:
+                    raise ValueError("Metadata footage evidence requires a White Story video scene")
+                from tools.evening_render import footage_scene_plan
+                from tools.white_footage import require_evidence
+                _, scene = footage_scene_plan(script, {**script["scenes"][i], **script["scene_timing"][i]}, i)
+                metadata_reviews.append(require_evidence(scene, meta, i))
+                continue
             verdict = review.get("verdict", {})
             from tools.tech_video_review import require_frame_verdict, known_subject_mismatch, require_consistent_observations, source_review_bar
             bar = source_review_bar(meta, i)
@@ -200,6 +209,7 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         result = {"passed": True, "brand": white_story.FORMAT if white else brand.CURRENT_THING if layout else brand.VERSION, "kind": "reel", "video_sha256": brand.sha(video), "first_frame": first, "moving_scenes": motion}
         if white:
             result["white_caption_verification"] = caption_verification
+            result["footage_metadata_reviews"] = metadata_reviews
     except (ValueError, KeyError, TypeError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
         reject(folder, exc)
     (folder / "prepublish_qa.json").write_text(json.dumps(result, indent=2))

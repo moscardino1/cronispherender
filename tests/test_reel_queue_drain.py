@@ -211,3 +211,65 @@ def test_watchdog_white_files_acknowledges_only_the_bound_receipt():
     state.records[receipt_path]["files_binding"] = queued["binding"]
     assert drain.recover_queue(state, now, CONFIG)[0]["status"] == "published"
     assert not state.sent
+
+
+def test_held_white_watchdog_dispatches_repair_never_old_export(monkeypatch):
+    from tools.reel_delivery_policy import FOOTAGE_REVIEW_HOLD, footage_retry_at
+
+    now = datetime.fromisoformat("2026-12-15T13:50:00-05:00")
+    held = episode("2026-12-15", "tech_files")
+    held.update(reason=FOOTAGE_REVIEW_HOLD, source_run_id="9", hold={"source_run_id": "9"},
+                script={"presentation": "white_story_v1"}, repair_attempts=1, not_before=now.isoformat())
+    state = State([held])
+    path = "/contents/reel-delivery-queue/2026-12-15-tech_files.json"
+    monkeypatch.setattr(delivery_queue, "DeliveryQueue",
+                        lambda token: Mock(read=lambda key: (state.records[path], "sha")))
+    with pytest.raises(ValueError, match="requires a verified repair"):
+        delivery_queue.request("token", held["id"])
+    assert drain.recover_queue(state, now - timedelta(minutes=1), CONFIG)[0]["status"] == "held"
+    assert drain.recover_queue(state, now, CONFIG)[0]["status"] == "queued_repair_dispatched"
+    assert state.sent == [{"publish": "true", "date": "2026-12-15", "repair_held_white": "true"}]
+    assert state.records[path]["source_run_id"] == "9" and state.records[path]["dispatches"] == []
+    assert drain.recover_queue(state, now + timedelta(minutes=1), CONFIG)[0]["status"] == "held"
+    state.records[path].update(repair_retry_exhausted=True, repair_attempts=3)
+    assert drain.recover_queue(state, now + timedelta(hours=1), CONFIG)[0]["reason"] == FOOTAGE_REVIEW_HOLD
+    assert len(state.sent) == 1
+    assert footage_retry_at(held, now) == now + timedelta(minutes=20)
+    assert footage_retry_at(held, datetime.fromisoformat("2026-12-16T11:50:00-05:00")) is None
+
+
+def test_repair_binding_only_releases_exact_uploaded_render(monkeypatch, tmp_path):
+    from tools import repair_held_white_story as repair
+
+    key = "2026-12-15-tech_files"
+    now = datetime.fromisoformat("2026-12-15T13:50:00-05:00")
+    script = {"date": "2026-12-15", "edition": "tech_files", "presentation": "white_story_v1",
+              "title": "Desktop control", "narration": "Reviewed script.", "sources": [],
+              "delivery_queue_id": key}
+    held = dict(reason=repair.WHITE_REPAIR_RUNNING, repair_run_id="10", source_run_id="9",
+                hold={"source_run_id": "9"}, script=script, dispatches=["first", "second"])
+    queue = Mock()
+    monkeypatch.setattr(repair, "context", lambda: ("2026-12-15", key, now, queue, held, "current"))
+    monkeypatch.setattr(repair, "FOLDER", tmp_path)
+    monkeypatch.setenv("GITHUB_RUN_ID", "10")
+    proof = dict(queue_id=key, original_run_id="9", render_run_id="10", repair_queue_sha="current",
+                 publish=False, binding={"video": "verified"})
+    (tmp_path / "held_repair.json").write_text(json.dumps(proof))
+
+    def restore(kind, day, folder, run_id, *, publish_intent):
+        assert (kind, day, run_id, publish_intent) == ("tech_files", "2026-12-15", "10", True)
+        (folder / "script.json").write_text(json.dumps(script))
+        return True
+
+    monkeypatch.setattr(repair, "restore_run", restore)
+    fingerprint = Mock(return_value={"video": "changed"})
+    monkeypatch.setattr(repair.story_claims, "artifact_binding", fingerprint)
+    with pytest.raises(ValueError, match="differs"):
+        repair.bind("20")
+    queue.write.assert_not_called()
+    fingerprint.return_value = proof["binding"]
+    repair.bind("20")
+    record, sha = queue.write.call_args.args
+    assert sha == "current" and record["source_run_id"] == "10" and record["hold"]["released_at"]
+    assert record["script"] == script and record["dispatches"] == ["first", "second"]
+    assert record["corrected_export"]["binding"] == proof["binding"]

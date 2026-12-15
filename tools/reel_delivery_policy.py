@@ -1,12 +1,27 @@
 """Shared queue ordering and expiry rules; no provider or network dependencies."""
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
-from tools.publishing_window import NEWS_SLOTS, TZ
+from tools.publishing_window import NEWS_SLOTS, TZ, in_window, next_window
 
 FRESH_SLOTS = NEWS_SLOTS | {"tech_files"}
 NEWS_FRESHNESS_CARRY = timedelta(hours=12)
 
 NEWS_GRACE_HOUR = 12
+FOOTAGE_REVIEW_HOLD = "footage_review_provider_unavailable"
+WHITE_REPAIR_RUNNING = "held_white_story_repair_running"
+WHITE_REPAIR_FAILED = "held_white_story_repair_failed"
+WHITE_REPAIR_ORIGINAL = "held_flawed_white_story_export"
+MAX_WHITE_REPAIR_ATTEMPTS = 3
+
+
+def footage_retry_at(record, now, reset_at=None):
+    """Schedule a bounded retry only while this story can still be delivered."""
+    reset = datetime.fromtimestamp(reset_at, TZ) + timedelta(minutes=5) if reset_at else now
+    due = max(now + timedelta(minutes=20), reset)
+    if not in_window(due):
+        due = next_window(due)
+    return None if stale_news(record, due) else due
+
 
 
 class DeliveryExpired(ValueError):

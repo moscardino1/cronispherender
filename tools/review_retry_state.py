@@ -76,7 +76,14 @@ def record_unavailable(day, slot, token=None, now=None, error=None):
     reset_at = getattr(error, 'reset_at', None)
     resets = [reset_at or provider_reset(provider, token)] if provider in {'groq', 'openrouter'} else [provider_reset(provider, token) for provider in ("groq", "openrouter")]
     future = [r for r in resets if r > now.timestamp()]
-    if future:
+    from tools.openrouter_client import FootageReviewUnavailable
+    if isinstance(error, FootageReviewUnavailable):
+        from tools.reel_delivery_policy import FOOTAGE_REVIEW_HOLD, footage_retry_at
+        due = footage_retry_at({"slot": slot, "date": day}, now, min(future) if future else None) if count <= 2 else None
+        reason = FOOTAGE_REVIEW_HOLD
+        record["retry_exhausted"] = due is None
+        due = due or now + timedelta(days=2)
+    elif future:
         due = datetime.fromtimestamp(min(future), TZ) + timedelta(minutes=5)
         reason = "review_quota"
     elif count <= 2:
@@ -101,7 +108,7 @@ def clear_unavailable(day, slot, token=None):
     path = f"/contents/review-retry/{day}-{slot}.json"
     record, sha = store.read_path(path)
     if record:
-        record.update(not_before=datetime.now(TZ).isoformat(), reason="review_recovered", defers=0)
+        record.update(not_before=datetime.now(TZ).isoformat(), reason="review_recovered", defers=0, retry_exhausted=False)
         store.write_path(path, record, sha)
 
 
