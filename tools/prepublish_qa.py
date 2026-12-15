@@ -57,15 +57,25 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         if script.get("card_preview_only") or quality.get("card_preview_only"):
             raise ValueError("Card experiments are local previews")
         contract = quality["brand"]
-        if not brand.supported_tokens(contract.get("caption_tokens")):
-            raise ValueError("Reel captions do not use current shared-brand tokens")
-        brand.validate_card(folder / "reel_cover.jpg", contract["cover"])
-        brand.validate_card(folder / "source_end_card.png", contract["end"])
-        brand.require_matching_photo_layout(contract["cover"], contract["end"])
+        from tools import white_story
+        white = script.get("presentation") == white_story.FORMAT
         claim = require_headline(script.get("headline_claim"))
-        title = " ".join(t["text"] for t in contract["cover"]["text"] if t.get("highlight"))
-        if title != claim["text"]:
-            raise ValueError("Displayed headline differs from its source-bound claim")
+        if white:
+            from tools.publishing_window import slot_for
+            edition = script.get("edition")
+            if (not white_story.eligible(slot_for(edition, script.get("slot", "news")), edition)
+                    or script.get("brand_v4") or quality.get("body_layout") != white_story.FORMAT
+                    or brand.sha(folder / "reel_cover.jpg") != contract["cover"]["sha256"]):
+                raise ValueError("Invalid White Story presentation or cover")
+        else:
+            if not brand.supported_tokens(contract.get("caption_tokens")):
+                raise ValueError("Reel captions do not use current shared-brand tokens")
+            brand.validate_card(folder / "reel_cover.jpg", contract["cover"])
+            brand.validate_card(folder / "source_end_card.png", contract["end"])
+            brand.require_matching_photo_layout(contract["cover"], contract["end"])
+            title = " ".join(t["text"] for t in contract["cover"]["text"] if t.get("highlight"))
+            if title != claim["text"]:
+                raise ValueError("Displayed headline differs from its source-bound claim")
         publishers = ([source["newsroom"] for source in script.get("sources", [])]
                       or ([script["source"]["name"]] if script.get("source", {}).get("name") else
                           [ref["publisher"] for ref in claim["evidence"]]))
@@ -144,37 +154,37 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
             raise ValueError("Missing encoded-scene timing for the moving-footage check")
         if abs(timings[-1]["end"] - quality["source_end_card"]["narration_duration"]) > .05:
             raise ValueError("Encoded-scene timing does not cover the complete narration")
-        from tools.tech_history_branding import narration_offset, OPENING_VERSION
-        opening = quality["source_end_card"].get("opening_cover", {})
-        if opening.get("version") != OPENING_VERSION or narration_offset(opening) != 0:
-            raise ValueError("Reel must start on moving footage with immediate narration")
-        opening_seconds = 0
-        motion = require_moving_scenes(video, timings, folder, opening_seconds=opening_seconds,
-            narration_starts_at=narration_offset(quality["source_end_card"]["opening_cover"]))
-        from tools.reel_credits import require_final_frame
-        from tools.reel_opening import require_title
-        from tools.tech_video_review import sample_sheet
-        import shutil
         end = quality["source_end_card"]
         from tools.reel_runtime import require_reel_runtime
-        from tools.reel_formats import series_for
-        expected_series = (series_for(script) if script.get("sources") else script.get("series", "Tech Origins"))
-        if end["series_card"].get("series") != expected_series:
-            raise ValueError("Series ending must match the script lane")
-        info = subprocess.run([shutil.which("ffprobe"), "-v", "error", "-show_entries", "format=duration",
-                               "-of", "default=noprint_wrappers=1:nokey=1", str(video)],
-                              check=True, capture_output=True, text=True)
-        require_reel_runtime(float(info.stdout.strip()), end["narration_duration"],
-                             series=expected_series)
-        require_final_frame(video, end, shutil.which("ffmpeg"))
-        if end.get("opening_title", {}).get("text") != claim["text"]:
-            raise ValueError("Opening title differs from the factual cover title")
-        if layout:
-            from tools.reel_opening import require_current_cover
-            require_title(video, claim["text"], folder, shutil.which("ffmpeg"), motion=end["opening_title"])
-            require_current_cover(video, folder / "reel_cover.jpg", shutil.which("ffmpeg"))
+        from tools.tech_video_review import sample_sheet
+        import shutil
+        motion = require_moving_scenes(video, timings, folder, opening_seconds=0, narration_starts_at=0)
+        if white:
+            white_story.validate_presentation(video, folder, script, quality, shutil.which("ffmpeg"))
         else:
-            require_title(video, claim["text"], folder, shutil.which("ffmpeg"))
+            from tools.tech_history_branding import narration_offset, OPENING_VERSION
+            opening = end.get("opening_cover", {})
+            if opening.get("version") != OPENING_VERSION or narration_offset(opening) != 0:
+                raise ValueError("Reel must start on moving footage with immediate narration")
+            from tools.reel_credits import require_final_frame
+            from tools.reel_opening import require_title
+            from tools.reel_formats import series_for
+            expected_series = (series_for(script) if script.get("sources") else script.get("series", "Tech Origins"))
+            if end["series_card"].get("series") != expected_series:
+                raise ValueError("Series ending must match the script lane")
+            info = subprocess.run([shutil.which("ffprobe"), "-v", "error", "-show_entries", "format=duration",
+                                   "-of", "default=noprint_wrappers=1:nokey=1", str(video)],
+                                  check=True, capture_output=True, text=True)
+            require_reel_runtime(float(info.stdout.strip()), end["narration_duration"], series=expected_series)
+            require_final_frame(video, end, shutil.which("ffmpeg"))
+            if end.get("opening_title", {}).get("text") != claim["text"]:
+                raise ValueError("Opening title differs from the factual cover title")
+            if layout:
+                from tools.reel_opening import require_current_cover
+                require_title(video, claim["text"], folder, shutil.which("ffmpeg"), motion=end["opening_title"])
+                require_current_cover(video, folder / "reel_cover.jpg", shutil.which("ffmpeg"))
+            else:
+                require_title(video, claim["text"], folder, shutil.which("ffmpeg"))
         _, first = sample_sheet(video, [0.0, .25, .5], folder / "prepublish_motion" / "opening.jpg")
         if not 0 <= script.get("speech_start_seconds", 999) <= .5:
             raise ValueError("Narration must start within half a second")
@@ -184,9 +194,10 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         peak = re.search(r"max_volume:\s*(-?[\d.]+|-inf) dB", measured)
         if not peak or peak.group(1) == "-inf" or float(peak.group(1)) < -45:
             raise ValueError("The first half-second of narration is silent")
-        if contract["end"].get("kind") != "series_end" or contract["end"].get("lane") not in brand.LANES:
+        if not white and (contract["end"].get("kind") != "series_end"
+                          or contract["end"].get("lane") not in brand.LANES):
             raise ValueError("The last frame must be the lane's series card")
-        result = {"passed": True, "brand": contract["cover"]["tokens"]["version"] if layout else brand.VERSION, "kind": "reel", "video_sha256": brand.sha(video), "first_frame": first, "moving_scenes": motion}
+        result = {"passed": True, "brand": white_story.FORMAT if white else brand.CURRENT_THING if layout else brand.VERSION, "kind": "reel", "video_sha256": brand.sha(video), "first_frame": first, "moving_scenes": motion}
     except (ValueError, KeyError, TypeError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
         reject(folder, exc)
     (folder / "prepublish_qa.json").write_text(json.dumps(result, indent=2))

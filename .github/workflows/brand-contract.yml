@@ -63,6 +63,7 @@ jobs:
           tests/test_news_cards.py
           tests/test_files_white.py
           tests/test_white_spoken.py
+          tests/test_scheduled_white_story.py
           tests/test_dated_price_writer.py
           tests/test_origins_writer_validators.py
           tests/test_footage_provider_handling.py

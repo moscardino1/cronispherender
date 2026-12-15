@@ -121,7 +121,7 @@ def render_with_visual_recovery(script, folder, *, pilot=False, recent_assets=()
                 "review requirements still apply. " + CONCRETE_QUERY_RULE
                 + " Give the failed scenes new concrete physical-noun queries. Previous plan and failure: "
                 + json.dumps(record["failed_plan"])))
-        for field in ("replay_source_run", "delivery_queue_id", "slot"):
+        for field in ("replay_source_run", "delivery_queue_id", "slot", "presentation"):
             if field in script:
                 revised[field] = script[field]
         dump(folder / "script.json", revised)
@@ -323,6 +323,8 @@ def wait_for_deployment(base, headers, *, replay=False, slot="news"):
                     and "publisher_busy" in response.json()
                     and (not headers.get("X-News-Story-Claims")
                          or response.json().get("news_story_claims") == story_claims.CAPABILITY)
+                    and (not headers.get("X-White-Story")
+                         or response.json().get("white_story") == headers["X-White-Story"])
                     and (slot != "hot" or slot in response.json().get("slots", []))
                     and (not replay or response.json().get("archived_replay") == 1)):
                 break
@@ -675,6 +677,15 @@ def main():
             raise RuntimeError("Previous intent is uncertain; inspect Instagram, no blind retry")
         print(json.dumps(response.json()), flush=True)
         return response.json()
+    from tools import white_story
+    presentation = queued["script"].get("presentation") if queued else None
+    if not queued and white_story.scheduled(slot, edition, publish=publish,
+            override=any((pilot, forced, replay, reuse, white_preview, os.getenv("REPLAY_SOURCE_RUN"),
+                          day != day_today))):
+        presentation = white_story.FORMAT
+    if presentation == white_story.FORMAT:
+        headers["X-White-Story"] = presentation
+        wait_for_deployment(base, headers, replay=replay, **slot_options)
     folder = Path("output/" + edition if edition in {"tech_files", "tech_backup"} else "output/evening_briefing")
     folder.mkdir(parents=True, exist_ok=True)
     from tools import files_white
@@ -741,6 +752,8 @@ def main():
     from tools.brand_current import preview_requested, require_approved_for_publish
     preview_v4 = preview_requested("PUBLISH_EVENING")
     if (not white_preview and not reuse and script and (folder / "video_quality.json").exists()
+            and (not presentation or (script.get("presentation") == presentation
+                                      and script.get("delivery_queue_id") == f"{day}-{slot}"))
             and (not preview_v4 or script.get("brand_v4"))):
         try:
             validate_artifact(folder, day, pilot=pilot, edition=edition, replay=replay, queued=queued, **slot_options)
@@ -851,6 +864,11 @@ def main():
             dump(folder / "sources.json", script["sources"])
             dump(folder / "hot-history.json", {"hot": [], "news": recent_stories})
             return {"ok": True, "published": False, "preview": save_preview(folder, script, os.environ["GITHUB_RUN_ID"])}
+        if presentation:
+            script["presentation"] = presentation
+            script["delivery_queue_id"] = f"{day}-{slot}"
+        else:
+            script.pop("presentation", None)
         if queued:
             script["delivery_queue_id"] = queued["id"]
         from tools.tech_video_review import VisualPlanRejected

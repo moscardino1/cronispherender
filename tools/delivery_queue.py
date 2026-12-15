@@ -164,6 +164,7 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
         original = previous.get("script", {})
         if (not claimed and files_binding is None and record["state"] == "queued" and slot != "carousel" and run_id
                 and run_id != previous.get("source_run_id")
+                and script.get("presentation") == original.get("presentation")
                 and script.get("narration") and script["narration"] == original.get("narration")
                 and script.get("sources") and script["sources"] == original.get("sources")):
             record = {**record, "script": script, "source_run_id": run_id,
@@ -237,6 +238,7 @@ def retain_validated_export(folder, key, token):
         raise story_claims.ClaimBlocked("Claimed News must retain its original export")
     original = previous["script"]
     if (script.get("delivery_queue_id") != key or script.get("date") != previous["date"]
+            or script.get("presentation") != original.get("presentation")
             or script.get("narration") != original.get("narration")
             or script.get("sources") != original.get("sources")):
         raise ValueError("Validated export cannot replace a different queued story")

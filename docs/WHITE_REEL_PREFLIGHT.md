@@ -1,5 +1,22 @@
 # White Meme reel preflight
 
+## Scheduled White Story
+
+The regular Tech Files (09:15), Hot News (11:30) and After the Close (17:30) workflows
+prepare the White Story format on new episodes in America/Toronto. These use the ordinary
+review, queue, pacing, and receipt checks, with standing approval for the presentation.
+Origins and the dated preview/trial paths use their existing formats. A queued episode keeps
+its original presentation. The runner checks that Render supports White Story before starting
+a White job. Set the repository variable `SCHEDULED_WHITE_STORY=0` to pause new White Story
+selection. Existing approved queue records can still resume.
+
+White Story uses licensed moving footage, the deterministic Bricolage/Plex cover and caption
+plates, and a 2.5-second follow overlay. It shows the sourced number or a matching labeled
+painting where the material supports it. A story without either still renders with moving
+footage and full speech captions.
+
+## Dated trial and private previews
+
 This branch is a private implementation and verification pass. Both White paths stay off by default. Midday Daily Brief means the 11:30 America/Toronto Hot workflow, with effective slot `hot` and edition `daily_news`. After the Close, Origins including its backup, Tech, Drawn and existing schedules keep their current paths.
 
 ## Approval and the served export

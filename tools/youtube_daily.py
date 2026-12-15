@@ -848,7 +848,7 @@ def _render_daily_stock_segment(
     ffmpeg: str,
     clip: Path,
     audio: Path,
-    subtitles: Path,
+    subtitles: Path | None,
     destination: Path,
     duration: float,
     label: str,
@@ -877,9 +877,10 @@ def _render_daily_stock_segment(
         # when that card ends, so no loop or frozen footage is visible.
         background = (f"[0:v]tpad=start_mode=clone:start_duration={hidden_lead_in:.3f}[footage];"
                       + background.replace("[0:v]", "[footage]"))
+    subtitle_filter = f"{_subtitles_filter(subtitles)}," if subtitles is not None else ""
     filter_complex = background + (
         "[bg][2:v]overlay=0:0:shortest=1,"
-        f"{_subtitles_filter(subtitles)},fps=25,format=yuv420p[vout]"
+        f"{subtitle_filter}fps=25,format=yuv420p[vout]"
     )
     subprocess.run(
         [

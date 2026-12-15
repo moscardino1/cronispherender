@@ -197,7 +197,16 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
         raise ValueError("Missing successful editorial review")
     quality = json.loads((folder / "video_quality.json").read_text())
     from tools.tech_history_branding import BODY_LAYOUT
-    if quality.get("body_layout") != BODY_LAYOUT:
+    from tools import white_story
+    presentation = script.get("presentation")
+    white = presentation == white_story.FORMAT
+    if presentation is not None and (not white or pilot
+            or not white_story.eligible(slot_for(script["edition"], slot), script["edition"])
+            or script.get("delivery_queue_id") != f'{day}-{slot_for(script["edition"], slot)}'):
+        raise ValueError("Artifact carries an invalid scheduled White presentation")
+    if queued and (queued["script"].get("presentation") != presentation):
+        raise ValueError("Queued episode cannot change presentation")
+    if quality.get("body_layout") != (white_story.FORMAT if white else BODY_LAYOUT):
         raise ValueError("Artifact must use the shared captions-only Reel layout")
     if replay and quality.get("cover_date") != day:
         raise ValueError("Catch-up cover must display the original editorial date")
@@ -223,12 +232,12 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
     if caption != build_caption(script) or len(caption) > 2200:
         raise ValueError("Caption does not match reviewed script")
     video, cover = folder / "evening-briefing.mp4", folder / "reel_cover.jpg"
-    require_end_card(video, quality.get("source_end_card"))
+    require_end_card(video, quality.get("source_end_card"), allow_white=white)
     if any(not any(s["url"] in line for line in quality["source_end_card"]["sources"]) for s in sources):
         raise ValueError("End card missing an editorial source")
     end_card = quality["source_end_card"]
     for filename, expected in [("source_end_card.png", end_card.get("card_sha256")),
-                               ("series_end_card.png", end_card.get("series_card", {}).get("card_sha256"))]:
+                               ("series_end_card.png", end_card["card_sha256"] if white else end_card.get("series_card", {}).get("card_sha256"))]:
         card = folder / filename
         if digest(card) != expected:
             raise ValueError("Artifact card digest mismatch: " + filename)
@@ -243,10 +252,11 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
         image.verify()
     from tools.prepublish_qa import check_reel
     check_reel(folder, quality=quality, script=script)
-    measured = verify_media(video, shutil.which("ffmpeg"), shutil.which("ffprobe"), end_card=quality.get("source_end_card"))
+    measured = verify_media(video, shutil.which("ffmpeg"), shutil.which("ffprobe"),
+                            end_card=quality.get("source_end_card"), allow_white=white)
     from tools.reel_runtime import require_reel_runtime
     from tools.reel_formats import series_for
-    if quality["source_end_card"]["series_card"].get("series") != series_for(script):
+    if end_card["white_follow" if white else "series_card"].get("series") != series_for(script):
         raise ValueError("Series ending must match the script lane")
     require_reel_runtime(measured["duration"], measured.get("narration_duration", measured["duration"]))
     return {"video": str(video), "cover": str(cover), "caption": caption, "script": script, "quality": quality}

@@ -94,6 +94,7 @@ jobs:
           EDITORIAL_DATE: ${{ inputs.date }}
           REPLAY_EVENING: ${{ inputs.replay || false }}
           REPLAY_SOURCE_RUN: ${{ inputs.source_run_id }}
+          SCHEDULED_WHITE_STORY: ${{ vars.SCHEDULED_WHITE_STORY == '' && '1' || vars.SCHEDULED_WHITE_STORY }}
           PUBLISH_EVENING: ${{ github.event_name == 'schedule' || inputs.publish }}
           EVENING_PILOT: ${{ github.event_name == 'workflow_dispatch' && inputs.pilot }}
           UPLOAD_YOUTUBE: ${{ github.event_name == 'workflow_dispatch' && inputs.upload }}
