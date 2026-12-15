@@ -160,7 +160,7 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         import shutil
         motion = require_moving_scenes(video, timings, folder, opening_seconds=0, narration_starts_at=0)
         if white:
-            white_story.validate_presentation(video, folder, script, quality, shutil.which("ffmpeg"))
+            caption_verification = white_story.validate_presentation(video, folder, script, quality, shutil.which("ffmpeg"))
         else:
             from tools.tech_history_branding import narration_offset, OPENING_VERSION
             opening = end.get("opening_cover", {})
@@ -198,6 +198,8 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
                           or contract["end"].get("lane") not in brand.LANES):
             raise ValueError("The last frame must be the lane's series card")
         result = {"passed": True, "brand": white_story.FORMAT if white else brand.CURRENT_THING if layout else brand.VERSION, "kind": "reel", "video_sha256": brand.sha(video), "first_frame": first, "moving_scenes": motion}
+        if white:
+            result["white_caption_verification"] = caption_verification
     except (ValueError, KeyError, TypeError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
         reject(folder, exc)
     (folder / "prepublish_qa.json").write_text(json.dumps(result, indent=2))

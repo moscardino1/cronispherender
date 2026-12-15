@@ -107,3 +107,32 @@ def test_scheduled_export_encodes_full_story_subtitles_and_follow(tmp_path):
     assert report["frames_checked"] == 360
     assert quality["duration"] == pytest.approx(14.5, abs=.05)
     assert end["caption_credits"]  # The matched, labeled painting was encoded.
+
+
+def test_proper_noun_is_not_an_aviation_subject_for_desktop_software():
+    from tools.evening_render import footage_scene_plan
+    from tools.tech_video_review import known_subject_mismatch
+
+    script = {"title": "OpenAI launches Skydive for macOS",
+              "narration": "Skydive controls your computer on macOS.",
+              "date": "2026-12-15"}
+    for query in ("Skydive available Pro users", "SkyJump agent", "OpenAI Skydive desktop feature"):
+        scene = {"visual_query": query, "narration": "The feature is available to eligible subscribers."}
+        story, planned = footage_scene_plan(script, scene, 3)
+        assert "MacBook" in story.visual_queries[0][0]
+        assert all("skydive" not in alternative.casefold() for alternative, _ in story.visual_queries)
+        assert known_subject_mismatch(planned, {"stock_title": "people getting off a small plane",
+            "visual_review": {"verdict": {"evidence": [{"observation": "Skydivers in parachute harnesses"}]}}})
+        assert not known_subject_mismatch(planned, {"stock_title": "Hands controlling a MacBook"})
+
+
+def test_white_story_normalizes_nonbreaking_hyphen_and_refuses_missing_glyphs():
+    assert white_story.display_text("computer‑control – 15‑second") == "computer-control - 15-second"
+    for font_mode in ({"cover": True}, {"bold": False}, {}):
+        assert white_story.display_text("computer‑control", **font_mode) == "computer-control"
+        with pytest.raises(ValueError, match=r"U\+10FFFF"):
+            white_story.display_text(chr(0x10FFFF), **font_mode)
+    cover = white_story.headline_plate("macOS computer‑control", cover=True)
+    caption = white_story.caption_plate("macOS computer‑control")
+    assert cover.tobytes() == white_story.headline_plate("macOS computer-control", cover=True).tobytes()
+    assert caption.tobytes() == white_story.caption_plate("macOS computer-control").tobytes()

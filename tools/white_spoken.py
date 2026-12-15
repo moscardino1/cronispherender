@@ -5,6 +5,7 @@ import json
 import math
 from pathlib import Path
 import subprocess
+import time
 from tempfile import TemporaryDirectory
 
 from PIL import Image, ImageChops, ImageDraw, ImageStat
@@ -14,6 +15,7 @@ from tools.video_briefing import normalized, write_captions
 
 VERSION = "white_spoken_v1"
 FPS = 30
+VERIFY_TIMEOUT_SECONDS = 90  # The existing upload read budget is 180 seconds.
 RAIL = (72, 1496, 896, 1624)
 SIZE = (RAIL[2] - RAIL[0], RAIL[3] - RAIL[1])
 SAMPLE = (206, 32)
@@ -142,17 +144,19 @@ def burn(video, script, words, duration, ffmpeg, *, plate_renderer=plate):
     revised.replace(video)
 
 
-def verify(video, script, words, quality, ffmpeg, *, plate_renderer=plate, transparent_gaps=False):
+def verify(video, script, words, quality, ffmpeg, *, plate_renderer=plate, transparent_gaps=False, measure=False):
     """Read every decoded body frame in the rail and compare the expected caption pixels."""
     duration = quality["narration_duration"]
     cues = transcript(script, words, duration)
     count = round(duration * FPS)
     x, y = RAIL[:2]
+    started = time.monotonic()
     samples = subprocess.run(
         [ffmpeg, "-v", "error", "-threads", "1", "-i", str(video), "-an", "-filter_threads", "1",
          "-vf", f"crop={SIZE[0]}:{SIZE[1]}:{x}:{y},scale={SAMPLE[0]}:{SAMPLE[1]}:flags=area",
          "-frames:v", str(count), "-f", "rawvideo", "-pix_fmt", "rgb24", "-threads", "1", "pipe:1"],
-        capture_output=True, check=True, timeout=35).stdout
+        capture_output=True, check=True, timeout=VERIFY_TIMEOUT_SECONDS).stdout
+    decode_seconds = time.monotonic() - started
     stride = SAMPLE[0] * SAMPLE[1] * 3
     if len(samples) != count * stride:
         raise ValueError("White caption QA could not decode the complete body")
@@ -167,4 +171,11 @@ def verify(video, script, words, quality, ffmpeg, *, plate_renderer=plate, trans
             if (max(ImageStat.Stat(delta).mean) > (5 if text else 3)
                     or any(high > 13 for _, high in tiles.getextrema())):
                 raise ValueError(f"Missing, substituted or mistimed burned-in White caption at frame {index}")
-    return {"version": VERSION, "cue_sha256": cue_digest(cues), "cues": len(cues), "frames_checked": count}
+    elapsed = time.monotonic() - started
+    print(f"WHITE_CAPTION_VERIFY frames={count} decode_seconds={decode_seconds:.2f} "
+          f"total_seconds={elapsed:.2f} decode_budget_seconds={VERIFY_TIMEOUT_SECONDS}", flush=True)
+    report = {"version": VERSION, "cue_sha256": cue_digest(cues), "cues": len(cues), "frames_checked": count}
+    if measure:
+        report.update(decode_seconds=round(decode_seconds, 3), elapsed_seconds=round(elapsed, 3),
+                      decode_budget_seconds=VERIFY_TIMEOUT_SECONDS)
+    return report

@@ -438,6 +438,9 @@ def known_subject_mismatch(scene, candidate):
                            ("title", "description", "stock_title", "stock_description")).lower()
     verdict = candidate.get("visual_review", {}).get("verdict", {})
     description += " " + " ".join(str(item.get("observation", "")) for item in verdict.get("evidence", []) if isinstance(item, dict)).lower()
+    if (re.search(r"\b(?:macbook laptop|mac desktop|desktop computer|desktop software)\b", text)
+            and re.search(r"\b(?:skydive|skydivers?|skydiving|parachut\w*|aircraft|airplanes?|tarmac)\b", description)):
+        return True
     if (re.search(r"\b(?:game development|video game|gaming monitor|3d modeling)\b", text)
             and re.search(r"\b(?:3[ -]?d[ -]?print(?:er|ing)?s?|filament|extruder)\b", description)):
         return True
