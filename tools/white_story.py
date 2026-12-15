@@ -76,6 +76,7 @@ def headline_plate(headline, *, cover=False):
     image = Image.new("RGBA", SIZE)
     card(image, "CRONISPHERE", (72, 255, 505, 330), background=BLUE, size=40)
     card(image, headline, HEADLINE_BOX, cover=cover, size=96)
+    card(image, "ILLUSTRATIVE FOOTAGE", (72, 1330, 500, 1402), background=YELLOW, ink=INK, size=28)
     return image
 
 
@@ -205,27 +206,30 @@ def finish(video, folder, script, cover_photo, words, duration, ffmpeg, *, foota
     follow_path = folder / "source_end_card.png"
     follow.save(follow_path)
     shutil.copyfile(follow_path, folder / "series_end_card.png")
+    clean_body = folder / "white-unsubtitled.mp4"
+    shutil.copyfile(video, clean_body)
     white_spoken.burn(video, script, words, duration, ffmpeg, plate_renderer=caption_plate)
-    args = ["-threads", 2, "-i", video]
+    args = ["-threads", 2, "-i", video, "-threads", 2, "-i", clean_body,
+            "-loop", 1, "-framerate", 30, "-i", follow_path]
     filters = [
-        "[0:v]split[body_input][tail_input];",
-        f"[body_input]trim=end_frame={round(duration * 30)},setpts=PTS-STARTPTS,setsar=1[story];",
-        "[tail_input]trim=start_frame=5:end_frame=80,setpts=PTS-STARTPTS,setsar=1[tail];",
+        f"[0:v]trim=end_frame={round(duration * 30)},setpts=PTS-STARTPTS,setsar=1[story];",
+        "[1:v]fps=30,trim=start_frame=5:end_frame=80,setpts=PTS-STARTPTS,setsar=1[tail];",
+        "[tail][2:v]overlay=shortest=1[f];[story][f]concat=n=2:v=1:a=0[v0];",
     ]
-    args.extend(["-loop", 1, "-framerate", 30, "-i", follow_path])
-    filters.append("[tail][1:v]overlay=shortest=1[f];[story][f]concat=n=2:v=1:a=0[v0];")
-    for i, (start, stop, plate) in enumerate(panels, 2):
+    label = "v0"
+    for i, (start, stop, plate) in enumerate(panels, 3):
         path = folder / f"white-overlay-{i}.png"
         plate.save(path)
         args.extend(["-loop", 1, "-framerate", 30, "-i", path])
-        current = 0 if i == 2 else i - 1
-        filters.append(f"[v{current}][{i}:v]overlay=eof_action=pass:enable='gte(t,{start:.5f})*lt(t,{stop:.5f})'[v{i}];")
+        filters.append(f"[{label}][{i}:v]overlay=eof_action=pass:enable='gte(t,{start:.5f})*lt(t,{stop:.5f})'[v{i}];")
+        label = f"v{i}"
     output = folder / "white-finished.mp4"
     encoder(ffmpeg, *args, "-filter_complex_threads", 1, "-filter_complex", "".join(filters).rstrip(";"),
-            "-map", f"[v{len(panels) + 1}]", "-map", "0:a", "-af", "apad=pad_dur=2.5", "-r", 30,
+            "-map", f"[{label}]", "-map", "0:a", "-af", "apad=pad_dur=2.5", "-r", 30,
             "-c:v", "libx264", "-crf", 17, "-preset", "veryfast", "-threads", 2, "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-t", round(duration * 30) / 30 + HOLD, "-movflags", "+faststart", output)
     output.replace(video)
+    clean_body.unlink()
     credits = source_credits(script["sources"])
     media_credits = visual_credits(meme, footage)
     print(f"WHITE_STORY meme={'shown' if meme else 'no_matching_art'}", flush=True)
