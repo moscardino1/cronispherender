@@ -229,3 +229,67 @@ def test_white_caption_keeps_reviewed_headline_source_and_art_credit():
     assert script["scenes"][0]["narration"] in caption
     assert script["visual_credits"][0] in caption
     assert caption.endswith("Source: The Verge; TechCrunch")
+
+
+def test_complete_tech_files_render_uses_only_cleared_metadata(tmp_path, monkeypatch, capfd):
+    import json
+    import shutil
+    from unittest.mock import Mock
+
+    from tools import evening_render, openrouter_client, youtube_daily
+    from tools.news_card_render import encoder
+
+    ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
+    if not ffmpeg or not ffprobe:
+        pytest.skip("FFmpeg and ffprobe required")
+    fixture = tmp_path / "stock-source.mp4"
+    audio = tmp_path / "narration.wav"
+    encoder(ffmpeg, "-f", "lavfi", "-i", "testsrc2=s=720x1280:r=25", "-t", "8",
+            "-pix_fmt", "yuv420p", "-c:v", "libx264", "-preset", "ultrafast", "-threads", 2, fixture)
+    encoder(ffmpeg, "-f", "lavfi", "-i", "sine=f=440", "-t", "12.2", "-c:a", "pcm_s16le", audio)
+    lines = ["OpenAI says Skydive controls computers on macOS.", "A cursor navigates the desktop interface.",
+             "The computer workflow starts with a command.", "Early access is limited to subscribers."]
+    words = [{"text": word, "start": i * 3 + .12 + j * .34, "end": i * 3 + .4 + j * .34}
+             for i, line in enumerate(lines) for j, word in enumerate(line.split())]
+    day = "2026-12-16"
+    report = {"id": "a", "newsroom": "Fixture Outlet", "url": "https://example.org/report",
+              "text": " ".join(lines), "published_at": day + "T14:00:00+00:00"}
+    script = {"date": day, "edition": "tech_files", "version": "fixture",
+              "presentation": white_story.FORMAT, "title": lines[0], "narration": " ".join(lines),
+              "sources": [report], "fact_review": {"supported": True},
+              "why_it_matters": "The release adds a new way to interact with a Mac.",
+              "question": "Would you try it?",
+              "scenes": [{"narration": line, "visual_query": "Skydive desktop feature",
+                          "evidence": [{"source_id": "a", "quote": line}]} for line in lines]}
+
+    def stock(asset, title):
+        slug = title.replace(" ", "-")
+        return {"provider": "pexels", "remote_id": str(asset), "title": f"{title} {asset}",
+                "source_url": f"https://www.pexels.com/video/{slug}-{asset}/",
+                "video_url": f"https://videos.pexels.com/video-files/{asset}/{asset}.mp4",
+                "duration": 8, "author": "Synthetic fixture operator", "license": "Pexels License",
+                "license_url": "https://www.pexels.com/license/", "context": "Illustrative footage"}
+
+    clips = [stock(1, "a skydiver using laptop on an airplane"), stock(2, "laptop on table"),
+             *(stock(asset, "operator using a laptop with keyboard") for asset in range(3, 7))]
+    monkeypatch.setenv("VIDEO_PROVIDERS", "pexels")
+    monkeypatch.setenv("PEXELS_API_KEY", "fixture")
+    monkeypatch.setenv("YOUTUBE_FFMPEG_THREADS", "2")
+    monkeypatch.setattr(evening_render, "cache_narration", lambda *args: (audio, words))
+    monkeypatch.setattr(youtube_daily, "_search_stock_video_candidates", lambda *args, **kwargs: clips)
+    monkeypatch.setattr(youtube_daily, "_download_stock_video", lambda url, path: shutil.copyfile(fixture, path))
+    monkeypatch.setattr(youtube_daily, "_recent_stock_video_keys", lambda *args: set())
+    monkeypatch.setattr(youtube_daily, "_record_stock_video_use", lambda *args: None)
+    monkeypatch.setattr(openrouter_client, "review_json", image_api := Mock(
+        side_effect=AssertionError("The slot must not call an image reviewer")))
+    quality = evening_render.render(script, tmp_path)
+    proof = json.loads((tmp_path / "prepublish_qa.json").read_text())
+    assert quality["passed"] and proof["passed"]
+    assert [item["asset_id"] for item in proof["footage_metadata_reviews"]] == ["3", "4", "5", "6"]
+    logs = capfd.readouterr().out
+    (tmp_path / "footage-review.log").write_text(logs)
+    assert logs.count('"accepted": true') == 4
+    assert '"reason": "conflicting_metadata"' in logs
+    assert '"reason": "missing_desktop_subject_or_workflow"' in logs
+    assert "FOOTAGE_REVIEW_ATTEMPT" not in logs
+    image_api.assert_not_called()

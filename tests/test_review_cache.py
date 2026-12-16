@@ -122,15 +122,15 @@ def test_unavailable_and_malformed_never_cached(tmp_path, monkeypatch, store):
     assert not store.records
 
 
-def test_six_cached_negative_candidates_do_not_spend_budget(tmp_path, monkeypatch, store):
+def test_legacy_vision_cache_does_not_decide_metadata_selection(tmp_path, monkeypatch, store):
     from tools import youtube_daily
     story = youtube_daily.DailyStory('tech_history', 'coffee', 'Coffee brewing.', [], '2026-11-22',
                                     visual_queries=[('coffee brewing', ('coffee',))])
     plan = {'narration': 'Coffee brewing.', 'headline': 'Coffee pot', 'visual_contract': {'must_show': 'coffee pot'},
             'visual_queries': story.visual_queries}
     def candidate(i):
-        return {'provider': 'pexels', 'remote_id': str(i), 'source_url': f'https://www.pexels.com/video/{i}',
-            'video_url': f'https://videos.pexels.com/{i}.mp4', 'title': 'coffee pot brewing',
+        return {'provider': 'pexels', 'remote_id': str(i), 'source_url': f'https://www.pexels.com/video/coffee-pot-brewing-{i}/',
+            'video_url': f'https://videos.pexels.com/video-files/{i}/{i}.mp4', 'title': f'coffee pot brewing {i}',
             'license': 'Pexels License', 'license_url': 'https://www.pexels.com/license/', 'author': 'Operator'}
     clips = [candidate(i) for i in range(7)]
     video = tmp_path / 'old.mp4'
@@ -150,12 +150,15 @@ def test_six_cached_negative_candidates_do_not_spend_budget(tmp_path, monkeypatc
     monkeypatch.setattr(youtube_daily, '_media_duration', lambda *a: 9)
     monkeypatch.setattr(youtube_daily, '_recent_stock_video_keys', lambda *a: set())
     monkeypatch.setattr(youtube_daily, '_record_stock_video_use', lambda *a: None)
-    reviewer = Mock(side_effect=lambda video, scene, index, *a, **kw: report(video, scene, times))
+    reviewer = Mock(side_effect=AssertionError("unexpected image review"))
     monkeypatch.setattr(review, 'review_frames', reviewer)
+    monkeypatch.setattr(review, 'sample_sheet', lambda _, times, path:
+                        (b"", [{"at_seconds": t, "frame_sha256": "a" * 64} for t in times]))
     kind, _, meta = review._select_reviewed_clip_once(story, plan, tmp_path, tmp_path / 'stock', 0, 6, set())
-    assert kind == 'video' and meta['stock_remote_id'] == '6'
-    assert downloads == [clips[6]['video_url']] and reviewer.call_count == 1
+    assert kind == 'video' and meta['stock_remote_id'] == '0'
+    assert downloads == [clips[0]['video_url']]
+    reviewer.assert_not_called()
     ledger_path = next((tmp_path / 'visual_review/scene_0').glob('candidate_ledger_*.json'))
     ledger = json.loads(ledger_path.read_text())
-    assert len(ledger['cached_rejections']) == 6 and len(ledger['candidates']) == 1
-    assert all(item['failure_type'] == 'cached_negative' for item in ledger['cached_rejections'])
+    assert len(ledger['candidates']) == 1
+    assert ledger['candidates'][0]['status'] == 'source_approved'

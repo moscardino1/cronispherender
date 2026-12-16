@@ -84,7 +84,7 @@ def require_video_sequence(report, scenes):
     if (len(records) != len(scenes)
             or any(r.get("kind") != "video" or r.get("scene") != i
                    or not all(r.get(k) for k in ("stock_url", "stock_author", "stock_license", "stock_license_url"))
-                   or (not validate_provenance(r, scenes[i], i) if r.get("query_provenance")
+                   or (not validate_provenance(r, scenes[i], i) if r.get("query_provenance") or "metadata_evidence" in r.get("visual_review", {})
                        else r.get("stock_query") not in {q for q, _ in scenes[i]["visual_queries"]})
                    for i, r in enumerate(records))):
         raise ValueError("Tech Files requires reviewed video for every narrated scene")

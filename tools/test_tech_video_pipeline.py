@@ -489,47 +489,49 @@ def test_invalid_ready_artifact_is_never_copied_to_publish_folder(tmp_path, monk
     assert not (tmp_path / "publish").exists()
 
 
-@pytest.mark.parametrize("alternate_provider", [False, True])
-def test_visual_selector_retries_wrong_subject_and_keeps_approved_file(edited, tmp_path, alternate_provider):
+def pexels_coffee_clip(index, title="coffee pot brewing"):
+    return {"provider": "pexels", "remote_id": str(index), "title": f"{title} {index}",
+            "source_url": f"https://www.pexels.com/video/{title.replace(' ', '-')}-{index}/",
+            "video_url": f"https://videos.pexels.com/video-files/{index}/{index}.mp4",
+            "license": "Pexels License", "license_url": "https://www.pexels.com/license/", "author": "Operator"}
+
+
+def stock_frames(video, times, destination):
+    return b"", [{"at_seconds": stamp, "frame_sha256": "a" * 64} for stamp in times]
+
+
+def test_visual_selector_rejects_wrong_subject_and_keeps_cleared_file(edited, tmp_path):
     from tools.tech_video_review import select_reviewed_clip
     from tools.youtube_daily import DailyStory
-    episode = edited[1]
-    scene = {**episode["scenes"][0], "start": 0, "end": 8}
+
+    scene = {**edited[1]["scenes"][0], "start": 0, "end": 8}
     story = DailyStory("tech_history", "coffee", scene["narration"], [], "2026-10-12", visual_queries=scene["visual_queries"])
-    def candidate(i):
-        return {"provider": "pexels", "remote_id": str(i), "source_url": f"https://www.pexels.com/video/{i}",
-            "video_url": f"https://videos.pexels.com/{i}.mp4", "title": "coffee pot brewing",
-            "license": "Pexels License", "license_url": "https://www.pexels.com/license/", "author": "Camera operator"}
-    def download(url, target):
-        target.write_bytes(url.encode())
-    candidates = [candidate(1), candidate(2)]
-    if alternate_provider:
-        candidates = [{**candidate(1), "provider": "Wikimedia Commons"},
-                      {**candidate(3), "provider": "Wikimedia Commons"}, candidate(2)]
+    candidates = [pexels_coffee_clip(1, "an empty office"), pexels_coffee_clip(2)]
     with patch("tools.youtube_daily._search_stock_video_candidates", return_value=candidates), \
-         patch("tools.youtube_daily._download_stock_video", side_effect=download), \
+         patch("tools.youtube_daily._download_stock_video", side_effect=lambda url, target: target.write_bytes(url.encode())) as download, \
          patch("tools.youtube_daily._media_duration", return_value=12), \
          patch("tools.youtube_daily._recent_stock_video_keys", return_value=set()), \
          patch("tools.youtube_daily._record_stock_video_use"), \
-         patch("tools.tech_video_review.review_frames", side_effect=[VisualPlanRejected("Wrong visible subject"),
-            {"verdict": {"score": 5}, "model": "vision/free", "scene": 0,
-             "scene_sha256": digest(scene), "media_sha256": "fixture"}]) as inspect:
+         patch("tools.tech_video_review.sample_sheet", side_effect=stock_frames), \
+         patch("tools.tech_video_review.review_frames", side_effect=AssertionError("unexpected vision")) as inspect:
         kind, path, meta = select_reviewed_clip(story, scene, tmp_path, tmp_path / "stock", 0, 8, set())
-    assert inspect.call_count == 2
-    assert kind == "video" and path.read_bytes() == b"https://videos.pexels.com/2.mp4"
+    inspect.assert_not_called()
+    assert kind == "video" and path.read_bytes() == candidates[1]["video_url"].encode()
+    download.assert_called_once()
     assert meta["stock_remote_id"] == "2"
-    assert json.loads((tmp_path / "visual_review/scene_0/searches.json").read_text())[0]["eligible"] == len(candidates)
 
 
 def test_empty_visual_searches_leave_diagnostics_without_model_calls(edited, tmp_path):
     from tools.tech_video_review import select_reviewed_clip
+    from tools.white_footage import FootageMetadataNoMatch
     from tools.youtube_daily import DailyStory
+
     scene = edited[1]["scenes"][0]
     story = DailyStory("tech_history", "coffee", scene["narration"], [], "2026-10-15", visual_queries=scene["visual_queries"])
     with patch("tools.youtube_daily._search_stock_video_candidates", return_value=[]), \
          patch("tools.youtube_daily._recent_stock_video_keys", return_value=set()), \
          patch("tools.tech_video_review.review_frames") as review:
-        with pytest.raises(VisualPlanRejected):
+        with pytest.raises(FootageMetadataNoMatch):
             select_reviewed_clip(story, scene, tmp_path, tmp_path / "stock", 0, 8, set())
     review.assert_not_called()
     searches = json.loads((tmp_path / "visual_review/scene_0/searches.json").read_text())
@@ -538,35 +540,32 @@ def test_empty_visual_searches_leave_diagnostics_without_model_calls(edited, tmp
     assert all(s["returned"] == s["eligible"] == 0 for s in searches)
 
 
-@pytest.mark.parametrize("review_available", [True, False])
-def test_revised_scene_rereviews_own_cached_clip_instead_of_excluding_it(edited, tmp_path, review_available):
+def test_revised_scene_revalidates_cached_clip_metadata_without_vision(edited, tmp_path):
     from tools.tech_video_review import select_reviewed_clip, file_digest
-    from tools.openrouter_client import ReviewUnavailable
     from tools.youtube_daily import DailyStory
+
     stock = tmp_path / "stock"
     stock.mkdir()
     clip = stock / "clip_00.mp4"
     clip.write_bytes(b"fixture video")
-    clip.with_suffix(".json").write_text(json.dumps({"stock_provider": "pexels", "stock_remote_id": "42",
-        "stock_query": edited[1]["scenes"][0]["visual_queries"][0][0]}))
-    report = {"media_sha256": file_digest(clip), "scene": 0, "scene_sha256": "old-headline",
-              "policy_sha256": policy_digest(), "frames": [{"at_seconds": t} for t in (1, 4, 7)],
-              "verdict": frame_verdict(), "model": "fixture/free"}
-    (stock / "clip_00.review.json").write_text(json.dumps(report))
-    scene = edited[1]["scenes"][0]
+    scene = {**edited[1]["scenes"][0], "start": 0, "end": 8}
+    raw = pexels_coffee_clip(42)
+    saved = {"stock_" + ("url" if field == "source_url" else field): value for field, value in raw.items()}
+    saved["stock_query"] = scene["visual_queries"][0][0]
+    clip.with_suffix(".json").write_text(json.dumps(saved))
+    (stock / "clip_00.review.json").write_text(json.dumps({"media_sha256": file_digest(clip), "scene": 0,
+                                                          "scene_sha256": "old-headline", "model": "legacy"}))
     story = DailyStory("tech_history", "coffee", scene["narration"], [], "2026-10-15", visual_queries=scene["visual_queries"])
     with patch("tools.youtube_daily._media_duration", return_value=12), \
-         patch("tools.youtube_daily._recent_stock_video_keys", return_value={"pexels:42"}), \
          patch("tools.youtube_daily._search_stock_video_candidates") as search, \
-         patch("tools.tech_video_review.review_frames", side_effect=None if review_available else ReviewUnavailable("offline"),
-               return_value={**report, "scene_sha256": digest(scene)}) as review:
-        if review_available:
-            kind, path, _ = select_reviewed_clip(story, scene, tmp_path, stock, 0, 8, set())
-            assert kind == "video" and path == clip
-        else:
-            with pytest.raises(ReviewUnavailable):
-                select_reviewed_clip(story, scene, tmp_path, stock, 0, 8, set())
-    review.assert_called_once()
+         patch("tools.youtube_daily._record_stock_video_use"), \
+         patch("tools.tech_video_review.sample_sheet", side_effect=stock_frames), \
+         patch("tools.tech_video_review.review_frames") as review:
+        kind, path, meta = select_reviewed_clip(story, scene, tmp_path, stock, 0, 8, set())
+    assert kind == "video" and path == clip
+    assert meta["visual_review"]["scene_sha256"] == digest(scene)
+    assert "metadata_evidence" in meta["visual_review"]
+    review.assert_not_called()
     search.assert_not_called()
 
 

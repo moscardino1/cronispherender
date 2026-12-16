@@ -264,7 +264,8 @@ def test_future_queue_entry_does_not_block_todays_due_slots():
     with patch.object(scheduler, "recover", return_value=[{"slot": "origins", "status": "recovery_dispatched"}]) as recover:
         statuses = scheduler.recover_due(api, now, config)
     assert statuses[0]["status"] == "queued_not_due"
-    recover.assert_called_once()
+    assert recover.call_count == 2
+    assert recover.call_args.kwargs["skip_slots"] == {"origins"}
 
 
 def test_old_queue_runs_do_not_exhaust_current_origins_budget():

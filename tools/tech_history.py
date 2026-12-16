@@ -205,8 +205,6 @@ def render_episode(episode, day: str, folder: Path, *, token=None) -> dict:
             pass
     for stale in ('video_quality.json', 'prepublish_qa.json'):
         (folder / stale).unlink(missing_ok=True)
-    from tools.openrouter_client import require_vision_review_available
-    require_vision_review_available()
     with review_request_budget():
         correction = ""
         reusable_parts = {}
@@ -222,7 +220,7 @@ def render_episode(episode, day: str, folder: Path, *, token=None) -> dict:
                     if (digest(scene) != exc.scene_sha256 or
                             exc.candidate.get('visual_review', {}).get('scene_sha256') != exc.scene_sha256):
                         raise ValueError('Final rejection does not match the selected reviewed scene') from exc
-                    ledger = SceneAttempts(folder, scene, exc.scene, scene['end'] - scene['start'])
+                    ledger = SceneAttempts(folder, scene, exc.scene, scene['end'] - scene['start'], metadata=True)
                     ledger.reject_finished(exc.candidate, exc.candidate['visual_review']['media_sha256'],
                         review_media_sha256=exc.media_sha256, reason=exc.reason, evidence=exc.evidence)
                     reusable_parts = exc.reusable_parts
@@ -231,10 +229,8 @@ def render_episode(episode, day: str, folder: Path, *, token=None) -> dict:
                         (folder / stale).unlink(missing_ok=True)
                     if ledger.approved_count() >= 3:
                         ledger.exhausted('three_finished_candidates_rejected')
-                        raise
-                    from tools.openrouter_client import remaining_review_requests, ReviewUnavailable
-                    if remaining_review_requests() < len(prepared['scenes']) + 1:
-                        raise ReviewUnavailable('Insufficient review budget for a replacement and the complete finished-cut review') from exc
+                        from tools.white_footage import FootageMetadataNoMatch
+                        raise FootageMetadataNoMatch(exc.scene) from exc
                 except HeadlineEvidenceError:
                     if attempt >= 2:
                         raise

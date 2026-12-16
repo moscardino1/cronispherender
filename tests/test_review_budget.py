@@ -345,3 +345,51 @@ def test_vision_rate_limit_records_recovery_hold_without_groq(monkeypatch, state
     assert not any(path.startswith("/contents/reel-delivery-queue") for path in state.records)
     post.assert_called_once()
     groq.assert_not_called()
+
+
+def test_metadata_miss_holds_both_slots_and_one_sweep_retries_both(monkeypatch, state, tmp_path, capsys):
+    from tools import tech_video_review, youtube_daily
+    from tools.white_footage import FootageMetadataNoMatch
+
+    day = "2026-12-16"
+    now = datetime.fromisoformat(day + "T15:00:00-05:00")
+    monkeypatch.setenv("EDITORIAL_DATE", day)
+    monkeypatch.setenv("PUBLISH_EVENING", "true")
+    monkeypatch.setattr("tools.below_bar_report.write_outcome_report", Mock())
+    monkeypatch.setattr(youtube_daily, "_recent_stock_video_keys", lambda *args: set())
+    monkeypatch.setattr(youtube_daily, "_search_stock_video_candidates", lambda *args, **kwargs: [])
+    image_review = Mock(side_effect=AssertionError("image provider forbidden"))
+    monkeypatch.setattr(tech_video_review, "review_frames", image_review)
+    monkeypatch.setattr(youtube_daily, "_download_stock_video", download := Mock())
+    real_record = retry.record_unavailable
+    monkeypatch.setattr(retry, "record_unavailable",
+                        lambda *args, **kwargs: real_record(*args, now=now, **kwargs))
+    story = youtube_daily.DailyStory("evening_briefing", "macOS software", "A Mac follows desktop commands.",
+                                     [], day, visual_queries=[("laptop keyboard", ("laptop",))])
+    scene = {"visual_queries": story.visual_queries, "metadata_subject": "desktop_workflow"}
+    for slot in ("tech_files", "hot"):
+        folder = tmp_path / slot
+        with pytest.raises(FootageMetadataNoMatch):
+            report(lambda: tech_video_review.select_reviewed_clip(
+                story, scene, folder, folder / "stock", 0, 6, set()), slot)
+        hold = state.records[f"/contents/review-retry/{day}-{slot}.json"]
+        assert hold["reason"] == "footage_metadata_no_match"
+        assert datetime.fromisoformat(hold["not_before"]) == now + timedelta(minutes=20)
+
+    image_review.assert_not_called()
+    download.assert_not_called()
+    assert not any("reel-delivery-queue" in path for path in state.records)
+    logs = capsys.readouterr().out
+    assert f"HELD {day}-tech_files reason=footage_metadata_no_match" in logs
+    assert f"HELD {day}-hot reason=footage_metadata_no_match" in logs
+
+    module = drain_fixture()
+    queue = module.State([])
+    queue.records.update(state.records)
+    config = {**module.CONFIG, "slots": [slot for slot in module.CONFIG["slots"]
+                                        if slot["id"] in {"tech_files", "hot"}]}
+    module.drain.recover_due(queue, now + timedelta(minutes=19), config)
+    assert not queue.sent
+    results = module.drain.recover_due(queue, now + timedelta(minutes=20), config)
+    assert [entry["slot"] for entry in results if entry["status"] == "recovery_dispatched"] == ["tech_files", "hot"]
+    assert queue.sent == [{"publish": "true"}, {"publish": "true"}]
