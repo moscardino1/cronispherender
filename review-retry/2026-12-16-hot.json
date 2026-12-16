@@ -1,1 +1,1 @@
-{"retry_exhausted": false, "id": "2026-12-16-hot", "count_date": "2026-12-16", "defers": 1, "not_before": "2026-12-16T17:39:32.914519-05:00", "reason": "footage_review_provider_unavailable"}
+{"retry_exhausted": false, "id": "2026-12-16-hot", "count_date": "2026-12-16", "defers": 2, "not_before": "2026-12-16T19:51:54.366619-05:00", "reason": "review_unavailable"}
