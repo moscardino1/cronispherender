@@ -63,8 +63,8 @@ jobs:
           REPAIR_HELD_WHITE: ${{ inputs.repair_held_white }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          JSON_PRIMARY_PROVIDER: groq
-          REVIEW_PRIMARY_PROVIDER: groq
+          JSON_PRIMARY_PROVIDER: openrouter
+          REVIEW_PRIMARY_PROVIDER: openrouter
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           SCHEDULED_WHITE_STORY: ${{ vars.SCHEDULED_WHITE_STORY == '' && '1' || vars.SCHEDULED_WHITE_STORY }}

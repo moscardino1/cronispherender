@@ -79,8 +79,8 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          REVIEW_PRIMARY_PROVIDER: groq
-          JSON_PRIMARY_PROVIDER: groq
+          REVIEW_PRIMARY_PROVIDER: openrouter
+          JSON_PRIMARY_PROVIDER: openrouter
           VIDEO_PROVIDERS: pexels,pixabay,commons
           YOUTUBE_FFMPEG_THREADS: "2"
         run: python -m tools.run_tech_history_job

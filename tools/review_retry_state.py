@@ -42,7 +42,7 @@ def provider_reset(provider, token=None):
         return 0.0
     try:
         record, _ = store.read_path("/contents/review-quota/current.json")
-        _resets.update({key: float(record.get(key, 0) or 0) for key in ("groq", "openrouter")})
+        _resets.update({key: float(record.get(key, 0) or 0) for key in ("groq", "openrouter", "groq_text", "openrouter_text")})
         return _resets[provider]
     except (RuntimeError, ValueError, OSError):
         return 0.0
@@ -74,15 +74,38 @@ def record_unavailable(day, slot, token=None, now=None, error=None):
     count = record.get("defers", 0) + 1 if record.get("count_date") == today else 1
     provider = getattr(error, 'provider', None)
     reset_at = getattr(error, 'reset_at', None)
-    resets = [reset_at or provider_reset(provider, token)] if provider in {'groq', 'openrouter'} else [provider_reset(provider, token) for provider in ("groq", "openrouter")]
+    from tools.openrouter_client import FootageReviewUnavailable, ProvidersUnavailable
+    if isinstance(error, ProvidersUnavailable):
+        resets = [reset_at] if reset_at else []
+    else:
+        resets = [reset_at or provider_reset(provider, token)] if provider in {'groq', 'openrouter'} else [provider_reset(provider, token) for provider in ("groq", "openrouter")]
     future = [r for r in resets if r > now.timestamp()]
-    from tools.openrouter_client import FootageReviewUnavailable
     if isinstance(error, FootageReviewUnavailable):
         from tools.reel_delivery_policy import FOOTAGE_REVIEW_HOLD, footage_retry_at
         due = footage_retry_at({"slot": slot, "date": day}, now, min(future) if future else None) if count <= 2 else None
         reason = FOOTAGE_REVIEW_HOLD
         record["retry_exhausted"] = due is None
         due = due or now + timedelta(days=2)
+    elif isinstance(error, ProvidersUnavailable):
+        if count <= 2:
+            due = (datetime.fromtimestamp(min(future), TZ) + timedelta(minutes=5)
+                   if future else now + timedelta(hours=2))
+            reason = "provider_unavailable"
+        else:
+            tomorrow = now.astimezone(TZ).date() + timedelta(days=1)
+            due = datetime.combine(tomorrow, next_window(now).timetz(), tzinfo=TZ)
+            if future:
+                due = max(due, datetime.fromtimestamp(min(future), TZ) + timedelta(minutes=5))
+            reason = "review_unavailable_daily_limit"
+        record["provider_statuses"] = error.statuses
+        if slot == "tech_drawn" and (os.getenv("GITHUB_EVENT_NAME") == "schedule"
+                                    or os.getenv("RECOVER_DRAWN") == "true") and not any(
+                os.getenv(name) for name in ("TECH_DRAWN_TOPIC_ID", "DELIVERY_QUEUE_ID", "REUSE_DRAWN_RUN_ID")):
+            record["weekly_source_run"] = os.getenv("GITHUB_RUN_ID")
+        else:
+            record.pop("weekly_source_run", None)
+        record.pop("provider", None)
+        record.pop("modality", None)
     elif future:
         due = datetime.fromtimestamp(min(future), TZ) + timedelta(minutes=5)
         reason = "review_quota"
@@ -95,6 +118,8 @@ def record_unavailable(day, slot, token=None, now=None, error=None):
         reason = "review_unavailable_daily_limit"
     record.update(id=f"{day}-{slot}", count_date=today, defers=count,
                   not_before=due.isoformat(), reason=reason)
+    if not isinstance(error, ProvidersUnavailable):
+        record.pop("provider_statuses", None)
     if provider:
         record.update(provider=provider, modality=getattr(error, 'modality', None))
     store.write_path(path, record, sha)
