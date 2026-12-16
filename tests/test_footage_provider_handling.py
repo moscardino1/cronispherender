@@ -205,3 +205,118 @@ def test_bare_product_name_or_conflicting_metadata_cannot_clear_clip():
     proof, reason = metadata_decision({"visual_queries": [("coffee brewing", ("coffee",))]},
                                       {**clip, "description": "Coffee is not visible in the footage"})
     assert reason == "conflicting_metadata" and proof["rejected_terms"] == ["coffee"]
+
+
+@pytest.mark.parametrize("query,narration,first,anchor", [
+    ("Google launched Titanium", "Google launched a dedicated cybersecurity frontier model.",
+     "hacker computer code", "hacker"),
+    ("security tasks including vulnerability discovery", "The software supports vulnerability discovery.",
+     "hacker computer code", "keyboard"),
+    ("Fairwind Beacon tier", "Access is limited to approved infrastructure operators and red-team providers.",
+     "hacker computer code", "security"),
+    ("Google benchmark scores", "The company compared its results with those of another Gemini model.",
+     "computer software code", "server"),
+    ("chip benchmark performance", "The prototype contains a new semiconductor processor.",
+     "semiconductor chip", "circuit"),
+])
+def test_concrete_stock_queries_use_scene_local_concept(query, narration, first, anchor):
+    from tools.evening_render import footage_scene_plan
+    from tools.white_footage import concrete_subject_plan
+
+    script = {"title": "A technology release", "date": "2026-12-16", "narration": narration}
+    _, scene = footage_scene_plan(script, {"narration": narration, "visual_query": query}, 0)
+    searches = concrete_subject_plan(scene)
+    assert searches[0][0] == first
+    assert query not in {text for text, _ in searches}
+    assert all(anchor in terms for _, terms in searches)
+
+
+def test_abstract_plan_without_a_grounded_category_stops_before_stock_search(tmp_path, monkeypatch, capsys):
+    from tools.footage_probe import probe_all
+
+    title = "availability tiers and benchmark scores"
+    story = DailyStory("tech_history", title, "The result changes the evaluation.", [], "2026-12-16",
+                       visual_queries=[(title, ("availability", "tiers", "scores"))])
+    scene = {"narration": story.caption, "visual_queries": story.visual_queries, "start": 0, "end": 6}
+    monkeypatch.setattr(youtube_daily, "_search_stock_video_candidates", search := Mock())
+    with pytest.raises(review.VisualPlanRejected, match="no concrete stock subject"):
+        probe_all([story], [scene], tmp_path)
+    search.assert_not_called()
+    assert '"required_subjects": []' in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("outcome", ["pass", "metadata_miss", "outage"])
+@pytest.mark.parametrize("preflight", [False, True])
+def test_search_errors_only_override_zero_returned_candidates(
+        tmp_path, monkeypatch, setup_scene, capsys, outcome, preflight):
+    from tools.footage_probe import probe_all
+
+    story, scene, _ = setup_scene
+    scene.update(start=0, end=6)
+    coffee = candidate("pexels", 2)
+    returned = {"pass": [coffee], "metadata_miss": [{**coffee, "description": "Coffee is absent"}], "outage": []}
+
+    def search(query, limit, *, errors):
+        errors.append("HTTPError")
+        return returned[outcome] if query == "coffee brewing" else []
+
+    monkeypatch.setenv("VIDEO_PROVIDERS", "commons")
+    monkeypatch.setattr(youtube_daily, "_search_stock_video_candidates", search)
+    monkeypatch.setattr(youtube_daily, "_download_stock_video",
+                        download := Mock(side_effect=lambda url, path: path.write_bytes(b"moving")))
+    if preflight:
+        probe_all([story], [scene], tmp_path)
+    if outcome == "pass":
+        assert select(tmp_path, setup_scene)[2]["stock_remote_id"] == "2"
+        download.assert_called_once()
+    elif outcome == "metadata_miss":
+        with pytest.raises(FootageMetadataNoMatch):
+            select(tmp_path, setup_scene)
+        download.assert_not_called()
+    else:
+        with pytest.raises(ReviewUnavailable, match="Footage search temporarily unavailable"):
+            select(tmp_path, setup_scene)
+        download.assert_not_called()
+    logs = capsys.readouterr().out
+    assert "FOOTAGE_SEARCH_ERROR" in logs and "HTTPError" in logs
+    if outcome != "outage":
+        assert '"required_subjects": ["coffee"]' in logs
+
+
+def test_failed_query_does_not_override_candidates_from_another_query(tmp_path, monkeypatch, setup_scene, capsys):
+    from tools.footage_probe import probe_all
+
+    story, scene, _ = setup_scene
+    scene.update(start=0, end=6)
+    coffee = {**candidate("pexels", 3), "description": "Coffee is absent"}
+    monkeypatch.setenv("VIDEO_PROVIDERS", "commons")
+
+    def search(query, limit, *, errors):
+        if query == "coffee brewing":
+            raise requests.HTTPError("stock provider offline")
+        return [coffee]
+
+    monkeypatch.setattr(youtube_daily, "_search_stock_video_candidates", search)
+    probe_all([story], [scene], tmp_path)
+    with pytest.raises(FootageMetadataNoMatch):
+        select(tmp_path, setup_scene)
+    assert "FOOTAGE_SEARCH_ERROR" in capsys.readouterr().out
+
+
+def test_legacy_approved_metadata_keeps_its_original_query_binding():
+    from tools.tech_video_editor import policy_digest
+    from tools.tech_video_query_plan import provenance, validate_provenance
+    from tools.white_footage import LEGACY_METADATA_METHOD, metadata_decision, require_evidence
+
+    scene = {"visual_queries": [("coffee brewing", ("coffee",))], "start": 0, "end": 6}
+    clip = candidate("pexels", 3)
+    proof, reason = metadata_decision(scene, clip, legacy=True)
+    assert reason == "pass" and proof["method"] == LEGACY_METADATA_METHOD and "required_subjects" not in proof
+    source = {"stage": "source", "scene": 0, "scene_sha256": review.digest(scene),
+              "policy_sha256": policy_digest(), "media_sha256": "a" * 64,
+              "frames": [{"at_seconds": round(6 * fraction, 3), "frame_sha256": "b" * 64}
+                         for fraction in (.12, .5, .88)], "metadata_evidence": proof}
+    record = {**clip, "visual_review": source, "stock_query": "coffee brewing"}
+    record["query_provenance"] = provenance(scene, 0, record["stock_query"], source)
+    assert require_evidence(scene, record, 0)["matched_terms"] == ["coffee"]
+    assert validate_provenance(record, scene, 0)

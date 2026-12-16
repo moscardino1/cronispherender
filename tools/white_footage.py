@@ -1,4 +1,5 @@
 """Deterministic stock metadata checks and artifact evidence validation."""
+import json
 import re
 from urllib.parse import urlsplit
 
@@ -56,8 +57,8 @@ def require_evidence(scene, meta, index):
     stored = review.get("metadata_evidence", {})
     if not isinstance(stored, dict):
         raise ValueError("Invalid footage metadata evidence")
-    if stored.get("method") == METADATA_METHOD:
-        proof, reason = metadata_decision(scene, meta)
+    if stored.get("method") in METADATA_METHODS:
+        proof, reason = metadata_decision(scene, meta, legacy=stored["method"] == LEGACY_METADATA_METHOD)
         if reason != "pass":
             raise ValueError(f"Invalid footage metadata evidence: {reason}")
     else:
@@ -75,7 +76,9 @@ def require_evidence(scene, meta, index):
     return {"scene": index, **proof}
 
 
-METADATA_METHOD = "cleared_subject_metadata_v2"
+METADATA_METHOD = "cleared_subject_metadata_v3"
+LEGACY_METADATA_METHOD = "cleared_subject_metadata_v2"
+METADATA_METHODS = {METADATA_METHOD, LEGACY_METADATA_METHOD}
 AMBIGUOUS = {"ai", "app", "brand", "card", "device", "equipment", "max", "new", "one", "person",
              "plus", "pro", "screen", "software", "system", "technology", "thing", "use", "video", "work"}
 LITERAL_BRANDS = {"alphabet", "amazon", "apple", "chrome", "edge", "meta", "safari", "skydive", "surface", "windows"}
@@ -94,6 +97,79 @@ def _words(value):
 
 def _contains(text, term):
     return f" {term} " in f" {text} "
+
+
+CONCEPTS = (
+    (re.compile(r"\b(?:cyber[ -]?security|hackers?|vulnerabilit\w*|penetration test\w*|malware|red[ -]team\w*"
+                r"|security (?:tasks?|research|testing))\b", re.I),
+     ("hacker computer code", "cybersecurity laptop keyboard", "security analyst computer screen"),
+     ("hacker", "code", "computer", "laptop", "keyboard", "screen", "security", "cybersecurity")),
+    (re.compile(r"\b(?:(?:ai|frontier|language|gemini|claude|chatgpt|machine learning) models?"
+                r"|neural networks?|ai research|ai benchmark\w*)\b", re.I),
+     ("computer software code", "AI computer server", "data software laptop"),
+     ("computer", "laptop", "server", "data", "software", "code")),
+    (re.compile(r"\b(?:chips?|microchips?|semiconductors?|processors?|cpu)\b", re.I),
+     ("semiconductor chip", "computer processor circuit", "microchip circuit board"),
+     ("chip", "microchip", "semiconductor", "circuit", "processor", "cpu")),
+)
+ABSTRACT_QUERY = re.compile(r"\b(?:launch\w*|unveil\w*|tasks?|vulnerabilit\w*|discovery"
+                           r"|tiers?|benchmarks?|scores?|availability|roadmap|performance)\b", re.I)
+ABSTRACT_TERMS = {"access", "availability", "benchmark", "benchmarks", "discovery", "including",
+                  "launch", "launched", "launches", "model", "models", "performance", "policy", "release",
+                  "research", "roadmap", "score", "scores", "security", "task", "tasks", "tier", "tiers",
+                  "vulnerabilities", "vulnerability", "google"}
+# These physical subjects can keep a query specific where an abstract cue
+# appears alongside a genuinely filmable subject.
+VISIBLE_WORDS = {"browser", "camera", "car", "chip", "circuit", "computer", "display", "hacker", "headquarters",
+                 "interface", "keyboard", "laptop", "monitor", "mouse", "phone", "processor", "screen", "server",
+                 "smartphone", "tablet", "wafer", "gpu", "workstation"}
+
+
+def concrete_subject_plan(scene):
+    plans = [(query, tuple(anchors)) for query, anchors in scene.get("visual_queries", [])]
+    # Desktop product names remain grounded in the dedicated device + use rule.
+    if scene.get("metadata_subject") == "desktop_workflow":
+        return plans
+
+    text = " ".join(query for query, _ in plans)
+    has_abstract_query = bool(ABSTRACT_QUERY.search(text + " " + scene.get("visual_query", "")))
+    has_visible_query = any(VISIBLE_WORDS.intersection(_words(query).split()) for query, _ in plans)
+    for pattern, alternatives, synonyms in CONCEPTS:
+        if (pattern.search(text) and (has_abstract_query or not has_visible_query)
+                or has_abstract_query and not has_visible_query and pattern.search(scene.get("narration", ""))):
+            return [(query, synonyms) for query in alternatives]
+
+    excluded = AMBIGUOUS | LITERAL_BRANDS | ABSTRACT_TERMS
+    compiled = []
+    for query, anchors in plans:
+        terms = tuple(dict.fromkeys(term for anchor in anchors if (term := _words(anchor))
+                                   and any(word not in excluded and word.isalpha() for word in term.split())))
+        if terms and (not ABSTRACT_QUERY.search(query) or VISIBLE_WORDS.intersection(_words(query).split())):
+            compiled.append((query, terms))
+    return compiled
+
+
+def require_concrete_subject_plan(scene, index):
+    plans = concrete_subject_plan(scene)
+    if not plans:
+        from tools.tech_video_review import VisualPlanRejected
+
+        print("FOOTAGE_METADATA " + json.dumps({"scene": index, "required_subjects": [], "accepted": False,
+                                                 "reason": "no_concrete_subject"}), flush=True)
+        raise VisualPlanRejected(f"Scene {index}: no concrete stock subject in the approved plan")
+    return plans
+
+
+def _required_subjects(plans, *, legacy=False):
+    groups = [{_words(anchor) for anchor in anchors} for _, anchors in plans]
+    if not groups:
+        return set()
+    subjects = set.intersection(*groups) or set().union(*groups)
+    if legacy:
+        subjects = {term for term in subjects if term not in AMBIGUOUS | LITERAL_BRANDS
+                    and any(ch.isalpha() for ch in term)}
+    specific = {subject for subject in subjects if " " in subject}
+    return {term for term in subjects if term in specific or not any(_contains(s, term) for s in specific)}
 
 
 def _cleared_title(candidate):
@@ -128,19 +204,15 @@ def _cleared_title(candidate):
     return ""
 
 
-def metadata_decision(scene, candidate):
+def metadata_decision(scene, candidate, *, legacy=False):
     """Return evidence from provider fields. Search text never counts as evidence."""
     from tools.reel_visuals import safe_footage_description
     from tools.tech_video_review import known_subject_mismatch
 
     provider = _field(candidate, "provider")
     desktop = scene.get("metadata_subject") == "desktop_workflow"
-    groups = [{_words(anchor) for anchor in anchors} for _, anchors in scene["visual_queries"]]
-    subjects = set.intersection(*groups) if groups else set()
-    subjects = {term for term in (subjects or set().union(*groups))
-                if term not in AMBIGUOUS | LITERAL_BRANDS and any(ch.isalpha() for ch in term)}
-    specific = {subject for subject in subjects if " " in subject}
-    subjects = {term for term in subjects if term in specific or not any(_contains(s, term) for s in specific)}
+    plans = scene["visual_queries"] if legacy else concrete_subject_plan(scene)
+    subjects = _required_subjects(plans, legacy=legacy)
     contract = scene.get("visual_contract", {})
     excluded = {_words(term) for term in contract.get("reject", []) if isinstance(term, str)}
     excluded.discard("")
@@ -149,8 +221,11 @@ def metadata_decision(scene, candidate):
     if desktop:
         checked.update({"aviation", "aircraft", "airplane", "plane", "parachute", "skydive", "skydiving", "tarmac"})
     checked = sorted(checked | excluded)
-    proof = {"method": METADATA_METHOD, "provider": provider, "asset_id": _field(candidate, "remote_id"),
+    proof = {"method": LEGACY_METADATA_METHOD if legacy else METADATA_METHOD,
+             "provider": provider, "asset_id": _field(candidate, "remote_id"),
              "matched_terms": [], "rejected_terms_checked": checked, "rejected_terms": []}
+    if not legacy:
+        proof["required_subjects"] = sorted(subjects)
     try:
         title = _cleared_title(candidate)
     except ValueError:

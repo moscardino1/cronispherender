@@ -470,11 +470,12 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
     from tools.tech_video_query_plan import provenance, query_plan
     from tools.tech_video_attempts import SceneAttempts
     from tools.footage_probe import cached_search, eligible_candidates, long_enough
-    from tools.white_footage import FootageMetadataNoMatch, metadata_decision
+    from tools.white_footage import FootageMetadataNoMatch, metadata_decision, require_concrete_subject_plan
 
     planned = subject_queries(story)
     if [(q, tuple(a)) for q, a in scene.get("visual_queries", [])] != planned:
         raise VisualPlanRejected("Scene and search plans do not match")
+    searches_plan = query_plan(require_concrete_subject_plan(scene, index))
     ledger = SceneAttempts(folder, scene, index, seconds, metadata=True)
     stock.mkdir(parents=True, exist_ok=True)
     final = stock / f"clip_{index:02d}.mp4"
@@ -518,7 +519,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
         try:
             previous, review = json.loads(sidecar.read_text()), json.loads(cached_review.read_text())
             query = previous["stock_query"]
-            stored_query = next((row for row in query_plan(planned) if row[0] == query), None)
+            stored_query = next((row for row in searches_plan if row[0] == query), None)
             proof, reason = metadata_decision(scene, previous)
             if (reason == "pass" and not ledger.rejected(previous, review.get("media_sha256", ""))
                     and _stock_video_memory_key(previous) not in used
@@ -546,14 +547,21 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
     seen, search_errors, limited_providers, skipped_for_limit = set(), [], set(), 0
     limit = policy()["max_visual_candidates_per_scene"]
     downloaded = 0
-    for query, anchors, broadened in query_plan(planned):
+    for query, anchors, broadened in searches_plan:
+        errors = []
         try:
-            candidates = cached_search(folder, index, query)
-            if candidates is None:
-                candidates = _search_stock_video_candidates(query, limit=12, errors=search_errors)
+            cached = cached_search(folder, index, query)
+            if cached is None:
+                candidates = _search_stock_video_candidates(query, limit=12, errors=errors)
+            else:
+                candidates, errors = cached
         except (requests.RequestException, RuntimeError, ValueError) as exc:
-            search_errors.append(type(exc).__name__)
+            errors.append(type(exc).__name__)
             candidates = []
+        if errors:
+            search_errors.extend(errors)
+            print("FOOTAGE_SEARCH_ERROR " + json.dumps({"scene": index, "query": query, "errors": errors,
+                                                         "returned": len(candidates)}), flush=True)
         approved = []
         for candidate in candidates:
             key = _stock_video_memory_key(candidate)
@@ -641,7 +649,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
                     in PROVIDER_COOLDOWN.items() if until > time.monotonic()])
     if limited_providers:
         raise ReviewUnavailable("Footage source rate limited: " + ", ".join(sorted(limited_providers)))
-    if search_errors:
+    if search_errors and not any(row["returned"] for row in searches):
         raise ReviewUnavailable("Footage search temporarily unavailable: " + ", ".join(sorted(set(search_errors))))
     raise FootageMetadataNoMatch(index)
 
