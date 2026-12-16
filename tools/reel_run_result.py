@@ -43,7 +43,8 @@ def _report(main, slot):
             try:
                 from tools.review_retry_state import record_unavailable
                 publish_flag = {"origins": "PUBLISH_HISTORY", "tech_drawn": "PUBLISH_DRAWN"}.get(slot, "PUBLISH_EVENING")
-                preview = isinstance(exc, ProvidersUnavailable) and os.getenv(publish_flag, "").lower() == "false"
+                publish_intent = os.getenv(publish_flag, os.getenv("PUBLISH_EVENING", ""))
+                preview = isinstance(exc, ProvidersUnavailable) and publish_intent.lower() == "false"
                 hold = None if preview else record_unavailable(day, slot, os.getenv("GITHUB_TOKEN"), error=exc)
                 if hold and isinstance(exc, (FootageReviewUnavailable, ProvidersUnavailable)):
                     held = True

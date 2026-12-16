@@ -303,3 +303,45 @@ def test_weekly_provider_hold_retries_only_the_failed_automatic_slot(monkeypatch
     assert module.drain.recover(queue, sunday_sweep, config, editorial_day=day,
                                 only_review_holds=True)[0]["status"] == "recovery_dispatched"
     assert queue.sent == [{"publish": "true", "date": day, "recovery": "true", "source_run_id": "755"}]
+
+
+def test_backup_preview_provider_failure_does_not_hold_origins(monkeypatch, state):
+    day = "2026-11-30"
+    monkeypatch.setenv("EDITORIAL_DATE", day)
+    monkeypatch.delenv("PUBLISH_HISTORY", raising=False)
+    monkeypatch.setenv("PUBLISH_EVENING", "false")
+    monkeypatch.setattr("tools.below_bar_report.write_outcome_report", Mock())
+
+    def unavailable():
+        raise client.ProvidersUnavailable([("openrouter", "HTTP 429", None), ("groq", "Timeout", None)])
+
+    with pytest.raises(client.ProvidersUnavailable):
+        report(unavailable, "origins")
+    assert f"/contents/review-retry/{day}-origins.json" not in state.records
+
+
+def test_vision_rate_limit_records_recovery_hold_without_groq(monkeypatch, state):
+    from unittest.mock import MagicMock
+    from tools import groq_client
+
+    day = "2026-11-30"
+    monkeypatch.setenv("EDITORIAL_DATE", day)
+    monkeypatch.setenv("PUBLISH_EVENING", "true")
+    monkeypatch.setenv("ACTIONS_PROVIDER_FAST_FAIL", "1")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test")
+    monkeypatch.setenv("GROQ_API_KEY", "test")
+    monkeypatch.setenv("REVIEW_PRIMARY_PROVIDER", "openrouter")
+    monkeypatch.setattr(client, "_DAILY_QUOTA_RESET", 0)
+    monkeypatch.setattr(client, "_CACHED_REVIEW_MODELS", {True: ["review/vision:free"]})
+    monkeypatch.setattr(groq_client, "generate_json", groq := Mock())
+    monkeypatch.setattr("tools.below_bar_report.write_outcome_report", Mock())
+    reply = MagicMock(status_code=429, headers={"Retry-After": "180"})
+    reply.__enter__.return_value = reply
+    monkeypatch.setattr(client.requests, "post", post := Mock(return_value=reply))
+    with client.review_request_budget(), pytest.raises(client.ReviewUnavailable, match="HTTP 429"):
+        report(lambda: client.review_json(system="Review", user="Frame", images=[b"fixture frame"]), "tech_files")
+    hold = state.records[f"/contents/review-retry/{day}-tech_files.json"]
+    assert (hold["reason"], hold["provider"], hold["modality"]) == ("review_quota", "openrouter", "vision")
+    assert not any(path.startswith("/contents/reel-delivery-queue") for path in state.records)
+    post.assert_called_once()
+    groq.assert_not_called()
