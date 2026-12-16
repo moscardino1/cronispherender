@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from tools.publishing_window import NEWS_SLOTS, in_window, next_window
-from tools.reel_delivery_policy import (stale_news, expired_record, queue_priority, FOOTAGE_REVIEW_HOLD,
+from tools.reel_delivery_policy import (stale_news, expired_record, queue_priority, FOOTAGE_METADATA_HOLD, FOOTAGE_REVIEW_HOLD,
     MAX_WHITE_REPAIR_ATTEMPTS, WHITE_REPAIR_RUNNING)
 
 
@@ -116,7 +116,8 @@ def record_missing_checkpoint(api, path, hold, now, cap):
     return record
 
 
-def recover(api, now, config, *, trigger_id=None, editorial_day=None, only_review_holds=False, fresh_slots=()):
+def recover(api, now, config, *, trigger_id=None, editorial_day=None, only_review_holds=False,
+            fresh_slots=(), skip_slots=()):
     local = now.astimezone(ZoneInfo(config["timezone"]))
     target = date.fromisoformat(editorial_day) if editorial_day else local.date()
     overnight = target != local.date()
@@ -124,6 +125,8 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None, only_revie
         raise ValueError("Automatic dated recovery is limited to the previous day")
     day, statuses = target.isoformat(), []
     for slot in config["slots"]:
+        if slot["id"] in skip_slots:
+            continue
         weekly = slot.get("weekly")
         if weekly and target.weekday() != slot["weekday"]:
             continue
@@ -254,7 +257,6 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None, only_revie
                     body={"ref": "main", "inputs": inputs})
         statuses.append({**status, "status": "recovery_dispatched", "workflow": workflow,
                          "attempt": len(attempts) + 1, "source_run_id": inputs.get("source_run_id")})
-        break  # Completion triggers the next due slot; one shared publisher.
     return statuses
 
 
@@ -308,7 +310,7 @@ def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=No
             statuses.append({**status, "status": "held", "reason": record["reason"],
                              "not_before": record["not_before"]})
             if (record["slot"] != "tech_files" or record.get("script", {}).get("presentation") != "white_story_v1"
-                    or record.get("reason") not in {FOOTAGE_REVIEW_HOLD, WHITE_REPAIR_RUNNING}
+                    or record.get("reason") not in {FOOTAGE_METADATA_HOLD, FOOTAGE_REVIEW_HOLD, WHITE_REPAIR_RUNNING}
                     or record.get("repair_retry_exhausted") or not in_window(now) or due > now or active or delivered
                     or record.get("repair_attempts", 0) >= MAX_WHITE_REPAIR_ATTEMPTS
                     or record.get("repair_dispatch_until") and datetime.fromisoformat(record["repair_dispatch_until"]) > now):
@@ -406,20 +408,20 @@ def recover_due(api, now, config, *, trigger_id=None):
     if publish_not_before:
         statuses.append({"slot": "publisher", "status": "spacing_wait",
                          "not_before": publish_not_before.isoformat()})
-    # A just-dispatched job may not yet appear in GitHub's list. Its queue lease
-    # still prevents another dispatch from replacing the workflow's pending job.
-    if any(s["status"] in {"queued_episode_dispatched", "queued_repair_dispatched", "queued_waiting", "already_running"} for s in statuses):
+    # Let an in-flight finished delivery retain its exclusive lease.
+    if any(s["status"] in {"queued_episode_dispatched", "queued_repair_dispatched", "queued_waiting",
+                           "already_running"} for s in statuses):
         return statuses
-    if any(not response or any(r.get("status") != "completed" for r in response.get("workflow_runs", [])
-                              if r.get("head_branch") == "main") for response in runs.values()):
-        return statuses + [{"slot": "publisher", "status": "already_running"}]
+    blocked = set()
     local = now.astimezone(ZoneInfo(config["timezone"]))
+    prior = recover(api, now, config, trigger_id=trigger_id,
+                    editorial_day=(local.date() - timedelta(days=1)).isoformat(),
+                    only_review_holds=local.hour >= 6, skip_slots=blocked)
+    statuses.extend(prior)
+    blocked.update(s["slot"] for s in prior if s["status"] == "recovery_dispatched")
+    fresh_slots = {s["slot"] for s in prior if s["status"] in {"stale_checkpoint_missing", "stale_slot_dropped"}}
     statuses.extend(recover(api, now, config, trigger_id=trigger_id,
-                            editorial_day=(local.date() - timedelta(days=1)).isoformat(),
-                            only_review_holds=local.hour >= 6))
-    if not any(s["status"] == "recovery_dispatched" for s in statuses):
-        fresh_slots = {s['slot'] for s in statuses if s['status'] in {'stale_checkpoint_missing', 'stale_slot_dropped'}}
-        statuses.extend(recover(api, now, config, trigger_id=trigger_id, fresh_slots=fresh_slots))
+                            fresh_slots=fresh_slots, skip_slots=blocked))
     return statuses
 
 

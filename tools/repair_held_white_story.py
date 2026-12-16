@@ -17,10 +17,11 @@ from tools.evening_render import dump, footage_scene_plan, render
 from tools.publishing_window import TZ
 from tools.reel_checkpoint import restore_run
 from tools.openrouter_client import ReviewUnavailable
-from tools.reel_delivery_policy import (FOOTAGE_REVIEW_HOLD, MAX_WHITE_REPAIR_ATTEMPTS, WHITE_REPAIR_FAILED,
+from tools.reel_delivery_policy import (FOOTAGE_METADATA_HOLD, FOOTAGE_REVIEW_HOLD, MAX_WHITE_REPAIR_ATTEMPTS, WHITE_REPAIR_FAILED,
     WHITE_REPAIR_ORIGINAL, WHITE_REPAIR_RUNNING, footage_retry_at, stale_news)
 from tools.reel_run_result import emit
 from tools.tech_video_review import known_subject_mismatch
+from tools.white_footage import FootageMetadataNoMatch
 from tools.white_story import FORMAT
 
 
@@ -51,7 +52,7 @@ def context():
 
 def main():
     day, key, now, queue, held, sha = context()
-    if (held.get("reason") not in {WHITE_REPAIR_ORIGINAL, FOOTAGE_REVIEW_HOLD, WHITE_REPAIR_RUNNING}
+    if (held.get("reason") not in {WHITE_REPAIR_ORIGINAL, FOOTAGE_METADATA_HOLD, FOOTAGE_REVIEW_HOLD, WHITE_REPAIR_RUNNING}
             or held.get("repair_attempts", 0) >= MAX_WHITE_REPAIR_ATTEMPTS
             or held.get("lease_until") and datetime.fromisoformat(held["lease_until"]) > now
             or held["reason"] != WHITE_REPAIR_ORIGINAL and datetime.fromisoformat(held["not_before"]) > now):
@@ -65,10 +66,11 @@ def main():
     except ReviewUnavailable as exc:
         now = datetime.now(TZ)
         due = footage_retry_at(held, now, exc.reset_at) if held["repair_attempts"] < MAX_WHITE_REPAIR_ATTEMPTS else None
-        held.update(reason=FOOTAGE_REVIEW_HOLD, repair_retry_exhausted=due is None,
+        reason = FOOTAGE_METADATA_HOLD if isinstance(exc, FootageMetadataNoMatch) else FOOTAGE_REVIEW_HOLD
+        held.update(reason=reason, repair_retry_exhausted=due is None,
                     not_before=(due or now + timedelta(days=2)).isoformat())
         queue.write(held, sha)
-        emit(f"HELD {key} reason={FOOTAGE_REVIEW_HOLD} next_retry={due.isoformat() if due else 'none_before_expiry'}")
+        emit(f"HELD {key} reason={reason} next_retry={due.isoformat() if due else 'none_before_expiry'}")
     except Exception as exc:
         held.update(reason=WHITE_REPAIR_FAILED, repair_error=type(exc).__name__)
         queue.write(held, sha)

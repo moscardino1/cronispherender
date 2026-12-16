@@ -75,15 +75,16 @@ def record_unavailable(day, slot, token=None, now=None, error=None):
     provider = getattr(error, 'provider', None)
     reset_at = getattr(error, 'reset_at', None)
     from tools.openrouter_client import FootageReviewUnavailable, ProvidersUnavailable
+    from tools.white_footage import FootageMetadataNoMatch
     if isinstance(error, ProvidersUnavailable):
         resets = [reset_at] if reset_at else []
     else:
         resets = [reset_at or provider_reset(provider, token)] if provider in {'groq', 'openrouter'} else [provider_reset(provider, token) for provider in ("groq", "openrouter")]
     future = [r for r in resets if r > now.timestamp()]
-    if isinstance(error, FootageReviewUnavailable):
-        from tools.reel_delivery_policy import FOOTAGE_REVIEW_HOLD, footage_retry_at
+    if isinstance(error, (FootageReviewUnavailable, FootageMetadataNoMatch)):
+        from tools.reel_delivery_policy import FOOTAGE_METADATA_HOLD, FOOTAGE_REVIEW_HOLD, footage_retry_at
         due = footage_retry_at({"slot": slot, "date": day}, now, min(future) if future else None) if count <= 2 else None
-        reason = FOOTAGE_REVIEW_HOLD
+        reason = FOOTAGE_METADATA_HOLD if isinstance(error, FootageMetadataNoMatch) else FOOTAGE_REVIEW_HOLD
         record["retry_exhausted"] = due is None
         due = due or now + timedelta(days=2)
     elif isinstance(error, ProvidersUnavailable):

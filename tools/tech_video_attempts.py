@@ -8,9 +8,12 @@ from tools.tech_video_editor import digest, policy_digest
 
 
 class SceneAttempts:
-    def __init__(self, folder, scene, index, seconds):
+    def __init__(self, folder, scene, index, seconds, *, metadata=False):
         self.binding = {'scene_sha256': digest(scene), 'policy_sha256': policy_digest(),
                         'duration': round(float(seconds), 3), 'scene': index}
+        if metadata:
+            from tools.white_footage import METADATA_METHOD
+            self.binding["method"] = METADATA_METHOD
         self.path = Path(folder) / 'visual_review' / f'scene_{index}' / f'candidate_ledger_{digest(self.binding)[:16]}.json'
         self.path.parent.mkdir(parents=True, exist_ok=True)
         if self.path.exists():
@@ -21,7 +24,7 @@ class SceneAttempts:
         else:
             self.data = {'version': 1, 'binding': self.binding, 'candidates': [], 'finished_rejections': []}
             legacy = self.path.parent / 'attempts.json'
-            if legacy.exists():
+            if legacy.exists() and not metadata:
                 old = json.loads(legacy.read_text())
                 for attempt in old if isinstance(old, list) else []:
                     if (not isinstance(attempt, dict) or attempt.get('scene_sha256') != self.binding['scene_sha256']

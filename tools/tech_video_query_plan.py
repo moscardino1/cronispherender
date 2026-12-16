@@ -46,6 +46,10 @@ def validate_provenance(record, scene, index):
         expected = provenance(timed_scene, index, record.get('stock_query'), review)
         if proof != expected or not review.get('media_sha256'):
             return False
+        if "metadata_evidence" in review:
+            from tools.white_footage import require_evidence
+            require_evidence(timed_scene, record, index)
+            return True
         from tools.tech_video_review import require_frame_verdict, source_review_bar
         from tools.tech_video_editor import policy_digest
         frames = review['frames']

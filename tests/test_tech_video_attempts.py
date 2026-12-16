@@ -1,11 +1,16 @@
 from tools.tech_video_attempts import SceneAttempts
 import pytest
 import json
+from unittest.mock import Mock
 from pathlib import Path
 
 
 def candidate(number):
-    return {'provider': 'pexels', 'remote_id': str(number), 'source_url': f'https://example.org/{number}'}
+    return {'provider': 'pexels', 'remote_id': str(number), 'title': f'phone in use {number}',
+            'source_url': f'https://www.pexels.com/video/phone-in-use-{number}/',
+            'video_url': f'https://videos.pexels.com/video-files/{number}/{number}.mp4',
+            'author': 'Operator', 'license': 'Pexels License', 'license_url': 'https://www.pexels.com/license/'}
+
 
 
 def test_monotonic_budget_survives_resume_and_rejects_aliases(tmp_path):
@@ -63,7 +68,7 @@ def test_render_reselects_only_rejected_scene_and_stops_after_three(tmp_path, mo
         if len(calls) > failures:
             return {'published': False, 'rendered': True}
         clip = candidate(len(calls))
-        ledger = SceneAttempts(folder, scene, 0, 6)
+        ledger = SceneAttempts(folder, scene, 0, 6, metadata=True)
         assert ledger.begin(clip, 'phone close ' + str(len(calls)), False)
         ledger.finish(clip, 'source_approved', media_sha256='media-' + str(len(calls)))
         selected = {**clip, 'visual_review': {'media_sha256': 'media-' + str(len(calls)),
@@ -74,63 +79,48 @@ def test_render_reselects_only_rejected_scene_and_stops_after_three(tmp_path, mo
         raise error
     monkeypatch.setattr(tech_history, '_render_episode', render)
     if failures == 3:
-        with pytest.raises(FinalSceneRejected):
+        from tools.white_footage import FootageMetadataNoMatch
+        with pytest.raises(FootageMetadataNoMatch):
             tech_history.render_episode(original, '2026-11-22', tmp_path)
         assert len(calls) == 3
     else:
         assert tech_history.render_episode(original, '2026-11-22', tmp_path)['rendered']
         assert len(calls) == failures + 1
         assert calls[-1] == {1: {'unchanged': True}}
-    assert len(SceneAttempts(tmp_path, scene, 0, 6).data['finished_rejections']) == failures
+    assert len(SceneAttempts(tmp_path, scene, 0, 6, metadata=True).data['finished_rejections']) == failures
 
 
-def test_final_review_outage_does_not_reject_or_replace_a_clip(tmp_path, monkeypatch):
-    from tools.tech_video_review import review_final_cut
-    from tools.openrouter_client import ReviewUnavailable
-    from tools import tech_video_review
-    scene = {'start': 0, 'end': 6, 'narration': 'A phone.'}
-    monkeypatch.setattr(tech_video_review, 'review_frames', lambda *a, **k: (_ for _ in ()).throw(ReviewUnavailable('quota')))
-    with pytest.raises(ReviewUnavailable):
-        review_final_cut(tmp_path / 'video.mp4', [scene], tmp_path, [candidate(1)])
-    assert not list(tmp_path.rglob('candidate_ledger*.json'))
+def test_final_review_samples_only_bound_local_media(tmp_path, monkeypatch):
+    from tools import tech_video_review as review, white_footage
 
-
-def test_failed_finished_review_identifies_only_selected_scene(tmp_path, monkeypatch):
-    from tools.tech_video_review import review_final_cut, NegativeFrameVerdict, FinalSceneRejected
-    from tools import tech_video_review
     scene = {'start': 0, 'end': 6, 'narration': 'A phone.'}
     video = tmp_path / 'video.mp4'
     video.write_bytes(b'finished export')
-    monkeypatch.setattr(tech_video_review, 'review_frames', lambda *a, **k: (_ for _ in ()).throw(NegativeFrameVerdict('subject not visible')))
-    with pytest.raises(FinalSceneRejected) as exc:
-        review_final_cut(video, [scene], tmp_path, [candidate(1)])
+    source = {'kind': 'video', 'scene': 0, 'stock_remote_id': '1'}
+    clear = Mock()
+    monkeypatch.setattr(white_footage, 'require_evidence', clear)
+    monkeypatch.setattr(review, 'review_frames', model := Mock(side_effect=AssertionError("unexpected vision review")))
+    monkeypatch.setattr(review, 'sample_sheet', lambda _, times, path:
+                        (b"", [{"at_seconds": t, "frame_sha256": "a" * 64} for t in times]))
+    result = review.review_final_cut(video, [scene], tmp_path, [source])
+    clear.assert_called_once_with(scene, source, 0)
+    assert result[0]['source_metadata_sha256'] == review.digest(source)
+    assert result[0]['media_sha256'] == review.file_digest(video)
+    model.assert_not_called()
+
+
+def test_failed_finished_motion_identifies_only_selected_scene(tmp_path, monkeypatch):
+    from tools import tech_video_review as review, white_footage
+
+    scene = {'start': 0, 'end': 6, 'narration': 'A phone.'}
+    video = tmp_path / 'video.mp4'
+    video.write_bytes(b'finished export')
+    monkeypatch.setattr(white_footage, 'require_evidence', Mock())
+    monkeypatch.setattr(review, 'sample_sheet', Mock(side_effect=review.VisualPlanRejected('no detectable motion')))
+    with pytest.raises(review.FinalSceneRejected) as exc:
+        review.review_final_cut(video, [scene], tmp_path, [candidate(1)])
     assert exc.value.scene == 0 and exc.value.candidate['remote_id'] == '1'
-    assert exc.value.stage == 'finished' and exc.value.reason == 'subject not visible'
-
-
-def test_insufficient_review_budget_defers_before_recomposition(tmp_path, monkeypatch):
-    from tools import tech_history, tech_video_editor, openrouter_client
-    from tools.tech_video_review import FinalSceneRejected
-    from tools.openrouter_client import ReviewUnavailable
-    scene = {'narration': 'A phone call.', 'start': 0.0, 'end': 6.0}
-    episode = {'id': 'phone', 'scenes': [scene, scene, scene]}
-    ledger = SceneAttempts(tmp_path, scene, 0, 6)
-    ledger.begin(candidate(1), 'phone close', False)
-    ledger.finish(candidate(1), 'source_approved', media_sha256='clip-hash')
-    error = FinalSceneRejected(0, {**candidate(1), 'visual_review': {'media_sha256': 'clip-hash',
-                                    'scene_sha256': ledger.binding['scene_sha256']}},
-                               ledger.binding['scene_sha256'], 'export-hash', 'hidden', [])
-    error.scene_data, error.reusable_parts = scene, {}
-    calls = []
-    def render(*args, **kwargs):
-        calls.append(1)
-        raise error
-    monkeypatch.setattr(tech_video_editor, 'prepare_episode', lambda *a, **k: (episode, {}))
-    monkeypatch.setattr(tech_history, '_render_episode', render)
-    monkeypatch.setattr(openrouter_client, 'remaining_review_requests', lambda: 3)
-    with pytest.raises(ReviewUnavailable, match='Insufficient review budget'):
-        tech_history.render_episode(episode, '2026-11-22', tmp_path)
-    assert len(calls) == 1 and SceneAttempts(tmp_path, scene, 0, 6).rejected(candidate(1))
+    assert exc.value.stage == 'finished' and exc.value.reason == 'no detectable motion'
 
 
 def test_archived_dns_negative_verdict_triggers_typed_rejection(tmp_path, monkeypatch):
@@ -154,21 +144,22 @@ def test_two_pass_selector_keeps_one_nine_candidate_budget(tmp_path, monkeypatch
     from tools import youtube_daily, tech_video_review
     from tools.youtube_daily import DailyStory
     from tools.tech_video_review import VisualPlanRejected
+    from tools.white_footage import FootageMetadataNoMatch
     queries = [[f'phone angle {index}', ['phone']] for index in range(3)]
     scene = {'headline': 'Phone', 'narration': 'A phone.', 'visual_queries': queries}
     story = DailyStory('tech_history', 'Phone', 'A phone.', [], '2026-11-25', visual_queries=queries)
-    def search(query, limit):
-        return [{'provider': 'pexels', 'remote_id': f'{query}-{i}', 'title': 'phone video',
-                 'source_url': f'https://example.org/{query}/{i}', 'video_url': f'https://example.org/video/{query}/{i}',
-                 'author': 'Operator', 'license': 'Pexels', 'license_url': 'https://example.org/license'} for i in range(5)]
+    query_ids = {}
+    def search(query, limit, **kwargs):
+        offset = query_ids.setdefault(query, len(query_ids) * 10)
+        return [candidate(offset + i) for i in range(5)]
     monkeypatch.setattr(youtube_daily, '_search_stock_video_candidates', search)
     monkeypatch.setattr(youtube_daily, '_download_stock_video', lambda url, path: path.write_bytes(url.encode()))
     monkeypatch.setattr(youtube_daily, '_media_duration', lambda *a: 9)
     monkeypatch.setattr(youtube_daily, '_recent_stock_video_keys', lambda *a: set())
-    monkeypatch.setattr(tech_video_review, 'review_frames', lambda *a, **k: (_ for _ in ()).throw(VisualPlanRejected('wrong subject')))
-    with pytest.raises(VisualPlanRejected):
+    monkeypatch.setattr(tech_video_review, 'sample_sheet', Mock(side_effect=VisualPlanRejected('no motion')))
+    with pytest.raises(FootageMetadataNoMatch):
         tech_video_review.select_reviewed_clip(story, scene, tmp_path, tmp_path / 'stock', 0, 6, set())
-    ledger = SceneAttempts(tmp_path, scene, 0, 6)
+    ledger = SceneAttempts(tmp_path, scene, 0, 6, metadata=True)
     assert len(ledger.data['candidates']) == 9
     assert sum(not item['broadened'] for item in ledger.data['candidates']) == 6
     assert sum(item['broadened'] for item in ledger.data['candidates']) == 3
@@ -183,16 +174,14 @@ def test_selector_provider_outage_does_not_mark_candidate_rejected(tmp_path, mon
     queries = [['phone close', ['phone']]]
     scene = {'headline': 'Phone', 'narration': 'A phone.', 'visual_queries': queries}
     story = DailyStory('tech_history', 'Phone', 'A phone.', [], '2026-11-25', visual_queries=queries)
-    item = {**candidate(1), 'title': 'phone', 'video_url': 'https://example.org/clip',
-            'author': 'Operator', 'license': 'Pexels', 'license_url': 'https://example.org/license'}
-    monkeypatch.setattr(youtube_daily, '_search_stock_video_candidates', lambda *a, **k: [item])
-    monkeypatch.setattr(youtube_daily, '_download_stock_video', lambda url, path: path.write_bytes(b'video'))
+    import requests
+    monkeypatch.setattr(youtube_daily, '_search_stock_video_candidates', lambda *a, **k: [candidate(1)])
+    monkeypatch.setattr(youtube_daily, '_download_stock_video', Mock(side_effect=requests.Timeout()))
     monkeypatch.setattr(youtube_daily, '_media_duration', lambda *a: 9)
     monkeypatch.setattr(youtube_daily, '_recent_stock_video_keys', lambda *a: set())
-    monkeypatch.setattr(tech_video_review, 'review_frames', lambda *a, **k: (_ for _ in ()).throw(ReviewUnavailable('quota')))
-    with pytest.raises(ReviewUnavailable):
+    with pytest.raises(ReviewUnavailable, match='Footage source temporarily unavailable'):
         tech_video_review.select_reviewed_clip(story, scene, tmp_path, tmp_path / 'stock', 0, 6, set())
-    ledger = SceneAttempts(tmp_path, scene, 0, 6)
+    ledger = SceneAttempts(tmp_path, scene, 0, 6, metadata=True)
     assert not ledger.data['candidates'] and not ledger.data['finished_rejections']
 
 
@@ -201,18 +190,17 @@ def test_rate_limited_footage_provider_falls_back_or_defers(tmp_path, monkeypatc
     import requests
     from tools import youtube_daily, tech_video_review
     from tools.openrouter_client import ReviewUnavailable
-    from tools.tech_video_editor import digest
     from tools.youtube_daily import DailyStory
 
     queries = [['phone close', ['phone']]]
     scene = {'headline': 'Phone', 'narration': 'A phone.', 'visual_queries': queries}
     story = DailyStory('tech_history', 'Phone', 'A phone.', [], '2026-11-25', visual_queries=queries)
-    def item(provider, number):
-        return {'provider': provider, 'remote_id': str(number), 'title': 'phone',
-                'source_url': f'https://example.org/{provider}/{number}',
-                'video_url': f'https://example.org/{provider}/{number}.mp4',
-                'author': 'Operator', 'license': 'licensed', 'license_url': 'https://example.org/license'}
-    candidates = [item('commons', 1)] + ([item('pexels', 2)] if other_provider_available else [])
+    commons = {'provider': 'Wikimedia Commons', 'remote_id': '101', 'title': 'Phone.webm',
+               'source_url': 'https://commons.wikimedia.org/wiki/File:Phone.webm',
+               'video_url': 'https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ab/Phone.webm/720p.webm',
+               'author': 'Operator', 'license': 'CC0', 'license_url': 'https://creativecommons.org/publicdomain/zero/1.0/'}
+    candidates = [commons] + ([candidate(2)] if other_provider_available else [])
+    monkeypatch.setattr(tech_video_review, 'PROVIDER_COOLDOWN', {})
     monkeypatch.setattr(youtube_daily, '_search_stock_video_candidates', lambda *a, **k: candidates)
     def download(url, path):
         if '/commons/' in url:
@@ -224,13 +212,13 @@ def test_rate_limited_footage_provider_falls_back_or_defers(tmp_path, monkeypatc
     monkeypatch.setattr(youtube_daily, '_media_duration', lambda *a: 9)
     monkeypatch.setattr(youtube_daily, '_recent_stock_video_keys', lambda *a: set())
     monkeypatch.setattr(youtube_daily, '_record_stock_video_use', lambda *a: None)
-    monkeypatch.setattr(tech_video_review, 'review_frames', lambda *a, **k: {
-        'verdict': {'score': 4}, 'scene': 0, 'scene_sha256': digest(scene), 'media_sha256': 'reviewed'})
+    monkeypatch.setattr(tech_video_review, 'sample_sheet', lambda _, times, path:
+                        (b"", [{"at_seconds": t, "frame_sha256": "a" * 64} for t in times]))
     if other_provider_available:
         kind, _, meta = tech_video_review._select_reviewed_clip_once(story, scene, tmp_path, tmp_path / 'stock', 0, 6, set())
         assert kind == 'video' and meta['stock_provider'] == 'pexels'
     else:
         with pytest.raises(ReviewUnavailable, match='rate limited'):
             tech_video_review._select_reviewed_clip_once(story, scene, tmp_path, tmp_path / 'stock', 0, 6, set())
-    ledger = SceneAttempts(tmp_path, scene, 0, 6)
+    ledger = SceneAttempts(tmp_path, scene, 0, 6, metadata=True)
     assert not ledger.rejected(candidates[0])

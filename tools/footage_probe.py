@@ -1,4 +1,4 @@
-"""Cheap, fail-open stock search before spending visual-review requests."""
+"""Cache bounded stock searches before footage assembly."""
 from pathlib import Path
 import json
 import os
@@ -58,11 +58,12 @@ def configured():
 
 def probe_scene(story, scene, index, seconds, folder, *, used=(), recent=()):
     from tools.youtube_daily import _search_stock_video_candidates, _stock_video_memory_key
+    from tools.white_footage import metadata_decision
     plans = subject_queries(story)
     if [(q, tuple(a)) for q, a in scene.get('visual_queries', [])] != plans:
         from tools.tech_video_review import VisualPlanRejected
         raise VisualPlanRejected('Scene and search plans do not match')
-    ledger = SceneAttempts(folder, scene, index, seconds)
+    ledger = SceneAttempts(folder, scene, index, seconds, metadata=True)
     results, keys, unknown = {}, set(), False
     for query, anchors, broadened in query_plan(plans):
         errors = []
@@ -76,7 +77,8 @@ def probe_scene(story, scene, index, seconds, folder, *, used=(), recent=()):
             continue
         results[query] = candidates
         eligible = eligible_candidates(candidates, scene, seconds, ledger, query, broadened, anchors, used=used, recent=recent)
-        keys.update(_stock_video_memory_key(candidate) for candidate in eligible)
+        keys.update(_stock_video_memory_key(candidate) for candidate in eligible
+                    if metadata_decision(scene, candidate)[1] == "pass")
     return {'count': len(keys), 'unknown': unknown, 'searches': results}
 
 
@@ -85,23 +87,17 @@ def probe_all(stories, scenes, folder, *, used=(), queued=False):
     _RUN = uuid.uuid4().hex
     if queued or not configured():
         return []
-    from tools.tech_video_review import VisualPlanRejected
     from tools.youtube_daily import _recent_stock_video_keys, _stock_target_date
     stock = Path(folder) / 'stock'
     recent = _recent_stock_video_keys(_stock_target_date(stock))
     output = {'run': _RUN, 'scenes': [], 'searches': {}}
     for index, (story, scene) in enumerate(zip(stories, scenes)):
         clip = stock / f'clip_{index:02d}.mp4'
-        near_misses = Path(folder) / 'visual_review' / f'scene_{index}' / 'near_misses.json'
-        if ((clip.exists() and clip.with_suffix('.json').exists() and clip.with_suffix('.review.json').exists())
-                or near_misses.exists()):
+        if clip.with_suffix('.json').exists() and clip.with_suffix('.review.json').exists():
             result = {'count': None, 'unknown': True, 'searches': {}}
         else:
             result = probe_scene(story, scene, index, scene['end'] - scene['start'], folder, used=used, recent=recent)
         output['scenes'].append({'scene': index, 'count': result['count'], 'unknown': result['unknown']})
         output['searches'][str(index)] = result['searches']
     _path(folder).write_text(json.dumps(output, indent=2))
-    for result in output['scenes']:
-        if result['count'] == 0 and not result['unknown']:
-            raise VisualPlanRejected(f"Scene {result['scene']}: no eligible licensed clip in any planned search (probe)")
     return output['scenes']

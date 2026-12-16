@@ -116,11 +116,16 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         for i, meta in enumerate(visuals):
             review = meta.get("visual_review", {})
             if "metadata_evidence" in review:
-                if not white or meta.get("kind") != "video" or meta.get("scene") != i:
-                    raise ValueError("Metadata footage evidence requires a White Story video scene")
-                from tools.evening_render import footage_scene_plan
-                from tools.white_footage import require_evidence
-                _, scene = footage_scene_plan(script, {**script["scenes"][i], **script["scene_timing"][i]}, i)
+                if meta.get("kind") != "video" or meta.get("scene") != i:
+                    raise ValueError("Metadata footage evidence requires a bound video scene")
+                from tools.white_footage import METADATA_METHOD, require_evidence
+                proof = review["metadata_evidence"]
+                if not isinstance(proof, dict) or (proof.get("method") != METADATA_METHOD and not white):
+                    raise ValueError("Missing or unsupported footage metadata evidence")
+                scene = {**script["scenes"][i], **script["scene_timing"][i]}
+                if script.get("sources"):
+                    from tools.evening_render import footage_scene_plan
+                    _, scene = footage_scene_plan(script, scene, i)
                 metadata_reviews.append(require_evidence(scene, meta, i))
                 continue
             verdict = review.get("verdict", {})
@@ -207,10 +212,11 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
                           or contract["end"].get("lane") not in brand.LANES):
             raise ValueError("The last frame must be the lane's series card")
         result = {"passed": True, "brand": white_story.FORMAT if white else brand.CURRENT_THING if layout else brand.VERSION, "kind": "reel", "video_sha256": brand.sha(video), "first_frame": first, "moving_scenes": motion}
+        if white or metadata_reviews:
+            result["footage_metadata_reviews"] = metadata_reviews
         if white:
             result["white_caption_verification"] = caption_verification
             result["white_story_meme"] = script["white_story_meme"]
-            result["footage_metadata_reviews"] = metadata_reviews
     except (ValueError, KeyError, TypeError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
         reject(folder, exc)
     (folder / "prepublish_qa.json").write_text(json.dumps(result, indent=2))

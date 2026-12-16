@@ -192,11 +192,12 @@ def test_broadened_search_can_find_same_subject_clip_after_primary_misses(tmp_pa
     from tools import youtube_daily, tech_video_review
     story = DailyStory("tech_history", "Coffee pot", "A coffee pot was filmed.", [], "2026-11-22",
                        visual_queries=[("coffee brewing", ("coffee",))])
-    candidate = {"provider": "pexels", "remote_id": "42", "title": "Coffee pot close up",
-                 "source_url": "https://www.pexels.com/video/42/", "video_url": "https://videos.pexels.com/42.mp4",
+    candidate = {"provider": "pexels", "remote_id": "42", "title": "coffee pot close up 42",
+                 "source_url": "https://www.pexels.com/video/coffee-pot-close-up-42/",
+                 "video_url": "https://videos.pexels.com/video-files/42/42.mp4",
                  "author": "Camera operator", "license": "Pexels License", "license_url": "https://www.pexels.com/license/"}
     searched = []
-    def search(query, limit):
+    def search(query, limit, **kwargs):
         searched.append(query)
         return [candidate] if query == "coffee brewing close up" else []
     monkeypatch.setattr(youtube_daily, "_search_stock_video_candidates", search)
@@ -205,9 +206,8 @@ def test_broadened_search_can_find_same_subject_clip_after_primary_misses(tmp_pa
     monkeypatch.setattr(youtube_daily, "_recent_stock_video_keys", lambda *a: set())
     monkeypatch.setattr(youtube_daily, "_record_stock_video_use", lambda *a: None)
     scene = {"headline": "Coffee pot", "visual_queries": story.visual_queries}
-    from tools.tech_video_editor import digest
-    monkeypatch.setattr(tech_video_review, "review_frames", lambda *a, **k: {"verdict": {"score": 4},
-        "scene": 0, "scene_sha256": digest(scene), "media_sha256": "reviewed"})
+    monkeypatch.setattr(tech_video_review, "sample_sheet", lambda _, times, path:
+                        (b"", [{"at_seconds": t, "frame_sha256": "a" * 64} for t in times]))
     kind, clip, _ = _select_reviewed_clip_once(story, scene, tmp_path,
                                                tmp_path / "stock", 0, 6, set())
     attempts = json.loads((tmp_path / "visual_review/scene_0/attempts.json").read_text())
@@ -271,15 +271,18 @@ def test_vision_quota_preflight_is_typed_and_uses_vision_reset(monkeypatch):
     assert datetime.fromisoformat(hold['not_before']).timestamp() == pytest.approx(reset + 300)
 
 
-def test_origins_known_vision_quota_stops_before_writer_or_render(tmp_path, monkeypatch):
+def test_origins_footage_runs_without_a_vision_quota_precheck(tmp_path, monkeypatch):
     import time
     from tools import openrouter_client, tech_history, tech_video_editor
     monkeypatch.setattr(openrouter_client, '_DAILY_QUOTA_RESET', time.time() + 1800)
-    monkeypatch.setattr(tech_video_editor, 'prepare_episode', lambda *a, **k: pytest.fail('writer should not run'))
-    monkeypatch.setattr(tech_history, '_render_episode', lambda *a, **k: pytest.fail('render should not run'))
-    with pytest.raises(openrouter_client.ReviewUnavailable) as exc:
-        tech_history.render_episode({'id': 'same-episode'}, '2026-11-25', tmp_path)
-    assert exc.value.modality == 'vision' and exc.value.provider == 'openrouter'
+    episode = {'id': 'same-episode'}
+    writer = Mock(return_value=(episode, {}))
+    render = Mock(return_value={'prepared': True})
+    monkeypatch.setattr(tech_video_editor, 'prepare_episode', writer)
+    monkeypatch.setattr(tech_history, '_render_episode', render)
+    assert tech_history.render_episode(episode, '2026-11-25', tmp_path) == {'prepared': True}
+    writer.assert_called_once()
+    render.assert_called_once()
 
 
 def test_watchdog_waits_for_review_reset_then_resumes_the_same_slot():

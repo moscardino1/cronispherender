@@ -7,6 +7,7 @@ FRESH_SLOTS = NEWS_SLOTS | {"tech_files"}
 NEWS_FRESHNESS_CARRY = timedelta(hours=12)
 
 NEWS_GRACE_HOUR = 12
+FOOTAGE_METADATA_HOLD = "footage_metadata_no_match"
 FOOTAGE_REVIEW_HOLD = "footage_review_provider_unavailable"
 WHITE_REPAIR_RUNNING = "held_white_story_repair_running"
 WHITE_REPAIR_FAILED = "held_white_story_repair_failed"

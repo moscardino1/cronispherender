@@ -53,7 +53,7 @@ jobs:
     runs-on: ubuntu-22.04  # Match the encoded-media validation job; avoid FFmpeg drift.
     timeout-minutes: 20
     concurrency:
-      group: cronisphere-hot-reel
+      group: cronisphere-news-reel
       cancel-in-progress: false
     env:
       ACTIONS_PROVIDER_FAST_FAIL: "1"

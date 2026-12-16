@@ -38,15 +38,16 @@ def _report(main, slot):
         return {"skipped": True, "reason": "stale_news"}
     except Exception as exc:
         from tools.openrouter_client import FootageReviewUnavailable, ProvidersUnavailable, ReviewUnavailable
+        from tools.white_footage import FootageMetadataNoMatch
         held = False
         if isinstance(exc, ReviewUnavailable):
             try:
                 from tools.review_retry_state import record_unavailable
                 publish_flag = {"origins": "PUBLISH_HISTORY", "tech_drawn": "PUBLISH_DRAWN"}.get(slot, "PUBLISH_EVENING")
                 publish_intent = os.getenv(publish_flag, os.getenv("PUBLISH_EVENING", ""))
-                preview = isinstance(exc, ProvidersUnavailable) and publish_intent.lower() == "false"
+                preview = isinstance(exc, (ProvidersUnavailable, FootageMetadataNoMatch)) and publish_intent.lower() == "false"
                 hold = None if preview else record_unavailable(day, slot, os.getenv("GITHUB_TOKEN"), error=exc)
-                if hold and isinstance(exc, (FootageReviewUnavailable, ProvidersUnavailable)):
+                if hold and isinstance(exc, (FootageReviewUnavailable, ProvidersUnavailable, FootageMetadataNoMatch)):
                     held = True
                     due = hold["not_before"] if not hold.get("retry_exhausted") else "none_before_expiry"
                     emit(f"HELD {episode} reason={hold['reason']} next_retry={due}")
@@ -69,8 +70,7 @@ def _report(main, slot):
             emit(f"FAILED {episode} stage={stage} error={type(exc).__name__}")
         if not getattr(exc, "story_dropped", False):
             from tools.below_bar_report import write_outcome_report
-            write_outcome_report(slot, day, 'held: provider_unavailable' if held and isinstance(exc, ProvidersUnavailable)
-                                 else 'failed before confirmed publication')
+            write_outcome_report(slot, day, f"held: {hold['reason']}" if held else 'failed before confirmed publication')
         raise
     episode = result.get("queue_id") or (f"{result['date']}-{slot}" if result.get("date") else episode)
     outcome = ('published' if (result.get('published') or result.get('state') == 'published') and result.get('instagram_reel_media_id')

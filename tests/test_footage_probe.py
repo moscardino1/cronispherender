@@ -6,6 +6,7 @@ import requests
 
 from tools import footage_probe as probe, tech_video_review as review, youtube_daily
 from tools.tech_video_attempts import SceneAttempts
+from tools.white_footage import FootageMetadataNoMatch
 
 
 @pytest.fixture
@@ -20,8 +21,8 @@ def plan(monkeypatch, tmp_path):
 
 
 def candidate(i=1):
-    return {'provider': 'pexels', 'remote_id': str(i), 'source_url': f'https://www.pexels.com/video/{i}',
-            'video_url': f'https://videos.pexels.com/{i}.mp4', 'title': 'coffee pot brewing',
+    return {'provider': 'pexels', 'remote_id': str(i), 'source_url': f'https://www.pexels.com/video/coffee-pot-brewing-{i}/',
+            'video_url': f'https://videos.pexels.com/video-files/{i}/{i}.mp4', 'title': f'coffee pot brewing {i}',
             'duration': 9, 'license': 'Pexels License', 'license_url': 'https://www.pexels.com/license/', 'author': 'Camera operator'}
 
 
@@ -35,8 +36,9 @@ def test_no_eligible_clips_aborts_without_downloading_or_review(tmp_path, monkey
     reviewer = Mock()
     monkeypatch.setattr(youtube_daily, '_download_stock_video', download)
     monkeypatch.setattr(review, 'review_frames', reviewer)
-    with pytest.raises(review.VisualPlanRejected, match='no eligible licensed clip'):
-        probe.probe_all([plan[0]], [plan[1]], tmp_path)
+    assert probe.probe_all([plan[0]], [plan[1]], tmp_path)[0]['count'] == 0
+    with pytest.raises(FootageMetadataNoMatch):
+        review.select_reviewed_clip(plan[0], plan[1], tmp_path, tmp_path / 'stock', 0, 6, set())
     download.assert_not_called()
     reviewer.assert_not_called()
 
@@ -82,8 +84,9 @@ def test_probe_and_selector_share_eligibility_and_search_results(tmp_path, monke
     monkeypatch.setattr(youtube_daily, '_download_stock_video', lambda url, path: path.write_bytes(b'video'))
     monkeypatch.setattr(youtube_daily, '_media_duration', lambda *a: 9)
     monkeypatch.setattr(youtube_daily, '_record_stock_video_use', lambda *a: None)
-    monkeypatch.setattr(review, 'review_frames', lambda *a, **kw: {'verdict': {'score': 4}, 'scene': 0,
-        'scene_sha256': review.digest(plan[1]), 'media_sha256': 'reviewed'})
+    monkeypatch.setattr(review, 'review_frames', Mock(side_effect=AssertionError("unexpected image review")))
+    monkeypatch.setattr(review, 'sample_sheet', lambda _, times, path:
+                        (b"", [{"at_seconds": t, "frame_sha256": "a" * 64} for t in times]))
     kind, _, meta = review._select_reviewed_clip_once(plan[0], plan[1], tmp_path, tmp_path / 'stock', 0, 6, set())
     assert kind == 'video' and meta['stock_remote_id'] == '1'
     assert calls == first_calls
@@ -106,9 +109,10 @@ def test_probe_failure_uses_existing_one_revision_limit(tmp_path, monkeypatch):
     assert build.call_count == 1 and render.call_count == 3
 
 
-def test_existing_near_miss_is_left_to_selector(tmp_path, monkeypatch, plan):
-    journal = tmp_path / 'visual_review/scene_0/near_misses.json'
-    journal.parent.mkdir(parents=True)
-    journal.write_text('[]')
+def test_cached_stock_is_left_to_selector(tmp_path, monkeypatch, plan):
+    stock = tmp_path / 'stock'
+    stock.mkdir()
+    (stock / 'clip_00.json').write_text('{}')
+    (stock / 'clip_00.review.json').write_text('{}')
     monkeypatch.setattr(youtube_daily, '_search_stock_video_candidates', Mock(side_effect=AssertionError('unexpected search')))
     assert probe.probe_all([plan[0]], [plan[1]], tmp_path)[0]['unknown']
