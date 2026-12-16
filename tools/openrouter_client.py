@@ -51,9 +51,25 @@ class DailyFreeQuotaExhausted(RuntimeError):
 class ReviewUnavailable(RuntimeError):
     """No review was obtained; callers must not turn this into an approval."""
 
-    def __init__(self, message, *, provider=None, modality=None, reset_at=None):
+    def __init__(self, message, *, provider=None, modality=None, reset_at=None, status=None):
         super().__init__(message)
         self.provider, self.modality, self.reset_at = provider, modality, reset_at
+        self.status = status
+
+
+class ReviewBudgetExhausted(ReviewUnavailable):
+    """The episode cap applies across both providers."""
+
+
+class ProvidersUnavailable(ReviewUnavailable):
+    """Every eligible route failed before an approved result was obtained."""
+
+    def __init__(self, failures):
+        self.statuses = {provider: status for provider, status, _ in failures}
+        resets = [reset for _, _, reset in failures if reset and reset > time.time()]
+        details = " ".join(f"{provider}={status}" for provider, status in self.statuses.items())
+        super().__init__(f"provider_unavailable {details}", modality="text",
+                         reset_at=min(resets, default=None))
 
 
 class FootageReviewUnavailable(ReviewUnavailable):
@@ -108,11 +124,78 @@ def actions_fast_fail():
     return os.getenv("ACTIONS_PROVIDER_FAST_FAIL") == "1"
 
 
-def actions_provider_unavailable(provider, status, retry_after=None, modality=None):
-    reset_at = time.time() + _retry_delay(retry_after, 0) if retry_after else None
-    raise ReviewUnavailable(f"{provider} provider unavailable ({status})", provider=provider,
-                            modality=modality, reset_at=reset_at)
+def model_identity(model):
+    return str(model).removeprefix("groq/").removesuffix(":free")
 
+
+def provider_attempt(provider, model, status):
+    print(f"PROVIDER_ATTEMPT provider={provider} model={model} status={status}", flush=True)
+
+
+def provider_served(provider, model):
+    print(f"PROVIDER_SERVED provider={provider} model={model}", flush=True)
+
+
+def actions_provider_unavailable(provider, status, retry_after=None, modality=None):
+    from tools.review_retry_state import provider_reset, remember_provider
+
+    now = time.time()
+    retry_at = now + _retry_delay(retry_after, 0) if retry_after else 0
+    if modality == "text" and retry_at > now:
+        remember_provider(f"{provider}_text", retry_at)
+    reset_at = max(provider_reset(provider), retry_at)
+    raise ReviewUnavailable(f"{provider} provider unavailable ({status})", provider=provider,
+                            modality=modality, reset_at=reset_at if reset_at > now else None, status=status)
+
+
+def _check_provider_cooldown(provider):
+    from tools.review_retry_state import provider_reset
+
+    reset = max(provider_reset(provider), provider_reset(f"{provider}_text"))
+    if provider == "openrouter":
+        reset = max(reset, _DAILY_QUOTA_RESET)
+    if reset > time.time():
+        raise ReviewUnavailable(f"{provider} provider cooldown", provider=provider,
+                                modality="text", reset_at=reset, status="cooldown")
+
+
+def _route_text(primary, openrouter, groq):
+    """Visit each configured text provider once, without bouncing back."""
+    routes = [("openrouter", openrouter)]
+    if os.getenv("GROQ_API_KEY", "").strip():
+        entry = ("groq", groq)
+        if primary == "groq":
+            routes.insert(0, entry)
+        else:
+            routes.append(entry)
+    fast = actions_fast_fail()
+    failures = []
+    for provider, complete in routes:
+        try:
+            if fast:
+                _check_provider_cooldown(provider)
+            return complete()
+        except ReviewBudgetExhausted:
+            raise
+        except RuntimeError as exc:
+            if not fast and provider == routes[-1][0]:
+                raise
+            reset = getattr(exc, "reset_at", None)
+            status = getattr(exc, "status", None)
+            if isinstance(exc, DailyFreeQuotaExhausted):
+                reset, status = _DAILY_QUOTA_RESET, "HTTP 429 daily_quota"
+            status = status or type(exc).__name__
+            print(f"PROVIDER_FALLTHROUGH provider={provider} status={status}", flush=True)
+            failures.append((provider, status, reset))
+    error = ProvidersUnavailable(failures)
+    print(error, flush=True)
+    raise error
+
+
+def consume_review_request():
+    if _REVIEW_REQUESTS.get() >= _REVIEW_REQUEST_LIMIT:
+        raise ReviewBudgetExhausted("Free review request budget exhausted; retry on a later run")
+    _REVIEW_REQUESTS.set(_REVIEW_REQUESTS.get() + 1)
 
 
 def _review_request(key, payload, deadline):
@@ -120,12 +203,10 @@ def _review_request(key, payload, deadline):
     fast = actions_fast_fail()
     vision = isinstance((payload.get("messages") or [{}])[-1].get("content"), list)
     for attempt in range(2):
-        if _REVIEW_REQUESTS.get() >= _REVIEW_REQUEST_LIMIT:
-            raise ReviewUnavailable("Free review request budget exhausted; retry on a later run")
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise ReviewUnavailable("Free review deadline reached")
-        _REVIEW_REQUESTS.set(_REVIEW_REQUESTS.get() + 1)
+        consume_review_request()
         from tools.review_budget import current_lane, record_call, require_lane_budget
         require_lane_budget(current_lane.get(), 1)
         record_call()
@@ -167,8 +248,10 @@ def _review_request(key, payload, deadline):
             raise
         finally:
             if vision:
-                print(f"FOOTAGE_REVIEW_ATTEMPT model={payload['model']} status={status} "
+                print(f"FOOTAGE_REVIEW_ATTEMPT provider=openrouter model={payload['model']} status={status} "
                       f"latency_seconds={time.monotonic() - start:.2f} retry_delay_seconds={delay:.2f}", flush=True)
+            else:
+                provider_attempt("openrouter", payload.get("model", "unknown"), status)
         if delay:
             time.sleep(delay)
 
@@ -179,23 +262,22 @@ def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, ex
     Images are local JPEG/PNG bytes, never remote URLs or caller credentials.
     Business rules and verdict validation belong to the caller.
     """
+    kwargs = dict(system=system, user=user, max_tokens=max_tokens, exclude_models=exclude_models)
+    if images:
+        # The configured Groq Free route is text-only.
+        return _review_json_openrouter(images=images, **kwargs)
+    from tools.groq_client import generate_json as groq_json
+
+    return _route_text(os.getenv("REVIEW_PRIMARY_PROVIDER", "openrouter").strip().lower(),
+                       lambda: _review_json_openrouter(**kwargs),
+                       lambda: groq_json(include_model=True, before_request=consume_review_request, **kwargs))
+
+
+def _review_json_openrouter(*, system, user, images=(), max_tokens, exclude_models):
     import base64
     from decimal import Decimal, InvalidOperation
     from tools.review_retry_state import provider_reset
-    if not images and os.getenv("REVIEW_PRIMARY_PROVIDER") == "groq" and os.getenv("GROQ_API_KEY") and provider_reset("groq") <= time.time():
-        if _REVIEW_REQUESTS.get() >= _REVIEW_REQUEST_LIMIT:
-            raise ReviewUnavailable("Free review request budget exhausted; retry on a later run")
-        _REVIEW_REQUESTS.set(_REVIEW_REQUESTS.get() + 1)
-        try:
-            from tools.groq_client import generate_json as groq_json
-            return groq_json(system=system, user=user, max_tokens=max_tokens,
-                             exclude_models=exclude_models, include_model=True)
-        except RuntimeError as exc:
-            if actions_fast_fail() and isinstance(exc, ReviewUnavailable):
-                raise
-            # An independent free model is still required. Never route to a
-            # paid model or silently re-use an excluded writer.
-            pass
+
     key = (os.getenv("OPENROUTER_API_KEY") or os.getenv("OPENROUTERKEY", "")).strip()
     reset = max(_DAILY_QUOTA_RESET, provider_reset("openrouter"))
     if not key or reset > time.time():
@@ -237,15 +319,13 @@ def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, ex
         content.append({"type": "image_url", "image_url": {
             "url": f"data:{mime};base64," + base64.b64encode(payload).decode()}})
     deadline = time.monotonic() + 150
-    excluded = {str(m).removesuffix(":free") for m in exclude_models}
-    choices = [m for m in _filter_rate_limited_models(models) if m.removesuffix(":free") not in excluded]
+    excluded = {model_identity(model) for model in exclude_models}
+    choices = [model for model in _filter_rate_limited_models(models) if model_identity(model) not in excluded]
     failures = []
     for model in choices[:4 if vision else 3]:
         if time.monotonic() >= deadline:
             failures.append("review deadline reached")
             break
-        if _REVIEW_REQUESTS.get() >= _REVIEW_REQUEST_LIMIT:
-            raise ReviewUnavailable("Free review request budget exhausted; retry on a later run")
         try:
             status, data = _review_request(key,
                     {"model": model, "messages": [{"role": "system", "content": system},
@@ -265,14 +345,16 @@ def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, ex
             raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", choice["message"]["content"].strip())
             result = json.loads(raw)
             actual_model = data.get("model") or model
-            if isinstance(result, dict) and str(actual_model).removesuffix(":free") not in excluded:
+            if isinstance(result, dict) and model_identity(actual_model) not in excluded:
+                provider_served("openrouter", actual_model)
                 return {**result, "_review_model": actual_model}
             failures.append(f"{model}: non-object or excluded-model response")
             if vision:
                 print(f"FOOTAGE_REVIEW_RESPONSE model={model} status=malformed_response", flush=True)
         except DailyFreeQuotaExhausted as exc:
             raise ReviewUnavailable("Daily free review quota exhausted", provider='openrouter',
-                                    modality='vision' if vision else 'text', reset_at=_DAILY_QUOTA_RESET or None) from exc
+                                    modality='vision' if vision else 'text', reset_at=_DAILY_QUOTA_RESET or None,
+                                    status='HTTP 429 daily_quota') from exc
         except (requests.RequestException, ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
             # Report status/type only: response bodies, prompts and image bytes
             # can contain private data and are not needed to diagnose an outage.
@@ -539,45 +621,37 @@ def _generate_copy_openrouter(
 def generate_json(*, system: str, user: str, max_tokens: int = 6000, model: str | None = None,
                   exclude_models=(), include_model=False) -> dict:
     """Keep caller schemas and checks while falling back to a separate Free service."""
+    from tools.groq_client import generate_json as groq_json
+
     routing = {"exclude_models": exclude_models, "include_model": include_model} if exclude_models or include_model else {}
-    if os.getenv("JSON_PRIMARY_PROVIDER", "openrouter").strip().lower() == "groq" and os.getenv("GROQ_API_KEY", "").strip():
-        from tools.groq_client import generate_json as groq_json
-        try:
-            return groq_json(system=system, user=user, max_tokens=max_tokens, **routing)
-        except RuntimeError as exc:
-            if actions_fast_fail() and isinstance(exc, ReviewUnavailable):
-                raise
-            console.print("   [yellow]Groq Free unavailable; trying free OpenRouter JSON models.[/yellow]")
+    kwargs = dict(system=system, user=user, max_tokens=max_tokens, **routing)
+
+    def openrouter():
         if _DAILY_QUOTA_RESET > time.time():
             raise DailyFreeQuotaExhausted(_DAILY_QUOTA_MESSAGE)
-        return _generate_json_openrouter(system=system, user=user, max_tokens=max_tokens, model=model, **routing)
-    try:
-        if _DAILY_QUOTA_RESET > time.time():
-            raise DailyFreeQuotaExhausted(_DAILY_QUOTA_MESSAGE)
-        return _generate_json_openrouter(system=system, user=user, max_tokens=max_tokens, model=model, **routing)
-    except RuntimeError:
-        if not os.getenv("GROQ_API_KEY", "").strip():
-            raise
-        from tools.groq_client import generate_json as groq_json
-        console.print("   [yellow]OpenRouter unavailable; using the configured Groq Free fallback.[/yellow]")
-        return groq_json(system=system, user=user, max_tokens=max_tokens, **routing)
+        return _generate_json_openrouter(model=model, **kwargs)
+
+    return _route_text(os.getenv("JSON_PRIMARY_PROVIDER", "openrouter").strip().lower(),
+                       openrouter, lambda: groq_json(**kwargs))
 
 
 def _json_post_with_retry(*, deadline, **kwargs):
     """Retry the same writing request once; daily exhaustion is never retried."""
+    model = kwargs.get("json", {}).get("model", "unknown")
     for attempt in range(2):
         response = None
         try:
             from tools.review_budget import record_call
             record_call()
             response = requests.post(_BASE_URL, **kwargs)
+            provider_attempt("openrouter", model, response.status_code)
             if response.status_code == 429:
                 try:
                     _check_daily_quota(response)
                 except DailyFreeQuotaExhausted as exc:
                     if actions_fast_fail():
                         raise ReviewUnavailable(str(exc), provider="openrouter", modality="text",
-                                                reset_at=_DAILY_QUOTA_RESET) from exc
+                                                reset_at=_DAILY_QUOTA_RESET, status="HTTP 429 daily_quota") from exc
                     raise
             if actions_fast_fail() and (response.status_code in {408, 425, 429} or response.status_code >= 500):
                 status, retry_after = response.status_code, response.headers.get("Retry-After")
@@ -590,6 +664,7 @@ def _json_post_with_retry(*, deadline, **kwargs):
             except (ValueError, TypeError):
                 delay = 8
         except (requests.ConnectionError, requests.Timeout) as exc:
+            provider_attempt("openrouter", model, type(exc).__name__)
             if actions_fast_fail():
                 actions_provider_unavailable("openrouter", type(exc).__name__, modality="text")
             delay = 8
@@ -612,7 +687,8 @@ def _generate_json_openrouter(*, system: str, user: str, max_tokens: int = 6000,
     preferred = model or os.getenv("OPENROUTER_MODEL", "").strip()
     if preferred:
         models = [preferred] + [m for m in models if m != preferred]
-    models = [candidate for candidate in models if candidate not in exclude_models]
+    excluded = {model_identity(candidate) for candidate in exclude_models}
+    models = [candidate for candidate in models if model_identity(candidate) not in excluded]
     failures = []
     deadline = time.monotonic() + 150
     for model in models[:4]:
@@ -650,15 +726,24 @@ def _generate_json_openrouter(*, system: str, user: str, max_tokens: int = 6000,
                     chunks.append(chunk)
             finally:
                 response.close()
-            choice = json.loads(b"".join(chunks))["choices"][0]
+            data = json.loads(b"".join(chunks))
+            choice = data["choices"][0]
             if choice.get("finish_reason") == "length":
                 failures.append(f"{model}: truncated JSON")
                 continue
             raw = choice["message"]["content"]
             raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip())
             result = json.loads(raw)
-            if isinstance(result, dict):
-                return {**result, "_review_model": model} if include_model else result
+            actual_model = data.get("model") or model
+            if isinstance(result, dict) and model_identity(actual_model) not in excluded:
+                provider_served("openrouter", actual_model)
+                return {**result, "_review_model": actual_model} if include_model else result
+            failures.append(f"{model}: non-object or excluded-model response")
+        except (requests.ConnectionError, requests.Timeout) as exc:
+            provider_attempt("openrouter", model, type(exc).__name__)
+            if actions_fast_fail():
+                actions_provider_unavailable("openrouter", type(exc).__name__, modality="text")
+            failures.append(f"{model}: transport unavailable")
         except (requests.RequestException, ValueError, KeyError, IndexError, TypeError, AttributeError):
             failures.append(f"{model}: unusable JSON response")
     raise RuntimeError("JSON generation failed: " + "; ".join(failures))

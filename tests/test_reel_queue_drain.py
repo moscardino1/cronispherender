@@ -217,6 +217,8 @@ def test_held_white_watchdog_dispatches_repair_never_old_export(monkeypatch):
     from tools.reel_delivery_policy import FOOTAGE_REVIEW_HOLD, footage_retry_at
 
     now = datetime.fromisoformat("2026-12-15T13:50:00-05:00")
+    monkeypatch.setattr(delivery_queue, "datetime", Mock(now=Mock(return_value=now),
+                                                       fromisoformat=datetime.fromisoformat))
     held = episode("2026-12-15", "tech_files")
     held.update(reason=FOOTAGE_REVIEW_HOLD, source_run_id="9", hold={"source_run_id": "9"},
                 script={"presentation": "white_story_v1"}, repair_attempts=1, not_before=now.isoformat())

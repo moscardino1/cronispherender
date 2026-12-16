@@ -216,3 +216,86 @@ def test_actions_provider_errors_exit_without_sleep(monkeypatch, endpoint, failu
     assert bool(result.value.reset_at) == (failure == "429")
     post.assert_called_once()
     sleep.assert_not_called()
+
+
+@pytest.mark.parametrize("stage", ["writing", "review"])
+@pytest.mark.parametrize("primary,failure", [
+    ("groq", "429"), ("openrouter", "429"), ("openrouter", "daily"), ("openrouter", "timeout"),
+])
+def test_actions_text_routes_cross_provider_on_transient_failure(monkeypatch, capsys, stage, primary, failure):
+    from unittest.mock import MagicMock
+    from tools import groq_client, review_retry_state
+
+    setup(monkeypatch)
+    monkeypatch.setenv("GROQ_API_KEY", "test")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test")
+    monkeypatch.setenv("JSON_PRIMARY_PROVIDER", primary)
+    monkeypatch.setenv("REVIEW_PRIMARY_PROVIDER", primary)
+    monkeypatch.setenv("ACTIONS_PROVIDER_FAST_FAIL", "1")
+    monkeypatch.delenv("GROQ_JSON_MODEL", raising=False)
+    monkeypatch.setattr(review_retry_state, "_store", lambda *args: None)
+    excluded_model, eligible_groq = groq_client.FREE_MODELS
+    router_model = "router-reviewer:free"
+    monkeypatch.setattr(client, "_CACHED_REVIEW_MODELS", {False: [excluded_model + ":free", router_model]})
+    monkeypatch.setattr(client, "get_available_free_models", lambda: [excluded_model + ":free", router_model])
+    calls = []
+    monkeypatch.setattr(client.time, "sleep", sleep := Mock())
+
+    def post(url, *, json, **kwargs):
+        provider = "groq" if url == groq_client.URL else "openrouter"
+        model = eligible_groq if provider == "groq" else router_model
+        assert json["model"] == model
+        if provider == "openrouter":
+            assert set(json["provider"]["max_price"].values()) == {0}
+        calls.append((provider, model))
+        if provider != primary:
+            reply = response('{"ok":true}')
+            reply.__enter__ = Mock(return_value=reply)
+            reply.__exit__ = Mock(return_value=False)
+            return reply
+        if failure == "timeout":
+            raise requests.Timeout()
+        reply = MagicMock(status_code=429, headers={"Retry-After": "120"})
+        reply.__enter__.return_value = reply
+        metadata = {}
+        if failure == "daily":
+            metadata = {"limit_source": "openrouter_free_tier_daily",
+                        "headers": {"X-RateLimit-Reset": str(int((client.time.time() + 3600) * 1000))}}
+        reply.json.return_value = {"error": {"metadata": metadata}}
+        return reply
+
+    monkeypatch.setattr(client.requests, "post", post)
+    fallback = "openrouter" if primary == "groq" else "groq"
+    served = router_model if fallback == "openrouter" else "groq/" + eligible_groq
+    options = {"include_model": True} if stage == "writing" else {}
+    complete = client.generate_json if stage == "writing" else client.review_json
+    with client.review_request_budget():
+        result = complete(system="JSON", user="Facts", exclude_models=["groq/" + excluded_model + ":free"], **options)
+        if stage == "review":
+            assert client.remaining_review_requests() == client._REVIEW_REQUEST_LIMIT - 2
+    assert result == {"ok": True, "_review_model": served}
+    assert [provider for provider, _ in calls] == [primary, fallback]
+    sleep.assert_not_called()
+    log = capsys.readouterr().out
+    assert f"provider={primary} model={calls[0][1]} status={'Timeout' if failure == 'timeout' else 429}" in log
+    assert f"PROVIDER_SERVED provider={fallback} model={calls[1][1]}" in log
+
+
+def test_vision_rate_limit_never_routes_images_to_text_provider(monkeypatch):
+    from unittest.mock import MagicMock
+    from tools import groq_client, review_retry_state
+
+    setup(monkeypatch)
+    monkeypatch.setenv("ACTIONS_PROVIDER_FAST_FAIL", "1")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test")
+    monkeypatch.setenv("GROQ_API_KEY", "test")
+    monkeypatch.setattr(review_retry_state, "_store", lambda *args: None)
+    monkeypatch.setattr(client, "_CACHED_REVIEW_MODELS", {True: ["vision:free"]})
+    monkeypatch.setattr(groq_client, "generate_json", groq := Mock())
+    limited = MagicMock(status_code=429, headers={})
+    limited.__enter__.return_value = limited
+    monkeypatch.setattr(client.requests, "post", post := Mock(return_value=limited))
+    with client.review_request_budget(), pytest.raises(client.ReviewUnavailable, match="HTTP 429"):
+        client.review_json(system="Review", user="Frame", images=[b"fixture frame"])
+    post.assert_called_once()
+    groq.assert_not_called()

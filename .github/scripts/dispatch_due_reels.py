@@ -124,8 +124,9 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None, only_revie
         raise ValueError("Automatic dated recovery is limited to the previous day")
     day, statuses = target.isoformat(), []
     for slot in config["slots"]:
-        if slot.get("weekly"):
-            continue  # Weekly episodes use explicit manual recovery in v1.
+        weekly = slot.get("weekly")
+        if weekly and target.weekday() != slot["weekday"]:
+            continue
         earliest = datetime.combine(target, time.fromisoformat(slot["time"]), tzinfo=local.tzinfo)
         status = {"slot": slot["id"], "date": day, "status": "not_due"}
         if (slot["id"] in NEWS_SLOTS and overnight
@@ -133,14 +134,20 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None, only_revie
             statuses.append({**status, "status": "stale_news_not_regenerated"})
             continue
         if local < earliest:
-            statuses.append(status)
+            if not weekly:
+                statuses.append(status)
             continue
         hold = api.request(f"/contents/review-retry/{day}-{slot['id']}.json", ref="cronisphere-history-state")
         if only_review_holds and (not hold or slot["id"] in NEWS_SLOTS):
             statuses.append({**status, "status": "no_review_retry_hold"})
             continue
+        retry = json.loads(base64.b64decode(hold["content"])) if hold else {}
+        # A weekly slot still needs the usual approvals. Only a documented
+        # provider hold from a scheduled day can wake its existing recovery route.
+        weekly_source = retry.get("weekly_source_run") if weekly and retry.get("reason") == "provider_unavailable" else None
+        if weekly and not weekly_source:
+            continue
         if hold:
-            retry = json.loads(base64.b64decode(hold["content"]))
             if overnight and retry.get('dropped'):
                 statuses.append({**status, 'status': 'stale_slot_dropped'})
                 continue
@@ -190,7 +197,7 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None, only_revie
             attempts = [r for r in attempts if str(r.get("id", "")) not in older_runs]
         failed = [r for r in attempts if r.get("conclusion") == "failure" and str(r.get("id", "")).isdigit()]
         stale_source = None
-        if overnight and failed:
+        if overnight and not weekly and failed:
             stale_source = verified_replay_source(api, failed, slot['checkpoint_kind'], day)
             if not stale_source:
                 path = f"/contents/review-retry/{day}-{slot['id']}.json"
@@ -217,10 +224,15 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None, only_revie
             statuses.append({**status, "status": "published"})
             continue
         inputs = {slot["publish_input"]: "true"}
-        if overnight and not failed:
+        if weekly:
+            if not any(str(run["id"]) == weekly_source for run in failed):
+                statuses.append({**status, "status": "no_failed_run_to_resume"})
+                continue
+            inputs.update(date=day, recovery="true", source_run_id=weekly_source)
+        elif overnight and not failed:
             statuses.append({**status, "status": "no_failed_run_to_resume"})
             continue
-        if failed and (overnight or slot['id'] in fresh_slots):
+        elif failed and (overnight or slot['id'] in fresh_slots):
             source = stale_source if overnight else verified_replay_source(api, failed, slot['checkpoint_kind'], day)
             if source:
                 inputs['source_run_id'] = source
@@ -230,7 +242,7 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None, only_revie
             # Restore this slot's verified stages, even after a code fix changes
             # the checkpoint fingerprint. Workers revalidate with current code.
             inputs["source_run_id"] = str(max(failed, key=lambda r: r["updated_at"])["id"])
-        if overnight:
+        if overnight and not weekly:
             # A delayed watchdog must retain yesterday's slot and reporting,
             # with the original date visibly labelled by existing replay guards.
             inputs.update(date=day)

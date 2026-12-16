@@ -1,5 +1,5 @@
 import base64
-from datetime import datetime
+from datetime import datetime, timedelta
 import importlib.util
 import json
 from pathlib import Path
@@ -31,6 +31,7 @@ def state(monkeypatch):
     store = Store()
     monkeypatch.setattr(budget, '_store', lambda *a: store)
     monkeypatch.setattr(retry, '_store', lambda *a: store)
+    monkeypatch.setattr(retry, '_resets', {})
     monkeypatch.setenv('GITHUB_SHA', 'code-one')
     tokens = budget.start('news')
     yield store
@@ -202,3 +203,103 @@ def test_recover_dispatches_after_first_visual_failure(monkeypatch):
     result = module.drain.recover(state, datetime.fromisoformat('2026-11-30T14:00:00-05:00'),
                                   {**module.CONFIG, 'slots': [slot]})
     assert result[0]['status'] == 'recovery_dispatched' and len(state.sent) == 1
+
+
+def test_actions_both_providers_down_creates_only_recovery_hold(monkeypatch, capsys, state):
+    from unittest.mock import MagicMock
+    from tools import groq_client
+
+    day = "2026-11-30"
+    now = datetime.fromisoformat(day + "T18:00:00-05:00")
+    monkeypatch.setenv("EDITORIAL_DATE", day)
+    monkeypatch.setenv("PUBLISH_EVENING", "true")
+    monkeypatch.setenv("ACTIONS_PROVIDER_FAST_FAIL", "1")
+    monkeypatch.setenv("JSON_PRIMARY_PROVIDER", "openrouter")
+    monkeypatch.setenv("GROQ_API_KEY", "test")
+    monkeypatch.delenv("GROQ_JSON_MODEL", raising=False)
+    monkeypatch.setattr(client, "_API_KEY", "test")
+    monkeypatch.setattr(client, "_DAILY_QUOTA_RESET", 0)
+    monkeypatch.setattr(client, "get_available_free_models", lambda: ["example/free:free"])
+    monkeypatch.setattr(client, "_filter_rate_limited_models", lambda models: models)
+    class FixedClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now.astimezone(tz)
+
+    monkeypatch.setattr(retry, "datetime", FixedClock)
+    monkeypatch.setattr(client.time, "time", lambda: now.timestamp())
+    monkeypatch.setattr(client.time, "sleep", sleep := Mock())
+    monkeypatch.setattr("tools.below_bar_report.write_outcome_report", Mock())
+    real_record = retry.record_unavailable
+    monkeypatch.setattr(retry, "record_unavailable",
+                        lambda *args, **kwargs: real_record(*args, now=now, **kwargs))
+    responses = []
+    for wait in (1800, 3600):
+        reply = MagicMock(status_code=429, headers=requests.structures.CaseInsensitiveDict({"Retry-After": str(wait)}))
+        reply.__enter__.return_value = reply
+        responses.append(reply)
+    monkeypatch.setattr(client.requests, "post", post := Mock(side_effect=responses))
+
+    with pytest.raises(client.ProvidersUnavailable, match="provider_unavailable") as error:
+        report(lambda: client.generate_json(system="JSON", user="Facts"), "news")
+
+    assert [call.args[0] for call in post.call_args_list] == [client._BASE_URL, groq_client.URL]
+    sleep.assert_not_called()
+    assert error.value.statuses == {"openrouter": "HTTP 429", "groq": "HTTP 429"}
+    hold_path = f"/contents/review-retry/{day}-news.json"
+    hold = state.records[hold_path]
+    assert hold["provider_statuses"] == error.value.statuses
+    assert hold["reason"] == "provider_unavailable"
+    due = now + timedelta(minutes=35)
+    assert datetime.fromisoformat(hold["not_before"]) == due
+    assert not any(path.startswith("/contents/reel-delivery-queue") for path in state.records)
+    assert "HELD " + day + "-news reason=provider_unavailable" in capsys.readouterr().out
+
+    module = drain_fixture()
+    queue = module.State([])
+    queue.records[hold_path] = hold
+    news = next(slot for slot in module.CONFIG["slots"] if slot["id"] == "news")
+    config = {**module.CONFIG, "slots": [news]}
+    before_due = module.drain.recover_due(queue, due - timedelta(seconds=1), config)
+    assert any(item["status"] == "review_retry_wait" for item in before_due) and not queue.sent
+    at_due = module.drain.recover_due(queue, due, config)
+    assert any(item["status"] == "recovery_dispatched" for item in at_due) and len(queue.sent) == 1
+
+    # The earlier reset wakes the slot. Groq still has 25 minutes of cooldown.
+    assert retry.provider_reset("groq_text") == (now + timedelta(hours=1)).timestamp()
+    assert retry.provider_reset("openrouter") == 0  # A text 429 does not close vision.
+    monkeypatch.setattr(client.time, "time", lambda: due.timestamp())
+    post.reset_mock(side_effect=True)
+    post.return_value = Mock(status_code=429, headers={}, json=Mock(return_value={"error": {}}))
+    with pytest.raises(client.ProvidersUnavailable) as retried:
+        client.generate_json(system="JSON", user="Facts")
+    assert retried.value.statuses == {"openrouter": "HTTP 429", "groq": "cooldown"}
+    post.assert_called_once()
+
+
+def test_weekly_provider_hold_retries_only_the_failed_automatic_slot(monkeypatch, state):
+    day = "2026-12-12"  # Saturday.
+    now = datetime.fromisoformat(day + "T20:50:00-05:00")
+    monkeypatch.setenv("GITHUB_RUN_ID", "755")
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "schedule")
+    unavailable = client.ProvidersUnavailable([("openrouter", "HTTP 429", None), ("groq", "Timeout", None)])
+    hold = retry.record_unavailable(day, "tech_drawn", now=now, error=unavailable)
+    assert hold["weekly_source_run"] == "755"
+
+    module = drain_fixture()
+    slot = next(s for s in module.CONFIG["slots"] if s["id"] == "tech_drawn")
+    config = {**module.CONFIG, "slots": [slot]}
+    queue = module.State([])
+    queue.records.update(state.records)
+    original = queue.request
+    run = {"id": 755, "head_branch": "main", "status": "completed",
+           "conclusion": "failure", "event": "schedule",
+           "created_at": day + "T20:40:00-05:00", "updated_at": now.isoformat()}
+    monkeypatch.setattr(queue, "request", lambda path, **opts: {"workflow_runs": [run]}
+                        if path.endswith("/runs") else original(path, **opts))
+    assert module.drain.recover(queue, now, config)[0]["status"] == "review_retry_wait"
+    assert not queue.sent
+    sunday_sweep = datetime.fromisoformat("2026-12-13T09:50:00-05:00")
+    assert module.drain.recover(queue, sunday_sweep, config, editorial_day=day,
+                                only_review_holds=True)[0]["status"] == "recovery_dispatched"
+    assert queue.sent == [{"publish": "true", "date": day, "recovery": "true", "source_run_id": "755"}]
