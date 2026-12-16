@@ -6,6 +6,7 @@ Reuses the "The Sentinel" persona and structured JSON output.
 
 from __future__ import annotations
 import json
+import math
 import os
 import random
 import re
@@ -111,12 +112,14 @@ def _retry_delay(value, attempt):
 
     if value:
         try:
-            return max(0, float(value))
-        except ValueError:
+            seconds = float(value)
+        except (TypeError, ValueError):
             try:
-                return max(0, parsedate_to_datetime(value).timestamp() - time.time())
+                seconds = parsedate_to_datetime(value).timestamp() - time.time()
             except (TypeError, ValueError, OverflowError):
-                pass
+                seconds = math.nan
+        if math.isfinite(seconds):
+            return max(0, seconds)
     return 2 * (2 ** attempt)
 
 
