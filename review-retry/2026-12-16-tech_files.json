@@ -1,1 +1,1 @@
-{"id": "2026-12-16-tech_files", "count_date": "2026-12-16", "defers": 2, "not_before": "2026-12-16T15:52:47.090321-05:00", "reason": "review_unavailable", "provider": "openrouter", "modality": "vision"}
+{"id": "2026-12-16-tech_files", "count_date": "2026-12-16", "defers": 3, "not_before": "2026-12-18T17:15:58.330801-05:00", "reason": "footage_review_provider_unavailable", "provider": "openrouter", "modality": "vision", "retry_exhausted": true}
