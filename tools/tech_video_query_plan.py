@@ -20,7 +20,13 @@ def query_plan(plans):
 
 
 def provenance(scene, index, query, review):
-    match = next(((anchors, broadened) for q, anchors, broadened in query_plan(scene['visual_queries']) if q == query), None)
+    from tools.white_footage import METADATA_METHOD, concrete_subject_plan
+
+    plans = scene["visual_queries"]
+    evidence = review.get("metadata_evidence")
+    if isinstance(evidence, dict) and evidence.get("method") == METADATA_METHOD:
+        plans = concrete_subject_plan(scene)
+    match = next(((anchors, broadened) for q, anchors, broadened in query_plan(plans) if q == query), None)
     if not match:
         raise ValueError('Search is outside the approved scene query plan')
     anchors, broadened = match

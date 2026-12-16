@@ -43,8 +43,8 @@ def cached_search(folder, index, query):
         data = json.loads(_path(folder).read_text())
         if data.get('run') == _RUN:
             result = data.get('searches', {}).get(str(index), {}).get(query)
-            if isinstance(result, list):
-                return result
+            if isinstance(result, dict) and all(isinstance(result.get(key), list) for key in ("candidates", "errors")):
+                return result["candidates"], result["errors"]
     except (OSError, ValueError, TypeError, AttributeError):
         pass
     return None
@@ -58,24 +58,22 @@ def configured():
 
 def probe_scene(story, scene, index, seconds, folder, *, used=(), recent=()):
     from tools.youtube_daily import _search_stock_video_candidates, _stock_video_memory_key
-    from tools.white_footage import metadata_decision
+    from tools.white_footage import concrete_subject_plan, metadata_decision
     plans = subject_queries(story)
     if [(q, tuple(a)) for q, a in scene.get('visual_queries', [])] != plans:
         from tools.tech_video_review import VisualPlanRejected
         raise VisualPlanRejected('Scene and search plans do not match')
     ledger = SceneAttempts(folder, scene, index, seconds, metadata=True)
     results, keys, unknown = {}, set(), False
-    for query, anchors, broadened in query_plan(plans):
+    for query, anchors, broadened in query_plan(concrete_subject_plan(scene)):
         errors = []
         try:
             candidates = _search_stock_video_candidates(query, limit=12, errors=errors)
-        except Exception:
-            unknown = True
-            continue
-        if errors:
-            unknown = True
-            continue
-        results[query] = candidates
+        except Exception as exc:
+            candidates = []
+            errors.append(type(exc).__name__)
+        unknown = unknown or bool(errors)
+        results[query] = {"candidates": candidates, "errors": errors}
         eligible = eligible_candidates(candidates, scene, seconds, ledger, query, broadened, anchors, used=used, recent=recent)
         keys.update(_stock_video_memory_key(candidate) for candidate in eligible
                     if metadata_decision(scene, candidate)[1] == "pass")
@@ -85,6 +83,9 @@ def probe_scene(story, scene, index, seconds, folder, *, used=(), recent=()):
 def probe_all(stories, scenes, folder, *, used=(), queued=False):
     global _RUN
     _RUN = uuid.uuid4().hex
+    from tools.white_footage import require_concrete_subject_plan
+    for index, scene in enumerate(scenes):
+        require_concrete_subject_plan(scene, index)
     if queued or not configured():
         return []
     from tools.youtube_daily import _recent_stock_video_keys, _stock_target_date
