@@ -58,7 +58,7 @@ def require_evidence(scene, meta, index):
     if not isinstance(stored, dict):
         raise ValueError("Invalid footage metadata evidence")
     if stored.get("method") in METADATA_METHODS:
-        proof, reason = metadata_decision(scene, meta, legacy=stored["method"] == LEGACY_METADATA_METHOD)
+        proof, reason = metadata_decision(scene, meta, method=stored["method"])
         if reason != "pass":
             raise ValueError(f"Invalid footage metadata evidence: {reason}")
     else:
@@ -76,9 +76,10 @@ def require_evidence(scene, meta, index):
     return {"scene": index, **proof}
 
 
-METADATA_METHOD = "cleared_subject_metadata_v3"
+METADATA_METHOD = "cleared_subject_metadata_v4"
+PREVIOUS_METADATA_METHOD = "cleared_subject_metadata_v3"
 LEGACY_METADATA_METHOD = "cleared_subject_metadata_v2"
-METADATA_METHODS = {METADATA_METHOD, LEGACY_METADATA_METHOD}
+METADATA_METHODS = {METADATA_METHOD, PREVIOUS_METADATA_METHOD, LEGACY_METADATA_METHOD}
 AMBIGUOUS = {"ai", "app", "brand", "card", "device", "equipment", "max", "new", "one", "person",
              "plus", "pro", "screen", "software", "system", "technology", "thing", "use", "video", "work"}
 LITERAL_BRANDS = {"alphabet", "amazon", "apple", "chrome", "edge", "meta", "safari", "skydive", "surface", "windows"}
@@ -125,7 +126,7 @@ VISIBLE_WORDS = {"browser", "camera", "car", "chip", "circuit", "computer", "dis
                  "smartphone", "tablet", "wafer", "gpu", "workstation"}
 
 
-def concrete_subject_plan(scene):
+def _previous_subject_plan(scene):
     plans = [(query, tuple(anchors)) for query, anchors in scene.get("visual_queries", [])]
     # Desktop product names remain grounded in the dedicated device + use rule.
     if scene.get("metadata_subject") == "desktop_workflow":
@@ -147,6 +148,68 @@ def concrete_subject_plan(scene):
         if terms and (not ABSTRACT_QUERY.search(query) or VISIBLE_WORDS.intersection(_words(query).split())):
             compiled.append((query, terms))
     return compiled
+
+
+INDUSTRIES = (
+    (re.compile(r"\b(?:jabil|flextronics|foxconn|pegatron|manufactur\w*|electronics|assembly|robotics)\b", re.I),
+     ("electronics factory assembly", "warehouse manufacturing robotics"),
+     ("factory", "manufacturing", "assembly", "warehouse", "electronics", "robotics")),
+    (re.compile(r"\b(?:nvidia|amd|intel|tsmc|broadcom|qualcomm|chips?|semiconductors?)\b", re.I),
+     ("semiconductor chip circuit", "computer chip processor"),
+     ("chip", "circuit", "computer", "semiconductor")),
+    (re.compile(r"\b(?:apple|samsung|xiaomi|huawei|motorola|phones?|smartphones?)\b", re.I),
+     ("smartphone store", "phone display"),
+     ("phone", "smartphone", "store")),
+    (re.compile(r"\b(?:openai|anthropic|deepmind|google|mistral|artificial intelligence|ai)\b", re.I),
+     ("computer laptop workstation", "data server racks"),
+     ("computer", "laptop", "server", "data")),
+)
+GENERIC_TECH = INDUSTRIES[-1][1:]
+DESKTOP_NOUNS = ("computer", "desktop", "keyboard", "laptop", "monitor", "screen", "workstation")
+STOCK_NOUNS = VISIBLE_WORDS | set(DESKTOP_NOUNS) | {
+    *"address appliance battery bank banknote banknotes browser bulb button cable camera car cassette cat chip clock coffee coin computer container cpu currency desk disk document dollar drone ebook electricity emoji emojis emoticon fabric factory file flashlight freight glass gpu guitar headset headset headphone headphones ink internet keyboard lens light lidar logo machine magnet market memory microphone modem monitor motorcycle motor network oil orbit oscilloscope paper paperwork patent phone photograph piano plane port pot printer processor radar radio railway refinery report robot router satellite scanner seal server smartphone speaker switch tablet tanker tape telephone telescope terminal ticker train transistor tube vacuum vehicle voltage wallet watch wafer website wheel wire workstation".split(),
+    "bank building", "car seat", "coin cell", "computer screen", "data center", "domain name", "drawing tablet",
+    "battery cell", "circuit board", "compact disc", "floppy disk", "gear", "gyroscope", "integrated circuit",
+    "microscope", "optical fiber", "printing press", "ram", "ram module", "typewriter",
+    "financial documents", "financial report", "graphics card", "hard drive", "power grid", "silicon wafer",
+    "stock exchange", "stock market", "trading floor", "web browser", "wifi router", "wi fi router",
+}
+STOCK_NOUNS.update(term for _, _, nouns in (*CONCEPTS, *INDUSTRIES) for term in nouns)
+ENTITY_ACTION = re.compile(r"\b(?:raised|raises|launched|launches|surged|surges|fell|falls|reported|announced|released)\b", re.I)
+
+
+def concrete_subject_plan(scene, *, method=METADATA_METHOD):
+    if method == PREVIOUS_METADATA_METHOD:
+        return _previous_subject_plan(scene)
+    plans = _previous_subject_plan(scene)
+    if scene.get("metadata_subject") == "desktop_workflow":
+        return [(query, DESKTOP_NOUNS) for query, _ in plans]
+
+    clean = []
+    for query, anchors in plans:
+        terms = tuple(dict.fromkeys(noun for anchor in anchors for noun in (
+            (anchor,) if anchor in STOCK_NOUNS else tuple(word for word in _words(anchor).split()
+                                                           if word in STOCK_NOUNS))))
+        if terms:
+            concrete_query = (not ENTITY_ACTION.search(query)
+                              and any(_contains(_words(query), term) for term in terms))
+            clean.append((query if concrete_query else terms[0], terms))
+    if clean:
+        return list(dict.fromkeys(clean))
+
+    queries = scene.get("visual_queries", [])
+    query_text = " ".join([scene.get("visual_query", ""), *(query for query, _ in queries)])
+    industry_text = " ".join(str(scene.get(key) or "") for key in ("industry", "category", "stock_industry"))
+    for text in (query_text, industry_text, scene.get("narration", "")):
+        for pattern, alternatives, nouns in INDUSTRIES:
+            if pattern.search(text):
+                return [(query, nouns) for query in alternatives]
+    possible_name = any(word.casefold() not in ABSTRACT_TERMS | STOCK_NOUNS
+                        for query, _ in queries for word in re.findall(r"\b[A-Z][a-z]+\b", query))
+    if industry_text.strip() or ENTITY_ACTION.search(query_text) or possible_name:
+        alternatives, nouns = GENERIC_TECH
+        return [(query, nouns) for query in alternatives]
+    return []
 
 
 def require_concrete_subject_plan(scene, index):
@@ -204,14 +267,16 @@ def _cleared_title(candidate):
     return ""
 
 
-def metadata_decision(scene, candidate, *, legacy=False):
+def metadata_decision(scene, candidate, *, legacy=False, method=METADATA_METHOD):
     """Return evidence from provider fields. Search text never counts as evidence."""
     from tools.reel_visuals import safe_footage_description
     from tools.tech_video_review import known_subject_mismatch
 
     provider = _field(candidate, "provider")
     desktop = scene.get("metadata_subject") == "desktop_workflow"
-    plans = scene["visual_queries"] if legacy else concrete_subject_plan(scene)
+    method = LEGACY_METADATA_METHOD if legacy else method
+    legacy = method == LEGACY_METADATA_METHOD
+    plans = scene["visual_queries"] if legacy else concrete_subject_plan(scene, method=method)
     subjects = _required_subjects(plans, legacy=legacy)
     contract = scene.get("visual_contract", {})
     excluded = {_words(term) for term in contract.get("reject", []) if isinstance(term, str)}
@@ -221,7 +286,7 @@ def metadata_decision(scene, candidate, *, legacy=False):
     if desktop:
         checked.update({"aviation", "aircraft", "airplane", "plane", "parachute", "skydive", "skydiving", "tarmac"})
     checked = sorted(checked | excluded)
-    proof = {"method": LEGACY_METADATA_METHOD if legacy else METADATA_METHOD,
+    proof = {"method": method,
              "provider": provider, "asset_id": _field(candidate, "remote_id"),
              "matched_terms": [], "rejected_terms_checked": checked, "rejected_terms": []}
     if not legacy:

@@ -320,3 +320,32 @@ def test_legacy_approved_metadata_keeps_its_original_query_binding():
     record["query_provenance"] = provenance(scene, 0, record["stock_query"], source)
     assert require_evidence(scene, record, 0)["matched_terms"] == ["coffee"]
     assert validate_provenance(record, scene, 0)
+
+
+@pytest.mark.parametrize("name,industry,expected", [
+    ("jabil raised", "", {"factory", "manufacturing", "assembly", "warehouse", "electronics", "robotics"}),
+    ("acmeworks fell", "electronics manufacturing", {"factory", "manufacturing", "assembly", "warehouse", "electronics", "robotics"}),
+    ("acmeworks launched", "", {"computer", "laptop", "server", "data"}),
+    ("nvidia surged", "", {"chip", "circuit", "computer", "semiconductor"}),
+    ("xiaomi launched", "", {"phone", "smartphone", "store"}),
+])
+def test_company_and_action_rewrite_to_stock_category_nouns(name, industry, expected):
+    from tools.white_footage import concrete_subject_plan, metadata_decision
+
+    scene = {"visual_query": name, "visual_queries": [(name, tuple(name.split()))], "stock_industry": industry}
+    plan = concrete_subject_plan(scene)
+    assert all(set(terms) == expected for _, terms in plan)
+    assert all(name not in query for query, _ in plan)
+    if "factory" in expected:
+        clip = {**candidate("pexels", 31), "title": "workers in electronics factory 31",
+                "source_url": "https://www.pexels.com/video/workers-in-electronics-factory-31/"}
+        proof, reason = metadata_decision(scene, clip)
+        assert reason == "pass" and proof["matched_terms"] == ["electronics", "factory"]
+        assert set(proof["required_subjects"]) == expected
+
+
+def test_action_is_removed_from_a_concrete_stock_search():
+    from tools.white_footage import concrete_subject_plan
+
+    assert concrete_subject_plan({"visual_queries": [("dollar surged", ("dollar", "surged"))]}) == [
+        ("dollar", ("dollar",))]
