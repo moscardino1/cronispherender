@@ -120,20 +120,34 @@ def intervals(cues, frame_count):
 def burn(video, script, words, duration, ffmpeg, *, plate_renderer=plate):
     """Apply frame-quantized speech cues while preserving the body audio."""
     from tools.news_card_render import encoder
+    from tools import white_story, white_story_meme
 
     cues = transcript(script, words, duration)
     count = round(duration * FPS)
+    plan = script.get("white_story_meme") or {}
+    narrated = plan.get("version") == white_story_meme.NARRATED
+    meme_start = plan["start_frame"] if narrated else count
     revised = video.with_name("white-captioned-body.mp4")
     with TemporaryDirectory(prefix="white-caption-") as folder:
         rail = Path(folder) / "rail.png"
         # Explicit frames keep the caption clock independent of still-image demuxer defaults.
         with rail.open("wb") as stream:
             for start, end, text in intervals(cues, count):
-                png = BytesIO()
-                plate_renderer(text).save(png, format="PNG")
-                packet = png.getvalue()
-                for _ in range(end - start):
-                    stream.write(packet)
+                # The empty rail during parody is opaque and clocked by the
+                # same frame stream as its captions. Never inherit a concat
+                # or matte boundary from a separately encoded video input.
+                runs = [(start, end, plate_renderer(text))]
+                if narrated and text is None and end > meme_start:
+                    runs = [(start, min(end, meme_start), plate_renderer(None)),
+                            (max(start, meme_start), end, Image.new("RGBA", SIZE, white_story.INK))]
+                for first, last, frame in runs:
+                    if last <= first:
+                        continue
+                    png = BytesIO()
+                    (frame.convert("RGBA") if narrated else frame).save(png, format="PNG")
+                    packet = png.getvalue()
+                    for _ in range(last - first):
+                        stream.write(packet)
         try:
             encoder(ffmpeg, "-threads", "1", "-reinit_filter:v", "0", "-i", video, "-f", "image2pipe", "-framerate", FPS,
                     "-c:v", "png", "-threads", "1", "-i", rail,

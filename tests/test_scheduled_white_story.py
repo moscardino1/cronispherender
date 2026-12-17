@@ -33,6 +33,32 @@ def test_narrated_containment_uses_exact_armor_asset_without_focal_crop():
     assert plate.crop(fit).convert("RGB").tobytes() == image.tobytes()
 
 
+def test_first_silent_parody_frame_has_an_opaque_empty_rail(tmp_path):
+    import shutil
+    from PIL import ImageColor
+    from tools.news_card_render import encoder
+    from tools.reel_credits import decoded_frame
+
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        pytest.skip("FFmpeg required")
+    video = tmp_path / "light-background.mp4"
+    encoder(ffmpeg, "-f", "lavfi", "-i", "color=c=white:s=1080x1920:r=30", "-f", "lavfi", "-i", "anullsrc",
+            "-t", "2.4", "-c:v", "libx264", "-threads", "2", "-pix_fmt", "yuv420p", "-c:a", "aac", video)
+    words = [{"text": "Body.", "start": 0, "end": .2}, {"text": "Parody.", "start": 1.4, "end": 1.7}]
+    script = {"narration": "Body.", "white_spoken": white_spoken.VERSION, "white_story_meme": {
+        "version": white_story_meme.NARRATED, "spoken_text": "Parody.", "start_frame": 36,
+        "spoken_end_frame": 51, "body_word_count": 1}}
+    white_spoken.burn(video, script, words, 2.4, ffmpeg, plate_renderer=white_story.caption_plate)
+    x, y = white_spoken.RAIL[:2]
+    point = (x + 12, y + 12)
+    assert min(decoded_frame(video, ffmpeg, 35 / 30).getpixel(point)) > 240
+    ink = ImageColor.getrgb(white_story.INK)
+    for frame in (36, 37, 41, 51):
+        rgb = decoded_frame(video, ffmpeg, frame / 30).getpixel(point)
+        assert max(abs(actual - expected) for actual, expected in zip(rgb, ink)) < 5
+
+
 @pytest.mark.parametrize("size,orientation", [((960, 240), 1), ((240, 960), 1), ((960, 240), 6)])
 def test_narrated_art_preserves_all_four_edges_in_encoded_portrait(tmp_path, monkeypatch, size, orientation):
     import shutil

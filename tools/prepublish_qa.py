@@ -113,18 +113,19 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         if any(meta.get("kind", "video") != "video" for meta in visuals):
             raise ValueError("Every narrated scene requires licensed moving video")
         from tools.evening_render import cut_scene_plan, footage_cuts
-        if len(script.get("scene_timing", [])) != len(script["scenes"]):
-            raise ValueError("Missing encoded-scene timing for the moving-footage check")
         cuts = footage_cuts(script)
         if not visuals or len(visuals) != len(cuts):
             raise ValueError("Scene/footage count mismatch")
         from tools import white_story_meme, white_spoken
         meme_plan = script.get("white_story_meme") or {}
         narrated_meme = white and meme_plan.get("version") == white_story_meme.NARRATED
-        body_duration = (meme_plan["start_frame"] / white_spoken.FPS if narrated_meme else
-                         quality["source_end_card"]["narration_duration"])
+        body_duration = None
         if script.get("white_shot_repair") or narrated_meme:
             from tools.video_briefing import align_scenes
+            if len(script.get("scene_timing", [])) != len(script["scenes"]):
+                raise ValueError("Missing encoded-scene timing for the moving-footage check")
+            body_duration = (meme_plan["start_frame"] / white_spoken.FPS if narrated_meme else
+                             quality["source_end_card"]["narration_duration"])
             spoken_body = white_story_meme.body_script(script, meme_plan) if narrated_meme else script
             body_words = quality["white_words"][:meme_plan["body_word_count"]] if narrated_meme else quality["white_words"]
             aligned = align_scenes(spoken_body, body_words, body_duration)
@@ -192,9 +193,11 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
             raise ValueError("Outgoing caption differs from the QA-checked caption")
         if cover_path is not None and brand.sha(cover_path) != contract["cover"]["sha256"]:
             raise ValueError("Outgoing cover differs from the QA-checked cover")
-        timings = [{"start": scene["start"], "end": scene["end"]} for _, scene, _ in cuts]
-        if len(timings) != len(visuals):
+        if len(script.get("scene_timing", [])) != len(script["scenes"]):
             raise ValueError("Missing encoded-scene timing for the moving-footage check")
+        timings = [{"start": scene["start"], "end": scene["end"]} for _, scene, _ in cuts]
+        if body_duration is None:
+            body_duration = quality["source_end_card"]["narration_duration"]
         if abs(timings[-1]["end"] - body_duration) > .05:
             raise ValueError("Encoded-scene timing does not cover the complete narration")
         end = quality["source_end_card"]
