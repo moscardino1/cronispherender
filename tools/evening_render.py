@@ -36,6 +36,10 @@ class UnfilmableStockQuery(ValueError):
     pass
 
 
+class GenericSoftwareStockQuery(ValueError):
+    pass
+
+
 def concrete_query_tokens(query):
     return tuple(w.lower() for w in re.findall(r"[A-Za-z]{3,}", str(query))
                  if w.lower() not in GENERIC_VISUAL_WORDS)
@@ -140,7 +144,7 @@ def query_plan(query, narration="", *, context=""):
                     ("website browser computer", "login computer screen", "password laptop screen")]
         # Later sentences can refer only to "findings" or "approval". Keep
         # their software context instead of trusting an invented stock query.
-        raise ValueError("Generic software scene needs a specific visible subject query")
+        raise GenericSoftwareStockQuery("Generic software scene needs a specific visible subject query")
     if re.search(r"\b(?:smartphone|phone|mobile)\b", lower):
         if re.search(r"\b(?:email|mail)\b", lower):
             return [(q, ("email", "mail", "smartphone", "phone")) for q in
@@ -222,9 +226,18 @@ def query_plan(query, narration="", *, context=""):
 
 def footage_scene_plan(script, scene, index, *, include_industry=True, metadata_method=None):
     from tools.youtube_daily import DailyStory
-    from tools.white_footage import WHITE_METADATA_METHOD
+    from tools.white_footage import SHORT_VIDEO_SUBJECT, WHITE_METADATA_METHOD
+
+    scroll = False
+    if index == 0 and metadata_method == WHITE_METADATA_METHOD and scene.get("visual_subject_plan"):
+        from tools.white_opening_preflight import SCROLL_QUERY, SCROLL_RELATIONSHIP, scroll_subject_plan
+
+        scroll = (scene["visual_query"] == SCROLL_QUERY
+                  and scene["visual_subject_plan"].get("relationship") == SCROLL_RELATIONSHIP
+                  and scene["visual_subject_plan"] == scroll_subject_plan(script, scene))
     try:
-        queries = approved_scene_queries(scene, script["narration"])
+        queries = ([(SCROLL_QUERY, ("phone", "smartphone"))] if scroll
+                   else approved_scene_queries(scene, script["narration"]))
     except UnfilmableStockQuery:
         if metadata_method != WHITE_METADATA_METHOD:
             raise
@@ -244,7 +257,12 @@ def footage_scene_plan(script, scene, index, *, include_industry=True, metadata_
     query = scene["visual_query"]
     desktop = (desktop_feature_needs_subject(query, script["narration"])
                or (DESKTOP_WORKFLOW.search(script["narration"]) and VISIBLE_DESKTOP_SUBJECT.search(query)))
-    if desktop:
+    if scroll:
+        visual_scene["metadata_subject"] = SHORT_VIDEO_SUBJECT
+        visual_scene["visual_contract"]["must_show"] = (
+            "A smartphone showing short-video scrolling or a video feed. Illustrative only. "
+            "Never present the stock as the actual product, regulator or event.")
+    elif desktop:
         visual_scene["metadata_subject"] = "desktop_workflow"
         visual_scene['visual_contract']['must_show'] = (
             'A real Mac or desktop computer prominently showing a computer workflow. '
@@ -366,6 +384,10 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
     series = series_for(script)
     from tools import white_spoken, white_story
     white = script.get("presentation") == white_story.FORMAT
+    if white:
+        from tools.white_opening_preflight import require_white_opening
+
+        require_white_opening(script)
     use_current = not white and current.requested("PUBLISH_EVENING")
     from tools.youtube_daily import DailyStory, _media_duration, _render_daily_stock_segment
     from tools.video_briefing import align_scenes, write_captions, verify_media

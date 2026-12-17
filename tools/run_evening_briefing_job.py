@@ -876,6 +876,13 @@ def main():
             script.pop("presentation", None)
         if queued:
             script["delivery_queue_id"] = queued["id"]
+        if presentation == white_story.FORMAT:
+            from tools.white_opening_preflight import prepare_white_opening
+
+            approved = prepare_white_opening(script, folder, slot=slot, queued=queued is not None)
+            if approved is not script:
+                script = approved
+                dump(folder / "script.json", script)
         from tools.tech_video_review import VisualPlanRejected
         try:
             render_with_visual_recovery(script, folder, pilot=pilot, recent_assets=ledger.recent_assets(day))
