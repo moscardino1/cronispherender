@@ -4,14 +4,13 @@ import pytest
 from tools import white_spoken, white_story, white_story_meme
 
 
-def test_only_three_scheduled_lanes_can_select_new_presentation(monkeypatch):
+def test_scheduled_news_and_explainer_lanes_select_white_presentation(monkeypatch):
     monkeypatch.setenv("SCHEDULED_WHITE_STORY", "1")
     for slot, edition in (("tech_files", "tech_files"), ("hot", "daily_news"),
-                          ("news", "after_close"), ("news", "daily_news")):
+                          ("news", "after_close"), ("news", "daily_news"), ("origins", "tech_backup")):
         assert white_story.scheduled(slot, edition, publish=True, override=False)
         assert not white_story.scheduled(slot, edition, publish=False, override=False)
         assert not white_story.scheduled(slot, edition, publish=True, override=True)
-    assert not white_story.scheduled("origins", "tech_backup", publish=True, override=False)
     assert not white_story.scheduled("tech_drawn", "tech_drawn", publish=True, override=False)
     monkeypatch.delenv("SCHEDULED_WHITE_STORY")
     assert not white_story.scheduled("hot", "daily_news", publish=True, override=False)

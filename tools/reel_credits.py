@@ -339,10 +339,10 @@ def require_end_card(video: Path, report: dict, *, allow_white=False) -> None:
     current = isinstance(report, dict) and report.get("style") == CURRENT_THING
     white = report.get("white_follow") if isinstance(report, dict) else None
     if white is not None:
-        from tools.white_story import FORMAT
+        from tools.white_story import FORMAT, HISTORY_SERIES
         valid = isinstance(white, dict) and (
             white.get("version") == WHITE_FOLLOW_VERSION and white.get("series") in {"Daily Brief", "Tech Files"}
-            or white.get("version") == FORMAT and white.get("series") in {"Daily Brief", "Tech Files", "After the Close"})
+            or white.get("version") == FORMAT and white.get("series") in {"Daily Brief", "Tech Files", "After the Close"} | HISTORY_SERIES)
         if (not allow_white or not valid
                 or report.get("duration_seconds") != WHITE_FOLLOW_SECONDS
                 or any(report.get(key) for key in ("series_card", "outro", "opening_cover", "style"))):

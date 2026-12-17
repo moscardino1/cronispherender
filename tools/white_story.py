@@ -20,7 +20,8 @@ HEADLINE_BOX = (72, 875, 1000, 1180)
 HOLD = 2.5
 BLUE, INK, CREAM, PINK, YELLOW = "#2346db", "#101d30", "#fff5db", "#ff9ecc", "#fae261"
 EDITIONS_BY_SLOT = {"tech_files": {"tech_files"}, "hot": {"daily_news"},
-                    "news": {"daily_news", "after_close"}}
+                    "news": {"daily_news", "after_close"}, "origins": {"tech_backup"}}
+HISTORY_SERIES = {"Tech Origins", "Tech Scandals"}
 MEME_FRAMES = 81
 MEME_LABEL_BOX = (75, 566, 340, 642)
 MEME_ART_BOX = (75, 651, 961, 1175)
@@ -38,6 +39,26 @@ def eligible(slot, edition):
 def scheduled(slot, edition, *, publish, override):
     return (os.getenv("SCHEDULED_WHITE_STORY") == "1" and publish and not override
             and eligible(slot, edition))
+
+
+def historical(script):
+    return ("sources" not in script and bool(script.get("id")) and isinstance(script.get("source"), dict)
+            and script.get("series", "Tech Origins") in HISTORY_SERIES)
+
+
+def story_series(script):
+    from tools.reel_formats import series_for
+
+    return script.get("series", "Tech Origins") if historical(script) else series_for(script)
+
+
+def story_sources(script):
+    from tools.evening_render import source_credits
+
+    if historical(script):
+        source = script["source"]
+        return [source["name"]], [f"Historical source: {source['name']}\n{source['url']}"]
+    return list(dict.fromkeys(s["newsroom"] for s in script["sources"])), source_credits(script["sources"])
 
 
 @lru_cache(maxsize=192)
@@ -219,12 +240,10 @@ def visual_credits(art, footage):
 
 
 def finish(video, folder, script, cover_photo, words, duration, ffmpeg, *, footage=()):
-    from tools.evening_render import source_credits
     from tools.reel_credits import VERSION
-    from tools.reel_formats import series_for
 
-    series = series_for(script)
-    publishers = list(dict.fromkeys(s["newsroom"] for s in script["sources"]))
+    series = story_series(script)
+    publishers, credits = story_sources(script)
     plan = script.get("white_story_meme")
     if not plan:
         white_story_meme.fail("missing_render_plan")
@@ -266,7 +285,6 @@ def finish(video, folder, script, cover_photo, words, duration, ffmpeg, *, foota
             "-c:a", "aac", "-t", round(duration * 30) / 30 + HOLD, "-movflags", "+faststart", output)
     output.replace(video)
     clean_body.unlink()
-    credits = source_credits(script["sources"])
     media_credits = visual_credits(art, footage)
     print(f"WHITE_STORY meme={plan['angle']} art={plan['art']} punchline={plan['punchline']}", flush=True)
     return {"version": VERSION, "white_follow": {"version": FORMAT, "series": series},
@@ -276,13 +294,11 @@ def finish(video, folder, script, cover_photo, words, duration, ffmpeg, *, foota
 
 
 def validate_presentation(video, folder, script, quality, ffmpeg):
-    from tools.evening_render import source_credits
-    from tools.reel_formats import series_for
-
     end = quality["source_end_card"]
-    series = series_for(script)
+    series = story_series(script)
+    publishers, source_lines = story_sources(script)
     duration = end["narration_duration"]
-    if end.get("white_follow") != {"version": FORMAT, "series": series} or end["sources"] != source_credits(script["sources"]):
+    if end.get("white_follow") != {"version": FORMAT, "series": series} or end["sources"] != source_lines:
         raise ValueError("White Story follow card has the wrong lane or sources")
     plan = plan_meme(script, duration)
     if script.get("white_story_meme") != plan:
@@ -315,7 +331,7 @@ def validate_presentation(video, folder, script, quality, ffmpeg):
             raise
         except (ValueError, OSError):
             white_story_meme.fail("meme_panel_pixels_differ")
-    follow = follow_plate(series, list(dict.fromkeys(s["newsroom"] for s in script["sources"])))
+    follow = follow_plate(series, publishers)
     for name in ("source_end_card.png", "series_end_card.png"):
         if ImageChops.difference(Image.open(folder / name).convert("RGBA"), follow).getbbox(alpha_only=False):
             raise ValueError("White Story follow overlay differs from the deterministic layout")

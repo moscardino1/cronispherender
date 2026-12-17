@@ -63,7 +63,7 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         if white:
             from tools.publishing_window import slot_for
             edition = script.get("edition")
-            if (not white_story.eligible(slot_for(edition, script.get("slot", "news")), edition)
+            if (not (white_story.historical(script) or white_story.eligible(slot_for(edition, script.get("slot", "news")), edition))
                     or script.get("brand_v4") or quality.get("body_layout") != white_story.FORMAT
                     or brand.sha(folder / "reel_cover.jpg") != contract["cover"]["sha256"]):
                 raise ValueError("Invalid White Story presentation or cover")
@@ -101,6 +101,10 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
                 raise ValueError("Caption does not match the reviewed Current Thing script")
         elif contract["cover"].get("tokens", {}).get("version") == brand.CURRENT_THING:
             raise ValueError("Current Thing cover is missing its collage plan")
+        elif white and white_story.historical(script):
+            from tools.tech_history import build_caption
+            if caption_text != build_caption(script, script["date"], credits=script.get("visual_credits", [])):
+                raise ValueError("Caption does not match the reviewed historical episode")
         elif omits_caption_why(script, script.get("edition")):
             from tools.evening_render import build_caption
             if caption_text != build_caption(script):
@@ -110,9 +114,9 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         visuals = quality.get("scene_visuals") or quality["source_end_card"]["scene_visuals"]
         if layout:
             brand_current.validate_layout(layout, visuals=visuals, photo_proof=contract["cover_relevance"])
+        if any(meta.get("kind", "video") != "video" for meta in visuals):
+            raise ValueError("Every narrated scene requires licensed moving video")
         from tools.evening_render import cut_scene_plan, footage_cuts
-        if len(script.get("scene_timing", [])) != len(script["scenes"]):
-            raise ValueError("Missing encoded-scene timing for the moving-footage check")
         cuts = footage_cuts(script)
         if not visuals or len(visuals) != len(cuts):
             raise ValueError("Scene/footage count mismatch")
@@ -183,6 +187,8 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
             raise ValueError("Outgoing caption differs from the QA-checked caption")
         if cover_path is not None and brand.sha(cover_path) != contract["cover"]["sha256"]:
             raise ValueError("Outgoing cover differs from the QA-checked cover")
+        if len(script.get("scene_timing", [])) != len(script["scenes"]):
+            raise ValueError("Missing encoded-scene timing for the moving-footage check")
         timings = [{"start": scene["start"], "end": scene["end"]} for _, scene, _ in cuts]
         if len(timings) != len(visuals):
             raise ValueError("Missing encoded-scene timing for the moving-footage check")

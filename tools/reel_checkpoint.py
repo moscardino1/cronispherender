@@ -47,7 +47,7 @@ def key(kind, day):
     paths += list((ROOT / "editorial/prompts").glob("tech_video*.md"))
     paths += list((ROOT / "editorial/prompts").glob("evening*.md"))
     paths += [ROOT / "editorial" / name for name in ("tech_history.json", "tech_video_policy.json", "daily_news.json", "reel_creative_experiment.json")]
-    if kind in {"tech_files", "hot", "news"}:
+    if kind in {"tech_files", "hot", "news", "origins"}:
         paths += [ROOT / "tools" / name for name in
                   ("white_story.py", "white_spoken.py", "white_footage.py", "white_opening_preflight.py", "white_story_meme.py")]
         for directory in ("white-story", "art", "memes"):

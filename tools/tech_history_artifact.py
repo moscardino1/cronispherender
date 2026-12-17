@@ -18,6 +18,20 @@ FILES = {"video": ("tech-history.mp4", 80_000_000), "cover": ("reel_cover.jpg", 
 MAX_UPLOAD = sum(limit for _, limit in FILES.values()) + 1_000_000
 
 
+def require_queued_export(folder, queued, quality):
+    from tools.white_story import FORMAT
+
+    script = json.loads((folder / "script.json").read_text())
+    original = queued.get("script", {})
+    if FORMAT not in (script.get("presentation"), original.get("presentation")):
+        return
+    if ({key: value for key, value in script.items() if key != "delivery_queue_id"}
+            != {key: value for key, value in original.items() if key != "delivery_queue_id"}
+            or not queued.get("video_sha256") or quality.get("sha256") != queued["video_sha256"]
+            or not queued.get("cover_sha256") or quality["brand"]["cover"].get("sha256") != queued["cover_sha256"]):
+        raise ValueError("Queued White Origins must use its exact approved export")
+
+
 def save_upload(files, folder: Path):
     if set(files) != set(FILES):
         raise ValueError("Upload requires video, cover, follow card, credits card, script, quality and caption")
@@ -52,7 +66,10 @@ def validate_artifact(folder: Path, day: str, token=None) -> dict:
     if not isinstance(quality, dict):
         raise ValueError("Quality report must be a JSON object")
     from tools.tech_history_branding import BODY_LAYOUT
-    if quality.get("body_layout") != BODY_LAYOUT:
+    from tools.white_story import FORMAT, historical
+    white = script.get("presentation") == FORMAT and historical(script)
+    if (script.get("presentation") is not None and not white
+            or quality.get("body_layout") != (FORMAT if white else BODY_LAYOUT)):
         raise ValueError("Artifact must use the shared captions-only Reel layout")
     from tools.tech_video_review import require_automated_review
     episode = require_automated_review(episode, script, quality)
@@ -84,15 +101,18 @@ def validate_artifact(folder: Path, day: str, token=None) -> dict:
         raise ValueError("Caption must contain the complete reviewed story")
     from tools.reel_credits import require_end_card
     end_card = quality.get("source_end_card")
-    require_end_card(video, end_card)
+    require_end_card(video, end_card, **({"allow_white": True} if white else {}))
     if not any(episode["source"]["url"] in source for source in end_card["sources"]):
         raise ValueError("End card is missing the reviewed historical source")
     if end_card.get("placement") != "after_narration" or not isinstance(end_card.get("start_seconds"), (int, float)):
         raise ValueError("End card must follow complete narration and the series follow card")
-    require_series_outro(end_card.get("series_card"), series=cover_spec["series"], start=end_card["narration_duration"] + narration_offset(end_card.get("opening_cover")))
-    require_cover_sequence(end_card, cover)
+    if not white:
+        require_series_outro(end_card.get("series_card"), series=cover_spec["series"],
+                             start=end_card["narration_duration"] + narration_offset(end_card.get("opening_cover")))
+        require_cover_sequence(end_card, cover)
     require_video_sequence(end_card, episode["scenes"])
-    for filename, digest in [("series_end_card.png", end_card["series_card"]["card_sha256"]),
+    follow_digest = end_card["card_sha256"] if white else end_card["series_card"]["card_sha256"]
+    for filename, digest in [("series_end_card.png", follow_digest),
                              ("source_end_card.png", end_card["card_sha256"])]:
         card = folder / filename
         if hashlib.sha256(card.read_bytes()).hexdigest() != digest:
@@ -108,6 +128,7 @@ def validate_artifact(folder: Path, day: str, token=None) -> dict:
         photo.verify()
     from tools.prepublish_qa import check_reel
     check_reel(folder, quality=quality, script=script)
-    measured = verify_media(video, shutil.which("ffmpeg"), shutil.which("ffprobe"), end_card=quality.get("source_end_card"))
+    measured = verify_media(video, shutil.which("ffmpeg"), shutil.which("ffprobe"),
+                            end_card=end_card, **({"allow_white": True} if white else {}))
     return {"video": str(video), "cover": str(cover), "caption": caption,
             "quality": {**quality, **measured, "version": "tech_history_v2"}}

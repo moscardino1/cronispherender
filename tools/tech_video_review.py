@@ -700,15 +700,24 @@ def require_automated_review(original, script, quality):
     from tools.tech_video_editor import require_prepared_episode
     from tools.reel_runtime import OPENING_SECONDS
     from tools.tech_history_branding import opening_frame_time, narration_offset
+    from tools.white_story import FORMAT, historical
     if not quality.get("source_end_card"):
         raise ValueError("Missing source end card")
-    opening_seconds = opening_frame_time(quality["source_end_card"].get("opening_cover")) + .1
-    offset = narration_offset(quality["source_end_card"]["opening_cover"])
+    white = script.get("presentation") == FORMAT and historical(script)
+    if white:
+        opening_seconds, offset = .1, 0.0
+    else:
+        opening_seconds = opening_frame_time(quality["source_end_card"].get("opening_cover")) + .1
+        offset = narration_offset(quality["source_end_card"]["opening_cover"])
     # Runtime fields are outside the immutable editorial episode.
     if script.get("brand_v4"):
         from tools.reel_opening import DURATION
         opening_seconds = DURATION
-    episode = {k: v for k, v in script.items() if k not in {"version", "date", "narration", "scene_timing", "headline_claim", "visual_credits", "delivery_queue_id", "speech_start_seconds", "brand_v4"}}
+    runtime = {"version", "date", "narration", "scene_timing", "headline_claim", "visual_credits",
+               "delivery_queue_id", "speech_start_seconds", "brand_v4"}
+    if white:
+        runtime.update({"presentation", "white_spoken", "white_story_meme"})
+    episode = {key: value for key, value in script.items() if key not in runtime}
     review = quality.get("automated_review")
     if not isinstance(review, dict) or review.get("passed") is not True:
         raise ValueError("Missing automated editorial and visual review")
