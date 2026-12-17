@@ -364,7 +364,7 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
     from tools.reel_formats import series_for
     from tools import brand, brand_current as current
     series = series_for(script)
-    from tools import white_spoken, white_story
+    from tools import white_spoken, white_story, white_story_meme
     white = script.get("presentation") == white_story.FORMAT
     use_current = not white and current.requested("PUBLISH_EVENING")
     from tools.youtube_daily import DailyStory, _media_duration, _render_daily_stock_segment
@@ -377,7 +377,16 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
     if not ffmpeg or not ffprobe:
         raise RuntimeError("ffmpeg and ffprobe are required")
     folder.mkdir(parents=True, exist_ok=True)
-    audio, words = cache_narration(script, folder, ffmpeg)
+    narrated = white and script.get("white_meme_version") == white_story_meme.NARRATED
+    from tools.post_contract import news_headline, require_headline
+    if narrated:
+        script["white_spoken"] = white_spoken.VERSION
+        script["headline_claim"] = require_headline(news_headline(script))
+        bundle = white_story_meme.narrated_bundle(script, white_story.ROOT)
+        speech = white_story_meme.spoken_script(script, bundle)
+    else:
+        speech = script
+    audio, words = cache_narration(speech, folder, ffmpeg)
     audio, words = trim_opening(audio, words, ffmpeg)
     duration = _media_duration(audio, ffprobe)
     print(f"Measured narration: {duration:.2f}s / {len(script['narration'].split())} words", flush=True)
@@ -390,12 +399,21 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
         from tools.news_card_plan import active, style_name
         if active(script.get("edition"), pilot=pilot):
             return render_card_mode({**script, "card_style": style_name()}, audio, words, folder, ffmpeg, ffprobe)
-    from tools.post_contract import news_headline, require_headline
-    script["headline_claim"] = require_headline(news_headline(script))
+    if not narrated:
+        script["headline_claim"] = require_headline(news_headline(script))
     if white:
         script["white_spoken"] = white_spoken.VERSION
-        script["white_story_meme"] = white_story.plan_meme(script, duration)
-    scenes = align_scenes(script, words, duration)
+        script["white_story_meme"] = (white_story.narrated_plan(script, words) if narrated
+                                      else white_story.plan_meme(script, duration))
+    if narrated:
+        plan = script["white_story_meme"]
+        body_end = plan["start_frame"] / white_spoken.FPS
+        duration = plan["end_frame"] / white_spoken.FPS
+        aligned = align_scenes(white_story_meme.body_script(script, plan), words[:plan["body_word_count"]], body_end)
+        scenes = [{**original, "start": bound["start"], "end": bound["end"]}
+                  for original, bound in zip(script["scenes"], aligned, strict=True)]
+    else:
+        scenes = align_scenes(script, words, duration)
     script["scene_timing"] = [{"start": scene["start"], "end": scene["end"]} for scene in scenes]
     dump(folder / "speech_timing.json", words)
     dump(folder / "script.json", script)
@@ -442,13 +460,13 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
                 merge = white_merge_plan(script, i, clips)
                 if merge is None:
                     hold_white_cut(no_cut, fingerprint, i, "no_compatible_white_beat", exc)
-                repair, span, story, plan = merge
+                repair, span, story, merged_footage_plan = merge
                 script["white_shot_repair"] = repair
                 anchor = repair["anchor"]
                 if anchor in clips:
                     used_clips.discard(_stock_video_memory_key(clips[anchor][2]))
                 try:
-                    clips[anchor] = select_reviewed_clip(story, plan, folder, stock, anchor,
+                    clips[anchor] = select_reviewed_clip(story, merged_footage_plan, folder, stock, anchor,
                                                          span["end"] - span["start"], used_clips)
                 except FootageMetadataNoMatch as unmerged:
                     hold_white_cut(no_cut, fingerprint, i, "no_compliant_white_cut", unmerged)
@@ -521,9 +539,17 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
         raise ValueError("Output path cannot contain apostrophes")
     listing.write_text("".join(f"file '{p.resolve()}'\n" for p in parts))
     video = folder / "evening-briefing.mp4"
+    visual_options = ["-c:v", "copy"]
+    audio_filter = "loudnorm=I=-16:TP=-1.5:LRA=11"
+    if narrated:
+        padding = plan["end_frame"] - plan["start_frame"]
+        visual_options = ["-vf", f"fps=30,tpad=stop_mode=clone:stop=4,trim=end_frame={plan['start_frame']},"
+                          f"tpad=stop_mode=add:color=0x101d30:stop={padding}",
+                          "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-threads", "2"]
+        audio_filter += f",apad=whole_dur={duration:.6f}"
     subprocess.run([ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(listing), "-i", str(audio),
-        "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k",
-        "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-t", str(duration), "-movflags", "+faststart", str(video)],
+        "-map", "0:v:0", "-map", "1:a:0", *visual_options, "-c:a", "aac", "-b:a", "160k",
+        "-af", audio_filter, "-t", str(duration), "-movflags", "+faststart", str(video)],
         check=True, capture_output=True)
     if white:
         end_card = white_story.finish(video, folder, script, cover_photo, words, duration, ffmpeg,
