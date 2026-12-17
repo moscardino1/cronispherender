@@ -285,11 +285,11 @@ def test_complete_tech_files_render_uses_only_cleared_metadata(tmp_path, monkeyp
     quality = evening_render.render(script, tmp_path)
     proof = json.loads((tmp_path / "prepublish_qa.json").read_text())
     assert quality["passed"] and proof["passed"]
-    assert [item["asset_id"] for item in proof["footage_metadata_reviews"]] == ["3", "4", "5", "6"]
+    assert [item["asset_id"] for item in proof["footage_metadata_reviews"]] == ["2", "3", "4", "5"]
+    assert proof["footage_metadata_reviews"][0]["matched_terms"] == ["laptop"]
     logs = capfd.readouterr().out
     (tmp_path / "footage-review.log").write_text(logs)
     assert logs.count('"accepted": true') == 4
     assert '"reason": "conflicting_metadata"' in logs
-    assert '"reason": "missing_desktop_subject_or_workflow"' in logs
     assert "FOOTAGE_REVIEW_ATTEMPT" not in logs
     image_api.assert_not_called()
