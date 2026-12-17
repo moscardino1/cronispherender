@@ -1,1 +1,1 @@
-{"provider_statuses": {"openrouter": "HTTP 429", "groq": "HTTP 429"}, "id": "2026-12-16-origins", "count_date": "2026-12-16", "defers": 4, "not_before": "2026-12-17T09:00:00-05:00", "reason": "review_unavailable_daily_limit"}
+{"provider_statuses": {"openrouter": "HTTP 429", "groq": "HTTP 429"}, "id": "2026-12-16-origins", "count_date": "2026-12-17", "defers": 1, "not_before": "2026-12-17T14:29:19.304752-05:00", "reason": "provider_unavailable"}
