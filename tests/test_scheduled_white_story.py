@@ -231,12 +231,15 @@ def test_white_caption_keeps_reviewed_headline_source_and_art_credit():
     assert caption.endswith("Source: The Verge; TechCrunch")
 
 
-def test_complete_tech_files_render_uses_only_cleared_metadata(tmp_path, monkeypatch, capfd):
+@pytest.mark.parametrize("slot,edition,merge", [
+    ("news", "tech_files", False), ("hot", "daily_news", True), ("news", "after_close", False),
+])
+def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch, capfd, slot, edition, merge):
     import json
     import shutil
     from unittest.mock import Mock
 
-    from tools import evening_render, openrouter_client, youtube_daily
+    from tools import evening_render, openrouter_client, tech_video_review, youtube_daily
     from tools.news_card_render import encoder
 
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
@@ -247,14 +250,14 @@ def test_complete_tech_files_render_uses_only_cleared_metadata(tmp_path, monkeyp
     encoder(ffmpeg, "-f", "lavfi", "-i", "testsrc2=s=720x1280:r=25", "-t", "8",
             "-pix_fmt", "yuv420p", "-c:v", "libx264", "-preset", "ultrafast", "-threads", 2, fixture)
     encoder(ffmpeg, "-f", "lavfi", "-i", "sine=f=440", "-t", "12.2", "-c:a", "pcm_s16le", audio)
-    lines = ["OpenAI says Skydive controls computers on macOS.", "A cursor navigates the desktop interface.",
+    lines = ["OpenAI says Skydive controls computers on macOS.", "Two million users can try the desktop interface.",
              "The computer workflow starts with a command.", "Early access is limited to subscribers."]
     words = [{"text": word, "start": i * 3 + .12 + j * .34, "end": i * 3 + .4 + j * .34}
              for i, line in enumerate(lines) for j, word in enumerate(line.split())]
     day = "2026-12-16"
     report = {"id": "a", "newsroom": "Fixture Outlet", "url": "https://example.org/report",
               "text": " ".join(lines), "published_at": day + "T14:00:00+00:00"}
-    script = {"date": day, "edition": "tech_files", "version": "fixture",
+    script = {"date": day, "edition": edition, "slot": slot, "version": "fixture",
               "presentation": white_story.FORMAT, "title": lines[0], "narration": " ".join(lines),
               "sources": [report], "fact_review": {"supported": True},
               "why_it_matters": "The release adds a new way to interact with a Mac.",
@@ -282,14 +285,32 @@ def test_complete_tech_files_render_uses_only_cleared_metadata(tmp_path, monkeyp
     monkeypatch.setattr(youtube_daily, "_record_stock_video_use", lambda *args: None)
     monkeypatch.setattr(openrouter_client, "review_json", image_api := Mock(
         side_effect=AssertionError("The slot must not call an image reviewer")))
+    if merge:
+        from tools.white_footage import FootageMetadataNoMatch
+        select = tech_video_review.select_reviewed_clip
+
+        def exhausted_one_scene(story, scene, folder, stock, index, seconds, used):
+            if index == 2:
+                raise FootageMetadataNoMatch(index)
+            return select(story, scene, folder, stock, index, seconds, used)
+
+        monkeypatch.setattr(tech_video_review, "select_reviewed_clip", exhausted_one_scene)
     quality = evening_render.render(script, tmp_path)
     proof = json.loads((tmp_path / "prepublish_qa.json").read_text())
     assert quality["passed"] and proof["passed"]
-    assert [item["asset_id"] for item in proof["footage_metadata_reviews"]] == ["2", "3", "4", "5"]
-    assert proof["footage_metadata_reviews"][0]["matched_terms"] == ["laptop"]
+    assert [item["asset_id"] for item in proof["footage_metadata_reviews"]] == (
+        ["3", "4", "5"] if merge else ["3", "4", "5", "6"])
+    assert "using" in proof["footage_metadata_reviews"][0]["matched_terms"]
+    assert script["narration"] == " ".join(lines)
+    assert len(white_story.story_panels(script, script["white_story_meme"])[0]) == 3  # Headline, number, parody.
+    if merge:
+        assert script["white_shot_repair"] == {"failed": 2, "anchor": 1}
+        assert proof["footage_metadata_reviews"][1]["covered_beat"]["asset_id"] == "4"
+        assert len(script["scene_timing"]) == 4
     logs = capfd.readouterr().out
     (tmp_path / "footage-review.log").write_text(logs)
     assert logs.count('"accepted": true') == 4
     assert '"reason": "conflicting_metadata"' in logs
+    assert '"reason": "missing_desktop_subject_or_workflow"' in logs
     assert "FOOTAGE_REVIEW_ATTEMPT" not in logs
     image_api.assert_not_called()

@@ -45,8 +45,9 @@ def evidence(scene, candidate):
 
 
 class FootageMetadataNoMatch(ReviewUnavailable):
-    def __init__(self, scene):
-        super().__init__(f"Scene {scene}: {FOOTAGE_METADATA_HOLD}")
+    def __init__(self, scene, *, reason=FOOTAGE_METADATA_HOLD):
+        self.scene, self.reason = scene, reason
+        super().__init__(f"Scene {scene}: {reason}")
 
 
 def require_evidence(scene, meta, index):
@@ -77,10 +78,11 @@ def require_evidence(scene, meta, index):
 
 
 METADATA_METHOD = "cleared_subject_metadata_v5"
+WHITE_METADATA_METHOD = "cleared_subject_metadata_v6"
 CATEGORY_METADATA_METHOD = "cleared_subject_metadata_v4"
 PREVIOUS_METADATA_METHOD = "cleared_subject_metadata_v3"
 LEGACY_METADATA_METHOD = "cleared_subject_metadata_v2"
-INDUSTRY_METADATA_METHODS = {METADATA_METHOD, CATEGORY_METADATA_METHOD}
+INDUSTRY_METADATA_METHODS = {METADATA_METHOD, CATEGORY_METADATA_METHOD, WHITE_METADATA_METHOD}
 PLANNED_METADATA_METHODS = INDUSTRY_METADATA_METHODS | {PREVIOUS_METADATA_METHOD}
 METADATA_METHODS = PLANNED_METADATA_METHODS | {LEGACY_METADATA_METHOD}
 AMBIGUOUS = {"ai", "app", "brand", "card", "device", "equipment", "max", "new", "one", "person",
@@ -156,6 +158,10 @@ def _previous_subject_plan(scene):
 MANUFACTURING_NOUNS = ("factory", "manufacturing", "assembly", "warehouse", "electronics", "robotics")
 MANUFACTURING_CONTEXT = {"assembly", "electronics", "factory", "industrial machinery", "manufacturing",
                          "production line", "robotics"}
+SECURITY_CONTEXT = {"hacker", "hacking", "cybersecurity", "cyber security", "malware", "security analyst",
+                    "penetration test", "vulnerability", "firewall", "digital forensics"}
+WEAK_STOCK_NOUNS = {"computer", "laptop", "keyboard", "screen", "monitor", "software", "code", "data", "warehouse",
+                    "person", "robot", "store", "office", "building"}
 INDUSTRIES = (
     (re.compile(r"\b(?:jabil|flextronics|foxconn|pegatron|manufactur\w*|electronics|assembly|robotics)\b", re.I),
      ("electronics factory assembly", "warehouse manufacturing robotics"),
@@ -212,19 +218,21 @@ def concrete_subject_plan(scene, *, method=METADATA_METHOD):
                 return [(query, nouns) for query in alternatives]
     possible_name = any(word.casefold() not in ABSTRACT_TERMS | STOCK_NOUNS
                         for query, _ in queries for word in re.findall(r"\b[A-Z][a-z]+\b", query))
-    if industry_text.strip() or ENTITY_ACTION.search(query_text) or possible_name:
+    if method != WHITE_METADATA_METHOD and (industry_text.strip() or ENTITY_ACTION.search(query_text) or possible_name):
         alternatives, nouns = GENERIC_TECH
         return [(query, nouns) for query in alternatives]
     return []
 
 
 def require_concrete_subject_plan(scene, index):
-    plans = concrete_subject_plan(scene)
+    plans = concrete_subject_plan(scene, method=scene.get("metadata_method", METADATA_METHOD))
     if not plans:
         from tools.tech_video_review import VisualPlanRejected
 
         print("FOOTAGE_METADATA " + json.dumps({"scene": index, "required_subjects": [], "accepted": False,
                                                  "reason": "no_concrete_subject"}), flush=True)
+        if scene.get("metadata_method") == WHITE_METADATA_METHOD:
+            raise FootageMetadataNoMatch(index, reason="no_filmable_subject")
         raise VisualPlanRejected(f"Scene {index}: no concrete stock subject in the approved plan")
     return plans
 
@@ -273,14 +281,14 @@ def _cleared_title(candidate):
     return ""
 
 
-def metadata_decision(scene, candidate, *, legacy=False, method=METADATA_METHOD):
+def metadata_decision(scene, candidate, *, legacy=False, method=None):
     """Return evidence from provider fields. Search text never counts as evidence."""
     from tools.reel_visuals import safe_footage_description
     from tools.tech_video_review import known_subject_mismatch
 
     provider = _field(candidate, "provider")
     desktop = scene.get("metadata_subject") == "desktop_workflow"
-    method = LEGACY_METADATA_METHOD if legacy else method
+    method = LEGACY_METADATA_METHOD if legacy else method or scene.get("metadata_method", METADATA_METHOD)
     legacy = method == LEGACY_METADATA_METHOD
     plans = scene["visual_queries"] if legacy else concrete_subject_plan(scene, method=method)
     subjects = _required_subjects(plans, legacy=legacy)
@@ -314,7 +322,7 @@ def metadata_decision(scene, candidate, *, legacy=False, method=METADATA_METHOD)
     if proof["rejected_terms"]:
         return proof, "conflicting_metadata"
     visible = _words(title + " " + tags)
-    if desktop and method not in INDUSTRY_METADATA_METHODS:
+    if desktop and (method not in INDUSTRY_METADATA_METHODS or method == WHITE_METADATA_METHOD):
         devices, uses = DEVICES.findall(visible), USE.findall(visible)
         if not DESKTOP_DEVICE.search(visible) or not uses:
             return proof, "missing_desktop_subject_or_workflow"
@@ -324,8 +332,10 @@ def metadata_decision(scene, candidate, *, legacy=False, method=METADATA_METHOD)
         if not matches:
             return proof, "missing_required_subject"
     proof["matched_terms"] = sorted(matches)
-    needs_context = method == METADATA_METHOD and not desktop and set(MANUFACTURING_NOUNS).intersection(subjects)
-    cues = {term for term in MANUFACTURING_CONTEXT if needs_context and _contains(visible, term)}
+    needs_context = method in {METADATA_METHOD, WHITE_METADATA_METHOD} and not desktop and set(MANUFACTURING_NOUNS).intersection(subjects)
+    security = method == WHITE_METADATA_METHOD and bool({"hacker", "security", "cybersecurity"} & subjects)
+    cues = {term for term in (SECURITY_CONTEXT if security else MANUFACTURING_CONTEXT)
+            if (needs_context or security) and _contains(visible, term)}
     negated = {term for term in matches | cues if re.search(
         r"\b(?:no|without) " + re.escape(term) + r"\b|\b" + re.escape(term)
         + r" (?:is )?(?:not visible|absent|not shown)\b", text)}
@@ -336,4 +346,16 @@ def metadata_decision(scene, candidate, *, legacy=False, method=METADATA_METHOD)
         proof["context_cues"] = sorted(cue for cue in cues if matches - {cue})
         if not proof["context_cues"]:
             return proof, "missing_manufacturing_context"
+    elif security:
+        proof["context_cues"] = sorted(cues)
+        if not cues:
+            return proof, "missing_security_context"
+    elif method == WHITE_METADATA_METHOD and not desktop and matches <= WEAK_STOCK_NOUNS:
+        if not (USE.search(visible) and not matches <= {"warehouse", "person", "robot", "store", "office", "building"}):
+            return proof, "missing_scene_context"
+    if method == WHITE_METADATA_METHOD and scene.get("covered_beat"):
+        covered, decision = metadata_decision(scene["covered_beat"], candidate, method=method)
+        if decision != "pass":
+            return proof, "incompatible_adjacent_beat:" + decision
+        proof["covered_beat"] = covered
     return proof, "pass"

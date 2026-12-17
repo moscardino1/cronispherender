@@ -217,14 +217,16 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
     if quality.get("version") != VERSION or quality.get("passed") is not True:
         raise ValueError("Missing successful quality report")
     visuals = quality.get("scene_visuals", [])
-    if (not isinstance(visuals, list) or len(visuals) != 4 or any(
+    from tools.evening_render import cut_scene_plan, footage_cuts
+    cuts = footage_cuts(script)
+    if (not isinstance(visuals, list) or len(visuals) != len(cuts) or any(
             item.get("scene") != i or item.get("kind") != "video" or not all(item.get(k) for k in
-                ("stock_url", "stock_author", "stock_license", "stock_license_url")) for i, item in enumerate(visuals))):
+                ("stock_url", "stock_author", "stock_license", "stock_license_url"))
+            for (i, _, _), item in zip(cuts, visuals))):
         raise ValueError("Every narrated scene requires licensed moving video")
-    from tools.evening_render import footage_scene_plan
     from tools.tech_video_review import known_subject_mismatch
-    for index, (scene, asset) in enumerate(zip(script["scenes"], visuals)):
-        _, contract = footage_scene_plan(script, scene, index)
+    for (index, scene, covered), asset in zip(cuts, visuals):
+        _, contract = cut_scene_plan(script, index, scene, covered)
         if known_subject_mismatch(contract, asset):
             raise ValueError("Known wrong footage cannot satisfy the narrated subject")
     for field, filename in [("sha256", "evening-briefing.mp4"), ("script_sha256", "script.json"),
