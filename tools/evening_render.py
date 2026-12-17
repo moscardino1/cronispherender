@@ -216,7 +216,7 @@ def query_plan(query, narration="", *, context=""):
     return [(query, anchors)]
 
 
-def footage_scene_plan(script, scene, index):
+def footage_scene_plan(script, scene, index, *, include_industry=True):
     from tools.youtube_daily import DailyStory
     story = DailyStory("evening_briefing", f"{script['title']} / {index}", scene["narration"], [], script['date'],
                        visual_queries=approved_scene_queries(scene, script["narration"]))
@@ -226,6 +226,8 @@ def footage_scene_plan(script, scene, index):
             ". This illustrates the physical context; narration and captions explain the invisible software or financial mechanism. "
             "Do not require a named company logo, private facility, AI reasoning, a real breach, key recovery or today's actual event.",
         "reject": ["unrelated stock", "generated or animated scenes", "still photographs"]}}
+    if include_industry and (industry := script.get("industry") or script.get("category")):
+        visual_scene["stock_industry"] = industry
     query = scene["visual_query"]
     desktop = (desktop_feature_needs_subject(query, script["narration"])
                or (DESKTOP_WORKFLOW.search(script["narration"]) and VISIBLE_DESKTOP_SUBJECT.search(query)))
