@@ -74,6 +74,7 @@ jobs:
           RESTORE_REEL_RUN: ${{ inputs.source_run_id }}
           EDITORIAL_DATE: ${{ inputs.date }}
           PUBLISH_HISTORY: ${{ github.event_name == 'schedule' || inputs.publish }}
+          SCHEDULED_WHITE_STORY: ${{ vars.SCHEDULED_WHITE_STORY == '' && '1' || vars.SCHEDULED_WHITE_STORY }}
           REUSE_HISTORY_ARTIFACT: ${{ inputs.reuse_run_id != '' }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}

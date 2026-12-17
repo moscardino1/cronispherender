@@ -3,8 +3,6 @@ from datetime import date
 import hashlib
 import re
 
-from tools.reel_formats import series_for
-
 VERSION = "white_story_meme_v1"
 DECK = {
     "privacy": (r"eavesdropp\w*|always[- ]listening|privacy|surveillance",
@@ -79,9 +77,11 @@ def angle_for(script):
 
 
 def select(script):
+    from tools.white_story import story_series
+
     angle = angle_for(script)
     _, assets, lines = DECK[angle]
-    series = series_for(script)
+    series = story_series(script)
     offset = int.from_bytes(hashlib.sha256(f"{series}|{angle}".encode()).digest()[:8], "big")
     # Advance a seeded rotation by one slot per editorial date.
     ordinal = date.fromisoformat(script["date"]).toordinal()

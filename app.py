@@ -306,8 +306,9 @@ def tech_history_capabilities():
     from tools.tech_history import catalog_sha256
     from tools.tech_history_artifact import ARTIFACT_VERSION
     from tools.tech_video_editor import policy_digest
+    from tools.white_story import FORMAT
     return jsonify({"ok": True, "artifact_upload": ARTIFACT_VERSION, "past_episode_recovery": 1,
-                    "catalog_sha256": catalog_sha256(), "video_policy_sha256": policy_digest()})
+                    "catalog_sha256": catalog_sha256(), "video_policy_sha256": policy_digest(), "white_story": FORMAT})
 
 
 @app.route('/api/tech-history-artifact', methods=['POST'])

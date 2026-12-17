@@ -41,6 +41,8 @@ def wait_for_deployment(base, headers, recovery=False):
             if (response.status_code == 200 and response.json().get("artifact_upload") == ARTIFACT_VERSION
                     and response.json().get("catalog_sha256") == expected_catalog
                     and response.json().get("video_policy_sha256") == policy_digest()
+                    and (not headers.get("X-White-Story")
+                         or response.json().get("white_story") == headers["X-White-Story"])
                     and (not recovery or response.json().get("past_episode_recovery") == 1)):
                 return
         except (requests.RequestException, ValueError):
@@ -171,9 +173,18 @@ def main():
         reuse = restore_ready(day, folder, token=token)
     if queued:
         reuse = False
+    from tools.white_story import FORMAT
+    queued_white = queued is not None and queued["script"].get("presentation") == FORMAT
+    new_white = (queued is None and publish and day == today and not reuse
+                 and os.getenv("SCHEDULED_WHITE_STORY") == "1" and not preview_requested("PUBLISH_HISTORY"))
+    if queued_white or new_white:
+        headers["X-White-Story"] = FORMAT
+        wait_for_deployment(base, headers, recovery=recovery)
+    if queued_white:
+        reuse = True
+    from tools.tech_history_artifact import require_queued_export, validate_artifact
     if reuse:
-        from tools.tech_history_artifact import validate_artifact
-        validate_artifact(folder, stamp, token=token)
+        artifact = validate_artifact(folder, stamp, token=token)
         print(f"Reusing the validated, reviewed {episode['id']} artifact; publish={publish}", flush=True)
     else:
         if not os.getenv("PEXELS_API_KEY", "").strip():
@@ -183,7 +194,7 @@ def main():
         from tools.video_briefing import SpeechUnavailable
         from tools.tech_video_review import VisualPlanRejected
         try:
-            render_episode(episode, stamp, folder)
+            render_episode(episode, stamp, folder, **({"white": True} if new_white else {}))
         except (ReviewUnavailable, SpeechUnavailable):
             # An outage says nothing about the story. Retain editorial approval,
             # audio and accepted clips; the completion watchdog resumes them.
@@ -205,9 +216,9 @@ def main():
         except (RuntimeError, ValueError):
             print("::error::Origins production failed; the historical slot remains unpublished for bounded recovery.", flush=True)
             raise
-        from tools.tech_history_artifact import validate_artifact
-        validate_artifact(folder, stamp, token=token)
+        artifact = validate_artifact(folder, stamp, token=token)
     if queued:
+        require_queued_export(folder, queued, artifact["quality"])
         saved_path = folder / "script.json"
         saved = json.loads(saved_path.read_text())
         saved["delivery_queue_id"] = queued["id"]
@@ -217,6 +228,8 @@ def main():
         deferred = defer(folder, "origins", stamp, token, enqueue=queued is None)
         if deferred:
             return deferred
+    if artifact["quality"].get("body_layout") == FORMAT:
+        headers["X-White-Story"] = FORMAT
     wait_for_deployment(base, headers, recovery=recovery)
     # A Render restart cannot erase the expensive render. The workflow retains
     # the finished files as a private, short-lived Actions artifact as well.
@@ -226,7 +239,7 @@ def main():
                      for field, (filename, _) in FILES.items()}
             response = requests.post(base + "/api/tech-history-artifact",
                 headers={**headers, "X-Content-History-Token": token},
-                params={"date": stamp, "publish": str(publish).lower(), "recovery": str(recovery).lower(), "queue_id": queued["id"] if queued else ""}, files=files, timeout=(10, 120))
+                params={"date": stamp, "publish": str(publish).lower(), "recovery": str(recovery).lower(), "queue_id": queued["id"] if queued else ""}, files=files, timeout=(10, 180 if headers.get("X-White-Story") else 120))
         if response.status_code != 409:
             break
         print("Publisher busy; keeping the rendered file and waiting.", flush=True)

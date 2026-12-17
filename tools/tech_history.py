@@ -188,7 +188,7 @@ def build_caption(episode, day, *, credits=(), layout=None):
         episode["question"], [episode["source"]["name"]], marker=marker_for(day, episode), credits=credits)
 
 
-def render_episode(episode, day: str, folder: Path, *, token=None) -> dict:
+def render_episode(episode, day: str, folder: Path, *, token=None, white=False) -> dict:
     from tools.openrouter_client import review_request_budget
     from tools.tech_video_editor import prepare_episode
     from tools.tech_video_review import FinalSceneRejected
@@ -197,9 +197,11 @@ def render_episode(episode, day: str, folder: Path, *, token=None) -> dict:
             from tools.brand import CURRENT_THING
             from tools.brand_current import preview_requested
             from tools.tech_history_artifact import validate_artifact
+            from tools.white_story import FORMAT
             ready = validate_artifact(folder, day, token=token)
             tokens = ready["quality"].get("brand", {}).get("caption_tokens", {})
-            if not preview_requested("PUBLISH_HISTORY") or tokens.get("version") == CURRENT_THING:
+            if ((not white or ready["quality"].get("body_layout") == FORMAT)
+                    and (not preview_requested("PUBLISH_HISTORY") or tokens.get("version") == CURRENT_THING)):
                 return ready
         except (ValueError, RuntimeError, OSError, KeyError, TypeError):
             pass
@@ -212,7 +214,8 @@ def render_episode(episode, day: str, folder: Path, *, token=None) -> dict:
             prepared, editorial = prepare_episode(episode, folder, correction=correction)
             while True:
                 try:
-                    return _render_episode(prepared, day, folder, editorial, reusable_parts=reusable_parts)
+                    return _render_episode(prepared, day, folder, editorial, reusable_parts=reusable_parts,
+                                           **({"white": True} if white else {}))
                 except FinalSceneRejected as exc:
                     from tools.tech_video_attempts import SceneAttempts
                     from tools.tech_video_editor import digest
@@ -241,14 +244,15 @@ def render_episode(episode, day: str, folder: Path, *, token=None) -> dict:
                     break
 
 
-def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusable_parts=None) -> dict:
+def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusable_parts=None, white=False) -> dict:
     from tools.youtube_daily import (DailyStory, _media_duration,
         _render_daily_stock_segment)
     from tools.video_briefing import align_scenes, write_captions, verify_media
     from tools.tech_video_review import select_reviewed_clip, review_final_cut, subject_bounds
     from tools.reel_credits import apply_end_card
     from tools import brand, brand_current as current
-    use_current = current.requested("PUBLISH_HISTORY")
+    from tools import white_spoken, white_story
+    use_current = not white and current.requested("PUBLISH_HISTORY")
     from tools.tech_history_branding import (cover_contract, require_video_sequence, require_cover_sequence,
                                              BODY_LAYOUT, render_reel_cover)
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
@@ -279,6 +283,9 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
     duration = _media_duration(audio, ffprobe)
     if not math.isfinite(duration) or not 0 < duration:
         raise ValueError("Narration has no measurable duration")
+    if white:
+        script.update(presentation=white_story.FORMAT, white_spoken=white_spoken.VERSION)
+        script["white_story_meme"] = white_story.plan_meme(script, duration)
     scenes = align_scenes(script, words, duration)
     script["scene_timing"] = [{"start": s["start"], "end": s["end"]} for s in scenes]
     (folder / "speech_timing.json").write_text(json.dumps(words, indent=2))
@@ -304,11 +311,11 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
         scene_words = [{**w, "start": w["start"] - scene["start"], "end": w["end"] - scene["start"]}
                        for w in words if scene["start"] <= w["start"] < scene["end"]]
         caption_options = {"brand_version": brand.CURRENT_THING} if use_current else {}
-        write_captions(scene_words, captions, post_style=True, story_layout=True, **caption_options)
-        plans = scene["visual_queries"]
+        if not white:
+            write_captions(scene_words, captions, post_style=True, story_layout=True, **caption_options)
         story = stories[i]
         destination = folder / f"scene_{i}.mp4"
-        kwargs = dict(ffmpeg=ffmpeg, audio=scene_audio, subtitles=captions, destination=destination,
+        kwargs = dict(ffmpeg=ffmpeg, audio=scene_audio, subtitles=None if white else captions, destination=destination,
                       duration=seconds, label="", headline="",
                       date_label="", story_layout=True)
         # The first footage begins immediately; every spoken second is visible.
@@ -331,7 +338,7 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
         from tools.tech_video_review import file_digest
         binding = {'scene_sha256': meta['visual_review']['scene_sha256'],
                    'media_sha256': meta['visual_review']['media_sha256'],
-                   'captions_sha256': file_digest(captions), 'audio_sha256': file_digest(scene_audio)}
+                   'captions_sha256': None if white else file_digest(captions), 'audio_sha256': file_digest(scene_audio)}
         old = reusable_parts.get(i)
         if not (old and old['binding'] == binding and destination.exists() and
                 file_digest(destination) == old['part_sha256']):
@@ -348,7 +355,7 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
         current.validate_layout(layout, visuals=sources, photo_proof=cover_relevance)
         script["brand_v4"] = layout
         options["current_layout"] = layout
-    else:
+    elif not white:
         cover = render_reel_cover(cover_photo, cover_spec["title"], cover, series=cover_spec["series"])
     (folder / "video_sources.json").write_text(json.dumps(sources, indent=2))
     listing = folder / "scenes.txt"
@@ -360,9 +367,12 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
                     "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k",
                     "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-t", str(duration), "-movflags", "+faststart", str(video)],
                    check=True, capture_output=True)
-    end_card = apply_end_card(video, folder,
-        [f"Historical source: {episode['source']['name']}\n{episode['source']['url']}"], ffmpeg, ffprobe,
-        series=series_name(episode), background_photo=cover_photo, opening_cover=cover, **options)
+    if white:
+        end_card = white_story.finish(video, folder, script, cover_photo, words, duration, ffmpeg, footage=sources)
+    else:
+        end_card = apply_end_card(video, folder,
+            [f"Historical source: {episode['source']['name']}\n{episode['source']['url']}"], ffmpeg, ffprobe,
+            series=series_name(episode), background_photo=cover_photo, opening_cover=cover, **options)
     end_card["scene_visuals"] = sources
     script["visual_credits"] = end_card.get("caption_credits", [])
     (folder / "script.json").write_text(json.dumps(script, indent=2))
@@ -370,8 +380,9 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
     (folder / "caption.txt").write_text(caption, encoding="utf-8")
     (folder / "source_end_card.json").write_text(json.dumps(end_card, indent=2))
     require_video_sequence(end_card, episode["scenes"])
-    require_cover_sequence(end_card, cover)
-    quality = verify_media(video, ffmpeg, ffprobe, end_card=end_card)
+    if not white:
+        require_cover_sequence(end_card, cover)
+    quality = verify_media(video, ffmpeg, ffprobe, end_card=end_card, **({"allow_white": True} if white else {}))
     from tools.tech_video_review import FinalSceneRejected
     try:
         final_options = {}
@@ -384,7 +395,7 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
         exc.reusable_parts = reusable_parts
         raise
     quality.update({"version": VERSION, "episode_id": episode["id"], "caption_timing": "speech_word_boundaries",
-                    "body_layout": BODY_LAYOUT,
+                    "body_layout": white_story.FORMAT if white else BODY_LAYOUT,
                     "narration_pacing": "syntax_pauses_v1",
                     "source": episode["source"], "script_sha256": hashlib.sha256(narration.encode()).hexdigest(),
                     "cover_sha256": hashlib.sha256(cover.read_bytes()).hexdigest(),
@@ -395,8 +406,15 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
                     "automated_review": {"passed": True, "editorial": editorial,
                         "final_scenes": final_reviews}})
     quality["render_run_id"] = os.getenv("GITHUB_RUN_ID", "")
-    quality["brand"] = {"caption_tokens": brand.current_tokens() if use_current else brand.tokens(), "cover": brand.manifest(cover), "end": brand.manifest(folder / "source_end_card.png"),
-        "cover_relevance": cover_relevance}
+    if white:
+        quality["white_words"] = words
+        quality["brand"] = {"cover": {"sha256": quality["cover_sha256"], "photo": {
+            "sha256": cover_relevance["photo_sha256"]}}, "cover_relevance": cover_relevance}
+        quality["scene_visuals"] = sources
+    else:
+        quality["brand"] = {"caption_tokens": brand.current_tokens() if use_current else brand.tokens(),
+            "cover": brand.manifest(cover), "end": brand.manifest(folder / "source_end_card.png"),
+            "cover_relevance": cover_relevance}
     (folder / "video_quality.json").write_text(json.dumps(quality, indent=2))
     from tools.prepublish_qa import check_reel
     check_reel(folder)
@@ -449,8 +467,10 @@ def run_tech_history(date_value=None, *, publish=False, output_dir=None, state_t
         raise RuntimeError("Instagram credentials are missing")
     folder = Path(prepared_dir or output_dir) if prepared_dir or output_dir else Path("output/tech_history") / stamp
     if prepared_dir:
-        from tools.tech_history_artifact import validate_artifact
+        from tools.tech_history_artifact import require_queued_export, validate_artifact
         rendered = validate_artifact(folder, stamp, token=state_token)
+        if queued:
+            require_queued_export(folder, queued, rendered["quality"])
     else:
         rendered = render_episode(episode, stamp, folder, token=state_token)
     result = {"ok": True, "date": stamp, "episode_id": episode["id"], "published": False,

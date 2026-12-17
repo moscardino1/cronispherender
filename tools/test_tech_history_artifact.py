@@ -6,6 +6,7 @@ from unittest.mock import Mock, patch
 import pytest
 from PIL import Image
 
+from tools.prepublish_qa import check_reel
 from tools.tech_history import load_catalog, build_caption, run_tech_history
 from tools.tech_history_artifact import FILES, save_upload, validate_artifact
 from tools.tech_video_review import MissingVideoProvenance, VisualPlanRejected
@@ -84,6 +85,65 @@ def test_valid_artifact_is_remeasured_on_receiver(artifact):
         result = validate_artifact(artifact, "2026-09-28")
     assert result["quality"]["passed"]
     verify.assert_called_once()
+
+
+def test_white_origins_reuses_three_reviewed_beats_and_exact_queued_media(artifact, monkeypatch):
+    import shutil
+    from tools import tech_history, white_story, youtube_daily
+    from tools.news_card_render import encoder
+    from tools.tech_history_artifact import require_queued_export
+    from tools.tech_history_branding import cover_contract
+
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg or not shutil.which("ffprobe"):
+        pytest.skip("FFmpeg and ffprobe required")
+    monkeypatch.setattr("tools.prepublish_qa.check_reel", check_reel)
+    script = json.loads((artifact / "script.json").read_text())
+    day = script["date"]
+    episode = {key: value for key, value in script.items() if key not in {"date", "narration", "scene_timing"}}
+    quality = json.loads((artifact / "video_quality.json").read_text())
+    review = quality["automated_review"]["editorial"]
+    headline = cover_contract(episode)["title"]
+    (artifact / "source_evidence.json").write_text(json.dumps({"publisher": episode["source"]["name"],
+        "url": episode["source"]["url"], "text": headline + " " + episode["fact_notes"]}))
+    monkeypatch.setattr("tools.openrouter_client.review_json", lambda **kwargs: {
+        "supported": True, "source_index": 0, "passage": headline + " " + episode["fact_notes"],
+        "_review_model": "fixture/free",
+    })
+    tokens = script["narration"].split()
+    words = [{"text": word, "start": i * .27, "end": i * .27 + .24} for i, word in enumerate(tokens)]
+    audio = artifact / "fixture.wav"
+    encoder(ffmpeg, "-f", "lavfi", "-i", "sine=f=440", "-t", str(len(words) * .27 + .15), "-c:a", "pcm_s16le", audio)
+    monkeypatch.setattr(tech_history, "synthesize_episode", Mock(return_value=(audio, words)))
+    clip = artifact / "stock-fixture.mp4"
+    encoder(ffmpeg, "-f", "lavfi", "-i", "testsrc2=s=360x640:r=25", "-t", "20", "-c:v", "libx264",
+            "-preset", "ultrafast", "-threads", "2", "-pix_fmt", "yuv420p", clip)
+    candidates = [{"provider": "pexels", "remote_id": str(i), "title": f"coffee pot brewing {i}", "duration": 20,
+                   "source_url": f"https://www.pexels.com/video/coffee-pot-brewing-{i}/",
+                   "video_url": f"https://videos.pexels.com/video-files/{i}/{i}.mp4", "author": "Fixture operator",
+                   "license": "Pexels License", "license_url": "https://www.pexels.com/license/",
+                   "context": "Illustrative footage"} for i in range(101, 104)]
+    monkeypatch.setenv("VIDEO_PROVIDERS", "pexels")
+    monkeypatch.setenv("PEXELS_API_KEY", "fixture")
+    monkeypatch.setenv("YOUTUBE_FFMPEG_THREADS", "2")
+    monkeypatch.setattr(youtube_daily, "_search_stock_video_candidates", lambda *a, **k: candidates)
+    monkeypatch.setattr(youtube_daily, "_download_stock_video", lambda url, path: shutil.copyfile(clip, path))
+    monkeypatch.setattr(youtube_daily, "_recent_stock_video_keys", lambda *a: set())
+    monkeypatch.setattr(youtube_daily, "_record_stock_video_use", lambda *a: None)
+    tech_history._render_episode(episode, day, artifact, review, white=True)
+    rendered = validate_artifact(artifact, day)
+    saved = json.loads((artifact / "script.json").read_text())
+    assert saved["narration"] == script["narration"] and saved["scenes"] == script["scenes"]
+    assert saved["white_story_meme"]["art"]
+    assert saved["presentation"] == rendered["quality"]["body_layout"] == white_story.FORMAT
+    assert rendered["quality"]["source_end_card"]["white_follow"]["series"] == "Tech Origins"
+    queued = {"script": saved, "video_sha256": rendered["quality"]["sha256"],
+              "cover_sha256": rendered["quality"]["brand"]["cover"]["sha256"]}
+    require_queued_export(artifact, queued, rendered["quality"])
+    with pytest.raises(ValueError, match="exact approved export"):
+        require_queued_export(artifact, {**queued, "video_sha256": "0" * 64}, rendered["quality"])
+    with pytest.raises(ValueError, match="exact approved export"):
+        require_queued_export(artifact, {**queued, "cover_sha256": "0" * 64}, rendered["quality"])
 
 
 def test_longer_origins_scene_reviews_pass_the_receiver_timing_gate(artifact):
