@@ -1,1 +1,1 @@
-{"retry_exhausted": false, "id": "2026-12-16-news", "count_date": "2026-12-16", "defers": 2, "not_before": "2026-12-16T18:36:38.015462-05:00", "reason": "footage_metadata_no_match"}
+{"retry_exhausted": true, "id": "2026-12-16-news", "count_date": "2026-12-16", "defers": 3, "not_before": "2026-12-18T19:30:41.452939-05:00", "reason": "footage_metadata_no_match"}
