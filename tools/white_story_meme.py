@@ -88,6 +88,8 @@ def select(script):
     art_id = assets[(offset + ordinal) % len(assets)]
     punchline = lines[(offset // len(assets) + ordinal) % len(lines)]
     actor = ACTOR.search(script["headline_claim"]["text"])
+    if script.get("edition") == "tech_drawn" and punchline == "REAL FOOTAGE. ODD INCENTIVES.":
+        punchline = "TINY DIAGRAM. BIG FEELINGS."
     return angle, art_id, punchline.format(actor=f"{actor[0].upper()}, " if actor else "")
 
 

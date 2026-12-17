@@ -55,6 +55,11 @@ def story_series(script):
 def story_sources(script):
     from tools.evening_render import source_credits
 
+    if script.get("edition") == "tech_drawn":
+        sources = script["sources"]
+        return list(dict.fromkeys(s["publisher"] for s in sources)), [
+            f"Illustration source: {s['publisher']}\n{s['url']}" for s in sources
+        ]
     if historical(script):
         source = script["source"]
         return [source["name"]], [f"Historical source: {source['name']}\n{source['url']}"]
@@ -112,11 +117,12 @@ def card(image, text, box, *, background=INK, ink=CREAM, size=75, cover=False):
         top += line_height
 
 
-def headline_plate(headline, *, cover=False):
+def headline_plate(headline, *, cover=False, drawn=False):
     image = Image.new("RGBA", SIZE)
     card(image, "CRONISPHERE", (72, 255, 505, 330), background=BLUE, size=40)
     card(image, headline, HEADLINE_BOX, cover=cover, size=96)
-    card(image, "ILLUSTRATIVE FOOTAGE", (72, 1330, 500, 1402), background=YELLOW, ink=INK, size=28)
+    card(image, "ANIMATED DIAGRAM" if drawn else "ILLUSTRATIVE FOOTAGE",
+         (72, 1330, 500, 1402), background=YELLOW, ink=INK, size=28)
     return image
 
 
@@ -203,7 +209,8 @@ def meme_plate(plan):
 
 def story_panels(script, plan):
     start, stop = (plan[key] / white_spoken.FPS for key in ("start_frame", "end_frame"))
-    panels = [(0.0, min(3.0, start), headline_plate(script["headline_claim"]["text"]))]
+    drawn = script.get("edition") == "tech_drawn"
+    panels = [(0.0, min(3.0, start), headline_plate(script["headline_claim"]["text"], drawn=drawn))]
     figures = set()
     for i, scene in enumerate(script["scenes"][1:3], 1):
         timings = script["scene_timing"][i]
@@ -239,6 +246,11 @@ def visual_credits(art, footage):
     return list(dict.fromkeys(credits))
 
 
+def cover_image(original, script):
+    title = headline_plate(script["headline_claim"]["text"], cover=True, drawn=script.get("edition") == "tech_drawn")
+    return Image.alpha_composite(ImageOps.fit(original.convert("RGBA"), SIZE), title).convert("RGB")
+
+
 def finish(video, folder, script, cover_photo, words, duration, ffmpeg, *, footage=()):
     from tools.reel_credits import VERSION
 
@@ -248,10 +260,8 @@ def finish(video, folder, script, cover_photo, words, duration, ffmpeg, *, foota
     if not plan:
         white_story_meme.fail("missing_render_plan")
     panels, art = story_panels(script, plan)
-    title = headline_plate(script["headline_claim"]["text"], cover=True)
     with Image.open(cover_photo) as original:
-        clean_cover = ImageOps.fit(original.convert("RGBA"), SIZE)
-    Image.alpha_composite(clean_cover, title).convert("RGB").save(folder / "reel_cover.jpg", quality=95)
+        cover_image(original, script).save(folder / "reel_cover.jpg", quality=95)
     # A real moving shot continues behind the outgoing follow overlay.
     follow = follow_plate(series, publishers)
     follow_path = folder / "source_end_card.png"
@@ -308,7 +318,8 @@ def validate_presentation(video, folder, script, quality, ffmpeg):
     if script.get("visual_credits") != credits or end.get("caption_credits") != credits:
         white_story_meme.fail("art_credit_does_not_match")
     cover = Image.open(folder / "reel_cover.jpg")
-    required_text_pixels(cover, headline_plate(script["headline_claim"]["text"], cover=True), HEADLINE_BOX)
+    drawn = script.get("edition") == "tech_drawn"
+    required_text_pixels(cover, headline_plate(script["headline_claim"]["text"], cover=True, drawn=drawn), HEADLINE_BOX)
     for start, stop, plate in panels[:-1]:
         frame = decoded_frame(video, ffmpeg, (start + stop) / 2)
         required_text_pixels(frame, plate, (64, 245, 1010, 1390))

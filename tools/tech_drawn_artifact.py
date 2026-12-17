@@ -13,7 +13,7 @@ MAX_UPLOAD=sum(limit for _,limit in FILES.values())+1_000_000
 
 def capabilities_digest():
     root=Path(__file__).resolve().parents[1]
-    paths=[root/'tools'/name for name in ('tech_drawn_authoring.py','tech_drawn_concept.py','tech_drawn_render.py','tech_drawn_artifact.py','prepublish_qa.py','brand.py')]
+    paths=[root/'tools'/name for name in ('tech_drawn_authoring.py','tech_drawn_concept.py','tech_drawn_render.py','tech_drawn_artifact.py','prepublish_qa.py','brand.py','white_story.py','white_story_meme.py','white_spoken.py')]
     paths.append(root/'editorial/tech_drawn_topics.json')
     return hashlib.sha256(b''.join(p.read_bytes() for p in sorted(paths))).hexdigest()
 
@@ -45,3 +45,18 @@ def validate_artifact(folder,day):
     check_drawn_reel(folder,quality=quality,script=script)
     return {'video':str(folder/'tech-drawn.mp4'),'cover':str(folder/'reel_cover.jpg'),
             'caption':(folder/'caption.txt').read_text(),'script':script,'quality':quality}
+
+
+
+def require_queued_export(artifact, queued):
+    from tools.white_story import FORMAT
+
+    script, original = artifact['script'], queued.get('script',{})
+    if FORMAT not in (script.get('presentation'), original.get('presentation')):
+        return
+    quality = artifact['quality']
+    if ({key: value for key, value in script.items() if key != 'delivery_queue_id'}
+            != {key: value for key, value in original.items() if key != 'delivery_queue_id'}
+            or not queued.get('video_sha256') or quality.get('sha256') != queued['video_sha256']
+            or not queued.get('cover_sha256') or quality.get('cover_sha256') != queued['cover_sha256']):
+        raise ValueError('Queued White Tech, Drawn must use its exact approved export')

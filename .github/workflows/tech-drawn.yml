@@ -78,6 +78,7 @@ jobs:
           RESTORE_REEL_RUN: ${{ inputs.source_run_id }}
           EDITORIAL_DATE: ${{ inputs.date }}
           TECH_DRAWN_TOPIC_ID: ${{ inputs.topic_id }}
+          SCHEDULED_WHITE_STORY: ${{ vars.SCHEDULED_WHITE_STORY == '' && '1' || vars.SCHEDULED_WHITE_STORY }}
           PUBLISH_DRAWN: ${{ github.event_name == 'schedule' || inputs.publish }}
           REUSE_DRAWN_ARTIFACT: ${{ inputs.reuse_run_id != '' }}
           REUSE_DRAWN_RUN_ID: ${{ inputs.reuse_run_id }}

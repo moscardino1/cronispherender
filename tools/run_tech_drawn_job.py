@@ -106,7 +106,7 @@ def restore_weekly(day, folder, source_run, *, publish_intent):
 
 
 def main():
-    from tools.tech_drawn_artifact import FILES,validate_artifact
+    from tools.tech_drawn_artifact import FILES,require_queued_export,validate_artifact
     from tools.reel_checkpoint import restore_run
     from tools.delivery_queue import request as queued_request,defer
     from tools.tech_history import publication_day_guard
@@ -144,21 +144,36 @@ def main():
     folder=Path('output/tech_drawn')/stamp;folder.mkdir(parents=True,exist_ok=True)
     source_run=os.getenv('RESTORE_REEL_RUN') or (queued.get('source_run_id') if queued else None)
     queued_episode=queued['script'].get('episode') if queued else None
+    from tools.white_story import FORMAT
     queued_concept=queued_episode if queued_episode and queued_episode.get('schema_version')==3 else None
-    if queued_concept is not None:
+    queued_white=queued is not None and queued['script'].get('presentation')==FORMAT
+    if queued_concept is not None or queued_white:
         source_run=queued.get('source_run_id')
-        if not source_run or (not reuse and not restore_run('tech_drawn',stamp,folder,source_run,publish_intent=publish)):
-            raise ValueError('Exact reviewed concept export unavailable for queue delivery')
+        if not source_run:
+            raise ValueError('Exact reviewed export unavailable for queue delivery')
+        producer_requires_publish=publish
+        if queued_white:
+            prior_preview,_=state.read_path(state.preview_path(source_run))
+            if (prior_preview and prior_preview.get('date')==stamp and queued.get('video_sha256')
+                    and prior_preview.get('video_sha256')==queued['video_sha256']):
+                producer_requires_publish=False
+        if not reuse and not restore_run('tech_drawn',stamp,folder,source_run,publish_intent=producer_requires_publish):
+            raise ValueError('Exact reviewed export unavailable for queue delivery')
     elif not reuse and not preferred:
         restore_weekly(stamp,folder,source_run,publish_intent=publish)
-    episode=prepare_episode(stamp,folder,state,queued_concept=queued_concept) if queued_concept else prepare_episode(stamp,folder,state)
+    exact_episode=queued_episode if queued_white else queued_concept
+    episode=prepare_episode(stamp,folder,state,queued_concept=exact_episode) if exact_episode else prepare_episode(stamp,folder,state)
     episode_path=folder/'episode.json'
     if episode_path.exists() and json.loads(episode_path.read_text())!=episode:
         raise ValueError('Retained fixture differs from episode checkpoint')
     episode_path.write_text(json.dumps(episode,indent=2,ensure_ascii=False)+'\n')
-    if not reuse and queued_concept is None:
-        render(episode_path,folder,reuse_audio=all((folder/p).exists() for p in ('narration.mp3','words.json','audio_manifest.json')),overwrite=True)
+    if not reuse and exact_episode is None:
+        white=queued is None and os.getenv('SCHEDULED_WHITE_STORY')=='1'
+        render(episode_path,folder,reuse_audio=all((folder/p).exists() for p in ('narration.mp3','words.json','audio_manifest.json')),
+               overwrite=True,**({'white':True} if white else {}))
     artifact=validate_artifact(folder,stamp)
+    if queued:
+        require_queued_export(artifact,queued)
     if (preferred or queued_concept) and artifact['script']['episode']!=episode:
         raise ValueError('Reviewed export does not match the selected episode')
     if publish and episode.get('schema_version')==3 and queued_concept is None and not preferred:
@@ -189,7 +204,7 @@ def main():
         with ExitStack() as stack:
             files={field:(name,stack.enter_context((folder/name).open('rb'))) for field,(name,_) in FILES.items()}
             response=requests.post(base+'/api/tech-drawn-artifact',headers={**headers,'X-Content-History-Token':token},
-                params={'date':stamp,'publish':str(publish).lower(),'recovery':str(recovery).lower()},files=files,timeout=(10,120))
+                params={'date':stamp,'publish':str(publish).lower(),'recovery':str(recovery).lower()},files=files,timeout=(10,180 if artifact['script'].get('presentation')==FORMAT else 120))
         if response.status_code!=409: break
         print('Publisher busy; retaining the reviewed artifact and waiting.',flush=True);time.sleep(30)
     if response.status_code==200 and not publish and response.json().get('ok'):

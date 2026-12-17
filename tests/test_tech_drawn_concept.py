@@ -343,7 +343,8 @@ def test_capabilities_digest_includes_concept(tmp_path, monkeypatch):
     root = Path(artifact.__file__).resolve().parents[1]
     for name in ('tools/tech_drawn_authoring.py', 'tools/tech_drawn_render.py',
                  'tools/tech_drawn_concept.py', 'tools/tech_drawn_artifact.py',
-                 'tools/prepublish_qa.py', 'tools/brand.py', 'editorial/tech_drawn_topics.json'):
+                 'tools/prepublish_qa.py', 'tools/brand.py', 'tools/white_story.py',
+                 'tools/white_story_meme.py', 'tools/white_spoken.py', 'editorial/tech_drawn_topics.json'):
         target = tmp_path/name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(root/name, target)

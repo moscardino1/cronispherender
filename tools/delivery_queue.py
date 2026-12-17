@@ -153,6 +153,9 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
     if slot == "origins" and previous:
         from tools.tech_history_artifact import require_queued_export
         require_queued_export(folder, previous, quality)
+    if slot == "tech_drawn" and previous:
+        from tools.tech_drawn_artifact import require_queued_export
+        require_queued_export({"script": script, "quality": quality}, previous)
     if claimed and previous and previous.get("hot_approval") != hot_approval:
         raise story_claims.ClaimBlocked("The Hot queue already has a different format or approval")
     if claimed and previous and not replace and previous.get("story_claim") != story_claim:
@@ -188,12 +191,13 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
             "gated_at": (gated_at or datetime.now(timezone.utc)).isoformat(),
             "source_run_id": run_id,
             "dispatches": []}
-        if slot == "origins" and script.get("presentation"):
+        if slot in {"origins", "tech_drawn"} and script.get("presentation"):
             from tools.white_story import FORMAT
             if script["presentation"] == FORMAT:
-                cover_sha = quality.get("brand", {}).get("cover", {}).get("sha256")
+                cover_sha = (quality.get("cover_sha256")
+                             or quality.get("brand", {}).get("cover", {}).get("sha256"))
                 if not quality.get("sha256") or not cover_sha:
-                    raise ValueError("White Origins queue needs validated video and cover digests")
+                    raise ValueError("White queue needs validated video and cover digests")
                 record.update(video_sha256=quality["sha256"], cover_sha256=cover_sha)
         if claimed:
             record["story_claim"] = story_claim
