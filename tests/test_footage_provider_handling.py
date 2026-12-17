@@ -349,3 +349,23 @@ def test_action_is_removed_from_a_concrete_stock_search():
 
     assert concrete_subject_plan({"visual_queries": [("dollar surged", ("dollar", "surged"))]}) == [
         ("dollar", ("dollar",))]
+
+
+@pytest.mark.parametrize("title,description,reason", [
+    ("warehouse shelves", "", "missing_manufacturing_context"),
+    ("warehouse shelves", "Electronics assembly", "missing_manufacturing_context"),
+    ("electronics assembly", "", "pass"),
+    ("warehouse with robotics assembly", "", "pass"),
+])
+def test_manufacturing_category_needs_context_in_cleared_title(title, description, reason):
+    from tools.white_footage import CATEGORY_METADATA_METHOD, metadata_decision
+
+    scene = {"visual_queries": [("jabil raised", ("jabil", "raised"))]}
+    stock = {**candidate("pexels", 31), "title": f"{title} 31", "description": description,
+             "source_url": f"https://www.pexels.com/video/{title.replace(' ', '-')}-31/"}
+
+    proof, decision = metadata_decision(scene, stock)
+    assert decision == reason
+    assert bool(proof["context_cues"]) == (reason == "pass")
+    old_proof, old_decision = metadata_decision(scene, stock, method=CATEGORY_METADATA_METHOD)
+    assert old_decision == "pass" and "context_cues" not in old_proof

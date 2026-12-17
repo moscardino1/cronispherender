@@ -118,14 +118,15 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
             if "metadata_evidence" in review:
                 if meta.get("kind") != "video" or meta.get("scene") != i:
                     raise ValueError("Metadata footage evidence requires a bound video scene")
-                from tools.white_footage import METADATA_METHOD, METADATA_METHODS, require_evidence
+                from tools.white_footage import INDUSTRY_METADATA_METHODS, METADATA_METHODS, require_evidence
                 proof = review["metadata_evidence"]
                 if not isinstance(proof, dict) or (proof.get("method") not in METADATA_METHODS and not white):
                     raise ValueError("Missing or unsupported footage metadata evidence")
                 scene = {**script["scenes"][i], **script["scene_timing"][i]}
                 if script.get("sources"):
                     from tools.evening_render import footage_scene_plan
-                    _, scene = footage_scene_plan(script, scene, i, include_industry=proof.get("method") == METADATA_METHOD)
+                    _, scene = footage_scene_plan(
+                        script, scene, i, include_industry=proof.get("method") in INDUSTRY_METADATA_METHODS)
                 metadata_reviews.append(require_evidence(scene, meta, i))
                 continue
             verdict = review.get("verdict", {})

@@ -76,10 +76,13 @@ def require_evidence(scene, meta, index):
     return {"scene": index, **proof}
 
 
-METADATA_METHOD = "cleared_subject_metadata_v4"
+METADATA_METHOD = "cleared_subject_metadata_v5"
+CATEGORY_METADATA_METHOD = "cleared_subject_metadata_v4"
 PREVIOUS_METADATA_METHOD = "cleared_subject_metadata_v3"
 LEGACY_METADATA_METHOD = "cleared_subject_metadata_v2"
-METADATA_METHODS = {METADATA_METHOD, PREVIOUS_METADATA_METHOD, LEGACY_METADATA_METHOD}
+INDUSTRY_METADATA_METHODS = {METADATA_METHOD, CATEGORY_METADATA_METHOD}
+PLANNED_METADATA_METHODS = INDUSTRY_METADATA_METHODS | {PREVIOUS_METADATA_METHOD}
+METADATA_METHODS = PLANNED_METADATA_METHODS | {LEGACY_METADATA_METHOD}
 AMBIGUOUS = {"ai", "app", "brand", "card", "device", "equipment", "max", "new", "one", "person",
              "plus", "pro", "screen", "software", "system", "technology", "thing", "use", "video", "work"}
 LITERAL_BRANDS = {"alphabet", "amazon", "apple", "chrome", "edge", "meta", "safari", "skydive", "surface", "windows"}
@@ -150,10 +153,13 @@ def _previous_subject_plan(scene):
     return compiled
 
 
+MANUFACTURING_NOUNS = ("factory", "manufacturing", "assembly", "warehouse", "electronics", "robotics")
+MANUFACTURING_CONTEXT = {"assembly", "electronics", "factory", "industrial machinery", "manufacturing",
+                         "production line", "robotics"}
 INDUSTRIES = (
     (re.compile(r"\b(?:jabil|flextronics|foxconn|pegatron|manufactur\w*|electronics|assembly|robotics)\b", re.I),
      ("electronics factory assembly", "warehouse manufacturing robotics"),
-     ("factory", "manufacturing", "assembly", "warehouse", "electronics", "robotics")),
+     MANUFACTURING_NOUNS),
     (re.compile(r"\b(?:nvidia|amd|intel|tsmc|broadcom|qualcomm|chips?|semiconductors?)\b", re.I),
      ("semiconductor chip circuit", "computer chip processor"),
      ("chip", "circuit", "computer", "semiconductor")),
@@ -308,7 +314,7 @@ def metadata_decision(scene, candidate, *, legacy=False, method=METADATA_METHOD)
     if proof["rejected_terms"]:
         return proof, "conflicting_metadata"
     visible = _words(title + " " + tags)
-    if desktop and method != METADATA_METHOD:
+    if desktop and method not in INDUSTRY_METADATA_METHODS:
         devices, uses = DEVICES.findall(visible), USE.findall(visible)
         if not DESKTOP_DEVICE.search(visible) or not uses:
             return proof, "missing_desktop_subject_or_workflow"
@@ -318,10 +324,16 @@ def metadata_decision(scene, candidate, *, legacy=False, method=METADATA_METHOD)
         if not matches:
             return proof, "missing_required_subject"
     proof["matched_terms"] = sorted(matches)
-    negated = {term for term in matches if re.search(
+    needs_context = method == METADATA_METHOD and not desktop and set(MANUFACTURING_NOUNS).intersection(subjects)
+    cues = {term for term in MANUFACTURING_CONTEXT if needs_context and _contains(visible, term)}
+    negated = {term for term in matches | cues if re.search(
         r"\b(?:no|without) " + re.escape(term) + r"\b|\b" + re.escape(term)
         + r" (?:is )?(?:not visible|absent|not shown)\b", text)}
     if negated:
         proof["rejected_terms"].extend(sorted(negated))
         return proof, "conflicting_metadata"
+    if needs_context:
+        proof["context_cues"] = sorted(cue for cue in cues if matches - {cue})
+        if not proof["context_cues"]:
+            return proof, "missing_manufacturing_context"
     return proof, "pass"
