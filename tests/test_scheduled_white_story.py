@@ -4,6 +4,101 @@ import pytest
 from tools import white_spoken, white_story, white_story_meme
 
 
+def test_index_joke_is_bound_to_the_reviewed_market_beat():
+    earlier = "The chip sector led a rally on Wall Street."
+    last = "Nvidia's move mattered because AI chip companies now carry more weight in the index."
+    evidence = {"quote": "Their stock prices have more weight on the S&P 500 and other indexes."}
+    script = {"date": "2026-12-16", "edition": "after_close", "headline_claim": {"text": earlier},
+              "scenes": [{"narration": earlier, "evidence": [evidence]},
+                         {"narration": earlier + " " + last, "evidence": [evidence]}],
+              "narration": " ".join([earlier, earlier, last])}
+    plan = white_story_meme.narrated_bundle(script, white_story.ROOT)
+    assert (plan["angle"], plan["art"], plan["punchline"]) == (
+        "index_concentration", "met_371002", "GROUP PROJECT: CHIP STOCKS.")
+    assert plan["beat"]["sentence"] == last
+    assert last not in white_story_meme.spoken_script(script, plan)["narration"]
+    assert script["scenes"][-1]["narration"].endswith(last)
+    script["scenes"][-1]["evidence"] = [{"quote": "The companies export semiconductors."}]
+    assert white_story_meme.narrated_bundle(script, white_story.ROOT)["angle"] != "index_concentration"
+
+
+def test_narrated_containment_uses_exact_armor_asset_without_focal_crop():
+    asset, path, digest = white_story_meme.asset_for("met_35952", white_story.ROOT)
+    with Image.open(path) as original:
+        image, fit = white_story.contain_meme_art(original)
+        assert abs(image.width / image.height - original.width / original.height) < .003
+    plate, rendered = white_story.meme_plate({"version": white_story_meme.NARRATED, "art": asset["id"],
+        "art_sha256": digest, "punchline": "GROUP PROJECT: CHIP STOCKS.", "art_fit": list(fit)})
+    assert rendered["credit"] == asset["credit"]
+    assert plate.crop(fit).convert("RGB").tobytes() == image.tobytes()
+
+
+def test_first_silent_parody_frame_has_an_opaque_empty_rail(tmp_path):
+    import shutil
+    from PIL import ImageColor
+    from tools.news_card_render import encoder
+    from tools.reel_credits import decoded_frame
+
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        pytest.skip("FFmpeg required")
+    video = tmp_path / "light-background.mp4"
+    encoder(ffmpeg, "-f", "lavfi", "-i", "color=c=white:s=1080x1920:r=30", "-f", "lavfi", "-i", "anullsrc",
+            "-t", "2.4", "-c:v", "libx264", "-threads", "2", "-pix_fmt", "yuv420p", "-c:a", "aac", video)
+    words = [{"text": "Body.", "start": 0, "end": .2}, {"text": "Parody.", "start": 1.4, "end": 1.7}]
+    script = {"narration": "Body.", "white_spoken": white_spoken.VERSION, "white_story_meme": {
+        "version": white_story_meme.NARRATED, "spoken_text": "Parody.", "start_frame": 36,
+        "spoken_end_frame": 51, "body_word_count": 1}}
+    white_spoken.burn(video, script, words, 2.4, ffmpeg, plate_renderer=white_story.caption_plate)
+    x, y = white_spoken.RAIL[:2]
+    point = (x + 12, y + 12)
+    assert min(decoded_frame(video, ffmpeg, 35 / 30).getpixel(point)) > 240
+    ink = ImageColor.getrgb(white_story.INK)
+    for frame in (36, 37, 41, 51):
+        rgb = decoded_frame(video, ffmpeg, frame / 30).getpixel(point)
+        assert max(abs(actual - expected) for actual, expected in zip(rgb, ink)) < 5
+
+
+@pytest.mark.parametrize("size,orientation", [((960, 240), 1), ((240, 960), 1), ((960, 240), 6)])
+def test_narrated_art_preserves_all_four_edges_in_encoded_portrait(tmp_path, monkeypatch, size, orientation):
+    import shutil
+    from PIL import ImageDraw
+    from tools.news_card_render import encoder
+    from tools.reel_credits import decoded_frame
+
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        pytest.skip("FFmpeg required")
+    art = Image.new("RGB", size, "#666666")
+    w, h = size
+    colors = [(225, 35, 35), (30, 215, 35), (35, 40, 225), (230, 215, 20)]
+    for box, rgb in zip([(0, 0, 38, 38), (w-39, 0, w-1, 38), (w-39, h-39, w-1, h-1), (0, h-39, 38, h-1)], colors):
+        ImageDraw.Draw(art).rectangle(box, fill=rgb)
+    exif = art.getexif()
+    exif[274] = orientation
+    asset = tmp_path / "edge-art.jpg"
+    art.save(asset, exif=exif, quality=100)
+    monkeypatch.setattr(white_story_meme, "asset_for", lambda *_: ({}, asset, "fixture"))
+    with Image.open(asset) as source:
+        _, fit = white_story.contain_meme_art(source)
+    plate, _ = white_story.meme_plate({"version": white_story_meme.NARRATED, "art": "fixture", "art_sha256": "fixture",
+                                       "punchline": "GROUP PROJECT: CHIP STOCKS.", "art_fit": list(fit)})
+    png = tmp_path / "panel.png"
+    Image.alpha_composite(Image.new("RGBA", white_story.SIZE, white_story.INK), plate).convert("RGB").save(png)
+    video = tmp_path / "panel.mp4"
+    encoder(ffmpeg, "-loop", "1", "-i", png, "-t", "0.35", "-c:v", "libx264", "-threads", "2", "-pix_fmt", "yuv420p", video)
+    frame = decoded_frame(video, ffmpeg, .15)
+    assert frame.size == (1080, 1920)
+    left, top, right, bottom = fit
+    expected_ratio = w / h if orientation == 1 else h / w
+    assert abs((right-left) / (bottom-top) - expected_ratio) < .02
+    coordinates = [(left+9, top+9), (right-10, top+9), (right-10, bottom-10), (left+9, bottom-10)]
+    if orientation == 6:
+        colors = colors[-1:] + colors[:-1]
+    for point, rgb in zip(coordinates, colors):
+        assert max(abs(a-b) for a, b in zip(frame.getpixel(point), rgb)) < 18
+
+
 def test_only_three_scheduled_lanes_can_select_new_presentation(monkeypatch):
     monkeypatch.setenv("SCHEDULED_WHITE_STORY", "1")
     for slot, edition in (("tech_files", "tech_files"), ("hot", "daily_news"),
@@ -249,7 +344,7 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
     audio = tmp_path / "narration.wav"
     encoder(ffmpeg, "-f", "lavfi", "-i", "testsrc2=s=720x1280:r=25", "-t", "8",
             "-pix_fmt", "yuv420p", "-c:v", "libx264", "-preset", "ultrafast", "-threads", 2, fixture)
-    encoder(ffmpeg, "-f", "lavfi", "-i", "sine=f=440", "-t", "12.2", "-c:a", "pcm_s16le", audio)
+    speed = {"tech_files": .28, "daily_news": .34, "after_close": .39}[edition]
     lines = ["OpenAI says Skydive controls computers on macOS.", "Two million users can try the desktop interface.",
              "The computer workflow starts with a command.", "Early access is limited to subscribers."]
     words = [{"text": word, "start": i * 3 + .12 + j * .34, "end": i * 3 + .4 + j * .34}
@@ -258,6 +353,7 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
     report = {"id": "a", "newsroom": "Fixture Outlet", "url": "https://example.org/report",
               "text": " ".join(lines), "published_at": day + "T14:00:00+00:00"}
     script = {"date": day, "edition": edition, "slot": slot, "version": "fixture",
+              "white_meme_version": white_story_meme.NARRATED,
               "presentation": white_story.FORMAT, "title": lines[0], "narration": " ".join(lines),
               "sources": [report], "fact_review": {"supported": True},
               "why_it_matters": "The release adds a new way to interact with a Mac.",
@@ -278,7 +374,16 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
     monkeypatch.setenv("VIDEO_PROVIDERS", "pexels")
     monkeypatch.setenv("PEXELS_API_KEY", "fixture")
     monkeypatch.setenv("YOUTUBE_FFMPEG_THREADS", "2")
-    monkeypatch.setattr(evening_render, "cache_narration", lambda *args: (audio, words))
+    def narration(speech, *_):
+        line = speech["scenes"][-1]["narration"]
+        tail = [{"text": word, "start": 12.25 + i * speed, "end": 12.25 + (i + .85) * speed}
+                for i, word in enumerate(line.split())]
+        encoder(ffmpeg, "-f", "lavfi", "-i", "sine=f=440", "-af",
+                f"volume=0:enable='between(t,{words[-1]['end']},12.2)',"
+                f"atrim=end={tail[-1]['end']},apad=pad_dur=0.2", "-c:a", "pcm_s16le", audio)
+        return audio, [*words, *tail]
+
+    monkeypatch.setattr(evening_render, "cache_narration", speech_synthesis := Mock(side_effect=narration))
     monkeypatch.setattr(youtube_daily, "_search_stock_video_candidates", lambda *args, **kwargs: clips)
     monkeypatch.setattr(youtube_daily, "_download_stock_video", lambda url, path: shutil.copyfile(fixture, path))
     monkeypatch.setattr(youtube_daily, "_recent_stock_video_keys", lambda *args: set())
@@ -302,6 +407,11 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
         ["3", "4", "5"] if merge else ["3", "4", "5", "6"])
     assert "using" in proof["footage_metadata_reviews"][0]["matched_terms"]
     assert script["narration"] == " ".join(lines)
+    speech_synthesis.assert_called_once()
+    plan = script["white_story_meme"]
+    assert plan["version"] == white_story_meme.NARRATED
+    assert plan["end_frame"] - plan["spoken_end_frame"] == 21
+    assert plan["start_frame"] <= plan["spoken_start_frame"] < plan["spoken_end_frame"]
     assert len(white_story.story_panels(script, script["white_story_meme"])[0]) == 3  # Headline, number, parody.
     if merge:
         assert script["white_shot_repair"] == {"failed": 2, "anchor": 1}

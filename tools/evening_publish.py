@@ -210,6 +210,8 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
         raise ValueError("Artifact carries an invalid scheduled White presentation")
     if queued and (queued["script"].get("presentation") != presentation):
         raise ValueError("Queued episode cannot change presentation")
+    if queued and queued["script"].get("white_meme_version") != script.get("white_meme_version"):
+        raise ValueError("Queued episode cannot change its White meme version")
     if quality.get("body_layout") != (white_story.FORMAT if white else BODY_LAYOUT):
         raise ValueError("Artifact must use the shared captions-only Reel layout")
     if replay and quality.get("cover_date") != day:

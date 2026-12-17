@@ -121,7 +121,7 @@ def render_with_visual_recovery(script, folder, *, pilot=False, recent_assets=()
                 "review requirements still apply. " + CONCRETE_QUERY_RULE
                 + " Give the failed scenes new concrete physical-noun queries. Previous plan and failure: "
                 + json.dumps(record["failed_plan"])))
-        for field in ("replay_source_run", "delivery_queue_id", "slot", "presentation"):
+        for field in ("replay_source_run", "delivery_queue_id", "slot", "presentation", "white_meme_version"):
             if field in script:
                 revised[field] = script[field]
         dump(folder / "script.json", revised)
@@ -328,6 +328,8 @@ def wait_for_deployment(base, headers, *, replay=False, slot="news"):
                     and (not headers.get("X-White-Story")
                          or (response.json().get("white_story") == headers["X-White-Story"]
                              and response.json().get("white_story_meme") == meme_version))
+                    and (not headers.get("X-White-Narrated-Meme")
+                         or response.json().get("white_story_narrated_meme") == headers["X-White-Narrated-Meme"])
                     and (slot != "hot" or slot in response.json().get("slots", []))
                     and (not replay or response.json().get("archived_replay") == 1)):
                 break
@@ -680,14 +682,18 @@ def main():
             raise RuntimeError("Previous intent is uncertain; inspect Instagram, no blind retry")
         print(json.dumps(response.json()), flush=True)
         return response.json()
-    from tools import white_story
+    from tools import white_story, white_story_meme
     presentation = queued["script"].get("presentation") if queued else None
+    meme_version = queued["script"].get("white_meme_version") if queued else None
     if not queued and white_story.scheduled(slot, edition, publish=publish,
             override=any((pilot, forced, replay, reuse, white_preview, os.getenv("REPLAY_SOURCE_RUN"),
                           day != day_today))):
         presentation = white_story.FORMAT
+        meme_version = white_story_meme.NARRATED
     if presentation == white_story.FORMAT:
         headers["X-White-Story"] = presentation
+        if meme_version == white_story_meme.NARRATED:
+            headers["X-White-Narrated-Meme"] = meme_version
         wait_for_deployment(base, headers, replay=replay, **slot_options)
     folder = Path("output/" + edition if edition in {"tech_files", "tech_backup"} else "output/evening_briefing")
     folder.mkdir(parents=True, exist_ok=True)
@@ -872,8 +878,13 @@ def main():
         if presentation:
             script["presentation"] = presentation
             script["delivery_queue_id"] = f"{day}-{slot}"
+            if meme_version:
+                script["white_meme_version"] = meme_version
+            else:
+                script.pop("white_meme_version", None)
         else:
             script.pop("presentation", None)
+            script.pop("white_meme_version", None)
         if queued:
             script["delivery_queue_id"] = queued["id"]
         from tools.tech_video_review import VisualPlanRejected

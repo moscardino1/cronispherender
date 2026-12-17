@@ -6,6 +6,7 @@ import re
 from tools.reel_formats import series_for
 
 VERSION = "white_story_meme_v1"
+NARRATED = "white_story_meme_v2"
 DECK = {
     "privacy": (r"eavesdropp\w*|always[- ]listening|privacy|surveillance",
                 ("eavesdropper", "met_744466"),
@@ -89,6 +90,76 @@ def select(script):
     punchline = lines[(offset // len(assets) + ordinal) % len(lines)]
     actor = ACTOR.search(script["headline_claim"]["text"])
     return angle, art_id, punchline.format(actor=f"{actor[0].upper()}, " if actor else "")
+
+
+def narrated_bundle(script, root):
+    from tools.spoken_text import complete_sentences
+    from tools.tech_video_editor import digest
+
+    beats = [(i, sentence, scene.get("evidence", [])) for i, scene in enumerate(script["scenes"])
+             for sentence in complete_sentences(scene["narration"])]
+    last = beats[-1][1] if beats else ""
+    choice = None
+    for index, sentence, refs in beats:
+        excerpts = " ".join(ref["quote"] for ref in refs)
+        if (re.search(r"\bchip companies\b.*\bweight\b.*\bindex\b", sentence, re.I)
+                and re.search(r"\bweight on the S&P 500\b", excerpts, re.I)
+                and sentence == last and script["scenes"][index]["narration"].strip() != sentence):
+            choice = (index, sentence, refs, "index_concentration",
+                      "A few chip stocks are doing the heavy lifting for the whole market.",
+                      (("met_371002", "GROUP PROJECT: CHIP STOCKS."),), sentence)
+            break
+    if choice is None:
+        candidates = [(i, s, refs) for i, s, refs in beats if s != last and refs and 5 <= len(s.split()) <= 16]
+        for angle in DECK:
+            pattern, assets, lines = DECK[angle]
+            if angle == "agent_launch":
+                pattern += r"|controls computers|desktop software"
+            hit = next(((i, s, refs) for i, s, refs in candidates if pattern is None
+                        or re.search(r"\b(?:" + pattern + r")\b", s, re.I)), None)
+            if hit:
+                index, sentence, refs = hit
+                choice = (index, sentence, refs, angle, sentence,
+                          tuple(zip(assets, lines)), None)
+                break
+    if choice is None:
+        fail("no_short_reviewed_spoken_beat")
+    index, sentence, refs, angle, line, pairs, moved = choice
+    ordinal = date.fromisoformat(script["date"]).toordinal()
+    seed = int(digest([series_for(script), angle])[:8], 16) + ordinal
+    actor = ACTOR.search(script["headline_claim"]["text"])
+    for offset in range(min(2, len(pairs))):
+        asset_id, punchline = pairs[(seed + offset) % len(pairs)]
+        try:
+            asset, _, art_sha = asset_for(asset_id, root)
+        except MemeMissing:
+            if offset + 1 == min(2, len(pairs)):
+                raise
+            continue
+        return {"version": NARRATED, "angle": angle, "art": asset_id, "art_sha256": art_sha,
+                "art_credit": asset["credit"], "art_source_url": asset["source_url"],
+                "punchline": punchline.format(actor=f"{actor[0].upper()}, " if actor else ""),
+                "beat": {"scene": index, "sentence": sentence, "evidence_sha256": digest(refs)},
+                "spoken_text": line, "moved_sentence": moved}
+
+
+def body_script(script, plan):
+    moved = plan.get("moved_sentence")
+    if not moved:
+        return script
+    scenes = [dict(scene) for scene in script["scenes"]]
+    scene = scenes[plan["beat"]["scene"]]
+    if not scene["narration"].endswith(moved):
+        fail("cannot_move_reviewed_beat")
+    scene["narration"] = scene["narration"].removesuffix(moved).rstrip()
+    return {**script, "scenes": scenes, "narration": " ".join(s["narration"] for s in scenes)}
+
+
+def spoken_script(script, plan):
+    body = body_script(script, plan)
+    line = plan["spoken_text"]
+    return {**body, "narration": body["narration"] + " " + line,
+            "scenes": [*body["scenes"], {"narration": line}]}
 
 
 def asset_for(asset_id, root):

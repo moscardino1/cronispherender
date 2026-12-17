@@ -32,6 +32,14 @@ def require_capability(capabilities, script=None):
 def transcript(script, words, duration):
     if script.get("white_spoken") != VERSION:
         raise ValueError("Unknown White speech caption format")
+    from tools import white_story_meme
+    plan = script.get("white_story_meme") or {}
+    if plan.get("version") == white_story_meme.NARRATED:
+        body = {**white_story_meme.body_script(script, plan), "white_story_meme": None}
+        split = plan["body_word_count"]
+        cues = transcript(body, words[:split], plan["start_frame"] / FPS)
+        spoken = {**body, "narration": plan["spoken_text"]}
+        return cues + transcript(spoken, words[split:], plan["spoken_end_frame"] / FPS)
     if (not words or normalized("".join(word["text"] for word in words)) != normalized(script["narration"])
             or any(not math.isfinite(word[key]) for word in words for key in ("start", "end"))
             or any(not 0 <= word["start"] < word["end"] <= duration + .04 for word in words)
@@ -112,20 +120,34 @@ def intervals(cues, frame_count):
 def burn(video, script, words, duration, ffmpeg, *, plate_renderer=plate):
     """Apply frame-quantized speech cues while preserving the body audio."""
     from tools.news_card_render import encoder
+    from tools import white_story, white_story_meme
 
     cues = transcript(script, words, duration)
     count = round(duration * FPS)
+    plan = script.get("white_story_meme") or {}
+    narrated = plan.get("version") == white_story_meme.NARRATED
+    meme_start = plan["start_frame"] if narrated else count
     revised = video.with_name("white-captioned-body.mp4")
     with TemporaryDirectory(prefix="white-caption-") as folder:
         rail = Path(folder) / "rail.png"
         # Explicit frames keep the caption clock independent of still-image demuxer defaults.
         with rail.open("wb") as stream:
             for start, end, text in intervals(cues, count):
-                png = BytesIO()
-                plate_renderer(text).save(png, format="PNG")
-                packet = png.getvalue()
-                for _ in range(end - start):
-                    stream.write(packet)
+                # The empty rail during parody is opaque and clocked by the
+                # same frame stream as its captions. Never inherit a concat
+                # or matte boundary from a separately encoded video input.
+                runs = [(start, end, plate_renderer(text))]
+                if narrated and text is None and end > meme_start:
+                    runs = [(start, min(end, meme_start), plate_renderer(None)),
+                            (max(start, meme_start), end, Image.new("RGBA", SIZE, white_story.INK))]
+                for first, last, frame in runs:
+                    if last <= first:
+                        continue
+                    png = BytesIO()
+                    (frame.convert("RGBA") if narrated else frame).save(png, format="PNG")
+                    packet = png.getvalue()
+                    for _ in range(last - first):
+                        stream.write(packet)
         try:
             encoder(ffmpeg, "-threads", "1", "-reinit_filter:v", "0", "-i", video, "-f", "image2pipe", "-framerate", FPS,
                     "-c:v", "png", "-threads", "1", "-i", rail,
@@ -150,27 +172,50 @@ def verify(video, script, words, quality, ffmpeg, *, plate_renderer=plate, trans
     cues = transcript(script, words, duration)
     count = round(duration * FPS)
     x, y = RAIL[:2]
+    from tools import white_story, white_story_meme
+    plan = script.get("white_story_meme") or {}
+    narrated = plan.get("version") == white_story_meme.NARRATED
+    rail_filter = f"crop={SIZE[0]}:{SIZE[1]}:{x}:{y},scale={SAMPLE[0]}:{SAMPLE[1]}:flags=area"
+    analysis_args = ["-vf", rail_filter]
+    label_size = (SAMPLE[0], 12)
+    if narrated:
+        lx, ly, right, bottom = white_story.NARRATED_LABEL_BOX
+        analysis_args = ["-filter_complex_threads", "1", "-filter_complex",
+            f"[0:v]split[a][b];[a]{rail_filter}[rail];"
+            f"[b]crop={right-lx}:{bottom-ly}:{lx}:{ly},scale={label_size[0]}:{label_size[1]}:flags=area[label];"
+            "[rail][label]vstack[out]", "-map", "[out]"]
     started = time.monotonic()
     samples = subprocess.run(
         [ffmpeg, "-v", "error", "-threads", "1", "-i", str(video), "-an", "-filter_threads", "1",
-         "-vf", f"crop={SIZE[0]}:{SIZE[1]}:{x}:{y},scale={SAMPLE[0]}:{SAMPLE[1]}:flags=area",
+         *analysis_args,
          "-frames:v", str(count), "-f", "rawvideo", "-pix_fmt", "rgb24", "-threads", "1", "pipe:1"],
         capture_output=True, check=True, timeout=VERIFY_TIMEOUT_SECONDS).stdout
     decode_seconds = time.monotonic() - started
-    stride = SAMPLE[0] * SAMPLE[1] * 3
+    rail_bytes = SAMPLE[0] * SAMPLE[1] * 3
+    stride = rail_bytes + (label_size[0] * label_size[1] * 3 if narrated else 0)
     if len(samples) != count * stride:
         raise ValueError("White caption QA could not decode the complete body")
     for start, end, text in intervals(cues, count):
-        if transparent_gaps and text is None:
-            continue  # Clear caption rail leaves the moving picture visible.
         expected = plate_renderer(text).convert("RGB").resize(SAMPLE, Image.Resampling.BOX)
         for index in range(start, end):
-            actual = Image.frombytes("RGB", SAMPLE, samples[index * stride:(index + 1) * stride])
+            if transparent_gaps and text is None:
+                if not narrated or index < plan["start_frame"]:
+                    continue
+                expected = Image.new("RGB", SAMPLE, white_story.INK)
+            actual = Image.frombytes("RGB", SAMPLE, samples[index * stride:index * stride + rail_bytes])
             delta = ImageChops.difference(actual, expected)
             tiles = delta.resize((26, 4), Image.Resampling.BOX)
             if (max(ImageStat.Stat(delta).mean) > (5 if text else 3)
                     or any(high > 13 for _, high in tiles.getextrema())):
                 raise ValueError(f"Missing, substituted or mistimed burned-in White caption at frame {index}")
+    if narrated:
+        meme, _ = white_story.meme_plate(plan)
+        expected = meme.crop(white_story.NARRATED_LABEL_BOX).convert("RGB").resize(label_size, Image.Resampling.BOX)
+        for index in range(count):
+            actual = Image.frombytes("RGB", label_size, samples[index * stride + rail_bytes:(index + 1) * stride])
+            matches = max(ImageStat.Stat(ImageChops.difference(actual, expected)).mean) < 16
+            if matches != (plan["start_frame"] <= index < plan["end_frame"]):
+                raise ValueError(f"Missing, duplicate or mistimed parody label at frame {index}")
     elapsed = time.monotonic() - started
     print(f"WHITE_CAPTION_VERIFY frames={count} decode_seconds={decode_seconds:.2f} "
           f"total_seconds={elapsed:.2f} decode_budget_seconds={VERIFY_TIMEOUT_SECONDS}", flush=True)

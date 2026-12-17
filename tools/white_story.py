@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 from functools import lru_cache
+import math
 import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps, ImageStat
 
@@ -25,6 +27,10 @@ MEME_FRAMES = 81
 MEME_LABEL_BOX = (75, 566, 340, 642)
 MEME_ART_BOX = (75, 651, 961, 1175)
 MEME_COPY_BOX = (75, 1187, 961, 1367)
+NARRATED_LABEL_BOX = (75, 490, 340, 566)
+NARRATED_ART_BOX = (75, 580, 896, 1220)
+NARRATED_COPY_BOX = (75, 1232, 896, 1392)
+MEME_PAUSE_FRAMES = 21
 UNITS = r"seconds?|minutes?|hours?|days?|million|billion|points?|Gamerscore"
 NUMBER_WORDS = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
                 "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty")
@@ -149,21 +155,72 @@ def plan_meme(script, duration):
             "punchline": punchline, "focal_point": asset["focal_point"], "start_frame": start, "end_frame": end}
 
 
+def narrated_plan(script, words):
+    from tools.tech_video_editor import digest
+    from tools.video_briefing import normalized
+
+    bundle = white_story_meme.narrated_bundle(script, ROOT)
+    body = white_story_meme.body_script(script, bundle)
+    body_length = len(normalized(body["narration"]))
+    consumed = 0
+    for split, word in enumerate(words, 1):
+        consumed += len(normalized(word["text"]))
+        if consumed >= body_length:
+            break
+    if (not words or consumed != body_length or split == len(words)
+            or normalized("".join(w["text"] for w in words[split:])) != normalized(bundle["spoken_text"])):
+        white_story_meme.fail("invalid_spoken_parody_boundary")
+    body_end = math.ceil(words[split - 1]["end"] * white_spoken.FPS - 1e-7)
+    spoken_start = math.floor(words[split]["start"] * white_spoken.FPS + 1e-7)
+    spoken_end = math.ceil(words[-1]["end"] * white_spoken.FPS - 1e-7)
+    if spoken_start < body_end or body_end < white_spoken.FPS or spoken_end <= spoken_start:
+        white_story_meme.fail("overlapping_body_and_parody_speech")
+    start = max(body_end, spoken_start - 6)
+    plan = {**bundle, "start_frame": start, "end_frame": spoken_end + MEME_PAUSE_FRAMES,
+            "spoken_start_frame": spoken_start, "spoken_end_frame": spoken_end, "body_word_count": split,
+            "word_sha256": digest(words)}
+    _, path, _ = white_story_meme.asset_for(plan["art"], ROOT)
+    with Image.open(path) as art:
+        _, fit = contain_meme_art(art)
+        plan["art_fit"] = list(fit)
+    cues = white_spoken.transcript({**script, "white_story_meme": plan}, words, plan["end_frame"] / white_spoken.FPS)
+    plan["caption_sha256"] = white_spoken.cue_digest(cues)
+    return plan
+
+
+def contain_meme_art(art):
+    x, y, right, bottom = NARRATED_ART_BOX
+    contained = ImageOps.contain(ImageOps.exif_transpose(art).convert("RGB"), (right - x, bottom - y), Image.Resampling.LANCZOS)
+    left = x + (right - x - contained.width) // 2
+    top = y + (bottom - y - contained.height) // 2
+    return contained, (left, top, left + contained.width, top + contained.height)
+
+
 def meme_plate(plan):
     asset, path, digest = white_story_meme.asset_for(plan["art"], ROOT)
-    if digest != plan["art_sha256"] or asset["focal_point"] != plan["focal_point"]:
+    narrated = plan["version"] == white_story_meme.NARRATED
+    if digest != plan["art_sha256"] or not narrated and asset["focal_point"] != plan["focal_point"]:
         white_story_meme.fail("planned_art_changed")
     image = Image.new("RGBA", SIZE)
-    x, y, right, bottom = MEME_ART_BOX
+    label_box, art_box, copy_box = ((NARRATED_LABEL_BOX, NARRATED_ART_BOX, NARRATED_COPY_BOX) if narrated
+                                    else (MEME_LABEL_BOX, MEME_ART_BOX, MEME_COPY_BOX))
+    x, y, right, bottom = art_box
     try:
         with Image.open(path) as art:
-            image.paste(ImageOps.fit(art.convert("RGB"), (right-x, bottom-y),
-                                     centering=tuple(asset["focal_point"])), (x, y))
+            if narrated:
+                contained, fit = contain_meme_art(art)
+                if list(fit) != list(plan["art_fit"]):
+                    white_story_meme.fail("art_containment_changed")
+                ImageDraw.Draw(image).rectangle(art_box, fill=CREAM)
+                image.paste(contained, fit[:2])
+            else:
+                image.paste(ImageOps.fit(art.convert("RGB"), (right-x, bottom-y),
+                                         centering=tuple(asset["focal_point"])), (x, y))
     except (OSError, ValueError) as exc:
         white_story_meme.fail(f"art_decode:{plan['art']}:{type(exc).__name__}")
-    card(image, "PARODY", MEME_LABEL_BOX, background=PINK, ink=INK, size=37)
+    card(image, "PARODY", label_box, background=PINK, ink=INK, size=37)
     draw = ImageDraw.Draw(image)
-    x, y, right, bottom = MEME_COPY_BOX
+    x, y, right, bottom = copy_box
     try:
         text = display_text(plan["punchline"], cover=True)
     except ValueError:
@@ -174,7 +231,7 @@ def meme_plate(plan):
             break
     else:
         white_story_meme.fail("punchline_cannot_fit_one_line")
-    draw.rounded_rectangle(MEME_COPY_BOX, 10, fill=YELLOW)
+    draw.rounded_rectangle(copy_box, 10, fill=YELLOW)
     draw.text(((x + right) // 2, (y + bottom) // 2), text, anchor="mm", font=face, fill=INK)
     return image, asset
 
@@ -284,7 +341,16 @@ def validate_presentation(video, folder, script, quality, ffmpeg):
     duration = end["narration_duration"]
     if end.get("white_follow") != {"version": FORMAT, "series": series} or end["sources"] != source_credits(script["sources"]):
         raise ValueError("White Story follow card has the wrong lane or sources")
-    plan = plan_meme(script, duration)
+    version = script.get("white_meme_version", white_story_meme.VERSION)
+    if version == white_story_meme.NARRATED:
+        plan = narrated_plan(script, quality["white_words"])
+        if round(duration * white_spoken.FPS) != plan["end_frame"] or abs(end["start_seconds"] - duration) > .001:
+            white_story_meme.fail("outro_does_not_follow_spoken_parody")
+        require_parody_audio(video, ffmpeg, plan, quality["white_words"])
+    elif version == white_story_meme.VERSION:
+        plan = plan_meme(script, duration)
+    else:
+        white_story_meme.fail("unsupported_parody_version")
     if script.get("white_story_meme") != plan:
         white_story_meme.fail("missing_or_changed_bound_meme_plan")
     panels, art = story_panels(script, plan)
@@ -297,19 +363,22 @@ def validate_presentation(video, folder, script, quality, ffmpeg):
         frame = decoded_frame(video, ffmpeg, (start + stop) / 2)
         required_text_pixels(frame, plate, (64, 245, 1010, 1390))
     start, stop, plate = panels[-1]
-    for instant in (start + .08, (start + stop) / 2, stop - .08):
+    label_box, art_box, copy_box = ((NARRATED_LABEL_BOX, NARRATED_ART_BOX, NARRATED_COPY_BOX)
+        if version == white_story_meme.NARRATED else (MEME_LABEL_BOX, MEME_ART_BOX, MEME_COPY_BOX))
+    inset = .04 if version == white_story_meme.NARRATED else .08
+    for instant in (start + inset, (start + stop) / 2, stop - inset):
         try:
             frame = decoded_frame(video, ffmpeg, instant)
             # Check the ink separately so a sound yellow box cannot mask a
             # missing or altered line in an average of the whole card.
-            x, y, right, bottom = MEME_COPY_BOX
+            x, y, right, bottom = copy_box
             text_box = (x + 18, y + 18, right - 18, bottom - 18)
             expected = plate.crop(text_box).convert("RGB")
             ink = expected.convert("L").point(lambda shade: 255 if shade < 85 else 0)
             actual = frame.crop(text_box).convert("RGB")
             if not ink.getbbox() or max(ImageStat.Stat(ImageChops.difference(actual, expected), ink).mean) > 22:
                 white_story_meme.fail("punchline_pixels_differ")
-            for box in (MEME_LABEL_BOX, MEME_ART_BOX, MEME_COPY_BOX):
+            for box in (label_box, art_box, copy_box):
                 required_text_pixels(frame, plate, box)
         except white_story_meme.MemeMissing:
             raise
@@ -319,6 +388,31 @@ def validate_presentation(video, folder, script, quality, ffmpeg):
     for name in ("source_end_card.png", "series_end_card.png"):
         if ImageChops.difference(Image.open(folder / name).convert("RGBA"), follow).getbbox(alpha_only=False):
             raise ValueError("White Story follow overlay differs from the deterministic layout")
+    if version == white_story_meme.NARRATED:
+        required_text_pixels(decoded_frame(video, ffmpeg, duration + .06), follow, (64, 540, 1010, 1460))
     required_text_pixels(decoded_final_frame(video, ffmpeg), follow, (64, 540, 1010, 1460))
     return white_spoken.verify(video, script, quality["white_words"], quality, ffmpeg,
                                plate_renderer=caption_plate, transparent_gaps=True, measure=True)
+
+
+def require_parody_audio(video, ffmpeg, plan, words):
+    fps = white_spoken.FPS
+
+    def peak(start, stop):
+        result = subprocess.run([ffmpeg, "-hide_banner", "-ss", str(start), "-i", str(video),
+            "-t", str(stop - start), "-vn", "-af", "volumedetect", "-f", "null", "-"],
+            text=True, capture_output=True, check=True, timeout=15)
+        match = re.search(r"max_volume:\s*(-?[\d.]+|-inf) dB", result.stderr)
+        if not match:
+            white_story_meme.fail("missing_parody_audio")
+        return float(match[1])
+
+    first, last = words[plan["body_word_count"]], words[-1]
+    lead_start = plan["start_frame"] / fps + .05
+    lead_stop = first["start"] - .05
+    if lead_stop - lead_start > .06 and peak(lead_start, lead_stop) > -45:
+        white_story_meme.fail("body_audio_overlaps_parody_panel")
+    if peak(first["start"], min(first["end"] + .04, last["end"])) < -45 or peak(last["start"], last["end"] + .04) < -45:
+        white_story_meme.fail("clipped_or_silent_parody_words")
+    if peak(plan["spoken_end_frame"] / fps + .12, plan["end_frame"] / fps) > -45:
+        white_story_meme.fail("missing_intentional_parody_pause")
