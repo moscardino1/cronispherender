@@ -50,7 +50,8 @@ def _report(main, slot):
                 if hold and isinstance(exc, (FootageReviewUnavailable, ProvidersUnavailable, FootageMetadataNoMatch)):
                     held = True
                     due = hold["not_before"] if not hold.get("retry_exhausted") else "none_before_expiry"
-                    emit(f"HELD {episode} reason={hold['reason']} next_retry={due}")
+                    detail = hold.get("footage_detail", hold["reason"])
+                    emit(f"HELD {episode} reason={detail} next_retry={due}")
             except (RuntimeError, ValueError, OSError) as state_error:
                 emit(f"REVIEW_RETRY_STATE_FAILED {episode} {type(state_error).__name__}")
         else:

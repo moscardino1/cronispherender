@@ -469,13 +469,17 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
         _record_stock_video_use)
     from tools.tech_video_query_plan import provenance, query_plan
     from tools.tech_video_attempts import SceneAttempts
-    from tools.footage_probe import cached_search, eligible_candidates, long_enough
-    from tools.white_footage import FootageMetadataNoMatch, metadata_decision, require_concrete_subject_plan
+    from tools.footage_probe import StockSearchErrors, cached_search, eligible_candidates, long_enough
+    from tools.white_footage import (FootageMetadataNoMatch, WHITE_METADATA_METHOD,
+                                     metadata_decision, require_concrete_subject_plan)
 
-    planned = subject_queries(story)
+    strict_white = scene.get("metadata_method") == WHITE_METADATA_METHOD
+    if strict_white:
+        approved_plan = require_concrete_subject_plan(scene, index)
+    planned = [] if strict_white and not story.visual_queries else subject_queries(story)
     if [(q, tuple(a)) for q, a in scene.get("visual_queries", [])] != planned:
         raise VisualPlanRejected("Scene and search plans do not match")
-    searches_plan = query_plan(require_concrete_subject_plan(scene, index))
+    searches_plan = query_plan(approved_plan if strict_white else require_concrete_subject_plan(scene, index))
     ledger = SceneAttempts(folder, scene, index, seconds, metadata=True)
     stock.mkdir(parents=True, exist_ok=True)
     final = stock / f"clip_{index:02d}.mp4"
@@ -548,7 +552,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
     limit = policy()["max_visual_candidates_per_scene"]
     downloaded = 0
     for query, anchors, broadened in searches_plan:
-        errors = []
+        errors = StockSearchErrors()
         try:
             cached = cached_search(folder, index, query)
             if cached is None:
@@ -582,6 +586,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
                 record(candidate, query, proof, "shorter_than_scene", broadened=broadened)
                 seen.add(_stock_video_memory_key(candidate))
         searches.append({"query": query, "broadened": broadened, "returned": len(candidates),
+                         "coverage": errors.coverage,
                          "eligible": len(eligible), "too_short": sum(not long_enough(c, seconds) for c in candidates),
                          "providers": sorted({str(c.get("provider", "unknown")) for c in eligible})})
         (review_folder / "searches.json").write_text(json.dumps(searches, indent=2))
@@ -649,6 +654,13 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
                     in PROVIDER_COOLDOWN.items() if until > time.monotonic()])
     if limited_providers:
         raise ReviewUnavailable("Footage source rate limited: " + ", ".join(sorted(limited_providers)))
+    if strict_white:
+        # At least one eligible provider must finish the first approved (primary)
+        # query. A secondary query or a partial response is not proof of no match.
+        primary = searches[0]["coverage"]
+        if not any(row["status"] in {"completed", "empty"} for row in primary):
+            raise ReviewUnavailable("Footage search incomplete for the primary subject query")
+        raise FootageMetadataNoMatch(index)
     if search_errors and not any(row["returned"] for row in searches):
         raise ReviewUnavailable("Footage search temporarily unavailable: " + ", ".join(sorted(set(search_errors))))
     raise FootageMetadataNoMatch(index)

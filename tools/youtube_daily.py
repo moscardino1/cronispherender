@@ -1149,7 +1149,13 @@ def _search_stock_video_candidates(query: str, limit: int, *, errors=None) -> li
     ]
     candidates: list[dict[str, str]] = []
     for provider in providers:
+        coverage = getattr(errors, "coverage", None)
+        before = len(candidates)
         try:
+            if coverage is not None and (provider not in {"commons", "pexels", "pixabay"}
+                    or provider != "commons" and not os.getenv(f"{provider.upper()}_API_KEY", "").strip()):
+                coverage.append({"provider": provider, "status": "skipped"})
+                continue
             if provider == "commons":
                 from tools.reel_visuals import commons_videos
                 candidates.extend(commons_videos(query, limit))
@@ -1157,9 +1163,14 @@ def _search_stock_video_candidates(query: str, limit: int, *, errors=None) -> li
                 candidates.extend(_search_pexels_videos(query, limit))
             elif provider == "pixabay":
                 candidates.extend(_search_pixabay_videos(query, limit))
+            if coverage is not None:
+                coverage.append({"provider": provider, "status": "completed" if len(candidates) > before else "empty"})
         except Exception as exc:
             if errors is not None:
                 errors.append(type(exc).__name__)
+            if coverage is not None:
+                coverage.append({"provider": provider, "status": "errored", "error": type(exc).__name__,
+                                 "http_status": getattr(getattr(exc, "response", None), "status_code", None)})
             _log_youtube(f"YOUTUBE_STOCK_SEARCH_FAILED provider={provider} query={query[:100]} error={_safe_request_error(exc)}")
     return candidates
 

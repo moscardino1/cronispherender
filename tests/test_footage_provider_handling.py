@@ -369,3 +369,79 @@ def test_manufacturing_category_needs_context_in_cleared_title(title, descriptio
     assert bool(proof["context_cues"]) == (reason == "pass")
     old_proof, old_decision = metadata_decision(scene, stock, method=CATEGORY_METADATA_METHOD)
     assert old_decision == "pass" and "context_cues" not in old_proof
+
+
+@pytest.mark.parametrize("title,expected", [
+    ("hacker working on computer code", "pass"),
+    ("laptop sitting on a desk", "missing_security_context"),
+    ("ordinary office interior", "missing_required_subject"),
+])
+def test_white_titanium_stock_requires_security_context(title, expected):
+    from tools.white_footage import WHITE_METADATA_METHOD, metadata_decision
+
+    scene = {"visual_queries": [("security tasks including vulnerability discovery", ("vulnerability",))]}
+    stock = {**candidate("pexels", 31), "title": f"{title} 31",
+             "source_url": f"https://www.pexels.com/video/{title.replace(' ', '-')}-31/"}
+    assert metadata_decision(scene, stock, method=WHITE_METADATA_METHOD)[1] == expected
+
+
+def test_unmapped_white_company_does_not_inherit_generic_tech():
+    from tools.white_footage import WHITE_METADATA_METHOD, concrete_subject_plan, require_concrete_subject_plan
+
+    scene = {"visual_queries": [("acmeworks launched", ("acmeworks", "launched"))],
+             "metadata_method": WHITE_METADATA_METHOD}
+    assert concrete_subject_plan(scene)  # Earlier proof versions retain their original planning rules.
+    with pytest.raises(FootageMetadataNoMatch, match="no_filmable_subject"):
+        require_concrete_subject_plan(scene, 1)
+
+
+def test_stock_search_records_each_provider_without_exposing_response(monkeypatch):
+    import requests
+    from tools.footage_probe import StockSearchErrors
+
+    monkeypatch.setenv("VIDEO_PROVIDERS", "commons,pexels,pixabay")
+    monkeypatch.setenv("PEXELS_API_KEY", "fixture")
+    monkeypatch.delenv("PIXABAY_API_KEY", raising=False)
+    response = requests.Response()
+    response.status_code = 503
+    monkeypatch.setattr(reel_visuals, "commons_videos", Mock(side_effect=requests.HTTPError(response=response)))
+    monkeypatch.setattr(youtube_daily, "_search_pexels_videos", Mock(return_value=[]))
+    reports = StockSearchErrors()
+    assert youtube_daily._search_stock_video_candidates("electronics assembly", 12, errors=reports) == []
+    assert reports.coverage == [{"provider": "commons", "status": "errored", "error": "HTTPError", "http_status": 503},
+                                {"provider": "pexels", "status": "empty"}, {"provider": "pixabay", "status": "skipped"}]
+
+
+@pytest.mark.parametrize("outcome", ["empty", "rejected", "incomplete", "valid"])
+def test_white_stock_distinguishes_primary_coverage_from_optional_errors(tmp_path, monkeypatch, setup_scene, outcome):
+    from tools.footage_probe import probe_all
+    from tools.white_footage import WHITE_METADATA_METHOD
+
+    story, scene, _ = setup_scene
+    scene.update(start=0, end=6, metadata_method=WHITE_METADATA_METHOD)
+    coffee = candidate("pexels", 2)
+
+    def search(query, limit, *, errors):
+        primary = query == "coffee brewing"
+        if outcome != "empty":
+            errors.append("HTTPError")
+            errors.coverage.append({"provider": "commons", "status": "errored", "http_status": 503})
+        if primary and outcome == "incomplete":
+            return []
+        errors.coverage.append({"provider": "pexels", "status": "completed" if primary and outcome != "empty" else "empty"})
+        if not primary or outcome == "empty":
+            return []
+        return [coffee if outcome == "valid" else {**coffee, "description": "Coffee is absent"}]
+
+    monkeypatch.setenv("VIDEO_PROVIDERS", "commons")
+    monkeypatch.setattr(youtube_daily, "_search_stock_video_candidates", search)
+    monkeypatch.setattr(youtube_daily, "_download_stock_video", lambda url, path: path.write_bytes(b"moving"))
+    probe_all([story], [scene], tmp_path)
+    if outcome == "valid":
+        assert select(tmp_path, setup_scene)[2]["stock_remote_id"] == "2"
+    elif outcome == "incomplete":
+        with pytest.raises(ReviewUnavailable, match="incomplete for the primary"):
+            select(tmp_path, setup_scene)
+    else:
+        with pytest.raises(FootageMetadataNoMatch):
+            select(tmp_path, setup_scene)

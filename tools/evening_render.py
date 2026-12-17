@@ -32,6 +32,10 @@ GENERIC_VISUAL_WORDS = {"building", "room", "photo", "photograph", "portrait", "
     "keyboard", "screen", "office", "person", "hands", "technology", "using", "on", "desk"}
 
 
+class UnfilmableStockQuery(ValueError):
+    pass
+
+
 def concrete_query_tokens(query):
     return tuple(w.lower() for w in re.findall(r"[A-Za-z]{3,}", str(query))
                  if w.lower() not in GENERIC_VISUAL_WORDS)
@@ -212,14 +216,21 @@ def query_plan(query, narration="", *, context=""):
         return [(physical, (lower.strip(),))]
     anchors = concrete_query_tokens(query)
     if not anchors:
-        raise ValueError("Visual query has no concrete subject")
+        raise UnfilmableStockQuery("Visual query has no concrete subject")
     return [(query, anchors)]
 
 
-def footage_scene_plan(script, scene, index, *, include_industry=True):
+def footage_scene_plan(script, scene, index, *, include_industry=True, metadata_method=None):
     from tools.youtube_daily import DailyStory
+    from tools.white_footage import WHITE_METADATA_METHOD
+    try:
+        queries = approved_scene_queries(scene, script["narration"])
+    except UnfilmableStockQuery:
+        if metadata_method != WHITE_METADATA_METHOD:
+            raise
+        queries = []
     story = DailyStory("evening_briefing", f"{script['title']} / {index}", scene["narration"], [], script['date'],
-                       visual_queries=approved_scene_queries(scene, script["narration"]))
+                       visual_queries=queries)
     visual_scene = {**scene, "visual_queries": story.visual_queries, "visual_contract": {
         "context": "illustrative", "must_show": "A prominent recognizable illustrative subject from these alternatives: " +
             "; ".join(query for query, _ in story.visual_queries) +
@@ -228,6 +239,8 @@ def footage_scene_plan(script, scene, index, *, include_industry=True):
         "reject": ["unrelated stock", "generated or animated scenes", "still photographs"]}}
     if include_industry and (industry := script.get("industry") or script.get("category")):
         visual_scene["stock_industry"] = industry
+    if metadata_method:
+        visual_scene["metadata_method"] = metadata_method
     query = scene["visual_query"]
     desktop = (desktop_feature_needs_subject(query, script["narration"])
                or (DESKTOP_WORKFLOW.search(script["narration"]) and VISIBLE_DESKTOP_SUBJECT.search(query)))
@@ -244,6 +257,81 @@ def footage_scene_plan(script, scene, index, *, include_industry=True):
             '; do not imply this is an actual venue, private conversation or specific event. '
             'No readable text or exact interface is required.')
     return story, visual_scene
+
+
+def footage_cuts(script):
+    """Keep the reviewed editorial beats; a shortened shot list only changes footage spans."""
+    from tools.white_footage import WHITE_METADATA_METHOD, concrete_subject_plan
+    from tools.white_story import FORMAT
+
+    repair = script.get("white_shot_repair")
+    scenes = script["scenes"]
+    if "scene_timing" in script:
+        scenes = [{**scene, **timing} for scene, timing in zip(scenes, script["scene_timing"], strict=True)]
+    if repair is None:
+        return [(i, scene, None) for i, scene in enumerate(scenes)]
+    if (script.get("presentation") != FORMAT or "scene_timing" not in script or not isinstance(repair, dict)
+            or set(repair) != {"failed", "anchor"}):
+        raise ValueError("Invalid White footage merge")
+    failed, anchor = repair["failed"], repair["anchor"]
+    if (any(type(i) is not int or not 0 <= i < len(scenes) for i in (failed, anchor))
+            or abs(failed - anchor) != 1):
+        raise ValueError("White footage merge must use an adjacent beat")
+    covered = scenes[failed]
+    _, covered_plan = footage_scene_plan(script, covered, failed, metadata_method=WHITE_METADATA_METHOD)
+    if not concrete_subject_plan(covered_plan, method=WHITE_METADATA_METHOD):
+        # A beat without a visual plan can borrow only a distinctive phrase
+        # actually spoken in that beat and already approved in the neighbor.
+        _, neighbor_plan = footage_scene_plan(script, scenes[anchor], anchor, metadata_method=WHITE_METADATA_METHOD)
+        from tools.white_footage import _contains, _words
+        terms = {term for _, nouns in concrete_subject_plan(neighbor_plan, method=WHITE_METADATA_METHOD)
+                 for term in nouns if " " in term and _contains(_words(covered["narration"]), term)}
+        if not terms:
+            raise ValueError("Adjacent footage cannot establish a subject for the unfilmable beat")
+        covered = {**covered, "visual_query": sorted(terms)[0], "visual_subject_plan": None}
+    first, last = sorted((failed, anchor))
+    span = {**scenes[anchor], "start": scenes[first]["start"], "end": scenes[last]["end"]}
+    return [(i, span if i == anchor else scene, covered if i == anchor else None)
+            for i, scene in enumerate(scenes) if i != failed]
+
+
+def cut_scene_plan(script, index, scene, covered, *, include_industry=True, metadata_method=None):
+    story, plan = footage_scene_plan(script, scene, index, include_industry=include_industry,
+                                     metadata_method=metadata_method)
+    if covered is not None:
+        _, plan["covered_beat"] = footage_scene_plan(script, covered, script["white_shot_repair"]["failed"],
+                                                     metadata_method=metadata_method)
+    return story, plan
+
+
+def hold_white_cut(path, fingerprint, index, reason, cause):
+    from tools.white_footage import FootageMetadataNoMatch
+    path.parent.mkdir(parents=True, exist_ok=True)
+    dump(path, {"fingerprint": fingerprint, "scene": index, "reason": reason})
+    raise FootageMetadataNoMatch(index, reason=reason) from cause
+
+
+def white_merge_plan(script, failed, clips):
+    from tools.white_footage import WHITE_METADATA_METHOD, concrete_subject_plan, metadata_decision
+
+    for anchor in (failed - 1, failed + 1):
+        if not 0 <= anchor < len(script["scenes"]):
+            continue
+        repair = {"failed": failed, "anchor": anchor}
+        proposal = {**script, "white_shot_repair": repair}
+        try:
+            _, span, covered = next(cut for cut in footage_cuts(proposal) if cut[0] == anchor)
+        except ValueError:
+            continue
+        story, plan = cut_scene_plan(proposal, anchor, span, covered, metadata_method=WHITE_METADATA_METHOD)
+        if anchor in clips and metadata_decision(plan, clips[anchor][2])[1] == "pass":
+            return repair, span, story, plan
+        anchor_terms = {word for _, terms in concrete_subject_plan(plan, method=WHITE_METADATA_METHOD) for word in terms}
+        other_terms = {word for _, terms in concrete_subject_plan(plan["covered_beat"], method=WHITE_METADATA_METHOD)
+                       for word in terms}
+        if anchor_terms & other_terms:
+            return repair, span, story, plan
+    return None
 
 
 def cache_narration(script, folder, ffmpeg):
@@ -320,7 +408,19 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
     plans = [footage_scene_plan(script, scene, i) for i, scene in enumerate(scenes)]
     from tools.footage_probe import probe_all
     from tools.openrouter_client import FootageReviewUnavailable, ReviewUnavailable
-    from tools.white_footage import FootageMetadataNoMatch
+    from tools.white_footage import FootageMetadataNoMatch, WHITE_METADATA_METHOD
+    if white:
+        from tools.tech_video_editor import digest as plan_digest, policy_digest
+
+        script.pop("white_shot_repair", None)
+        plans = [footage_scene_plan(script, scene, i, metadata_method=WHITE_METADATA_METHOD)
+                 for i, scene in enumerate(scenes)]
+        no_cut = folder / "visual_diagnostics" / "white_no_cut.json"
+        fingerprint = plan_digest([script["date"], script["narration"], [p[1] for p in plans], policy_digest()])
+        if no_cut.is_file():
+            saved_hold = json.loads(no_cut.read_text())
+            if saved_hold.get("fingerprint") == fingerprint:
+                raise FootageMetadataNoMatch(saved_hold["scene"], reason=saved_hold["reason"])
     try:
         probe_all([p[0] for p in plans], [p[1] for p in plans], folder,
                   used=used_clips, queued=bool(os.getenv('DELIVERY_QUEUE_ID') if white else script.get('delivery_queue_id')))
@@ -328,7 +428,36 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
         if white and not isinstance(exc, FootageMetadataNoMatch):
             raise FootageReviewUnavailable.from_error(exc) from exc
         raise
-    for i, scene in enumerate(scenes):
+    clips = {}
+    if white:
+        for i, scene in enumerate(scenes):
+            if "white_shot_repair" in script and i in script["white_shot_repair"].values():
+                continue
+            try:
+                clips[i] = select_reviewed_clip(*plans[i], folder, stock, i,
+                                                scene["end"] - scene["start"], used_clips)
+            except FootageMetadataNoMatch as exc:
+                if "white_shot_repair" in script:
+                    hold_white_cut(no_cut, fingerprint, i, "no_compliant_white_cut", exc)
+                merge = white_merge_plan(script, i, clips)
+                if merge is None:
+                    hold_white_cut(no_cut, fingerprint, i, "no_compatible_white_beat", exc)
+                repair, span, story, plan = merge
+                script["white_shot_repair"] = repair
+                anchor = repair["anchor"]
+                if anchor in clips:
+                    used_clips.discard(_stock_video_memory_key(clips[anchor][2]))
+                try:
+                    clips[anchor] = select_reviewed_clip(story, plan, folder, stock, anchor,
+                                                         span["end"] - span["start"], used_clips)
+                except FootageMetadataNoMatch as unmerged:
+                    hold_white_cut(no_cut, fingerprint, i, "no_compliant_white_cut", unmerged)
+                except ReviewUnavailable as unavailable:
+                    raise FootageReviewUnavailable.from_error(unavailable) from unavailable
+                print(f"WHITE_FOOTAGE_MERGE scene={i} anchor={anchor} narration=unchanged", flush=True)
+            except ReviewUnavailable as exc:
+                raise FootageReviewUnavailable.from_error(exc) from exc
+    for position, (i, scene, _) in enumerate(footage_cuts(script)):
         seconds = scene["end"] - scene["start"]
         segment_audio = folder / f"voice_{i}.wav"
         subprocess.run([ffmpeg, "-y", "-i", str(audio), "-ss", str(scene["start"]), "-t", str(seconds),
@@ -349,7 +478,8 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
         if visible_seconds <= 0:
             raise RuntimeError("Narrated scene needs visible moving footage")
         try:
-            kind, media, meta = select_reviewed_clip(story, visual_scene, folder, stock, i, visible_seconds, used_clips)
+            kind, media, meta = clips[i] if white else select_reviewed_clip(
+                story, visual_scene, folder, stock, i, visible_seconds, used_clips)
         except ReviewUnavailable as exc:
             if white and not isinstance(exc, FootageMetadataNoMatch):
                 raise FootageReviewUnavailable.from_error(exc) from exc
@@ -363,7 +493,7 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
             photos.append(photo)
             if i == 0:
                 cover_relevance = relevance
-        elif i == 0:
+        elif position == 0:
             from tools.tech_video_review import extract_reviewed_cover
             cover_relevance = extract_reviewed_cover(media, meta["visual_review"], cover_photo)
         _render_daily_stock_segment(clip=media, source_credit="",

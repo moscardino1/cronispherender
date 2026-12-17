@@ -110,25 +110,44 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         visuals = quality.get("scene_visuals") or quality["source_end_card"]["scene_visuals"]
         if layout:
             brand_current.validate_layout(layout, visuals=visuals, photo_proof=contract["cover_relevance"])
-        if not visuals or len(visuals) != len(script["scenes"]):
+        from tools.evening_render import cut_scene_plan, footage_cuts
+        if len(script.get("scene_timing", [])) != len(script["scenes"]):
+            raise ValueError("Missing encoded-scene timing for the moving-footage check")
+        cuts = footage_cuts(script)
+        if not visuals or len(visuals) != len(cuts):
             raise ValueError("Scene/footage count mismatch")
+        if script.get("white_shot_repair"):
+            from tools.video_briefing import align_scenes
+            aligned = align_scenes(script, quality["white_words"], quality["source_end_card"]["narration_duration"])
+            if script["scene_timing"] != [{"start": s["start"], "end": s["end"]} for s in aligned]:
+                raise ValueError("Merged shot timing differs from approved speech")
         metadata_reviews = []
-        for i, meta in enumerate(visuals):
+        for (i, cut, covered), meta in zip(cuts, visuals):
             review = meta.get("visual_review", {})
             if "metadata_evidence" in review:
                 if meta.get("kind") != "video" or meta.get("scene") != i:
                     raise ValueError("Metadata footage evidence requires a bound video scene")
-                from tools.white_footage import INDUSTRY_METADATA_METHODS, METADATA_METHODS, require_evidence
+                from tools.white_footage import (INDUSTRY_METADATA_METHODS, METADATA_METHODS, WHITE_METADATA_METHOD,
+                                                 metadata_decision, require_evidence)
                 proof = review["metadata_evidence"]
                 if not isinstance(proof, dict) or (proof.get("method") not in METADATA_METHODS and not white):
                     raise ValueError("Missing or unsupported footage metadata evidence")
-                scene = {**script["scenes"][i], **script["scene_timing"][i]}
+                method = proof.get("method")
+                if covered is not None and method != WHITE_METADATA_METHOD:
+                    raise ValueError("Merged shot needs metadata evidence for both beats")
+                scene = cut
                 if script.get("sources"):
-                    from tools.evening_render import footage_scene_plan
-                    _, scene = footage_scene_plan(
-                        script, scene, i, include_industry=proof.get("method") in INDUSTRY_METADATA_METHODS)
+                    _, scene = cut_scene_plan(script, i, cut, covered,
+                        include_industry=method in INDUSTRY_METADATA_METHODS,
+                        metadata_method=method if method == WHITE_METADATA_METHOD else None)
+                    if white and method != WHITE_METADATA_METHOD:
+                        _, current_scene = cut_scene_plan(script, i, cut, covered, metadata_method=WHITE_METADATA_METHOD)
+                        if metadata_decision(current_scene, meta)[1] != "pass":
+                            raise ValueError("Saved White footage fails the current subject check")
                 metadata_reviews.append(require_evidence(scene, meta, i))
                 continue
+            if script.get("white_shot_repair"):
+                raise ValueError("White footage merge requires cleared metadata for every cut")
             verdict = review.get("verdict", {})
             from tools.tech_video_review import require_frame_verdict, known_subject_mismatch, require_consistent_observations, source_review_bar
             bar = source_review_bar(meta, i)
@@ -164,7 +183,7 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
             raise ValueError("Outgoing caption differs from the QA-checked caption")
         if cover_path is not None and brand.sha(cover_path) != contract["cover"]["sha256"]:
             raise ValueError("Outgoing cover differs from the QA-checked cover")
-        timings = script.get("scene_timing", [])
+        timings = [{"start": scene["start"], "end": scene["end"]} for _, scene, _ in cuts]
         if len(timings) != len(visuals):
             raise ValueError("Missing encoded-scene timing for the moving-footage check")
         if abs(timings[-1]["end"] - quality["source_end_card"]["narration_duration"]) > .05:

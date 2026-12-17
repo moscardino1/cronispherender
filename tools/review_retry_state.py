@@ -85,6 +85,11 @@ def record_unavailable(day, slot, token=None, now=None, error=None):
         from tools.reel_delivery_policy import FOOTAGE_METADATA_HOLD, FOOTAGE_REVIEW_HOLD, footage_retry_at
         due = footage_retry_at({"slot": slot, "date": day}, now, min(future) if future else None) if count <= 2 else None
         reason = FOOTAGE_METADATA_HOLD if isinstance(error, FootageMetadataNoMatch) else FOOTAGE_REVIEW_HOLD
+        if isinstance(error, FootageMetadataNoMatch) and error.reason != FOOTAGE_METADATA_HOLD:
+            record["footage_detail"] = error.reason
+            due = None  # A completed, bounded White replan cannot improve on a blind retry.
+        else:
+            record.pop("footage_detail", None)
         record["retry_exhausted"] = due is None
         due = due or now + timedelta(days=2)
     elif isinstance(error, ProvidersUnavailable):
