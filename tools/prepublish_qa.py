@@ -283,11 +283,11 @@ def check_drawn_reel(folder, *, quality=None, script=None, video_path=None, capt
     import hashlib
     import shutil
     import tempfile
-    from PIL import ImageStat
+    from PIL import Image, ImageChops, ImageStat
     from tools.tech_drawn_render import (validate, validate_words, align, write_ass, source_publishers,
-                                         build_caption, probe, video_duration_ok)
+                                         build_caption, opening_art, probe, video_duration_ok)
     from tools.reel_credits import decoded_frame, verify_card_frame
-    from tools import brand
+    from tools import brand, white_story
     folder=Path(folder)
     try:
         quality=quality or json.loads((folder/'video_quality.json').read_text())
@@ -295,6 +295,10 @@ def check_drawn_reel(folder, *, quality=None, script=None, video_path=None, capt
         if quality.get('edition')!='tech_drawn' or script.get('edition')!='tech_drawn':
             raise ValueError('Drawn QA accepts only the Tech, Drawn edition')
         episode=validate(script['episode']); narration=' '.join(s['narration'] for s in episode['scenes'])
+        white=script.get('presentation')==white_story.FORMAT
+        if (script.get('presentation') is not None and not white
+                or quality.get('body_layout') != (white_story.FORMAT if white else None)):
+            raise ValueError('Unrecognized Tech, Drawn presentation')
         if script['narration']!=narration or script['title']!=episode['title'] or script['question']!=episode['question']:
             raise ValueError('Script differs from the reviewed fixture')
         video=folder/'tech-drawn.mp4'; cover=folder/'reel_cover.jpg'; end=folder/'source_end_card.png'; series=folder/'series_end_card.png'
@@ -306,19 +310,28 @@ def check_drawn_reel(folder, *, quality=None, script=None, video_path=None, capt
                 raise ValueError(f'Drawn artifact digest mismatch: {path.name}')
         if video_path is not None and brand.sha(video_path)!=brand.sha(video): raise ValueError('Outgoing video differs from verified video')
         if cover_path is not None and brand.sha(cover_path)!=brand.sha(cover): raise ValueError('Outgoing cover differs from verified cover')
-        contract=quality['brand']
-        if not brand.supported_tokens(contract['caption_tokens']): raise ValueError('Invalid drawn caption brand tokens')
-        brand.validate_card(cover,contract['cover']); brand.validate_card(end,contract['end'])
-        if contract['cover'].get('layout')!='drawn_cover_v1' or contract['end'].get('layout')!='drawn_series_v1':
-            raise ValueError('Drawn reel needs its own cover and ending layouts')
-        if contract['end'].get('kind')!='series_end' or contract['end'].get('lane')!='TECH, DRAWN':
-            raise ValueError('Missing Tech, Drawn series ending')
-        if brand.sha(end)!=brand.sha(series): raise ValueError('Series and source cards do not match')
-        title=' '.join(t['text'] for t in contract['cover']['text'] if t.get('highlight'))
-        if title!=episode['title']: raise ValueError('Drawn cover title differs from reviewed episode')
+        if white:
+            expected_sources=[{'url':url,'publisher':source_publishers([url])[0]} for url in episode['sources']]
+            if (script.get('sources')!=expected_sources or script.get('scenes')!=episode['scenes']
+                    or script.get('headline_claim')!={'text':episode['title']} or quality.get('white_words')!=script['words']
+                    or quality.get('cover_sha256')!=brand.sha(cover)):
+                raise ValueError('White diagram headline, source, speech or cover differs from the reviewed episode')
+        else:
+            contract=quality['brand']
+            if not brand.supported_tokens(contract['caption_tokens']): raise ValueError('Invalid drawn caption brand tokens')
+            brand.validate_card(cover,contract['cover']); brand.validate_card(end,contract['end'])
+            if contract['cover'].get('layout')!='drawn_cover_v1' or contract['end'].get('layout')!='drawn_series_v1':
+                raise ValueError('Drawn reel needs its own cover and ending layouts')
+            if contract['end'].get('kind')!='series_end' or contract['end'].get('lane')!='TECH, DRAWN':
+                raise ValueError('Missing Tech, Drawn series ending')
+            if brand.sha(end)!=brand.sha(series): raise ValueError('Series and source cards do not match')
+            title=' '.join(t['text'] for t in contract['cover']['text'] if t.get('highlight'))
+            if title!=episode['title']: raise ValueError('Drawn cover title differs from reviewed episode')
         posted_caption=(folder/'caption.txt').read_text()
         if caption is not None and caption!=posted_caption: raise ValueError('Outgoing caption differs from verified caption')
-        if posted_caption!=build_caption(episode,script['date']): raise ValueError('Caption differs from reviewed episode')
+        credits=script.get('visual_credits',[]) if white else []
+        if posted_caption!=build_caption(episode,script['date'],credits=credits):
+            raise ValueError('Caption differs from reviewed episode')
         require_caption(posted_caption,publishers=source_publishers(episode['sources']))
         report=quality['run_report']; words=script['words']; duration=report['audio_seconds']
         if report.get('authoring')!=episode['authoring'] or report.get('caption_word_coverage')!=len(words):
@@ -338,7 +351,7 @@ def check_drawn_reel(folder, *, quality=None, script=None, video_path=None, capt
         actual=probe(video); streams=actual['streams']; v=[s for s in streams if s['codec_type']=='video']; a=[s for s in streams if s['codec_type']=='audio']
         if (len(v)!=1 or len(a)!=1 or any(s['codec_type']=='subtitle' for s in streams)
                 or (v[0]['width'],v[0]['height'])!=(1080,1920) or v[0]['codec_name']!='h264'
-                or v[0]['pix_fmt']!='yuv420p' or v[0]['r_frame_rate']!='24/1' or a[0]['codec_name']!='aac'
+                or v[0]['pix_fmt']!='yuv420p' or v[0]['r_frame_rate']!=('30/1' if white else '24/1') or a[0]['codec_name']!='aac'
                 or not video_duration_ok(float(actual['format']['duration']))):
             raise ValueError('Drawn reel codec, stream or duration check failed')
         if abs(float(actual['format']['duration'])-float(report['video_seconds']))>.1:
@@ -355,8 +368,23 @@ def check_drawn_reel(folder, *, quality=None, script=None, video_path=None, capt
         for bound in script['scene_timing'][1:]:
             when=bound['start']; before=decoded_frame(video,shutil.which('ffmpeg'),max(0,when-.08)); after=decoded_frame(video,shutil.which('ffmpeg'),when+.08)
             if before.tobytes()==after.tobytes(): raise ValueError('Static frame across scene boundary')
-        verify_card_frame(video,end,shutil.which('ffmpeg'))
-        result={'passed':True,'brand':brand.VERSION,'kind':'drawn_reel','video_sha256':brand.sha(video)}
+        if white:
+            from tools.reel_credits import require_end_card
+            card=quality['source_end_card']
+            require_end_card(video,card,allow_white=True)
+            if card['narration_duration']!=duration or quality.get('narration_duration')!=duration or card['card_sha256']!=brand.sha(end):
+                raise ValueError('White Tech, Drawn outro timing or digest differs')
+            expected=white_story.cover_image(opening_art(episode,script['scene_timing'],words),script)
+            with Image.open(cover) as actual_cover:
+                if actual_cover.size!=expected.size or max(ImageStat.Stat(ImageChops.difference(actual_cover.convert('RGB'),expected)).mean)>5:
+                    raise ValueError('White cover is not the reviewed opening diagram')
+            subtitles=white_story.validate_presentation(video,folder,script,quality,shutil.which('ffmpeg'))
+        else:
+            verify_card_frame(video,end,shutil.which('ffmpeg'))
+        result={'passed':True,'brand':white_story.FORMAT if white else brand.VERSION,'kind':'drawn_reel','video_sha256':brand.sha(video)}
+        if white:
+            result['white_caption_verification']=subtitles
+            result['white_story_meme']=script['white_story_meme']
     except (ValueError,KeyError,TypeError,OSError,RuntimeError,subprocess.SubprocessError) as exc:
         reject(folder,exc)
     (folder/'prepublish_qa.json').write_text(json.dumps(result,indent=2))

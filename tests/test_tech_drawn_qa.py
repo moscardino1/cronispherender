@@ -12,8 +12,7 @@ from tools.prepublish_qa import QARejected, check_drawn_reel, check_reel
 from tests.test_tech_drawn_authoring import review_ok
 
 
-@pytest.fixture(scope='module')
-def rendered(tmp_path_factory):
+def render_fixture(tmp_path_factory, *, white=False):
     if not shutil.which('ffmpeg') or not shutil.which('ffprobe'): pytest.skip('FFmpeg unavailable')
     base=tmp_path_factory.mktemp('drawn-qa'); out=base/'2026-11-28'; out.mkdir()
     text=['Your game gets slow when the phone gets hot. Why?',
@@ -41,8 +40,18 @@ def rendered(tmp_path_factory):
                         '-y',str(folder/'narration.mp3')],check=True)
         return words,{'rate':'+0%','attempts':[]},[]
     with patch.object(render,'get_audio',side_effect=fake_audio):
-        render.render(fixture_path,out)
+        render.render(fixture_path,out,white=white)
     return out
+
+
+@pytest.fixture(scope='module')
+def rendered(tmp_path_factory):
+    return render_fixture(tmp_path_factory)
+
+
+@pytest.fixture(scope='module')
+def rendered_white(tmp_path_factory):
+    return render_fixture(tmp_path_factory,white=True)
 
 
 def test_valid_drawn_artifact_passes_and_footage_qa_rejects(rendered):
@@ -88,3 +97,22 @@ def test_encoded_drawn_preview_passes_authenticated_upload(rendered,tmp_path,mon
         headers={'X-Scheduled-Post-Secret':'test-secret'})
     assert response.status_code==200, response.json
     assert response.json['published'] is False
+
+
+
+def test_encoded_white_drawn_keeps_diagrams_and_requires_exact_export(rendered_white):
+    from tools.tech_drawn_artifact import require_queued_export, validate_artifact
+    from tools.white_story import FORMAT
+
+    artifact=validate_artifact(rendered_white,'2026-11-28')
+    quality=artifact['quality']
+    script=artifact['script']
+    qa=json.loads((rendered_white/'prepublish_qa.json').read_text())
+    assert script['presentation']==qa['brand']==FORMAT
+    assert script['episode']['scenes']==script['scenes']
+    assert qa['white_story_meme']['art']
+    assert quality['source_end_card']['white_follow']['series']=='Tech, Drawn'
+    queued={'script':script,'video_sha256':quality['sha256'],'cover_sha256':quality['cover_sha256']}
+    require_queued_export(artifact,queued)
+    with pytest.raises(ValueError,match='exact approved export'):
+        require_queued_export(artifact,{**queued,'cover_sha256':'0'*64})

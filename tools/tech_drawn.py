@@ -24,7 +24,7 @@ def finalize_editorial_state(token, record):
 
 
 def run_tech_drawn(day, *, publish=False, state_token='', prepared_dir=None, recovery=False):
-    from tools.tech_drawn_artifact import validate_artifact
+    from tools.tech_drawn_artifact import require_queued_export, validate_artifact
     from tools.tech_history import publication_day_guard
     from tools.reel_formats import marker_for
     from tools.delivery_queue import request as queued_request, defer, acknowledge
@@ -54,6 +54,8 @@ def run_tech_drawn(day, *, publish=False, state_token='', prepared_dir=None, rec
     queued=queued_request(state_token,queue_key) if queue_key else None
     if queued and (queued['date']!=stamp or queued['script'].get('episode')!=episode):
         raise ValueError('Queued Tech, Drawn episode identity mismatch')
+    if queued:
+        require_queued_export(artifact,queued)
     publication_day_guard(date.fromisoformat(stamp),datetime.now(TZ).date(),recovery,queued=queued is not None)
     ledger=TechDrawnLedger(state_token); previous,sha=ledger.read(stamp)
     if previous and previous['state']=='publishing':

@@ -347,16 +347,20 @@ def filter_escape(path):
     return str(path).replace('\\','\\\\').replace(':',r'\:').replace("'",r"\'").replace(',',r'\,').replace('[',r'\[').replace(']',r'\]')
 
 
-def render_video(out, data, words, bounds, length, preview, *, outro=None, narration_duration=None):
-    from functools import partial
-    size=(540,960) if preview else (1080,1920); mp4=out/'pilot.mp4'; log=out/'ffmpeg.log'
-    draw=draw_frame
+def frame_renderer(data):
     if data.get('schema_version')==3:
+        from functools import partial
         from tools.tech_drawn_concept import CHIP_POOL, draw_concept_frame
-        draw=partial(draw_concept_frame,chips=CHIP_POOL)
+        return partial(draw_concept_frame,chips=CHIP_POOL)
+    return draw_frame
+
+
+def render_video(out, data, words, bounds, length, preview, *, outro=None, narration_duration=None, white=False):
+    size=(540,960) if preview else (1080,1920); mp4=out/'pilot.mp4'; log=out/'ffmpeg.log'
+    draw=frame_renderer(data)
     sub=filter_escape((out/'captions.ass').resolve()); fonts=filter_escape(FONT.parent.resolve())
-    vf=f"subtitles=filename='{sub}':fontsdir='{fonts}'"
-    cmd=['ffmpeg','-hide_banner','-loglevel','warning','-y','-f','rawvideo','-pixel_format','rgb24','-video_size',f'{size[0]}x{size[1]}','-framerate','24','-i','pipe:0','-i',str(out/'narration.mp3'),'-vf',vf,'-af','apad','-t',f'{length:.6f}','-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-b:a','128k','-movflags','+faststart',str(mp4)]
+    filters=[] if white else ['-vf',f"subtitles=filename='{sub}':fontsdir='{fonts}'"]
+    cmd=['ffmpeg','-hide_banner','-loglevel','warning','-y','-f','rawvideo','-pixel_format','rgb24','-video_size',f'{size[0]}x{size[1]}','-framerate','24','-i','pipe:0','-i',str(out/'narration.mp3'),*filters,'-af','apad','-t',f'{length:.6f}','-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-b:a','128k','-movflags','+faststart',str(mp4)]
     started=time.monotonic(); n=math.ceil(length*24)
     try:
         with log.open('wb') as err:
@@ -450,27 +454,39 @@ def source_publishers(urls):
     return list(dict.fromkeys(names[urlsplit(url).hostname] for url in urls))
 
 
-def build_caption(data, day):
+def build_caption(data, day, *, credits=()):
     from tools.post_contract import caption
     from tools.reel_formats import marker_for
     scenes=data['scenes']
     return caption(scenes[0]['narration'], [s['narration'] for s in scenes[1:-1]],
                    scenes[-1]['narration'],data['question'],source_publishers(data['sources']),
-                   marker=marker_for(day,'tech_drawn'))
+                   marker=marker_for(day,'tech_drawn'),credits=credits)
 
 
-def render(fixture_path, output_dir, *, preview=False, reuse_audio=False, overwrite=False):
+def opening_art(data, bounds, words):
+    return frame_renderer(data)(data["scenes"][0], bounds[0], words, .25, (1080, 1920))
+
+
+def render(fixture_path, output_dir, *, preview=False, reuse_audio=False, overwrite=False, white=False):
     from datetime import date
-    from tools import brand
+    from tools import brand, white_spoken, white_story
+
+    if white and preview:
+        raise ValueError("White Tech, Drawn requires the full-resolution render")
     fixture_path=Path(fixture_path); data=validate(json.loads(fixture_path.read_text())); preflight()
     out=Path(output_dir).resolve(); out.mkdir(parents=True,exist_ok=True)
     if (out/'tech-drawn.mp4').exists() and not overwrite: raise RuntimeError('Output exists; use a new directory')
     day=date.fromisoformat(out.name).isoformat()
     caption_text=build_caption(data,day)
     publishers=source_publishers(data['sources'])
-    cover=brand.render_drawn_cover(out/'reel_cover.jpg',data['title'])
-    end=brand.render_drawn_end(out/'source_end_card.png','Source: '+', '.join(publishers))
-    brand.render_drawn_end(out/'series_end_card.png','Source: '+', '.join(publishers))
+    cover=out/'reel_cover.jpg'
+    end=out/'source_end_card.png'
+    outro=None
+    if not white:
+        brand.render_drawn_cover(cover,data['title'])
+        brand.render_drawn_end(end,'Source: '+', '.join(publishers))
+        brand.render_drawn_end(out/'series_end_card.png','Source: '+', '.join(publishers))
+        with Image.open(end) as image: outro=image.convert('RGB')
     script=[scene['narration'] for scene in data['scenes']]
     words,manifest,requests_made=get_audio(out,data,reuse_audio)
     words=restore_punctuation(words,script)
@@ -482,22 +498,32 @@ def render(fixture_path, output_dir, *, preview=False, reuse_audio=False, overwr
     disclosure='The cipher shown is a toy demonstration, not real encryption strength. ' if data['schema_version']==3 else ''
     (out/'sources.md').write_text('# Sources\n\n'+''.join(f'- {url}\n' for url in data['sources'])
                                  +'\n'+disclosure+'Diagram elements are qualitative illustrations.\n')
-    length=math.ceil((audioduration+1.5)*24)/24
-    with Image.open(end) as image: outro=image.convert('RGB')
-    wall=render_video(out,data,words,bounds,length,preview,outro=outro,narration_duration=audioduration); info=probe(out/'pilot.mp4')
+    script_record={'date':day,'edition':'tech_drawn','narration':' '.join(script),'title':data['title'],
+                   'question':data['question'],'sources':[{'url':url,'publisher':source_publishers([url])[0]} for url in data['sources']],
+                   'episode':data,'fixture_json':fixture_path.read_text(), 'words':words,'captions_ass':(out/'captions.ass').read_text(),
+                   'scene_timing':bounds}
+    length=math.ceil((audioduration+(0 if white else 1.5))*24)/24
+    wall=render_video(out,data,words,bounds,length,preview,outro=outro,narration_duration=audioduration,**({"white": True} if white else {}))
+    if white:
+        script_record.update(presentation=white_story.FORMAT, white_spoken=white_spoken.VERSION,
+                             headline_claim={'text':data['title']}, scenes=data['scenes'])
+        script_record['white_story_meme']=white_story.plan_meme(script_record,audioduration)
+        art=out/'drawn-opening.png'
+        opening_art(data,bounds,words).save(art)
+        end_card=white_story.finish(out/'pilot.mp4',out,script_record,art,words,audioduration,'ffmpeg')
+        script_record['visual_credits']=end_card['caption_credits']
+        caption_text=build_caption(data,day,credits=script_record['visual_credits'])
+        length=round(audioduration*white_spoken.FPS)/white_spoken.FPS+white_story.HOLD
+    info=probe(out/'pilot.mp4')
     video=next(s for s in info['streams'] if s['codec_type']=='video'); audio=next(s for s in info['streams'] if s['codec_type']=='audio')
     expected=(540,960) if preview else (1080,1920)
-    if (video['width'],video['height'])!=expected or not video_duration_ok(float(info['format']['duration'])) or video['codec_name']!='h264' or video['pix_fmt']!='yuv420p' or video['r_frame_rate']!='24/1' or audio['codec_name']!='aac' or any(s['codec_type']=='subtitle' for s in info['streams']):
+    if (video['width'],video['height'])!=expected or not video_duration_ok(float(info['format']['duration'])) or video['codec_name']!='h264' or video['pix_fmt']!='yuv420p' or video['r_frame_rate']!=('30/1' if white else '24/1') or audio['codec_name']!='aac' or any(s['codec_type']=='subtitle' for s in info['streams']):
         raise RuntimeError('Output duration, dimensions or codec validation failed')
     volume=subprocess.run(['ffmpeg','-hide_banner','-i',str(out/'pilot.mp4'),'-af','volumedetect','-f','null','-'],capture_output=True,text=True,check=True).stderr
     peak=re.search(r'max_volume:\s*(-?[\d.]+) dB',volume)
     if not peak or float(peak.group(1)) < -60: raise RuntimeError('Rendered narration is silent or inaudible')
     sheet(out,bounds,length)
     (out/'pilot.mp4').replace(out/'tech-drawn.mp4')
-    script_record={'date':day,'edition':'tech_drawn','narration':' '.join(script),'title':data['title'],
-                   'question':data['question'],'sources':[{'url':url,'publisher':source_publishers([url])[0]} for url in data['sources']],
-                   'episode':data,'fixture_json':fixture_path.read_text(), 'words':words,'captions_ass':(out/'captions.ass').read_text(),
-                   'scene_timing':bounds}
     (out/'script.json').write_text(json.dumps(script_record,ensure_ascii=False,indent=2)+'\n')
     (out/'caption.txt').write_text(caption_text,encoding='utf-8')
     report={'fixture_sha256':hashlib.sha256(fixture_path.read_bytes()).hexdigest(),
@@ -518,8 +544,12 @@ def render(fixture_path, output_dir, *, preview=False, reuse_audio=False, overwr
              'script_sha256':hashlib.sha256((out/'script.json').read_bytes()).hexdigest(),
              'caption_sha256':hashlib.sha256((out/'caption.txt').read_bytes()).hexdigest(),
              'series_card_sha256':hashlib.sha256((out/'series_end_card.png').read_bytes()).hexdigest(),
-             'brand':{'cover':brand.manifest(cover),'end':brand.manifest(end),'caption_tokens':brand.tokens()},
              'run_report':report}
+    if white:
+        quality.update(body_layout=white_story.FORMAT, white_words=words, source_end_card=end_card,
+                       cover_sha256=brand.sha(cover), narration_duration=audioduration)
+    else:
+        quality['brand']={'cover':brand.manifest(cover),'end':brand.manifest(end),'caption_tokens':brand.tokens()}
     (out/'video_quality.json').write_text(json.dumps(quality,indent=2)+'\n')
     return report
 
