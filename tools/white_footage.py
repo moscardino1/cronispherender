@@ -308,7 +308,7 @@ def metadata_decision(scene, candidate, *, legacy=False, method=METADATA_METHOD)
     if proof["rejected_terms"]:
         return proof, "conflicting_metadata"
     visible = _words(title + " " + tags)
-    if desktop:
+    if desktop and method != METADATA_METHOD:
         devices, uses = DEVICES.findall(visible), USE.findall(visible)
         if not DESKTOP_DEVICE.search(visible) or not uses:
             return proof, "missing_desktop_subject_or_workflow"

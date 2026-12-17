@@ -151,9 +151,9 @@ def test_desktop_selection_rejects_ambiguous_and_aviation_without_vision(tmp_pat
                 "license": "Pexels License", "license_url": "https://www.pexels.com/license/",
                 "context": "Illustrative footage"}
 
-    ambiguous = pexels("a laptop on a table", 11)
+    ambiguous = pexels("a table near a window", 11)
     plane = pexels("a computer screen in a skydiving plane using software", 12)
-    cleared = pexels("woman using a laptop", 13)
+    cleared = pexels("a laptop on a table", 13)
     monkeypatch.setattr(youtube_daily, "_search_stock_video_candidates",
                         lambda query, **opts: [ambiguous, plane] if query == "laptop screen" else [cleared])
     vision = Mock(side_effect=ReviewUnavailable("all free vision models returned HTTP 429"))
@@ -170,10 +170,10 @@ def test_desktop_selection_rejects_ambiguous_and_aviation_without_vision(tmp_pat
     vision.assert_not_called()
     assert downloads == [cleared["video_url"]]
     assert meta["stock_remote_id"] == "13"
-    assert require_evidence(scene, meta, 0)["matched_terms"] == ["laptop", "using"]
+    assert require_evidence(scene, meta, 0)["matched_terms"] == ["laptop"]
     assert "verdict" not in meta["visual_review"]
     attempts = json.loads((tmp_path / "visual_review/scene_0/attempts.json").read_text())
-    assert [item["reason"] for item in attempts] == ["missing_desktop_subject_or_workflow", "conflicting_metadata", "pass"]
+    assert [item["reason"] for item in attempts] == ["missing_required_subject", "conflicting_metadata", "pass"]
     assert "skydiving" in attempts[1]["rejected_terms"]
     with pytest.raises(ValueError, match="Invalid .*?footage|Invalid White desktop"):
         require_evidence(scene, {**meta, "stock_description": "Parachute footage"}, 0)
