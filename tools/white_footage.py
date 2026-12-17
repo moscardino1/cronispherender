@@ -79,6 +79,9 @@ def require_evidence(scene, meta, index):
 
 METADATA_METHOD = "cleared_subject_metadata_v5"
 WHITE_METADATA_METHOD = "cleared_subject_metadata_v6"
+SHORT_VIDEO_SUBJECT = "short_video_scrolling"
+SHORT_VIDEO_CONTEXT = re.compile(r"\b(?:short (?:form )?videos?|video feeds?|(?:infinite|endless) scroll(?:ing)?)\b")
+SHORT_VIDEO_EXCLUSIONS = {"tiktok", "european union", "regulator", "press conference"}
 CATEGORY_METADATA_METHOD = "cleared_subject_metadata_v4"
 PREVIOUS_METADATA_METHOD = "cleared_subject_metadata_v3"
 LEGACY_METADATA_METHOD = "cleared_subject_metadata_v2"
@@ -290,11 +293,14 @@ def metadata_decision(scene, candidate, *, legacy=False, method=None):
     desktop = scene.get("metadata_subject") == "desktop_workflow"
     method = LEGACY_METADATA_METHOD if legacy else method or scene.get("metadata_method", METADATA_METHOD)
     legacy = method == LEGACY_METADATA_METHOD
+    short_video = method == WHITE_METADATA_METHOD and scene.get("metadata_subject") == SHORT_VIDEO_SUBJECT
     plans = scene["visual_queries"] if legacy else concrete_subject_plan(scene, method=method)
     subjects = _required_subjects(plans, legacy=legacy)
     contract = scene.get("visual_contract", {})
     excluded = {_words(term) for term in contract.get("reject", []) if isinstance(term, str)}
     excluded.discard("")
+    if short_video:
+        excluded.update(SHORT_VIDEO_EXCLUSIONS)
     negatives = REJECT if desktop else UNFILMED
     checked = {"synthetic_or_still", "known_subject_mismatch", "unsafe_stock"}
     if desktop:
@@ -311,6 +317,8 @@ def metadata_decision(scene, candidate, *, legacy=False, method=None):
         title = ""
     if not title:
         return proof, "uncleared_source_or_missing_title"
+    if short_video and _field(candidate, "context") not in {"Illustrative footage", "Illustrative archive footage"}:
+        return proof, "missing_illustrative_context"
     tags = _field(candidate, "title") if provider == "pixabay" else ""
     text = _words(" ".join((title, tags, _field(candidate, "description"))))
     proof["rejected_terms"] = sorted({m.casefold() for m in negatives.findall(text)}
@@ -336,13 +344,19 @@ def metadata_decision(scene, candidate, *, legacy=False, method=None):
     security = method == WHITE_METADATA_METHOD and bool({"hacker", "security", "cybersecurity"} & subjects)
     cues = {term for term in (SECURITY_CONTEXT if security else MANUFACTURING_CONTEXT)
             if (needs_context or security) and _contains(visible, term)}
+    if short_video:
+        cues = set(SHORT_VIDEO_CONTEXT.findall(visible))
     negated = {term for term in matches | cues if re.search(
         r"\b(?:no|without) " + re.escape(term) + r"\b|\b" + re.escape(term)
         + r" (?:is )?(?:not visible|absent|not shown)\b", text)}
     if negated:
         proof["rejected_terms"].extend(sorted(negated))
         return proof, "conflicting_metadata"
-    if needs_context:
+    if short_video:
+        proof["context_cues"] = sorted(cues)
+        if not cues:
+            return proof, "missing_short_video_context"
+    elif needs_context:
         proof["context_cues"] = sorted(cue for cue in cues if matches - {cue})
         if not proof["context_cues"]:
             return proof, "missing_manufacturing_context"

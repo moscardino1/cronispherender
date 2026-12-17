@@ -393,3 +393,24 @@ def test_metadata_miss_holds_both_slots_and_one_sweep_retries_both(monkeypatch, 
     results = module.drain.recover_due(queue, now + timedelta(minutes=20), config)
     assert [entry["slot"] for entry in results if entry["status"] == "recovery_dispatched"] == ["tech_files", "hot"]
     assert queue.sent == [{"publish": "true"}, {"publish": "true"}]
+
+
+def test_opening_preflight_hold_is_deterministic_and_not_a_provider_outage(monkeypatch, state, capsys):
+    from tools.white_opening_preflight import OpeningVisualUnfilmable
+
+    day = "2026-12-17"
+    monkeypatch.setenv("EDITORIAL_DATE", day)
+    monkeypatch.setenv("PUBLISH_EVENING", "true")
+    monkeypatch.setattr("tools.below_bar_report.write_outcome_report", Mock())
+
+    def stop():
+        raise OpeningVisualUnfilmable()
+
+    with pytest.raises(OpeningVisualUnfilmable):
+        report(stop, "tech_files")
+    hold = state.records[f"/contents/review-retry/{day}-tech_files.json"]
+    assert hold["reason"] == "footage_metadata_no_match"
+    assert hold["footage_detail"] == "opening_visual_unfilmable"
+    assert hold["retry_exhausted"] is True
+    assert f"HELD {day}-tech_files reason=opening_visual_unfilmable next_retry=none_before_expiry" in capsys.readouterr().out
+    assert not any("reel-delivery-queue" in path for path in state.records)

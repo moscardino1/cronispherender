@@ -385,6 +385,45 @@ def test_white_titanium_stock_requires_security_context(title, expected):
     assert metadata_decision(scene, stock, method=WHITE_METADATA_METHOD)[1] == expected
 
 
+def test_short_video_opening_cue_is_required_in_cleared_metadata_and_provenance(tmp_path, monkeypatch, setup_scene):
+    from tools.evening_render import footage_scene_plan
+    from tools.tech_video_query_plan import provenance
+    from tools.white_footage import WHITE_METADATA_METHOD, metadata_decision, require_evidence
+    from tools.white_opening_preflight import prepare_white_opening, valid_white_opening
+
+    speech = "The app plays short videos in an infinite scroll."
+    script = {"date": "2026-12-17", "title": "Regulator fines a platform", "narration": speech,
+              "sources": [{"id": "1", "text": speech}], "scenes": [{"visual_query": "Regulator fines platform",
+              "narration": speech, "evidence": [{"source_id": "1", "quote": speech}]}]}
+    assert not valid_white_opening(script)
+    repaired = prepare_white_opening(script, tmp_path, slot="tech_files")
+    assert repaired["scenes"][0]["evidence"] == script["scenes"][0]["evidence"]
+    assert prepare_white_opening(script, tmp_path, slot="tech_files") == repaired
+    story, scene = footage_scene_plan(repaired, {**repaired["scenes"][0], "start": 0, "end": 6}, 0,
+                                     metadata_method=WHITE_METADATA_METHOD)
+
+    def clip(title, ident, **fields):
+        return {**candidate("pexels", ident), "title": f"{title} {ident}", "context": "Illustrative footage",
+                "source_url": f"https://www.pexels.com/video/{title.replace(' ', '-')}-{ident}/", **fields}
+
+    bad = [clip("person using phone", 1, description="Short video feed"), clip("laptop video feed", 2),
+           clip("city at night", 3), clip("still photo of smartphone short videos", 4),
+           clip("tiktok app smartphone short video feed", 5), clip("smartphone short video feed", 6, license=""),
+           clip("smartphone short video feed", 8, context="Actual event footage")]
+    good = clip("smartphone scrolling short videos", 7)
+    assert all(metadata_decision(scene, item)[1] != "pass" for item in bad)
+    monkeypatch.setattr(youtube_daily, "_search_stock_video_candidates", Mock(return_value=[*bad, good]))
+    download = Mock(side_effect=lambda url, path: path.write_bytes(b"reviewed fixture"))
+    monkeypatch.setattr(youtube_daily, "_download_stock_video", download)
+    _, _, meta = select(tmp_path, (story, scene, setup_scene[2]))
+    assert download.call_args.args[0] == good["video_url"]
+    assert require_evidence(scene, meta, 0)["context_cues"] == ["short videos"]
+    assert meta["query_provenance"] == provenance(scene, 0, meta["stock_query"], meta["visual_review"])
+    with pytest.raises(ValueError, match="missing_short_video_context"):
+        require_evidence(scene, {**meta, "stock_url": bad[0]["source_url"].replace("-1/", "-7/"),
+                                 "stock_title": "person using phone 7"}, 0)
+
+
 def test_unmapped_white_company_does_not_inherit_generic_tech():
     from tools.white_footage import WHITE_METADATA_METHOD, concrete_subject_plan, require_concrete_subject_plan
 

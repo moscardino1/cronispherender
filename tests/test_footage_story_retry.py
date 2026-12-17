@@ -76,6 +76,108 @@ def retain(tmp_path, sources):
     return folder
 
 
+@pytest.mark.parametrize("mode", ["fresh", "resumed", "queued", "export", "legacy"])
+def test_white_opening_preflight_is_only_for_new_white_renders(runner, tmp_path, monkeypatch, mode):
+    from tools import delivery_queue, white_story
+    from tools.white_opening_preflight import OpeningVisualUnfilmable, SCROLL_QUERY
+
+    monkeypatch.setenv("PUBLISH_EVENING", "true")
+    monkeypatch.setenv("REEL_EDITION", "tech_files")
+    monkeypatch.setattr(worker, "publication_guard", Mock())
+    monkeypatch.setattr(worker, "wait_for_deployment", Mock())
+    monkeypatch.setattr("tools.story_claims.enabled", lambda *_: False)
+    monkeypatch.setattr("tools.files_white.selected", lambda *_: False)
+    monkeypatch.setattr(white_story, "scheduled", lambda *_, **__: mode != "legacy")
+    sources = reports("tech_files")
+    script = draft(sources, "Regulator fined Streamline")
+    speech = "The app uses infinite scroll to autoplay videos."
+    script["narration"] = script["scenes"][0]["narration"] = speech
+    folder = tmp_path / "output" / "tech_files"
+    folder.mkdir(parents=True)
+    monkeypatch.setattr(news, "collect_fresh_reports", Mock(return_value=sources))
+    renderer, writer = runner
+    writer.side_effect = None
+    writer.return_value = script
+    if mode in {"queued", "export"}:
+        script.update(presentation=white_story.FORMAT, delivery_queue_id=DAY + "-tech_files")
+    if mode == "queued":
+        delivery_queue.request.return_value = {"id": DAY + "-tech_files", "slot": "tech_files", "date": DAY,
+                                               "script": deepcopy(script)}
+    if mode != "fresh":
+        worker.dump(folder / "script.json", script)
+    if mode == "export":
+        (folder / "video_quality.json").write_text("{}")
+        validate = Mock(side_effect=[{}, RuntimeError("approved export reused")])
+        monkeypatch.setattr(worker, "validate_artifact", validate)
+        with pytest.raises(RuntimeError, match="approved export reused"):
+            worker.main()
+        renderer.assert_not_called()
+        assert json.loads((folder / "script.json").read_text()) == script
+        assert not (folder / "visual_diagnostics").exists()
+        return
+    if mode == "queued":
+        monkeypatch.setattr(evening_publish, "validate_queued_source", Mock())
+        with pytest.raises(OpeningVisualUnfilmable):
+            worker.main()
+        renderer.assert_not_called()
+        assert delivery_queue.request.return_value["script"] == script
+        assert json.loads((folder / "script.json").read_text()) == script
+        return
+    renderer.side_effect = RuntimeError("render reached")
+    with pytest.raises(RuntimeError, match="render reached"):
+        worker.main()
+    rendered = renderer.call_args.args[0]
+    assert rendered["scenes"][0]["visual_query"] == ("Regulator fined Streamline" if mode == "legacy" else SCROLL_QUERY)
+    assert rendered["narration"] == speech and rendered["sources"] == sources
+    assert writer.call_count == (1 if mode == "fresh" else 0)
+
+
+def test_opening_attempt_survives_checkpoint_and_blocks_before_render(tmp_path, monkeypatch):
+    from tools import evening_render, white_opening_preflight as opening, white_story, youtube_daily
+
+    folder = tmp_path / "run"
+    resumed = tmp_path / "resumed"
+    script = draft(reports("tech_files"), "Regulator fined Streamline")
+    script["scenes"][0]["narration"] = script["narration"]
+    script["presentation"] = white_story.FORMAT
+    monkeypatch.setattr(opening, "scroll_subject_plan", replan := Mock(return_value=None))
+    monkeypatch.setattr(evening_render, "cache_narration", tts := Mock())
+    monkeypatch.setattr(youtube_daily, "_search_stock_video_candidates", stock := Mock())
+    with pytest.raises(opening.OpeningVisualUnfilmable, match="opening_visual_unfilmable"):
+        opening.prepare_white_opening(script, folder, slot="tech_files")
+    archive = tmp_path / "checkpoint.zip"
+    assert pack(folder, archive, "fixture")
+    unpack(archive.read_bytes(), resumed, "fixture")
+    with pytest.raises(opening.OpeningVisualUnfilmable):
+        opening.prepare_white_opening(script, resumed, slot="tech_files")
+    with pytest.raises(opening.OpeningVisualUnfilmable):
+        evening_render.render(script, resumed)
+    replan.assert_called_once()
+    tts.assert_not_called()
+    stock.assert_not_called()
+
+
+def test_abstract_replan_does_not_retry_or_use_a_later_beats_subject(tmp_path, monkeypatch):
+    from tools import white_opening_preflight as opening
+
+    script = draft(reports("tech_files"), "Regulator fined Streamline")
+    script["scenes"][0]["narration"] = "The app uses infinite scroll to autoplay videos."
+    script["scenes"].append({"visual_query": "coffee pot brewing", "narration": "A coffee pot brews."})
+    script["narration"] = " ".join(scene["narration"] for scene in script["scenes"])
+    borrowed = deepcopy(script)
+    borrowed["scenes"][0]["visual_query"] = "coffee pot brewing"
+    assert not opening.valid_white_opening(borrowed)
+    generic = deepcopy(script)
+    generic["scenes"][0]["visual_query"] = "phone screen"
+    assert not opening.valid_white_opening(generic)
+    monkeypatch.setattr(opening, "SCROLL_QUERY", "Regulator fined Streamline")
+    with pytest.raises(opening.OpeningVisualUnfilmable):
+        opening.prepare_white_opening(script, tmp_path, slot="tech_files")
+    monkeypatch.setattr(opening, "SCROLL_QUERY", "smartphone scrolling short videos")
+    with pytest.raises(opening.OpeningVisualUnfilmable):
+        opening.prepare_white_opening(script, tmp_path, slot="tech_files")
+
+
 @pytest.mark.parametrize("edition,slot", [("tech_files", "news"), ("daily_news", "hot"),
                                              ("daily_news", "news"), ("tech_backup", "news")])
 def test_exhausted_story_is_recorded_for_each_supported_edition(runner, tmp_path, monkeypatch, edition, slot):
