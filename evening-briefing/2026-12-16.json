@@ -1,7 +1,7 @@
 {
   "date": "2026-12-16",
   "edition": "after_close",
-  "state": "publishing",
+  "state": "published",
   "marker": "[After the Close: 2026-12-16]",
   "title": "Wall Street rallies as AI chip stocks lead biggest gain since Thanksgiving.",
   "narration": "Wall Street saw its biggest gain since the day after Thanksgiving as AI chip stocks led a rally. Nvidia swung through a shaky day before rising enough to help lift the S&P 500. China's leader said President Trump told him at the Group of 20 summit that the United States is willing to export more computing chips to China. High interest rates have made it tougher to borrow money to build AI data centers. Those worries have grown even as chip sales soared during the AI frenzy. Nvidia's move mattered because AI chip companies now carry more weight in the index.",
@@ -325,5 +325,10 @@
       }
     }
   ],
-  "caption_digest": "dac51966d52fcdbfdc6a8b6f03e3c57b97a08599dd7568614bc2f292f6645aad"
+  "caption_digest": "dac51966d52fcdbfdc6a8b6f03e3c57b97a08599dd7568614bc2f292f6645aad",
+  "reel_posted": true,
+  "instagram_reel_media_id": "18667690885006978",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-17T09:59:47.717665-05:00"
 }
