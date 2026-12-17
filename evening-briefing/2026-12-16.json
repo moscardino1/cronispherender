@@ -1,0 +1,329 @@
+{
+  "date": "2026-12-16",
+  "edition": "after_close",
+  "state": "publishing",
+  "marker": "[After the Close: 2026-12-16]",
+  "title": "Wall Street rallies as AI chip stocks lead biggest gain since Thanksgiving.",
+  "narration": "Wall Street saw its biggest gain since the day after Thanksgiving as AI chip stocks led a rally. Nvidia swung through a shaky day before rising enough to help lift the S&P 500. China's leader said President Trump told him at the Group of 20 summit that the United States is willing to export more computing chips to China. High interest rates have made it tougher to borrow money to build AI data centers. Those worries have grown even as chip sales soared during the AI frenzy. Nvidia's move mattered because AI chip companies now carry more weight in the index.",
+  "editorial_sources": [
+    "https://wtaq.com/2026/12/16/trading-day-stocks-bounce-back-dollar-surges/",
+    "https://www.wptf.com/2026/12/16/the-closing-bell-wall-street-rallies-to-its-best-day-in-weeks-as-ai-chip-stocks-lead-the-way/"
+  ],
+  "pilot": false,
+  "replay": true,
+  "created_at": "2026-12-17T09:57:26.242738-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "8bbf7509d84f1dd66e7d2adfa937f769c6323a1433f0a6b32a08403ae937ca94",
+  "visual_assets": [
+    {
+      "stock_url": "https://www.pexels.com/video/dynamic-stock-market-charts-displayed-on-screens-38698437/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "38698437",
+      "stock_video_url": "https://videos.pexels.com/video-files/38698437/16438784_960_540_50fps.mp4",
+      "stock_title": "dynamic stock market charts displayed on screens 38698437",
+      "stock_description": "",
+      "stock_author": "Rafael Minguet Delgado",
+      "stock_author_url": "https://www.pexels.com/@thales13",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "stock exchange",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "7f96542ec47aa68cddbe09eb562130f3d1e6efeb03325bf7b3909374f05583fd",
+        "timing": {
+          "start": 0.0,
+          "end": 5.63
+        },
+        "query": "stock exchange",
+        "anchors": [
+          "stock exchange",
+          "stock market",
+          "trading floor"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "6e8ef1d6d295efeef90eebb09827cae0002cef34746da33c30a826dc15d7b98a",
+        "review_media_sha256": "b7909f1dfeb777266821d51cec5f5644306e21e101d1acdef5fcf86e354bd0f0"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "scene_sha256": "6e8ef1d6d295efeef90eebb09827cae0002cef34746da33c30a826dc15d7b98a",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "b7909f1dfeb777266821d51cec5f5644306e21e101d1acdef5fcf86e354bd0f0",
+        "frames": [
+          {
+            "at_seconds": 0.676,
+            "frame_sha256": "5c64d7d668b20a13bd2e66cff80c3e0f25bc46dadcd100541c7188c7aaacb8cc"
+          },
+          {
+            "at_seconds": 2.815,
+            "frame_sha256": "6e114daac502291dbe3e769d13c737fddc362e3cb504cf3b1dad2faa2f7912ed"
+          },
+          {
+            "at_seconds": 4.954,
+            "frame_sha256": "7f3f3c591a5f0caf26285b9b24832850a4a847d77ad2200e73c3b3758b168aa3"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v5",
+          "provider": "pexels",
+          "asset_id": "38698437",
+          "matched_terms": [
+            "stock market"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "stock exchange",
+            "stock market",
+            "trading floor"
+          ]
+        }
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/graphics-card-with-indonesian-rupiah-41420300/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "41420300",
+      "stock_video_url": "https://videos.pexels.com/video-files/41420300/17759321_960_540_30fps.mp4",
+      "stock_title": "graphics card with indonesian rupiah 41420300",
+      "stock_description": "",
+      "stock_author": "Sergei Starostin",
+      "stock_author_url": "https://www.pexels.com/@sejio402",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "graphics card",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "c9c1e2b7705435f6f82bebe1ce25fc11b31f5ba846cfdc0c031ed8c6fde2e88a",
+        "timing": {
+          "start": 5.63,
+          "end": 18.585
+        },
+        "query": "graphics card",
+        "anchors": [
+          "graphics card",
+          "gpu"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "db269dcea5310e8ea641c9cdf618438bc484bc1a208bc0ba6da850b63ab27691",
+        "review_media_sha256": "b63b013b9536cc470cc3a9ac1a0ec654b7625221b5b89b9e31b0f5151d630f71"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "scene_sha256": "db269dcea5310e8ea641c9cdf618438bc484bc1a208bc0ba6da850b63ab27691",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "b63b013b9536cc470cc3a9ac1a0ec654b7625221b5b89b9e31b0f5151d630f71",
+        "frames": [
+          {
+            "at_seconds": 1.555,
+            "frame_sha256": "40f84877407945fc6794243669600ff2c84c4247374075b5a7e5c142cb9fdffe"
+          },
+          {
+            "at_seconds": 6.478,
+            "frame_sha256": "996644a2cf708f58f8a52785db307d391bb581f1da80a4d8dda3949ccfc7c3ee"
+          },
+          {
+            "at_seconds": 11.4,
+            "frame_sha256": "8aece6238191cd5add4ef8243a8783d99b496c4e1588e2695381d01ebd7398ea"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v5",
+          "provider": "pexels",
+          "asset_id": "41420300",
+          "matched_terms": [
+            "graphics card"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "gpu",
+            "graphics card"
+          ]
+        }
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/person-typing-on-a-laptop-8479049/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "8479049",
+      "stock_video_url": "https://videos.pexels.com/video-files/8479049/8479049-sd_960_540_25fps.mp4",
+      "stock_title": "person typing on a laptop 8479049",
+      "stock_description": "",
+      "stock_author": "ArtHouse Studio",
+      "stock_author_url": "https://www.pexels.com/@arthousestudio",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer laptop workstation",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "e9130cd9c5d3dc31f4c9c0f58aacb1d6ec6bfe0a3acde8d77b14770fcc1f6983",
+        "timing": {
+          "start": 18.585,
+          "end": 23.015
+        },
+        "query": "computer laptop workstation",
+        "anchors": [
+          "computer",
+          "laptop",
+          "server",
+          "data"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "83f2b617b7becd51c0e95628f9e09e542bce28327ce75c0894bfbe57d73d336f",
+        "review_media_sha256": "566c4c286b1f00f9bface07acefe981d9d2c306dbd4ce8ed03be86dc003b5840"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "scene_sha256": "83f2b617b7becd51c0e95628f9e09e542bce28327ce75c0894bfbe57d73d336f",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "566c4c286b1f00f9bface07acefe981d9d2c306dbd4ce8ed03be86dc003b5840",
+        "frames": [
+          {
+            "at_seconds": 0.532,
+            "frame_sha256": "368d4d9ca879654d7050808dd4b4458e38de81a86d2bb04c72f55be6a659029d"
+          },
+          {
+            "at_seconds": 2.215,
+            "frame_sha256": "06bffbaae9dd93b177b38c860fca3aa0456381556c14957f35d4262f6434dd22"
+          },
+          {
+            "at_seconds": 3.898,
+            "frame_sha256": "59b2c3eb5c3cd0425345d13a61866ad2081124c181c73e242f2d29bd1a19b2c7"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v5",
+          "provider": "pexels",
+          "asset_id": "8479049",
+          "matched_terms": [
+            "laptop"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "computer",
+            "data",
+            "laptop",
+            "server"
+          ]
+        }
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-electronic-chip-6755158/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "6755158",
+      "stock_video_url": "https://videos.pexels.com/video-files/6755158/6755158-sd_960_540_25fps.mp4",
+      "stock_title": "close up shot of electronic chip 6755158",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "b107a0931583f8bc5d96b22d4d8ee944eb3dade05de335a936e3aa23f7d5ca42",
+        "timing": {
+          "start": 23.015,
+          "end": 32.1285
+        },
+        "query": "electronic chip close up",
+        "anchors": [
+          "chip",
+          "microchip",
+          "processor",
+          "cpu",
+          "semiconductor"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "95aa1525c7deef32b5fb1dec59473f73946b9f58b655b4c5dccaf6e97c903982",
+        "review_media_sha256": "65891b324ab4418fdb533ad588fdde80a1c15afb5c8d534e7df0001a52fb84d7"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "scene_sha256": "95aa1525c7deef32b5fb1dec59473f73946b9f58b655b4c5dccaf6e97c903982",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "65891b324ab4418fdb533ad588fdde80a1c15afb5c8d534e7df0001a52fb84d7",
+        "frames": [
+          {
+            "at_seconds": 1.094,
+            "frame_sha256": "b783183c00b86257e525f23824bae0ad32313a2b26254bccce51bc0781787397"
+          },
+          {
+            "at_seconds": 4.557,
+            "frame_sha256": "503ac93f963f7f63549e40f1235a148e8c949f0f7a970e3560b075dde550bcda"
+          },
+          {
+            "at_seconds": 8.02,
+            "frame_sha256": "f28fb067a06dd7741d57110684ba0dbccf494607432767d4c1ae65183f8b9377"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v5",
+          "provider": "pexels",
+          "asset_id": "6755158",
+          "matched_terms": [
+            "chip"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "chip",
+            "cpu",
+            "microchip",
+            "processor",
+            "semiconductor"
+          ]
+        }
+      }
+    }
+  ],
+  "caption_digest": "dac51966d52fcdbfdc6a8b6f03e3c57b97a08599dd7568614bc2f292f6645aad"
+}
