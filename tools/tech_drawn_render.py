@@ -151,8 +151,10 @@ def caption_chunks(words, font):
     return result
 
 
-def write_ass(path, words):
-    font=ImageFont.truetype(str(FONT),54); chunks=caption_chunks(words,font)
+def write_ass(path, words, *, scene_bounds=None):
+    font=ImageFont.truetype(str(FONT),54)
+    groups=([w for w in words if scene['start'] <= w['start'] < scene['end']] for scene in scene_bounds) if scene_bounds is not None else (words,)
+    chunks=[chunk for group in groups for chunk in caption_chunks(group,font)]
     header='''[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n[V4+ Styles]\nFormat: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding\nStyle: Default,Roboto,54,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,3,6,0,2,100,180,430,1\n[Events]\nFormat: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text\n'''
     path.write_text(header+''.join(f'Dialogue: 0,{ass_time(a)},{ass_time(b)},Default,,0,0,0,,'+r'\N'.join(ass_escape(x) for x in lines)+'\n' for a,b,lines in chunks))
     return len(chunks)
@@ -334,11 +336,11 @@ def filter_escape(path):
     return str(path).replace('\\','\\\\').replace(':',r'\:').replace("'",r"\'").replace(',',r'\,').replace('[',r'\[').replace(']',r'\]')
 
 
-def render_video(out, data, words, bounds, length, preview, *, outro=None, narration_duration=None):
+def render_video(out, data, words, bounds, length, preview, *, outro=None, narration_duration=None, audio_path=None):
     size=(540,960) if preview else (1080,1920); mp4=out/'pilot.mp4'; log=out/'ffmpeg.log'
     sub=filter_escape((out/'captions.ass').resolve()); fonts=filter_escape(FONT.parent.resolve())
     vf=f"subtitles=filename='{sub}':fontsdir='{fonts}'"
-    cmd=['ffmpeg','-hide_banner','-loglevel','warning','-y','-f','rawvideo','-pixel_format','rgb24','-video_size',f'{size[0]}x{size[1]}','-framerate','24','-i','pipe:0','-i',str(out/'narration.mp3'),'-vf',vf,'-af','apad','-t',f'{length:.6f}','-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-b:a','128k','-movflags','+faststart',str(mp4)]
+    cmd=['ffmpeg','-hide_banner','-loglevel','warning','-y','-f','rawvideo','-pixel_format','rgb24','-video_size',f'{size[0]}x{size[1]}','-framerate','24','-i','pipe:0','-i',str(audio_path if audio_path is not None else out/'narration.mp3'),'-vf',vf,'-af','apad','-t',f'{length:.6f}','-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-b:a','128k','-movflags','+faststart',str(mp4)]
     started=time.monotonic(); n=math.ceil(length*24)
     try:
         with log.open('wb') as err:

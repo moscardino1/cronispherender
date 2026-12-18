@@ -1,0 +1,4 @@
+chatterbox-tts==0.1.7
+Pillow>=10.3,<14
+# The bundled Perth watermarker imports pkg_resources.
+setuptools<81
