@@ -144,13 +144,27 @@ def render_with_visual_recovery(script, folder, *, pilot=False, recent_assets=()
 
 
 def prepare_white_story_opening(script, folder, *, slot, queued, allow_files_reselection, now,
-                                previous_reel="", excluded_urls=(), recent_stories=()):
-    from tools.white_opening_preflight import OpeningVisualUnfilmable, prepare_white_opening
+                                previous_reel="", excluded_urls=(), recent_stories=(), recent_assets=()):
+    from tools.white_opening_preflight import prepare_white_opening
+    from tools.white_footage import FootageMetadataNoMatch
+
+    def prepare(candidate):
+        opened = prepare_white_opening(candidate, folder, slot=slot, queued=queued)
+        if not allow_files_reselection or queued:
+            return opened, None
+        from tools.tech_files_footage import preflight, shorter_cut
+
+        try:
+            return opened, preflight(opened, folder, recent_assets=recent_assets)
+        except FootageMetadataNoMatch as failure:
+            trimmed = shorter_cut(opened, failure, folder, writer=build_script, previous_reel=previous_reel)
+            trimmed = prepare_white_opening(trimmed, folder, slot=slot)
+            return trimmed, preflight(trimmed, folder, recent_assets=recent_assets)
 
     try:
-        return prepare_white_opening(script, folder, slot=slot, queued=queued)
-    except OpeningVisualUnfilmable as first_failure:
-        if not allow_files_reselection:
+        return prepare(script)
+    except FootageMetadataNoMatch as first_failure:
+        if not allow_files_reselection or queued:
             raise
         from tools.daily_news_sources import collect_fresh_reports, repeated_story
         from tools.reel_editorial_retry import record_rejected_story, rejected_urls, require_story_retries, write_story
@@ -171,15 +185,15 @@ def prepare_white_story_opening(script, folder, *, slot, queued, allow_files_res
                                          excluded_urls=rejected, recent_stories=history)
         if any(source["url"] in rejected or repeated_story(source, history) for source in sources):
             raise first_failure from None
-        print("Tech Files opening could not be filmed; trying one different verified story.", flush=True)
+        print("Tech Files footage plan could not be filmed; trying one different verified story.", flush=True)
         dump(folder / "sources.json", sources)
         candidate = write_story(build_script, sources, day, folder, previous_reel=previous_reel)
         candidate = {**candidate, "presentation": script["presentation"],
                      "delivery_queue_id": script["delivery_queue_id"]}
         dump(folder / "script.json", candidate)
         try:
-            return prepare_white_opening(candidate, folder, slot=slot)
-        except OpeningVisualUnfilmable as second_failure:
+            return prepare(candidate)
+        except FootageMetadataNoMatch as second_failure:
             record_rejected_story(folder, day, sources, f"visual: {second_failure}")
             raise
 
@@ -919,6 +933,8 @@ def main():
             script.pop("presentation", None)
         if queued:
             script["delivery_queue_id"] = queued["id"]
+        asset_history = ledger.recent_assets(day)
+        footage_plan = None
         if presentation == white_story.FORMAT:
             allow_files_reselection = (slot == edition == "tech_files" and day == day_today and can_skip_story
                                        and not (pilot or os.getenv("REPLAY_SOURCE_RUN")))
@@ -927,15 +943,18 @@ def main():
                     previous_reel, excluded_urls = published_peer_context(token, day, edition, **slot_options)
             else:
                 previous_reel, excluded_urls = "", ()
-            approved = prepare_white_story_opening(script, folder, slot=slot, queued=queued is not None,
+            approved, footage_plan = prepare_white_story_opening(script, folder, slot=slot, queued=queued is not None,
                 allow_files_reselection=allow_files_reselection, now=now, previous_reel=previous_reel,
-                excluded_urls=excluded_urls, recent_stories=recent_stories)
+                excluded_urls=excluded_urls, recent_stories=recent_stories, recent_assets=asset_history)
             if approved is not script:
                 script = approved
                 dump(folder / "script.json", script)
         from tools.tech_video_review import VisualPlanRejected
         try:
-            render_with_visual_recovery(script, folder, pilot=pilot, recent_assets=ledger.recent_assets(day))
+            if footage_plan is not None:
+                render(script, folder, pilot=pilot, recent_assets=asset_history, white_footage_plan=footage_plan)
+            else:
+                render_with_visual_recovery(script, folder, pilot=pilot, recent_assets=asset_history)
         except VisualPlanRejected as exc:
             if active_claim:
                 story_claims.store(token).reject(active_claim, day, slot, datetime.now(TZ))

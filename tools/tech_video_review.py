@@ -424,10 +424,10 @@ def known_subject_mismatch(scene, candidate):
             and bool(re.search(r"(?:wi\W*fi|wireless).*router", text)))
 
 
-def select_reviewed_clip(story, scene, folder, stock, index, seconds, used):
+def select_reviewed_clip(story, scene, folder, stock, index, seconds, used, *, record_usage=True):
     for attempt in range(2):
         try:
-            return _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used)
+            return _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used, record_usage=record_usage)
         except VisualPlanRejected:
             if attempt:
                 raise
@@ -460,7 +460,7 @@ def restore_reviewed_clip(final, meta, report):
         return False
 
 
-def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used):
+def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used, *, record_usage=True):
     from tools.openrouter_client import ReviewUnavailable
     from tools.footage_diagnostics import log_failure, log_success
     from tools.reel_visuals import subject_queries
@@ -515,7 +515,8 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
         sidecar.write_text(json.dumps(meta, indent=2))
         cached_review.write_text(json.dumps(report, indent=2))
         used.add(_stock_video_memory_key(meta))
-        _record_stock_video_use(_stock_target_date(stock), meta)
+        if record_usage:
+            _record_stock_video_use(_stock_target_date(stock), meta)
         log_success(index, searches, sum(item["accepted"] for item in attempts))
         return "video", final, {**meta, "visual_review": report}
 

@@ -81,6 +81,7 @@ def test_white_opening_preflight_is_only_for_new_white_renders(runner, tmp_path,
     from tools import delivery_queue, white_story
     from tools.white_opening_preflight import OpeningVisualUnfilmable, SCROLL_QUERY
 
+    monkeypatch.setattr("tools.tech_files_footage.preflight", Mock(return_value=object()))
     monkeypatch.setenv("PUBLISH_EVENING", "true")
     monkeypatch.setenv("REEL_EDITION", "tech_files")
     monkeypatch.setattr(worker, "publication_guard", Mock())
@@ -139,6 +140,7 @@ def test_files_opener_reselects_exactly_once_and_keeps_preflight(runner, monkeyp
     from tools.openrouter_client import ProvidersUnavailable
     from tools.white_opening_preflight import OpeningVisualUnfilmable, SCROLL_QUERY
 
+    monkeypatch.setattr("tools.tech_files_footage.preflight", Mock(return_value=object()))
     monkeypatch.setenv("PUBLISH_EVENING", "true")
     monkeypatch.setenv("REEL_EDITION", "tech_files")
     monkeypatch.setenv("SCHEDULED_WHITE_STORY", "1")
