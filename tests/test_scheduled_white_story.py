@@ -59,6 +59,20 @@ def test_white_follow_keeps_ink_on_full_screen_moving_background():
     assert image.getpixel((90, 1100))[3] == 255
 
 
+def test_illustrative_footage_badge_is_omitted_only_on_covers():
+    title = "Apple delays Watch features"
+    box = white_story.FOOTAGE_BADGE_BOX
+    opening = white_story.headline_plate(title)
+    cover = white_story.headline_plate(title, cover=True)
+    drawn_cover = white_story.headline_plate(title, cover=True, drawn=True)
+    drawn_opening = white_story.headline_plate(title, drawn=True)
+    assert cover.crop(box).getchannel("A").getbbox() is None
+    assert opening.crop(box).getchannel("A").getbbox()
+    assert drawn_cover.crop(box).tobytes() == drawn_opening.crop(box).tobytes()
+    assert drawn_cover.crop(box).getchannel("A").getbbox()
+    assert drawn_cover.crop(box).tobytes() != opening.crop(box).tobytes()
+
+
 def test_pixel_validation_catches_changed_title():
     box = white_story.HEADLINE_BOX
     plate = white_story.headline_plate("Apple delays Watch features", cover=True)
@@ -111,20 +125,31 @@ def test_scheduled_export_encodes_full_story_subtitles_and_follow(tmp_path, monk
     }
     script["white_story_meme"] = white_story.plan_meme(script, seconds)
     assert script["white_story_meme"]["angle"] == angle
-    end = white_story.finish(video, tmp_path, script, cover_frame, words, seconds, ffmpeg)
+    stock = {"stock_author": "Fixture camera operator", "stock_license_url": "https://example.com/license"}
+    end = white_story.finish(video, tmp_path, script, cover_frame, words, seconds, ffmpeg, footage=[stock])
+    original = Image.open(cover_frame).convert("RGB")
+    cover = Image.open(tmp_path / "reel_cover.jpg").convert("RGB")
+    from PIL import ImageChops, ImageStat
+    # JPEG re-encoding can introduce rounding noise. The photo behind the old
+    # badge should otherwise be unchanged, while the real encoded reel keeps it.
+    badge_box = white_story.FOOTAGE_BADGE_BOX
+    difference = ImageChops.difference(original.crop(badge_box), cover.crop(badge_box))
+    assert max(ImageStat.Stat(difference).mean) < 5
+    white_story.required_text_pixels(decoded_frame(video, ffmpeg, .6), white_story.headline_plate(title), badge_box)
     script["visual_credits"] = end["caption_credits"]
     quality = verify_media(video, ffmpeg, ffprobe, end_card=end, allow_white=True)
     report = white_story.validate_presentation(video, tmp_path, script,
-        {**quality, "source_end_card": end, "white_words": words}, ffmpeg)
+        {**quality, "source_end_card": end, "white_words": words, "scene_visuals": [stock]}, ffmpeg)
     assert report["frames_checked"] == 360
     assert quality["duration"] == pytest.approx(14.5, abs=.05)
     art, _, _ = white_story_meme.asset_for(script["white_story_meme"]["art"], white_story.ROOT)
-    assert end["caption_credits"] == [art["credit"] + " / " + art["source_url"]]
+    assert end["caption_credits"] == [art["credit"] + " / " + art["source_url"],
+                                      "Footage: Fixture camera operator / https://example.com/license"]
     if slot == "tech_files":
         omitted = {k: v for k, v in script.items() if k != "white_story_meme"}
         with pytest.raises(white_story_meme.MemeMissing, match="missing_or_changed_bound_meme_plan"):
             white_story.validate_presentation(video, tmp_path, omitted,
-                {**quality, "source_end_card": end, "white_words": words}, ffmpeg)
+                {**quality, "source_end_card": end, "white_words": words, "scene_visuals": [stock]}, ffmpeg)
 
         from PIL import ImageDraw
         def erase_punchline(path, encoder, instant):
@@ -137,7 +162,7 @@ def test_scheduled_export_encodes_full_story_subtitles_and_follow(tmp_path, monk
         monkeypatch.setattr(white_story, "decoded_frame", erase_punchline)
         with pytest.raises(white_story_meme.MemeMissing, match="punchline_pixels_differ"):
             white_story.validate_presentation(video, tmp_path, script,
-                {**quality, "source_end_card": end, "white_words": words}, ffmpeg)
+                {**quality, "source_end_card": end, "white_words": words, "scene_visuals": [stock]}, ffmpeg)
 
 
 def test_proper_noun_is_not_an_aviation_subject_for_desktop_software():

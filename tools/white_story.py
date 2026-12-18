@@ -17,6 +17,7 @@ FORMAT = "white_story_v1"
 ROOT = Path(__file__).resolve().parents[1]
 SIZE = (1080, 1920)
 HEADLINE_BOX = (72, 875, 1000, 1180)
+FOOTAGE_BADGE_BOX = (72, 1330, 500, 1402)
 HOLD = 2.5
 BLUE, INK, CREAM, PINK, YELLOW = "#2346db", "#101d30", "#fff5db", "#ff9ecc", "#fae261"
 EDITIONS_BY_SLOT = {"tech_files": {"tech_files"}, "hot": {"daily_news"},
@@ -121,8 +122,9 @@ def headline_plate(headline, *, cover=False, drawn=False):
     image = Image.new("RGBA", SIZE)
     card(image, "CRONISPHERE", (72, 255, 505, 330), background=BLUE, size=40)
     card(image, headline, HEADLINE_BOX, cover=cover, size=96)
-    card(image, "ANIMATED DIAGRAM" if drawn else "ILLUSTRATIVE FOOTAGE",
-         (72, 1330, 500, 1402), background=YELLOW, ink=INK, size=28)
+    if drawn or not cover:
+        card(image, "ANIMATED DIAGRAM" if drawn else "ILLUSTRATIVE FOOTAGE",
+             FOOTAGE_BADGE_BOX, background=YELLOW, ink=INK, size=28)
     return image
 
 
