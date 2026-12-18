@@ -81,6 +81,7 @@ METADATA_METHOD = "cleared_subject_metadata_v5"
 WHITE_METADATA_METHOD = "cleared_subject_metadata_v6"
 SHORT_VIDEO_SUBJECT = "short_video_scrolling"
 SHORT_VIDEO_CONTEXT = re.compile(r"\b(?:short (?:form )?videos?|video feeds?|(?:infinite|endless) scroll(?:ing)?)\b")
+SCROLL_FOOTAGE = re.compile(r"\b(?:scrolling (?:through )?(?:a )?(?:social media|videos?)|social media feeds?)\b")
 SHORT_VIDEO_EXCLUSIONS = {"tiktok", "european union", "regulator", "press conference"}
 CATEGORY_METADATA_METHOD = "cleared_subject_metadata_v4"
 PREVIOUS_METADATA_METHOD = "cleared_subject_metadata_v3"
@@ -345,7 +346,8 @@ def metadata_decision(scene, candidate, *, legacy=False, method=None):
     cues = {term for term in (SECURITY_CONTEXT if security else MANUFACTURING_CONTEXT)
             if (needs_context or security) and _contains(visible, term)}
     if short_video:
-        cues = set(SHORT_VIDEO_CONTEXT.findall(visible))
+        # Prefer the existing proof when a previously cleared title has both cues.
+        cues = set(SHORT_VIDEO_CONTEXT.findall(visible) or SCROLL_FOOTAGE.findall(visible))
     negated = {term for term in matches | cues if re.search(
         r"\b(?:no|without) " + re.escape(term) + r"\b|\b" + re.escape(term)
         + r" (?:is )?(?:not visible|absent|not shown)\b", text)}

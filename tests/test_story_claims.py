@@ -442,6 +442,7 @@ def test_runner_claims_before_writer_and_retries_a_different_story(boundaries, t
     monkeypatch.setattr(job, "published_peer_context", lambda *a, **k: ("", []))
     monkeypatch.setattr(reel_checkpoint, "restore", lambda *a, **k: None)
     monkeypatch.setattr(job, "wait_for_deployment", forbidden)
+    monkeypatch.setattr("tools.review_retry_state.draft_retry", lambda *args: (None, None))
     first = [{**REPORTS[0], "newsroom": "The Verge", "published_at": NOW.isoformat(), "edition": "daily_news"}]
     second = [{**OTHER[0], "newsroom": "Ars Technica", "published_at": NOW.isoformat(), "edition": "daily_news"}]
     candidates = iter([first, second])

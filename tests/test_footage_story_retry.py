@@ -88,6 +88,7 @@ def test_white_opening_preflight_is_only_for_new_white_renders(runner, tmp_path,
     monkeypatch.setattr("tools.story_claims.enabled", lambda *_: False)
     monkeypatch.setattr("tools.files_white.selected", lambda *_: False)
     monkeypatch.setattr(white_story, "scheduled", lambda *_, **__: mode != "legacy")
+    monkeypatch.setattr("tools.review_retry_state.draft_retry", lambda *args: (None, None))
     sources = reports("tech_files")
     script = draft(sources, "Regulator fined Streamline")
     speech = "The app uses infinite scroll to autoplay videos."

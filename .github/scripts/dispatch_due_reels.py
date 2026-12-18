@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from tools.publishing_window import NEWS_SLOTS, in_window, next_window
 from tools.reel_delivery_policy import (stale_news, expired_record, queue_priority, FOOTAGE_METADATA_HOLD, FOOTAGE_REVIEW_HOLD,
-    MAX_WHITE_REPAIR_ATTEMPTS, WHITE_REPAIR_RUNNING)
+    MAX_WHITE_REPAIR_ATTEMPTS, WHITE_REPAIR_RUNNING, pending_review_retry)
 
 
 def deterministic_hold(api, key):
@@ -151,14 +151,14 @@ def recover(api, now, config, *, trigger_id=None, editorial_day=None, only_revie
         if weekly and not weekly_source:
             continue
         if hold:
-            if overnight and retry.get('dropped'):
+            if overnight and (retry.get('dropped') or retry.get('unfilmable_story')):
                 statuses.append({**status, 'status': 'stale_slot_dropped'})
                 continue
             if only_review_holds and retry.get("reason") == "review_recovered":
                 statuses.append({**status, "status": "review_already_recovered"})
                 continue
-            if retry.get("not_before") and datetime.fromisoformat(retry["not_before"]) > now:
-                statuses.append({**status, "status": "review_retry_wait", "not_before": retry["not_before"]})
+            if due := pending_review_retry(retry, now):
+                statuses.append({**status, "status": "review_retry_wait", "not_before": due})
                 continue
         queued = api.request(f"/contents/reel-delivery-queue/{day}-{slot['id']}.json", ref="cronisphere-history-state")
         queue_state = json.loads(base64.b64decode(queued["content"])).get("state") if queued else None

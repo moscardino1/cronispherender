@@ -346,6 +346,7 @@ def test_preparation_queues_validated_export_without_contacting_render(tmp_path,
         mocked('tools.reel_pacing.ready_at', return_value=None if clock_free else now.replace(hour=20, minute=36))
         mocked('tools.reel_checkpoint.restore')
         if lane == 'origins':
+            mocked('tools.origins_substitution.read', return_value=None)
             mocked('tools.tech_history_state.HistoryLedger', return_value=ledger)
             mocked('tools.tech_history.select_episode', return_value=({'id': 'history'}, None))
             mocked('tools.tech_video_queue.restore_ready', return_value=False)

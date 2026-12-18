@@ -15,6 +15,12 @@ WHITE_REPAIR_ORIGINAL = "held_flawed_white_story_export"
 MAX_WHITE_REPAIR_ATTEMPTS = 3
 
 
+def pending_review_retry(record, now):
+    """Return the stored retry deadline while new draft work is on hold."""
+    due = record.get("not_before")
+    return due if due and datetime.fromisoformat(due) > now else None
+
+
 def footage_retry_at(record, now, reset_at=None):
     """Schedule a bounded retry only while this story can still be delivered."""
     reset = datetime.fromtimestamp(reset_at, TZ) + timedelta(minutes=5) if reset_at else now

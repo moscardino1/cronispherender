@@ -72,6 +72,7 @@ def state(monkeypatch):
     monkeypatch.setenv("PUBLISH_EVENING", "true")
     monkeypatch.setenv("GITHUB_RUN_ID", "12345")
     monkeypatch.setenv("GITHUB_EVENT_NAME", "schedule")
+    monkeypatch.setattr("tools.review_retry_state.draft_retry", lambda *args: (None, None))
     return queue, ledger
 
 

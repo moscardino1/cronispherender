@@ -494,7 +494,7 @@ def _hot_white_job(now, *, event, day, forced, reuse):
 
 
 
-def _files_white_job(folder, day, now, queued, base, headers, token, ledger):
+def _files_white_job(folder, day, now, queued, base, headers, token, ledger, *, draft_hold=None):
     from tools import files_white
     from tools.delivery_queue import DeliveryQueue, defer
     from tools.reel_checkpoint import restore, restore_run, restored_preview
@@ -521,6 +521,8 @@ def _files_white_job(folder, day, now, queued, base, headers, token, ledger):
             raise ValueError("White Files reviewed input checkpoint unavailable")
     else:
         restore("tech_files", day, folder, publish_intent=True)
+    if draft_hold and not (folder / files_white.MANIFEST).is_file():
+        return draft_hold
     if restored_preview(folder) or not (folder / "script.json").is_file():
         raise ValueError("White Files requires a saved publish-intended reviewed script and cleared opening")
     from tools.white_spoken import require_capability as require_spoken
@@ -659,6 +661,7 @@ def main():
     if slot == "hot" and event == "schedule" and not queued and not previous:
         if DeliveryQueue(token).read(f"{day}-{slot}")[0] is not None:
             return {"date": day, "skipped": True, "reason": "already_queued"}
+    has_intent = previous is not None
     if previous and previous["state"] == "deferred":
         previous = None
     if previous and previous["state"] == "published":
@@ -681,14 +684,25 @@ def main():
         print(json.dumps(response.json()), flush=True)
         return response.json()
     from tools import white_story
+    draft_hold = unfilmable = None
+    source_run = os.getenv("REPLAY_SOURCE_RUN")
+    white_enabled = not queued and white_story.scheduled(slot, edition, publish=publish,
+            override=any((pilot, forced, replay, reuse, white_preview, day != day_today)))
+    automatic = white_enabled and slot in {"tech_files", "hot", "news"} and not has_intent
+    if publish and not queued and not reuse and (event == "schedule" or automatic):
+        from tools.review_retry_state import draft_retry
+        draft_hold, skipped_story = draft_retry(day, slot, token, now)
+        if automatic and skipped_story and (not source_run or skipped_story["run_id"] == source_run):
+            if DeliveryQueue(token).read(f"{day}-{slot}")[0] is not None:
+                return {"date": day, "skipped": True, "reason": "already_queued"}
+            unfilmable = skipped_story
     presentation = queued["script"].get("presentation") if queued else None
-    if not queued and white_story.scheduled(slot, edition, publish=publish,
-            override=any((pilot, forced, replay, reuse, white_preview, os.getenv("REPLAY_SOURCE_RUN"),
-                          day != day_today))):
+    if white_enabled and (not source_run or unfilmable):
         presentation = white_story.FORMAT
     if presentation == white_story.FORMAT:
         headers["X-White-Story"] = presentation
-        wait_for_deployment(base, headers, replay=replay, **slot_options)
+        if not draft_hold:
+            wait_for_deployment(base, headers, replay=replay, **slot_options)
     folder = Path("output/" + edition if edition in {"tech_files", "tech_backup"} else "output/evening_briefing")
     folder.mkdir(parents=True, exist_ok=True)
     from tools import files_white
@@ -697,7 +711,7 @@ def main():
     if files_white.selected(slot, edition, publish, queued):
         if any((pilot, forced, reuse, youtube)) or (replay and not queued) or (queued and os.getenv("REPLAY_SOURCE_RUN")):
             raise ValueError("White Files requires ordinary Files delivery and its own checkpoint")
-        return _files_white_job(folder, day, now, queued, base, headers, token, ledger)
+        return _files_white_job(folder, day, now, queued, base, headers, token, ledger, draft_hold=draft_hold)
     original_sources = queued["script"]["sources"] if queued else None
     if forced and reuse:
         forced_urls_match(folder, urls, single_source=single)
@@ -721,13 +735,24 @@ def main():
         restore_run(checkpoint_kind, day, folder, os.environ["REPLAY_SOURCE_RUN"], publish_intent=publish)
     else:
         restore(checkpoint_kind, day, folder, publish_intent=publish)
+    if draft_hold and not all((folder / name).is_file() for name, _ in FILES.values()):
+        return draft_hold
     from tools.reel_editorial_retry import (STORY_RETRY_EDITIONS, record_rejected_story,
                                            rejected_urls, require_story_retries, write_story)
     can_skip_story = not (replay or queued or forced or reuse)
     rejected = rejected_urls(folder, day) if can_skip_story else set()
+    recent_stories = [] if queued or replay or reuse else recent_story_context(token, day, edition, **slot_options)
+    if unfilmable and not (folder / "video_quality.json").exists():
+        # Exclude the failed reporting for this slot only. It is not a factual
+        # rejection. Never restore its script or cached raw reports as a new story.
+        rejected.update(unfilmable["editorial_sources"])
+        recent_stories = [*recent_stories, unfilmable,
+                          *({"title": title} for title in unfilmable["source_titles"])]
+        if edition == "after_close" and unfilmable["edition"] == "after_close":
+            edition = "daily_news"  # Existing evening fallback, same queue and ledger.
+        print(f"TECH_MEME {day}-{slot} skipping unfilmable reporting, selecting alternative", flush=True)
     script = None if forced else resume_script(folder, day, edition, replay=replay, original_sources=original_sources,
                                                 queued=queued, excluded_urls=rejected)
-    recent_stories = [] if queued or replay or reuse else recent_story_context(token, day, edition, **slot_options)
     if script and white_preview:
         try:
             script = check_hot_preview_script(script, day, now)
@@ -763,12 +788,23 @@ def main():
             reuse = True
         except (ValueError, RuntimeError, OSError, KeyError, TypeError):
             pass
+    if draft_hold:
+        if not reuse:
+            return draft_hold
+        if presentation == white_story.FORMAT:
+            wait_for_deployment(base, headers, replay=replay, **slot_options)
     active_claim = None
     if queued and queued.get("corrected_export") and not reuse:
         raise ValueError("Repaired White Story requires the exact restored export")
     if claimed and queued and not reuse:
         raise story_claims.ClaimBlocked("Queued News requires the original validated export")
     if not reuse:
+        # Recovery supplies a source run even for unfinished same-day work.
+        # Keep the scheduled layout without converting a completed legacy cut.
+        if automatic and source_run and not presentation and not (folder / "video_quality.json").exists():
+            presentation = white_story.FORMAT
+            headers["X-White-Story"] = presentation
+            wait_for_deployment(base, headers, replay=replay, **slot_options)
         if script:
             if claimed:
                 active_claim = story_claims.store(token).reserve(day, slot, script["sources"], now, replay=replay)
@@ -876,16 +912,29 @@ def main():
             script.pop("presentation", None)
         if queued:
             script["delivery_queue_id"] = queued["id"]
-        if presentation == white_story.FORMAT:
-            from tools.white_opening_preflight import prepare_white_opening
-
-            approved = prepare_white_opening(script, folder, slot=slot, queued=queued is not None)
-            if approved is not script:
-                script = approved
-                dump(folder / "script.json", script)
         from tools.tech_video_review import VisualPlanRejected
+        from tools.white_footage import FootageMetadataNoMatch
+        from tools.white_opening_preflight import REASON as OPENING_MISS, prepare_white_opening
         try:
+            if presentation == white_story.FORMAT:
+                approved = prepare_white_opening(script, folder, slot=slot, queued=queued is not None)
+                if approved is not script:
+                    script = approved
+                    dump(folder / "script.json", script)
             render_with_visual_recovery(script, folder, pilot=pilot, recent_assets=ledger.recent_assets(day))
+        except FootageMetadataNoMatch as exc:
+            if (automatic and presentation == white_story.FORMAT and not unfilmable
+                    and exc.reason in {OPENING_MISS, "no_compatible_white_beat", "no_compliant_white_cut"}
+                    and not (folder / "video_quality.json").exists()
+                    and DeliveryQueue(token).read(f"{day}-{slot}")[0] is None):
+                if active_claim:
+                    story_claims.store(token).reject(active_claim, day, slot, datetime.now(TZ))
+                exc.unfilmable_story = {
+                    "run_id": os.getenv("GITHUB_RUN_ID"), "edition": edition, "title": script["title"],
+                    "editorial_sources": [s["url"] for s in script["sources"]],
+                    "source_titles": [s["title"] for s in script["sources"]],
+                }
+            raise
         except VisualPlanRejected as exc:
             if active_claim:
                 story_claims.store(token).reject(active_claim, day, slot, datetime.now(TZ))

@@ -222,13 +222,16 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
     visuals = quality.get("scene_visuals", [])
     from tools.evening_render import cut_scene_plan, footage_cuts
     cuts = footage_cuts(script)
-    if (not isinstance(visuals, list) or len(visuals) != len(cuts) or any(
-            item.get("scene") != i or item.get("kind") != "video" or not all(item.get(k) for k in
-                ("stock_url", "stock_author", "stock_license", "stock_license_url"))
-            for (i, _, _), item in zip(cuts, visuals))):
+    if not isinstance(visuals, list) or len(visuals) != len(cuts):
         raise ValueError("Every narrated scene requires licensed moving video")
     from tools.tech_video_review import known_subject_mismatch
+    from tools.tech_meme_graphic import checked_graphic
     for (index, scene, covered), asset in zip(cuts, visuals):
+        if covered is None and checked_graphic(script, index, asset):
+            continue  # check_reel also checks the decoded graphic and aligned timing.
+        if (asset.get("scene") != index or asset.get("kind") != "video" or not all(asset.get(k) for k in
+                ("stock_url", "stock_author", "stock_license", "stock_license_url"))):
+            raise ValueError("Every narrated scene requires licensed moving video")
         _, contract = cut_scene_plan(script, index, scene, covered)
         if known_subject_mismatch(contract, asset):
             raise ValueError("Known wrong footage cannot satisfy the narrated subject")

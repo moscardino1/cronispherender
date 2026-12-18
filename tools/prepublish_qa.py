@@ -114,19 +114,26 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         visuals = quality.get("scene_visuals") or quality["source_end_card"]["scene_visuals"]
         if layout:
             brand_current.validate_layout(layout, visuals=visuals, photo_proof=contract["cover_relevance"])
-        if any(meta.get("kind", "video") != "video" for meta in visuals):
-            raise ValueError("Every narrated scene requires licensed moving video")
+        from tools import tech_meme_graphic
         from tools.evening_render import cut_scene_plan, footage_cuts
         cuts = footage_cuts(script)
         if not visuals or len(visuals) != len(cuts):
             raise ValueError("Scene/footage count mismatch")
-        if script.get("white_shot_repair"):
+        graphic_indices = []
+        for (index, _, covered), meta in zip(cuts, visuals):
+            if white and covered is None and tech_meme_graphic.checked_graphic(script, index, meta):
+                graphic_indices.append(index)
+            elif meta.get("kind", "video") != "video":
+                raise ValueError("Every narrated scene requires licensed moving video")
+        if script.get("white_shot_repair") or graphic_indices:
             from tools.video_briefing import align_scenes
             aligned = align_scenes(script, quality["white_words"], quality["source_end_card"]["narration_duration"])
             if script["scene_timing"] != [{"start": s["start"], "end": s["end"]} for s in aligned]:
                 raise ValueError("Merged shot timing differs from approved speech")
         metadata_reviews = []
         for (i, cut, covered), meta in zip(cuts, visuals):
+            if i in graphic_indices:
+                continue
             review = meta.get("visual_review", {})
             if "metadata_evidence" in review:
                 if meta.get("kind") != "video" or meta.get("scene") != i:
@@ -201,6 +208,8 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         motion = require_moving_scenes(video, timings, folder, opening_seconds=0, narration_starts_at=0)
         if white:
             caption_verification = white_story.validate_presentation(video, folder, script, quality, shutil.which("ffmpeg"))
+            for index in graphic_indices:
+                tech_meme_graphic.verify(video, shutil.which("ffmpeg"), script, index)
         else:
             from tools.tech_history_branding import narration_offset, OPENING_VERSION
             opening = end.get("opening_cover", {})
@@ -241,6 +250,7 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         if white or metadata_reviews:
             result["footage_metadata_reviews"] = metadata_reviews
         if white:
+            result["narration_graphics"] = graphic_indices
             result["white_caption_verification"] = caption_verification
             result["white_story_meme"] = script["white_story_meme"]
     except (ValueError, KeyError, TypeError, OSError, RuntimeError, subprocess.SubprocessError) as exc:

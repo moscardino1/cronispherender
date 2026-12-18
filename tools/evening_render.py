@@ -238,7 +238,7 @@ def footage_scene_plan(script, scene, index, *, include_industry=True, metadata_
     try:
         queries = ([(SCROLL_QUERY, ("phone", "smartphone"))] if scroll
                    else approved_scene_queries(scene, script["narration"]))
-    except UnfilmableStockQuery:
+    except (UnfilmableStockQuery, GenericSoftwareStockQuery):
         if metadata_method != WHITE_METADATA_METHOD:
             raise
         queries = []
@@ -427,7 +427,7 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
     sources, parts, scene_assets, photos = [], [], [], []
     stock = folder / "stock"
     stock.mkdir(exist_ok=True)
-    plans = [footage_scene_plan(script, scene, i) for i, scene in enumerate(scenes)]
+    plans = [] if white else [footage_scene_plan(script, scene, i) for i, scene in enumerate(scenes)]
     from tools.footage_probe import probe_all
     from tools.openrouter_client import FootageReviewUnavailable, ReviewUnavailable
     from tools.white_footage import FootageMetadataNoMatch, WHITE_METADATA_METHOD
@@ -451,7 +451,17 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
             raise FootageReviewUnavailable.from_error(exc) from exc
         raise
     clips = {}
+    graphics = {}
     if white:
+        from tools import tech_meme_graphic
+
+        def use_graphic(index, cause):
+            if os.getenv("DELIVERY_QUEUE_ID") or not tech_meme_graphic.eligible(script, index):
+                return False
+            graphics[index] = tech_meme_graphic.graphic_record(script, index)
+            print(f"TECH_MEME scene={index} visual=narration_graphic reason={cause}", flush=True)
+            return True
+
         for i, scene in enumerate(scenes):
             if "white_shot_repair" in script and i in script["white_shot_repair"].values():
                 continue
@@ -460,9 +470,13 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
                                                 scene["end"] - scene["start"], used_clips)
             except FootageMetadataNoMatch as exc:
                 if "white_shot_repair" in script:
+                    if use_graphic(i, exc.reason):
+                        continue
                     hold_white_cut(no_cut, fingerprint, i, "no_compliant_white_cut", exc)
                 merge = white_merge_plan(script, i, clips)
-                if merge is None:
+                if merge is None or merge[0]["anchor"] in graphics:
+                    if use_graphic(i, exc.reason):
+                        continue
                     hold_white_cut(no_cut, fingerprint, i, "no_compatible_white_beat", exc)
                 repair, span, story, plan = merge
                 script["white_shot_repair"] = repair
@@ -472,12 +486,19 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
                 try:
                     clips[anchor] = select_reviewed_clip(story, plan, folder, stock, anchor,
                                                          span["end"] - span["start"], used_clips)
-                except FootageMetadataNoMatch as unmerged:
-                    hold_white_cut(no_cut, fingerprint, i, "no_compliant_white_cut", unmerged)
                 except ReviewUnavailable as unavailable:
+                    script.pop("white_shot_repair")
+                    if anchor in clips:
+                        used_clips.add(_stock_video_memory_key(clips[anchor][2]))
+                    if use_graphic(i, getattr(unavailable, "reason", "stock_unavailable")):
+                        continue
+                    if isinstance(unavailable, FootageMetadataNoMatch):
+                        hold_white_cut(no_cut, fingerprint, i, "no_compliant_white_cut", unavailable)
                     raise FootageReviewUnavailable.from_error(unavailable) from unavailable
                 print(f"WHITE_FOOTAGE_MERGE scene={i} anchor={anchor} narration=unchanged", flush=True)
             except ReviewUnavailable as exc:
+                if use_graphic(i, "stock_unavailable"):
+                    continue
                 raise FootageReviewUnavailable.from_error(exc) from exc
     for position, (i, scene, _) in enumerate(footage_cuts(script)):
         seconds = scene["end"] - scene["start"]
@@ -492,6 +513,11 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False):
             write_captions(scene_words, captions, post_style=True, story_layout=True, **caption_options)
         story, visual_scene = plans[i]
         destination = folder / f"scene_{i}.mp4"
+        if i in graphics:
+            tech_meme_graphic.render(script, i, ffmpeg, segment_audio, destination)
+            scene_assets.append(graphics[i])
+            parts.append(destination)
+            continue
         kwargs = dict(ffmpeg=ffmpeg, audio=segment_audio, subtitles=None if white else captions, destination=destination,
                       duration=seconds, label="", headline="", date_label="", story_layout=True)
         # The first footage begins immediately; every spoken second is visible.

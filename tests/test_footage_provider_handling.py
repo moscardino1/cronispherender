@@ -411,6 +411,8 @@ def test_short_video_opening_cue_is_required_in_cleared_metadata_and_provenance(
            clip("tiktok app smartphone short video feed", 5), clip("smartphone short video feed", 6, license=""),
            clip("smartphone short video feed", 8, context="Actual event footage")]
     good = clip("smartphone scrolling short videos", 7)
+    assert metadata_decision(scene, clip("scrolling through social media on smartphone", 10))[1] == "pass"
+    assert metadata_decision(scene, clip("person checking smartphone", 11))[1] == "missing_short_video_context"
     assert all(metadata_decision(scene, item)[1] != "pass" for item in bad)
     monkeypatch.setattr(youtube_daily, "_search_stock_video_candidates", Mock(return_value=[*bad, good]))
     download = Mock(side_effect=lambda url, path: path.write_bytes(b"reviewed fixture"))

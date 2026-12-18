@@ -232,6 +232,7 @@ def test_white_caption_keeps_reviewed_headline_source_and_art_credit():
 
 @pytest.mark.parametrize("slot,edition,merge", [
     ("news", "tech_files", False), ("hot", "daily_news", True), ("news", "after_close", False),
+    ("news", "tech_files", "graphics"),
 ])
 def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch, capfd, slot, edition, merge):
     import json
@@ -284,7 +285,23 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
     monkeypatch.setattr(youtube_daily, "_record_stock_video_use", lambda *args: None)
     monkeypatch.setattr(openrouter_client, "review_json", image_api := Mock(
         side_effect=AssertionError("The slot must not call an image reviewer")))
-    if merge:
+    if merge == "graphics":
+        from tools import evening_publish
+        script.update(version=evening_publish.VERSION, pilot=False, delivery_queue_id=f"{day}-tech_files")
+        script["fact_review"].update(coherent=True, natural_spoken=True, visuals_relevant=True)
+        from tools.white_footage import FootageMetadataNoMatch
+        from tools.openrouter_client import ReviewUnavailable
+        select = tech_video_review.select_reviewed_clip
+
+        def opening_only(story, scene, folder, stock, index, seconds, used):
+            if index == 3:
+                raise ReviewUnavailable("stock provider timeout")
+            if index or seconds > 4:
+                raise FootageMetadataNoMatch(index)
+            return select(story, scene, folder, stock, index, seconds, used)
+
+        monkeypatch.setattr(tech_video_review, "select_reviewed_clip", opening_only)
+    elif merge:
         from tools.white_footage import FootageMetadataNoMatch
         select = tech_video_review.select_reviewed_clip
 
@@ -297,6 +314,24 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
     quality = evening_render.render(script, tmp_path)
     proof = json.loads((tmp_path / "prepublish_qa.json").read_text())
     assert quality["passed"] and proof["passed"]
+    if merge == "graphics":
+        from tools import prepublish_qa
+        assert proof["narration_graphics"] == [1, 2, 3]
+        assert [item["asset_id"] for item in proof["footage_metadata_reviews"]] == ["3"]
+        assert len(quality["visual_assets"]) == 1
+        assert "white_shot_repair" not in script
+        assert len(white_story.story_panels(script, script["white_story_meme"])[0]) == 3
+        # Fixture reporting is synthetic. Validate actual bytes, digests and
+        # presentation via the receiver independent of the renderer's report.
+        monkeypatch.setattr(evening_publish, "validate_source", lambda *args: None)
+        monkeypatch.setattr(evening_publish, "validate_draft", lambda value, *_: value)
+        received = evening_publish.validate_artifact(tmp_path, day, edition=edition)
+        assert received["quality"]["scene_visuals"] == quality["scene_visuals"]
+        image_api.assert_not_called()
+        quality["scene_visuals"][1]["publishers"] = ["Wrong Publisher"]
+        with pytest.raises(prepublish_qa.QARejected, match="Changed Tech Meme graphic"):
+            prepublish_qa.check_reel(tmp_path, script=script, quality=quality)
+        return
     assert [item["asset_id"] for item in proof["footage_metadata_reviews"]] == (
         ["3", "4", "5"] if merge else ["3", "4", "5", "6"])
     assert "using" in proof["footage_metadata_reviews"][0]["matched_terms"]

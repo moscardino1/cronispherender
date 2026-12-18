@@ -34,6 +34,20 @@ def _store(token=None):
     return ReviewRetryState(token) if token and os.getenv("GITHUB_REPOSITORY") else None
 
 
+def draft_retry(day, slot, token, now):
+    """Read the recovery hold without changing it or consuming a retry."""
+    store = _store(token)
+    if store is None:
+        return None, None
+    from tools.reel_delivery_policy import pending_review_retry
+
+    record, _ = store.read_path(f"/contents/review-retry/{day}-{slot}.json")
+    due = pending_review_retry(record, now)
+    if due:
+        return {"date": day, "skipped": True, "reason": "review_retry_wait", "not_before": due}, None
+    return None, record.get("unfilmable_story")
+
+
 def provider_reset(provider, token=None):
     if provider in _resets:
         return _resets[provider]
@@ -87,7 +101,16 @@ def record_unavailable(day, slot, token=None, now=None, error=None):
         reason = FOOTAGE_METADATA_HOLD if isinstance(error, FootageMetadataNoMatch) else FOOTAGE_REVIEW_HOLD
         if isinstance(error, FootageMetadataNoMatch) and error.reason != FOOTAGE_METADATA_HOLD:
             record["footage_detail"] = error.reason
-            due = None  # A completed, bounded White replan cannot improve on a blind retry.
+            # A blind retry cannot improve an exhausted shot plan. Only a fresh
+            # automatic story may use the remaining same-day recovery opportunity.
+            alternate = getattr(error, "unfilmable_story", None)
+            if (alternate and due and due.astimezone(TZ).date().isoformat() == day
+                    and not record.get("unfilmable_story")):
+                record["unfilmable_story"] = alternate
+                print(f"TECH_MEME {day}-{slot} reason={error.reason} "
+                      f"next=select_different_story not_before={due.isoformat()}", flush=True)
+            else:
+                due = None
         else:
             record.pop("footage_detail", None)
         record["retry_exhausted"] = due is None
@@ -139,6 +162,7 @@ def clear_unavailable(day, slot, token=None):
     path = f"/contents/review-retry/{day}-{slot}.json"
     record, sha = store.read_path(path)
     if record:
+        record.pop("unfilmable_story", None)
         record.update(not_before=datetime.now(TZ).isoformat(), reason="review_recovered", defers=0, retry_exhausted=False)
         store.write_path(path, record, sha)
 

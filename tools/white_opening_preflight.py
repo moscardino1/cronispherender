@@ -30,7 +30,8 @@ def opening_reference(script, scene):
 
 def scroll_subject_plan(script, scene):
     reference = opening_reference(script, scene)
-    if any(SHORT_VIDEO_CONTEXT.search(text) and SCROLL_ACTIVITY.search(text) and re.search(r"\bvideos?\b", text)
+    if any(SHORT_VIDEO_CONTEXT.search(text) and SCROLL_ACTIVITY.search(text)
+           and re.search(r"\b(?:videos?|tiktok|reels)\b", text)
            for text in map(_words, (scene["narration"], reference))):
         return asdict(SubjectPlan(SCROLL_QUERY, scene["narration"], SCROLL_RELATIONSHIP, reference))
     return None

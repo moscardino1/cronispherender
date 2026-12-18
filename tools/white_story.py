@@ -242,7 +242,7 @@ def required_text_pixels(frame, plate, box):
 def visual_credits(art, footage):
     credits = [art["credit"] + " / " + art["source_url"]]
     credits.extend("Footage: " + record["stock_author"] + " / " + record["stock_license_url"]
-                   for record in footage)
+                   for record in footage if record.get("kind", "video") == "video")
     return list(dict.fromkeys(credits))
 
 

@@ -49,7 +49,7 @@ def key(kind, day):
     paths += [ROOT / "editorial" / name for name in ("tech_history.json", "tech_video_policy.json", "daily_news.json", "reel_creative_experiment.json")]
     if kind in {"tech_files", "hot", "news", "origins", "tech_drawn"}:
         paths += [ROOT / "tools" / name for name in
-                  ("white_story.py", "white_spoken.py", "white_footage.py", "white_opening_preflight.py", "white_story_meme.py")]
+                  ("white_story.py", "tech_meme_graphic.py", "white_spoken.py", "white_footage.py", "white_opening_preflight.py", "white_story_meme.py")]
         for directory in ("white-story", "art", "memes"):
             paths += list((ROOT / "assets" / directory).iterdir())
     if kind == "origins":
