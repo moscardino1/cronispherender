@@ -266,36 +266,64 @@ def copy_tokens(text):
     return re.findall(r"\w+(?:['.&-]\w+)*", text.lower().replace("’", "'"))
 
 
-def copied_run_diagnostics(tokens, source_runs, source_tokens=None):
-    starts = [i for i in range(len(tokens) - 9) if tuple(tokens[i:i + 10]) in source_runs]
-    covered = {position for start in starts for position in range(start, start + 10)}
+def copied_run_diagnostics(tokens, source_runs, source_tokens=None, *, min_match=10):
+    starts = [i for i in range(len(tokens) - min_match + 1) if tuple(tokens[i:i + min_match]) in source_runs]
+    covered = {position for start in starts for position in range(start, start + min_match)}
     longest = current = 0
     previous = None
     for start in starts:
         current = current + 1 if previous is not None and start == previous + 1 else 1
-        longest = max(longest, current + 9)
+        longest = max(longest, current + min_match - 1)
         previous = start
     if source_tokens is not None:
         positions = {}
-        for i in range(len(source_tokens) - 9):
-            positions.setdefault(tuple(source_tokens[i:i + 10]), []).append(i)
+        for i in range(len(source_tokens) - min_match + 1):
+            positions.setdefault(tuple(source_tokens[i:i + min_match]), []).append(i)
         longest = 0
         for start in starts:
-            for source_start in positions.get(tuple(tokens[start:start + 10]), []):
-                length = 10
+            for source_start in positions.get(tuple(tokens[start:start + min_match]), []):
+                length = min_match
                 while (start + length < len(tokens) and source_start + length < len(source_tokens)
                        and tokens[start + length] == source_tokens[source_start + length]):
                     length += 1
                 longest = max(longest, length)
-    return {'runs': [' '.join(tokens[i:i + 10]) for i in starts],
+    return {'runs': [' '.join(tokens[i:i + min_match]) for i in starts],
             'covered_fraction': len(covered) / len(tokens) if tokens else 0.0, 'longest_run': longest}
+
+
+def news_copy_diagnostics(spoken, sources):
+    # Preserve the short-match advisory. For cumulative hard coverage, count
+    # passages rather than repeated fragments of the same reported facts.
+    # Source boundaries cannot contribute matching words to the same passage.
+    articles = [copy_tokens(source['text']) for source in sources]
+    separated = [token for article in articles for token in [*article, '\0']]
+
+    def runs(size):
+        return {tuple(tokens[i:i + size]) for tokens in articles for i in range(len(tokens) - size + 1)}
+
+    diagnostic = copied_run_diagnostics(spoken, runs(10), separated)
+    diagnostic['passage_fraction'] = copied_run_diagnostics(spoken, runs(15), min_match=15)['covered_fraction']
+    return diagnostic
+
+
+def relaxed_news_narration(edition, slot):
+    return slot == 'news' and edition in {'after_close', 'daily_news'}
+
+
+def spoken_opening_warning(sentence):
+    words, characters = len(sentence.split()), len(sentence)
+    if words > MAX_OPENING_WORDS or characters > 180:
+        return (f'Factual opener exceeds preferred {MAX_OPENING_WORDS} words / 180 characters '
+                f'({words} words / {characters} characters)')
+    return None
 
 
 def classify_copied_runs(diagnostic, config, *, span_only=False):
     if not diagnostic['runs']:
         return None, None
     message = "Paraphrase these copied runs: " + repr(diagnostic['runs'][:6])
-    blocks = ((not span_only and diagnostic['covered_fraction'] >= config['copied_run_block_fraction'])
+    hard_coverage = diagnostic.get('passage_fraction', diagnostic['covered_fraction'])
+    blocks = ((not span_only and hard_coverage >= config['copied_run_block_fraction'])
               or diagnostic['longest_run'] >= config['copied_run_block_tokens'])
     return ('issue' if blocks else 'warning'), message
 
@@ -397,7 +425,7 @@ class UnchangedNarrationError(ValueError):
     """Formatting changes are not a correction of a rejected spoken claim."""
 
 
-def repair_narration(narration, sources, issues, model):
+def repair_narration(narration, sources, issues, model, *, relaxed=False):
     """Replace disputed sentences while keeping the rest of the reviewed copy."""
     from tools.openrouter_client import generate_json
     sentences = complete_sentences(narration)
@@ -422,7 +450,8 @@ def repair_narration(narration, sources, issues, model):
         if type(index) is not int or not 1 <= index <= len(sentences) or index in used:
             raise ValueError("Editorial repair needs unique valid sentence indexes")
         parsed = complete_sentences(text)
-        if len(parsed) != 1 or parsed[0] != text or len(text.split()) > (MAX_OPENING_WORDS if index == 1 else MAX_SENTENCE_WORDS):
+        limit = MAX_OPENING_WORDS if index == 1 and not relaxed else MAX_SENTENCE_WORDS
+        if len(parsed) != 1 or parsed[0] != text or len(text.split()) > limit:
             raise ValueError("Editorial repair needs one complete short sentence per replacement")
         sentences[index - 1] = text
         used.add(index)
@@ -537,10 +566,11 @@ def _charge_scope_errors(draft, sources):
     return errors
 
 
-def draft_errors(draft, sources, *, warnings=None):
+def draft_errors(draft, sources, *, warnings=None, slot=None):
     """Report all mechanical issues together, not one defect per model retry."""
     from tools.reel_formats import edition_for
     edition = edition_for(sources)
+    relaxed = relaxed_news_narration(edition, slot)
     errors = []
     for label, text, minimum in [("title", draft.get("title"), 3)] + [
             (f"scenes[{i}].headline", s.get("headline"), 2) for i, s in enumerate(draft.get("scenes", []))]:
@@ -569,7 +599,10 @@ def draft_errors(draft, sources, *, warnings=None):
         if not sentences or " ".join(sentences) != text:
             errors.append(f"scenes[{i}].narration: incomplete sentence(s)")
         for sentence in sentences:
-            limit = MAX_OPENING_WORDS if i == 0 and sentence == sentences[0] else MAX_SENTENCE_WORDS
+            opening = i == 0 and sentence == sentences[0]
+            limit = MAX_OPENING_WORDS if opening and not relaxed else MAX_SENTENCE_WORDS
+            if opening and relaxed and warnings is not None and (warning := spoken_opening_warning(sentence)):
+                warnings.append({'scene': i, 'check': 'spoken_opening_length_advisory', 'message': warning})
             if len(sentence.split()) > limit:
                 errors.append(f"scenes[{i}]: rewrite/split this {len(sentence.split())}-word sentence (max {limit}): {sentence}")
         supporting = []
@@ -596,14 +629,15 @@ def draft_errors(draft, sources, *, warnings=None):
         all_runs.update(runs)
         all_source_tokens.extend([*tokens, '\0'])
         diagnostic = copied_run_diagnostics(spoken, runs, tokens)
-        if diagnostic['runs']:
+        if diagnostic['runs'] and not relaxed:
             from tools.tech_video_editor import policy
             classification, _ = classify_copied_runs(diagnostic, policy(), span_only=True)
             if classification == 'issue':
                 errors.append(f"scenes[{i}]: rewrite copied phrasing, do not just change one word: {diagnostic['runs'][:4]}")
             elif warnings is not None:
                 warnings.append({'scene': i, 'check': 'copied_runs_advisory', **diagnostic})
-    diagnostic = copied_run_diagnostics(all_spoken, all_runs, all_source_tokens)
+    diagnostic = (news_copy_diagnostics(all_spoken, sources) if relaxed
+                  else copied_run_diagnostics(all_spoken, all_runs, all_source_tokens))
     if diagnostic['runs']:
         from tools.tech_video_editor import policy
         classification, _ = classify_copied_runs(diagnostic, policy())
@@ -833,9 +867,10 @@ def repair_numeric_bindings(draft, sources, model, folder):
         existing.extend(item for item in chosen if (item['source_id'], item['evidence_id']) not in known)
 
 
-def validate_draft(draft, sources, day, *, warnings=None, local_cards=False, excluded_reports=()):
+def validate_draft(draft, sources, day, *, warnings=None, local_cards=False, excluded_reports=(), slot=None):
     from tools.reel_formats import edition_for
     edition = edition_for(sources)
+    relaxed = relaxed_news_narration(edition, slot)
     if draft.get("edition", edition) != edition:
         raise ValueError("Script edition does not match its sources")
     from tools.tech_history_branding import validate_cover_title
@@ -890,7 +925,8 @@ def validate_draft(draft, sources, day, *, warnings=None, local_cards=False, exc
             raise ValueError("Use a concrete 2–6 word visual subject")
         scene["narration"] = text
         sentences.extend(parsed)
-    diagnostic = copied_run_diagnostics(all_spoken, all_runs, all_source_tokens)
+    diagnostic = (news_copy_diagnostics(all_spoken, sources) if relaxed
+                  else copied_run_diagnostics(all_spoken, all_runs, all_source_tokens))
     if diagnostic['runs']:
         from tools.tech_video_editor import policy
         classification, _ = classify_copied_runs(diagnostic, policy())
@@ -900,7 +936,7 @@ def validate_draft(draft, sources, day, *, warnings=None, local_cards=False, exc
             warnings.append({'scene': None, 'check': 'copied_runs_advisory', **diagnostic})
     if len(used) < minimum_cited_newsrooms(sources):
         raise ValueError("Support the script with two independent newsrooms")
-    if len(sentences[0].split()) > MAX_OPENING_WORDS:
+    if not relaxed and len(sentences[0].split()) > MAX_OPENING_WORDS:
         raise ValueError(f"First sentence has {len(sentences[0].split())} words; rewrite to at most {MAX_OPENING_WORDS}: {sentences[0]}")
     speech = " ".join(s["narration"] for s in scenes)
     if len(speech.split()) > MAX_WORDS or (edition == "after_close" and len(speech.split()) < 40):
@@ -972,10 +1008,12 @@ def focus_reports(sources):
 
 def build_script(sources, day, folder, *, correction="", word_target=None, _narrative_revision=0, _revised_narration="",
                  previous_reel="", replay=False, local_cards=False, hot_clock=None, hot_excluded=(),
-                 allow_hot_sentence_shape_repair=False, hot_slot=False):
+                 allow_hot_sentence_shape_repair=False, hot_slot=False, slot=None):
     from tools.openrouter_client import generate_json, get_available_free_models
     from tools.reel_formats import edition_for
     edition = edition_for(sources)
+    relaxed = relaxed_news_narration(edition, slot) and not (hot_slot or hot_clock is not None)
+    validation_slot = slot if relaxed else None
     excluded_reports = ()
     if local_cards:
         from tools import news_card_plan
@@ -1171,11 +1209,15 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             issues.append(f"There are {len(narration.split())} words; target {target}, {requirement}. Remove unrelated developments instead of compressing every headline.")
         if not schema_issues and (not sentences or " ".join(sentences) != narration):
             issues.append("Use complete sentences, with no cut-off ending")
-        if sentences and (len(sentences[0].split()) > MAX_OPENING_WORDS or len(sentences[0]) > 180):
-            issues.append(f"Shorten the factual opening to <={MAX_OPENING_WORDS} words and <=180 characters: " + sentences[0])
+        if sentences and (warning := spoken_opening_warning(sentences[0])):
+            if relaxed:
+                warnings.append(warning)
+            else:
+                issues.append(f"Shorten the factual opening to <={MAX_OPENING_WORDS} words and <=180 characters: " + sentences[0])
         issues.extend("Split this long sentence: " + s for s in sentences if len(s.split()) > MAX_SENTENCE_WORDS)
         tokens = copy_tokens(narration)
-        copied = copied_run_diagnostics(tokens, source_runs, source_tokens)
+        copied = (news_copy_diagnostics(tokens, sources) if relaxed
+                  else copied_run_diagnostics(tokens, source_runs, source_tokens))
         if copied['runs']:
             from tools.tech_video_editor import policy
             classification, message = classify_copied_runs(copied, policy())
@@ -1378,13 +1420,13 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 except UnsupportedNarrationEvidence as exc:
                     if _narrative_revision >= 2:
                         raise EditorialRejected('Narration still contains unsupported numbers after bounded repairs: ' + str(exc)) from exc
-                    revised = repair_narration(narration, writing_sources, [str(exc)], model)
+                    revised = repair_narration(narration, writing_sources, [str(exc)], model, relaxed=relaxed)
                     return build_script(sources, day, folder / 'narration-revision',
                         correction=correction + '\nFix unsupported numeric claims: ' + str(exc),
                         word_target=word_target, _narrative_revision=_narrative_revision + 1,
-                        _revised_narration=revised, previous_reel=previous_reel, replay=replay)
+                        _revised_narration=revised, previous_reel=previous_reel, replay=replay, slot=slot)
             packaging_warnings = []
-            mechanical = draft_errors(draft, sources, warnings=packaging_warnings)
+            mechanical = draft_errors(draft, sources, warnings=packaging_warnings, slot=validation_slot)
             if mechanical:
                 raise ValueError("\n".join(mechanical))
             repair_visual_plans(draft, model, folder, attempt, visual_repairs)
@@ -1393,9 +1435,9 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 news_card_plan.require_one_story(draft["scenes"], sources, excluded_reports)
             if local_cards:
                 script = validate_draft(draft, sources, day, warnings=packaging_warnings,
-                                        local_cards=True, excluded_reports=excluded_reports)
+                                        local_cards=True, excluded_reports=excluded_reports, slot=validation_slot)
             else:
-                script = validate_draft(draft, sources, day, warnings=packaging_warnings)
+                script = validate_draft(draft, sources, day, warnings=packaging_warnings, slot=validation_slot)
             warn_abstract_queries(script["scenes"], packaging_warnings)
             (folder / 'packaging_warnings.json').write_text(json.dumps(packaging_warnings, indent=2))
             from tools.evening_render import build_caption
@@ -1410,7 +1452,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                     fallback_reason = "repeats_paragraph"
                     why = source_line
                     draft.update(caption=why, why_it_matters=why)
-                    script = validate_draft(draft, sources, day)
+                    script = validate_draft(draft, sources, day, slot=validation_slot)
             if fallback_reason:
                 if allow_caption_fallback:
                     print(f"Caption fallback: {fallback_reason} -> source line", flush=True)
@@ -1421,7 +1463,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                     if not allow_caption_fallback:
                         raise
                     draft.update(caption="", why_it_matters="", caption_fallback=fallback_reason)
-                    script = validate_draft(draft, sources, day)
+                    script = validate_draft(draft, sources, day, slot=validation_slot)
                     build_caption(script)
             if script["narration"] != narration:
                 raise ValueError("Preserve approved_narration exactly when splitting it into scenes")
@@ -1486,23 +1528,23 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                         raise EditorialRejected("Hot development failed review; no regeneration of the rejected story")
                     return build_script(sources, day, folder / "narration-revision",
                         correction="Rebuild the disputed sentences AND their evidence bindings: " + json.dumps(review["narration_issues"]),
-                        word_target=word_target, _narrative_revision=_narrative_revision + 1, previous_reel=previous_reel, replay=replay, local_cards=local_cards, hot_slot=hot_slot)
+                        word_target=word_target, _narrative_revision=_narrative_revision + 1, previous_reel=previous_reel, replay=replay, local_cards=local_cards, hot_slot=hot_slot, slot=slot)
                 try:
-                    revised = repair_narration(narration, writing_sources, review["narration_issues"], model)
+                    revised = repair_narration(narration, writing_sources, review["narration_issues"], model, relaxed=relaxed)
                 except UnchangedNarrationError:
                     # Do not spend another packaging/review round on a cosmetic
                     # edit. Regenerate within the same two-revision budget.
                     return build_script(sources, day, folder / "narration-revision",
                         correction=correction + "\nWrite a fresh explanation. Avoid these rejected claims and defects: " +
                         json.dumps(review["narration_issues"]), word_target=word_target,
-                        _narrative_revision=_narrative_revision + 1, previous_reel=previous_reel, replay=replay)
+                        _narrative_revision=_narrative_revision + 1, previous_reel=previous_reel, replay=replay, slot=slot)
                 except (ValueError, TypeError, KeyError) as exc:
                     raise RuntimeError("Rejected narration was not repaired; refusing to repackage the same claims") from exc
                 (folder / "narration_repair.json").write_text(json.dumps({"narration": revised}, indent=2))
                 return build_script(sources, day, folder / "narration-revision",
                     correction=correction + "\nRevise the previous narration: " + narration + "\nFix: " +
                     json.dumps(review["narration_issues"]), word_target=word_target,
-                    _narrative_revision=_narrative_revision + 1, _revised_narration=revised, previous_reel=previous_reel, replay=replay)
+                    _narrative_revision=_narrative_revision + 1, _revised_narration=revised, previous_reel=previous_reel, replay=replay, slot=slot)
             if review.get("narration_issues"):
                 raise EditorialRejected("Narration still fails editorial review after targeted repairs: " + json.dumps(review))
             if not all(review.get(k) is True for k in ("supported", "natural_spoken", "coherent", "visuals_relevant")) or review.get("issues"):

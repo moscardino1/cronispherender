@@ -20,7 +20,7 @@ from tools.publishing_window import NEWS_SLOTS, slot_for, slot_time
 from tools.reel_credits import require_white_follow_capability
 
 
-def resume_script(folder, day, edition, *, replay=False, original_sources=None, queued=None, excluded_urls=()):
+def resume_script(folder, day, edition, *, replay=False, original_sources=None, queued=None, excluded_urls=(), slot=None):
     from tools.evening_script import validate_draft
     from tools.evening_sources import validate_source
     try:
@@ -58,7 +58,7 @@ def resume_script(folder, day, edition, *, replay=False, original_sources=None, 
                     validate_queued_source(source, day, bound)
                 else:
                     validate_source(source, day)
-        validated = validate_draft(script, script["sources"], day)
+        validated = validate_draft(script, script["sources"], day, slot=slot)
         if validated["narration"] != script["narration"]:
             return None
         return script
@@ -91,7 +91,7 @@ def resume_reports(folder, day, edition, *, excluded_urls=()):
         return None
 
 
-def render_with_visual_recovery(script, folder, *, pilot=False, recent_assets=()):
+def render_with_visual_recovery(script, folder, *, pilot=False, recent_assets=(), slot=None):
     """Revise an unfilmable plan once; provider outages retain the approved edit."""
     from tools.footage_diagnostics import CONCRETE_QUERY_RULE, revision_diagnostics
     from tools.tech_video_editor import digest
@@ -111,7 +111,7 @@ def render_with_visual_recovery(script, folder, *, pilot=False, recent_assets=()
             raise RuntimeError("Queued narration is immutable; its footage plan cannot be replaced with a different story")
         print("Footage plan exhausted; making one source-grounded, reviewed revision.", flush=True)
         revised = build_script(script["sources"], script["date"], folder / "writing" / "visual-revision",
-            replay=script.get("replay", False), correction=(
+            replay=script.get("replay", False), slot=slot, correction=(
                 "The previous real-video plan failed after alternate searches. Revise the explanation to use "
                 "filmable physical subjects supported by these SAME reports. Keep uncertainty and attribution. "
                 "Leave out the failed scene's unfilmable detail and use other supported material from the reports. "
@@ -782,7 +782,7 @@ def main():
     can_skip_story = not (replay or queued or forced or reuse)
     rejected = rejected_urls(folder, day) if can_skip_story else set()
     script = None if forced else resume_script(folder, day, edition, replay=replay, original_sources=original_sources,
-                                                queued=queued, excluded_urls=rejected)
+                                                queued=queued, excluded_urls=rejected, slot=slot)
     recent_stories = [] if queued or replay or reuse else recent_story_context(token, day, edition, **slot_options)
     if script and white_preview:
         try:
@@ -895,7 +895,7 @@ def main():
                 active_claim = story_claims.store(token).reserve(day, slot, sources, now, replay=replay)
             from tools.evening_script import EditorialRejected
             try:
-                writer = partial(build_script, hot_slot=True) if slot == "hot" and not (forced or replay) else build_script
+                writer = partial(build_script, slot=slot, hot_slot=slot == "hot" and not (forced or replay))
                 if white_preview:
                     writer = partial(build_script, hot_clock=now, allow_hot_sentence_shape_repair=True, correction=(
                         "Ground the spoken sentences in excerpts from both independent newsrooms. "
@@ -954,7 +954,7 @@ def main():
             if footage_plan is not None:
                 render(script, folder, pilot=pilot, recent_assets=asset_history, white_footage_plan=footage_plan)
             else:
-                render_with_visual_recovery(script, folder, pilot=pilot, recent_assets=asset_history)
+                render_with_visual_recovery(script, folder, pilot=pilot, recent_assets=asset_history, slot=slot)
         except VisualPlanRejected as exc:
             if active_claim:
                 story_claims.store(token).reject(active_claim, day, slot, datetime.now(TZ))

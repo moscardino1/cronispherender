@@ -188,7 +188,7 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
                 validate_queued_source(source, day, queued)
             else:
                 validate_source(source, day)
-    validated = validate_draft(script, sources, day)
+    validated = validate_draft(script, sources, day, slot=slot)
     if edition is not None and validated["edition"] != edition:
         raise ValueError("Artifact belongs to another daily reel slot")
     if validated["narration"] != script.get("narration"):

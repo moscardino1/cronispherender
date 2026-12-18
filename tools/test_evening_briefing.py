@@ -1135,3 +1135,62 @@ def test_whole_script_fraction_straddles_threshold(draft, reports, tail, blocked
     else:
         validate_draft(draft, reports, DAY, warnings=warnings)
         assert any(w['check'] == 'copied_runs_advisory' for w in warnings)
+
+
+@pytest.mark.parametrize('edition', ['after_close', 'daily_news'])
+def test_evening_slot_opener_and_short_source_overlap_are_advisory(draft, reports, edition):
+    from tools.evening_script import draft_errors, news_copy_diagnostics
+
+    for source in reports:
+        source['edition'] = edition
+    # 25-word opener (no special punctuation), plus several loose matches from
+    # the reports. The simple whole-script match ratio exceeds the old floor.
+    opener = ('Higher interest rates made loans more expensive for companies already watching their costs '
+              'and gave investors another reason to wait before making any new decisions.')
+    assert len(opener.split()) == 25
+    phrases = [
+        'Investors weighed rising borrowing costs against cheaper oil prices yesterday.',
+        'Oil prices fell during the session while stocks closed lower.',
+        'Analysts considered how bond markets affected equity trading across sectors.',
+        'Company executives assessed energy costs while reviewing future investment plans.',
+    ]
+    for i, phrase in enumerate(phrases):
+        reports[1 if i == 1 else 0]['text'] += ' Local filings add another perspective. ' + phrase
+        draft['scenes'][i]['narration'] = (opener + ' ' if i == 0 else '') + phrase
+    spoken = ' '.join(s['narration'] for s in draft['scenes'])
+    diagnostics = news_copy_diagnostics(copy_tokens(spoken), reports)
+    assert diagnostics['covered_fraction'] > .50
+    assert diagnostics['passage_fraction'] == 0
+    warnings = []
+    assert not draft_errors(draft, reports, slot='news', warnings=warnings)
+    assert validate_draft(draft, reports, DAY, slot='news')['narration'] == spoken
+    assert {w['check'] for w in warnings} == {'spoken_opening_length_advisory', 'copied_runs_advisory'}
+    if edition == 'daily_news':
+        assert any('rewrite/split' in error for error in draft_errors(draft, reports, slot='hot'))
+        with pytest.raises(ValueError, match='copied passages'):
+            validate_draft(draft, reports, DAY, slot='hot')
+    draft['scenes'][1]['narration'] += ' The report said 999 units sold.'
+    with pytest.raises(ValueError, match='unsupported numbers'):
+        validate_draft(draft, reports, DAY, slot='news')
+    draft['scenes'][1]['narration'] = phrases[1]
+    copied = ('Analysts said more expensive loans lowered the amount that companies could set aside for capital '
+              'spending while investors considered how much longer the current conditions might last.')
+    assert len(copy_tokens(copied)) >= 25
+    reports[0]['text'] += ' ' + copied
+    draft['scenes'][2]['narration'] = copied
+    assert any('copied phrasing' in error for error in draft_errors(draft, reports, slot='news'))
+    with pytest.raises(ValueError, match='copied passages'):
+        validate_draft(draft, reports, DAY, slot='news')
+
+
+def test_evening_slot_still_blocks_disjoint_substantial_passages():
+    from tools.evening_script import classify_copied_runs, news_copy_diagnostics
+    from tools.tech_video_editor import policy
+
+    first = 'Investors considered how more expensive loans might affect new projects planned by several local companies.'
+    second = 'Company leaders responded by delaying expansion plans and saving cash for higher expenses later this year.'
+    spoken = f'{first} A smaller budget can also change what gets replaced. {second}'
+    diagnostic = news_copy_diagnostics(copy_tokens(spoken), [{'text': first}, {'text': second}])
+    assert diagnostic['longest_run'] < policy()['copied_run_block_tokens']
+    assert diagnostic['passage_fraction'] >= policy()['copied_run_block_fraction']
+    assert classify_copied_runs(diagnostic, policy())[0] == 'issue'
