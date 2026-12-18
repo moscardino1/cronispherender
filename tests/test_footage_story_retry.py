@@ -132,6 +132,66 @@ def test_white_opening_preflight_is_only_for_new_white_renders(runner, tmp_path,
     assert writer.call_count == (1 if mode == "fresh" else 0)
 
 
+
+@pytest.mark.parametrize("second", ["valid", "unfilmable", "same-development", "provider"])
+def test_files_opener_reselects_exactly_once_and_keeps_preflight(runner, monkeypatch, second):
+    from tools import white_story
+    from tools.openrouter_client import ProvidersUnavailable
+    from tools.white_opening_preflight import OpeningVisualUnfilmable, SCROLL_QUERY
+
+    monkeypatch.setenv("PUBLISH_EVENING", "true")
+    monkeypatch.setenv("REEL_EDITION", "tech_files")
+    monkeypatch.setenv("SCHEDULED_WHITE_STORY", "1")
+    monkeypatch.setattr(worker, "publication_guard", Mock())
+    monkeypatch.setattr(worker, "wait_for_deployment", Mock())
+    monkeypatch.setattr(worker, "validate_artifact", Mock(side_effect=RuntimeError("export QA reached")))
+    monkeypatch.setattr("tools.delivery_queue.defer", deferred := Mock())
+    monkeypatch.setattr("tools.files_white.selected", lambda *_: False)
+    old = reports("tech_files", "Independent ambulance dashboard privacy review")
+    new = reports("tech_files", "Short video playback controls")
+    if second == "same-development":
+        new = [{**source, "url": "https://example.test/syndication/" + source["id"]} for source in old]
+    news.collect_fresh_reports.side_effect = [old, new]
+    renderer, writer = runner
+
+    def write(sources, *args, **kwargs):
+        if second == "provider" and sources == new:
+            raise unavailable
+        script = draft(sources, "Regulator fined Streamline")
+        speech = ("The app uses infinite scroll to autoplay videos." if sources == new and second == "valid"
+                  else "The regulator fined Streamline.")
+        script["narration"] = script["scenes"][0]["narration"] = speech
+        return script
+
+    unavailable = ProvidersUnavailable([("openrouter", "429", None)])
+    writer.side_effect = write
+    renderer.side_effect = None
+    if second == "valid":
+        with pytest.raises(RuntimeError, match="export QA reached"):
+            worker.main()
+        renderer.assert_called_once()
+        rendered = renderer.call_args.args[0]
+        assert rendered["sources"] == new and rendered["fact_review"]["supported"] is True
+        assert rendered["presentation"] == white_story.FORMAT
+        assert rendered["scenes"][0]["visual_query"] == SCROLL_QUERY
+        worker.validate_artifact.assert_called_once()
+    elif second == "provider":
+        with pytest.raises(ProvidersUnavailable):
+            worker.main()
+        renderer.assert_not_called()
+    else:
+        with pytest.raises(OpeningVisualUnfilmable):
+            worker.main()
+        renderer.assert_not_called()
+    deferred.assert_not_called()
+    assert news.collect_fresh_reports.call_count == 2
+    assert {source["url"] for source in old} <= news.collect_fresh_reports.call_args.kwargs["excluded_urls"]
+    assert [call.args[0] for call in writer.call_args_list] == ([old] if second == "same-development" else [old, new])
+    history = rejected_stories(worker.Path("output/tech_files"), DAY)
+    assert len(history) == (2 if second == "unfilmable" else 1)
+    assert all("opening_visual_unfilmable" in record["reason"] for record in history)
+
+
 def test_opening_attempt_survives_checkpoint_and_blocks_before_render(tmp_path, monkeypatch):
     from tools import evening_render, white_opening_preflight as opening, white_story, youtube_daily
 

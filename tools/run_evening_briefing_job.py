@@ -142,6 +142,48 @@ def render_with_visual_recovery(script, folder, *, pilot=False, recent_assets=()
         return revise(revision)
 
 
+
+def prepare_white_story_opening(script, folder, *, slot, queued, allow_files_reselection, now,
+                                previous_reel="", excluded_urls=(), recent_stories=()):
+    from tools.white_opening_preflight import OpeningVisualUnfilmable, prepare_white_opening
+
+    try:
+        return prepare_white_opening(script, folder, slot=slot, queued=queued)
+    except OpeningVisualUnfilmable as first_failure:
+        if not allow_files_reselection:
+            raise
+        from tools.daily_news_sources import collect_fresh_reports, repeated_story
+        from tools.reel_editorial_retry import record_rejected_story, rejected_urls, require_story_retries, write_story
+
+        day = script["date"]
+        record_rejected_story(folder, day, script["sources"], f"visual: {first_failure}")
+        try:
+            require_story_retries(folder, day)
+        except RuntimeError:
+            raise first_failure from None
+        # Use the normal source, fact-review and render path for exactly one
+        # other development. A recap of the same event is not another story.
+        rejected = set(excluded_urls) | rejected_urls(folder, day)
+        history = [*recent_stories, {"title": script["title"], "narration": script["narration"],
+                                    "editorial_sources": [source["url"] for source in script["sources"]]},
+                   *({"title": source["title"]} for source in script["sources"])]
+        sources = collect_fresh_reports(day, "tech_files", now=now, previous_reel=previous_reel,
+                                         excluded_urls=rejected, recent_stories=history)
+        if any(source["url"] in rejected or repeated_story(source, history) for source in sources):
+            raise first_failure from None
+        print("Tech Files opening could not be filmed; trying one different verified story.", flush=True)
+        dump(folder / "sources.json", sources)
+        candidate = write_story(build_script, sources, day, folder, previous_reel=previous_reel)
+        candidate = {**candidate, "presentation": script["presentation"],
+                     "delivery_queue_id": script["delivery_queue_id"]}
+        dump(folder / "script.json", candidate)
+        try:
+            return prepare_white_opening(candidate, folder, slot=slot)
+        except OpeningVisualUnfilmable as second_failure:
+            record_rejected_story(folder, day, sources, f"visual: {second_failure}")
+            raise
+
+
 def wait_for_publication(base, headers, job_id, ledger, day, folder, *, slot="news"):
     for _ in range(36):
         time.sleep(15)
@@ -769,6 +811,7 @@ def main():
     if claimed and queued and not reuse:
         raise story_claims.ClaimBlocked("Queued News requires the original validated export")
     if not reuse:
+        selected_fresh = script is None
         if script:
             if claimed:
                 active_claim = story_claims.store(token).reserve(day, slot, script["sources"], now, replay=replay)
@@ -877,9 +920,16 @@ def main():
         if queued:
             script["delivery_queue_id"] = queued["id"]
         if presentation == white_story.FORMAT:
-            from tools.white_opening_preflight import prepare_white_opening
-
-            approved = prepare_white_opening(script, folder, slot=slot, queued=queued is not None)
+            allow_files_reselection = (slot == edition == "tech_files" and day == day_today and can_skip_story
+                                       and not (pilot or os.getenv("REPLAY_SOURCE_RUN")))
+            if allow_files_reselection:
+                if not selected_fresh:
+                    previous_reel, excluded_urls = published_peer_context(token, day, edition, **slot_options)
+            else:
+                previous_reel, excluded_urls = "", ()
+            approved = prepare_white_story_opening(script, folder, slot=slot, queued=queued is not None,
+                allow_files_reselection=allow_files_reselection, now=now, previous_reel=previous_reel,
+                excluded_urls=excluded_urls, recent_stories=recent_stories)
             if approved is not script:
                 script = approved
                 dump(folder / "script.json", script)
