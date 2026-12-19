@@ -123,7 +123,9 @@ def test_preview_rollout_is_explicit(monkeypatch):
     current.require_approved_for_publish(True)
 
 
-def test_encoded_opening_cover_and_receipts(story, photo, tmp_path):
+@pytest.mark.parametrize('headline', [None, 'Google released Gemini Helium AI model on Friday.'],
+                         ids=['standard', 'gemini-overflow-regression'])
+def test_encoded_opening_cover_and_receipts(story, photo, tmp_path, headline):
     from tools.reel_credits import apply_end_card
     from tools.reel_opening import require_current_cover, require_current_title
     from tools.video_briefing import verify_media
@@ -136,12 +138,33 @@ def test_encoded_opening_cover_and_receipts(story, photo, tmp_path):
                     '-f', 'lavfi', '-i', 'sine=frequency=450', '-t', '4', '-c:v', 'libx264',
                     '-preset', 'ultrafast', '-threads', '1', '-pix_fmt', 'yuv420p', str(video)], check=True)
     cover = tmp_path / 'reel_cover.jpg'
+    if headline:
+        story = {**story, 'headline': headline, 'lane': 'Daily Brief', 'date': '2026-12-18',
+                 'sources': ['CNBC', 'Ars Technica']}
     layout = current.plan(story, [photo], template='combine_collage')
     report = apply_end_card(video, tmp_path, ['Reuters\nhttps://example.com/news'], ffmpeg, ffprobe,
                            series='Daily Brief', background_photo=tmp_path / photo['path'],
                            opening_cover=cover, current_layout=layout)
     require_current_title(video, report['opening_title'], ffmpeg)
     require_current_cover(video, cover, ffmpeg)
+    if headline:
+        info = json.loads(cover.with_suffix('.brand.json').read_text())
+        title_rows = [row for row in info['text'] if row['highlight']]
+        assert len(title_rows) >= 2
+        assert ' '.join(row['text'] for row in title_rows) == headline
+        with Image.open(cover) as saved:
+            assert saved.size == current.FEED
+            left, top, right, bottom = layout['headline_box']
+            region = saved.convert('L').crop((left, top - current.COVER_TOP, right, bottom - current.COVER_TOP))
+            # Test the saved image as well as the measured rows. Ignore JPEG edge noise.
+            ink = region.point(lambda value: 255 if value > 160 else 0).getbbox()
+            assert ink is not None
+            title_left, title_top, title_right, title_bottom = title_rows[0]['box']
+            assert title_left <= ink[0] + left < ink[2] + left <= title_right
+            assert title_top <= ink[1] + top - current.COVER_TOP < ink[3] + top - current.COVER_TOP <= title_bottom
+        title_rows[-1]['bounds'][3] = title_bottom + 1
+        with pytest.raises(ValueError, match='outside its measured crop-safe box'):
+            current.validate_card(cover, info)
     assert verify_media(video, ffmpeg, ffprobe, end_card=report)['passed']
     assert report['duration_seconds'] == 1.2
     assert report['series_card']['start_seconds'] == pytest.approx(4, abs=.05)

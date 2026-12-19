@@ -308,17 +308,28 @@ def _text(image, copy, box, *, role, size, minimum, ink, ground, highlight=False
             lines = brand.wrap(draw, copy, face, right - x - 12)
         except ValueError:
             continue
-        if (limit is None or len(lines) <= limit) and len(lines) * (point + 4) <= bottom - y:
+        if (limit is not None and len(lines) > limit) or len(lines) * (point + 4) > bottom - y:
+            continue
+        # Line advance is not a glyph bound: descenders can extend below it.
+        measured = []
+        line_y = y
+        for line in lines:
+            position = (x + 5, line_y)
+            bounds = draw.textbbox(position, line, font=face, anchor='lt')
+            left, top, edge, base = bounds
+            if not (x <= left <= edge <= right and y <= top <= base <= bottom):
+                break
+            measured.append((line, position, bounds))
+            line_y += point + 4
+        else:
             break
     else:
         raise ValueError(f'Collage text does not fit its measured box: {copy[:100]}')
     rows = []
-    for line in lines:
-        bounds = draw.textbbox((x + 5, y), line, font=face, anchor='lt')
-        draw.text((x + 5, y), line, font=face, anchor='lt', fill=ink)
+    for line, position, bounds in measured:
+        draw.text(position, line, font=face, anchor='lt', fill=ink)
         rows.append({'text': line, 'box': list(box), 'bounds': list(bounds), 'size': point, 'weight': 700,
                      'foreground': ink, 'background': ground, 'highlight': highlight})
-        y += point + 4
     return rows
 
 
