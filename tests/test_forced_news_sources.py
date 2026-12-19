@@ -10,7 +10,7 @@ import yaml
 
 from tests.test_news_source_pool import DAY, NOW, entry, fake_sources
 from tools import daily_news_sources as news, delivery_queue, evening_publish, evening_sources
-from tools import hot_story_scout, reel_checkpoint, reel_editorial_retry, reel_pacing
+from tools import hot_story_scout, reel_checkpoint, reel_editorial_retry, reel_pacing, white_story
 from tools import run_evening_briefing_job as job
 
 URLS = [
@@ -194,9 +194,10 @@ def test_preflight_refuses_any_existing_record(ledger, queue):
         job.forced_news_preflight(DAY, ledger, queue)
 
 
-def save_preview(folder, urls):
+def save_preview(folder, urls, *, presentation=white_story.FORMAT):
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "script.json").write_text(json.dumps({"sources": [{"url": url} for url in urls]}))
+    (folder / "script.json").write_text(json.dumps({"presentation": presentation,
+        "sources": [{"url": url} for url in urls]}))
 
 
 def test_reuse_matches_reviewed_script_sources_without_sources_json(tmp_path):
@@ -248,6 +249,7 @@ def runner(monkeypatch, tmp_path):
     stub("collect_fresh_reports", news, return_value=[{**report, "url": URLS[1]}])
     stub("collect_explicit_reports", news, return_value=[{**report, "url": URLS[0]}])
     stub("write_story", reel_editorial_retry, return_value={"date": DAY})
+    stub("prepare_white_story_opening", job, side_effect=lambda script, *args, **kwargs: (script, None))
     stub("render_with_visual_recovery", job)
     stub("validate_artifact", job)
     stub("publication_guard", job)
@@ -287,7 +289,18 @@ def test_main_explicit_selection_bypasses_all_checkpoint_sources(runner, monkeyp
                                                                    excluded_urls=set(), recent_stories=[], single_source=False)
         for name in ("resume_script", "resume_reports", "restore", "restore_run", "collect_fresh_reports"):
             runner[name].assert_not_called()
+        rendered = runner["render_with_visual_recovery"].call_args.args[0]
+        assert rendered["presentation"] == white_story.FORMAT
+        assert rendered["delivery_queue_id"] == DAY + "-news"
+        opening = runner["prepare_white_story_opening"]
+        opening.assert_called_once()
+        assert opening.call_args.kwargs["queued"] is False
+        assert opening.call_args.kwargs["allow_files_reselection"] is False
+        assert runner["upload_artifact"].call_args.args[1]["X-White-Story"] == white_story.FORMAT
+        assert runner["upload_artifact"].call_args.args[2]["publish"] == "false"
     else:
+        runner["prepare_white_story_opening"].assert_not_called()
+        assert "presentation" not in runner["render_with_visual_recovery"].call_args.args[0]
         runner["collect_fresh_reports"].assert_called_once()
         runner["resume_script"].assert_called_once()
         runner["resume_reports"].assert_called_once()
@@ -297,20 +310,23 @@ def test_main_explicit_selection_bypasses_all_checkpoint_sources(runner, monkeyp
     runner["defer"].assert_not_called()
 
 
-@pytest.mark.parametrize("collision", [None, "ledger", "queue", "mismatched_preview"])
+@pytest.mark.parametrize("collision", [None, "ledger", "queue", "mismatched_preview", "legacy_preview"])
 def test_main_reuses_exact_preview_and_enqueues_only_after_validation(runner, monkeypatch, collision):
     monkeypatch.setenv("NEWS_SOURCE_URLS", ",".join(URLS[:2]))
     monkeypatch.setenv("REUSE_EVENING_ARTIFACT", "true")
     monkeypatch.setenv("PUBLISH_EVENING", "true")
     folder = Path("output/evening_briefing")
-    save_preview(folder, URLS[1:3] if collision == "mismatched_preview" else URLS[:2])
+    save_preview(folder, URLS[1:3] if collision == "mismatched_preview" else URLS[:2],
+                 presentation=None if collision == "legacy_preview" else white_story.FORMAT)
     original = (folder / "script.json").read_bytes()
     if collision in {"ledger", "queue"}:
         runner[collision].return_value.read.return_value = ({"state": "published"}, None)
     if collision:
-        with pytest.raises(ValueError, match="do not match" if collision == "mismatched_preview" else "would collide"):
+        error = {"mismatched_preview": "do not match", "legacy_preview": "requires a White Meme preview"}
+        with pytest.raises(ValueError, match=error.get(collision, "would collide")):
             job.main()
         runner["validate_artifact"].assert_not_called()
+        runner["wait_for_deployment"].assert_not_called()
         runner["defer"].assert_not_called()
     else:
         def assert_validation_precedes_enqueue(*args, **kwargs):
@@ -325,8 +341,18 @@ def test_main_reuses_exact_preview_and_enqueues_only_after_validation(runner, mo
         assert runner["publication_guard"].call_args.kwargs["forced"] is True
     assert (folder / "script.json").read_bytes() == original
     for name in ("restore", "restore_run", "collect_explicit_reports", "collect_fresh_reports",
-                 "write_story", "render_with_visual_recovery", "upload_artifact"):
+                 "write_story", "prepare_white_story_opening", "render_with_visual_recovery", "upload_artifact"):
         runner[name].assert_not_called()
+
+
+def test_forced_news_does_not_fall_back_to_legacy_if_white_opening_fails(runner, monkeypatch):
+    monkeypatch.setenv("NEWS_SOURCE_URLS", ",".join(URLS[:2]))
+    runner["prepare_white_story_opening"].side_effect = ValueError("White opening unavailable")
+    with pytest.raises(ValueError, match="White opening unavailable"):
+        job.main()
+    runner["render_with_visual_recovery"].assert_not_called()
+    runner["upload_artifact"].assert_not_called()
+    runner["defer"].assert_not_called()
 
 
 def test_workflow_exposes_forced_urls_and_keeps_schedule_and_concurrency():

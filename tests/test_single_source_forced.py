@@ -293,11 +293,14 @@ def test_single_flag_without_urls_stops_before_all_collaborators(runner, monkeyp
 
 
 def test_single_preview_passes_flag_to_collector(runner, monkeypatch):
+    from tools.white_story import FORMAT
+
     monkeypatch.setenv("NEWS_SINGLE_SOURCE", "true")
     monkeypatch.setenv("NEWS_SOURCE_URLS", URLS[0])
     assert job.main() == {"published": False}
     assert runner["collect_explicit_reports"].call_args.args[:2] == ([URLS[0]], DAY)
     assert runner["collect_explicit_reports"].call_args.kwargs["single_source"] is True
+    assert runner["render_with_visual_recovery"].call_args.args[0]["presentation"] == FORMAT
     runner["restore"].assert_not_called()
 
 
@@ -309,7 +312,10 @@ def test_reuse_requires_matching_preview_marker_and_urls(runner, monkeypatch, ma
     monkeypatch.setenv("PUBLISH_EVENING", "true")
     preview = Path("output/evening_briefing/script.json")
     preview.parent.mkdir(parents=True)
-    dump(preview, {"sources": [{"url": URLS[0] + "/#review", **({"single_source": True} if marked else {})}]})
+    from tools.white_story import FORMAT
+
+    dump(preview, {"presentation": FORMAT,
+                   "sources": [{"url": URLS[0] + "/#review", **({"single_source": True} if marked else {})}]})
     if marked:
         assert job.main() == {"queued": True}
         with pytest.raises(ValueError, match="flag does not match"):

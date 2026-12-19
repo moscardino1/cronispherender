@@ -101,7 +101,8 @@ def test_forced_approval_uses_slot_ledger_queue_and_reservation(runner, monkeypa
     other_ledger = Mock(read=Mock(return_value=({"state": "published"}, "peer-sha")))
     runner["ledger"].side_effect = lambda edition, token, **kwargs: (
         own_ledger if kwargs.get("slot", "news") == slot else other_ledger)
-    save_preview(Path("output/evening_briefing"), URLS[:2])
+    from tools.white_story import FORMAT
+    save_preview(Path("output/evening_briefing"), URLS[:2], presentation=None if slot == "hot" else FORMAT)
     assert job.main() == {"queued": True}
     assert runner["ledger"].call_args.kwargs == ({"slot": "hot"} if slot == "hot" else {})
     runner["queue"].return_value.read.assert_called_once_with(f"{DAY}-{slot}")

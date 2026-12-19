@@ -425,7 +425,7 @@ def restore_forced_pacing(token, reservation):
     print("FORCED_PACING_RESTORE " + ("ok" if restored else "failed"), flush=True)
 
 
-def forced_urls_match(folder, urls, *, single_source=False):
+def forced_urls_match(folder, urls, *, single_source=False, presentation=None):
     from tools.daily_news_sources import normalize_source_url
     try:
         script = json.loads((folder / "script.json").read_text())
@@ -441,6 +441,8 @@ def forced_urls_match(folder, urls, *, single_source=False):
         raise ValueError("single_source flag does not match the reviewed preview")
     if len(selected) < (1 if single_source else 2) or not selected <= requested:
         raise ValueError("source_urls do not match the reviewed preview")
+    if presentation is not None and script.get("presentation") != presentation:
+        raise ValueError("Forced News requires a White Meme preview; create and review a new preview first")
 
 
 def check_hot_preview_script(script, day, now):
@@ -737,16 +739,22 @@ def main():
         print(json.dumps(response.json()), flush=True)
         return response.json()
     from tools import white_story
+    # A hand-picked News preview and its reuse must agree on the same format.
+    # The scheduled-format flag still controls only the ordinary schedule.
+    forced_white_news = forced and slot == "news"
     presentation = queued["script"].get("presentation") if queued else None
-    if not queued and white_story.scheduled(slot, edition, publish=publish,
+    if forced_white_news or (not queued and white_story.scheduled(slot, edition, publish=publish,
             override=any((pilot, forced, replay, reuse, white_preview, os.getenv("REPLAY_SOURCE_RUN"),
-                          day != day_today))):
+                          day != day_today)))):
         presentation = white_story.FORMAT
+    folder = Path("output/" + edition if edition in {"tech_files", "tech_backup"} else "output/evening_briefing")
+    folder.mkdir(parents=True, exist_ok=True)
+    if forced and reuse:
+        forced_urls_match(folder, urls, single_source=single,
+                          presentation=white_story.FORMAT if forced_white_news else None)
     if presentation == white_story.FORMAT:
         headers["X-White-Story"] = presentation
         wait_for_deployment(base, headers, replay=replay, **slot_options)
-    folder = Path("output/" + edition if edition in {"tech_files", "tech_backup"} else "output/evening_briefing")
-    folder.mkdir(parents=True, exist_ok=True)
     from tools import files_white
     if queued and queued.get("format") and not publish:
         raise ValueError("White Files queue requires publish-intended resume")
@@ -755,8 +763,6 @@ def main():
             raise ValueError("White Files requires ordinary Files delivery and its own checkpoint")
         return _files_white_job(folder, day, now, queued, base, headers, token, ledger)
     original_sources = queued["script"]["sources"] if queued else None
-    if forced and reuse:
-        forced_urls_match(folder, urls, single_source=single)
     from tools.reel_checkpoint import restore, restore_run
     checkpoint_kind = "tech_backup" if edition == "tech_backup" else slot
     if queued:
