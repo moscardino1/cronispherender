@@ -1,0 +1,56 @@
+name: Cover receiver check (no post)
+run-name: "[no post] Cover receiver check"
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Reviewed existing White Story checkpoint run ID
+        type: string
+        required: true
+      editorial_day:
+        description: Original checkpoint date (Toronto, YYYY-MM-DD)
+        type: string
+        required: true
+      reviewed_video_sha256:
+        description: Exact SHA-256 from the reviewed video export
+        type: string
+        required: true
+      lane:
+        description: Original checkpoint lane
+        type: choice
+        options: [hot, news, tech_files]
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  receiver-check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements-evening.txt
+      - name: Ensure media tools
+        run: |
+          if ! command -v ffmpeg || ! command -v ffprobe; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+      - name: Validate the cover on Render without publishing
+        env:
+          INPUT_RUN_ID: ${{ inputs.source_run_id }}
+          INPUT_VIDEO_SHA256: ${{ inputs.reviewed_video_sha256 }}
+          INPUT_DAY: ${{ inputs.editorial_day }}
+          INPUT_LANE: ${{ inputs.lane }}
+          GITHUB_TOKEN: ${{ github.token }}
+          SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
+        run: python -m tools.cover_receiver_check

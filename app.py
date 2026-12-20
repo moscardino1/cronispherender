@@ -12,12 +12,14 @@ import requests
 from flask import send_from_directory
 from dotenv import load_dotenv
 from tools.runtime_secrets import materialize_session_secrets
+from tools.manual_cover_bridge import bridge as manual_cover_bridge
 
 load_dotenv()
 if os.environ.get("SCHEDULED_POST_TIMEZONE", "Europe/Rome") == "Europe/Rome":
     os.environ["SCHEDULED_POST_TIMEZONE"] = "America/Toronto"
 
 app = Flask(__name__)
+app.register_blueprint(manual_cover_bridge)
 
 scheduled_post_lock = threading.Lock()
 scheduled_post_status = {
@@ -623,6 +625,8 @@ def evening_briefing_artifact():
         if bool((artifact.get("script") or {}).get("rotating_photo_card")) != bool(color_transport):
             raise ValueError("Rotating cover does not match its declared upload transport")
         if not publish:
+            if color_transport:
+                shutil.rmtree(folder)  # No job starts and the temporary reviewed files need not remain.
             return jsonify({"ok": True, "published": False, "quality": artifact["quality"]})
         if claimed:
             script = artifact["script"]
