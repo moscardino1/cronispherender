@@ -106,8 +106,14 @@ def rebuild(day, key, held, sha, folder, run_id):
         raise ValueError("Expected the HTTPS Render publisher")
     started = time.monotonic()
     headers = {"X-Scheduled-Post-Secret": os.environ["SCHEDULED_POST_SECRET"]}
+    fields = FILES
+    if original.get("rotating_photo_card") is not None:
+        from tools.reel_cover_colors import VERSION as COVER_VERSION
+        from tools.scheduled_photo_card import PHOTO_FIELD
+        fields = {**FILES, **PHOTO_FIELD}
+        headers["X-Rotating-Photo-Card"] = COVER_VERSION
     with ExitStack() as stack:
-        media = {field: (name, stack.enter_context((folder / name).open("rb"))) for field, (name, _) in FILES.items()}
+        media = {field: (name, stack.enter_context((folder / name).open("rb"))) for field, (name, _) in fields.items()}
         response = requests.post(base + "/api/evening-briefing-artifact", headers=headers,
                                  params={"date": day, "edition": "tech_files", "publish": "false"},
                                  files=media, timeout=(10, 180))

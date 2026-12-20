@@ -24,6 +24,8 @@ EDITIONS_BY_SLOT = {"tech_files": {"tech_files"}, "hot": {"daily_news"},
                     "news": {"daily_news", "after_close"}, "origins": {"tech_backup"}}
 HISTORY_SERIES = {"Tech Origins", "Tech Scandals"}
 MEME_FRAMES = 81
+EXTENDED_MEME_FRAMES = 141
+EXTENDED_MEME_HOLD = "4p7s_v1"
 MEME_LABEL_BOX = (75, 566, 340, 642)
 MEME_ART_BOX = (75, 651, 961, 1175)
 MEME_COPY_BOX = (75, 1187, 961, 1367)
@@ -171,8 +173,13 @@ def plan_meme(script, duration):
     angle, asset_id, punchline = white_story_meme.select(script)
     asset, _, digest = white_story_meme.asset_for(asset_id, ROOT)
     end = round(duration * white_spoken.FPS)
-    start = end - MEME_FRAMES
-    if start < 1:
+    hold = script.get("white_story_meme_hold")
+    if hold not in (None, EXTENDED_MEME_HOLD):
+        white_story_meme.fail("unknown_meme_hold")
+    start = end - (EXTENDED_MEME_FRAMES if hold else MEME_FRAMES)
+    # New episodes keep all three seconds of the opening title. Old
+    # artifacts keep their original geometry and validation unchanged.
+    if start < (3 * white_spoken.FPS if hold else 1):
         white_story_meme.fail("insufficient_body_for_opening_and_meme")
     return {"version": white_story_meme.VERSION, "angle": angle, "art": asset_id, "art_sha256": digest,
             "punchline": punchline, "focal_point": asset["focal_point"], "start_frame": start, "end_frame": end}
@@ -262,8 +269,12 @@ def finish(video, folder, script, cover_photo, words, duration, ffmpeg, *, foota
     if not plan:
         white_story_meme.fail("missing_render_plan")
     panels, art = story_panels(script, plan)
-    with Image.open(cover_photo) as original:
-        cover_image(original, script).save(folder / "reel_cover.jpg", quality=95)
+    if script.get("rotating_photo_card") is not None:
+        from tools.scheduled_photo_card import render as render_photo_card
+        render_photo_card(cover_photo, script, footage[0]).save(folder / "reel_cover.jpg", quality=95)
+    else:
+        with Image.open(cover_photo) as original:
+            cover_image(original, script).save(folder / "reel_cover.jpg", quality=95)
     # A real moving shot continues behind the outgoing follow overlay.
     follow = follow_plate(series, publishers)
     follow_path = folder / "source_end_card.png"
@@ -319,9 +330,13 @@ def validate_presentation(video, folder, script, quality, ffmpeg):
     credits = visual_credits(art, quality.get("scene_visuals", ()))
     if script.get("visual_credits") != credits or end.get("caption_credits") != credits:
         white_story_meme.fail("art_credit_does_not_match")
-    cover = Image.open(folder / "reel_cover.jpg")
-    drawn = script.get("edition") == "tech_drawn"
-    required_text_pixels(cover, headline_plate(script["headline_claim"]["text"], cover=True, drawn=drawn), HEADLINE_BOX)
+    if script.get("rotating_photo_card") is not None:
+        from tools.scheduled_photo_card import validate as validate_photo_card
+        validate_photo_card(folder, script, quality, quality["scene_visuals"][0])
+    else:
+        drawn = script.get("edition") == "tech_drawn"
+        with Image.open(folder / "reel_cover.jpg") as cover:
+            required_text_pixels(cover, headline_plate(script["headline_claim"]["text"], cover=True, drawn=drawn), HEADLINE_BOX)
     for start, stop, plate in panels[:-1]:
         frame = decoded_frame(video, ffmpeg, (start + stop) / 2)
         required_text_pixels(frame, plate, (64, 245, 1010, 1390))

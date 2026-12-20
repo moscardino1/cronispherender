@@ -20,7 +20,8 @@ KINDS = {"origins", "news", "hot", "tech_files", "tech_backup", "tech_drawn"}
 FILES = {"tech-history.mp4", "evening-briefing.mp4", "tech-drawn.mp4", "episode.json", "words.json", "aligned_scenes.json", "captions.ass", "audio_manifest.json", "reel_cover.jpg", "script.json", "sources.json",
          "video_quality.json", "caption.txt", "editorial_plan.json", "speech_timing.json", "narration.mp3",
          "narration.wav", "narration_cache.json", "source_end_card.png", "source_end_card.json", "series_end_card.png", "production_failure.json",
-         "visual_revision.json", "headline_evidence.json", "source_evidence.json", "prepublish_qa.json", "delivery_queue.json"}
+         "visual_revision.json", "headline_evidence.json", "source_evidence.json", "prepublish_qa.json", "delivery_queue.json",
+         "cover_footage_frame.jpg"}
 
 
 def allowed(name, checkpoint=""):
@@ -91,6 +92,12 @@ def pack(folder, destination, name):
     # clips. Otherwise a ready reel can silently lose its MP4 at the size cap
     # and need another encode/review merely to publish later.
     paths = [p for p in folder.rglob("*") if p.is_file() and not p.is_symlink() and allowed(p.relative_to(folder).as_posix(), name)]
+    try:
+        rotating_cover = json.loads((folder / "script.json").read_text()).get("rotating_photo_card") is not None
+    except (OSError, ValueError, AttributeError):
+        rotating_cover = False
+    if not rotating_cover:
+        paths = [p for p in paths if p != folder / "cover_footage_frame.jpg"]
     if name.startswith("reel-work-tech_files-") and (folder / "files-white.json").exists():
         from tools.files_white import export_fields, verify_binding
 

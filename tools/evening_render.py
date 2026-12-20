@@ -602,6 +602,8 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
         quality["white_words"] = words
         quality["brand"] = {"cover": {"sha256": digest(cover),
             "photo": {"sha256": digest(cover_photo)}}, "cover_relevance": cover_relevance}
+        if script.get("rotating_photo_card") is not None:
+            quality["brand"]["cover"]["photo_card"] = script["rotating_photo_card"]
     else:
         quality["brand"] = {"caption_tokens": brand.current_tokens() if use_current else brand.tokens(),
             "cover": brand.manifest(cover), "end": brand.manifest(folder / "source_end_card.png"),

@@ -188,7 +188,8 @@ def publish_story(image_path: str, output_dir: str, prepare: bool = True) -> dic
     }
 
 
-def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: str | None = None, qa: str = 'footage', hot_send=None, files_send=None) -> dict:
+def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: str | None = None, qa: str = 'footage', hot_send=None, files_send=None,
+                 require_separate_cover=False, verify_cover_send=None) -> dict:
     """Publish a vertical MP4 as an Instagram Reel."""
     from tools.prepublish_qa import check_reel, check_drawn_reel
     if qa == "hot_white":
@@ -230,6 +231,10 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
     if not token or not ig_user_id:
         raise InstagramGraphError("Missing IG_GRAPH_ACCESS_TOKEN or IG_GRAPH_USER_ID")
 
+    if require_separate_cover and (not cover_path or os.getenv("IG_VIDEO_UPLOAD_MODE", "url") == "resumable"):
+        raise InstagramGraphError("Rotating photo-card requires a separate URL-mode cover")
+    if require_separate_cover and not callable(verify_cover_send):
+        raise InstagramGraphError("Rotating photo-card requires its final publish reservation")
     if os.getenv("IG_VIDEO_UPLOAD_MODE", "url") == "resumable":
         if qa in {"hot_white", "files_white"}:
             raise InstagramGraphError("White cards require URL upload to preserve the separate cover")
@@ -271,6 +276,8 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
     if qa in {"hot_white", "files_white"}:
         require_window()
         (hot_send if qa == "hot_white" else files_send)()
+    if require_separate_cover:
+        verify_cover_send()
     resp = _publish_request(
         f"{base_url}/media_publish",
         data={"creation_id": container_id, "access_token": token},

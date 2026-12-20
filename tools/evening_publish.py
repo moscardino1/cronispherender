@@ -208,8 +208,14 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
             or not white_story.eligible(slot_for(script["edition"], slot), script["edition"])
             or script.get("delivery_queue_id") != f'{day}-{slot_for(script["edition"], slot)}'):
         raise ValueError("Artifact carries an invalid scheduled White presentation")
-    if queued and (queued["script"].get("presentation") != presentation):
-        raise ValueError("Queued episode cannot change presentation")
+    from tools.scheduled_photo_card import PHOTO_FIELD, planned as planned_photo_card
+    photo_card = planned_photo_card(script)
+    photo_sidecar = folder / PHOTO_FIELD["cover_photo"][0]
+    if photo_card and (not photo_sidecar.is_file() or photo_sidecar.is_symlink()):
+        raise ValueError("Rotating photo-card requires its reviewed cover frame")
+    if queued and any(queued["script"].get(key) != script.get(key) for key in (
+            "presentation", "rotating_photo_card", "white_story_meme_hold")):
+        raise ValueError("Queued episode cannot change presentation, cover color or meme timing")
     if queued and white and slot_for(script["edition"], slot) == "origins":
         from tools.tech_history_artifact import require_queued_export
         require_queued_export(folder, queued, quality)
@@ -312,6 +318,8 @@ def reconcile(day, token, *, edition="after_close", slot="news"):
             raise RuntimeError("Previous publication is uncertain; blind retry blocked. Review Instagram first.")
         previous.update(state="published", instagram_reel_media_id=media_id)
         ledger.write(previous, sha)
+    from tools.reel_cover_colors import confirm_automated
+    confirm_automated(token, previous)
     if claimed and previous.get("story_claim"):
         finalize_claimed_receipt(ledger, day, claimed_slot, token)
     if claimed_slot == "tech_files" and previous.get("files_queue_id"):
@@ -436,10 +444,21 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
             caption_for_receipt = prepare_instagram_caption(caption_for_receipt)[:2200]
         intent["caption_digest"] = hashlib.sha256(caption_for_receipt.strip().encode()).hexdigest()
     prior_intent, prior_sha = ledger.read(day)
+    cover_binding = None
+    photo_card = artifact["script"].get("rotating_photo_card")
+    if photo_card is not None:
+        from tools.reel_cover_colors import ColorHistory, reserve
+        if os.getenv("IG_VIDEO_UPLOAD_MODE", "url") == "resumable":
+            raise ValueError("Rotating photo-card requires separate cover upload")
+        cover_binding = {"key": f"{day}-{slot}", "color": photo_card["color"],
+                         "cover_sha256": artifact["quality"]["cover_sha256"]}
+        reserve(ColorHistory(token), **cover_binding)
+        intent["rotating_cover"] = cover_binding
     if claimed:
         intent.update(story_claim=claim, story_artifact=binding, claim_queue_id=queue_key)
         if prior_intent and prior_intent["state"] == "publishing":
-            if any(prior_intent.get(key) != intent[key] for key in ("story_claim", "story_artifact", "claim_queue_id")):
+            if any(prior_intent.get(key) != intent.get(key) for key in (
+                    "story_claim", "story_artifact", "claim_queue_id", "rotating_cover")):
                 raise story_claims.ClaimBlocked("Concurrent News intent belongs to another claim")
             sha = prior_sha  # An exact unarmed intent can survive a lost ledger write acknowledgement.
         else:
@@ -487,8 +506,20 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
                 return artifact
 
             qa = {"qa": "files_white", "files_send": verify_files_send}
+        if cover_binding:
+            from tools.reel_cover_colors import require_reservation
+
+            def verify_cover_send():
+                if digest(Path(artifact["cover"])) != cover_binding["cover_sha256"]:
+                    raise ValueError("Reviewed rotating cover changed before publish")
+                require_reservation(ColorHistory(token), **cover_binding)
+
+            qa.update(require_separate_cover=True, verify_cover_send=verify_cover_send)
         posted = publish_reel(artifact["video"], artifact["caption"], str(folder), cover_path=artifact["cover"], **qa)
     except WindowClosedBeforePublish:
+        if cover_binding:
+            from tools.reel_cover_colors import release_no_send
+            release_no_send(ColorHistory(token), **cover_binding)
         if claimed:
             target = f"{day}-{slot}"
             # Persist positive no-send evidence before reopening the claim.
@@ -509,6 +540,8 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
     result = {**intent, **posted, "state": "published", "ok": True, "published": True,
               "published_at": datetime.now(TZ).isoformat()}
     sha = ledger.write(result, sha)
+    from tools.reel_cover_colors import confirm_automated
+    confirm_automated(token, result)  # Durable receipt first; reconcile can repair a lost update.
     from tools.reel_pacing import confirm
     confirm(token, f"{day}-{slot}", media_id)
     if claimed:

@@ -438,7 +438,11 @@ def evening_briefing_capabilities():
     from tools.evening_script import VERSION
     from tools.evening_publish import ARTIFACT_VERSION
     from tools import story_claims, white_story, white_story_meme
-    extra = {"white_story": white_story.FORMAT, "white_story_meme": white_story_meme.VERSION}
+    from tools.reel_cover_colors import VERSION as COVER_VERSION
+    extra = {"white_story": white_story.FORMAT, "white_story_meme": white_story_meme.VERSION,
+             "white_story_meme_hold": white_story.EXTENDED_MEME_HOLD, "rotating_photo_card": COVER_VERSION}
+    if os.getenv("IG_VIDEO_UPLOAD_MODE", "url") == "resumable":
+        extra.pop("rotating_photo_card")  # Route cannot preserve a standalone JPEG.
     if story_claims.enabled("news"):
         extra["news_story_claims"] = story_claims.CAPABILITY
     if request.args.get("slot") == "hot":
@@ -506,13 +510,22 @@ def evening_briefing_artifact():
     from uuid import uuid4
     import shutil
     from tools import story_claims
-    from tools.evening_publish import MAX_UPLOAD, save_upload, validate_artifact, publication_guard
+    from tools.evening_publish import FILES, MAX_UPLOAD, save_upload, validate_artifact, publication_guard
+    from tools.reel_cover_colors import VERSION as COVER_VERSION
+    from tools.scheduled_photo_card import PHOTO_FIELD
     from tools import files_white
     from tools.reel_checkpoint import LIMIT
     artifact_format = request.args.get("format")
     files_format = artifact_format if artifact_format == files_white.FORMAT else None
     hot_format = artifact_format if files_format is None else None
     fields = files_queue = None
+    color_transport = request.headers.get("X-Rotating-Photo-Card")
+    if color_transport is not None:
+        if (artifact_format is not None or color_transport != COVER_VERSION
+                or os.getenv("IG_VIDEO_UPLOAD_MODE", "url") == "resumable"):
+            return jsonify({"ok": False, "error": "Unsupported rotating photo-card transport"}), 400
+        fields = {**FILES, **PHOTO_FIELD}
+        MAX_UPLOAD += sum(limit for _, limit in PHOTO_FIELD.values())
     if files_format:
         if not files_white.receiver_enabled():
             return jsonify({"ok": False, "error": "White Files capability disabled"}), 400
@@ -588,7 +601,7 @@ def evening_briefing_artifact():
             if not hot.delivery_enabled():
                 raise ValueError("Hot white delivery is disabled")
         else:
-            save_upload(request.files, folder, **({"fields": fields} if files_format else {}))
+            save_upload(request.files, folder, **({"fields": fields} if files_format or color_transport else {}))
         claim_options = {}
         queued = None
         if claimed and request.args.get("queue_id"):
@@ -607,6 +620,8 @@ def evening_briefing_artifact():
                                          **slot_options, **validation_options)
         else:
             hot.receiver_approval(folder, artifact, day, hot.current_time(), queued)
+        if bool((artifact.get("script") or {}).get("rotating_photo_card")) != bool(color_transport):
+            raise ValueError("Rotating cover does not match its declared upload transport")
         if not publish:
             return jsonify({"ok": True, "published": False, "quality": artifact["quality"]})
         if claimed:

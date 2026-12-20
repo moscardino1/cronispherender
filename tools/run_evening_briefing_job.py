@@ -216,6 +216,8 @@ def wait_for_publication(base, headers, job_id, ledger, day, folder, *, slot="ne
                 if headers.get("X-News-Story-Claims") and confirmed.get("story_claim"):
                     from tools.evening_publish import finalize_claimed_receipt
                     finalize_claimed_receipt(ledger, day, slot, headers["X-Content-History-Token"])
+                from tools.reel_cover_colors import confirm_automated
+                confirm_automated(headers.get("X-Content-History-Token", ""), confirmed)
                 dump(folder / "publication.json", confirmed)
                 return confirmed
             raise RuntimeError("Publisher restarted; reconcile the durable intent, never republish blindly")
@@ -294,6 +296,15 @@ def upload_artifact(base, headers, params, ledger, folder, *, transport=None):
     """Wait cheaply for the shared publisher; reconcile ambiguous HTTP outcomes."""
     day, publish = params["date"], params["publish"] == "true"
     slot_options = {"slot": params["slot"]} if params.get("slot") == "hot" else {}
+    cover_transport, meme_hold = None, None
+    if transport is None and (folder / "script.json").exists():
+        from tools.scheduled_photo_card import PHOTO_FIELD, planned as planned_photo_card
+        saved = json.loads((folder / "script.json").read_text())
+        meme_hold = saved.get("white_story_meme_hold")
+        if planned_photo_card(saved):
+            from tools.reel_cover_colors import VERSION as COVER_VERSION
+            headers = {**headers, "X-Rotating-Photo-Card": COVER_VERSION}
+            cover_transport = {**FILES, **PHOTO_FIELD}
     last_error = "Publisher busy"
     uploads = 0
     for attempt in range(24):
@@ -305,6 +316,8 @@ def upload_artifact(base, headers, params, ledger, folder, *, transport=None):
             if headers.get("X-News-Story-Claims") and previous.get("story_claim"):
                 from tools.evening_publish import finalize_claimed_receipt
                 finalize_claimed_receipt(ledger, day, params.get("slot", "news"), headers["X-Content-History-Token"])
+            from tools.reel_cover_colors import confirm_automated
+            confirm_automated(headers.get("X-Content-History-Token", ""), previous)
             dump(folder / "publication.json", previous)
             return previous
         try:
@@ -314,6 +327,12 @@ def upload_artifact(base, headers, params, ledger, folder, *, transport=None):
             capacity.raise_for_status()
             capabilities = capacity.json()
             busy = capabilities.get("publisher_busy")
+            if cover_transport and capabilities.get("rotating_photo_card") != headers["X-Rotating-Photo-Card"]:
+                raise RuntimeError("Receiver cannot validate separate rotating photo-card exports")
+            if meme_hold and capabilities.get("white_story_meme_hold") != meme_hold:
+                last_error = "Waiting for the receiver to support the extended meme hold"
+                print(last_error + "; the exact export is retained.", flush=True)
+                continue
             if transport is not None:
                 if params["slot"] == "tech_files":
                     from tools.files_white import require_capability
@@ -349,7 +368,7 @@ def upload_artifact(base, headers, params, ledger, folder, *, transport=None):
             if uploads >= 3:
                 break
             with ExitStack() as stack:
-                files = {key: (name, stack.enter_context((folder / name).open("rb"))) for key, (name, _) in (transport or FILES).items()}
+                files = {key: (name, stack.enter_context((folder / name).open("rb"))) for key, (name, _) in (transport or cover_transport or FILES).items()}
                 uploads += 1
                 response = requests.post(base + "/api/evening-briefing-artifact", headers=headers,
                     params=params, files=files, timeout=(10, 180))
@@ -720,6 +739,8 @@ def main():
     if previous and previous["state"] == "deferred":
         previous = None
     if previous and previous["state"] == "published":
+        from tools.reel_cover_colors import confirm_automated
+        confirm_automated(token, previous)
         if slot == "tech_files" and previous.get("files_queue_id"):
             from tools.delivery_queue import acknowledge
             acknowledge(token, previous["files_queue_id"], previous["instagram_reel_media_id"])
@@ -955,6 +976,20 @@ def main():
             if approved is not script:
                 script = approved
                 dump(folder / "script.json", script)
+            if queued:
+                # Resume the original cover and timing; never restyle an exact export.
+                for key in ("rotating_photo_card", "white_story_meme_hold"):
+                    if key in queued["script"]:
+                        script[key] = queued["script"][key]
+            elif slot in {"hot", "news", "tech_files"} and not (pilot or replay or reuse):
+                script["white_story_meme_hold"] = white_story.EXTENDED_MEME_HOLD
+            if (not queued and publish and slot in {"hot", "news", "tech_files"}
+                    and not (pilot or replay or forced or reuse or automatic_preview or white_preview)):
+                from tools.reel_cover_colors import plan as plan_cover
+                if script.get("rotating_photo_card") is None:
+                    cover_plan = plan_cover(token, f"{day}-{slot}")
+                    if cover_plan is not None:
+                        script["rotating_photo_card"] = cover_plan
         from tools.tech_video_review import VisualPlanRejected
         try:
             if footage_plan is not None:
