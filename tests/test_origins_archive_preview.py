@@ -236,3 +236,83 @@ def test_brown_cover_crop_binds_photo_and_follow_says_no_frequency(tmp_path):
     texts = [line['text'] for line in manifest(card)['text']]
     assert 'new story every day' not in texts and archive.PREVIEW_TAGLINE in texts
     assert 'follow @cronispherenews' in texts
+
+
+def _critic_response():
+    return {**dict.fromkeys(('supported', 'clear', 'specific_hook', 'concrete_payoff', 'filmable',
+                            'adds_non_obvious_detail'), True),
+            'issues': [], 'scene_evidence': [{'scene': i, 'fact_indices': [i + 1]} for i in range(3)],
+            '_review_model': 'fixture-independent-critic'}
+
+
+def test_archive_draft_saves_one_call_but_requires_critic_and_separate_headline(tmp_path, monkeypatch, capsys):
+    from tools import tech_history, tech_video_editor, openrouter_client
+    from tools.openrouter_client import ReviewUnavailable
+    plan = archive.load_plan('tiros-1')
+    bound = archive.BoundArchive(tmp_path, tmp_path / 'master', plan)
+    calls = []
+
+    def review(*, user, **kwargs):
+        request = json.loads(user)
+        if 'proposed_scenes' in request:
+            calls.append('critic')
+            assert request['fixed_archive_beats'] == bound.editorial_beats()
+            assert request['proposed_why_it_matters'] == plan['episode']['share_reason']
+            assert kwargs['exclude_models'] == ['source-reviewed-catalog']
+            return _critic_response()
+        if 'headline' in request:
+            calls.append('headline')
+            raise ReviewUnavailable('test headline quota')
+        pytest.fail('the optional why-it-matters model call must be skipped, not the mandatory checks')
+
+    monkeypatch.setattr(openrouter_client, 'review_json', review)
+    prepared, report = tech_video_editor.prepare_episode(plan['episode'], tmp_path,
+        archive_beats=bound.editorial_beats(), archive_stage=lambda stage: tech_history._archive_stage(tmp_path, stage))
+    assert report['passed'] and calls == ['critic']
+    assert (tmp_path / 'editorial_plan.json').exists()
+    assert not (tmp_path / 'headline_evidence.json').exists()
+    (tmp_path / 'source_evidence.json').write_text(json.dumps({'publisher': 'NASA', 'url': plan['episode']['source']['url'], 'text': 'fixture NASA evidence'}))
+    monkeypatch.setattr(tech_history, 'synthesize_episode', Mock(side_effect=AssertionError('TTS before headline approval')))
+    with pytest.raises(ReviewUnavailable, match='test headline quota'):
+        tech_history._render_episode(prepared, archive.PILOT_DAY, tmp_path, report, archive_plan=bound)
+    assert calls == ['critic', 'headline']
+    assert not (tmp_path / 'video_quality.json').exists()
+    status = json.loads((tmp_path / 'archive_stage.json').read_text())
+    assert status == {'stage': 'headline_evidence', 'published': False}
+    emitted = [line for line in capsys.readouterr().out.splitlines() if line.startswith('ARCHIVE_PREVIEW ')]
+    assert emitted == [f'ARCHIVE_PREVIEW stage={stage} published=false' for stage in
+                       ('editorial_independent_critic', 'editorial_accepted', 'headline_evidence')]
+
+
+def test_nonarchive_catalog_still_requests_why_then_critic(tmp_path, monkeypatch):
+    from tools import tech_video_editor, openrouter_client
+    episode = archive.load_plan('tiros-1')['episode']
+    episode.pop('archive_preview')
+    calls = []
+
+    def review(*, user, **kwargs):
+        request = json.loads(user)
+        if 'proposed_scenes' in request:
+            calls.append('critic')
+            return _critic_response()
+        assert 'facts' in request
+        calls.append('why')
+        return {'share_reason': episode['share_reason']}
+
+    monkeypatch.setattr(openrouter_client, 'review_json', review)
+    _, report = tech_video_editor.prepare_episode(episode, tmp_path)
+    assert calls == ['why', 'critic'] and report['passed']
+
+
+def test_pilot_seed_why_cannot_skip_normal_caption_validation(tmp_path, monkeypatch):
+    from tools import tech_history, tech_video_editor, openrouter_client
+    plan = archive.load_plan('tiros-1')
+    bound = archive.BoundArchive(tmp_path, tmp_path / 'master', plan)
+    stages = []
+    monkeypatch.setattr(tech_history, 'build_caption', Mock(side_effect=ValueError('Why-it-matters repeats an earlier sentence')))
+    monkeypatch.setattr(openrouter_client, 'review_json', Mock(side_effect=openrouter_client.ReviewUnavailable('repair unavailable')))
+    with pytest.raises(openrouter_client.ReviewUnavailable, match='repair unavailable'):
+        tech_video_editor.prepare_episode(plan['episode'], tmp_path,
+            archive_beats=bound.editorial_beats(), archive_stage=stages.append)
+    assert stages == ['editorial_why_repair']
+    assert not (tmp_path / 'editorial_plan.json').exists()

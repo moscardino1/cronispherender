@@ -22,3 +22,9 @@ The TIROS reel is already on Instagram. Do not publish this pilot, remove its ma
 ```sh
 python -m pytest -q tests/test_origins_archive_preview.py
 ```
+
+## Diagnostics and possible future resume
+
+The pilot logs only fixed stage names, so a provider error can be placed at the writer/repair, independent critic, or headline-source check without logging prompts, source text or model responses. The tracked TIROS why-it-matters sentence starts as a draft, saving a separate drafting call. It still goes through the same caption checks and the independent critic. The separate headline/source match still runs before speech. HTTP 200 is not an editorial verdict; HTTP 429 without explicit provider reset details is not proof of either a minute or daily cap.
+
+A later change can make the existing validated editorial plan and headline evidence resumable in an approved private, agent-controlled directory. A pending draft may be stored separately, but must never authorize rendering. Bind atomic checkpoint records to the exact pilot, private-preview mode, episode/date, source text and candidate/title hashes, footage/plan and policy/prompt hashes, stage, model eligibility and remaining attempts. Run the existing validators on restore, including the independent critic's approved scene evidence and the exact headline/source passage match. An episode, asset, correction, prompt, source or applicable policy change invalidates that stage and its downstream records. Never use a 429, malformed verdict, mocked review, public workflow artifact or arbitrary caller file as approval. This patch does not add resume storage or recover files from a completed Actions job.

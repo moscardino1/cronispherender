@@ -232,6 +232,7 @@ def render_episode(episode, day: str, folder: Path, *, token=None, white=False, 
             if archive_plan is not None:
                 _archive_stage(folder, "editorial_preparation")
                 editorial_options["archive_beats"] = archive_plan.editorial_beats()
+                editorial_options["archive_stage"] = lambda stage: _archive_stage(folder, stage)
             prepared, editorial = prepare_episode(episode, folder, correction=correction, **editorial_options)
             while True:
                 try:
@@ -276,7 +277,9 @@ def render_episode(episode, day: str, folder: Path, *, token=None, white=False, 
 
 
 def _archive_stage(folder, stage):
+    # Only interpreter-controlled stage names, never prompts or provider responses.
     (folder / "archive_stage.json").write_text(json.dumps({"stage": stage, "published": False}) + "\n")
+    print(f"ARCHIVE_PREVIEW stage={stage} published=false", flush=True)
 
 
 def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusable_parts=None, white=False,
