@@ -1,0 +1,331 @@
+{
+  "date": "2026-12-21",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Daily Brief: 2026-12-21]",
+  "title": "Senate unanimously passes bill to limit exports of advanced AI chips.",
+  "narration": "The Senate unanimously passed a bill to limit exports of advanced AI chips and require chipmakers to track where their products go. The Export Controls Modernization Act of 2026 combines three separate bills and would give Congress more control over advanced chip exports. It would also compel US allies to restrict sales of chipmaking equipment to China and other countries of concern, including ASML's machines. Senate Democratic leader Chuck Schumer said the legislation was aimed at Nvidia and called it a stop sign for CEO Jensen Huang. Nvidia's CEO admitted under oath that some of the company's chips had been diverted to China. The House is expected to consider an equivalent bill on Monday.",
+  "editorial_sources": [
+    "https://www.engadget.com/2352041/senate-unanimously-passes-bill-to-curb-ai-chip-exports-amid-china-concerns/",
+    "https://www.theguardian.com/us-news/2026/dec/20/senate-passes-chip-export-control-bill-nvidia"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-21T17:23:14.735855-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "fddf98b5d76666875a6a5fd913ad1c85cf4fbb08b454177eae21d5d5ab77fa59",
+  "visual_assets": [
+    {
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-printed-circuit-board-6754830/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "6754830",
+      "stock_video_url": "https://videos.pexels.com/video-files/6754830/6754830-sd_960_540_25fps.mp4",
+      "stock_title": "close up shot of printed circuit board 6754830",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "semiconductor chip circuit",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "6af0d387f5172a2c3d4c430a3c34baefc0338e0f2d2aba9963431c2c6575e229",
+        "timing": {
+          "start": 0.0,
+          "end": 7.6925
+        },
+        "query": "semiconductor chip circuit",
+        "anchors": [
+          "chip",
+          "circuit",
+          "computer",
+          "semiconductor"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "41bb0079de3e1dd5c54c50ba2b5b6fd134457036e22d47a8f034f6282f2287eb",
+        "review_media_sha256": "75d7735fedf0d1c18ff1841b7ee711339acf72bcce19ce057079611e474af799"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "scene_sha256": "41bb0079de3e1dd5c54c50ba2b5b6fd134457036e22d47a8f034f6282f2287eb",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "75d7735fedf0d1c18ff1841b7ee711339acf72bcce19ce057079611e474af799",
+        "frames": [
+          {
+            "at_seconds": 0.923,
+            "frame_sha256": "8f84ac02e5f6f672c32ab3cd4fc147de51c3495e97c7bc7b71c655d5e4f31bd8"
+          },
+          {
+            "at_seconds": 3.846,
+            "frame_sha256": "ece1d2ae7c4bb556642082b8e0ed6e78254ba97b46d789c475e7a66ec5d6e81e"
+          },
+          {
+            "at_seconds": 6.769,
+            "frame_sha256": "3d8652931ac176453c2d0ade8518c88231aa218a7d49f8a3c88739f605e54406"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v5",
+          "provider": "pexels",
+          "asset_id": "6754830",
+          "matched_terms": [
+            "circuit"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "chip",
+            "circuit",
+            "computer",
+            "semiconductor"
+          ]
+        }
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/futuristic-circuit-board-with-central-processor-35977437/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "35977437",
+      "stock_video_url": "https://videos.pexels.com/video-files/35977437/15254963_960_540_24fps.mp4",
+      "stock_title": "futuristic circuit board with central processor 35977437",
+      "stock_description": "",
+      "stock_author": "Route4Design Agency",
+      "stock_author_url": "https://www.pexels.com/@route4design-agency-2152283161",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer processor",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "ce20f71ba6077b99f77a642a4c2c20cbc4fc2cae70c7a7517773b4a8aa1a4ec7",
+        "timing": {
+          "start": 7.6925,
+          "end": 24.3475
+        },
+        "query": "computer processor",
+        "anchors": [
+          "chip",
+          "microchip",
+          "processor",
+          "cpu",
+          "semiconductor"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "c80cd17d6d6a5bbb7262229dc203d2e336d6bc25f87ea855c2039cdd00c3b23d",
+        "review_media_sha256": "4070e4024c659ffd3c2334310ee74346cc50c2e84c3d7fee983a7e7f57c646dd"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "scene_sha256": "c80cd17d6d6a5bbb7262229dc203d2e336d6bc25f87ea855c2039cdd00c3b23d",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "4070e4024c659ffd3c2334310ee74346cc50c2e84c3d7fee983a7e7f57c646dd",
+        "frames": [
+          {
+            "at_seconds": 1.999,
+            "frame_sha256": "77e6d9ff4bb84633e403d80691f113a43883ecaf05e86342de31877f9a3763c5"
+          },
+          {
+            "at_seconds": 8.328,
+            "frame_sha256": "ac3476251c2da9222b9fa5c49e641693bd5d3217c25c02f40bbee57d9b7f652a"
+          },
+          {
+            "at_seconds": 14.656,
+            "frame_sha256": "3631083fdcf1ba02a38294d52d7568adc9f400102f48a4f6a25f374810a65d8b"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v5",
+          "provider": "pexels",
+          "asset_id": "35977437",
+          "matched_terms": [
+            "processor"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "chip",
+            "cpu",
+            "microchip",
+            "processor",
+            "semiconductor"
+          ]
+        }
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-a-printed-circuit-board-6754824/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "6754824",
+      "stock_video_url": "https://videos.pexels.com/video-files/6754824/6754824-sd_960_540_25fps.mp4",
+      "stock_title": "close up shot of a printed circuit board 6754824",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "semiconductor chip circuit",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "5e5b8d3fef41d48bb731d517ae981664d1a0c9a905e195e5afe679ddfea2c57e",
+        "timing": {
+          "start": 24.3475,
+          "end": 31.84
+        },
+        "query": "semiconductor chip circuit",
+        "anchors": [
+          "chip",
+          "circuit",
+          "computer",
+          "semiconductor"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "2fc4e18abe71428a0da85a5d574b0d0d3de213ff4ba100567be0a9fe32bb4765",
+        "review_media_sha256": "66339b262cb12a4b95cb1247d70098cbd34e2ab531627a09af6e8700e7521851"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "scene_sha256": "2fc4e18abe71428a0da85a5d574b0d0d3de213ff4ba100567be0a9fe32bb4765",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "66339b262cb12a4b95cb1247d70098cbd34e2ab531627a09af6e8700e7521851",
+        "frames": [
+          {
+            "at_seconds": 0.899,
+            "frame_sha256": "5b24282bd6b07109bc818b42f48bbc97f4b99efbf2bb19fbdce36ae05c1ff4d1"
+          },
+          {
+            "at_seconds": 3.746,
+            "frame_sha256": "6c8e8effb9777417d00f8fc643f32f2bb9d5b2c5fc6a581c18c46c38f6de504d"
+          },
+          {
+            "at_seconds": 6.593,
+            "frame_sha256": "ff0c740f543f32493002e4e816c121a2a3014926b358036ff64a512973fc94da"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v5",
+          "provider": "pexels",
+          "asset_id": "6754824",
+          "matched_terms": [
+            "circuit"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "chip",
+            "circuit",
+            "computer",
+            "semiconductor"
+          ]
+        }
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/graphics-card-with-indonesian-rupiah-41420300/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "41420300",
+      "stock_video_url": "https://videos.pexels.com/video-files/41420300/17759321_960_540_30fps.mp4",
+      "stock_title": "graphics card with indonesian rupiah 41420300",
+      "stock_description": "",
+      "stock_author": "Sergei Starostin",
+      "stock_author_url": "https://www.pexels.com/@sejio402",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "graphics card",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "1481ec712534d1bab5bcae059c2691b614d9d636f99a02e1c255022f21d16534",
+        "timing": {
+          "start": 31.84,
+          "end": 40.3845
+        },
+        "query": "graphics card",
+        "anchors": [
+          "graphics card",
+          "gpu"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "13e2b9bcf5bee150fcf2c89b10cf30195726ea73e6bc9a60ce96049711a7f862",
+        "review_media_sha256": "b63b013b9536cc470cc3a9ac1a0ec654b7625221b5b89b9e31b0f5151d630f71"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "scene_sha256": "13e2b9bcf5bee150fcf2c89b10cf30195726ea73e6bc9a60ce96049711a7f862",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "b63b013b9536cc470cc3a9ac1a0ec654b7625221b5b89b9e31b0f5151d630f71",
+        "frames": [
+          {
+            "at_seconds": 1.025,
+            "frame_sha256": "026ae1440f15554bf03d68981ebd54b47aa0e4a446ce00ea29ff226c4538d896"
+          },
+          {
+            "at_seconds": 4.272,
+            "frame_sha256": "2316f580d1ca74be348f4a6eb15b613692fb8a29265bdf7153d529592fe24738"
+          },
+          {
+            "at_seconds": 7.519,
+            "frame_sha256": "54ae66d360d29f4260698eb9f4908b4394cf74a1b798c83fb5d37ba7cc77adc5"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v5",
+          "provider": "pexels",
+          "asset_id": "41420300",
+          "matched_terms": [
+            "graphics card"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "gpu",
+            "graphics card"
+          ]
+        }
+      }
+    }
+  ],
+  "caption_digest": "36127d3c434704d4ca1a678ce219ec24f79c491c621a1f9aeaa5c5de05871ed1"
+}
