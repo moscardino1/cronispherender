@@ -1,7 +1,7 @@
 {
   "date": "2026-12-21",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Daily Brief: 2026-12-21]",
   "title": "Senate unanimously passes bill to limit exports of advanced AI chips.",
   "narration": "The Senate unanimously passed a bill to limit exports of advanced AI chips and require chipmakers to track where their products go. The Export Controls Modernization Act of 2026 combines three separate bills and would give Congress more control over advanced chip exports. It would also compel US allies to restrict sales of chipmaking equipment to China and other countries of concern, including ASML's machines. Senate Democratic leader Chuck Schumer said the legislation was aimed at Nvidia and called it a stop sign for CEO Jensen Huang. Nvidia's CEO admitted under oath that some of the company's chips had been diverted to China. The House is expected to consider an equivalent bill on Monday.",
@@ -327,5 +327,10 @@
       }
     }
   ],
-  "caption_digest": "36127d3c434704d4ca1a678ce219ec24f79c491c621a1f9aeaa5c5de05871ed1"
+  "caption_digest": "36127d3c434704d4ca1a678ce219ec24f79c491c621a1f9aeaa5c5de05871ed1",
+  "reel_posted": true,
+  "instagram_reel_media_id": "17932367619440539",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-21T17:25:05.197534-05:00"
 }
