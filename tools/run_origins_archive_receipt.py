@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import secrets
 import subprocess
+import time
 from threading import Thread
 
 import requests
@@ -19,6 +20,48 @@ from tools import origins_archive_receiver as receiver
 
 REPO = 'moscardino1/cronispherender'
 WORKFLOW = '.github/workflows/daily-tech-history.yml'
+
+QUOTA_URL = 'https://openrouter.ai/api/v1/key'
+MIN_REPORTED_DAILY_REMAINING = 4
+
+
+def quota_preflight():
+    """One metadata GET with the exact Actions key. No inference or raw logs."""
+    key = os.getenv('OPENROUTER_API_KEY','').strip()
+    if not key:
+        print('quota_preflight_unavailable',flush=True)
+        raise SystemExit('No-post Landsat stopped before inference')
+    counters = None
+    try:
+        deadline=time.monotonic()+12
+        with requests.Session() as session:
+            session.trust_env=False
+            with session.get(QUOTA_URL,headers={'Authorization':f'Bearer {key}','Accept':'application/json'},
+                             allow_redirects=False,timeout=(4,6),stream=True) as response:
+                if response.status_code==200 and response.url==QUOTA_URL:
+                    body=bytearray()
+                    for part in response.iter_content(chunk_size=4096):
+                        if len(body)+len(part)>65536 or time.monotonic()>=deadline:
+                            break
+                        body.extend(part)
+                    else:
+                        fields=json.loads(body)['data']['free_model_daily_requests']
+                        values={name:fields[name] for name in ('used','limit','remaining')}
+                        if (all(type(value) is int and 0<=value<=100_000_000 for value in values.values())
+                                and values['limit']>=1
+                                and values['remaining']==max(0,values['limit']-values['used'])):
+                            counters=values
+    except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError):
+        pass  # Never print the exception: it may contain response/request material.
+    if counters is None:
+        print('quota_preflight_unavailable',flush=True)
+        raise SystemExit('No-post Landsat stopped before inference')
+    proceed=counters['remaining']>=MIN_REPORTED_DAILY_REMAINING
+    print(json.dumps({'event':'quota_preflight_proceed' if proceed else 'quota_preflight_stop',**counters},
+                     sort_keys=True),flush=True)
+    if not proceed:
+        raise SystemExit('No-post Landsat stopped before inference: insufficient reported daily headroom')
+    return counters
 
 
 def run_identity(day, first_origins):
@@ -108,6 +151,7 @@ def main():
     p.add_argument('--output',required=True,type=Path)
     args=p.parse_args()
     raw,approval=run_identity(args.date,args.first_origins)
+    quota_preflight()
     # The isolated archive renderer strips GitHub, Instagram and publish env
     # before any real work; only the verified numeric receipt identity travels.
     output=args.output.resolve()

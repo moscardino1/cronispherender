@@ -201,10 +201,94 @@ def consume_review_request():
     _REVIEW_REQUESTS.set(_REVIEW_REQUESTS.get() + 1)
 
 
-def _review_request(key, payload, deadline):
+_OR_MINUTE = "openrouter_free_tier_per_minute"
+_OR_DAILY = "openrouter_free_tier_daily"
+_OR_UPSTREAM = "upstream_provider_shared_pool"
+_OR_THROTTLE_KINDS = frozenset({_OR_MINUTE, _OR_DAILY, _OR_UPSTREAM})
+_OR_MAX_INLINE_WAIT = 65
+
+
+def _throttle_fields(response, deadline):
+    """Extract a small set of verified diagnostics, never return raw provider data."""
+    metadata = {}
+    try:
+        body = bytearray()
+        for part in response.iter_content(chunk_size=4096):
+            if time.monotonic() >= deadline or len(body) + len(part) > 32768:
+                break
+            body.extend(part)
+        else:
+            metadata = json.loads(body).get("error", {}).get("metadata", {})
+    except (ValueError, TypeError, AttributeError, requests.RequestException):
+        pass
+    if not isinstance(metadata, dict):
+        metadata = {}
+    raw_kind = metadata.get("limit_source")
+    kind = raw_kind if isinstance(raw_kind, str) and raw_kind in _OR_THROTTLE_KINDS else "unknown"
+    nested = metadata.get("headers")
+    allowed = {"x-ratelimit-limit", "x-ratelimit-remaining", "x-ratelimit-reset", "retry-after"}
+    field_sources = []
+    for container in (response.headers, nested):
+        if hasattr(type(container), "items"):
+            field_sources.append({k.lower(): v for k,v in container.items()
+                                  if isinstance(k,str) and k.lower() in allowed})
+
+    def integers(name, width):
+        values = []
+        for source in field_sources:
+            v = source.get(name)
+            if isinstance(v,(int,str)) and not isinstance(v,bool) and re.fullmatch(r"[0-9]{1,%d}" % width, str(v)):
+                values.append(int(v))
+        return values
+
+    limits = integers("x-ratelimit-limit",7)
+    remaining = integers("x-ratelimit-remaining",7)
+    now = time.time()
+    resets = [v/1000 for v in integers("x-ratelimit-reset",13) if now-2 <= v/1000 <= now+7*86400]
+    retries = []
+    for source in field_sources:
+        v = source.get("retry-after")
+        if isinstance(v,(str,int)) and not isinstance(v,bool) and len(str(v))<=48:
+            raw = str(v)
+            if re.fullmatch(r"[0-9]{1,6}(?:\.[0-9]{1,3})?", raw):
+                retries.append(float(raw))
+            else:
+                from email.utils import parsedate_to_datetime
+                try:
+                    parsed = parsedate_to_datetime(raw)
+                    if parsed.tzinfo is not None:
+                        seconds = parsed.timestamp()-now
+                        if 0 <= seconds <= 7*86400:
+                            retries.append(seconds)
+                except (ValueError,TypeError,OverflowError):
+                    pass
+    wait = max([0, *retries, *(reset-now for reset in resets)]) if retries or resets else None
+    limit = limits[0] if limits and len(set(limits))==1 else None
+    print(json.dumps({"event":"openrouter_throttle","class":kind,"limit":limit,
+                      "remaining":min(remaining,default=None),
+                      "reset_epoch":math.ceil(max(resets)) if resets else None,
+                      "retry_after_seconds":math.ceil(max(retries)) if retries else None},sort_keys=True),flush=True)
+    return kind, limit, wait, max(resets,default=None), bool(limits and set(limits)!={20})
+
+
+def _hold_daily_quota(reset_epoch=None, limit=None):
+    global _DAILY_QUOTA_RESET, _DAILY_QUOTA_MESSAGE
+    _DAILY_QUOTA_RESET = reset_epoch or (time.time() // 86400 + 1) * 86400
+    from tools.review_retry_state import remember_provider
+    remember_provider("openrouter", _DAILY_QUOTA_RESET)
+    reset_at = datetime.fromtimestamp(_DAILY_QUOTA_RESET, timezone.utc).isoformat()
+    count = str(limit) if type(limit) is int else "account"
+    _DAILY_QUOTA_MESSAGE = f"OpenRouter daily free quota exhausted ({count} requests/day); resets at {reset_at}. " \
+                           "Model fallback cannot bypass this account-wide limit."
+    raise DailyFreeQuotaExhausted(_DAILY_QUOTA_MESSAGE)
+
+
+def _review_request(key, payload, deadline, *, minute_retry_used=None):
     """Retry transient transport failures within the existing episode cap."""
     fast = actions_fast_fail()
     vision = isinstance((payload.get("messages") or [{}])[-1].get("content"), list)
+    if minute_retry_used is None:
+        minute_retry_used = [False]
     for attempt in range(2):
         remaining = deadline - time.monotonic()
         if remaining <= 0:
@@ -220,9 +304,22 @@ def _review_request(key, payload, deadline):
                                timeout=(min(5 if fast else 10, remaining), min(20 if fast else 40 if vision else 45, remaining)),
                                stream=True) as response:
                 status = response.status_code
-                if status == 429:
+                if status == 429 and fast and not vision and str(payload.get("model", "")).endswith(":free"):
+                    kind, limit, wait, reset_epoch, wrong_limit = _throttle_fields(response, deadline)
+                    if kind == _OR_DAILY:
+                        _hold_daily_quota(reset_epoch, limit)
+                    if (kind == _OR_MINUTE and not wrong_limit and attempt == 0 and not minute_retry_used[0]
+                            and wait is not None and wait + .25 <= _OR_MAX_INLINE_WAIT
+                            and deadline-time.monotonic() >= wait+8):
+                        minute_retry_used[0] = True
+                        delay = wait+.25
+                    else:
+                        # Keep the provider fallback. Only the parsed numeric delay
+                        # survives; no raw headers are allowed into diagnostics.
+                        actions_provider_unavailable("openrouter", "HTTP 429", str(wait) if wait is not None else None, "text")
+                elif status == 429:
                     _check_daily_quota(response)
-                if fast and (status in {408, 425, 429} or status >= 500):
+                if not delay and fast and (status in {408, 425, 429} or status >= 500):
                     actions_provider_unavailable("openrouter", f"HTTP {status}", response.headers.get("Retry-After"),
                                                  "vision" if vision else "text")
                 if status == 200:
@@ -233,11 +330,12 @@ def _review_request(key, payload, deadline):
                             raise ValueError("Review response exceeded bounds")
                         chunks.append(chunk)
                     return status, json.loads(b"".join(chunks))
-                wait = _retry_delay(response.headers.get("Retry-After"), attempt) + random.uniform(.15, .65)
-                if (attempt or (status not in {408, 425, 429} and status < 500)
-                        or wait > 30 or deadline - time.monotonic() < wait + 3):
-                    return status, None
-                delay = wait
+                if not delay:
+                    wait = _retry_delay(response.headers.get("Retry-After"), attempt) + random.uniform(.15, .65)
+                    if (attempt or (status not in {408, 425, 429} and status < 500)
+                            or wait > 30 or deadline - time.monotonic() < wait + 3):
+                        return status, None
+                    delay = wait
         except (requests.ConnectionError, requests.Timeout) as exc:
             status = type(exc).__name__
             if fast:
@@ -325,6 +423,7 @@ def _review_json_openrouter(*, system, user, images=(), max_tokens, exclude_mode
     excluded = {model_identity(model) for model in exclude_models}
     choices = [model for model in _filter_rate_limited_models(models) if model_identity(model) not in excluded]
     failures = []
+    minute_retry_used = [False]  # one extra call across all candidate models for this review step
     for model in choices[:4 if vision else 3]:
         if time.monotonic() >= deadline:
             failures.append("review deadline reached")
@@ -335,7 +434,8 @@ def _review_json_openrouter(*, system, user, images=(), max_tokens, exclude_mode
                           {"role": "user", "content": content if vision else user}],
                           "temperature": 0.1, "max_tokens": max_tokens,
                           "provider": {"max_price": {"prompt": 0, "completion": 0, "image": 0, "request": 0}},
-                          "reasoning": {"enabled": False}, "response_format": {"type": "json_object"}}, deadline)
+                          "reasoning": {"enabled": False}, "response_format": {"type": "json_object"}}, deadline,
+                    minute_retry_used=minute_retry_used)
             if status == 429:
                 _remember_rate_limited_model(model)
             if status != 200:
