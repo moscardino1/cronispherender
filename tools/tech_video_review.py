@@ -667,7 +667,7 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
     raise FootageMetadataNoMatch(index)
 
 
-def review_final_cut(video, scenes, folder, sources, *, first_clear_frame=0.0):
+def review_final_cut(video, scenes, folder, sources, *, first_clear_frame=0.0, archive_plan=None):
     """Bind cleared sources to the encoded cut and check local motion."""
     from tools.reel_runtime import OPENING_SECONDS
     from tools.white_footage import require_evidence
@@ -677,7 +677,10 @@ def review_final_cut(video, scenes, folder, sources, *, first_clear_frame=0.0):
     reports = []
     media_hash = file_digest(video)
     for index, (scene, source) in enumerate(zip(scenes, sources)):
-        require_evidence(scene, source, index)
+        if archive_plan is None:
+            require_evidence(scene, source, index)
+        else:
+            archive_plan.require_source(scene, source, index)
         start = scene["start"] + OPENING_SECONDS + .1
         if index == 0:
             start = max(start, first_clear_frame)
@@ -697,11 +700,17 @@ def review_final_cut(video, scenes, folder, sources, *, first_clear_frame=0.0):
     return reports
 
 
-def require_automated_review(original, script, quality):
+def require_automated_review(original, script, quality, *, archive_plan=None):
     from tools.tech_video_editor import require_prepared_episode
     from tools.reel_runtime import OPENING_SECONDS
     from tools.tech_history_branding import opening_frame_time, narration_offset
     from tools.white_story import FORMAT, historical
+    if archive_plan is not None:
+        if (original != archive_plan.episode or script.get("archive_preview") != archive_plan.marker
+                or quality.get("archive_preview") != archive_plan.marker):
+            raise ValueError("Invalid private archive editorial binding")
+    elif "archive_preview" in script or "archive_preview" in quality:
+        raise ValueError("Archive-only previews cannot enter production QA")
     if not quality.get("source_end_card"):
         raise ValueError("Missing source end card")
     white = script.get("presentation") == FORMAT and historical(script)
@@ -762,8 +771,13 @@ def require_automated_review(original, script, quality):
                     or record.get("scene") != i or any(not re.fullmatch(r"[a-f0-9]{64}", f.get("frame_sha256") or "")
                                                       for f in frames)):
                 raise ValueError("Final footage metadata differs from the cleared source")
-            require_evidence(scene, source, i)
+            if archive_plan is None:
+                require_evidence(scene, source, i)
+            else:
+                archive_plan.require_source(scene, source, i, verify_pixels=True)
             continue
+        if archive_plan is not None:
+            raise ValueError("Archive preview lacks finished-cut evidence")
         if "metadata_evidence" in source.get("visual_review", {}) or not record.get("model"):
             raise ValueError("Missing finished-cut evidence")
         require_frame_verdict(record["verdict"], [f["at_seconds"] for f in frames], i,

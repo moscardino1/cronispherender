@@ -1,0 +1,42 @@
+{
+  "version": "origins_archive_preview_v1",
+  "id": "tiros-1",
+  "preview_only": true,
+  "asset": {
+    "id": "nasa-svs-10552-master",
+    "page": "https://svs.gsfc.nasa.gov/10552/",
+    "url": "https://assets.science.nasa.gov/content/dam/science/cds/svs/a010000/a010500/a010552/G2010-059_TIROS_50th_Anniversary_MASTER_goddard_shorts.m4v",
+    "bytes": 46257088,
+    "sha256": "cae10674aededfcb191edc28628f254ca45f3e72fc0d8832bd4af784d840346c",
+    "credit": "NASA Goddard Space Flight Center / NOAA Central Library",
+    "rights": {
+      "basis": "NASA SVS asset 10552 explicitly credits NOAA Central Library for its historical TIROS footage. Internal editorial review uses only the visually checked, silent historical excerpts below. NOAA excludes videos from its blanket image reuse guidance, so clearance is unresolved for publishing; no claim about public-domain status is made.",
+      "nasa_policy": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "noaa_policy": "https://www.noaa.gov/noaa-collections/photo-library",
+      "publication_cleared": false
+    }
+  },
+  "cover_photo": {"url": "https://www.nasa.gov/wp-content/uploads/2023/03/324271main_tiros_full.jpg", "page": "https://www.nasa.gov/image-article/first-photo-of-earth-from-weather-satellite-tiros-1/", "bytes": 70614, "sha256": "562515799c23df0fde5538f002f13dd80c7b8044d16be487f189f51045cbf17d", "crop": [148, 69, 655, 588], "credit": "NASA / TIROS-1"},
+  "episode": {
+    "id": "archive-preview-tiros-1",
+    "title": "TIROS-1",
+    "series": "Tech Origins",
+    "reviewed_at": "2026-12-20",
+    "cover_title": "TIROS-1 took the first photo of Earth from a weather satellite.",
+    "cover_title_version": "fact_title_v1",
+    "source": {"name": "NASA", "url": "https://www.nasa.gov/image-article/first-photo-of-earth-from-weather-satellite-tiros-1/"},
+    "fact_notes": "NASA dates the first photo of Earth from a weather satellite to April 1, 1960 and says early images revealed cloud systems such as spiral formations associated with large storms. NASA's TIROS mission overview establishes the mission objective: to find out if television pictures of clouds taken from orbit could be useful for weather forecasting. NASA Goddard's anniversary documentation describes the launch and the new perspective on Earth. NOAA describes the two television cameras, one wide-angle and one narrow-angle, and how magnetic tape stored images until the satellite was within range of a receiving station. Seeing clouds from above let forecasters examine large systems beyond the reach of any one ground observer.",
+    "question": "What would you have recognized in that first picture?",
+    "share_reason": "The experiment gave forecasters another way to see cloud systems beyond a single ground station.",
+    "scenes": [
+      {"headline": "A blurry picture changed the view", "narration": "The first weather satellite sent back a picture that looked like a blurry TV screen. It was April first, nineteen sixty. The experiment put a television camera above the clouds instead of below them.", "visual_kind": "video", "visual_note": "Historic workshop footage of the actual TIROS-1 spacecraft.", "visual_queries": [["TIROS-1 spacecraft workshop", ["TIROS-1"]], ["TIROS-1 satellite hardware", ["TIROS-1"]], ["NASA TIROS-1 archive", ["TIROS-1"]]], "visual_contract": {"must_show": "The actual TIROS-1 spacecraft or its hardware in the historical workshop.", "context": "illustrative", "reject": ["still photographs", "later weather satellites", "computer animation"]}},
+      {"headline": "The pictures could wait", "narration": "TIROS One carried two television cameras. One took wide views. The other looked closer. If it was out of range of a ground station, the satellite could record the pictures on magnetic tape.", "visual_kind": "video", "visual_note": "Real TIROS-era camera and recording equipment in operation, not proof of the identity of each individual unit.", "visual_queries": [["TIROS-1 archive recording equipment", ["TIROS-1"]], ["TIROS-1 television camera hardware", ["TIROS-1"]], ["TIROS-1 archive tape reels", ["TIROS-1"]]], "visual_contract": {"must_show": "TIROS-1 historical camera and recording hardware at work.", "context": "illustrative", "reject": ["modern recording decks", "unrelated satellites", "animation"]}},
+      {"headline": "Clouds told a bigger story", "narration": "The early pictures gave meteorologists another way to study clouds. They showed spiral shapes associated with large storms, patterns that were easier to see from above.", "visual_kind": "video", "visual_note": "Historical footage of printed cloud photographs being handled, with the documentary overlay outside the crop where possible.", "visual_queries": [["TIROS-1 cloud photographs archive", ["TIROS-1"]], ["TIROS-1 historic weather imagery work", ["TIROS-1"]], ["TIROS-1 meteorologists photograph archive", ["TIROS-1"]]], "visual_contract": {"must_show": "The handling of TIROS-1 cloud imagery in historical footage.", "context": "illustrative", "reject": ["later satellite composites presented as the first photo", "a frozen still", "modern forecasting graphics"]}}
+    ]
+  },
+  "beats": [
+    {"id": "spacecraft", "subject": "TIROS-1", "seen": "Workshop close-ups and exposed satellite assembly", "basis": "https://svs.gsfc.nasa.gov/10552/", "in": 92.0, "out": 104.9, "crop": [148, 28, 344, 288]},
+    {"id": "recording", "subject": "TIROS-1", "seen": "Historic electronics and moving recording reels", "basis": "https://celebrating200years.noaa.gov/events/tiros/welcome.html", "in": 105.1, "out": 116.9, "crop": [148, 28, 344, 288]},
+    {"id": "cloud-imagery", "subject": "TIROS-1", "seen": "Printed historical cloud images being picked up and examined", "basis": "https://www.nasa.gov/image-article/first-photo-of-earth-from-weather-satellite-tiros-1/", "in": 142.0, "out": 151.8, "crop": [146, 36, 348, 232]}
+  ]
+}

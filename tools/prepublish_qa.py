@@ -45,11 +45,21 @@ def reject(folder, reason):
     raise QARejected(str(reason))
 
 
-def check_reel(folder, *, quality=None, script=None, video_path=None, caption=None, cover_path=None, local_cards=False):
+def check_reel(folder, *, quality=None, script=None, video_path=None, caption=None, cover_path=None, local_cards=False, archive_plan=None):
     folder = Path(folder)
     try:
         quality = quality or json.loads((folder / "video_quality.json").read_text())
         script = script or json.loads((folder / "script.json").read_text())
+        if archive_plan is not None:
+            if (local_cards or any(value is not None for value in (video_path, caption, cover_path))
+                    or script.get("archive_preview") != archive_plan.marker
+                    or quality.get("archive_preview") != archive_plan.marker):
+                raise ValueError("Archive preview QA cannot authorize outgoing media")
+            archive_plan.require_bound(archive_plan.episode, folder)
+            from tools.tech_video_review import require_automated_review
+            require_automated_review(archive_plan.episode, script, quality, archive_plan=archive_plan)
+        elif "archive_preview" in script or "archive_preview" in quality:
+            raise ValueError("Archive-only previews cannot enter production QA")
         if local_cards:
             if any(value is not None for value in (video_path, caption, cover_path)):
                 raise ValueError("Card preview QA cannot authorize outgoing media")
@@ -70,9 +80,17 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         else:
             if not brand.supported_tokens(contract.get("caption_tokens")):
                 raise ValueError("Reel captions do not use current shared-brand tokens")
-            brand.validate_card(folder / "reel_cover.jpg", contract["cover"])
+            if archive_plan is None:
+                brand.validate_card(folder / "reel_cover.jpg", contract["cover"])
+                brand.require_matching_photo_layout(contract["cover"], contract["end"])
+            else:
+                from tools.origins_archive_preview import PREVIEW_TAGLINE
+                archive_plan.require_cover(folder / "reel_cover.jpg", claim["text"], contract["cover"], contract["cover_relevance"])
+                if (contract["end"].get("photo", {}).get("sha256") != contract["cover"]["follow_photo_sha256"]
+                        or PREVIEW_TAGLINE not in [row["text"] for row in contract["end"]["text"]]
+                        or quality["source_end_card"]["series_card"].get("tagline") != PREVIEW_TAGLINE):
+                    raise ValueError("Private Origins ending must use the same photo and a truthful cadence-neutral follow line")
             brand.validate_card(folder / "source_end_card.png", contract["end"])
-            brand.require_matching_photo_layout(contract["cover"], contract["end"])
             title = " ".join(t["text"] for t in contract["cover"]["text"] if t.get("highlight"))
             if title != claim["text"]:
                 raise ValueError("Displayed headline differs from its source-bound claim")
@@ -101,7 +119,7 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
                 raise ValueError("Caption does not match the reviewed Current Thing script")
         elif contract["cover"].get("tokens", {}).get("version") == brand.CURRENT_THING:
             raise ValueError("Current Thing cover is missing its collage plan")
-        elif white and white_story.historical(script):
+        elif archive_plan is not None or (white and white_story.historical(script)):
             from tools.tech_history import build_caption
             if caption_text != build_caption(script, script["date"], credits=script.get("visual_credits", [])):
                 raise ValueError("Caption does not match the reviewed historical episode")
@@ -127,6 +145,13 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
                 raise ValueError("Merged shot timing differs from approved speech")
         metadata_reviews = []
         for (i, cut, covered), meta in zip(cuts, visuals):
+            if archive_plan is not None:
+                if covered is not None:
+                    raise ValueError("Archive scene cannot merge reviewed beats")
+                metadata_reviews.append(archive_plan.require_source(cut, meta, i))
+                continue
+            if "archive_provenance" in meta:
+                raise ValueError("Archive-only sources cannot enter production QA")
             review = meta.get("visual_review", {})
             if "metadata_evidence" in review:
                 if meta.get("kind") != "video" or meta.get("scene") != i:
@@ -175,7 +200,7 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         # The cover is extracted from the reviewed opening clip: bind its actual
         # pixels and provenance to that frame, not just a model-supplied title.
         evidence = contract["cover_relevance"]
-        if (evidence.get("photo_sha256") != contract["cover"]["photo"]["sha256"]
+        if archive_plan is None and (evidence.get("photo_sha256") != contract["cover"]["photo"]["sha256"]
                 or evidence.get("media_sha256") != visuals[0]["visual_review"]["media_sha256"]
                 or {"frame_sha256": evidence.get("frame_sha256"), "at_seconds": evidence.get("at_seconds")} not in visuals[0]["visual_review"]["frames"]
                 or evidence.get("reviewed") is not True):
@@ -238,6 +263,12 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
                           or contract["end"].get("lane") not in brand.LANES):
             raise ValueError("The last frame must be the lane's series card")
         result = {"passed": True, "brand": white_story.FORMAT if white else brand.CURRENT_THING if layout else brand.VERSION, "kind": "reel", "video_sha256": brand.sha(video), "first_frame": first, "moving_scenes": motion}
+        if archive_plan is not None:
+            credits = {archive_plan.credit, archive_plan.photo_credit}
+            if (result["video_sha256"] != quality.get("sha256") or not credits.issubset(script.get("visual_credits", []))
+                    or not credits.issubset(end.get("caption_credits", []))):
+                raise ValueError("Private archive preview video or caption credit differs from its proof")
+            result.update(stage="archive_preview", preview_only=True, published=False)
         if white or metadata_reviews:
             result["footage_metadata_reviews"] = metadata_reviews
         if white:

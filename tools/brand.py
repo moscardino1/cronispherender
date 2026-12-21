@@ -352,7 +352,7 @@ def render_drawn_end(destination, footer):
     return card.save(destination)
 
 
-def render_end(destination, lane, footer, *, photo=None, subject_box=None, placement=None):
+def render_end(destination, lane, footer, *, photo=None, subject_box=None, placement=None, private_archive=False):
     lane = "DAILY BRIEF" if lane.upper() == "AFTER THE CLOSE" else lane.upper()
     if lane not in LANES:
         raise ValueError("Unknown series lane")
@@ -364,7 +364,13 @@ def render_end(destination, lane, footer, *, photo=None, subject_box=None, place
     card = Card((1080, 1920), "series_end", background=background)
     y = 460 if placement == "top" else 895
     card.text(lane, (64, y, 1016, y + 180), size=96, minimum=60, heavy=True, highlight=True)
-    card.text("new story every day", (64, y + 200, 1016, y + 275), size=50, minimum=42, heavy=True, highlight=True)
+    tagline = "new story every day"
+    if private_archive:
+        if lane != "TECH ORIGINS":
+            raise ValueError("Private archive ending is restricted to Tech Origins")
+        from tools.origins_archive_preview import PREVIEW_TAGLINE
+        tagline = PREVIEW_TAGLINE
+    card.text(tagline, (64, y + 200, 1016, y + 275), size=50, minimum=42, heavy=True, highlight=True)
     card.text("follow @cronispherenews", (64, y + 305, 1016, y + 385), size=68, minimum=42, heavy=True, highlight=True)
     card.text(footer, (64, y + 420, 1016, y + 480), size=22, minimum=18, heavy=True, highlight=True)
     card.report.update(lane=lane, footer=footer, layout="split_photo_series_v2", placement=placement,

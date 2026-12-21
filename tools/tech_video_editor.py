@@ -572,7 +572,7 @@ def repair_wikipedia_scene(scenes, original, defect, folder, attempt, word_range
     raise defect
 
 
-def prepare_episode(original, folder: Path, *, correction=""):
+def prepare_episode(original, folder: Path, *, correction="", archive_beats=None):
     from tools.openrouter_client import review_json
     folder.mkdir(parents=True, exist_ok=True)
     if original.get("series", "Tech Origins") == "Tech Origins":
@@ -624,6 +624,11 @@ def prepare_episode(original, folder: Path, *, correction=""):
                    "source": original["source"], "original_scenes": original["scenes"],
                    "corrections": failures[-2:], "previous_draft": draft,
                    "caption_contract": "Exactly three scenes and at least four complete narration sentences total, with at least three after the opening hook; keep each extra sentence source-supported."}
+        if archive_beats is not None:
+            request["fixed_archive_beats"] = archive_beats
+            request["archive_instruction"] = ("Write only to these actual historical shots, in order. "
+                "Leave margin for pauses. Stay near the existing minimum total word count; "
+                "keep each beat near 2.5 words per available second. Do not assume a stock substitute.")
         if budget:
             request["policy"]["word_range"] = list(word_range)
             request["policy"]["preferred_word_range"] = preferred_word_range
@@ -764,6 +769,10 @@ def prepare_episode(original, folder: Path, *, correction=""):
                                  "proposed_scenes": scenes, "proposed_why_it_matters": reason,
                                  "proposed_cover_title": title,
                                  "instruction": "Also verify proposed_why_it_matters and proposed_cover_title are supported by the reviewed facts."}
+            if archive_beats is not None:
+                review_input["fixed_archive_beats"] = archive_beats
+                review_input["instruction"] += (" Check filmability against these specific excerpts, "
+                    "not hypothetical stock, and reject words describing visuals not present.")
             if budget:
                 # This is an estimate for editorial guidance, not measured TTS.
                 estimate = round(sum(len(s["narration"].split()) for s in scenes) / 2.6, 1)

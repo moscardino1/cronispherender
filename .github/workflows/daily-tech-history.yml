@@ -1,5 +1,5 @@
 name: Tech Files — daily Origins and weekly Scandals
-run-name: "${{ github.event_name == 'workflow_dispatch' && !inputs.publish && '[preview]' || '[publish]' }} Tech Origins"
+run-name: "${{ github.ref_type == 'branch' && github.ref_name == 'preview/origins-tiros-1' && '[preview] Archive TIROS' || github.event_name == 'workflow_dispatch' && !inputs.publish && '[preview]' || '[publish]' }} Tech Origins"
 
 on:
   schedule:
@@ -37,6 +37,8 @@ permissions:
 
 jobs:
   history-reel:
+    # The temporary test branch must never execute any delivery/recovery steps.
+    if: github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-22.04  # Match the encoded-media validation job; avoid FFmpeg drift.
     timeout-minutes: 20
     concurrency:
@@ -146,3 +148,57 @@ jobs:
             output/tech_backup/script.json
             output/tech_backup/video_quality.json
             output/tech_backup/publication.json
+
+  archive-tiros-preview:
+    # Branch-only validation draft. Do not merge this job into main.
+    if: github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' && github.ref_name == 'preview/origins-tiros-1' && github.ref_name != github.event.repository.default_branch
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    concurrency:
+      group: cronisphere-archive-tiros-once
+      cancel-in-progress: false
+    steps:
+      - name: Reject live, replay and queue inputs before checkout
+        env:
+          REQUEST_PUBLISH: ${{ inputs.publish }}
+          REQUEST_RECOVERY: ${{ inputs.recovery }}
+          REQUEST_DATE: ${{ inputs.date }}
+          REQUEST_QUEUE: ${{ inputs.queue_id }}
+          REQUEST_SOURCE: ${{ inputs.source_run_id }}
+          REQUEST_REUSE: ${{ inputs.reuse_run_id }}
+        run: |
+          if [ "$REQUEST_PUBLISH" != false ] || [ "$REQUEST_RECOVERY" != false ] ||
+             [ -n "$REQUEST_DATE$REQUEST_QUEUE$REQUEST_SOURCE$REQUEST_REUSE" ]; then
+            echo 'Use publish=false with no date, recovery, queue, source or reuse input.'
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r requirements-evening.txt
+      - name: Install video tooling if needed
+        run: |
+          if ! command -v ffmpeg || ! command -v ffprobe; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+      - name: Validate one private archive replay, no artifacts
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          REVIEW_PRIMARY_PROVIDER: openrouter
+          ACTIONS_PROVIDER_FAST_FAIL: "1"
+          YOUTUBE_FFMPEG_THREADS: "2"
+        run: |
+          if [ -z "$OPENROUTER_API_KEY$GROQ_API_KEY" ]; then
+            echo 'Existing free review credentials are unavailable to this branch.'
+            exit 1
+          fi
+          python -m tools.origins_archive_preview --pilot tiros-1 --allow-network --output "$RUNNER_TEMP/origins-archive-tiros"
+          # Do not upload source footage, output media, speech or repository state.
+          jq '{stage, passed, published, preview_only, video_sha256}' "$RUNNER_TEMP/origins-archive-tiros/prepublish_qa.json"
