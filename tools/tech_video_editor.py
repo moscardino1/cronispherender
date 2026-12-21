@@ -635,6 +635,10 @@ def prepare_episode(original, folder: Path, *, correction="", archive_beats=None
             request["archive_instruction"] = ("Write only to these actual historical shots, in order. "
                 "Leave margin for pauses. Stay near the existing minimum total word count; "
                 "keep each beat near 2.5 words per available second. Do not assume a stock substitute.")
+        from tools.landsat_fixed_headline import tracked_episode, HEADLINE as LANDSAT_HEADLINE
+        fixed_landsat = archive_beats is not None and tracked_episode(original)
+        if fixed_landsat:
+            request["required_cover_title"] = LANDSAT_HEADLINE
         if budget:
             request["policy"]["word_range"] = list(word_range)
             request["policy"]["preferred_word_range"] = preferred_word_range
@@ -746,7 +750,11 @@ def prepare_episode(original, folder: Path, *, correction="", archive_beats=None
                 reason = str(replacement.get("share_reason", "")).strip()
                 draft["share_reason"] = reason
             candidate = {**original, "scenes": scenes, "share_reason": reason}
-            if draft.get("cover_title"):
+            if fixed_landsat:
+                # The critic still receives and judges this exact headline.
+                candidate["cover_title"] = LANDSAT_HEADLINE
+                candidate["cover_title_version"] = "fact_title_v1"
+            elif draft.get("cover_title"):
                 title = str(draft["cover_title"]).strip()
                 candidate["cover_title"] = title if title.endswith((".", "!", "?")) else title + "."
                 candidate["cover_title_version"] = "fact_title_v1"

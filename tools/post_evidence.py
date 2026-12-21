@@ -6,7 +6,7 @@ from tools.brand import sha
 from tools.post_contract import require_headline
 
 
-def historical_source(source):
+def historical_source(source, *, exact_url=False):
     """Fetch the catalog's fixed public HTTPS primary source, with a size cap."""
     import requests
     from urllib.parse import urlparse
@@ -15,8 +15,10 @@ def historical_source(source):
         raise ValueError("Historical source must be HTTPS")
     payload = bytearray()
     with requests.get(source["url"], headers={"User-Agent": "Cronisphere/1.0 source verification"},
-                      stream=True, timeout=(5, 25)) as response:
+                      stream=True, timeout=(5, 25), **({"allow_redirects": False} if exact_url else {})) as response:
         response.raise_for_status()
+        if exact_url and (response.status_code != 200 or response.url != source["url"]):
+            raise ValueError("Historical source did not return the exact tracked URL")
         if not response.url.startswith("https://"):
             raise ValueError("Historical source redirected outside HTTPS")
         for chunk in response.iter_content(65536):

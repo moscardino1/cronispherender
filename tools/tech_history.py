@@ -304,21 +304,32 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
     from tools.brand import first_sentence
     if archive_plan is not None:
         _archive_stage(folder, "headline_evidence")
-    evidence_path = folder / "source_evidence.json"
-    if episode.get("source_basis") == "wikipedia_snapshot_v1":
-        snapshot = episode["source_snapshot"]
-        source_record = {"publisher": "Wikipedia contributors", "url": snapshot["url"], "text": snapshot["text"]}
-        evidence_path.write_text(json.dumps(source_record))
-    elif evidence_path.exists():
-        source_record = json.loads(evidence_path.read_text())
+    from tools import landsat_fixed_headline
+    if archive_plan is not None and landsat_fixed_headline.tracked_episode(archive_plan.episode):
+        # Do not send this already reviewed fixed title to the provider again.
+        # Missing exact primary-source evidence fails closed before any speech.
+        try:
+            claim = landsat_fixed_headline.bind(cover_contract(episode)["title"], archive_plan.episode)
+        except ValueError as exc:
+            raise HeadlineEvidenceError("Fixed Landsat title lost its exact primary-source support") from exc
+        script["headline_claim"] = claim
+        (folder / "headline_evidence.json").write_text(json.dumps(claim, indent=2))
     else:
-        from tools.post_evidence import historical_source
-        source_record = historical_source(episode["source"])
-        evidence_path.write_text(json.dumps(source_record))
-    try:
-        script["headline_claim"] = bind_headline(cover_contract(episode)["title"], [source_record], folder)
-    except ValueError as exc:
-        raise HeadlineEvidenceError("Opening headline did not pass source evidence verification") from exc
+        evidence_path = folder / "source_evidence.json"
+        if episode.get("source_basis") == "wikipedia_snapshot_v1":
+            snapshot = episode["source_snapshot"]
+            source_record = {"publisher": "Wikipedia contributors", "url": snapshot["url"], "text": snapshot["text"]}
+            evidence_path.write_text(json.dumps(source_record))
+        elif evidence_path.exists():
+            source_record = json.loads(evidence_path.read_text())
+        else:
+            from tools.post_evidence import historical_source
+            source_record = historical_source(episode["source"])
+            evidence_path.write_text(json.dumps(source_record))
+        try:
+            script["headline_claim"] = bind_headline(cover_contract(episode)["title"], [source_record], folder)
+        except ValueError as exc:
+            raise HeadlineEvidenceError("Opening headline did not pass source evidence verification") from exc
     if archive_plan is not None:
         _archive_stage(folder, "voice_and_timing")
     audio, words = synthesize_episode(episode, folder)

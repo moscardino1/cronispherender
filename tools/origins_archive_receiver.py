@@ -114,8 +114,10 @@ def _save(data, files, folder):
             raise ReceiptRejected('Archive receiver part was empty')
 
 
-def _require_review_models(script, quality):
+def _require_review_models(script, quality, *, tracked_original=None):
     from tools.groq_client import FREE_MODELS
+    from tools.openrouter_client import model_identity
+    from tools import landsat_fixed_headline
     editorial = quality['automated_review']['editorial']
     critic = editorial['verdict']['_review_model']
     headline = script['headline_claim']['model']
@@ -124,7 +126,12 @@ def _require_review_models(script, quality):
     def actual(name):
         return isinstance(name, str) and (name in {'groq/'+m for m in FREE_MODELS}
                or re.fullmatch(r'[A-Za-z0-9._-]+/[A-Za-z0-9._-]+:free', name) is not None)
-    if not actual(critic) or not actual(headline) or critic == editorial.get('writer_model'):
+    if not actual(critic) or model_identity(critic) == model_identity(editorial.get('writer_model')):
+        raise ReceiptRejected('Actual independent critic and headline review are required')
+    if tracked_original is not None and landsat_fixed_headline.tracked_episode(tracked_original):
+        landsat_fixed_headline.require_fresh(script['headline_claim'], tracked_original)
+        return {'critic':critic, 'headline_method':landsat_fixed_headline.FORMAT}
+    if not actual(headline):
         raise ReceiptRejected('Actual independent critic and headline review are required')
     return {'critic':critic, 'headline':headline}
 
@@ -200,7 +207,7 @@ def evaluate(folder, approval, *, now):
             or quality.get('source') != bound.episode['source']
             or any(k in script for k in ('delivery_queue_id','publish','publishing','source_run_id'))):
         raise ReceiptRejected('Artifact identity, review run or actual media differs from the no-post assignment')
-    models=_require_review_models(script,quality)
+    models=_require_review_models(script,quality,tracked_original=bound.episode)
     # Recreate the exact follow source from the received pinned still; do not
     # transport a second multi-megabyte source image that is already derivable.
     bound._cropped_photo().save(bound.follow_photo)
