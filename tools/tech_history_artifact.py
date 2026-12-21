@@ -51,7 +51,6 @@ def validate_artifact(folder: Path, day: str, token=None) -> dict:
     from PIL import Image
     from tools.tech_history import load_catalog, select_episode, marker_for, build_caption
     from tools.video_briefing import verify_media
-    episode, _ = select_episode(date.fromisoformat(day), load_catalog(), token=token)
     for filename, limit in FILES.values():
         path = folder / filename
         if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= limit:
@@ -59,12 +58,16 @@ def validate_artifact(folder: Path, day: str, token=None) -> dict:
     script = json.loads((folder / "script.json").read_text())
     if not isinstance(script, dict):
         raise ValueError("Script must be a JSON object")
-    if script.get("date") != day or script.get("id") != episode["id"]:
-        raise ValueError("Artifact does not match the reviewed episode and publication date")
     video, cover = folder / "tech-history.mp4", folder / "reel_cover.jpg"
     quality = json.loads((folder / "video_quality.json").read_text())
     if not isinstance(quality, dict):
         raise ValueError("Quality report must be a JSON object")
+    if ("archive_preview" in script or "archive_preview" in quality
+            or str(script.get("id", "")).startswith("archive-preview-")):
+        raise ValueError("Archive-only previews cannot be promoted or published")
+    episode, _ = select_episode(date.fromisoformat(day), load_catalog(), token=token)
+    if script.get("date") != day or script.get("id") != episode["id"]:
+        raise ValueError("Artifact does not match the reviewed episode and publication date")
     from tools.tech_history_branding import BODY_LAYOUT
     from tools.white_story import FORMAT, historical
     white = script.get("presentation") == FORMAT and historical(script)

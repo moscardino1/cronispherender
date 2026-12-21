@@ -285,7 +285,7 @@ def assert_audible(path: Path, ffmpeg: str) -> None:
         raise RuntimeError("Narration is missing or effectively silent")
 
 
-def verify_media(path: Path, ffmpeg: str, ffprobe: str, *, end_card=None, allow_white=False) -> dict:
+def verify_media(path: Path, ffmpeg: str, ffprobe: str, *, end_card=None, allow_white=False, private_archive=False) -> dict:
     info = json.loads(subprocess.run([ffprobe, "-v", "error", "-show_streams", "-show_format", "-of", "json", str(path)], check=True, capture_output=True, text=True).stdout)
     duration = float(info["format"]["duration"])
     videos = [s for s in info["streams"] if s["codec_type"] == "video"]
@@ -311,7 +311,10 @@ def verify_media(path: Path, ffmpeg: str, ffprobe: str, *, end_card=None, allow_
         if series_card:
             from tools.tech_history_branding import require_series_outro, OUTRO_SECONDS, opening_frame_time
             from tools.reel_credits import require_final_frame, require_card_frame
-            require_series_outro(series_card, start=body_end)
+            if private_archive:
+                require_series_outro(series_card, start=body_end, private_archive=True)
+            else:
+                require_series_outro(series_card, start=body_end)
             require_final_frame(path, end_card, ffmpeg)
             opening = end_card.get("opening_cover", {})
             if end_card.get("outro"):

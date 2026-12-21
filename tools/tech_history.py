@@ -24,6 +24,10 @@ TZ = ZoneInfo("America/New_York")
 VERSION = "tech_history_v2"
 
 
+class ArchiveTimingError(ValueError):
+    """Reviewed speech exceeded a pinned, real archive range."""
+
+
 class HeadlineEvidenceError(ValueError):
     """The opening needs a source-bound revision before media work."""
 
@@ -188,11 +192,20 @@ def build_caption(episode, day, *, credits=(), layout=None):
         episode["question"], [episode["source"]["name"]], marker=marker_for(day, episode), credits=credits)
 
 
-def render_episode(episode, day: str, folder: Path, *, token=None, white=False) -> dict:
+def render_episode(episode, day: str, folder: Path, *, token=None, white=False, archive_plan=None) -> dict:
     from tools.openrouter_client import review_request_budget
     from tools.tech_video_editor import prepare_episode
     from tools.tech_video_review import FinalSceneRejected
-    if (folder / "video_quality.json").exists():
+    if archive_plan is not None:
+        from tools.origins_archive_preview import PILOT_DAY
+        if (white or token or day != PILOT_DAY or os.getenv("GITHUB_TOKEN") or any(
+                os.getenv(name, "").lower() not in {"", "false", "0"} for name in
+                ("PUBLISH_HISTORY", "DELIVERY_QUEUE_ID", "RECOVER_HISTORY", "REUSE_HISTORY_ARTIFACT", "RESTORE_REEL_RUN"))):
+            raise ValueError("Archive pilot cannot enter a live, recovery or reuse render")
+        archive_plan.require_bound(episode, folder)
+    elif "archive_preview" in episode:
+        raise ValueError("Archive episode requires the isolated preview command")
+    if archive_plan is None and (folder / "video_quality.json").exists():
         try:
             from tools.brand import CURRENT_THING
             from tools.brand_current import preview_requested
@@ -210,13 +223,32 @@ def render_episode(episode, day: str, folder: Path, *, token=None, white=False) 
     with review_request_budget():
         correction = ""
         reusable_parts = {}
+        retried_archive_timing = False
+        options = {"white": True} if white else {}
+        if archive_plan is not None:
+            options["archive_plan"] = archive_plan
         for attempt in range(3):
-            prepared, editorial = prepare_episode(episode, folder, correction=correction)
+            editorial_options = {}
+            if archive_plan is not None:
+                _archive_stage(folder, "editorial_preparation")
+                editorial_options["archive_beats"] = archive_plan.editorial_beats()
+                editorial_options["archive_stage"] = lambda stage: _archive_stage(folder, stage)
+            prepared, editorial = prepare_episode(episode, folder, correction=correction, **editorial_options)
             while True:
                 try:
                     return _render_episode(prepared, day, folder, editorial, reusable_parts=reusable_parts,
-                                           **({"white": True} if white else {}))
+                                           **options)
+                except ArchiveTimingError as exc:
+                    if archive_plan is None or retried_archive_timing or attempt >= 2:
+                        raise
+                    retried_archive_timing = True
+                    correction = (f"Measured timing did not fit an archival range: {exc}. "
+                                  "Shorten the affected beat; keep the minimum total script length, "
+                                  "fixed historical footage subjects and all existing editorial rules.")
+                    break
                 except FinalSceneRejected as exc:
+                    if archive_plan is not None:
+                        raise  # No stock fallback or mutable scene-attempt ledger in the private pilot.
                     from tools.tech_video_attempts import SceneAttempts
                     from tools.tech_video_editor import digest
                     scene = exc.scene_data
@@ -244,7 +276,14 @@ def render_episode(episode, day: str, folder: Path, *, token=None, white=False) 
                     break
 
 
-def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusable_parts=None, white=False) -> dict:
+def _archive_stage(folder, stage):
+    # Only interpreter-controlled stage names, never prompts or provider responses.
+    (folder / "archive_stage.json").write_text(json.dumps({"stage": stage, "published": False}) + "\n")
+    print(f"ARCHIVE_PREVIEW stage={stage} published=false", flush=True)
+
+
+def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusable_parts=None, white=False,
+                    archive_plan=None) -> dict:
     from tools.youtube_daily import (DailyStory, _media_duration,
         _render_daily_stock_segment)
     from tools.video_briefing import align_scenes, write_captions, verify_media
@@ -252,7 +291,7 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
     from tools.reel_credits import apply_end_card
     from tools import brand, brand_current as current
     from tools import white_spoken, white_story
-    use_current = not white and current.requested("PUBLISH_HISTORY")
+    use_current = archive_plan is None and not white and current.requested("PUBLISH_HISTORY")
     from tools.tech_history_branding import (cover_contract, require_video_sequence, require_cover_sequence,
                                              BODY_LAYOUT, render_reel_cover)
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
@@ -263,6 +302,8 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
     script = {**episode, "version": VERSION, "date": day, "narration": narration}
     from tools.post_evidence import bind_headline
     from tools.brand import first_sentence
+    if archive_plan is not None:
+        _archive_stage(folder, "headline_evidence")
     evidence_path = folder / "source_evidence.json"
     if episode.get("source_basis") == "wikipedia_snapshot_v1":
         snapshot = episode["source_snapshot"]
@@ -278,6 +319,8 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
         script["headline_claim"] = bind_headline(cover_contract(episode)["title"], [source_record], folder)
     except ValueError as exc:
         raise HeadlineEvidenceError("Opening headline did not pass source evidence verification") from exc
+    if archive_plan is not None:
+        _archive_stage(folder, "voice_and_timing")
     audio, words = synthesize_episode(episode, folder)
     script["speech_start_seconds"] = words[0]["start"]
     duration = _media_duration(audio, ffprobe)
@@ -294,12 +337,21 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
     used_clips, sources, parts, photos = set(), [], [], []
     cover_photo = folder / "cover_footage_frame.jpg"
     stock = folder / "stock"
-    stock.mkdir(exist_ok=True)
+    if archive_plan is None:
+        stock.mkdir(exist_ok=True)
     reusable_parts = reusable_parts or {}
     stories = [DailyStory("tech_history", f"{episode['title']} / shot {i}", scene['narration'], [], day,
                           visual_queries=scene['visual_queries']) for i, scene in enumerate(scenes)]
-    from tools.footage_probe import probe_all
-    probe_all(stories, scenes, folder, used=used_clips, queued=bool(script.get('delivery_queue_id')))
+    if archive_plan is None:
+        from tools.footage_probe import probe_all
+        probe_all(stories, scenes, folder, used=used_clips, queued=bool(script.get('delivery_queue_id')))
+    else:
+        for i, scene in enumerate(scenes):
+            try:
+                archive_plan.check_duration(i, scene["end"] - scene["start"])
+            except ValueError as exc:
+                raise ArchiveTimingError(str(exc)) from exc
+        _archive_stage(folder, "archive_render")
     # Three scene-specific shots; the single original voice track is restored at
     # final mux, so shot boundaries never splice, repeat or truncate a sentence.
     for i, scene in enumerate(scenes):
@@ -323,7 +375,10 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
         visible_seconds = seconds
         if visible_seconds <= 0:
             raise RuntimeError("Narrated scene needs visible moving footage")
-        kind, media, meta = select_reviewed_clip(story, scene, folder, stock, i, visible_seconds, used_clips)
+        if archive_plan is not None:
+            kind, media, meta = archive_plan.select(scene, i, visible_seconds)
+        else:
+            kind, media, meta = select_reviewed_clip(story, scene, folder, stock, i, visible_seconds, used_clips)
         if kind != "video":
             raise RuntimeError("Tech Files requires moving footage for every narrated scene")
         sources.append({**meta, "scene": i, "kind": kind})
@@ -332,7 +387,7 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
             photos.append(photo)
             if i == 0:
                 cover_relevance = relevance
-        elif i == 0:
+        elif i == 0 and archive_plan is None:
             from tools.tech_video_review import extract_reviewed_cover
             cover_relevance = extract_reviewed_cover(media, meta["visual_review"], cover_photo)
         from tools.tech_video_review import file_digest
@@ -343,7 +398,8 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
         if not (old and old['binding'] == binding and destination.exists() and
                 file_digest(destination) == old['part_sha256']):
             _render_daily_stock_segment(clip=media, source_credit="",
-                                        subject_box=subject_bounds(meta), hidden_lead_in=hidden, **kwargs)
+                                        subject_box=None if archive_plan is not None else subject_bounds(meta),
+                                        hidden_lead_in=hidden, **kwargs)
         reusable_parts[i] = {'binding': binding, 'part_sha256': file_digest(destination)}
         parts.append(destination)
     cover = folder / "reel_cover.jpg"
@@ -355,8 +411,13 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
         current.validate_layout(layout, visuals=sources, photo_proof=cover_relevance)
         script["brand_v4"] = layout
         options["current_layout"] = layout
+    elif archive_plan is not None:
+        cover_relevance = archive_plan.render_cover(cover_spec["title"], cover)
+        cover_photo = archive_plan.follow_photo
     elif not white:
         cover = render_reel_cover(cover_photo, cover_spec["title"], cover, series=cover_spec["series"])
+    if archive_plan is not None:
+        options["private_archive_credits"] = (archive_plan.credit, archive_plan.photo_credit)
     (folder / "video_sources.json").write_text(json.dumps(sources, indent=2))
     listing = folder / "scenes.txt"
     if "'" in str(folder.resolve()):
@@ -379,16 +440,25 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
     caption = build_caption(episode, day, credits=script["visual_credits"], layout=script.get("brand_v4"))
     (folder / "caption.txt").write_text(caption, encoding="utf-8")
     (folder / "source_end_card.json").write_text(json.dumps(end_card, indent=2))
-    require_video_sequence(end_card, episode["scenes"])
+    if archive_plan is None:
+        require_video_sequence(end_card, episode["scenes"])
+    else:
+        require_video_sequence(end_card, scenes, archive_plan=archive_plan)
     if not white:
         require_cover_sequence(end_card, cover)
-    quality = verify_media(video, ffmpeg, ffprobe, end_card=end_card, **({"allow_white": True} if white else {}))
+    media_options = {"allow_white": True} if white else {}
+    if archive_plan is not None:
+        media_options["private_archive"] = True
+    quality = verify_media(video, ffmpeg, ffprobe, end_card=end_card, **media_options)
     from tools.tech_video_review import FinalSceneRejected
     try:
         final_options = {}
         if use_current:
             from tools.reel_opening import DURATION
             final_options["first_clear_frame"] = DURATION
+        if archive_plan is not None:
+            _archive_stage(folder, "finished_video_qa")
+            final_options["archive_plan"] = archive_plan
         final_reviews = review_final_cut(video, scenes, folder, sources, **final_options)
     except FinalSceneRejected as exc:
         exc.scene_data = scenes[exc.scene]
@@ -405,7 +475,9 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
                     "editorial_review": episode["reviewed_at"], "human_video_review": "not_performed",
                     "automated_review": {"passed": True, "editorial": editorial,
                         "final_scenes": final_reviews}})
-    quality["render_run_id"] = os.getenv("GITHUB_RUN_ID", "")
+    quality["render_run_id"] = (archive_plan.receipt_run_id if archive_plan is not None else os.getenv("GITHUB_RUN_ID", ""))
+    if archive_plan is not None:
+        quality["archive_preview"] = archive_plan.marker
     if white:
         quality["white_words"] = words
         quality["brand"] = {"cover": {"sha256": quality["cover_sha256"], "photo": {
@@ -417,7 +489,10 @@ def _render_episode(episode, day: str, folder: Path, editorial: dict, *, reusabl
             "cover_relevance": cover_relevance}
     (folder / "video_quality.json").write_text(json.dumps(quality, indent=2))
     from tools.prepublish_qa import check_reel
-    check_reel(folder)
+    if archive_plan is not None:
+        check_reel(folder, archive_plan=archive_plan)
+    else:
+        check_reel(folder)
     return {"video": str(video), "cover": str(cover), "caption": caption, "quality": quality}
 
 

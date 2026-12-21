@@ -1,148 +1,74 @@
-name: Tech Files — daily Origins and weekly Scandals
-run-name: "${{ github.event_name == 'workflow_dispatch' && !inputs.publish && '[preview]' || '[publish]' }} Tech Origins"
+# ISOLATED VALIDATION ONLY. This file is for preview/origins-landsat-1.
+# Never merge it to main or use it to create a schedule.
+name: Archive-first Landsat receiver proof
+run-name: '[preview] Landsat receiver proof'
 
 on:
-  schedule:
-    - cron: "30 13 * * *"
-      timezone: "America/Toronto"
-    # The shared 20:30 watchdog owns recovery across all lanes.
   workflow_dispatch:
     inputs:
-      queue_id:
-        description: Durable deferred episode to resume
-        type: string
-      date:
-        description: "Preview/recovery date YYYY-MM-DD (ordinary live runs use today)"
-        required: false
-        type: string
-      recovery:
-        description: "Recover the past evergreen episode selected by date (duplicate protected)"
-        type: boolean
-        default: false
-      source_run_id:
-        description: Failed run whose verified stages should be resumed
-        type: string
       publish:
-        description: "Publish to Instagram after quality checks"
+        description: Must be false for this isolated proof
         type: boolean
-        default: true
-      reuse_run_id:
-        description: "Publish the exact artifact from a successful, reviewed preview run"
-        required: false
+        required: true
+        default: false
+      date:
+        description: Exact Toronto date for the shadow-only assignment
         type: string
+        required: true
 
 permissions:
-  contents: write  # Durable publish intents, on a separate non-deployed state branch.
-  actions: read
+  contents: read
+
+concurrency:
+  group: cronisphere-archive-landsat-receipt-once
+  cancel-in-progress: false
 
 jobs:
-  history-reel:
-    runs-on: ubuntu-22.04  # Match the encoded-media validation job; avoid FFmpeg drift.
-    timeout-minutes: 20
-    concurrency:
-      group: cronisphere-tech-origins
-      cancel-in-progress: false
-    env:
-      ACTIONS_PROVIDER_FAST_FAIL: "1"
+  isolated-archive-receipt:
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.repository == 'moscardino1/cronispherender' &&
+      github.ref_type == 'branch' && github.ref_name == 'preview/origins-landsat-1' &&
+      github.ref_name != github.event.repository.default_branch && github.actor == 'moscardino1' &&
+      github.run_attempt == '1' && !inputs.publish
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
     steps:
+      - name: Refuse live, replay, or malformed requests
+        env:
+          INTENDED_DATE: ${{ inputs.date }}
+          INTENDED_PUBLISH: ${{ inputs.publish }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$INTENDED_PUBLISH" == false && "$INTENDED_DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-      - run: python -m pip install -r requirements-evening.txt
-      - name: Install video tooling
+          python-version: '3.11'
+      - name: Install local renderer and loopback receiver dependencies
+        run: python -m pip install -r requirements-evening.txt -r requirements-render.txt requests-toolbelt==1.0.0
+      - name: Install video tools if required
+        shell: bash
         run: |
+          set -euo pipefail
           if ! command -v ffmpeg || ! command -v ffprobe; then
             sudo apt-get update -qq
             sudo apt-get install -y -qq ffmpeg
           fi
-      - name: Reuse the exact reviewed preview, when requested
-        if: inputs.reuse_run_id != ''
-        uses: actions/download-artifact@v4
-        with:
-          name: tech-history-${{ inputs.reuse_run_id }}
-          run-id: ${{ inputs.reuse_run_id }}
-          github-token: ${{ github.token }}
-          path: output/tech_history
-      - name: Render and publish the tech-history episode
+      - name: Run one required-review Landsat render and isolated receipt check
         env:
-          CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
-          SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
-          GITHUB_TOKEN: ${{ github.token }}
-          DELIVERY_QUEUE_ID: ${{ inputs.queue_id }}
-          RECOVER_HISTORY: ${{ inputs.recovery || false }}
-          RESTORE_REEL_RUN: ${{ inputs.source_run_id }}
-          EDITORIAL_DATE: ${{ inputs.date }}
-          PUBLISH_HISTORY: ${{ github.event_name == 'schedule' || inputs.publish }}
-          SCHEDULED_WHITE_STORY: ${{ vars.SCHEDULED_WHITE_STORY == '' && '1' || vars.SCHEDULED_WHITE_STORY }}
-          REUSE_HISTORY_ARTIFACT: ${{ inputs.reuse_run_id != '' }}
-          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
-          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          INTENDED_DATE: ${{ inputs.date }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           REVIEW_PRIMARY_PROVIDER: openrouter
-          JSON_PRIMARY_PROVIDER: openrouter
-          VIDEO_PROVIDERS: pexels,pixabay,commons
-          YOUTUBE_FFMPEG_THREADS: "2"
-        run: python -m tools.run_tech_history_job
-      - name: Save resumable stages after a failure
-        if: always()
-        id: checkpoint
-        env:
-          CHECKPOINT_PUBLISH_INPUT: ${{ inputs.publish }}
-          EDITORIAL_DATE: ${{ inputs.date }}
-        run: python -m tools.reel_checkpoint origins --folder output/tech_history
-      - uses: actions/upload-artifact@v4
-        if: always() && steps.checkpoint.outputs.created == 'true'
-        with:
-          name: ${{ steps.checkpoint.outputs.name }}
-          path: ${{ steps.checkpoint.outputs.path }}
-          retention-days: 1
-          if-no-files-found: ignore
-      - name: Save alternative-story stages when needed
-        if: always()
-        id: backup_checkpoint
-        env:
-          CHECKPOINT_PUBLISH_INPUT: ${{ inputs.publish }}
-        run: python -m tools.reel_checkpoint tech_backup --folder output/tech_backup
-      - uses: actions/upload-artifact@v4
-        if: always() && steps.backup_checkpoint.outputs.created == 'true'
-        with:
-          name: ${{ steps.backup_checkpoint.outputs.name }}
-          path: ${{ steps.backup_checkpoint.outputs.path }}
-          retention-days: 1
-          if-no-files-found: ignore
-      - name: Keep the finished video for review/recovery
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: tech-history-${{ github.run_id }}
-          retention-days: 1
-          if-no-files-found: ignore
-          path: |
-            output/tech_history/*/prepublish_qa.json
-            output/tech_history/*/delivery_queue.json
-            output/tech_history/*/tech-history.mp4
-            output/tech_history/*/reel_cover.jpg
-            output/tech_history/*/script.json
-            output/tech_history/*/video_quality.json
-            output/tech_history/*/caption.txt
-            output/tech_history/*/shipped_below_bar.json
-            output/tech_history/*/visual_fallbacks.jsonl
-            output/tech_history/*/source_end_card.png
-            output/tech_history/*/source_end_card.json
-            output/tech_history/*/series_end_card.png
-            output/tech_history/*/final_rendered_frame.png
-            output/tech_history/*/opening_rendered_frame.png
-            output/tech_history/*/follow_rendered_frame.png
-            output/tech_history/*/editorial_*.json
-            output/tech_history/*/visual_review/**/*.json
-            output/tech_history/*/visual_review/**/*.jpg
-            output/tech_history/*/final_review/*
-            output/tech_backup/evening-briefing.mp4
-            output/tech_backup/reel_cover.jpg
-            output/tech_backup/source_end_card.png
-            output/tech_backup/series_end_card.png
-            output/tech_backup/script.json
-            output/tech_backup/video_quality.json
-            output/tech_backup/publication.json
+          ACTIONS_PROVIDER_FAST_FAIL: '1'
+          YOUTUBE_FFMPEG_THREADS: '2'
+          PYTHON_DOTENV_DISABLED: '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$OPENROUTER_API_KEY$GROQ_API_KEY"
+          python -m tools.run_origins_archive_receipt --date "$INTENDED_DATE" --first-origins "$INTENDED_DATE" --output "$RUNNER_TEMP/landsat-receipt-no-post"
+          # The program prints only receipt identifiers / booleans. No uploads.

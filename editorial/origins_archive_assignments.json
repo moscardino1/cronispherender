@@ -1,0 +1,14 @@
+{
+  "version": "origins_archive_assignments_v1",
+  "assignments": {
+    "origins-archive-landsat-1": {
+      "pilot": "landsat-1",
+      "label": "Landsat 1 / Earth Resources Technology Satellite 1",
+      "slot": "midday",
+      "lane": "origins",
+      "approval": "no_post_receipt_only",
+      "rights_basis": "NASA factual editorial footage and separately public-domain USGS cover; no original audio or promotion",
+      "duplicate_aliases": ["landsat1", "landsati", "erts1", "ertsi", "earthresourcestechnologysatellite1", "norwood"]
+    }
+  }
+}

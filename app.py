@@ -13,6 +13,7 @@ from flask import send_from_directory
 from dotenv import load_dotenv
 from tools.runtime_secrets import materialize_session_secrets
 from tools.manual_cover_bridge import bridge as manual_cover_bridge
+from tools.origins_archive_receiver import router as origins_archive_no_post
 
 load_dotenv()
 if os.environ.get("SCHEDULED_POST_TIMEZONE", "Europe/Rome") == "Europe/Rome":
@@ -20,6 +21,7 @@ if os.environ.get("SCHEDULED_POST_TIMEZONE", "Europe/Rome") == "Europe/Rome":
 
 app = Flask(__name__)
 app.register_blueprint(manual_cover_bridge)
+app.register_blueprint(origins_archive_no_post)
 
 scheduled_post_lock = threading.Lock()
 scheduled_post_status = {

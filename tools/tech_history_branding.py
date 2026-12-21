@@ -78,9 +78,15 @@ def outro_copy(series):
             "cta": f"follow {HANDLE}", "duration_seconds": OUTRO_SECONDS}
 
 
-def require_video_sequence(report, scenes):
+def require_video_sequence(report, scenes, *, archive_plan=None):
     from tools.tech_video_query_plan import validate_provenance
     records = report.get("scene_visuals", [])
+    if archive_plan is not None:
+        if len(records) != 3 or len(scenes) != 3:
+            raise ValueError("Archive pilot requires three source-bound moving scenes")
+        for index, (record, scene) in enumerate(zip(records, scenes)):
+            archive_plan.require_source(scene, record, index)
+        return
     if (len(records) != len(scenes)
             or any(r.get("kind") != "video" or r.get("scene") != i
                    or not all(r.get(k) for k in ("stock_url", "stock_author", "stock_license", "stock_license_url"))
@@ -90,10 +96,16 @@ def require_video_sequence(report, scenes):
         raise ValueError("Tech Files requires reviewed video for every narrated scene")
 
 
-def render_series_outro(folder: Path, series: str, photo: Path, *, footer="Sources and footage credits in caption", subject_box=None, placement=None):
+def render_series_outro(folder: Path, series: str, photo: Path, *, footer="Sources and footage credits in caption", subject_box=None, placement=None, private_archive=False):
     from tools.brand import render_end
     spec = outro_copy(series)
-    card = render_end(folder / "series_end_card.png", series, footer, photo=photo, subject_box=subject_box, placement=placement)
+    archive_style = {}
+    if private_archive:
+        from tools.origins_archive_preview import PREVIEW_TAGLINE
+        spec["tagline"] = PREVIEW_TAGLINE
+        archive_style["private_archive"] = True
+    card = render_end(folder / "series_end_card.png", series, footer, photo=photo, subject_box=subject_box,
+                      placement=placement, **archive_style)
     return card, {**spec, "card_sha256": hashlib.sha256(card.read_bytes()).hexdigest(),
                   "background_sha256": hashlib.sha256(photo.read_bytes()).hexdigest()}
 
@@ -137,10 +149,15 @@ def require_cover_sequence(report, cover: Path):
         raise ValueError("Credits and series ending must use the same cover-photo style")
 
 
-def require_series_outro(report, *, series=None, start=None):
+def require_series_outro(report, *, series=None, start=None, private_archive=False):
     if not isinstance(report, dict):
         raise ValueError("Missing series ending; regenerate the Tech Files artifact")
     expected = outro_copy(series or report.get("series"))
+    if private_archive:
+        if expected["series"] != "Tech Origins":
+            raise ValueError("Private archive ending is restricted to Tech Origins")
+        from tools.origins_archive_preview import PREVIEW_TAGLINE
+        expected["tagline"] = PREVIEW_TAGLINE
     if report.get("style") in SUPPORTED_VERSIONS:
         expected["style"] = report["style"]
     if report.get("style") == CURRENT_THING:

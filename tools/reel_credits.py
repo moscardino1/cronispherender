@@ -156,22 +156,34 @@ def require_white_follow(video, end, series, ffmpeg):
                       filename="follow_rendered_frame.png")
     verify_card_frame(video, frame, ffmpeg)
 
-def render_end_card(folder: Path, sources: list[str], *, background_photo=None, series="Daily Brief", subject_box=None, placement=None) -> tuple[Path, dict]:
+def render_end_card(folder: Path, sources: list[str], *, background_photo=None, series="Daily Brief", subject_box=None, placement=None, private_archive_credits=()) -> tuple[Path, dict]:
     from tools import brand
     entries = list(dict.fromkeys(str(s).strip() for s in sources if str(s).strip()))
     if not entries:
         raise ValueError("An end card needs a verified editorial source")
     media = visual_credit_lines(folder)
+    media.extend(private_archive_credits)
     if sum(len(line) for line in media if not line.startswith(("Pexels", "Pixabay", "Edits:"))) > 1500:
         raise ValueError("Required attribution is too long for the complete caption; revise media selection")
     publishers = [re.sub(r"^Historical source: ", "", entry.split("\n")[0]).split(" / ")[0] for entry in entries]
-    providers = sorted({"Pexels" if "Pexels" in line else "Pixabay" if "Pixabay" in line else "CC footage" for line in media if not line.startswith("Edits:")})
+    providers = {"Pexels" if "Pexels" in line else "Pixabay" if "Pixabay" in line else "CC footage"
+                 for line in media if line not in private_archive_credits and not line.startswith("Edits:")}
+    if private_archive_credits:
+        # The first bound credit names footage; the second names the still.
+        # Do not silently credit every archive to TIROS's NOAA source.
+        footage_credit = private_archive_credits[0].partition(": ")[2].split("\n", 1)[0]
+        if not footage_credit:
+            raise ValueError("A private archive needs a verified footage credit")
+        providers.add(footage_credit)
+    providers = sorted(providers)
     footer = "Source: " + "; ".join(publishers) + (" · Footage: " + ", ".join(providers) if providers else "")
     # One footer line; full publisher names and required licence credits remain
     # in the caption/record even when several long newsroom names are involved.
     if brand.font(18, heavy=True).getlength(footer) > 924:
         footer = f"Sources: {len(publishers)} verified publishers · Footage: licensed video · Details in caption"
-    card = brand.render_end(folder / "source_end_card.png", series, footer, photo=background_photo, subject_box=subject_box, placement=placement)
+    archive_style = {"private_archive": True} if private_archive_credits else {}
+    card = brand.render_end(folder / "source_end_card.png", series, footer, photo=background_photo,
+                            subject_box=subject_box, placement=placement, **archive_style)
     return card, {"version": VERSION, "sources": entries, "entries": entries + media,
         "caption_credits": [line for line in media if not line.startswith(("Pexels", "Pixabay", "Edits:"))],
         "font_size": 18, "body_bottom": 1690, "card_sha256": _digest(card),
@@ -181,11 +193,13 @@ def render_end_card(folder: Path, sources: list[str], *, background_photo=None, 
 
 def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, ffprobe: str,
                    *, outro=None, background_photo=None, opening_cover=None, series=None, current_layout=None,
-                   white_follow=None) -> dict:
+                   white_follow=None, private_archive_credits=()) -> dict:
     from tools.youtube_daily import _media_duration
     from tools import brand
     from tools import brand_current as current
     from tools.reel_opening import VIDEO_ENCODE
+    if private_archive_credits and (series != "Tech Origins" or white_follow or current_layout or not opening_cover):
+        raise ValueError("Private archive credits require the scoped Origins preview")
     if white_follow and (series or outro is not None or opening_cover is not None or current_layout):
         raise ValueError("White follow is the single full-screen closing card")
     if series and outro is not None:
@@ -223,12 +237,15 @@ def apply_end_card(video: Path, folder: Path, sources: list[str], ffmpeg: str, f
                   "white_follow": {"version": WHITE_FOLLOW_VERSION, "series": white_follow}}
     else:
         card, report = render_end_card(folder, sources, background_photo=background_photo,
-                                       series=series or "Daily Brief", subject_box=subject_box, placement=placement)
+                                       series=series or "Daily Brief", subject_box=subject_box, placement=placement,
+                                       private_archive_credits=private_archive_credits)
         if series:
             from tools.tech_history_branding import render_series_outro
             if background_photo is None or opening_cover is None:
                 raise ValueError("Tech Files requires the opening cover and matching card background")
-            series_path, series_report = render_series_outro(folder, series, background_photo, footer=report["brand"]["footer"], subject_box=subject_box, placement=placement)
+            archive_style = {"private_archive": True} if private_archive_credits else {}
+            series_path, series_report = render_series_outro(folder, series, background_photo,
+                footer=report["brand"]["footer"], subject_box=subject_box, placement=placement, **archive_style)
             shutil.copyfile(card, series_path)
             series_report["card_sha256"] = _digest(card)
         hold_seconds = HOLD_SECONDS

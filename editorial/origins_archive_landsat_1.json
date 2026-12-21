@@ -1,0 +1,198 @@
+{
+  "version": "origins_archive_preview_v1",
+  "id": "landsat-1",
+  "preview_only": true,
+  "asset": {
+    "id": "nasa-svs-11051-erts-1973",
+    "page": "https://science.nasa.gov/svs/landsatfrom-the-archives/",
+    "url": "https://assets.science.nasa.gov/content/dam/science/cds/svs/a010000/a011000/a011051/Landsat_ERTS_1973_ipod_lg.m4v",
+    "bytes": 42683170,
+    "sha256": "288ab125645bde0b5d24c4a55e5ba8fa2eaf2bf19070e46568fb2e7aa0cde230",
+    "credit": "NASA / Goddard Space Flight Center",
+    "rights": {
+      "basis": "NASA Goddard credits this edition of its 1973 archival film to NASA Goddard. The selected excerpts are used silently and in factual editorial context; no original soundtrack, standalone logo, testimonial, or promotional endorsement is included. Institutional credit is retained. USGS explicitly marks the cover asset public domain. This rights review applies only to the listed excerpts and factual editorial use, not to all imagery in the source film or to paid promotion.",
+      "nasa_policy": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "publication_cleared": true
+    }
+  },
+  "cover_photo": {
+    "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/images/L1_028037_19720725_B654_firstlight.jpg",
+    "page": "https://www.usgs.gov/media/images/landsat-1-first-light-image-texas",
+    "credit": "USGS / LANDSAT 1",
+    "bytes": 5829063,
+    "sha256": "9ef0388ae294a7f4b6da10aa3bd5633b5fadafaf9c11ddbc4cdc0af6cebb764b",
+    "crop": [
+      170,
+      230,
+      2230,
+      2170
+    ]
+  },
+  "episode": {
+    "id": "archive-preview-landsat-1",
+    "title": "Landsat 1",
+    "series": "Tech Origins",
+    "reviewed_at": "2026-12-21",
+    "cover_title": "Landsat 1's backup scanner became its main instrument.",
+    "cover_title_version": "fact_title_v1",
+    "source": {
+      "name": "NASA Science",
+      "url": "https://science.nasa.gov/mission/landsat-1/"
+    },
+    "fact_notes": "Landsat 1 launched on July 23, 1972, originally as the Earth Resources Technology Satellite. It carried two imaging instruments. The experimental Multispectral Scanner System was originally the secondary instrument and became the spacecraft's primary imaging instrument after the original camera system was shut down. An oscillating mirror swept across the ground in lines as the spacecraft moved forward. The scanner recorded reflected light in four bands, including two near-infrared bands. NASA archive narration demonstrates that applying colored filters to early Landsat images was useful for distinguishing features. Mapping land use was among the documented applications of this imagery. The first Landsat mission set the foundation for later Earth observations. NASA reports that the mission supported major agricultural programs and established the technological foundation and calibration techniques used for decades of Earth observation.",
+    "question": "What would you try to map with the scanner?",
+    "share_reason": "The mission supported major agricultural programs and set a standard for later Earth observation.",
+    "scenes": [
+      {
+        "headline": "The backup got the main job",
+        "narration": "Landsat One launched with an experimental backup scanner. It ended up doing the main job. The satellite lifted off in July nineteen seventy-two with two instruments for imaging Earth's land.",
+        "visual_kind": "video",
+        "visual_note": "Actual July 1972 ERTS launch footage from NASA's period archive, not a different Delta launch or a recreation.",
+        "visual_queries": [
+          [
+            "Landsat 1 1972 Delta launch NASA archive",
+            [
+              "Landsat 1"
+            ]
+          ],
+          [
+            "Landsat 1 ERTS liftoff film",
+            [
+              "Landsat 1"
+            ]
+          ],
+          [
+            "Landsat 1 NASA rocket pad historical footage",
+            [
+              "Landsat 1"
+            ]
+          ]
+        ],
+        "visual_contract": {
+          "must_show": "Actual Landsat 1 launch on film in the NASA ERTS archive.",
+          "context": "illustrative",
+          "reject": [
+            "modern rocket launch",
+            "recreation",
+            "frozen frame"
+          ]
+        }
+      },
+      {
+        "headline": "It built images in strips",
+        "narration": "The backup used a swinging mirror to scan the ground in strips. It recorded four bands of light, including infrared. Here, NASA's film shows what happens when a filter brings out vegetation.",
+        "visual_kind": "video",
+        "visual_note": "NASA archive demonstration of the color additive viewer and real ERTS scanner images, not footage of the orbital mirror.",
+        "visual_queries": [
+          [
+            "Landsat 1 ERTS scanner imagery color additive viewer",
+            [
+              "Landsat 1"
+            ]
+          ],
+          [
+            "Landsat 1 NASA film infrared filter demonstration",
+            [
+              "Landsat 1"
+            ]
+          ],
+          [
+            "Landsat 1 NASA Goddard historical scanner imagery",
+            [
+              "Landsat 1"
+            ]
+          ]
+        ],
+        "visual_contract": {
+          "must_show": "The archived NASA demonstration of actual Landsat 1 scanner imagery and filters, as an example of the output.",
+          "context": "illustrative",
+          "reject": [
+            "present the viewer as the flight scanner",
+            "later Landsat mission",
+            "animation",
+            "frozen frame"
+          ]
+        }
+      },
+      {
+        "headline": "A picture became a map",
+        "narration": "The colors made it easier to pick out different surfaces. The same NASA film shows researchers using the satellite's images to map how land was being used across part of New England.",
+        "visual_kind": "video",
+        "visual_note": "Actual Landsat archive land-use image on a monitor and applied map, with moving hand or camera; no interview close-up.",
+        "visual_queries": [
+          [
+            "Landsat 1 ERTS historical New England imaging demonstration",
+            [
+              "Landsat 1"
+            ]
+          ],
+          [
+            "Landsat 1 historical New England scanner image monitor",
+            [
+              "Landsat 1"
+            ]
+          ],
+          [
+            "Landsat 1 1973 NASA archive land use application",
+            [
+              "Landsat 1"
+            ]
+          ]
+        ],
+        "visual_contract": {
+          "must_show": "Actual Landsat 1 imagery of the New England region being examined, as shown in the 1973 NASA archive.",
+          "context": "illustrative",
+          "reject": [
+            "newer map presented as 1972 data",
+            "staged recreation",
+            "frozen frame"
+          ]
+        }
+      }
+    ]
+  },
+  "beats": [
+    {
+      "id": "launch",
+      "subject": "Landsat 1",
+      "seen": "Delta launch pad, flames and the rising rocket in the contemporary NASA film.",
+      "basis": "https://science.nasa.gov/svs/landsatfrom-the-archives/",
+      "in": 20.4,
+      "out": 34.2,
+      "crop": [
+        84,
+        6,
+        472,
+        344
+      ]
+    },
+    {
+      "id": "scanner-image",
+      "subject": "Landsat 1",
+      "seen": "A hands-on filter demonstration transitions from gray to green imagery; these are scanner results viewed on Earth, not the on-board mirror.",
+      "basis": "https://science.nasa.gov/svs/landsatfrom-the-archives/",
+      "in": 76.6,
+      "out": 94.3,
+      "crop": [
+        180,
+        36,
+        346,
+        288
+      ]
+    },
+    {
+      "id": "land-use",
+      "subject": "Landsat 1",
+      "seen": "A hand points out features on an ERTS image of New England; the film moves across the regional image.",
+      "basis": "https://science.nasa.gov/svs/landsatfrom-the-archives/",
+      "in": 142.7,
+      "out": 156.6,
+      "crop": [
+        138,
+        14,
+        378,
+        322
+      ]
+    }
+  ]
+}
