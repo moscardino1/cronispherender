@@ -66,6 +66,12 @@ def fail(reason):
 
 
 def angle_for(script):
+    if script.get('locked_preview'):
+        from tools.locked_reel_preview import active
+
+        if active(script):
+            # The word "launch" in this preview is a rocket, not an AI agent.
+            return "fallback"
     headline = script["headline_claim"]["text"]
     reviewed = " ".join(scene["narration"] for scene in script["scenes"])
     excerpts = " ".join(ref["quote"] for scene in script["scenes"] for ref in scene.get("evidence", []))

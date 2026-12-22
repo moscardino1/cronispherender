@@ -520,6 +520,25 @@ def _select_reviewed_clip_once(story, scene, folder, stock, index, seconds, used
         log_success(index, searches, sum(item["accepted"] for item in attempts))
         return "video", final, {**meta, "visual_review": report}
 
+    if "locked_archive_scene" in scene:
+        from tools import locked_reel_preview as lock, manual_reel
+
+        if record_usage or index not in lock.VIDEO or index != scene["locked_archive_scene"]:
+            raise manual_reel.Held("locked_archive_scene_not_allowed")
+        candidate = lock.video_candidate(index)
+        proof, reason = metadata_decision(scene, candidate)
+        query = searches_plan[0][0]
+        if (reason != "pass" or _stock_video_memory_key(candidate) in used or not ledger.begin(candidate, query, False)):
+            raise manual_reel.Held("locked_archive_scene_not_cleared")
+        video = review_folder / "locked-archive.mp4"
+        video.unlink(missing_ok=True)
+        lock.prepare_video(index, video, seconds)
+        report = inspect_media(video, proof, review_folder / "locked")
+        ledger.finish(candidate, "source_approved", media_sha256=report["media_sha256"])
+        meta = {"stock_" + ("url" if key == "source_url" else key): value for key, value in candidate.items()}
+        meta["locked_archive"] = lock.PROFILE
+        return save(video, meta, query, report)
+
     if sidecar.exists() and cached_review.exists():
         try:
             previous, review = json.loads(sidecar.read_text()), json.loads(cached_review.read_text())

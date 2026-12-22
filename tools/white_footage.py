@@ -194,6 +194,10 @@ ENTITY_ACTION = re.compile(r"\b(?:raised|raises|launched|launches|surged|surges|
 
 
 def concrete_subject_plan(scene, *, method=METADATA_METHOD):
+    if method == WHITE_METADATA_METHOD and scene.get("locked_preview"):
+        from tools.locked_reel_preview import subjects
+
+        return subjects(scene)
     if method == PREVIOUS_METADATA_METHOD:
         return _previous_subject_plan(scene)
     plans = _previous_subject_plan(scene)
@@ -311,8 +315,14 @@ def metadata_decision(scene, candidate, *, legacy=False, method=None):
              "matched_terms": [], "rejected_terms_checked": checked, "rejected_terms": []}
     if not legacy:
         proof["required_subjects"] = sorted(subjects)
+    pinned = method == WHITE_METADATA_METHOD and "locked_archive_scene" in scene
+    if pinned:
+        from tools.locked_reel_preview import candidate_matches, PROFILE
+
+        if scene.get("locked_preview") != PROFILE or not candidate_matches(scene["locked_archive_scene"], candidate):
+            return proof, "not_locked_archive_asset"
     try:
-        title = _cleared_title(candidate)
+        title = _field(candidate, "title") if pinned else _cleared_title(candidate)
     except ValueError:
         title = ""
     if not title:

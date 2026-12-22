@@ -104,7 +104,7 @@ def probe_all(stories, scenes, folder, *, used=(), queued=False):
     output = {'run': _RUN, 'scenes': [], 'searches': {}}
     for index, (story, scene) in enumerate(zip(stories, scenes)):
         clip = stock / f'clip_{index:02d}.mp4'
-        if clip.with_suffix('.json').exists() and clip.with_suffix('.review.json').exists():
+        if 'locked_archive_scene' in scene or (clip.with_suffix('.json').exists() and clip.with_suffix('.review.json').exists()):
             result = {'count': None, 'unknown': True, 'searches': {}}
         else:
             result = probe_scene(story, scene, index, scene['end'] - scene['start'], folder, used=used, recent=recent)

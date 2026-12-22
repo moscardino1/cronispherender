@@ -250,6 +250,13 @@ def footage_scene_plan(script, scene, index, *, include_industry=True, metadata_
             ". This illustrates the physical context; narration and captions explain the invisible software or financial mechanism. "
             "Do not require a named company logo, private facility, AI reasoning, a real breach, key recovery or today's actual event.",
         "reject": ["unrelated stock", "generated or animated scenes", "still photographs"]}}
+    if metadata_method == WHITE_METADATA_METHOD and script.get("locked_preview"):
+        from tools.locked_reel_preview import PROFILE, active
+
+        if not active(script):
+            raise ValueError("Invalid private opening profile")
+        visual_scene["locked_preview"] = PROFILE
+        visual_scene["locked_archive_scene"] = index
     if include_industry and (industry := script.get("industry") or script.get("category")):
         visual_scene["stock_industry"] = industry
     if metadata_method:
@@ -416,6 +423,11 @@ def select_white_footage(script, scenes, folder, used_clips, *, record_usage=Tru
     options = {} if record_usage else {"record_usage": False}
     for i, scene in enumerate(scenes):
         if "white_shot_repair" in script and i in script["white_shot_repair"].values():
+            continue
+        if script.get("locked_preview") and i == 2:
+            from tools.locked_reel_preview import prepare_still
+
+            clips[i] = prepare_still(plans[i][1], stock)
             continue
         try:
             clips[i] = select_reviewed_clip(*plans[i], folder, stock, i,

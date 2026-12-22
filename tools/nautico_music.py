@@ -33,6 +33,19 @@ def valid_pick(pick):
             and isinstance(pick["source_sha256"], str) and re.fullmatch("[a-f0-9]{64}", pick["source_sha256"]))
 
 
+def limiter_filters(ffmpeg):
+    base = 'alimiter=limit=0.794328:attack=5:release=50:level=false'
+    help_result = subprocess.run([ffmpeg, '-hide_banner', '-h', 'filter=alimiter'],
+                                 check=True, capture_output=True, text=True, timeout=10)
+    if re.search(r'^\s+latency\s+<boolean>', help_result.stdout, re.M):
+        return base + ':latency=true'
+    # Jammy's FFmpeg 4.4 has the same limiter but no latency switch. At 48 kHz
+    # its five-millisecond buffer delays 239 samples. Flush the tail, then
+    # remove exactly that delay and reset timestamps to match the dry voice.
+    return ('aresample=48000,apad=pad_len=239,' + base
+            + ',atrim=start_sample=239,asetpts=PTS-STARTPTS')
+
+
 def apply(video, seconds, ffmpeg, ffprobe, *, kit=None, last_track=None):
     """Copy the video stream and preserve the existing dry voice's timing."""
     if kit is None:
@@ -68,7 +81,7 @@ def apply(video, seconds, ffmpeg, ffprobe, *, kit=None, last_track=None):
         filters = (f"[1:a]atrim=duration={seconds:.8f},asetpts=PTS-STARTPTS,volume={gain:.4f}dB,"
                    f"afade=t=out:st={seconds - fade:.8f}:d={fade:.8f}[bed];"
                    "[0:a][bed]amix=inputs=2:duration=first:normalize=0,"
-                   "alimiter=limit=0.794328:attack=5:release=50:level=false:latency=true[mixed]")
+                   f"{limiter_filters(ffmpeg)}[mixed]")
         subprocess.run([ffmpeg, "-v", "error", "-y", "-i", video, "-ss", str(pick["offset"]), "-i", music,
                         "-filter_complex", filters, "-map", "0:v:0", "-map", "[mixed]", "-c:v", "copy",
                         "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", output],

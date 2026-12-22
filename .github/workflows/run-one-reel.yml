@@ -19,6 +19,10 @@ on:
         description: Use the existing CNBC-only explicit source policy
         type: boolean
         default: false
+      locked_preview:
+        description: Use the protected exact-script and archival-opening preview.
+        type: boolean
+        default: false
       verification_fixture:
         description: Use the synthetic voice-only Tech Files fixture to check private Render delivery
         type: boolean
@@ -56,12 +60,13 @@ jobs:
         if: inputs.verification_fixture
         env:
           FIXTURE_SERIES: ${{ inputs.series }}
+          LOCKED_PREVIEW: ${{ inputs.locked_preview }}
           REEL_FIXTURE_VOICE: "1"
           REEL_PREVIEW_RENDER_URL: https://cronisphere-news-bot.onrender.com
           YOUTUBE_FFMPEG_THREADS: "2"
         run: |
           set -euo pipefail
-          if [[ "$FIXTURE_SERIES" != "Tech Files" ]]; then
+          if [[ "$FIXTURE_SERIES" != "Tech Files" || "$LOCKED_PREVIEW" == "true" ]]; then
             echo "The synthetic verification fixture is Tech Files."
             exit 1
           fi
@@ -81,6 +86,8 @@ jobs:
           CRONISPHERE_REEL_MODE: preview
           NEWS_SOURCE_URLS: ${{ inputs.source_urls }}
           NEWS_SINGLE_SOURCE: ${{ inputs.single_source }}
+          CRONISPHERE_LOCKED_PREVIEW: ${{ inputs.locked_preview }}
+          CRONISPHERE_LOCKED_DRAFT: ${{ inputs.locked_preview && secrets.CRONISPHERE_LOCKED_DRAFT || '' }}
           GITHUB_TOKEN: ${{ github.token }}
           REEL_PREVIEW_RENDER_URL: https://cronisphere-news-bot.onrender.com
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}

@@ -263,9 +263,16 @@ def required_text_pixels(frame, plate, box):
 def visual_credits(art, footage):
     credits = [art["credit"] + " / " + art["source_url"]]
     from tools.manual_reel_still import KIND
-    credits.extend(("Photo: " + record["stock_author"] + " / " + record["stock_url"] if record.get("kind") == KIND
-                    else "Footage: " + record["stock_author"]) + " / " + record["stock_license_url"]
-                   for record in footage)
+    for record in footage:
+        if record.get("locked_archive"):
+            kind = "Archive photo" if record.get("kind") == KIND else "Archive footage"
+            label = (kind + ": " + record["stock_author"] + " / " + record["stock_capture_date"]
+                     + " / " + record["stock_url"] + " (cropped and labeled for the preview)")
+        elif record.get("kind") == KIND:
+            label = "Photo: " + record["stock_author"] + " / " + record["stock_url"]
+        else:
+            label = "Footage: " + record["stock_author"]
+        credits.append(label + " / " + record["stock_license_url"])
     return list(dict.fromkeys(credits))
 
 

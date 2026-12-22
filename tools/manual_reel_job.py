@@ -1,6 +1,8 @@
 """Route a single authorized Actions start through the normal Reel pipeline."""
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime
 import os
+import tempfile
 
 import requests
 
@@ -26,6 +28,7 @@ class ManualRun:
         self.last_track = None
         self.saved_review_id = None
         self.phase = "source_and_render"
+        self.locked_draft = None
 
     def restore(self, folder, day, slot):
         self.phase = "restore_exact_review"
@@ -173,7 +176,26 @@ def run(main):
     job = None
     try:
         job = ManualRun(mode, run_id, reviewed)
-        result = main(manual_run=job)
+        locked = os.getenv("CRONISPHERE_LOCKED_PREVIEW", "false") == "true"
+        protected_draft = os.environ.pop("CRONISPHERE_LOCKED_DRAFT", "")
+        if locked:
+            if (mode != "preview" or slot != "hot" or reviewed or not os.getenv("REEL_PREVIEW_RENDER_URL")
+                    or os.getenv("NEWS_SINGLE_SOURCE", "false").lower() == "true"):
+                raise manual.Held("locked_preview_requires_fresh_private_hot_run")
+            from tools.daily_news_sources import parse_source_urls
+            from tools.locked_reel_preview import draft_from_secret
+
+            urls = parse_source_urls(os.getenv("NEWS_SOURCE_URLS", ""))
+            job.locked_draft = draft_from_secret(protected_draft, day=day, urls=urls)
+        del protected_draft
+        if locked:
+            # The repository and run logs are public. Do not echo private script
+            # or reviewer output from the legacy diagnostic path.
+            with tempfile.TemporaryFile(mode="w+", encoding="utf-8") as diagnostics:
+                with redirect_stdout(diagnostics), redirect_stderr(diagnostics):
+                    result = main(manual_run=job)
+        else:
+            result = main(manual_run=job)
     except manual.Held as exc:
         result = {"held": True, "reason": exc.reason, "not_before": exc.not_before}
     except Exception as exc:
@@ -185,6 +207,8 @@ def run(main):
             return
         phase = job.phase if job else "private_worker_setup"
         emit(f"FAILED {episode} stage={phase} error={type(exc).__name__}")
+        if job and job.locked_draft is not None:
+            raise RuntimeError("Locked private preview failed") from None
         raise
     if result.get("preview"):
         music = result["music"]

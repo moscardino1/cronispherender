@@ -959,7 +959,13 @@ def main(*, manual_run=None):
                         "Use the first spoken sentence as the cover title, or reproduce an exact short "
                         "source title or passage from the opening scene's evidence. Keep the source's attribution."
                     ))
-                script = write_story(writer, sources, day, folder, previous_reel=previous_reel, replay=replay)
+                locked_draft = getattr(manual_run, "locked_draft", None)
+                if locked_draft is not None:
+                    from tools.locked_reel_preview import prepare
+
+                    script = prepare(locked_draft, sources, day)
+                else:
+                    script = write_story(writer, sources, day, folder, previous_reel=previous_reel, replay=replay)
             except EditorialRejected:
                 if active_claim:
                     story_claims.store(token).reject(active_claim, day, slot, datetime.now(TZ))

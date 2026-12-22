@@ -73,6 +73,8 @@ def require_format(artifact, *, publish=False):
     music = script.get("nautico_music")
     if quality.get("nautico_music") != music or (music != MISSING and not valid_pick(music)):
         raise ValueError("Export lacks exact Nautico music provenance")
+    if publish and script.get("locked_preview"):
+        raise Held("locked_preview_is_not_publishable")
     if publish and music == MISSING:
         raise Held("MUSIC_NOT_APPLIED")
 

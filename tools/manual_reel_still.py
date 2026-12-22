@@ -55,6 +55,11 @@ def label(record):
     from PIL import Image
     from tools import white_story
     text = "ARCHIVE PHOTO" if record["stock_context"] == "Archive photo" else "ILLUSTRATIVE PHOTO"
+    if record.get('locked_archive'):
+        from tools.locked_reel_preview import PROFILE
+
+        if record['locked_archive'] == PROFILE and record['stock_capture_date'] == '2024-10-13':
+            text = '2024 ARCHIVE: BOOSTER'
     image = Image.new("RGBA", white_story.SIZE)
     white_story.card(image, text, LABEL_BOX, background=white_story.YELLOW, ink=white_story.INK, size=37)
     return image
