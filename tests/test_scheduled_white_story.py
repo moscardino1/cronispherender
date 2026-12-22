@@ -260,7 +260,9 @@ def test_white_caption_keeps_reviewed_headline_source_and_art_credit():
 ])
 @pytest.mark.parametrize("manual", [False, True])
 def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch, capfd, slot, edition, merge, manual):
+    from datetime import datetime
     import json
+    import os
     import shutil
     from unittest.mock import Mock
 
@@ -279,7 +281,9 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
              "The computer workflow starts with a command.", "Early access is limited to subscribers."]
     words = [{"text": word, "start": i * 3 + .12 + j * .34, "end": i * 3 + .4 + j * .34}
              for i, line in enumerate(lines) for j, word in enumerate(line.split())]
-    day = "2026-12-16"
+    from tools.publishing_window import TZ
+    voice_fixture = manual and os.getenv("REEL_FIXTURE_VOICE") == "1"
+    day = datetime.now(TZ).date().isoformat() if voice_fixture else "2026-12-16"
     report = {"id": "a", "newsroom": "Fixture Outlet", "url": "https://example.org/report",
               "text": " ".join(lines), "published_at": day + "T14:00:00+00:00"}
     script = {"date": day, "edition": edition, "slot": slot, "version": "fixture",
@@ -303,7 +307,8 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
     monkeypatch.setenv("VIDEO_PROVIDERS", "pexels")
     monkeypatch.setenv("PEXELS_API_KEY", "fixture")
     monkeypatch.setenv("YOUTUBE_FFMPEG_THREADS", "2")
-    monkeypatch.setattr(evening_render, "cache_narration", lambda *args: (audio, words))
+    if not voice_fixture:
+        monkeypatch.setattr(evening_render, "cache_narration", lambda *args: (audio, words))
     monkeypatch.setattr(youtube_daily, "_search_stock_video_candidates", lambda *args, **kwargs: clips)
     monkeypatch.setattr(youtube_daily, "_download_stock_video", lambda url, path: shutil.copyfile(fixture, path))
     monkeypatch.setattr(youtube_daily, "_recent_stock_video_keys", lambda *args: set())

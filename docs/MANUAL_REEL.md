@@ -7,7 +7,10 @@ no publish or resume input. Existing schedules and publishing continue.
 **PREVIEW** identifies the completed private review export. The preview
 archive includes the video, cover, caption, reviewed cover frame, quality
 data and file digests. A voice-only preview is expected during this trial.
-A failed run identifies the stage that stopped it.
+A failed run identifies the stage that stopped it. For a delivery smoke
+test, choose Tech Files and enable the synthetic verification fixture.
+That fixture exercises the renderer and private upload with fixture footage
+and narration. Normal story and editorial checks still apply to live sourcing.
 
 The NYSE
 calendar is checked against the published 2026–2028 core schedule. Fresh Daily

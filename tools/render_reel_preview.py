@@ -160,3 +160,30 @@ def register(app):
         response = send_file(path, mimetype="application/zip", as_attachment=True, download_name=f"{run_id}-{ASSET}")
         response.headers["Cache-Control"] = "private, no-store"
         return response
+
+
+
+def stage_verification_fixture(root):
+    from tools.nautico_music import MISSING
+    from tools.reel_run_result import emit
+
+    folders = [path for path in root.iterdir() if not path.is_symlink() and
+               path.is_dir() and (path / "prepublish_qa.json").is_file()]
+    if len(folders) != 1:
+        raise ValueError("Expected one rendered verification fixture")
+    folder = folders[0]
+    quality = json.loads((folder / "video_quality.json").read_text())
+    script = json.loads((folder / "script.json").read_text())
+    if (not quality.get("passed") or quality.get("nautico_music") != MISSING
+            or script.get("version") != "fixture" or script.get("edition") != "tech_files"):
+        raise ValueError("Expected a validated synthetic voice-only Tech Files fixture")
+    run_id = os.environ["GITHUB_RUN_ID"]
+    day = datetime.now(TZ).date().isoformat()
+    RenderReels(os.environ["REEL_PREVIEW_RENDER_URL"]).save(folder, day, "tech_files", run_id)
+    emit(f"PREVIEW {day}-tech_files reviewed_run_id={run_id} music={MISSING} fixture=true")
+
+
+if __name__ == "__main__":
+    from sys import argv
+
+    stage_verification_fixture(Path(argv[1]))
