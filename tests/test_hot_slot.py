@@ -260,3 +260,106 @@ def test_render_publisher_keeps_hot_receipt_and_blocks_a_peer_duplicate(monkeypa
         acknowledge.assert_called_once_with("token", HOT, "hot-media")
         assert own.write.call_args.args[0]["caption_digest"] == sha256(b"Caption").hexdigest()
         peer.write.assert_not_called()
+
+
+@pytest.mark.parametrize("overrides,expects_white", [
+    ({}, True),
+    ({"SCHEDULED_WHITE_STORY": "0"}, False),
+    ({"GITHUB_ACTOR": "operator"}, False),
+    ({"GITHUB_REF": "refs/heads/preview/hot"}, False),
+    ({"EDITORIAL_DATE": DAY}, False),
+    ({"REPLAY_SOURCE_RUN": "not-a-run"}, False),
+    ({"REEL_SLOT": "news"}, False),
+    ({"EVENING_PILOT": "true"}, False),
+])
+def test_hot_watchdog_format_selection_preserves_explicit_overrides(runner, monkeypatch, overrides, expects_white):
+    from tools import reel_cover_colors, white_story
+
+    env = {"REEL_SLOT": "hot", "GITHUB_EVENT_NAME": "workflow_dispatch",
+           "GITHUB_ACTOR": "github-actions[bot]", "GITHUB_REF": "refs/heads/main",
+           "PUBLISH_EVENING": "true", "REPLAY_SOURCE_RUN": "50873689228", "SCHEDULED_WHITE_STORY": "1"}
+    for name, value in {**env, **overrides}.items():
+        monkeypatch.setenv(name, value)
+    plan = Mock(return_value={"fixture": "cover plan"})
+    monkeypatch.setattr(reel_cover_colors, "plan", plan)
+    runner["resume_script"].return_value = {"date": DAY, "edition": "daily_news", "slot": env["REEL_SLOT"],
+                                             "title": "Reviewed", "narration": "Approved words.", "sources": []}
+    runner["validate_artifact"].return_value = {"script": {"sources": []}}
+    # A finished legacy checkpoint must not be reused on the fixed White path.
+    folder = Path("output/evening_briefing")
+    folder.mkdir(parents=True)
+    (folder / "video_quality.json").write_text("{}")
+    assert job.main() == {"queued": True}
+    runner["restore_run"].assert_called_once()
+    runner["write_story"].assert_not_called()
+    runner["upload_artifact"].assert_not_called()
+    if expects_white:
+        runner["render_with_visual_recovery"].assert_called_once()
+        script = runner["render_with_visual_recovery"].call_args.args[0]
+        assert script["presentation"] == white_story.FORMAT
+        assert script["white_story_meme_hold"] == white_story.EXTENDED_MEME_HOLD
+        assert script["rotating_photo_card"] == {"fixture": "cover plan"}
+        assert script["narration"] == "Approved words."
+        plan.assert_called_once_with("test", DAY + "-hot")
+        runner["prepare_white_story_opening"].assert_called_once()
+        runner["validate_artifact"].assert_called_once()  # only after rendering again
+    else:
+        plan.assert_not_called()
+        runner["prepare_white_story_opening"].assert_not_called()
+        runner["render_with_visual_recovery"].assert_not_called()
+
+
+def test_hot_watchdog_white_failure_cannot_fall_through_to_legacy(runner, monkeypatch):
+    from tools.white_opening_preflight import OpeningVisualUnfilmable
+
+    for name, value in {"REEL_SLOT": "hot", "GITHUB_ACTOR": "github-actions[bot]",
+                        "GITHUB_REF": "refs/heads/main", "PUBLISH_EVENING": "true",
+                        "REPLAY_SOURCE_RUN": "50873689228", "SCHEDULED_WHITE_STORY": "1"}.items():
+        monkeypatch.setenv(name, value)
+    runner["prepare_white_story_opening"].side_effect = OpeningVisualUnfilmable
+    with pytest.raises(OpeningVisualUnfilmable):
+        job.main()
+    runner["render_with_visual_recovery"].assert_not_called()
+    runner["defer"].assert_not_called()
+    runner["upload_artifact"].assert_not_called()
+
+
+def test_watchdog_same_day_hot_supplies_source_without_replay_or_date():
+    config = {**CONFIG, "slots": [slot for slot in CONFIG["slots"] if slot["id"] == "hot"]}
+    now = NOW_ET.replace(hour=17, minute=8)
+    failed_at = (now - timedelta(hours=3)).isoformat()
+    failed = {"id": 50873689228, "conclusion": "failure", "head_branch": "main", "status": "completed",
+              "event": "workflow_dispatch", "created_at": failed_at, "updated_at": failed_at}
+    state = State([])
+    request = state.request
+    state.request = lambda path, **kwargs: ({"workflow_runs": [failed]} if path.endswith("/runs")
+                                            else request(path, **kwargs))
+    assert drain.recover(state, now, config)[0]["status"] == "recovery_dispatched"
+    assert state.sent == [{"publish": "true", "source_run_id": str(failed["id"])}]
+
+
+def test_hot_watchdog_retains_existing_legacy_queue_format(runner, monkeypatch):
+    from tools import reel_cover_colors
+
+    script = {"delivery_queue_id": HOT, "date": DAY, "slot": "hot", "edition": "daily_news",
+              "title": "Reviewed", "narration": "Approved words.", "sources": []}
+    queued = {**episode(DAY, "hot"), "script": script, "source_run_id": "50910888588"}
+    for name, value in {"REEL_SLOT": "hot", "GITHUB_ACTOR": "github-actions[bot]",
+                        "GITHUB_REF": "refs/heads/main", "PUBLISH_EVENING": "true",
+                        "DELIVERY_QUEUE_ID": HOT, "SCHEDULED_WHITE_STORY": "1"}.items():
+        monkeypatch.setenv(name, value)
+    plan = Mock()
+    monkeypatch.setattr(reel_cover_colors, "plan", plan)
+    runner["request"].return_value = queued
+    runner["resume_script"].return_value = dict(script)
+    runner["validate_artifact"].return_value = {"script": script}
+    retain = Mock()
+    monkeypatch.setattr(delivery_queue, "retain_validated_export", retain)
+    assert job.main() == {"queued": True}
+    retain.assert_called_once()
+    rendered = runner["render_with_visual_recovery"].call_args.args[0]
+    assert "presentation" not in rendered and rendered["narration"] == script["narration"]
+    assert "rotating_photo_card" not in rendered
+    assert queued["script"] == script and "presentation" not in queued["script"]
+    plan.assert_not_called()
+    runner["prepare_white_story_opening"].assert_not_called()

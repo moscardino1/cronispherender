@@ -764,8 +764,15 @@ def main():
     # The scheduled-format flag still controls only the ordinary schedule.
     forced_white_news = forced and slot == "news"
     presentation = queued["script"].get("presentation") if queued else None
+    source_run = os.getenv("REPLAY_SOURCE_RUN", "")
+    # The watchdog uses source_run_id to restore a failed same-day Hot job;
+    # that is not a dated replay or a human-selected source export.
+    hot_watchdog_resume = (slot == "hot" and event == "workflow_dispatch"
+                           and os.getenv("GITHUB_ACTOR") == "github-actions[bot]"
+                           and os.getenv("GITHUB_REF") == "refs/heads/main"
+                           and not os.getenv("EDITORIAL_DATE") and source_run.isascii() and source_run.isdecimal())
     if forced_white_news or (not queued and white_story.scheduled(slot, edition, publish=publish,
-            override=any((pilot, forced, replay, reuse, white_preview, os.getenv("REPLAY_SOURCE_RUN"),
+            override=any((pilot, forced, replay, reuse, white_preview, source_run and not hot_watchdog_resume,
                           day != day_today)))):
         presentation = white_story.FORMAT
     folder = Path("output/" + edition if edition in {"tech_files", "tech_backup"} else "output/evening_briefing")
