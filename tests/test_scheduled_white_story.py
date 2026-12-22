@@ -255,6 +255,46 @@ def test_white_caption_keeps_reviewed_headline_source_and_art_credit():
     assert caption.endswith("Source: The Verge; TechCrunch")
 
 
+def synthesize_fixture_words(lines, folder, ffmpeg):
+    """Generate dated smoke-test speech without depending on the live TTS service."""
+    from array import array
+    import shutil
+    import subprocess
+    import wave
+
+    rate = 22050
+    audio = folder / "fixture-voiced-narration.wav"
+    word_audio = folder / "fixture-word.wav"
+    output_frames = bytearray()
+    timings = []
+    for line in lines:
+        for word in line.split():
+            if voice := shutil.which("espeak-ng"):
+                subprocess.run([voice, "-s", "160", "-w", word_audio, word], check=True, capture_output=True)
+            else:
+                spoken = folder / "fixture-word.aiff"
+                subprocess.run(["say", "-o", spoken, word], check=True, capture_output=True)
+                subprocess.run([ffmpeg, "-y", "-i", spoken, "-ac", "1", "-ar", str(rate),
+                                "-c:a", "pcm_s16le", word_audio], check=True, capture_output=True)
+            with wave.open(str(word_audio), "rb") as handle:
+                assert handle.getparams()[:3] == (1, 2, rate)
+                samples = array("h", handle.readframes(handle.getnframes()))
+            audible = [i for i, sample in enumerate(samples) if abs(sample) > 40]
+            assert audible, f"Fixture word produced no speech: {word}"
+            start, stop = max(0, audible[0] - 120), min(len(samples), audible[-1] + 180)
+            begin = len(output_frames) / (2 * rate)
+            output_frames.extend(samples[start:stop].tobytes())
+            timings.append({"text": word, "start": begin, "end": len(output_frames) / (2 * rate)})
+            output_frames.extend(bytes(round(.10 * rate) * 2))
+        output_frames.extend(bytes(round(.22 * rate) * 2))
+    with wave.open(str(audio), "wb") as handle:
+        handle.setnchannels(1)
+        handle.setsampwidth(2)
+        handle.setframerate(rate)
+        handle.writeframes(output_frames)
+    return audio, timings
+
+
 @pytest.mark.parametrize("slot,edition,merge", [
     ("news", "tech_files", False), ("hot", "daily_news", True), ("news", "after_close", False),
 ])
@@ -307,8 +347,9 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
     monkeypatch.setenv("VIDEO_PROVIDERS", "pexels")
     monkeypatch.setenv("PEXELS_API_KEY", "fixture")
     monkeypatch.setenv("YOUTUBE_FFMPEG_THREADS", "2")
-    if not voice_fixture:
-        monkeypatch.setattr(evening_render, "cache_narration", lambda *args: (audio, words))
+    if voice_fixture:
+        audio, words = synthesize_fixture_words(lines, tmp_path, ffmpeg)
+    monkeypatch.setattr(evening_render, "cache_narration", lambda *args: (audio, words))
     monkeypatch.setattr(youtube_daily, "_search_stock_video_candidates", lambda *args, **kwargs: clips)
     monkeypatch.setattr(youtube_daily, "_download_stock_video", lambda url, path: shutil.copyfile(fixture, path))
     monkeypatch.setattr(youtube_daily, "_recent_stock_video_keys", lambda *args: set())
