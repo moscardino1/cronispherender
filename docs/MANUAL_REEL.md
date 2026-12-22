@@ -17,13 +17,16 @@ exceptional exchange closure or early close before using market-close wording.
 
 ## Private review and audio setup
 
-Configure the `cronisphere-reel-preview` environment on main. Reuse the
-provider secrets and use the workflow summary to find the outcome. Provide `REEL_PRIVATE_REPO` and a narrowly scoped
-`REEL_PRIVATE_TOKEN` for a separate private repository whose draft releases
-hold exports. Reviewers need access to its drafts. The future publish environment
-also uses the existing scheduled receiver secret, Render URL, a repo-scoped
-`REEL_STATE_TOKEN`, and the dedicated `MANUAL_REEL_RECEIVER_SECRET` shared only
-with the receiver. [GitHub release API](https://docs.github.com/en/rest/releases/releases)
+GitHub uploads this voice-only preview to Render using a short-lived GitHub
+Actions identity token. Render checks the repo, workflow, environment, commit
+and run before accepting an archive. Private review downloads are at
+`/api/private-reel-previews/<run_id>` using the existing
+`X-Dashboard-Secret` header. Render's filesystem can be cleared by a
+restart or deploy. Download the archive promptly.
+[GitHub Actions OIDC](https://docs.github.com/en/actions/reference/security/oidc)
+
+A separate publish rollout still requires Render publication authentication
+and durable, approved storage for exact resume and the Nautico excerpts.
 
 Recover the tested Nautico kit privately from Instinct and obtain owner approval
 for the worker-readable store before placing any excerpts there. The loader

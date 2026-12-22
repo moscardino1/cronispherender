@@ -26,6 +26,7 @@ concurrency:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   reel:
@@ -53,8 +54,7 @@ jobs:
           NEWS_SOURCE_URLS: ${{ inputs.source_urls }}
           NEWS_SINGLE_SOURCE: ${{ inputs.single_source }}
           GITHUB_TOKEN: ${{ github.token }}
-          REEL_PRIVATE_REPO: ${{ vars.REEL_PRIVATE_REPO }}
-          REEL_PRIVATE_TOKEN: ${{ secrets.REEL_PRIVATE_TOKEN }}
+          REEL_PREVIEW_RENDER_URL: https://cronisphere-news-bot.onrender.com
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           JSON_PRIMARY_PROVIDER: openrouter

@@ -19,7 +19,10 @@ class ManualRun:
         self.publish = mode == "publish"
         self.run_id = run_id
         self.reviewed = reviewed
-        self.stage = PrivateReels()
+        from tools.render_reel_preview import RenderReels
+
+        render_store = os.getenv("REEL_PREVIEW_RENDER_URL")
+        self.stage = RenderReels(render_store) if render_store and not self.publish else PrivateReels()
         self.last_track = None
         self.saved_review_id = None
         self.phase = "source_and_render"

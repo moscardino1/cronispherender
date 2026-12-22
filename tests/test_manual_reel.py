@@ -32,7 +32,7 @@ def test_preview_workflow_preserves_legacy_schedules_and_cannot_send():
     inputs = workflow["on"]["workflow_dispatch"]["inputs"]
     assert inputs["series"]["options"] == list(manual.SERIES)
     assert set(inputs) == {"series", "source_urls", "single_source"}
-    assert workflow["permissions"] == {"contents": "read"}
+    assert workflow["permissions"] == {"contents": "read", "id-token": "write"}
     assert workflow["concurrency"]["cancel-in-progress"] == "false"
     assert len(workflow["jobs"]) == 1
     assert "refs/heads/main" in workflow["jobs"]["reel"]["if"]

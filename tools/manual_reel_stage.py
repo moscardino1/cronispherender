@@ -49,14 +49,10 @@ class PrivateReels(GitHubStaging):
     def save(self, folder, day, slot, run_id):
         require_run_id(run_id)
         tag = f"one-reel-{day}-{slot}-{run_id}"
-        manifest = binding(folder, day, slot, run_id)
         if self.release(tag):
             raise ValueError("Exact run already has a private draft. Resume its run ID.")
         with TemporaryFile() as pack:
-            with ZipFile(pack, "w") as archive:
-                for name in sorted(LIMITS):
-                    archive.write(folder / name, name)
-                archive.writestr(MANIFEST, json.dumps(manifest))
+            write_archive(pack, folder, day, slot, run_id)
             pack.seek(0)
             release = self.request("POST", self.base + "/releases", json={
                 "tag_name": tag, "name": tag, "draft": True, "target_commitish": self.branch,
@@ -101,3 +97,12 @@ def binding(folder, day, slot, run_id):
     return {"run_id": run_id, "date": day, "slot": slot, "files": {
         name: digest(path) for name, path in paths.items()
     }}
+
+
+
+def write_archive(pack, folder, day, slot, run_id):
+    manifest = binding(folder, day, slot, run_id)
+    with ZipFile(pack, "w") as archive:
+        for name in sorted(LIMITS):
+            archive.write(folder / name, name)
+        archive.writestr(MANIFEST, json.dumps(manifest))
