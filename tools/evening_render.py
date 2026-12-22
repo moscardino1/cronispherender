@@ -412,6 +412,7 @@ def select_white_footage(script, scenes, folder, used_clips, *, record_usage=Tru
             raise FootageReviewUnavailable.from_error(exc) from exc
         raise
     clips = {}
+    stills = set()
     options = {} if record_usage else {"record_usage": False}
     for i, scene in enumerate(scenes):
         if "white_shot_repair" in script and i in script["white_shot_repair"].values():
@@ -420,9 +421,15 @@ def select_white_footage(script, scenes, folder, used_clips, *, record_usage=Tru
             clips[i] = select_reviewed_clip(*plans[i], folder, stock, i,
                                             scene["end"] - scene["start"], used_clips, **options)
         except FootageMetadataNoMatch as exc:
+            if script.get("manual_reel") and not stills and "white_shot_repair" not in script:
+                from tools.manual_reel_still import select
+
+                if still := select(*plans[i], i, folder, stills):
+                    clips[i] = still
+                    continue
             if not record_usage:
                 exc.cleared = {j: clip[2]["stock_query"] for j, clip in clips.items()}
-            if "white_shot_repair" in script:
+            if "white_shot_repair" in script or stills:
                 hold_white_cut(no_cut, fingerprint, i, "no_compliant_white_cut", exc)
             merge = white_merge_plan(script, i, clips)
             if merge is None:
@@ -446,7 +453,8 @@ def select_white_footage(script, scenes, folder, used_clips, *, record_usage=Tru
     return clips
 
 
-def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, white_footage_plan=None):
+def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, white_footage_plan=None,
+           music_kit=None, last_track=None):
     from tools.reel_formats import series_for
     from tools import brand, brand_current as current
     series = series_for(script)
@@ -502,9 +510,11 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
     from tools.openrouter_client import FootageReviewUnavailable, ReviewUnavailable
     from tools.white_footage import FootageMetadataNoMatch
     if white and white_footage_plan is not None:
-        clips = white_footage_plan.bind(script, folder, used_clips)
+        options = {"record_usage": False} if script.get("manual_reel") else {}
+        clips = white_footage_plan.bind(script, folder, used_clips, **options)
     elif white:
-        clips = select_white_footage(script, scenes, folder, used_clips)
+        options = {"record_usage": False} if script.get("manual_reel") else {}
+        clips = select_white_footage(script, scenes, folder, used_clips, **options)
     else:
         probe_all([p[0] for p in plans], [p[1] for p in plans], folder,
                   used=used_clips, queued=bool(script.get("delivery_queue_id")))
@@ -536,7 +546,18 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
                 raise FootageReviewUnavailable.from_error(exc) from exc
             raise
         if kind != "video":
-            raise RuntimeError("A narrated scene requires real licensed moving video")
+            from tools import manual_reel_still
+
+            if not script.get("manual_reel") or kind != manual_reel_still.KIND:
+                raise RuntimeError("A narrated scene requires real licensed footage or an explicitly credited still")
+            scene_assets.append(meta)
+            sources.append(meta)
+            manual_reel_still.render(media, segment_audio, destination, seconds, ffmpeg)
+            if position == 0:
+                shutil.copyfile(media, cover_photo)
+                cover_relevance = {"photo_sha256": digest(cover_photo), "reviewed": True}
+            parts.append(destination)
+            continue
         sources.append(meta)
         scene_assets.append({"scene": i, "kind": kind, **meta})
         if use_current:
@@ -579,6 +600,13 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
     if white:
         end_card = white_story.finish(video, folder, script, cover_photo, words, duration, ffmpeg,
                                       footage=scene_assets)
+        if script.get("manual_reel"):
+            from tools.nautico_music import MISSING, apply
+
+            script["nautico_music"] = apply(video, duration, ffmpeg, ffprobe, kit=music_kit, last_track=last_track)
+            if script["nautico_music"] == MISSING:
+                print(MISSING, flush=True)
+            end_card["video_sha256"] = digest(video)
     else:
         end_card = apply_end_card(video, folder,
             source_credits(script["sources"]), ffmpeg, ffprobe,
@@ -598,6 +626,8 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
         body_layout=white_story.FORMAT if white else BODY_LAYOUT, cover_date=day if script.get("replay") else None,
         visual_assets=sources, scene_visuals=scene_assets)
     quality["render_run_id"] = os.getenv("GITHUB_RUN_ID", "")
+    if script.get("manual_reel"):
+        quality["nautico_music"] = script["nautico_music"]
     if white:
         quality["white_words"] = words
         quality["brand"] = {"cover": {"sha256": digest(cover),
@@ -639,10 +669,11 @@ def build_caption(script):
     elif script.get("replay") and script.get("caption_style") != "story_first_v1":
         hook = f"CATCH-UP — {script['date']}\n" + hook
     edition = script.get("edition", "after_close")
+    slot = script.get("slot", "news") if script.get("manual_reel") else "news"
     return caption(hook, facts,
         script.get("why_it_matters") or script["caption"], script["question"],
         [source["newsroom"] for source in script["sources"]],
-        marker=marker_for(script["date"], edition), credits=script.get("visual_credits", []),
+        marker=marker_for(script["date"], edition, slot=slot), credits=script.get("visual_credits", []),
         omit_why=omits_caption_why(script, edition))
 
 

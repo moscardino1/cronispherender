@@ -355,14 +355,11 @@ def test_forced_news_does_not_fall_back_to_legacy_if_white_opening_fails(runner,
     runner["defer"].assert_not_called()
 
 
-def test_workflow_exposes_forced_urls_and_keeps_schedule_and_concurrency():
-    path = news.ROOT / ".github/workflows/daily-youtube-summary.yml"
+def test_workflow_exposes_forced_urls():
+    path = news.ROOT / ".github/workflows/run-one-reel.yml"
     workflow = yaml.load(path.read_text(), Loader=yaml.BaseLoader)
     assert workflow["on"]["workflow_dispatch"]["inputs"]["source_urls"]["type"] == "string"
-    assert workflow["on"]["schedule"] == [{"cron": "30 17 * * *", "timezone": "America/Toronto"}]
-    reel = workflow["jobs"]["evening-reel"]
-    assert reel["concurrency"] == {"group": "cronisphere-news-reel", "cancel-in-progress": "false"}
-    step = next(step for step in reel["steps"] if step.get("name") == "Source, write, render and publish")
+    step = next(step for step in workflow["jobs"]["reel"]["steps"] if step.get("name") == "Run one Reel")
     assert step["env"]["NEWS_SOURCE_URLS"] == "${{ inputs.source_urls }}"
 
 

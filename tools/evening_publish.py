@@ -69,12 +69,17 @@ def ledger_for(edition, token, *, slot="news"):
 
 
 def publication_guard(day, pilot=False, *, now=None, edition="after_close", replay=False, queue_record=None,
-                      forced=False, slot="news"):
+                      forced=False, slot="news", manual=False):
     from tools.reel_formats import EDITIONS
     if edition not in EDITIONS:
         raise ValueError("Unknown reel edition")
     slot = slot_for(edition, slot)
     now = now or datetime.now(TZ)
+    if manual:
+        from tools.manual_reel import require_date
+        if pilot or replay or queue_record or slot not in {"hot", "news", "tech_files"}:
+            raise ValueError("Manual Reels require a current standard edition")
+        return require_date(day, edition, now)
     if queue_record:
         from tools.reel_delivery_policy import DeliveryExpired, stale_news
         if stale_news(queue_record, now):
@@ -187,7 +192,8 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
             if queued:
                 validate_queued_source(source, day, queued)
             else:
-                validate_source(source, day)
+                source_options = {"manual": True} if script.get("manual_reel") else {}
+                validate_source(source, day, **source_options)
     validated = validate_draft(script, sources, day, slot=slot)
     if edition is not None and validated["edition"] != edition:
         raise ValueError("Artifact belongs to another daily reel slot")
@@ -227,9 +233,11 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
         raise ValueError("Missing successful quality report")
     visuals = quality.get("scene_visuals", [])
     from tools.evening_render import cut_scene_plan, footage_cuts
+    from tools.manual_reel_still import KIND
+    kinds = {"video", KIND} if white and script.get("manual_reel") else {"video"}
     cuts = footage_cuts(script)
     if (not isinstance(visuals, list) or len(visuals) != len(cuts) or any(
-            item.get("scene") != i or item.get("kind") != "video" or not all(item.get(k) for k in
+            item.get("scene") != i or item.get("kind") not in kinds or not all(item.get(k) for k in
                 ("stock_url", "stock_author", "stock_license", "stock_license_url"))
             for (i, _, _), item in zip(cuts, visuals))):
         raise ValueError("Every narrated scene requires licensed moving video")
@@ -325,6 +333,12 @@ def reconcile(day, token, *, edition="after_close", slot="news"):
     if claimed_slot == "tech_files" and previous.get("files_queue_id"):
         from tools.delivery_queue import acknowledge
         acknowledge(token, previous["files_queue_id"], previous.get("instagram_reel_media_id"))
+    if previous.get("nautico_music") and not previous.get("instagram_reel_permalink"):
+        from tools.instagram_graph import reel_permalink
+        try:
+            previous["instagram_reel_permalink"] = reel_permalink(previous["instagram_reel_media_id"])
+        except (RuntimeError, ValueError, OSError):
+            pass
     return {"ok": True, "skipped": True, "published": True, **previous}
 
 
@@ -339,8 +353,11 @@ def finalize_claimed_receipt(ledger, day, slot, token):
     acknowledge(token, receipt.get("claim_queue_id"), receipt["instagram_reel_media_id"])
 
 
-def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queue_id=None):
+def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queue_id=None, manual=False):
     saved = json.loads((folder / "script.json").read_text())
+    from tools import manual_reel
+    if bool(saved.get("manual_reel")) != manual or (manual and not manual_reel.enabled()):
+        raise ValueError("Manual White Story requires its authorized publication route")
     white = saved.get("hot_format")
     files_format = saved.get("files_white_format")
     if files_format is not None:
@@ -368,7 +385,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
     claimed = story_claims.enabled(slot)
     if claimed and queue_id and saved.get("delivery_queue_id") not in (None, queue_id):
         raise story_claims.ClaimBlocked("News upload names two different queue entries")
-    queue_key = (queue_id if claimed or files_format else None) or saved.get("delivery_queue_id")
+    queue_key = None if manual else (queue_id if claimed or files_format else None) or saved.get("delivery_queue_id")
     if files_format:
         files_ledger = ledger_for(edition, token)
         prior, _ = files_ledger.read(day)
@@ -391,7 +408,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
         raise ValueError("Tech Files artifact and queue format differ")
     if queued and (queued["date"] != day or queued["slot"] != slot or queued["script"].get("sources") != saved.get("sources")):
         raise ValueError("Queued episode reporting/date mismatch")
-    publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued, **slot_options)
+    publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued, manual=manual, **slot_options)
     existing = reconcile(day, token, edition=edition, **slot_options)
     if existing:
         return existing
@@ -405,6 +422,17 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
         artifact = validate_artifact(folder, day, edition=edition, queued=queued, files_format=files_format)
     else:
         artifact = validate_artifact(folder, day, pilot=pilot, replay=replay, queued=queued, **slot_options)
+    if manual:
+        from tools.reel_pacing import ready_at
+
+        manual_reel.require_format(artifact, publish=True)
+        if slot in NEWS_SLOTS and not claimed:
+            raise ValueError("Manual News requires shared story claims on the receiver")
+        receipts = manual_reel.ledger_preflight(token, day, slot)
+        now = datetime.now(TZ)
+        manual_reel.check_account(now, saved, durable=receipts)
+        if due := ready_at(token, now=now, key=f"{day}-{slot}"):
+            raise manual_reel.Held("minimum_publish_gap", due)
     if slot in NEWS_SLOTS:
         from tools.daily_news_sources import repeated_story
         peer_slot = "news" if slot == "hot" else "hot"
@@ -421,13 +449,17 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
             claim_options["hot_approval"] = queued["hot_approval"]
     if files_format:
         claim_options["files_binding"] = files_binding
-    deferred = defer(folder, slot, day, token, reserve=True, gated_at=gate_now, **claim_options)
-    if deferred:
-        return deferred
-    publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued, **slot_options)
+    if manual:
+        if due := ready_at(token, key=f"{day}-{slot}", reserve=True):
+            raise manual_reel.Held("minimum_publish_gap", due)
+    else:
+        deferred = defer(folder, slot, day, token, reserve=True, gated_at=gate_now, **claim_options)
+        if deferred:
+            return deferred
+    publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued, manual=manual, **slot_options)
     ledger = ledger or ledger_for(edition, token, **slot_options)
     from tools.reel_formats import marker_for
-    intent = {"date": day, "edition": edition, "state": "publishing", "marker": marker_for(day, edition),
+    intent = {"date": day, "edition": edition, "state": "publishing", "marker": marker_for(day, edition, slot=slot if manual else "news"),
               "title": artifact["script"]["title"], "narration": artifact["script"]["narration"],
               "editorial_sources": [source["url"] for source in artifact["script"]["sources"]],
               "pilot": pilot, "replay": replay, "created_at": datetime.now(TZ).isoformat(),
@@ -437,13 +469,22 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
               "visual_assets": artifact["quality"].get("visual_assets", [])}
     if files_format:
         intent.update(files_binding=files_binding, files_queue_id=queue_key)
-    if slot in NEWS_SLOTS or files_format:
+    if manual:
+        from tools.manual_reel_stage import binding as review_binding
+        from tools.reel_pacing import require_reservation as require_pacing_reservation
+
+        render_run = artifact["quality"].get("render_run_id")
+        intent.update(nautico_music=artifact["script"]["nautico_music"],
+                      review_files=review_binding(folder, day, slot, render_run)["files"])
+    if slot in NEWS_SLOTS or files_format or manual:
         caption_for_receipt = artifact["caption"]
-        if claimed or files_format:
+        if claimed or files_format or manual:
             from tools.instagram_tags import prepare_instagram_caption
             caption_for_receipt = prepare_instagram_caption(caption_for_receipt)[:2200]
         intent["caption_digest"] = hashlib.sha256(caption_for_receipt.strip().encode()).hexdigest()
     prior_intent, prior_sha = ledger.read(day)
+    if manual and prior_intent and prior_intent.get("review_files") != intent["review_files"]:
+        raise manual_reel.Held("prior_intent_requires_its_exact_export")
     cover_binding = None
     photo_card = artifact["script"].get("rotating_photo_card")
     if photo_card is not None:
@@ -510,6 +551,13 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
             from tools.reel_cover_colors import require_reservation
 
             def verify_cover_send():
+                if manual:
+                    from tools.publishing_window import require_window
+                    require_window()
+                    manual_reel.require_date(day, edition)
+                    require_pacing_reservation(token, f"{day}-{slot}")
+                    if review_binding(folder, day, slot, render_run)["files"] != intent["review_files"]:
+                        raise ValueError("Exact Reel export changed before provider send")
                 if digest(Path(artifact["cover"])) != cover_binding["cover_sha256"]:
                     raise ValueError("Reviewed rotating cover changed before publish")
                 require_reservation(ColorHistory(token), **cover_binding)
@@ -520,6 +568,15 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
         if cover_binding:
             from tools.reel_cover_colors import release_no_send
             release_no_send(ColorHistory(token), **cover_binding)
+        if manual:
+            from tools.publishing_window import next_window
+            record = {**intent, "state": "deferred"}
+            if claimed:
+                record["no_send_id"] = send_id
+            ledger.write(record, sha)
+            if claimed:
+                story_claims.store(token).no_send(claim, day, slot, send_id, datetime.now(TZ))
+            raise manual_reel.Held("outside_publishing_window", next_window()) from None
         if claimed:
             target = f"{day}-{slot}"
             # Persist positive no-send evidence before reopening the claim.
@@ -548,6 +605,15 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
         finalize_claimed_receipt(ledger, day, slot, token)
     else:
         acknowledge(token, queue_key, media_id)
+    if manual:
+        # Resolve the permalink only after persisting the positive receipt.
+        from tools.instagram_graph import reel_permalink
+        try:
+            result["instagram_reel_permalink"] = reel_permalink(media_id)
+        except (RuntimeError, ValueError, OSError):
+            pass  # Receipt exists and can be enriched through reconciliation.
+        else:
+            ledger.write(result, sha)
     if youtube:
         from tools.youtube_daily import youtube_credentials_configured, upload_youtube_video
         if youtube_credentials_configured():

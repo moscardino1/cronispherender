@@ -542,3 +542,61 @@ def _friendly_graph_error(status_code: int, graph_error: dict) -> str:
             "on Render, then rerun the slot."
         )
     return f"{message} (http={status_code}, code={code}, subcode={subcode})"
+
+
+def _receipt_request(path, params):
+    token = os.getenv("IG_GRAPH_ACCESS_TOKEN", "").strip()
+    if not token:
+        raise InstagramGraphError("Instagram receipt access is unavailable")
+    version = os.getenv("IG_GRAPH_API_VERSION", "v23.0").strip()
+    try:
+        response = requests.get(f"https://graph.facebook.com/{version}/{path}",
+                                headers={"Authorization": f"Bearer {token}"}, params=params, timeout=(5, 25))
+        response.raise_for_status()
+        return response.json()
+    except (requests.RequestException, ValueError):
+        raise InstagramGraphError("Instagram receipt lookup failed") from None
+
+
+def recent_reel_receipts(cutoff):
+    """Read actual Reel IDs, including native posts, through the requested cutoff."""
+    from datetime import datetime
+
+    user = os.getenv("IG_GRAPH_USER_ID", "").strip()
+    if not user:
+        raise InstagramGraphError("Instagram account is unavailable")
+    params = {"fields": "id,caption,timestamp,media_product_type,permalink", "limit": 100}
+    receipts = []
+    for _ in range(5):
+        result = _receipt_request(f"{user}/media", params)
+        data = result.get("data")
+        if not isinstance(data, list):
+            raise InstagramGraphError("Instagram did not return verifiable account history")
+        for item in data:
+            try:
+                stamp = datetime.fromisoformat(item["timestamp"])
+                if stamp.tzinfo is None:
+                    raise ValueError
+            except (KeyError, TypeError, ValueError):
+                raise InstagramGraphError("Instagram receipt has no verifiable timestamp") from None
+            if stamp >= cutoff and item.get("media_product_type") == "REELS":
+                receipts.append({**item, "timestamp": stamp})
+            elif stamp >= cutoff and not item.get("media_product_type"):
+                raise InstagramGraphError("Instagram receipt has no verifiable media type")
+        paging = result.get("paging") or {}
+        if not paging.get("next") or (data and stamp < cutoff):
+            return receipts
+        cursor = (paging.get("cursors") or {}).get("after")
+        if not cursor or cursor == params.get("after"):
+            break
+        params["after"] = cursor
+    raise InstagramGraphError("Account history could not be read through the required cutoff")
+
+
+def reel_permalink(media_id):
+    if not str(media_id).isdecimal():
+        raise InstagramGraphError("Instagram media ID is invalid")
+    result = _receipt_request(str(media_id), {"fields": "id,permalink"})
+    if result.get("id") != str(media_id) or not str(result.get("permalink", "")).startswith("https://www.instagram.com/"):
+        raise InstagramGraphError("Instagram did not confirm a permalink for this receipt")
+    return result["permalink"]

@@ -19,10 +19,14 @@ def series_for(script):
     edition = script.get("edition", "after_close")
     if edition not in EDITIONS:
         raise ValueError("Unknown reel edition")
+    if script.get("manual_reel") and script.get("slot") == "hot":
+        return "Hot News"
     return EDITIONS[edition][0]
 
 
-def marker_for(day, edition):
+def marker_for(day, edition, *, slot="news"):
+    if slot == "hot":
+        return f"[Hot News: {day}]"
     if edition == "tech_backup":
         return f"[Tech Files: {day} / afternoon]"
     return f"[{EDITIONS[edition][0]}: {day}]"

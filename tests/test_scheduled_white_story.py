@@ -258,7 +258,8 @@ def test_white_caption_keeps_reviewed_headline_source_and_art_credit():
 @pytest.mark.parametrize("slot,edition,merge", [
     ("news", "tech_files", False), ("hot", "daily_news", True), ("news", "after_close", False),
 ])
-def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch, capfd, slot, edition, merge):
+@pytest.mark.parametrize("manual", [False, True])
+def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch, capfd, slot, edition, merge, manual):
     import json
     import shutil
     from unittest.mock import Mock
@@ -310,30 +311,72 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
     monkeypatch.setattr(openrouter_client, "review_json", image_api := Mock(
         side_effect=AssertionError("The slot must not call an image reviewer")))
     if merge:
+        from tools import reel_visuals
         from tools.white_footage import FootageMetadataNoMatch
         select = tech_video_review.select_reviewed_clip
 
-        def exhausted_one_scene(story, scene, folder, stock, index, seconds, used):
-            if index == 2:
+        def exhausted_one_scene(story, scene, folder, stock, index, seconds, used, **options):
+            if index == (0 if manual else 2):
                 raise FootageMetadataNoMatch(index)
-            return select(story, scene, folder, stock, index, seconds, used)
+            return select(story, scene, folder, stock, index, seconds, used, **options)
 
         monkeypatch.setattr(tech_video_review, "select_reviewed_clip", exhausted_one_scene)
+        if manual:
+            from tools.evening_render import digest
+            from tools.reel_credits import decoded_frame
+
+            still = tmp_path / "fixture-still.jpg"
+            decoded_frame(fixture, ffmpeg, .6).save(still)
+            def approved_still(story, *args, **kwargs):
+                query, anchors = story.visual_queries[0]
+                return still, {"provider": "Pexels", "source_url": "https://www.pexels.com/photo/laptop-photo-6/",
+                    "url": "https://images.pexels.com/photos/6/photo.jpg", "author": "Fixture camera operator",
+                    "license": "Pexels License", "license_url": reel_visuals.PEXELS_LICENSE,
+                    "context": "Illustrative photo", "description": " ".join(anchors), "query": query,
+                    "sha256": digest(still)}
+            monkeypatch.setattr(reel_visuals, "ensure_story_photo", approved_still)
+    if manual:
+        from tools.manual_reel import VERSION
+        from tools.reel_cover_colors import VERSION as COVER_VERSION
+        from tools.publishing_window import slot_for
+
+        color = {"daily_news": "pink", "after_close": "yellow", "tech_files": "green"}[edition]
+        script.update(manual_reel=VERSION, white_story_meme_hold=white_story.EXTENDED_MEME_HOLD,
+                      delivery_queue_id=f"{day}-{slot_for(edition, slot)}",
+                      rotating_photo_card={"version": COVER_VERSION, "color": color})
     quality = evening_render.render(script, tmp_path)
+    if manual:
+        from tools.manual_photo_card import GRID_CROP, PALETTE
+        from tools.manual_reel import require_format
+        from tools.nautico_music import MISSING
+        from PIL import ImageColor
+
+        require_format({"script": script, "quality": quality})
+        assert quality["nautico_music"] == MISSING
+        assert script["white_story_meme"]["end_frame"] - script["white_story_meme"]["start_frame"] == 141
+        with Image.open(tmp_path / "reel_cover.jpg") as cover:
+            corner = cover.crop(GRID_CROP).getpixel((15, 15))
+            assert max(abs(a - b) for a, b in zip(corner, ImageColor.getrgb(PALETTE[color]))) <= 4
     proof = json.loads((tmp_path / "prepublish_qa.json").read_text())
     assert quality["passed"] and proof["passed"]
     assert [item["asset_id"] for item in proof["footage_metadata_reviews"]] == (
         ["3", "4", "5"] if merge else ["3", "4", "5", "6"])
-    assert "using" in proof["footage_metadata_reviews"][0]["matched_terms"]
+    if not (merge and manual):
+        assert "using" in proof["footage_metadata_reviews"][0]["matched_terms"]
     assert script["narration"] == " ".join(lines)
     assert len(white_story.story_panels(script, script["white_story_meme"])[0]) == 3  # Headline, number, parody.
-    if merge:
+    if merge and manual:
+        assert quality["source_end_card"]["white_follow"]["series"] == "Hot News"
+        assert f"[Hot News: {day}]" in (tmp_path / "caption.txt").read_text()
+        assert quality["scene_visuals"][0]["kind"] == "credited_still"
+        assert any(credit.startswith("Photo: Fixture camera operator") for credit in script["visual_credits"])
+    if merge and not manual:
         assert script["white_shot_repair"] == {"failed": 2, "anchor": 1}
         assert proof["footage_metadata_reviews"][1]["covered_beat"]["asset_id"] == "4"
         assert len(script["scene_timing"]) == 4
     logs = capfd.readouterr().out
     (tmp_path / "footage-review.log").write_text(logs)
-    assert logs.count('"accepted": true') == 4
+    assert logs.count('"accepted": true') == (3 if merge and manual else 4)
     assert '"reason": "conflicting_metadata"' in logs
     assert '"reason": "missing_desktop_subject_or_workflow"' in logs
     assert "FOOTAGE_REVIEW_ATTEMPT" not in logs

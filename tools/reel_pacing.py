@@ -91,3 +91,11 @@ def reserve_forced(token, key, *, now=None):
         if clock.write(reservation, sha):
             return {"previous": previous, "reservation": reservation}
     raise RuntimeError("Publication clock changed repeatedly; forced delivery waits")
+
+
+def require_reservation(token, key, *, now=None):
+    current, _ = PublicationClock(token).read()
+    now = now or datetime.now(TZ)
+    if (not current or current["state"] != "reserved" or current["key"] != key
+            or datetime.fromisoformat(current["not_before"]) <= now):
+        raise RuntimeError("This Reel no longer owns the publication clock")

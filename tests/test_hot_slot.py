@@ -6,7 +6,6 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
-import yaml
 
 from tests.test_forced_news_sources import DAY, NOW, URLS, runner, save_preview
 from tests.test_reel_pacing import clock
@@ -23,37 +22,12 @@ HOT = f"{DAY}-hot"
 NEWS = f"{DAY}-news"
 
 
-def test_schedule_and_workflow_add_hot_with_no_existing_time_changes():
+def test_preserved_slot_metadata_and_120_minute_pacing():
     slots = CONFIG["slots"]
     assert len({slot["id"] for slot in slots}) == len(slots)
-    assert {slot["id"]: slot["time"] for slot in slots if not slot.get("weekly")} == {
-        "tech_files": "09:15", "hot": "11:30", "origins": "13:30", "news": "17:30",
-    }
-    assert next(slot for slot in slots if slot.get("weekly"))["time"] == "20:30"
     assert slot_time("hot") == time(11, 30)
     assert reel_pacing.gap() == timedelta(minutes=120)
-    hot = next(slot for slot in slots if slot["id"] == "hot")
-    assert (hot["workflow"], hot["ledger"], hot["checkpoint_kind"], hot["publish_input"]) == (
-        "daily-hot-news.yml", "hot-news", "hot", "publish")
-    workflow = yaml.load((ROOT / ".github/workflows" / hot["workflow"]).read_text(), Loader=yaml.BaseLoader)
-    assert workflow["name"] == "Hot News" and "[preview]" in workflow["run-name"] and "[publish]" in workflow["run-name"]
-    assert workflow["on"]["schedule"] == [{"cron": "30 11 * * *", "timezone": "America/Toronto"}]
-    steps = workflow["jobs"]["evening-reel"]["steps"]
-    env = next(step["env"] for step in steps if step.get("name") == "Source, write, render and publish")
-    assert env["REEL_SLOT"] == "hot" and env["REEL_EDITION"] == "daily_news"
-    assert env["HOT_WHITE_TRIAL_DATE"] == "${{ vars.HOT_WHITE_TRIAL_DATE }}"
-    assert env["HOT_WHITE_REVIEW_INPUT"] == "${{ inputs.white_review_input }}"
-    assert workflow["on"]["workflow_dispatch"]["inputs"]["white_review_input"]["default"] == "false"
-    assert env["NEWS_STORY_CLAIMS"] == "${{ vars.NEWS_STORY_CLAIMS }}"
-    brief = yaml.load((ROOT / ".github/workflows/daily-youtube-summary.yml").read_text(), Loader=yaml.BaseLoader)
-    brief_env = next(step["env"] for step in brief["jobs"]["evening-reel"]["steps"]
-                     if step.get("name") == "Source, write, render and publish")
-    assert brief_env["NEWS_STORY_CLAIMS"] == env["NEWS_STORY_CLAIMS"]
-    assert "HOT_WHITE_TRIAL_DATE" not in brief_env
-    assert workflow["jobs"]["evening-reel"]["concurrency"] == brief["jobs"]["evening-reel"]["concurrency"]
-    assert next(step["with"]["name"] for step in steps if step.get("uses") == "actions/download-artifact@v4").startswith("hot-news-")
     assert reel_checkpoint.key("hot", DAY).startswith(f"reel-work-hot-{DAY}-")
-    assert "- Hot News" in (ROOT / ".github/workflows/retry-runner-failures.yml").read_text()
 
 
 def test_slot_and_ledger_mapping_are_separate(monkeypatch):

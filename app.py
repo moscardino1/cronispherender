@@ -210,18 +210,24 @@ def instagram_insights_status_route():
         return jsonify({"ok": False}), 404
     return jsonify({"ok": True, **_read_job_status("instagram_insights", instagram_insights_status)})
 
+def _manual_reels_only():
+    from tools.manual_reel import enabled
+    return enabled()
+
+
 @app.route('/api/youtube-daily', methods=['POST'])
 def youtube_daily():
     if not _scheduled_authorized(_scheduled_token()):
         return jsonify({"ok": False}), 404
-    if not youtube_daily_lock.acquire(blocking=False):
-        return jsonify({"ok": False, "state": "busy", "status": youtube_daily_status}), 409
-
     payload = request.get_json(silent=True, cache=False) or {}
     date_value = request.args.get("date") or payload.get("date")
     force = request.args.get("force") in {"1", "true", "yes"} or bool(payload.get("force"))
     upload = _request_bool("upload", payload, default=True)
     publish_instagram = _request_bool("publish_instagram", payload, default=False)
+    if _manual_reels_only() and publish_instagram:
+        return jsonify({"ok": False, "error": "Use the manual Reel workflow"}), 410
+    if not youtube_daily_lock.acquire(blocking=False):
+        return jsonify({"ok": False, "state": "busy", "status": youtube_daily_status}), 409
     _update_job_status(
         youtube_daily_status,
         "youtube_daily",
@@ -270,6 +276,8 @@ def tech_history():
     payload = request.get_json(silent=True) or {}
     date_value = request.args.get("date") or payload.get("date") or datetime.now(ZoneInfo("America/New_York")).date().isoformat()
     publish = _request_bool("publish", payload, default=False)
+    if publish and _manual_reels_only():
+        return jsonify({"ok": False, "error": "Use the manual Reel workflow"}), 410
     recovery = _request_bool("recovery", payload, default=False)
     try:
         day = date.fromisoformat(date_value)
@@ -326,6 +334,8 @@ def tech_history_artifact():
         return jsonify({"ok": False, "error": "Missing/excessive upload size"}), 413
     day = request.args.get("date", "")
     publish = _request_bool("publish", {}, default=False)
+    if publish and _manual_reels_only():
+        return jsonify({"ok": False, "error": "Use the manual Reel workflow"}), 410
     recovery = _request_bool("recovery", {}, default=False)
     try:
         target = date.fromisoformat(day)
@@ -384,6 +394,8 @@ def tech_drawn_status_route():
 @app.route('/api/tech-drawn',methods=['POST'])
 def tech_drawn_reconcile():
     if not _scheduled_authorized(_scheduled_token()): return jsonify({'ok':False}),404
+    if _manual_reels_only():
+        return jsonify({"ok": False, "error": "Use the manual Reel workflow"}), 410
     from datetime import date
     from uuid import uuid4
     payload=request.get_json(silent=True) or {}
@@ -408,6 +420,8 @@ def tech_drawn_artifact():
     if request.content_length is None or request.content_length>MAX_UPLOAD:
         return jsonify({'ok':False,'error':'Missing or excessive upload size'}),413
     day=request.args.get('date',''); publish=_request_bool('publish',{},default=False)
+    if publish and _manual_reels_only():
+        return jsonify({"ok": False, "error": "Use the manual Reel workflow"}), 410
     recovery=_request_bool('recovery',{},default=False)
     try: date.fromisoformat(day)
     except ValueError: return jsonify({'ok':False,'error':'Invalid date'}),400
@@ -439,7 +453,7 @@ def evening_briefing_capabilities():
         return jsonify({"ok": False}), 404
     from tools.evening_script import VERSION
     from tools.evening_publish import ARTIFACT_VERSION
-    from tools import story_claims, white_story, white_story_meme
+    from tools import manual_reel, story_claims, white_story, white_story_meme
     from tools.reel_cover_colors import VERSION as COVER_VERSION
     extra = {"white_story": white_story.FORMAT, "white_story_meme": white_story_meme.VERSION,
              "white_story_meme_hold": white_story.EXTENDED_MEME_HOLD, "rotating_photo_card": COVER_VERSION}
@@ -447,6 +461,8 @@ def evening_briefing_capabilities():
         extra.pop("rotating_photo_card")  # Route cannot preserve a standalone JPEG.
     if story_claims.enabled("news"):
         extra["news_story_claims"] = story_claims.CAPABILITY
+        if manual_reel.enabled() and manual_reel.receiver_authorized(request.headers.get(manual_reel.AUTH)):
+            extra["manual_reel"] = manual_reel.VERSION
     if request.args.get("slot") == "hot":
         from tools.hot_white_canary import FORMAT, delivery_enabled, enabled
         if enabled():
@@ -511,13 +527,20 @@ def evening_briefing_artifact():
     from datetime import date
     from uuid import uuid4
     import shutil
-    from tools import story_claims
+    from tools import manual_reel, story_claims
     from tools.evening_publish import FILES, MAX_UPLOAD, save_upload, validate_artifact, publication_guard
     from tools.reel_cover_colors import VERSION as COVER_VERSION
     from tools.scheduled_photo_card import PHOTO_FIELD
     from tools import files_white
     from tools.reel_checkpoint import LIMIT
     artifact_format = request.args.get("format")
+    publish = _request_bool("publish", {}, default=False)
+    manual = request.headers.get(manual_reel.HEADER)
+    if publish and manual_reel.enabled() and manual != manual_reel.VERSION:
+        return jsonify({"ok": False, "error": "Use the manual Reel workflow"}), 410
+    if manual is not None and (manual != manual_reel.VERSION or not manual_reel.enabled()
+            or not manual_reel.receiver_authorized(request.headers.get(manual_reel.AUTH))):
+        return jsonify({"ok": False, "error": "Manual Reel receiver authorization unavailable"}), 403
     files_format = artifact_format if artifact_format == files_white.FORMAT else None
     hot_format = artifact_format if files_format is None else None
     fields = files_queue = None
@@ -546,7 +569,6 @@ def evening_briefing_artifact():
     if files_format and wire_slot == "tech_files":
         slot = "news"  # Preserve the existing Tech Files ledger and worker.
     slot_options = {"slot": slot} if slot == "hot" else {}
-    publish = _request_bool("publish", {}, default=False)
     pilot = _request_bool("pilot", {}, default=False)
     replay = _request_bool("replay", {}, default=False)
     youtube = _request_bool("youtube", {}, default=False)
@@ -560,7 +582,15 @@ def evening_briefing_artifact():
             raise ValueError("Receiver does not support the News story claim protocol")
         if date.fromisoformat(day).isoformat() != day:
             raise ValueError("Use a canonical editorial date")
-        if files_format:
+        if manual:
+            if (not color_transport or artifact_format is not None or pilot or replay or youtube
+                    or any(request.args.get(key) for key in ("queue_id", "source_urls", "forced", "single_source", "replace"))):
+                raise ValueError("Manual Reel requires the current White Story transport")
+            if publish:
+                publication_guard(day, edition=edition, manual=True, **slot_options)
+                if not token or effective_slot in {"hot", "news"} and not claimed:
+                    raise ValueError("Manual publication requires durable state and shared News claims")
+        elif files_format:
             if (wire_slot != "tech_files" or edition != "tech_files" or pilot or replay or youtube or not publish
                     or not token or request.args.get("queue_id") != f"{day}-tech_files"
                     or any(request.args.get(key) for key in ("source_urls", "forced", "single_source", "replace"))):
@@ -624,11 +654,18 @@ def evening_briefing_artifact():
             hot.receiver_approval(folder, artifact, day, hot.current_time(), queued)
         if bool((artifact.get("script") or {}).get("rotating_photo_card")) != bool(color_transport):
             raise ValueError("Rotating cover does not match its declared upload transport")
+        saved_manual = (artifact.get("script") or {}).get("manual_reel")
+        if bool(saved_manual) != bool(manual):
+            raise ValueError("Export does not match its manual receiver contract")
+        if manual:
+            manual_reel.require_format(artifact, publish=publish)
         if not publish:
             if color_transport:
                 shutil.rmtree(folder)  # No job starts and the temporary reviewed files need not remain.
             return jsonify({"ok": True, "published": False, "quality": artifact["quality"]})
-        if claimed:
+        if manual:
+            claim_options["manual"] = True
+        elif claimed:
             script = artifact["script"]
             if script.get("delivery_queue_id") and script["delivery_queue_id"] != claim_options.get("queue_id"):
                 raise ValueError("Upload must name its claimed News queue explicitly")
@@ -641,6 +678,10 @@ def evening_briefing_artifact():
             args=(folder, day, token, pilot, youtube, job_id), kwargs={**slot_options, **claim_options}, daemon=True).start()
         started = True
         return jsonify({"ok": True, "state": "started", "job_id": job_id, "date": day}), 202
+    except manual_reel.Held as exc:
+        if created:
+            shutil.rmtree(folder, ignore_errors=True)
+        return jsonify({"ok": False, "held": True, "reason": exc.reason, "not_before": exc.not_before}), 409
     except (ValueError, RuntimeError, OSError, KeyError, TypeError) as exc:
         if created:
             shutil.rmtree(folder, ignore_errors=True)
@@ -650,7 +691,9 @@ def evening_briefing_artifact():
             youtube_daily_lock.release()
 
 
-def _run_evening_briefing(folder, day, token, pilot, youtube, job_id, *, slot="news", queue_id=None):
+def _run_evening_briefing(folder, day, token, pilot, youtube, job_id, *, slot="news", queue_id=None, manual=False):
+    from tools.manual_reel import Held
+
     try:
         from tools.evening_publish import publish
         _update_job_status(evening_briefing_status, "evening_briefing", {
@@ -658,10 +701,16 @@ def _run_evening_briefing(folder, day, token, pilot, youtube, job_id, *, slot="n
         options = {"slot": slot} if slot == "hot" else {}
         if queue_id:
             options["queue_id"] = queue_id
+        if manual:
+            options["manual"] = True
         result = publish(folder, day, token, pilot=pilot, youtube=youtube, **options)
         _update_job_status(evening_briefing_status, "evening_briefing", {
             "state": "completed", "job_id": job_id, "date": day, "result": result, "error": None,
             "updated_at": time.time()})
+    except Held as exc:
+        _update_job_status(evening_briefing_status, "evening_briefing", {
+            "state": "completed", "job_id": job_id, "date": day, "slot": slot, "error": None,
+            "result": {"held": True, "reason": exc.reason, "not_before": exc.not_before}, "updated_at": time.time()})
     except Exception as exc:
         _update_job_status(evening_briefing_status, "evening_briefing", {
             "state": "failed", "job_id": job_id, "date": day, "error": str(exc), "updated_at": time.time()})
@@ -673,6 +722,8 @@ def _run_evening_briefing(folder, day, token, pilot, youtube, job_id, *, slot="n
 def youtube_instagram():
     if not _scheduled_authorized(_scheduled_token()):
         return jsonify({"ok": False}), 404
+    if _manual_reels_only():
+        return jsonify({"ok": False, "error": "Use the manual Reel workflow"}), 410
     if not youtube_instagram_lock.acquire(blocking=False):
         return jsonify({"ok": False, "state": "busy", "status": youtube_instagram_status}), 409
 

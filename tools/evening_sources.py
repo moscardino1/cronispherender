@@ -71,7 +71,7 @@ def article_body(raw):
     raise ValueError("No complete article body; do not use a snippet")
 
 
-def validate_source(source, day, *, now=None):
+def validate_source(source, day, *, now=None, manual=False):
     if source.get("edition") in {"daily_news", "tech_files", "tech_backup"}:
         from tools.daily_news_sources import validate_report
         return validate_report(source, day, now=now)
@@ -84,8 +84,10 @@ def validate_source(source, day, *, now=None):
         original = datetime.fromisoformat(source["original_published_at"])
         if original.tzinfo is None or original.astimezone(TZ).date() != target:
             raise ValueError("An updated old report is not today's closing report")
-    if stamp.astimezone(TZ).time() < time(16):
-        raise ValueError("Report predates the US close")
+    from tools.us_equity_close import session_close
+    close = session_close(target) if manual else time(16)
+    if close is None or stamp.astimezone(TZ).time() < close:
+        raise ValueError("Report does not follow the actual US close")
     title, body = source["title"], source["text"]
     closing_text = body if source["newsroom"] == "Kiplinger" else body[:1500]
     if len(body) < 800 or not CLOSE.search(title + " " + closing_text) or not MARKETS.search(title):
@@ -108,7 +110,7 @@ def validate_source(source, day, *, now=None):
     return source
 
 
-def collect_index_report(index, day, now):
+def collect_index_report(index, day, now, *, manual=False):
     """Discover original closing reports from the publisher's own public index."""
     soup = BeautifulSoup(read_public(index["url"]), "html.parser")
     links = dict.fromkeys(urljoin(index["url"], a["href"]) for a in soup.select("a[href]")
@@ -133,7 +135,7 @@ def collect_index_report(index, day, now):
                               "retrieved_at": now.isoformat(), "text": article_body(raw)}
                     # Updated articles still need an explicit final US close in
                     # their complete body and the exact requested Eastern date.
-                    return validate_source(source, day, now=now)
+                    return validate_source(source, day, now=now, manual=manual)
         except (ValueError, TypeError, KeyError, requests.RequestException) as exc:
             diagnostics.append(type(exc).__name__ + ": " + str(exc)[:120])
             continue
@@ -151,11 +153,13 @@ def article_metadata(value):
         yield from article_metadata(value.get("@graph", []))
 
 
-def collect_reports(day, *, now=None):
+def collect_reports(day, *, now=None, manual=False):
     """Bound feed scans; use a verified original publisher only if a wire is missing."""
     target = date.fromisoformat(day)
     now = now or datetime.now(timezone.utc)
-    if target >= now.astimezone(TZ).date() and now.astimezone(TZ).time() < time(16):
+    from tools.us_equity_close import session_close
+    close = session_close(target) if manual else time(16)
+    if close is None or target >= now.astimezone(TZ).date() and now.astimezone(TZ).time() < close:
         raise ValueError("Today's market has not closed; no previous-day substitution")
     results, diagnostics, seen = [], [], set()
     config = json.loads(CONFIG.read_text())
@@ -175,7 +179,7 @@ def collect_reports(day, *, now=None):
                     stamp = parsedate_to_datetime(entry.get("published", ""))
                     older.append(stamp.astimezone(TZ).date() < target)
                     title, url = plain(entry.get("title", "")), entry.get("link", "")
-                    if stamp.astimezone(TZ).date() != target or stamp.astimezone(TZ).time() < time(16):
+                    if stamp.astimezone(TZ).date() != target or stamp.astimezone(TZ).time() < close:
                         continue
                     # A final AP report may retain a descriptive headline such as
                     # "Swings in the bond market...". Verify closing language in
@@ -189,7 +193,7 @@ def collect_reports(day, *, now=None):
                         body = article_body(read_public(url))
                     source = {"title": title, "url": url, "newsroom": feed["newsroom"],
                               "published_at": stamp.isoformat(), "retrieved_at": now.isoformat(), "text": body}
-                    validate_source(source, day, now=now)
+                    validate_source(source, day, now=now, manual=manual)
                     accepted.append(source)
                 except (ValueError, TypeError, KeyError, requests.RequestException) as exc:
                     diagnostics.append(f"{feed['newsroom']}: {type(exc).__name__}: {str(exc)[:90]}")
@@ -201,7 +205,7 @@ def collect_reports(day, *, now=None):
         if len({s["newsroom"] for s in results}) >= 2:
             break
         try:
-            results.append(collect_index_report(index, day, now))
+            results.append(collect_index_report(index, day, now, **({"manual": True} if manual else {})))
         except (ValueError, requests.RequestException) as exc:
             diagnostics.append(f"{index['newsroom']}: {type(exc).__name__}: {str(exc)[:90]}")
     if len({s["newsroom"] for s in results}) < 2:

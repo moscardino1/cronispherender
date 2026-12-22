@@ -311,14 +311,8 @@ def test_sixteen_ten_recovery_can_retry_the_fifteen_twenty_eight_failure():
     assert status["attempt"] == 2
 
 
-def test_schedule_has_four_daily_slots_and_no_48_times_daily_watchdog():
-    c = json.loads((ROOT / "editorial/reel_schedule.json").read_text())
-    assert [s["id"] for s in c["slots"] if not s.get("weekly")] == ["tech_files", "hot", "origins", "news"]
-    news = (ROOT / ".github/workflows/daily-youtube-summary.yml").read_text()
-    assert 'cron: "30 17 * * *"' in news
-    watchdog = (ROOT / ".github/workflows/retry-runner-failures.yml").read_text()
-    assert "11,41 * * * *" not in watchdog
-    assert "dispatch_due_reels.py" in watchdog
+def test_legacy_watchdog_has_no_workflow_launcher():
+    assert not (ROOT / ".github/workflows/retry-runner-failures.yml").exists()
 
 
 def test_text_review_uses_existing_free_groq_with_actual_model_and_exclusions(monkeypatch):

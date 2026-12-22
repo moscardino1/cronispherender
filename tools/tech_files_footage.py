@@ -33,17 +33,22 @@ class FootagePlan:
 
         if self.binding != editorial_binding(script):
             raise ValueError("Tech Files copy changed after footage preflight")
-        for i, (_, media, meta) in self.clips.items():
-            if not media.is_file() or file_digest(media) != meta["visual_review"]["media_sha256"]:
+        from tools.manual_reel_still import KIND
+
+        for i, (kind, media, meta) in self.clips.items():
+            identity = meta["photo"]["sha256"] if kind == KIND else meta["visual_review"]["media_sha256"]
+            if not media.is_file() or file_digest(media) != identity:
                 raise FootageMetadataNoMatch(i, reason="preflight_clip_changed")
 
-    def bind(self, script, folder, used):
+    def bind(self, script, folder, used, *, record_usage=True):
         """Recheck exact bytes and relevance at measured timing without another search."""
         from tools.evening_render import cut_scene_plan, footage_cuts
         from tools.tech_video_query_plan import provenance
         from tools.tech_video_review import VisualPlanRejected, file_digest, sample_sheet
         from tools.white_footage import metadata_decision, require_evidence
         from tools.youtube_daily import _media_duration, _stock_video_memory_key, _record_stock_video_use, _stock_target_date
+
+        from tools import manual_reel_still
 
         script.pop("white_shot_repair", None)
         if self.repair is not None:
@@ -55,6 +60,10 @@ class FootagePlan:
         for i, scene, covered in cuts:
             kind, media, original = self.clips[i]
             _, plan = cut_scene_plan(script, i, scene, covered, metadata_method=WHITE_METADATA_METHOD)
+            if kind == manual_reel_still.KIND and script.get("manual_reel"):
+                manual_reel_still.validate(plan, original, i, path=media)
+                final[i] = kind, media, original
+                continue
             proof, reason = metadata_decision(plan, original)
             key = _stock_video_memory_key(original)
             seconds = scene["end"] - scene["start"]
@@ -75,15 +84,17 @@ class FootagePlan:
                 raise FootageMetadataNoMatch(i, reason="preflight_clip_does_not_fit_measured_speech") from exc
             used.add(key)
             final[i] = kind, media, meta
-        for _, _, meta in final.values():
-            _record_stock_video_use(_stock_target_date(folder),
-                                    {key: value for key, value in meta.items() if key != "visual_review"})
+        if record_usage:
+            for _, _, meta in final.values():
+                _record_stock_video_use(_stock_target_date(folder),
+                                        {key: value for key, value in meta.items() if key != "visual_review"})
         return final
 
 
 def preflight(script, folder, *, recent_assets=()):
     from tools.evening_render import cut_scene_plan, footage_cuts, select_white_footage
     from tools.white_footage import require_evidence
+    from tools import manual_reel_still
     from tools.youtube_daily import _stock_video_memory_key
 
     timed = deepcopy(script)
@@ -96,7 +107,10 @@ def preflight(script, folder, *, recent_assets=()):
         raise ValueError("Tech Files footage preflight does not cover all narrated beats")
     for i, scene, covered in cuts:
         _, plan = cut_scene_plan(timed, i, scene, covered, metadata_method=WHITE_METADATA_METHOD)
-        require_evidence(plan, clips[i][2], i)
+        if clips[i][0] == manual_reel_still.KIND:
+            manual_reel_still.validate(plan, clips[i][2], i, path=clips[i][1])
+        else:
+            require_evidence(plan, clips[i][2], i)
     return FootagePlan(editorial_binding(script), timed.get("white_shot_repair"), clips)
 
 
@@ -132,6 +146,8 @@ def shorter_cut(script, failure, folder, *, writer, previous_reel):
                 and complete_sentences(parsed["scenes"][0]["narration"])[0] == hook):
             candidate = {**parsed, "presentation": script["presentation"],
                          "delivery_queue_id": script["delivery_queue_id"]}
+            if script.get("manual_reel"):
+                candidate["manual_reel"] = script["manual_reel"]
     except EditorialRejected:
         pass  # Not a new story rejection; the caller shares the existing cap.
     dump(marker, {"binding": editorial_binding(script), "candidate": candidate})

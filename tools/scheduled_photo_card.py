@@ -34,8 +34,11 @@ def render(photo_path, script, first_visual):
         raise ValueError('Rotating photo-card requires the reviewed image credit')
     label = LABELS[slot] or white_story.story_series(script)
     prefix = 'ILLUSTRATIVE FRAME' if str(first_visual.get('stock_context', '')).lower().startswith('illustrative') else 'PHOTO'
+    if first_visual.get("kind") == "credited_still":
+        prefix = first_visual["stock_context"].upper()
+    credit_line = prefix if script.get("manual_reel") else f"{prefix}: {credit}"
     with Image.open(photo_path) as original:
-        return render_photo_card(original, script['headline_claim']['text'], f'{prefix}: {credit}',
+        return render_photo_card(original, script['headline_claim']['text'], credit_line,
                                  color=color, series=label, preserve_photo=True)
 
 

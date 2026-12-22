@@ -120,11 +120,11 @@ def card(image, text, box, *, background=INK, ink=CREAM, size=75, cover=False):
         top += line_height
 
 
-def headline_plate(headline, *, cover=False, drawn=False):
+def headline_plate(headline, *, cover=False, drawn=False, footage_badge=True):
     image = Image.new("RGBA", SIZE)
     card(image, "CRONISPHERE", (72, 255, 505, 330), background=BLUE, size=40)
     card(image, headline, HEADLINE_BOX, cover=cover, size=96)
-    if drawn or not cover:
+    if drawn or (not cover and footage_badge):
         card(image, "ANIMATED DIAGRAM" if drawn else "ILLUSTRATIVE FOOTAGE",
              FOOTAGE_BADGE_BOX, background=YELLOW, ink=INK, size=28)
     return image
@@ -171,7 +171,16 @@ def follow_plate(series, publishers):
 
 def plan_meme(script, duration):
     angle, asset_id, punchline = white_story_meme.select(script)
-    asset, _, digest = white_story_meme.asset_for(asset_id, ROOT)
+    if script.get("manual_reel"):
+        from tools.white_story_meme import MemeMissing
+
+        try:
+            asset, _, digest = white_story_meme.asset_for(asset_id, ROOT)
+        except MemeMissing:
+            asset_id = next(name for name in white_story_meme.DECK["fallback"][1] if name != asset_id)
+            asset, _, digest = white_story_meme.asset_for(asset_id, ROOT)
+    else:
+        asset, _, digest = white_story_meme.asset_for(asset_id, ROOT)
     end = round(duration * white_spoken.FPS)
     hold = script.get("white_story_meme_hold")
     if hold not in (None, EXTENDED_MEME_HOLD):
@@ -216,10 +225,11 @@ def meme_plate(plan):
 
 
 
-def story_panels(script, plan):
+def story_panels(script, plan, *, still_opening=False):
     start, stop = (plan[key] / white_spoken.FPS for key in ("start_frame", "end_frame"))
     drawn = script.get("edition") == "tech_drawn"
-    panels = [(0.0, min(3.0, start), headline_plate(script["headline_claim"]["text"], drawn=drawn))]
+    panels = [(0.0, min(3.0, start), headline_plate(script["headline_claim"]["text"], drawn=drawn,
+                                                   footage_badge=not still_opening))]
     figures = set()
     for i, scene in enumerate(script["scenes"][1:3], 1):
         timings = script["scene_timing"][i]
@@ -232,6 +242,8 @@ def story_panels(script, plan):
         amount, space, unit = match[0].partition(" ")
         number = str(NUMBER_WORDS.index(amount.lower()) + 1) if amount.lower() in NUMBER_WORDS else amount
         card(image, (number + space + unit).upper(), (72, 390, 870, 548), background=background, ink=INK)
+        if script.get("manual_reel") and len(scene["narration"].split()) <= 12:
+            card(image, scene["narration"], (72, 548, 870, 665), background=CREAM, ink=INK, size=38)
         panels.append((max(3.0, timings["start"]), min(timings["end"], timings["start"] + 3), image))
     image, asset = meme_plate(plan)
     panels.append((start, stop, image))
@@ -250,7 +262,9 @@ def required_text_pixels(frame, plate, box):
 
 def visual_credits(art, footage):
     credits = [art["credit"] + " / " + art["source_url"]]
-    credits.extend("Footage: " + record["stock_author"] + " / " + record["stock_license_url"]
+    from tools.manual_reel_still import KIND
+    credits.extend(("Photo: " + record["stock_author"] + " / " + record["stock_url"] if record.get("kind") == KIND
+                    else "Footage: " + record["stock_author"]) + " / " + record["stock_license_url"]
                    for record in footage)
     return list(dict.fromkeys(credits))
 
@@ -268,7 +282,14 @@ def finish(video, folder, script, cover_photo, words, duration, ffmpeg, *, foota
     plan = script.get("white_story_meme")
     if not plan:
         white_story_meme.fail("missing_render_plan")
-    panels, art = story_panels(script, plan)
+    from tools import manual_reel_still
+    still_opening = bool(footage) and footage[0].get("kind") == manual_reel_still.KIND
+    panels, art = story_panels(script, plan, still_opening=still_opening)
+
+    for record in footage:
+        if record.get("kind") == manual_reel_still.KIND:
+            timing = script["scene_timing"][record["scene"]]
+            panels.insert(1, (timing["start"], timing["end"], manual_reel_still.label(record)))
     if script.get("rotating_photo_card") is not None:
         from tools.scheduled_photo_card import render as render_photo_card
         render_photo_card(cover_photo, script, footage[0]).save(folder / "reel_cover.jpg", quality=95)
@@ -299,7 +320,10 @@ def finish(video, folder, script, cover_photo, words, duration, ffmpeg, *, foota
             enable = f"gte(t,{plan['start_frame']}/{white_spoken.FPS})*lt(t,{plan['end_frame']}/{white_spoken.FPS})"
         else:
             enable = f"gte(t,{start:.5f})*lt(t,{stop:.5f})"
-        filters.append(f"[{label}][{i}:v]overlay=eof_action=pass:enable='{enable}'[v{i}];")
+        slide = ""
+        if script.get("manual_reel") and plate.getbbox() and plate.getbbox()[1] == 390:
+            slide = f"y='48*max(0,1-(t-{start:.5f})/0.18)':"
+        filters.append(f"[{label}][{i}:v]overlay={slide}eof_action=pass:enable='{enable}'[v{i}];")
         label = f"v{i}"
     output = folder / "white-finished.mp4"
     encoder(ffmpeg, *args, "-filter_complex_threads", 1, "-filter_complex", "".join(filters).rstrip(";"),
@@ -326,8 +350,11 @@ def validate_presentation(video, folder, script, quality, ffmpeg):
     plan = plan_meme(script, duration)
     if script.get("white_story_meme") != plan:
         white_story_meme.fail("missing_or_changed_bound_meme_plan")
-    panels, art = story_panels(script, plan)
-    credits = visual_credits(art, quality.get("scene_visuals", ()))
+    from tools import manual_reel_still
+    footage = quality.get("scene_visuals", ())
+    still_opening = bool(footage) and footage[0].get("kind") == manual_reel_still.KIND
+    panels, art = story_panels(script, plan, still_opening=still_opening)
+    credits = visual_credits(art, footage)
     if script.get("visual_credits") != credits or end.get("caption_credits") != credits:
         white_story_meme.fail("art_credit_does_not_match")
     if script.get("rotating_photo_card") is not None:
@@ -340,6 +367,11 @@ def validate_presentation(video, folder, script, quality, ffmpeg):
     for start, stop, plate in panels[:-1]:
         frame = decoded_frame(video, ffmpeg, (start + stop) / 2)
         required_text_pixels(frame, plate, (64, 245, 1010, 1390))
+    for record in footage:
+        if record.get("kind") == manual_reel_still.KIND:
+            timing = script["scene_timing"][record["scene"]]
+            frame = decoded_frame(video, ffmpeg, (timing["start"] + timing["end"]) / 2)
+            required_text_pixels(frame, manual_reel_still.label(record), manual_reel_still.LABEL_BOX)
     start, stop, plate = panels[-1]
     for instant in (start + .08, (start + stop) / 2, stop - .08):
         try:

@@ -114,8 +114,11 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         visuals = quality.get("scene_visuals") or quality["source_end_card"]["scene_visuals"]
         if layout:
             brand_current.validate_layout(layout, visuals=visuals, photo_proof=contract["cover_relevance"])
-        if any(meta.get("kind", "video") != "video" for meta in visuals):
-            raise ValueError("Every narrated scene requires licensed moving video")
+        from tools import manual_reel_still
+        kinds = [meta.get("kind", "video") for meta in visuals]
+        accepted = {"video", manual_reel_still.KIND} if white and script.get("manual_reel") else {"video"}
+        if not set(kinds) <= accepted or kinds.count(manual_reel_still.KIND) > 1:
+            raise ValueError("A narrated scene lacks reviewed moving footage or permitted still provenance")
         from tools.evening_render import cut_scene_plan, footage_cuts
         cuts = footage_cuts(script)
         if not visuals or len(visuals) != len(cuts):
@@ -127,6 +130,12 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
                 raise ValueError("Merged shot timing differs from approved speech")
         metadata_reviews = []
         for (i, cut, covered), meta in zip(cuts, visuals):
+            if meta.get("kind") == manual_reel_still.KIND:
+                from tools.white_footage import WHITE_METADATA_METHOD
+                _, scene = cut_scene_plan(script, i, cut, covered, metadata_method=WHITE_METADATA_METHOD)
+                photo = folder / "cover_footage_frame.jpg" if i == 0 else None
+                manual_reel_still.validate(scene, meta, i, path=photo)
+                continue
             review = meta.get("visual_review", {})
             if "metadata_evidence" in review:
                 if meta.get("kind") != "video" or meta.get("scene") != i:
@@ -175,10 +184,12 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         # The cover is extracted from the reviewed opening clip: bind its actual
         # pixels and provenance to that frame, not just a model-supplied title.
         evidence = contract["cover_relevance"]
-        if (evidence.get("photo_sha256") != contract["cover"]["photo"]["sha256"]
-                or evidence.get("media_sha256") != visuals[0]["visual_review"]["media_sha256"]
-                or {"frame_sha256": evidence.get("frame_sha256"), "at_seconds": evidence.get("at_seconds")} not in visuals[0]["visual_review"]["frames"]
-                or evidence.get("reviewed") is not True):
+        review = visuals[0].get("visual_review")
+        same_photo = evidence.get("photo_sha256") == contract["cover"]["photo"]["sha256"]
+        bound_frame = (visuals[0].get("kind") == manual_reel_still.KIND if not review else
+                       evidence.get("media_sha256") == review["media_sha256"] and
+                       {"frame_sha256": evidence.get("frame_sha256"), "at_seconds": evidence.get("at_seconds")} in review["frames"])
+        if not same_photo or not bound_frame or evidence.get("reviewed") is not True:
             raise ValueError("Cover image is missing or lacks topic relevance evidence")
         video = folder / ("tech-history.mp4" if (folder / "tech-history.mp4").exists() else "evening-briefing.mp4")
         if video_path is not None and brand.sha(video_path) != brand.sha(video):

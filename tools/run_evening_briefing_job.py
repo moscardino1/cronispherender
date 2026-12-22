@@ -190,6 +190,8 @@ def prepare_white_story_opening(script, folder, *, slot, queued, allow_files_res
         candidate = write_story(build_script, sources, day, folder, previous_reel=previous_reel)
         candidate = {**candidate, "presentation": script["presentation"],
                      "delivery_queue_id": script["delivery_queue_id"]}
+        if script.get("manual_reel"):
+            candidate["manual_reel"] = script["manual_reel"]
         dump(folder / "script.json", candidate)
         try:
             return prepare(candidate)
@@ -226,6 +228,8 @@ def wait_for_publication(base, headers, job_id, ledger, day, folder, *, slot="ne
             raise RuntimeError(status.get("error"))
         if status.get("state") == "completed":
             result = status.get("result") or {}
+            if result.get("held"):
+                return result
             if result.get("queued"):
                 dump(folder / "delivery_queue.json", result)
                 return result
@@ -617,7 +621,7 @@ def _files_white_job(folder, day, now, queued, base, headers, token, ledger):
     return defer(folder, "tech_files", day, token, enqueue=True, files_binding=binding, gated_at=now)
 
 
-def main():
+def main(*, manual_run=None):
     now = datetime.now(TZ)
     edition = os.getenv("REEL_EDITION", "after_close")
     news_slot = os.getenv("REEL_SLOT", "news")
@@ -639,7 +643,7 @@ def main():
     replay = os.getenv("REPLAY_EVENING", "false").lower() == "true"
     reuse = os.getenv("REUSE_EVENING_ARTIFACT", "false").lower() == "true"
     day_today = now.date().isoformat()
-    automatic_preview = (slot == "hot" and event == "workflow_dispatch"
+    automatic_preview = (not manual_run and slot == "hot" and event == "workflow_dispatch"
                          and not any((publish, replay, pilot, forced, reuse, os.getenv("REPLAY_SOURCE_RUN"),
                                       os.getenv("DELIVERY_QUEUE_ID")))
                          and os.getenv("GITHUB_RUN_ID") and os.getenv("EDITORIAL_DATE") in (None, "", day_today))
@@ -668,13 +672,13 @@ def main():
         edition = "daily_news"
         if publish and not reuse:
             raise ValueError("Forced News must be previewed first, then published with reuse_run_id")
-    if edition == "after_close" and now.weekday() >= 5:
+    if edition == "after_close" and (now.weekday() >= 5 or manual_run and not manual_run.after_close(now)):
         edition = "daily_news"
     earliest = slot_time(slot)
     if event == "schedule" and now.time() < earliest:
         print("Scheduled trigger arrived outside a completed weekday session; skipping stale news.", flush=True)
         return {"skipped": True, "reason": "before_slot"}
-    if automatic_preview:
+    if automatic_preview or (manual_run and not publish):
         base = secret = ""
         token = os.environ["GITHUB_TOKEN"]
     else:
@@ -683,7 +687,7 @@ def main():
         if not base.startswith("https://") or not secret or not token:
             raise RuntimeError("Missing Render URL, scheduled secret or GitHub state token")
     from tools.delivery_queue import DeliveryQueue, request as queued_request
-    claimed = publish and story_claims.enabled(slot)
+    claimed = not manual_run and publish and story_claims.enabled(slot)
     if not publish and story_claims.enabled(slot) and os.getenv("DELIVERY_QUEUE_ID"):
         raise story_claims.ClaimBlocked("A News preview cannot acquire or mutate a delivery queue")
     if claimed and (queue_key := os.getenv("DELIVERY_QUEUE_ID")):
@@ -723,14 +727,21 @@ def main():
         replay = (queued is not None and day != now.date().isoformat()) or replay
     youtube = os.getenv("UPLOAD_YOUTUBE", "false").lower() == "true"
     if publish:
-        publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued, forced=forced, **slot_options)
+        publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued, forced=forced,
+                          manual=bool(manual_run), **slot_options)
     headers = {"X-Scheduled-Post-Secret": secret, "X-Content-History-Token": token}
     if claimed:
         headers["X-News-Story-Claims"] = story_claims.CAPABILITY
     from tools.evening_publish import ledger_for
     ledger = ledger_for(edition, token, **slot_options)
     previous, _ = ledger.read(day)
-    if forced:
+    if manual_run:
+        if publish and previous and previous.get("state") in {"published", "publishing"}:
+            return manual_run.existing_receipt(base, headers, previous, day, edition, **slot_options)
+        if publish:
+            manual_run.check_queue(token, day, slot)
+        previous = None  # Preview never reconciles or updates the live ledger.
+    if forced and not manual_run:
         forced_news_preflight(day, previous, DeliveryQueue(token).read(f"{day}-{slot}")[0],
                               replace=replace, now=now, **slot_options)
     if slot == "hot" and event == "schedule" and not queued and not previous:
@@ -771,22 +782,24 @@ def main():
                            and os.getenv("GITHUB_ACTOR") == "github-actions[bot]"
                            and os.getenv("GITHUB_REF") == "refs/heads/main"
                            and not os.getenv("EDITORIAL_DATE") and source_run.isascii() and source_run.isdecimal())
-    if forced_white_news or (not queued and white_story.scheduled(slot, edition, publish=publish,
+    if manual_run or forced_white_news or (not queued and white_story.scheduled(slot, edition, publish=publish,
             override=any((pilot, forced, replay, reuse, white_preview, source_run and not hot_watchdog_resume,
                           day != day_today)))):
         presentation = white_story.FORMAT
     folder = Path("output/" + edition if edition in {"tech_files", "tech_backup"} else "output/evening_briefing")
     folder.mkdir(parents=True, exist_ok=True)
+    if manual_run and reuse:
+        manual_run.restore(folder, day, slot)
     if forced and reuse:
         forced_urls_match(folder, urls, single_source=single,
-                          presentation=white_story.FORMAT if forced_white_news else None)
-    if presentation == white_story.FORMAT:
+                          presentation=white_story.FORMAT if (manual_run or forced_white_news) else None)
+    if presentation == white_story.FORMAT and not manual_run:
         headers["X-White-Story"] = presentation
         wait_for_deployment(base, headers, replay=replay, **slot_options)
     from tools import files_white
     if queued and queued.get("format") and not publish:
         raise ValueError("White Files queue requires publish-intended resume")
-    if files_white.selected(slot, edition, publish, queued):
+    if not manual_run and files_white.selected(slot, edition, publish, queued):
         if any((pilot, forced, reuse, youtube)) or (replay and not queued) or (queued and os.getenv("REPLAY_SOURCE_RUN")):
             raise ValueError("White Files requires ordinary Files delivery and its own checkpoint")
         return _files_white_job(folder, day, now, queued, base, headers, token, ledger)
@@ -801,7 +814,7 @@ def main():
             restore_queue_script(folder, queued, immutable=True)
         else:
             restore_queue_script(folder, queued)
-    elif forced or reuse:
+    elif manual_run or forced or reuse:
         pass  # Explicit sources and reviewed exports take precedence over checkpoints.
     elif replay and os.getenv("REPLAY_SOURCE_RUN"):
         from tools.reel_replay import archived_sources
@@ -815,7 +828,7 @@ def main():
                                            rejected_urls, require_story_retries, write_story)
     can_skip_story = not (replay or queued or forced or reuse)
     rejected = rejected_urls(folder, day) if can_skip_story else set()
-    script = None if forced else resume_script(folder, day, edition, replay=replay, original_sources=original_sources,
+    script = None if forced or manual_run else resume_script(folder, day, edition, replay=replay, original_sources=original_sources,
                                                 queued=queued, excluded_urls=rejected, slot=slot)
     recent_stories = [] if queued or replay or reuse else recent_story_context(token, day, edition, **slot_options)
     if script and white_preview:
@@ -871,6 +884,9 @@ def main():
             if white_preview:
                 from tools.hot_white_canary import corroborated_pair
                 pair_validator = partial(corroborated_pair, day=day, now=now)
+            elif manual_run and slot in NEWS_SLOTS:
+                from tools.manual_reel import has_today_reporting
+                pair_validator = partial(has_today_reporting, day=day)
             if recent_stories:
                 excluded_urls = set(excluded_urls) | {url for record in recent_stories
                                                        for url in record.get("editorial_sources", [])}
@@ -900,7 +916,7 @@ def main():
                 print("Resuming verified original reporting from the failed run; source selection is complete.", flush=True)
             elif edition == "after_close":
                 try:
-                    sources = collect_reports(day)
+                    sources = collect_reports(day, **({"now": now, "manual": True} if manual_run else {}))
                     if any(repeated_story(s, recent_stories) for s in sources):
                         raise RuntimeError("Closing report repeats a recently published development")
                 except RuntimeError as exc:
@@ -909,19 +925,26 @@ def main():
                     if can_skip_story:
                         require_story_retries(folder, day)
                     from tools.daily_news_sources import collect_fresh_reports
-                    sources = collect_fresh_reports(day, edition, previous_reel=previous_reel, excluded_urls=excluded_urls, recent_stories=recent_stories)
+                    selection = {"now": now, "pair_validator": pair_validator} if manual_run else {}
+                    sources = collect_fresh_reports(day, edition, previous_reel=previous_reel, excluded_urls=excluded_urls,
+                                                    recent_stories=recent_stories, **selection)
             else:
                 from tools.daily_news_sources import NoEligibleSourcePair, collect_fresh_reports
-                selection = {"now": now, "pair_validator": pair_validator} if white_preview else {}
+                selection = {"now": now, "pair_validator": pair_validator} if white_preview or manual_run else {}
                 try:
                     sources = collect_fresh_reports(day, edition, previous_reel=previous_reel,
                                                    excluded_urls=excluded_urls, recent_stories=recent_stories,
                                                    **selection)
                 except NoEligibleSourcePair:
+                    if manual_run:
+                        return {"skipped": True, "date": day, "reason": "no_eligible_current_reporting"}
                     if not white_preview:
                         raise
                     return {"ok": True, "published": False, "skipped": True, "date": day,
                             "reason": "no_corroborated_white_hot_pair"}
+            if manual_run and pair_validator and not pair_validator(sources):
+                from tools.manual_reel import Held
+                raise Held("no_reporting_from_today")
             dump(folder / "sources.json", sources)
             for source in sources:
                 print(f"Verified {source['newsroom']}: {source['title']} ({source['published_at']})", flush=True)
@@ -970,6 +993,9 @@ def main():
         asset_history = ledger.recent_assets(day)
         footage_plan = None
         if presentation == white_story.FORMAT:
+            if manual_run:
+                from tools.manual_reel import VERSION as MANUAL_VERSION
+                script["manual_reel"] = MANUAL_VERSION
             allow_files_reselection = (slot == edition == "tech_files" and day == day_today and can_skip_story
                                        and not (pilot or os.getenv("REPLAY_SOURCE_RUN")))
             if allow_files_reselection:
@@ -990,7 +1016,9 @@ def main():
                         script[key] = queued["script"][key]
             elif slot in {"hot", "news", "tech_files"} and not (pilot or replay or reuse):
                 script["white_story_meme_hold"] = white_story.EXTENDED_MEME_HOLD
-            if (not queued and publish and slot in {"hot", "news", "tech_files"}
+            if manual_run:
+                manual_run.prepare_format(script, token, day, slot)
+            elif (not queued and publish and slot in {"hot", "news", "tech_files"}
                     and not (pilot or replay or forced or reuse or automatic_preview or white_preview)):
                 from tools.reel_cover_colors import plan as plan_cover
                 if script.get("rotating_photo_card") is None:
@@ -999,7 +1027,10 @@ def main():
                         script["rotating_photo_card"] = cover_plan
         from tools.tech_video_review import VisualPlanRejected
         try:
-            if footage_plan is not None:
+            if manual_run:
+                render(script, folder, recent_assets=asset_history, white_footage_plan=footage_plan,
+                       music_kit=manual_run.music_kit(), last_track=manual_run.last_track)
+            elif footage_plan is not None:
                 render(script, folder, pilot=pilot, recent_assets=asset_history, white_footage_plan=footage_plan)
             else:
                 render_with_visual_recovery(script, folder, pilot=pilot, recent_assets=asset_history, slot=slot)
@@ -1014,12 +1045,16 @@ def main():
     gate_now = datetime.now(timezone.utc)
     artifact = validate_artifact(folder, day, pilot=pilot, edition=edition if forced else None, replay=replay,
                                  queued=queued, **slot_options)
+    if manual_run and slot_for(artifact["script"]["edition"], news_slot) != slot:
+        raise ValueError("Exact export belongs to another Reel lane")
     if reuse and not forced and not queued:
         saved_sources = artifact["script"]["sources"]
         if any(source.get("forced") is True for source in saved_sources):
             raise ValueError("forced preview must be published with source_urls")
         if any(source.get("single_source") is True for source in saved_sources):
             raise ValueError("single_source flag does not match the reviewed preview")
+    if manual_run:
+        return manual_run.complete(folder, artifact, day, slot, ledger, base, headers, reuse=reuse)
     if automatic_preview:
         from tools.hot_white_staging import save_preview
 
@@ -1083,6 +1118,10 @@ def main():
 
 
 if __name__ == "__main__":
-    from tools.reel_run_result import report
-    edition = os.getenv("REEL_EDITION", "after_close")
-    report(main, slot_for(edition, os.getenv("REEL_SLOT", "news")))
+    if os.getenv("CRONISPHERE_REEL_MODE"):
+        from tools.manual_reel_job import run
+        run(main)
+    else:
+        from tools.reel_run_result import report
+        edition = os.getenv("REEL_EDITION", "after_close")
+        report(main, slot_for(edition, os.getenv("REEL_SLOT", "news")))
