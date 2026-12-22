@@ -20,28 +20,26 @@ LEGACY_WORKFLOWS = {
 }
 
 
-def test_single_manual_workflow_and_no_public_review_upload():
+def test_preview_workflow_preserves_legacy_schedules_and_cannot_send():
     workflows = ROOT / ".github/workflows"
-    assert not (LEGACY_WORKFLOWS & {p.name for p in workflows.glob("*.yml")})
-    workflow = yaml.load((ROOT / manual.WORKFLOW).read_text(), Loader=yaml.BaseLoader)
+    assert LEGACY_WORKFLOWS <= {p.name for p in workflows.glob("*.yml")}
+    assert "schedule" in yaml.load((workflows / "daily-hot-news.yml").read_text(), Loader=yaml.BaseLoader)["on"]
+    assert "workflow_run" in yaml.load((workflows / "retry-runner-failures.yml").read_text(), Loader=yaml.BaseLoader)["on"]
+    contents = (ROOT / manual.WORKFLOW).read_text()
+    workflow = yaml.load(contents, Loader=yaml.BaseLoader)
     assert workflow["name"] == "Cronisphere: Run one Reel"
     assert set(workflow["on"]) == {"workflow_dispatch"}
     inputs = workflow["on"]["workflow_dispatch"]["inputs"]
     assert inputs["series"]["options"] == list(manual.SERIES)
-    assert inputs["mode"]["default"] == "preview"
-    assert set(inputs) == {"series", "mode", "reviewed_run_id", "source_urls", "single_source"}
+    assert set(inputs) == {"series", "source_urls", "single_source"}
+    assert workflow["permissions"] == {"contents": "read"}
     assert workflow["concurrency"]["cancel-in-progress"] == "false"
     assert len(workflow["jobs"]) == 1
     assert "refs/heads/main" in workflow["jobs"]["reel"]["if"]
-    assert "upload-artifact" not in (ROOT / manual.WORKFLOW).read_text()
-    for path in workflows.glob("*.yml"):
-        contents = path.read_text()
-        if not any(command in contents for command in (
-                "run_evening_briefing_job", "dispatch_due_reels", "/api/evening-briefing-artifact",
-                "run_tech_history_job", "run_tech_drawn_job", "/api/youtube-instagram")):
-            continue
-        events = yaml.load(contents, Loader=yaml.BaseLoader)["on"]
-        assert "schedule" not in events and "workflow_run" not in events
+    env = workflow["jobs"]["reel"]["steps"][-1]["env"]
+    assert env["CRONISPHERE_REEL_MODE"] == "preview"
+    assert not {"REEL_STATE_TOKEN", "REVIEWED_REEL_RUN_ID", "SCHEDULED_POST_SECRET", "MANUAL_REEL_RECEIVER_SECRET"} & env.keys()
+    assert "upload-artifact" not in contents
 
 
 @pytest.fixture
@@ -156,6 +154,7 @@ def test_cutover_receiver_rejects_legacy_and_unapproved_sends(monkeypatch):
     import app
 
     monkeypatch.setenv("SCHEDULED_POST_SECRET", "fixture")
+    monkeypatch.setattr(manual, "PUBLISH_ENABLED", True)
     monkeypatch.setenv("MANUAL_REEL_ONLY", "1")
     monkeypatch.setenv("MANUAL_REEL_RECEIVER_SECRET", "manual-fixture")
     headers = {"X-Scheduled-Post-Secret": "fixture"}
@@ -297,3 +296,23 @@ def test_voice_only_white_story_can_preview_but_cannot_publish():
     manual.require_format(artifact)
     with pytest.raises(manual.Held, match="MUSIC_NOT_APPLIED"):
         manual.require_format(artifact, publish=True)
+
+
+def test_preview_rollout_cannot_enable_new_publishing(action):
+    action.setenv("CRONISPHERE_REEL_MODE", "publish")
+    action.setenv("MANUAL_REEL_ONLY", "1")
+    assert not manual.enabled()
+    main = Mock()
+    with pytest.raises(ValueError, match="preview-only"):
+        job.run(main)
+    main.assert_not_called()
+
+
+def test_render_health_identifies_preview_build(monkeypatch):
+    import app
+
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "fixture-sha")
+    assert app.app.test_client().get("/health").json == {
+        "ok": True, "commit": "fixture-sha", "manual_reel": "preview_only",
+    }

@@ -70,7 +70,10 @@ def home():
 
 @app.route('/health')
 def health():
-    return jsonify({"ok": True})
+    status = {"ok": True}
+    if os.getenv("RENDER") == "true":
+        status.update(commit=os.getenv("RENDER_GIT_COMMIT"), manual_reel="preview_only")
+    return jsonify(status)
 
 @app.route('/dashboard')
 def dashboard():

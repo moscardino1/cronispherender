@@ -82,24 +82,104 @@ refreshes `output/format_prototypes/`. The private control center shows the
 latest lab run under `Format Lab` so new visual directions can be reviewed
 without posting.
 
-## Run one Instagram Reel
+## Private Reel preview rollout
 
-Open **Actions → Cronisphere: Run one Reel → Run workflow** on `main`.
-Choose Hot News, Tech Files, or Daily Brief / After the Close. **Preview** is the
-default. The workflow stages the result privately. To send an exact review or
-same-day held export, choose **Publish** and enter its run ID. If you supplied
-newsroom URLs for review, enter the same URLs again.
+**Cronisphere: Run one Reel** generates one private White Story preview on demand.
+The existing scheduled jobs continue to own publishing. See
+[manual Reel operations](docs/MANUAL_REEL.md) for setup and cutover.
 
-The daily target is three confirmed Instagram Reels, one per lane when the
-reporting supports it. Publication uses Toronto dates and the existing
-09:00–21:00 publishing window and 120-minute account gap. Daily Brief can use
-After the Close only once today's actual US equity session has ended. The
-workflow summary records the episode and the outcome. A confirmed publish has
-an Instagram media ID and a permalink when Instagram returns it.
+## Daily Scheduled Posts
 
-See [manual Reel operations](docs/MANUAL_REEL.md) for private review, publication
-reconciliation and owner-approved cutover. The separate carousel workflow stays
-paused under the existing carousel policy.
+Daily Tech Origins/Scandals, Tech Files and news reels have a **60-second total
+export limit**, including the opening cover, follow card and credits. Writers
+aim for roughly 95–115 spoken words and 45–55 seconds overall when the source
+material supports it. The cover holds for three seconds while narration starts;
+the two-second follow card and four-second credits follow the full narration.
+Normal-speed audio and the final rendered duration are measured before upload.
+Sparse stories may finish sooner; scripts must never add filler or new claims
+just to reach the target. Rendering keeps the highlighted Roboto style and
+licensed moving footage for every narrated scene after the cover. All series
+share the Origins cover layout with one factual title, sampled from the opening
+video. The story displays timed spoken captions only: no scene headlines, series
+badges or source labels. The follow card and credits retain the same typography.
+
+Missed posts can be explicitly replayed through the Tech Files/news workflows:
+set `date` to the original editorial date, `replay=true`, `source_run_id` to the
+failed original run and `publish=true`. Catch-ups are limited to the preceding
+two days, use checksum-verified archived reporting, display the original date on
+the cover and caption, and retain the original day's duplicate-protected ledger.
+Ordinary scheduled runs still require today's sources. For a same-day retry,
+`source_run_id` with `replay=false` restores validated script/audio/footage stages
+from the selected run before the normal validation and publishing checks.
+
+GitHub Actions targets three daily Instagram Reels at these Eastern times:
+
+- Tech Files: `09:15 ET`, one practical explainer.
+- Tech Origins: `13:30 ET`, with reviewed Scandals when available; Reel + Story.
+- News: `17:30 ET`, including weekends. YouTube upload is an explicit manual option.
+
+The shared schedule is `editorial/reel_schedule.json`, using America/Toronto.
+Publication is allowed from 09:00 until 21:00 ET. An atomic clock on the existing
+state branch enforces three hours between reels across all lanes, including
+manual retries. Producers always save validated reels to the delivery queue;
+the watchdog dispatches publication. A green queued run is not a published post.
+The publication clock does not block preparation: recovery can render and validate
+the next missing reel during the gap, then save it for delivery. Render deployment
+availability is checked only when transferring an eligible export or reconciling
+an existing publication intent. Saved queue entries wait without re-rendering
+while the shared publication clock is blocked.
+
+Recovery reacts to failed production runs and checks missing slots at `09:50`,
+`13:50`, `17:50`, `20:30` and `20:50 ET`, and every reel workflow completion.
+Any queued episode is eligible inside the window once its due time and pacing
+allow it, independent of lane times. Today's news has priority; Origins and
+Tech Files follow oldest-first. Old news expires with a logged tombstone and
+cannot be published by a delayed worker. Evergreen episodes never expire.
+Active jobs, queue leases and publication spacing still serialize delivery.
+The first failure's completion event can immediately
+resume its stages; later attempts retain the cooldown to avoid exhausting the
+daily budget in a short outage. Production stays
+within three runs per slot/day. Retries receive the failed run's checkpoint,
+then validate restored stages with current code. Temporary speech/review outages
+retain completed work. Origins retains its historical assignment; it is never
+silently replaced with a news explainer. Confirmed publications and active runs are skipped;
+uncertain publication intents are reconciled before any new upload. The separate
+runner-allocation recovery still permits at most two infrastructure reruns.
+Each Python production run writes `PUBLISHED`, `QUEUED`, or `SKIPPED` plus its
+episode/reason to the job summary; real failures report `FAILED` and remain red.
+See [delivery recovery](docs/REEL_DELIVERY_RECOVERY.md) for validation and limits.
+
+The other carousel formats remain available for manual use but are not part of
+the automatic cadence. This is the September 2026 growth experiment.
+
+GitHub cron uses `America/Toronto` and can start late or drop an individual event.
+The heartbeat is intentionally redundant: each run checks GitHub-backed publish
+history and safely catches up a missed slot without reposting a completed slot.
+
+Each slot has its own editorial prompt and visual identity. Published story fingerprints are compared across the previous seven days; duplicate stories are skipped in favor of the next ranked candidate.
+
+Before generating a publish run, the scheduler checks that the configured Instagram Graph token can access the Instagram account. If GitHub logs `Instagram Graph token expired or invalid` with `code=190` / `subcode=463`, refresh `IG_GRAPH_ACCESS_TOKEN` in Render and rerun the slot.
+
+The end-of-day editorial writes and reads `output/editorial_memory.json`. It summarizes the day's published posts, recurring terms, open questions, and the generated editorial result. The post uses that memory as its source instead of fetching a new article.
+
+The manual `schedule_announcement` slot publishes a deterministic carousel with
+the current editorial timetable. It is not scheduled automatically.
+
+Scheduled sourcing is restricted to a premium whitelist: Financial Times, The New York Times, The Washington Post, The Economist, Reuters, Bloomberg, The Wall Street Journal, TechCrunch, The Verge, Wired, MIT Technology Review, and The Information. If no relevant recent story exists from these sources, the slot is skipped instead of publishing lower-quality filler.
+
+The post structure, slot map, and current visual rules are documented in
+[`docs/EDITORIAL_SYSTEM.md`](docs/EDITORIAL_SYSTEM.md).
+
+The workflow is `.github/workflows/daily-instagram-posts.yml`. Scheduled runs
+publish directly after the quality gate passes. Manual `workflow_dispatch` runs
+can set `publish=false` for a dry run: they generate the carousel, write the
+decision trace, and stop before Instagram publishing without sending Telegram
+previews.
+
+Each generated output folder includes `decision_trace.json`, which records the
+candidate stories, ranking scores, rejected alternatives, selected source,
+copy/model details, slide text, image sources, and scheduled quality-gate result.
+The private dashboard exposes this trace under each recent run.
 
 ## Editorial Control
 
@@ -178,7 +258,8 @@ Published Instagram run manifests
   -> YouTube Data API upload
 ```
 
-The protected summary endpoints remain available for YouTube.
+GitHub Actions triggers Render every day using
+`.github/workflows/daily-youtube-summary.yml` at 19:15 Eastern, after the two carousel slots.
 The video condenses the completed posts into Markets, AI, and the big picture,
 rather than mechanically replaying each carousel. It has no dated intro or
 outro and uses normal-speed narration. If GitHub starts after midnight, it does
@@ -197,7 +278,7 @@ temporary Render 502/503 responses.
 
 The protected endpoints are:
 
-- `POST /api/youtube-daily`: start rendering and optionally upload to YouTube. After the manual Reel cutover, Instagram Reels use **Cronisphere: Run one Reel**.
+- `POST /api/youtube-daily`: start rendering, optional upload, and optional Instagram Reel/Story publishing with `publish_instagram=true`.
 - `GET /api/youtube-status`: inspect the running job and final result.
 
 Render needs FFmpeg, which is installed by `Dockerfile.render`. Narration uses

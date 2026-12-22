@@ -1,5 +1,5 @@
 name: "Cronisphere: Run one Reel"
-run-name: "${{ inputs.series }} · ${{ inputs.mode }}"
+run-name: "${{ inputs.series }} · private preview"
 
 on:
   workflow_dispatch:
@@ -12,18 +12,8 @@ on:
           - Hot News
           - Tech Files
           - Daily Brief / After the Close
-      mode:
-        description: Preview privately or explicitly publish one Reel
-        type: choice
-        default: preview
-        options:
-          - preview
-          - publish
-      reviewed_run_id:
-        description: Exact same-day preview or held export run ID
-        type: string
       source_urls:
-        description: Optional approved newsroom URLs for Hot or Brief. Repeat the same URLs on approval.
+        description: Optional approved newsroom URLs for Hot or Brief.
         type: string
       single_source:
         description: Use the existing CNBC-only explicit source policy
@@ -42,7 +32,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
     runs-on: ubuntu-22.04
     timeout-minutes: 25
-    environment: ${{ inputs.mode == 'publish' && 'cronisphere-reel-publish' || 'cronisphere-reel-preview' }}
+    environment: cronisphere-reel-preview
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,19 +49,12 @@ jobs:
         env:
           ACTIONS_PROVIDER_FAST_FAIL: "1"
           CRONISPHERE_REEL_SERIES: ${{ inputs.series }}
-          CRONISPHERE_REEL_MODE: ${{ inputs.mode }}
-          REVIEWED_REEL_RUN_ID: ${{ inputs.reviewed_run_id }}
+          CRONISPHERE_REEL_MODE: preview
           NEWS_SOURCE_URLS: ${{ inputs.source_urls }}
           NEWS_SINGLE_SOURCE: ${{ inputs.single_source }}
           GITHUB_TOKEN: ${{ github.token }}
-          REEL_STATE_TOKEN: ${{ secrets.REEL_STATE_TOKEN }}
-          CRONISPHERE_PUBLIC_URL: ${{ secrets.CRONISPHERE_PUBLIC_URL }}
-          SCHEDULED_POST_SECRET: ${{ secrets.SCHEDULED_POST_SECRET }}
-          MANUAL_REEL_RECEIVER_SECRET: ${{ secrets.MANUAL_REEL_RECEIVER_SECRET }}
           REEL_PRIVATE_REPO: ${{ vars.REEL_PRIVATE_REPO }}
           REEL_PRIVATE_TOKEN: ${{ secrets.REEL_PRIVATE_TOKEN }}
-          NAUTICO_PRIVATE_ASSET_ID: ${{ vars.NAUTICO_PRIVATE_ASSET_ID }}
-          NAUTICO_KIT_SHA256: ${{ vars.NAUTICO_KIT_SHA256 }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           JSON_PRIMARY_PROVIDER: openrouter

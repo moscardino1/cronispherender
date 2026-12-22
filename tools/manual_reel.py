@@ -8,6 +8,7 @@ from tools.publishing_window import TZ, in_window, next_window, slot_for
 from tools.us_equity_close import session_close
 
 VERSION = "manual-white-reel-v1"
+PUBLISH_ENABLED = False  # Preview rollout. Legacy jobs still own production.
 HEADER = "X-Cronisphere-Manual-Reel"
 AUTH = "X-Cronisphere-Manual-Reel-Secret"
 WORKFLOW = ".github/workflows/run-one-reel.yml"
@@ -26,7 +27,7 @@ class Held(RuntimeError):
 
 
 def enabled():
-    return os.getenv("MANUAL_REEL_ONLY") == "1"
+    return PUBLISH_ENABLED and os.getenv("MANUAL_REEL_ONLY") == "1"
 
 
 def receiver_authorized(value):

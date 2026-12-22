@@ -1,6 +1,4 @@
-# Historical Reel delivery recovery
-
-For the current manual workflow, see [manual Reel operations](MANUAL_REEL.md). The notes below describe the retired schedule and watchdog.
+# Reel delivery recovery
 
 The objective is confirmed delivery of the three scheduled slots. Passing a unit
 test or completing a watchdog run is not evidence that a reel was published.

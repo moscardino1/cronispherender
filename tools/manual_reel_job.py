@@ -130,6 +130,8 @@ def run(main):
     mode = os.environ["CRONISPHERE_REEL_MODE"]
     if series not in manual.SERIES or mode not in {"preview", "publish"}:
         raise ValueError("Choose one Reel series and preview or publish")
+    if mode == "publish" and not manual.PUBLISH_ENABLED:
+        raise ValueError("The new Reel workflow is preview-only during rollout")
     if (os.getenv("GITHUB_EVENT_NAME") != "workflow_dispatch" or os.getenv("GITHUB_REF") != "refs/heads/main"
             or os.getenv("GITHUB_RUN_ATTEMPT") != "1"
             or os.getenv("GITHUB_WORKFLOW_REF") != f'{os.getenv("GITHUB_REPOSITORY")}/{manual.WORKFLOW}@refs/heads/main'):

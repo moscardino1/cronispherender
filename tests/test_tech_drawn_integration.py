@@ -95,5 +95,11 @@ def test_scheduled_job_cannot_publish_before_first_preview_approval(monkeypatch)
         assert worker.main()=={'skipped':True,'reason':'first_preview_approval_required'}
 
 
-def test_tech_drawn_is_outside_the_manual_reel_workflow():
-    assert not (ROOT / ".github/workflows/tech-drawn.yml").exists()
+def test_workflow_is_valid_yaml_and_preview_defaults_to_no_publish():
+    import yaml
+    workflow=yaml.load((ROOT/'.github/workflows/tech-drawn.yml').read_text(),Loader=yaml.BaseLoader)
+    assert workflow['on']['schedule'][0]['timezone']=='America/Toronto'
+    assert workflow['on']['schedule'][0]['cron']=='30 20 * * 6'
+    inputs=workflow['on']['workflow_dispatch']['inputs']
+    assert inputs['publish']['default']=='false'
+    assert inputs['approve_first_preview']['default']=='false'

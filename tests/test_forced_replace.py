@@ -314,9 +314,14 @@ def test_watchdog_bypasses_spacing_only_for_due_override_owner(monkeypatch, mode
         assert state.records[f"/contents/reel-delivery-queue/{KEY}.json"]["not_before"] == due.isoformat()
 
 
-def test_manual_workflow_does_not_expose_legacy_replacement():
+def test_workflow_exposes_default_off_replacement_without_rescheduling():
     root = Path(__file__).resolve().parents[1]
-    workflow = yaml.load((root / ".github/workflows/run-one-reel.yml").read_text(), Loader=yaml.BaseLoader)
+    workflow = yaml.load((root / ".github/workflows/daily-youtube-summary.yml").read_text(), Loader=yaml.BaseLoader)
     inputs = workflow["on"]["workflow_dispatch"]["inputs"]
-    assert "replace_queued_news" not in inputs
-    assert {"source_urls", "reviewed_run_id", "single_source"} <= inputs.keys()
+    assert inputs["replace_queued_news"]["type"] == "boolean" and inputs["replace_queued_news"]["default"] == "false"
+    assert {"source_urls", "reuse_run_id", "single_source"} <= inputs.keys()
+    assert workflow["on"]["schedule"] == [{"cron": "30 17 * * *", "timezone": "America/Toronto"}]
+    job = workflow["jobs"]["evening-reel"]
+    assert job["concurrency"] == {"group": "cronisphere-news-reel", "cancel-in-progress": "false"}
+    step = next(step for step in job["steps"] if step.get("name") == "Source, write, render and publish")
+    assert step["env"]["NEWS_REPLACE_QUEUED"] == "${{ inputs.replace_queued_news }}"

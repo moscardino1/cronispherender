@@ -326,9 +326,13 @@ def test_history_worker_releases_render_lock_on_failure(monkeypatch, tmp_path):
     assert app.tech_history_status["state"] == "failed"
 
 
-def test_legacy_origins_workflow_is_retired_and_editorial_timezone_is_dst_aware():
+def test_schedule_is_additional_eastern_and_dst_aware():
     from pathlib import Path
-    assert not Path(".github/workflows/daily-tech-history.yml").exists()
+    workflow = Path(".github/workflows/daily-tech-history.yml").read_text()
+    assert 'cron: "30 13 * * *"' in workflow
+    assert 'timezone: "America/Toronto"' in workflow
+    assert "group: cronisphere-tech-origins" in workflow
+    assert Path(".github/workflows/daily-youtube-summary.yml").exists()
     assert datetime(2026, 9, 28, 15, 30, tzinfo=history.TZ).utcoffset() == timedelta(hours=-4)
     assert datetime(2026, 11, 5, 15, 30, tzinfo=history.TZ).utcoffset() == timedelta(hours=-5)
 

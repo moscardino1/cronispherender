@@ -1,0 +1,57 @@
+name: Recover missing daily Reels
+
+on:
+  workflow_run:
+    workflows:
+      - Tech Files — daily Origins and weekly Scandals
+      - After the Close — evening news Reel
+      - Hot News
+      - Tech Files — daily practical explainer Reel
+      - Tech Files — reviewed afternoon fallback
+    types: [completed]
+    branches: [main]
+  schedule:
+    # Recover missed completion events or a watchdog that itself lacked a runner.
+    - cron: '50 9,13,17 * * *'
+      timezone: America/Toronto
+    # A second light check covers delayed evening posts.
+    - cron: '30,50 20 * * *'
+      timezone: America/Toronto
+  workflow_dispatch:
+    inputs:
+      source:
+        description: External trigger identifier
+        required: false
+        default: manual
+
+permissions:
+  actions: write
+  checks: read
+  contents: write  # Durable queue leases/acknowledgements on the isolated state branch.
+
+concurrency:
+  group: cronisphere-runner-recovery
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    if: github.event_name != 'workflow_run' || contains(fromJSON('["failure", "success"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      # Never check out the triggering run's code in this privileged workflow.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Retry safe runner failures (two retries maximum)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/retry_runner_failures.py
+      - name: Recover due slots without a confirmed publication
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TRIGGER_SOURCE: ${{ github.event_name }} / ${{ inputs.source || 'n/a' }}
+        run: |
+          echo "trigger=$TRIGGER_SOURCE"
+          python3 .github/scripts/dispatch_due_reels.py

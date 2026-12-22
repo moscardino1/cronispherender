@@ -350,9 +350,13 @@ def test_archived_preview_with_multiple_cnbc_articles_cannot_bypass_opt_in(runne
 
 
 def test_workflow_single_source_is_a_default_off_dispatch_input():
-    workflow = yaml.load((news.ROOT / ".github/workflows/run-one-reel.yml").read_text(), Loader=yaml.BaseLoader)
+    workflow = yaml.load((news.ROOT / ".github/workflows/daily-youtube-summary.yml").read_text(), Loader=yaml.BaseLoader)
     inputs = workflow["on"]["workflow_dispatch"]["inputs"]
     assert inputs["single_source"]["type"] == "boolean" and inputs["single_source"]["default"] == "false"
-    assert inputs["source_urls"]["type"] == "string" and inputs["reviewed_run_id"]["type"] == "string"
-    step = next(step for step in workflow["jobs"]["reel"]["steps"] if step.get("name") == "Run one Reel")
+    assert inputs["source_urls"]["type"] == "string" and inputs["reuse_run_id"]["type"] == "string"
+    assert workflow["on"]["schedule"] == [{"cron": "30 17 * * *", "timezone": "America/Toronto"}]
+    reel = workflow["jobs"]["evening-reel"]
+    assert reel["concurrency"] == {"group": "cronisphere-news-reel", "cancel-in-progress": "false"}
+    step = next(step for step in reel["steps"] if step.get("name") == "Source, write, render and publish")
+    assert step["env"]["NEWS_SOURCE_URLS"] == "${{ inputs.source_urls }}"
     assert step["env"]["NEWS_SINGLE_SOURCE"] == "${{ inputs.single_source }}"

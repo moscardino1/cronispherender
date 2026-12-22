@@ -1,29 +1,15 @@
 # Manual Reel operations
 
-Use **Cronisphere: Run one Reel** on `main`. Choose one series and mode. The
-normal lineup is Hot News, Tech Files and Daily Brief. Treat three confirmed
-Reels as the Toronto-day target. Skip a lane when the reporting, evidence or
-existing receipt makes it ineligible. Any assistant starts are separate,
-authorized manual dispatches. Before each dispatch, check today's Actions runs
-and Instagram receipts, including direct posts. If the approved repo-scoped
-Actions write grant and signed-in UI are unavailable, Alessandro can start the
-same workflow in GitHub. [GitHub manual starts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
+During the preview rollout, use **Cronisphere: Run one Reel** on `main`
+and choose one series. The workflow has preview-only permissions and takes
+no publish or resume input. Existing schedules and publishing continue.
 
-- **PREVIEW** gives the run ID of a private export. Open the matching draft
-  release in the approved private review repository. The archive contains the
-  video, cover, caption, reviewed cover frame, quality data and byte digests.
-- **PUBLISHED** means Instagram returned a media ID. If the permalink lookup is
-  pending, reconcile by the existing receipt before any further send.
-- **HELD** identifies the reason and next eligible time when known. For a
-  same-day compatible export, select Publish with the exact review run ID after
-  resolving the hold. An unknown receipt calls for reconciliation first.
-- **FAILED** identifies the failed stage. **SKIPPED** identifies an existing
-  receipt or an ineligible episode. Start an explicit fresh build when an old
-  export lacks the current contract.
+**PREVIEW** identifies the completed private review export. The preview
+archive includes the video, cover, caption, reviewed cover frame, quality
+data and file digests. A voice-only preview is expected during this trial.
+A failed run identifies the stage that stopped it.
 
-A protected publish dispatch may build and send one new Reel. Hand-picked Hot
-or Brief sources require an exact preview with the same URLs and source policy.
-Old dated replays and queue IDs are outside the manual workflow. The NYSE
+The NYSE
 calendar is checked against the published 2026–2028 core schedule. Fresh Daily
 Brief reporting is the default when a close is unavailable. Verify any
 exceptional exchange closure or early close before using market-close wording.
@@ -31,12 +17,10 @@ exceptional exchange closure or early close before using market-close wording.
 
 ## Private review and audio setup
 
-Configure the `cronisphere-reel-preview` and `cronisphere-reel-publish`
-environments on main. Restrict the publish environment to the owner-approved
-route. Reuse the provider secrets and preserve public workflow logs as status
-only. Provide `REEL_PRIVATE_REPO` and a narrowly scoped
+Configure the `cronisphere-reel-preview` environment on main. Reuse the
+provider secrets and use the workflow summary to find the outcome. Provide `REEL_PRIVATE_REPO` and a narrowly scoped
 `REEL_PRIVATE_TOKEN` for a separate private repository whose draft releases
-hold exports. Reviewers need access to its drafts. The publish environment
+hold exports. Reviewers need access to its drafts. The future publish environment
 also uses the existing scheduled receiver secret, Render URL, a repo-scoped
 `REEL_STATE_TOKEN`, and the dedicated `MANUAL_REEL_RECEIVER_SECRET` shared only
 with the receiver. [GitHub release API](https://docs.github.com/en/rest/releases/releases)
@@ -61,7 +45,7 @@ against the private audition before enabling publication.
    their disabled entries. Check any other project or local task that could
    start one of the retired workflows. A dispatch event alone does not
    establish whether a human or external service started it.
-3. Deploy the receiver with `MANUAL_REEL_ONLY=1`,
+3. Enable the publish path in a separately approved change and deploy the receiver with `MANUAL_REEL_ONLY=1`,
    `NEWS_STORY_CLAIMS=1` and the dedicated receiver secret. Verify separate JPEG
    cover transport in URL upload mode. Check that legacy publishing endpoints
    refuse new sends and that private preview has no sender access.
