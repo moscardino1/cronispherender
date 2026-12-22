@@ -59,12 +59,19 @@ class ManualRun:
         from tools.white_story_meme import VERSION as MEME_VERSION
 
         manual.require_format(artifact)
+        from tools.render_reel_preview import RenderReels
+
+        encoded_peak = None
+        if isinstance(self.stage, RenderReels):
+            self.phase = "encoded_music_verification"
+            encoded_peak = self.stage.verify_music(folder, artifact)
         if not reuse:
             self.phase = "private_review_staging"
             self.stage.save(folder, day, slot, self.run_id)
             self.saved_review_id = self.run_id
         if not self.publish:
-            return {"preview": self.saved_review_id, "date": day, "music": artifact["script"]["nautico_music"]}
+            return {"preview": self.saved_review_id, "date": day, "music": artifact["script"]["nautico_music"],
+                    "encoded_music_peak": encoded_peak}
         self.phase = "publish_preflight"
         manual.require_format(artifact, publish=True)
         script = artifact["script"]
@@ -181,8 +188,11 @@ def run(main):
         raise
     if result.get("preview"):
         music = result["music"]
+        proof = ""
+        if result.get("encoded_music_peak") is not None:
+            proof = f" track={music['track']} decoded_audio=true true_peak_dbtp={result['encoded_music_peak']:.2f}"
         emit(f"PREVIEW {episode} reviewed_run_id={result['preview']} "
-             f"music={music if isinstance(music, str) else music['version']} next=review_private_export")
+             f"music={music if isinstance(music, str) else music['version']}{proof} next=review_private_export")
     elif result.get("held") or result.get("queued"):
         checkpoint = job.saved_review_id if job else None
         next_step = ("reviewed_run_id=" + checkpoint + " next=resolve_hold_before_explicit_resume"

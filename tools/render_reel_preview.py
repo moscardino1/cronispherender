@@ -3,10 +3,13 @@ from datetime import datetime
 from functools import lru_cache
 from hashlib import sha256
 import json
+import math
 import os
 from pathlib import Path
 import shutil
+import subprocess
 from tempfile import TemporaryFile, NamedTemporaryFile, gettempdir
+from urllib.parse import urlsplit
 from zipfile import BadZipFile, ZipFile
 
 import requests
@@ -24,6 +27,11 @@ FILES = {**LIMITS, MANIFEST: 4096}
 MAX_UPLOAD = sum(FILES.values()) + 100_000
 STORAGE = Path(gettempdir()) / "cronisphere-private-reel-previews"
 MAX_STORAGE = 4 * MAX_UPLOAD
+MUSIC_URL = ("https://github.com/moscardino1/cronispherender/releases/download/"
+             "nautico-excerpts-v2/nautico-excerpts-v2.zip")
+MUSIC_BYTES = 33_376_948
+MUSIC_SHA256 = "721be5a8398aba15025e93f6e5f591af62682ae883c55232bb4733ee237f7804"
+MUSIC_DOWNLOAD_HOSTS = {"release-assets.githubusercontent.com", "objects.githubusercontent.com"}
 
 
 class RenderReels:
@@ -33,7 +41,49 @@ class RenderReels:
             raise ValueError("Preview storage must use the approved Render service")
 
     def music_kit(self):
-        return None  # This Render trial uses voice only.
+        # The approved public release contains excerpts only, with no credentials.
+        try:
+            with requests.get(MUSIC_URL, stream=True, timeout=(5, 30), allow_redirects=False) as reply:
+                target = urlsplit(reply.headers.get("Location", ""))
+                if (reply.status_code not in {301, 302, 303, 307, 308} or target.scheme != "https"
+                        or target.netloc not in MUSIC_DOWNLOAD_HOSTS):
+                    raise ValueError("Unexpected music asset download route")
+            with requests.get(target.geturl(), stream=True, timeout=(5, 45), allow_redirects=False) as reply:
+                if reply.status_code != 200:
+                    raise ValueError("Nautico release download unavailable")
+                payload = bytearray()
+                for chunk in reply.iter_content(256 * 1024):
+                    if len(payload) + len(chunk) > MUSIC_BYTES:
+                        raise ValueError("Nautico release size exceeded")
+                    payload.extend(chunk)
+        except requests.RequestException:
+            # Do not log the short-lived release redirect URL.
+            raise RuntimeError("Nautico release download failed") from None
+        if len(payload) != MUSIC_BYTES or sha256(payload).hexdigest() != MUSIC_SHA256:
+            raise ValueError("Nautico release does not match the approved bytes")
+        return bytes(payload)
+
+    @staticmethod
+    def verify_music(folder, artifact):
+        from tools.manual_reel import Held
+        from tools.nautico_music import valid_pick
+
+        quality = artifact["quality"]
+        music = artifact["script"]["nautico_music"]
+        if not valid_pick(music):
+            raise Held("MUSIC_NOT_APPLIED")
+        video = folder / "evening-briefing.mp4"
+        if (quality.get("audio") != "audible" or quality.get("nautico_music") != music
+                or quality.get("sha256") != sha256(video.read_bytes()).hexdigest()):
+            raise ValueError("Encoded preview is not bound to its verified music metadata")
+        result = subprocess.run(["ffmpeg", "-hide_banner", "-xerror", "-i", video, "-map", "0:a:0", "-vn",
+                                 "-af", "loudnorm=print_format=json", "-f", "null", "-"],
+                                check=True, capture_output=True, text=True, timeout=90)
+        stats, _ = json.JSONDecoder().raw_decode(result.stderr[result.stderr.rfind("{"):])
+        peak = float(stats["input_tp"])
+        if not math.isfinite(peak) or not -45 < peak <= -1:
+            raise ValueError("Decoded preview audio does not have safe true-peak headroom")
+        return peak
 
     def save(self, folder, day, slot, run_id):
         require_run_id(run_id)
