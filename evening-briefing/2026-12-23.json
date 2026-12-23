@@ -1,0 +1,336 @@
+{
+  "date": "2026-12-23",
+  "edition": "after_close",
+  "state": "publishing",
+  "marker": "[After the Close: 2026-12-23]",
+  "title": "Chip stocks rebound after Tuesday's steep losses.",
+  "narration": "Chip stocks recovered on Wednesday after steep losses the day before. Nvidia led the Dow higher with a 4.4% gain, reversing early losses into a solid rally. Congress had approved a bill restricting exports of the most advanced U.S. AI chips, which helped trigger Tuesday's slide. Chip stocks held firmer as traders weighed the new rules. The reports do not say the bill caused Wednesday's rebound. Lango said demand is strengthening while regulation grows murkier and supply chains worsen. That mix favors share gainers over share losers in a split market. Nvidia's recovery shows how quickly sentiment can shift around chip policy.",
+  "editorial_sources": [
+    "https://www.wptf.com/2026/12/23/the-closing-bell-us-stocks-rise-in-their-last-full-day-of-trading-for-the-week/",
+    "https://www.kiplinger.com/investing/stocks/stocks-post-healthy-gains-as-risk-appetite-returns-stock-market-today"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-23T18:32:03.398584-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "d060f2b408dc95028208930cd8ea9dee1e696dfb68f5f0967f78bfdef79c5289",
+  "visual_assets": [
+    {
+      "stock_url": "https://www.pexels.com/video/futuristic-circuit-board-with-central-processor-35977437/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "35977437",
+      "stock_video_url": "https://videos.pexels.com/video-files/35977437/15254963_960_540_24fps.mp4",
+      "stock_title": "futuristic circuit board with central processor 35977437",
+      "stock_description": "",
+      "stock_author": "Route4Design Agency",
+      "stock_author_url": "https://www.pexels.com/@route4design-agency-2152283161",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer processor",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "cafa3a84200f87f2e30339c80df0c761a4ddd8be524ebf1c632b1aaedb954f82",
+        "timing": {
+          "start": 0.0,
+          "end": 10.6675
+        },
+        "query": "computer processor",
+        "anchors": [
+          "chip",
+          "microchip",
+          "processor",
+          "cpu",
+          "semiconductor"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "687ca4e4af0db597ba78781c5b87a8e5333f56502d4705d513ee5825628c0387",
+        "review_media_sha256": "4070e4024c659ffd3c2334310ee74346cc50c2e84c3d7fee983a7e7f57c646dd"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "scene_sha256": "687ca4e4af0db597ba78781c5b87a8e5333f56502d4705d513ee5825628c0387",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "4070e4024c659ffd3c2334310ee74346cc50c2e84c3d7fee983a7e7f57c646dd",
+        "frames": [
+          {
+            "at_seconds": 1.28,
+            "frame_sha256": "e393b91e1b2313da71ce9028b495c739de8490f970d0cb1c05666e4988c8d2eb"
+          },
+          {
+            "at_seconds": 5.334,
+            "frame_sha256": "6e850f2f3a1b9d179a9d853d4a5c9ab46da0d235072a880dc2faefc71fd5d3c0"
+          },
+          {
+            "at_seconds": 9.387,
+            "frame_sha256": "de90bf69818e9e05b24cb24470921a72628dbddf06271166645727e6d4daf153"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "35977437",
+          "matched_terms": [
+            "processor"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "chip",
+            "cpu",
+            "microchip",
+            "processor",
+            "semiconductor"
+          ]
+        }
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/futuristic-circuit-board-with-glowing-microchip-36382300/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "36382300",
+      "stock_video_url": "https://videos.pexels.com/video-files/36382300/15429434_960_540_30fps.mp4",
+      "stock_title": "futuristic circuit board with glowing microchip 36382300",
+      "stock_description": "",
+      "stock_author": "Nicola Narracci",
+      "stock_author_url": "https://www.pexels.com/@nicola-narracci-157460431",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer processor",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "5e6a90653c5dc0b2ae123a8c232097097a827e2054cde94e9816fadbc8f6a7c4",
+        "timing": {
+          "start": 10.6675,
+          "end": 18.105
+        },
+        "query": "computer processor",
+        "anchors": [
+          "chip",
+          "microchip",
+          "processor",
+          "cpu",
+          "semiconductor"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "5f5457db3ccc314e846b0d73408894fffecfc4ba1aca981c6a29dd119bd3d293",
+        "review_media_sha256": "f7e6caa57bccbac944579efe87946eed14105534e3ce916d7da0920f140af13b"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "scene_sha256": "5f5457db3ccc314e846b0d73408894fffecfc4ba1aca981c6a29dd119bd3d293",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "f7e6caa57bccbac944579efe87946eed14105534e3ce916d7da0920f140af13b",
+        "frames": [
+          {
+            "at_seconds": 0.892,
+            "frame_sha256": "852694254455539fd6259acefe470730c872a5b95c9b9eabc3551e8d537677d5"
+          },
+          {
+            "at_seconds": 3.719,
+            "frame_sha256": "c952c231a5fc9bd1ba119e88b2d378802cd60764c3a010d2494c24b786a2feba"
+          },
+          {
+            "at_seconds": 6.545,
+            "frame_sha256": "67df0037fc4c04fd34003d5ba3694ef0752093cdc1ff475d0265de459955fe37"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "36382300",
+          "matched_terms": [
+            "microchip"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "chip",
+            "cpu",
+            "microchip",
+            "processor",
+            "semiconductor"
+          ]
+        }
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/stock-market-exchanges-on-display-7579561/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "7579561",
+      "stock_video_url": "https://videos.pexels.com/video-files/7579561/7579561-hd_1080_2048_25fps.mp4",
+      "stock_title": "stock market exchanges on display 7579561",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "stock exchange",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "19f0a82bf2deb1d05ae5d901245ab39c335d3fbefc592844e62df740b570f9f1",
+        "timing": {
+          "start": 18.105,
+          "end": 30.135
+        },
+        "query": "stock exchange",
+        "anchors": [
+          "stock exchange",
+          "stock market",
+          "trading floor"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "e1b56c0bd91d5dd38d90e2af7d1e0a3be44e2cc62aefe4c3c4896ab6b1d1ca40",
+        "review_media_sha256": "51b7e05d1f2d26846f82483cc89e88edf932571420360a154ca4aa502d1806b1"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "scene_sha256": "e1b56c0bd91d5dd38d90e2af7d1e0a3be44e2cc62aefe4c3c4896ab6b1d1ca40",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "51b7e05d1f2d26846f82483cc89e88edf932571420360a154ca4aa502d1806b1",
+        "frames": [
+          {
+            "at_seconds": 1.444,
+            "frame_sha256": "dd3a1f4d5a486465d695769333e24c9e45945bec4f874ae7939789d66d0b10f7"
+          },
+          {
+            "at_seconds": 6.015,
+            "frame_sha256": "ccd07df2e524f382408ac7ecd0aacb9fb6d223e9e20a20622bbe9c5beac232b0"
+          },
+          {
+            "at_seconds": 10.586,
+            "frame_sha256": "c6be366f816bc9d8be2816c52504c770956e9aaab85fe7b158a82ad8de6cf2ca"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "7579561",
+          "matched_terms": [
+            "stock market"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "stock exchange",
+            "stock market",
+            "trading floor"
+          ]
+        }
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/close-up-video-of-a-computer-graphics-card-5466792/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "5466792",
+      "stock_video_url": "https://videos.pexels.com/video-files/5466792/5466792-sd_960_540_30fps.mp4",
+      "stock_title": "close up video of a computer graphics card 5466792",
+      "stock_description": "",
+      "stock_author": "Atakan Ozkan",
+      "stock_author_url": "https://www.pexels.com/@atakan-ozkan-1068907",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "graphics card",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "e0ba5aee5fe2df5e4a0b4c27157325ebdb98a232f8149e178ce51008ffa4913d",
+        "timing": {
+          "start": 30.135,
+          "end": 38.3975
+        },
+        "query": "graphics card",
+        "anchors": [
+          "graphics card",
+          "gpu"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "419158f82b0157f933926616745817e50c97f6eb159875c8043f9bb26fbef5dc",
+        "review_media_sha256": "ab2925e1dbc461d1bfc40cfae3404aca1bbcd1039a53ccc7b18fbf2d3f0d0089"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "scene_sha256": "419158f82b0157f933926616745817e50c97f6eb159875c8043f9bb26fbef5dc",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "ab2925e1dbc461d1bfc40cfae3404aca1bbcd1039a53ccc7b18fbf2d3f0d0089",
+        "frames": [
+          {
+            "at_seconds": 0.991,
+            "frame_sha256": "8eaca024054fa4e64cd7168ab6671edaa99233bccfc22737f03215e834a52712"
+          },
+          {
+            "at_seconds": 4.131,
+            "frame_sha256": "e04478e2d7b8a1cef05b952f668536a16484570a85b69bf6be7d21be78c4e12e"
+          },
+          {
+            "at_seconds": 7.271,
+            "frame_sha256": "bfe79cc4d7d8e36646acf13d865b9a51fb79d131b037af45aff2c023cd0ffc80"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "5466792",
+          "matched_terms": [
+            "graphics card"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "gpu",
+            "graphics card"
+          ]
+        }
+      }
+    }
+  ],
+  "caption_digest": "58ff6f94601ac9f7cd90cecb09ad08bf4f8f40c9aac52aa7ea6356707902f24d",
+  "rotating_cover": {
+    "key": "2026-12-23-news",
+    "color": "black",
+    "cover_sha256": "16684575fca6d6e308beae35beaf8ec8219201150a9fad9a0839c4a562fdf222"
+  }
+}
