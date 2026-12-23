@@ -299,7 +299,11 @@ def reconcile(day, token, *, edition="after_close", slot="news"):
     if previous["state"] == "deferred":
         return None
     claimed_slot = slot_for(edition, slot)
-    claimed = story_claims.enabled(claimed_slot)
+    # A pilot intent must be reconciled through its shared claim even when
+    # the unrelated legacy deployment default is off.
+    pilot_intent = (claimed_slot == "hot" and edition == "daily_news"
+                    and bool(previous.get("one_button_run_id")))
+    claimed = pilot_intent or story_claims.enabled(claimed_slot)
     if claimed:
         # A legacy durable receipt can safely remain read-only. An unresolved
         # legacy intent needs independent reconciliation before cutover.
@@ -407,7 +411,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
         raise ValueError("Artifact belongs to another daily reel slot")
     slot_options = {"slot": news_slot} if news_slot == "hot" else {}
     from tools.delivery_queue import request as queued_request, defer, acknowledge
-    claimed = story_claims.enabled(slot)
+    claimed = one_button or story_claims.enabled(slot)
     if claimed and queue_id and saved.get("delivery_queue_id") not in (None, queue_id):
         raise story_claims.ClaimBlocked("News upload names two different queue entries")
     queue_key = None if manual else (queue_id if claimed or files_format else None) or saved.get("delivery_queue_id")
@@ -529,7 +533,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
         raise ValueError("Signed Hot requires its verified separate cover")
     if photo_card is not None:
         from tools.reel_cover_colors import ColorHistory, reserve
-        if os.getenv("IG_VIDEO_UPLOAD_MODE", "url") == "resumable":
+        if not one_button and os.getenv("IG_VIDEO_UPLOAD_MODE", "url") == "resumable":
             raise ValueError("Rotating photo-card requires separate cover upload")
         cover_binding = {"key": f"{day}-{slot}", "color": photo_card["color"],
                          "cover_sha256": artifact["quality"]["cover_sha256"]}

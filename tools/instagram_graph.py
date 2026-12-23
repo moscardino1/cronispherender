@@ -235,11 +235,14 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
 
     if exact_caption and (not require_separate_cover or len(caption) > 2200):
         raise InstagramGraphError("Exact Reel captions require the separate-cover route and a valid length")
-    if require_separate_cover and (not cover_path or os.getenv("IG_VIDEO_UPLOAD_MODE", "url") == "resumable"):
+    # The exact-caption Hot route requires both the distinct JPEG and its
+    # final-send callback; do not inherit legacy resumable transport.
+    resumable = not exact_caption and os.getenv("IG_VIDEO_UPLOAD_MODE", "url") == "resumable"
+    if require_separate_cover and (not cover_path or resumable):
         raise InstagramGraphError("Rotating photo-card requires a separate URL-mode cover")
     if require_separate_cover and not callable(verify_cover_send):
         raise InstagramGraphError("Rotating photo-card requires its final publish reservation")
-    if os.getenv("IG_VIDEO_UPLOAD_MODE", "url") == "resumable":
+    if resumable:
         if qa in {"hot_white", "files_white"}:
             raise InstagramGraphError("White cards require URL upload to preserve the separate cover")
         if qa == 'drawn' and cover_path:

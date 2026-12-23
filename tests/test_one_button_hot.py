@@ -298,6 +298,12 @@ def test_no_send_runs_owner_auth_and_read_checks_with_release_off(monkeypatch, s
     monkeypatch.setattr(hot, "first_marker", Mock(return_value=(marker, False)))
     account = Mock(return_value=([], []))
     monkeypatch.setattr(hot, "account_snapshot", account)
+    monkeypatch.setenv("NEWS_STORY_CLAIMS", "0")
+    monkeypatch.setenv("IG_VIDEO_UPLOAD_MODE", "resumable")
+    stories = Mock(return_value=[])
+    cover = Mock(return_value={"color": "lavender"})
+    monkeypatch.setattr(hot, "shared_stories", stories)
+    monkeypatch.setattr("tools.reel_cover_colors.plan", cover)
     send = Mock()
     monkeypatch.setattr(hot, "submit", send)
     kit = b"approved test file"
@@ -330,6 +336,10 @@ def test_no_send_runs_owner_auth_and_read_checks_with_release_off(monkeypatch, s
     fetch.assert_called_once()
     account.assert_called_once()
     assert account.call_args.kwargs == {"preflight_only": True}
+    stories.assert_called_once()
+    cover.assert_called_once()
+    assert hot.os.environ["IG_VIDEO_UPLOAD_MODE"] == "resumable"
+    assert not hot.story_claims.enabled("hot")
     marker.consume.assert_not_called()
     send.assert_not_called()
 
@@ -376,3 +386,21 @@ def test_changes_before_provider_hold_without_send(delivery, monkeypatch, revoke
         hot.submit(folder, binding(folder, day, "hot", RUN), "fixture", RUN, caller_check=caller_check)
     marker.consume.assert_not_called()
     provider.assert_not_called()
+
+
+def test_pilot_receipt_keeps_claim_fence_when_legacy_defaults_are_disabled(monkeypatch):
+    monkeypatch.setenv("NEWS_STORY_CLAIMS", "0")
+    day = "2026-12-23"
+    ledger = Mock()
+    intent = {"state": "publishing", "one_button_run_id": RUN, "story_claim": "claim", "story_artifact": "binding"}
+    ledger.read.return_value = (intent, "sha")
+    monkeypatch.setattr(evening_publish, "ledger_for", Mock(return_value=ledger))
+    store = Mock()
+    store.check.return_value = {"state": "bound"}
+    monkeypatch.setattr(hot.story_claims, "store", Mock(return_value=store))
+    lookup = Mock()
+    monkeypatch.setattr(evening_publish, "find_published", lookup)
+    assert evening_publish.reconcile(day, "token", edition="daily_news", slot="hot") is None
+    store.check.assert_called_once_with("claim", day, "hot", binding="binding")
+    lookup.assert_not_called()
+    ledger.write.assert_not_called()

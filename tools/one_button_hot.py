@@ -185,8 +185,6 @@ def account_snapshot(token, at, *, preflight_only=False):
 
     if not preflight_only:
         require_enabled(at)
-    if not story_claims.enabled("hot") or os.getenv("IG_VIDEO_UPLOAD_MODE", "url") == "resumable":
-        raise manual_reel.Held("shared_claims_and_separate_cover_required")
     account_id = os.getenv("IG_GRAPH_USER_ID", "").strip()
     if not re.fullmatch("[0-9]+", account_id):
         raise manual_reel.Held("instagram_account_unconfigured")
@@ -369,7 +367,13 @@ def register(app, publish_lock):
             if first_marker(token)[1]:
                 raise manual_reel.Held("one_post_marker_exists")
             music_file()
-            account_snapshot(token, now(), preflight_only=True)
+            at = now()
+            account_snapshot(token, at, preflight_only=True)
+            # Read the same claims and cover state used by the live route.
+            shared_stories(token, at)
+            from tools.reel_cover_colors import plan
+            if not plan(token, f"{at.date().isoformat()}-hot"):
+                raise manual_reel.Held("cover_rotation_unavailable")
             return jsonify({"account": ACCOUNT, "music_verified": True, "history_clear": True,
                             "send_attempted": False, "commit": os.getenv("RENDER_GIT_COMMIT")})
         except manual_reel.Held as exc:

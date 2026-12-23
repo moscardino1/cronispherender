@@ -145,3 +145,32 @@ def test_new_meme_hold_is_exactly_60_more_frames_and_old_plan_still_matches():
     assert white_story.plan_meme({**script, 'white_story_meme': old}, 16) == old
     with pytest.raises(white_story.white_story_meme.MemeMissing, match='insufficient_body'):
         white_story.plan_meme({**script, 'white_story_meme_hold': white_story.EXTENDED_MEME_HOLD}, 7)
+
+
+def test_exact_caption_pilot_does_not_inherit_legacy_resumable_transport(tmp_path, monkeypatch):
+    from tools import instagram_graph as graph
+    monkeypatch.setenv('IG_GRAPH_ACCESS_TOKEN', 'test-token')
+    monkeypatch.setenv('IG_GRAPH_USER_ID', 'test-id')
+    monkeypatch.setenv('IG_VIDEO_UPLOAD_MODE', 'resumable')
+    monkeypatch.setattr('tools.prepublish_qa.check_reel', lambda *a, **kw: {})
+    monkeypatch.setattr(graph, '_public_media_url', lambda item, _: 'https://example.com/' + str(item))
+    monkeypatch.setattr(graph, '_ensure_jpeg', lambda item: item)
+    container = Mock(return_value='test-container')
+    publish = Mock(return_value=Mock(status_code=200, json=Mock(return_value={'id': 'test-media'})))
+    resumable = Mock(return_value='legacy-media')
+    monkeypatch.setattr(graph, '_create_media_container', container)
+    monkeypatch.setattr(graph, '_publish_request', publish)
+    monkeypatch.setattr(graph, '_publish_video_file', resumable)
+    verify = Mock()
+    with pytest.raises(graph.InstagramGraphError, match='Exact Reel captions require'):
+        graph.publish_reel('reel.mp4', 'Exact caption', tmp_path, exact_caption=True)
+    publication = graph.publish_reel('reel.mp4', 'Exact caption', tmp_path, cover_path='cover.jpg',
+                                     exact_caption=True, require_separate_cover=True, verify_cover_send=verify)
+    assert publication['instagram_reel_media_id'] == 'test-media'
+    assert container.call_args.args[2]['cover_url'] == 'https://example.com/cover.jpg'
+    assert container.call_args.args[2]['caption'] == 'Exact caption'
+    verify.assert_called_once()
+    publish.assert_called_once()
+    resumable.assert_not_called()
+    assert graph.publish_reel('reel.mp4', 'Legacy', tmp_path)['instagram_reel_media_id'] == 'legacy-media'
+    resumable.assert_called_once()

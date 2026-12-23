@@ -18,7 +18,11 @@ readiness check of the exact deployed SHA, Instagram account, approved kit,
 current history/pacing and unused marker. It runs with publishing off and
 cannot build, upload, reserve a send, call Instagram publish or use AI quota.
 The normal live flow remains one dispatch, not a verification click followed
-by a mandatory second step.
+by a mandatory second step. The pilot always claims the shared News history
+and uses a separate JPEG through URL transport. These choices apply only to
+the authenticated pilot. They do not change the old senders or make those
+senders participate in claims when their settings are off. Keep the existing
+cutover and overlap checks before arming a live pilot.
 
 ## One-post launch
 
