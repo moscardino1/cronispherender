@@ -610,7 +610,8 @@ def build(folder, sources, context, kit):
         "of at most 18 words about who did what. Put the practical consequence in the next sentence. "
         "Write each sentence in your own words and keep quotations in the evidence only. "
         "Describe a physical subject we can actually film. Use at most two useful sourced figures. "
-        "An advertised subscription fee may be stated with its billing interval. For a traded market price, "
+        "For a consumer subscription change, give only the current advertised fee and billing interval. "
+        "Leave old prices, price differences and internal cost estimates out of the Reel. For a traded market price, "
         "cite the date or time appearing alongside that figure in the exact evidence quote, or omit the figure. "
         "Publication metadata and the editorial date cannot supply a missing date inside evidence. "
         "Apply that rule to headlines and captions too. Keep technical qualifications."))

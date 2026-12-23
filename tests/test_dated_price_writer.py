@@ -53,6 +53,12 @@ def test_advertised_recurring_fee_is_distinct_from_a_traded_asset_price():
         "The price of the device is $999 a month."])
     assert writer.undated_market_figure("Shares fell by $40 per month.", [
         "On Thursday, shares fell by $40 per month on average."])
+    assert not writer.undated_market_figure("The device formerly shipped for $249.", [
+        "Its previous price was $249, up from $99 for preorders."])
+    assert not writer.undated_market_figure("Inference costs can reach $500.", [
+        "The company defended the price, estimating inference costs of $500 to $900 per month."])
+    assert writer.undated_market_figure("Shares fell to $40.", [
+        "Shares fell to $40 on Thursday when preorders opened."])
 
 
 @pytest.fixture

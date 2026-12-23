@@ -40,6 +40,7 @@ NON_MARKET_PREFIX = re.compile(
 NON_MARKET_SUFFIX = re.compile(rf"\s+(?:in\s+)?(?:{_NON_MARKET_LABEL})\b", re.I)
 RECURRING_FEE = re.compile(r"\s+(?:a|each|per)\s+(?:week|month|year)\b", re.I)
 TRADED_ASSET = re.compile(r"\b(?:shares|stocks?|bonds?|bitcoin|ethereum|trading|market value|exchange rate)\b", re.I)
+PRODUCT_COST = re.compile(r"\b(?:preorders?|pre-orders?|inference costs?|compute expense|retail price)\b", re.I)
 _AMOUNT = r"\d+(?:,\d{3})*(?:\.\d+)?"
 _SCALE = r"thousand|million|billion|trillion|[kmbt]"
 MARKET_FIGURE = re.compile(
@@ -479,7 +480,8 @@ def _market_figures(text, *, source=False):
         if source:
             prefix, suffix = text[:match.start()], text[match.end():]
             if (NON_MARKET_PREFIX.search(prefix) or NON_MARKET_SUFFIX.match(suffix)
-                    or (not match["percent"] and RECURRING_FEE.match(suffix) and not TRADED_ASSET.search(text))):
+                    or (not match["percent"] and not TRADED_ASSET.search(text)
+                        and (RECURRING_FEE.match(suffix) or PRODUCT_COST.search(text)))):
                 continue
         if match["percent"]:
             yield "%", match["percent"].replace(",", ""), ""
