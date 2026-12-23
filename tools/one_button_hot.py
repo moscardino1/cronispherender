@@ -605,12 +605,14 @@ def build(folder, sources, context, kit):
     from tools.white_opening_preflight import prepare_white_opening
 
     day = context["date"]
-    writer = partial(evening_script.build_script, slot="hot", hot_slot=True, word_target=64, correction=(
+    writer = partial(evening_script.build_script, slot="hot", hot_slot=True, word_target=72, correction=(
         "Use both newsrooms and explain the single event they corroborate. Open with a factual sentence "
         "of at most 18 words about who did what. Put the practical consequence in the next sentence. "
         "Write each sentence in your own words and keep quotations in the evidence only. "
-        "Describe a physical subject we can actually film. Use at most two useful sourced figures "
-        "and omit incidental dates, prices or specs. Keep technical qualifications."))
+        "Describe a physical subject we can actually film. Use at most two useful sourced figures. "
+        "For a price, put the exact source date or time in the same sentence when both appear together "
+        "in the report. If the report gives no matching date or time, explain the change without the amount. "
+        "Apply that rule to headlines and captions too. Keep technical qualifications."))
     script = writer(sources, day, folder / "writing")
     script.update(slot="hot", manual_reel=manual_reel.VERSION, one_button_hot=white_story.HOT_MEME,
                   presentation=white_story.FORMAT, rotating_photo_card=context["cover"],
