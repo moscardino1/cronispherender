@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import shutil
 from tempfile import NamedTemporaryFile, TemporaryDirectory, TemporaryFile
+from threading import Lock
 from urllib.parse import urlsplit
 from zipfile import ZipFile
 
@@ -30,6 +31,7 @@ KIT_NAME = "nautico-excerpts-v2.zip"
 KIT_BYTES = render_reel_preview.MUSIC_BYTES
 KIT_SHA = render_reel_preview.MUSIC_SHA256
 EPHEMERAL_KIT = Path("/tmp/cronisphere-approved-music") / KIT_NAME
+MUSIC_CACHE_LOCK = Lock()
 ROUTE_ID = "one-button-hot-v1"
 
 
@@ -82,10 +84,37 @@ def state_token():
     return value
 
 
+def populate_default_music_cache(path):
+    # Only the fixed, already-approved release can populate an empty cache.
+    with MUSIC_CACHE_LOCK:
+        if path.exists() or path.is_symlink():
+            return
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            if path.parent.is_symlink() or path.parent.stat().st_mode & 0o077:
+                raise OSError("Approved music cache is not private")
+            payload = render_reel_preview.RenderReels("https://cronisphere-news-bot.onrender.com").music_kit()
+            if len(payload) != KIT_BYTES or sha256(payload).hexdigest() != KIT_SHA:
+                raise ValueError("Approved music cache bytes differ from the release pin")
+            with NamedTemporaryFile(dir=path.parent) as pending:
+                pending.write(payload)
+                pending.flush()
+                try:
+                    os.link(pending.name, path)  # Install atomically without replacing any existing file.
+                except FileExistsError:
+                    pass  # music_file still verifies whichever file won the race.
+        except (OSError, RuntimeError, ValueError):
+            raise manual_reel.Held("approved_nautico_release_fetch_failed") from None
+
+
 def music_file():
-    path = Path(os.getenv("CRONISPHERE_NAUTICO_KIT_PATH") or EPHEMERAL_KIT)
-    if (not path.is_absolute() or path.is_symlink() or path.resolve().is_relative_to(Path("output").resolve())
-            or not path.is_file() or not 0 < path.stat().st_size <= KIT_LIMIT):
+    mount = os.getenv("CRONISPHERE_NAUTICO_KIT_PATH")
+    path = Path(mount) if mount else EPHEMERAL_KIT
+    if not path.is_absolute() or path.is_symlink() or path.resolve().is_relative_to(Path("output").resolve()):
+        raise manual_reel.Held("approved_nautico_kit_unavailable")
+    if not mount and not path.exists():
+        populate_default_music_cache(path)
+    if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= KIT_LIMIT:
         raise manual_reel.Held("approved_nautico_kit_unavailable")
     if sha256(path.read_bytes()).hexdigest() != KIT_SHA:
         raise manual_reel.Held("approved_nautico_kit_digest_unverified")

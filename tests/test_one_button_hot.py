@@ -304,25 +304,52 @@ def test_no_send_runs_owner_auth_and_read_checks_with_release_off(monkeypatch, s
     path = tmp_path / "kit.zip"
     monkeypatch.setattr(hot, "EPHEMERAL_KIT", path)
     monkeypatch.setattr(hot, "KIT_SHA", sha256(kit).hexdigest())
+    monkeypatch.setattr(hot, "KIT_BYTES", len(kit))
+    fetch = Mock(return_value=kit)
+    monkeypatch.setattr(hot.render_reel_preview.RenderReels, "music_kit", fetch)
     app = Flask(__name__)
     hot.register(app, Lock())
     client, url = app.test_client(), f"{hot.ROUTE}/{RUN}/no-send"
     def headers(actor):
         return {"Authorization": "Bearer " + signed_token(aud=hot.AUDIENCE, environment=hot.ENVIRONMENT, actor_id=actor)}
     assert client.get(url, headers=headers("99999")).status_code == 404
-    assert client.get(url, headers=headers(hot.OWNER_ACTOR_ID)).json["reason"] == "approved_nautico_kit_unavailable"
+    fetch.assert_not_called()
     path.write_bytes(b"wrong")
     monkeypatch.setenv("CRONISPHERE_NAUTICO_KIT_SHA256", sha256(b"wrong").hexdigest())
     assert client.get(url, headers=headers(hot.OWNER_ACTOR_ID)).json["reason"] == "approved_nautico_kit_digest_unverified"
-    path.write_bytes(kit)
+    fetch.assert_not_called()
+    path.unlink()
+    monkeypatch.setattr(hot, "EPHEMERAL_KIT", tmp_path / "private-cache" / "kit.zip")
     assert client.get(url, headers=headers(hot.OWNER_ACTOR_ID)).json == {
         "account": hot.ACCOUNT, "music_verified": True, "history_clear": True,
         "send_attempted": False, "commit": COMMIT,
     }
+    fetch.assert_called_once()
+    assert hot.music_file().read_bytes() == kit
+    assert hot.music_file().stat().st_mode & 0o077 == 0
+    fetch.assert_called_once()
     account.assert_called_once()
     assert account.call_args.kwargs == {"preflight_only": True}
     marker.consume.assert_not_called()
     send.assert_not_called()
+
+
+def test_default_music_cache_rejects_wrong_download_and_does_not_fallback_for_explicit_mount(monkeypatch, tmp_path):
+    path = tmp_path / "cache" / "kit.zip"
+    monkeypatch.setattr(hot, "EPHEMERAL_KIT", path)
+    monkeypatch.setattr(hot, "KIT_BYTES", 3)
+    monkeypatch.setattr(hot, "KIT_SHA", sha256(b"kit").hexdigest())
+    fetch = Mock(return_value=b"bad")
+    monkeypatch.setattr(hot.render_reel_preview.RenderReels, "music_kit", fetch)
+    with pytest.raises(manual_reel.Held, match="approved_nautico_release_fetch_failed"):
+        hot.music_file()
+    assert not path.exists()
+    assert not list(path.parent.iterdir())
+    fetch.assert_called_once()
+    monkeypatch.setenv("CRONISPHERE_NAUTICO_KIT_PATH", str(tmp_path / "missing-private-mount.zip"))
+    with pytest.raises(manual_reel.Held, match="approved_nautico_kit_unavailable"):
+        hot.music_file()
+    fetch.assert_called_once()
 
 
 @pytest.mark.parametrize("revoke", ("actor", "clock"))

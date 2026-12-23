@@ -22,14 +22,15 @@ by a mandatory second step.
 
 ## One-post launch
 
-- Load the verified Nautico v2 excerpt ZIP into Render privately. Use an
-  existing private mounted path, or `PUT /api/one-button-hot/approved-music`
-  with `Content-Type: application/zip` and the existing dashboard secret
-  header. The upload accepts only the pinned ZIP and stays on the current
-  Render instance. After a restart, deploy or free-tier spin-down, load it
-  after the new instance is live and shortly before the dispatch. The
-  authenticated upload can be performed while the pilot is off. Keep the ZIP
-  out of the repository, Actions artifacts and logs.
+- When no private mount is configured, an authorized run loads the pinned
+  Nautico v2 excerpt ZIP from the same GitHub release as the private preview
+  workflow. It verifies the exact size and SHA-256 before installing a private
+  cache on the current Render instance. A restart or spin-down can clear the
+  cache; the next authorized run can reload it without another upload. A bad
+  download or invalid configured mount holds rather than substituting audio.
+  Advanced setup can use `CRONISPHERE_NAUTICO_KIT_PATH` or the existing private
+  `PUT /api/one-button-hot/approved-music` upload. The verify-only check can
+  populate the music cache while off without writing publication state.
 - At cutover, pause each old Reel-producing entry point, including scheduled
   and manual legacy workflows, the GitHub completion retry and scheduled
   watchdog, and the two external cron-job.org dispatch jobs. Check for any
