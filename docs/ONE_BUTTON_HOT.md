@@ -22,6 +22,11 @@ not reserve a send or call Instagram publish.
 Use `voice_only` to test Andrew's audio and word timings from the GitHub
 runner without selecting a story or contacting Render. It takes precedence
 over the full verification option.
+Both full modes use the same OpenRouter-first free text routing, including
+Groq Free when the existing key is configured. An unavailable script-review
+route stops with `HELD hot_script_provider_unavailable`. Exhausted review
+budget reports `HELD hot_script_review_budget_exhausted`. Neither hold
+selects another story or starts media preparation.
 The normal live flow remains one dispatch, not a verification click followed
 by a mandatory second step. The pilot always claims the shared News history
 and uses a separate JPEG through URL transport. These choices apply only to

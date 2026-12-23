@@ -299,3 +299,41 @@ def test_vision_rate_limit_never_routes_images_to_text_provider(monkeypatch):
         client.review_json(system="Review", user="Frame", images=[b"fixture frame"])
     post.assert_called_once()
     groq.assert_not_called()
+
+
+@pytest.mark.parametrize("outage", [True, False])
+def test_fact_review_uses_groq_only_when_openrouter_call_is_unavailable(monkeypatch, outage):
+    from unittest.mock import MagicMock
+
+    from tools import evening_script, groq_client, review_retry_state
+
+    setup(monkeypatch)
+    monkeypatch.setenv("GROQ_API_KEY", "test")
+    monkeypatch.setenv("JSON_PRIMARY_PROVIDER", "openrouter")
+    monkeypatch.setenv("ACTIONS_PROVIDER_FAST_FAIL", "1")
+    monkeypatch.delenv("GROQ_JSON_MODEL", raising=False)
+    monkeypatch.setattr(review_retry_state, "provider_reset", lambda _: 0)
+    monkeypatch.setattr(client.time, "sleep", sleep := Mock())
+    draft = {"narration": "One product was announced."}
+    sources = [{"edition": "daily_news", "newsroom": "Fixture News", "text": draft["narration"]}]
+    verdict = {"supported": outage, "natural_spoken": True, "coherent": True,
+               "visuals_relevant": True, "issues": [] if outage else ["Unsupported detail"], "narration_issues": []}
+    if outage:
+        groq = MagicMock()
+        groq.__enter__.return_value = response(json.dumps(verdict))
+        post = Mock(side_effect=[Mock(status_code=503, headers={}), groq])
+    else:
+        post = Mock(return_value=response(json.dumps(verdict)))
+    monkeypatch.setattr(client.requests, "post", post)
+    assert evening_script.review_script(draft, sources, model="fixture:free") == verdict
+    assert post.call_count == (2 if outage else 1)
+    router = post.call_args_list[0].kwargs["json"]
+    assert set(router["provider"]["max_price"].values()) == {0}
+    if outage:
+        assert post.call_args.args == (groq_client.URL,)
+        fallback = post.call_args.kwargs["json"]
+        assert fallback["model"] in groq_client.FREE_MODELS
+        assert fallback["messages"][0]["content"].startswith(router["messages"][0]["content"])
+        assert fallback["messages"][1] == router["messages"][1]
+        assert json.loads(fallback["messages"][1]["content"]) == {"reports": sources, "script": draft}
+    sleep.assert_not_called()

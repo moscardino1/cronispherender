@@ -508,3 +508,53 @@ def test_pilot_receipt_keeps_claim_fence_when_legacy_defaults_are_disabled(monke
     store.check.assert_called_once_with("claim", day, "hot", binding="binding")
     lookup.assert_not_called()
     ledger.write.assert_not_called()
+
+
+@pytest.mark.parametrize("failure", ["no_key", "both_routes", "budget"])
+def test_hot_script_outage_emits_one_private_hold_without_candidate_churn(monkeypatch, tmp_path, failure):
+    from tools import daily_news_sources, evening_render, evening_script, openrouter_client
+    from tools import review_retry_state, white_opening_preflight
+
+    worker = Mock()
+    day = "2026-12-23"
+    worker.info.return_value = {"account": hot.ACCOUNT, "commit": COMMIT, "send_attempted": False,
+                                "date": day, "known": [], "previous": []}
+    monkeypatch.setattr(hot, "Worker", Mock(return_value=worker))
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    monkeypatch.setenv("GITHUB_RUN_ID", RUN)
+    monkeypatch.setenv("GITHUB_SHA", COMMIT)
+    monkeypatch.setenv("CRONISPHERE_ONE_BUTTON_VERIFY_ONLY", "true")
+    if failure == "no_key":
+        monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    else:
+        monkeypatch.setenv("GROQ_API_KEY", "fixture")
+    monkeypatch.setattr(hot, "now", lambda: local(day, "10:00"))
+    monkeypatch.setattr(openrouter_client.time, "time", lambda: local(day, "10:00").timestamp())
+    later = local(day, "11:00").timestamp()
+    reports = [{"title": "A physical product", "url": "https://techcrunch.com/news/product"}]
+    monkeypatch.setattr(daily_news_sources, "collect_fresh_reports", collect := Mock(return_value=reports))
+    error = {
+        "no_key": openrouter_client.ProvidersUnavailable([("openrouter", "HTTP 503", None)]),
+        "both_routes": openrouter_client.ProvidersUnavailable([
+            ("openrouter", "HTTP 503", None), ("groq", "HTTP 429", later)]),
+        "budget": openrouter_client.ReviewBudgetExhausted("private sample error"),
+    }[failure]
+    monkeypatch.setattr(evening_script, "build_script", writer := Mock(side_effect=error))
+    monkeypatch.setattr(white_opening_preflight, "prepare_white_opening", visuals := Mock())
+    monkeypatch.setattr(evening_render, "render", render := Mock())
+    monkeypatch.setattr(review_retry_state, "record_unavailable", retry := Mock())
+    with pytest.raises(SystemExit) as result:
+        hot.main()
+    assert result.value.code == 2
+    expected = {
+        "no_key": "HELD hot_script_provider_unavailable openrouter=HTTP_503",
+        "both_routes": "HELD hot_script_provider_unavailable openrouter=HTTP_503 groq=HTTP_429"
+                       " not_before=2026-12-23T11:00:00-05:00",
+        "budget": "HELD hot_script_review_budget_exhausted",
+    }
+    assert summary.read_text().strip() == expected[failure]
+    collect.assert_called_once()
+    writer.assert_called_once()
+    for unused in (visuals, render, worker.verify_export, worker.deliver, retry):
+        unused.assert_not_called()

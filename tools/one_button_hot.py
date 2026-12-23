@@ -37,6 +37,33 @@ MUSIC_CACHE_LOCK = Lock()
 ROUTE_ID = "one-button-hot-v1"
 
 
+class ScriptReviewHeld(manual_reel.Held):
+    def __init__(self, error):
+        from tools.openrouter_client import ProvidersUnavailable, ReviewBudgetExhausted
+
+        reason = ("hot_script_review_budget_exhausted" if isinstance(error, ReviewBudgetExhausted)
+                  else "hot_script_provider_unavailable")
+        due = None
+        reset = error.reset_at
+        if type(reset) in (int, float) and reset > now().timestamp():
+            try:
+                due = datetime.fromtimestamp(reset, TZ)
+            except (ValueError, OverflowError, OSError):
+                pass
+        states = error.statuses if isinstance(error, ProvidersUnavailable) else {error.provider: error.status}
+        self.provider_fields = []
+        for provider in ("openrouter", "groq"):
+            if provider not in states:
+                continue
+            status = states[provider]
+            if isinstance(status, str) and re.fullmatch(
+                    r"HTTP [1-5][0-9]{2}(?: daily_quota)?|cooldown|Timeout|ConnectionError|RuntimeError", status):
+                self.provider_fields.append(f"{provider}={status.replace(' ', '_')}")
+            else:
+                self.provider_fields.append(f"provider={provider}")
+        super().__init__(reason, due)
+
+
 def now():
     return datetime.now(TZ)
 
@@ -611,6 +638,7 @@ def outcome(response):
 def build(folder, sources, context, kit):
     from tools import evening_publish, evening_render, evening_script, white_story
     from tools.white_opening_preflight import OpeningVisualUnfilmable, prepare_white_opening
+    from tools.openrouter_client import ReviewUnavailable
 
     day = context["date"]
     writer = partial(evening_script.build_script, slot="hot", hot_slot=True, word_target=72, correction=(
@@ -623,7 +651,10 @@ def build(folder, sources, context, kit):
         "cite the date or time appearing alongside that figure in the exact evidence quote, or omit the figure. "
         "Publication metadata and the editorial date cannot supply a missing date inside evidence. "
         "Apply that rule to headlines and captions too. Keep technical qualifications."))
-    script = writer(sources, day, folder / "writing")
+    try:
+        script = writer(sources, day, folder / "writing")
+    except ReviewUnavailable as exc:
+        raise ScriptReviewHeld(exc) from None
     script.update(slot="hot", manual_reel=manual_reel.VERSION, one_button_hot=white_story.HOT_MEME,
                   presentation=white_story.FORMAT, rotating_photo_card=context["cover"],
                   white_story_meme_hold=white_story.EXTENDED_MEME_HOLD, delivery_queue_id=day + "-hot",
@@ -685,10 +716,14 @@ def main():
 
     try:
         verify_only = os.getenv("CRONISPHERE_ONE_BUTTON_VERIFY_ONLY") == "true"
+        if not os.getenv("GROQ_API_KEY", "").strip():
+            print("Groq fallback is not configured.", flush=True)
         worker = Worker(os.environ["GITHUB_RUN_ID"], verify_only=verify_only)
         result = run(worker, verify_only=verify_only)
     except manual_reel.Held as exc:
         line = f"HELD {exc.reason}"
+        if isinstance(exc, ScriptReviewHeld) and exc.provider_fields:
+            line += " " + " ".join(exc.provider_fields)
         if exc.not_before:
             line += f" not_before={exc.not_before}"
         emit(line)

@@ -67,7 +67,7 @@ jobs:
           CRONISPHERE_ONE_BUTTON_VERIFY_ONLY: ${{ inputs.verify_only }}
           REEL_PREVIEW_RENDER_URL: https://cronisphere-news-bot.onrender.com
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          GROQ_API_KEY: ${{ !inputs.verify_only && secrets.GROQ_API_KEY || '' }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           JSON_PRIMARY_PROVIDER: openrouter
           REVIEW_PRIMARY_PROVIDER: openrouter
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
