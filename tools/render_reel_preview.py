@@ -116,7 +116,7 @@ def github_keys():
     return PyJWKClient(ISSUER + "/.well-known/jwks", timeout=5)
 
 
-def authorized_action(token, run_id, commit, *, audience, workflow, environment):
+def authorized_action(token, run_id, commit, *, audience, workflow, environment, actor_id=None):
     import jwt
 
     if not token or not commit or len(token) > 16_384:
@@ -130,6 +130,8 @@ def authorized_action(token, run_id, commit, *, audience, workflow, environment)
     expected = {"repository_id": REPOSITORY_ID, "workflow_ref": workflow,
                 "ref": "refs/heads/main", "event_name": "workflow_dispatch", "run_attempt": "1",
                 "environment": environment, "run_id": run_id, "sha": commit}
+    if actor_id is not None:
+        expected["actor_id"] = actor_id
     return all(claims.get(field) == value for field, value in expected.items())
 
 

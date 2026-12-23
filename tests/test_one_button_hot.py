@@ -23,6 +23,13 @@ def local(day, clock):
     return datetime.fromisoformat(f"{day}T{clock}").replace(tzinfo=TZ)
 
 
+def arm(monkeypatch, day):
+    monkeypatch.setenv("CRONISPHERE_ONE_BUTTON_HOT", "1")
+    monkeypatch.setenv("CRONISPHERE_ONE_BUTTON_HOT_DAY", day)
+    monkeypatch.setenv("CRONISPHERE_ONE_BUTTON_HOT_START", local(day, "09:45").isoformat())
+    monkeypatch.setenv("CRONISPHERE_ONE_BUTTON_HOT_EXPIRES", local(day, "10:30").isoformat())
+
+
 def test_authenticated_off_switch_and_same_run_archive(monkeypatch, tmp_path, signed_token):
     from flask import Flask
 
@@ -43,7 +50,8 @@ def test_authenticated_off_switch_and_same_run_archive(monkeypatch, tmp_path, si
     pack = BytesIO()
     write_archive(pack, tmp_path, day, "hot", RUN)
 
-    def assert_exact(folder, manifest, token, run):
+    def assert_exact(folder, manifest, token, run, *, caller_check):
+        caller_check()
         assert folder != tmp_path and run == RUN and token == "private"
         assert manifest == binding(folder, day, "hot", RUN)
         assert {name: (folder / name).read_bytes() for name in LIMITS} == files
@@ -54,7 +62,7 @@ def test_authenticated_off_switch_and_same_run_archive(monkeypatch, tmp_path, si
     monkeypatch.setattr(hot, "submit", assert_exact)
 
     def headers(**changes):
-        token = signed_token(**({"aud": hot.AUDIENCE, "environment": hot.ENVIRONMENT} | changes))
+        token = signed_token(**({"aud": hot.AUDIENCE, "environment": hot.ENVIRONMENT, "actor_id": hot.OWNER_ACTOR_ID} | changes))
         return {"Authorization": "Bearer " + token, "Content-Type": "application/zip"}
 
     url = f"{hot.ROUTE}/{RUN}/send"
@@ -62,9 +70,9 @@ def test_authenticated_off_switch_and_same_run_archive(monkeypatch, tmp_path, si
     off = client.post(url, data=pack.getvalue(), headers=headers())
     assert off.status_code == 409 and off.json["reason"] == "one_button_hot_off"
     state.assert_not_called()
-    monkeypatch.setenv("CRONISPHERE_ONE_BUTTON_HOT", "1")
-    monkeypatch.setenv("CRONISPHERE_ONE_BUTTON_HOT_DAY", day)
-    for key, wrong in [("run_id", "82"), ("sha", "b" * 40), ("run_attempt", "2"), ("event_name", "schedule")]:
+    arm(monkeypatch, day)
+    for key, wrong in [("run_id", "82"), ("sha", "b" * 40), ("run_attempt", "2"), ("event_name", "schedule"),
+                       ("actor_id", "999999")]:
         assert client.post(url, data=pack.getvalue(), headers=headers(**{key: wrong})).status_code == 404
     assert not checked
     reply = client.post(url, data=pack.getvalue(), headers=headers())
@@ -101,8 +109,7 @@ def test_render_music_loader_is_private_digest_pinned_and_usable_while_off(monke
 def delivery(monkeypatch, tmp_path):
     day = "2026-12-23"
     monkeypatch.setattr(hot, "now", lambda: local(day, "10:00"))
-    monkeypatch.setenv("CRONISPHERE_ONE_BUTTON_HOT", "1")
-    monkeypatch.setenv("CRONISPHERE_ONE_BUTTON_HOT_DAY", day)
+    arm(monkeypatch, day)
     for name in LIMITS:
         (tmp_path / name).write_bytes(b"checked")
     monkeypatch.setattr(hot, "account_snapshot", lambda *args: ([], []))
@@ -159,7 +166,7 @@ def test_two_simultaneous_contenders_can_cross_provider_fence_only_once(delivery
         for name in LIMITS:
             (folder / name).write_bytes(b"checked")
         try:
-            return hot.submit(folder, binding(folder, day, "hot", run), "fixture", run)
+            return hot.submit(folder, binding(folder, day, "hot", run), "fixture", run, caller_check=lambda: None)
         except manual_reel.Held as exc:
             return exc.reason
 
@@ -179,12 +186,12 @@ def test_uncertain_send_reconciles_exact_run_without_resend(delivery, monkeypatc
     monkeypatch.setattr(evening_publish, "publish", provider)
     monkeypatch.setattr(hot, "receipt", reconcile)
     manifest = binding(root, day, "hot", RUN)
-    assert hot.submit(root, manifest, "fixture", RUN)["instagram_reel_permalink"] == LINK
+    assert hot.submit(root, manifest, "fixture", RUN, caller_check=lambda: None)["instagram_reel_permalink"] == LINK
     provider.assert_called_once()
     reconcile.assert_called_once_with("fixture", RUN, day)
     (root / "caption.txt").write_bytes(b"edited")
     with pytest.raises(manual_reel.Held, match="same_run_export_bytes_changed"):
-        hot.submit(root, manifest, "fixture", RUN)
+        hot.submit(root, manifest, "fixture", RUN, caller_check=lambda: None)
     provider.assert_called_once()
 
 
@@ -267,3 +274,78 @@ def test_pilot_and_staged_cadence_at_target_boundaries():
     assert FIVE_STAGED.planned_send(at("20:00"), at("20:05"),
                                    [at("07:00"), at("11:30"), at("13:30"), at("15:40"), at("17:00")]) is None
     assert not PILOT.allowed(at("21:00")) and not FIVE_STAGED.allowed(at("21:00"))
+
+
+def test_grant_window_does_not_accept_missing_expired_cross_day_or_broad_scope(monkeypatch):
+    day = "2026-12-23"
+    arm(monkeypatch, day)
+    assert hot.enabled(local(day, "10:00"))
+    assert not hot.enabled(local(day, "09:44:59"))
+    assert not hot.enabled(local(day, "10:30"))
+    assert not hot.enabled(local("2026-12-24", "10:00"))
+    for expiry in ("", "2026-12-23T10:30:00", "2026-12-23T12:00:00-05:00", "2026-12-24T10:20:00-05:00"):
+        monkeypatch.setenv("CRONISPHERE_ONE_BUTTON_HOT_EXPIRES", expiry)
+        with pytest.raises(manual_reel.Held, match="invalid_grant_window"):
+            hot.require_enabled(local(day, "10:00"))
+
+
+def test_no_send_runs_owner_auth_and_read_checks_with_release_off(monkeypatch, signed_token, tmp_path):
+    from flask import Flask
+    monkeypatch.setenv("RENDER_GIT_COMMIT", COMMIT)
+    monkeypatch.delenv("CRONISPHERE_ONE_BUTTON_HOT", raising=False)
+    monkeypatch.setattr(hot, "state_token", Mock(return_value="read-scope"))
+    marker = Mock()
+    monkeypatch.setattr(hot, "first_marker", Mock(return_value=(marker, False)))
+    account = Mock(return_value=([], []))
+    monkeypatch.setattr(hot, "account_snapshot", account)
+    send = Mock()
+    monkeypatch.setattr(hot, "submit", send)
+    kit = b"approved test file"
+    path = tmp_path / "kit.zip"
+    monkeypatch.setattr(hot, "EPHEMERAL_KIT", path)
+    monkeypatch.setattr(hot, "KIT_SHA", sha256(kit).hexdigest())
+    app = Flask(__name__)
+    hot.register(app, Lock())
+    client, url = app.test_client(), f"{hot.ROUTE}/{RUN}/no-send"
+    def headers(actor):
+        return {"Authorization": "Bearer " + signed_token(aud=hot.AUDIENCE, environment=hot.ENVIRONMENT, actor_id=actor)}
+    assert client.get(url, headers=headers("99999")).status_code == 404
+    assert client.get(url, headers=headers(hot.OWNER_ACTOR_ID)).json["reason"] == "approved_nautico_kit_unavailable"
+    path.write_bytes(b"wrong")
+    monkeypatch.setenv("CRONISPHERE_NAUTICO_KIT_SHA256", sha256(b"wrong").hexdigest())
+    assert client.get(url, headers=headers(hot.OWNER_ACTOR_ID)).json["reason"] == "approved_nautico_kit_digest_unverified"
+    path.write_bytes(kit)
+    assert client.get(url, headers=headers(hot.OWNER_ACTOR_ID)).json == {
+        "account": hot.ACCOUNT, "music_verified": True, "history_clear": True,
+        "send_attempted": False, "commit": COMMIT,
+    }
+    account.assert_called_once()
+    assert account.call_args.kwargs == {"preflight_only": True}
+    marker.consume.assert_not_called()
+    send.assert_not_called()
+
+
+@pytest.mark.parametrize("revoke", ("actor", "clock"))
+def test_changes_before_provider_hold_without_send(delivery, monkeypatch, revoke):
+    folder, day = delivery
+    active = True
+    provider = Mock()
+    marker = Mock()
+    def caller_check():
+        if not active:
+            raise manual_reel.Held("one_button_hot_caller_unverified")
+    def publish(*args, one_button_before_provider, **kwargs):
+        nonlocal active
+        if revoke == "actor":
+            active = False
+        else:
+            monkeypatch.setattr(hot, "now", lambda: local(day, "10:30"))
+        one_button_before_provider()
+        return provider()
+    monkeypatch.setattr(hot, "first_marker", lambda *_: (marker, False))
+    monkeypatch.setattr(hot, "receipt", Mock(side_effect=manual_reel.Held("same_run_receipt_unavailable")))
+    monkeypatch.setattr(evening_publish, "publish", publish)
+    with pytest.raises(manual_reel.Held, match="reconcile_before_any_new_send"):
+        hot.submit(folder, binding(folder, day, "hot", RUN), "fixture", RUN, caller_check=caller_check)
+    marker.consume.assert_not_called()
+    provider.assert_not_called()

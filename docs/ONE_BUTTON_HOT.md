@@ -10,8 +10,15 @@ existing first-send marker even if the result is uncertain. A successful
 run reports the Instagram permalink.
 
 The receiver is off by default. `GET /api/one-button-hot/status` reports the
-deployed commit and whether the one-day switch is armed. An authenticated
-dispatch while it is off stops before loading music, sourcing or publishing.
+deployed commit and whether the short pilot grant is currently active. An
+authenticated normal dispatch while off stops before music, sourcing or publish.
+Only the matching `moscardino1` GitHub actor ID can call the pilot endpoints.
+Select `verify_only` on the same workflow for an owner-authenticated, read-only
+readiness check of the exact deployed SHA, Instagram account, approved kit,
+current history/pacing and unused marker. It runs with publishing off and
+cannot build, upload, reserve a send, call Instagram publish or use AI quota.
+The normal live flow remains one dispatch, not a verification click followed
+by a mandatory second step.
 
 ## One-post launch
 
@@ -31,12 +38,16 @@ dispatch while it is off stops before loading music, sourcing or publishing.
   The test deployment leaves those schedules running.
 - Set `CRONISPHERE_REEL_CUTOVER=1` when retiring the old Render sender routes.
   Only after the separate one-post launch approval, set
-  `CRONISPHERE_ONE_BUTTON_HOT=1` and `CRONISPHERE_ONE_BUTTON_HOT_DAY` to
-  the Toronto date. Keep shared story claims and separate JPEG URL upload
+  `CRONISPHERE_ONE_BUTTON_HOT=1`, `CRONISPHERE_ONE_BUTTON_HOT_DAY` to
+  the Toronto date, and `CRONISPHERE_ONE_BUTTON_HOT_START` and
+  `CRONISPHERE_ONE_BUTTON_HOT_EXPIRES` to explicit ISO timestamps with offsets.
+  Both must be on that Toronto date, nonempty, at most one hour apart, and
+  inside the pilot day; rechecked right before Instagram sends. Keep shared
+  story claims and separate JPEG URL upload
   active. Use the current 09:00 opening, two-hour minimum gap,
   three-Reel cap and 21:00 cutoff. Direct Reels count toward the cap.
 - After the dispatch, confirm the permalink and receipt. Remove the arming
-  flag when the pilot closes. The date check and create-only marker also
+  flag when the pilot closes. The short window and create-only marker also
   prevent this pilot from becoming a recurring sender.
 
 ## Staged five-post timing

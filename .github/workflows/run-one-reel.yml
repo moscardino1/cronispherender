@@ -3,6 +3,11 @@ run-name: "Hot News · one Reel"
 
 on:
   workflow_dispatch:
+    inputs:
+      verify_only:
+        description: Check account, music and history only. Makes no Reel and never posts.
+        type: boolean
+        default: false
 
 concurrency:
   group: cronisphere-one-reel
@@ -35,6 +40,7 @@ jobs:
       - name: Build, check and deliver one Hot News Reel
         env:
           ACTIONS_PROVIDER_FAST_FAIL: "1"
+          CRONISPHERE_ONE_BUTTON_VERIFY_ONLY: ${{ inputs.verify_only }}
           REEL_PREVIEW_RENDER_URL: https://cronisphere-news-bot.onrender.com
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}

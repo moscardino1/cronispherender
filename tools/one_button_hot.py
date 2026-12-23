@@ -16,7 +16,7 @@ import requests
 
 from tools import manual_reel, one_reel_pilot, render_reel_preview, story_claims
 from tools.manual_reel_stage import binding, require_run_id, write_archive
-from tools.publishing_window import TZ, next_window
+from tools.publishing_window import CUTOFF, TZ, next_window
 from tools.reel_cadence import PILOT
 
 ROUTE = "/api/one-button-hot"
@@ -24,6 +24,7 @@ AUDIENCE = "cronisphere-render-one-button-hot"
 WORKFLOW = render_reel_preview.WORKFLOW_REF
 ENVIRONMENT = "cronisphere-one-button-hot"
 ACCOUNT = "cronispherenews"
+OWNER_ACTOR_ID = "9267948"  # GitHub moscardino1, one-post pilot only.
 KIT_LIMIT = 50_000_000
 KIT_NAME = "nautico-excerpts-v2.zip"
 KIT_BYTES = render_reel_preview.MUSIC_BYTES
@@ -36,18 +37,42 @@ def now():
     return datetime.now(TZ)
 
 
+def grant_window(at):
+    if at.tzinfo is None or os.getenv("CRONISPHERE_ONE_BUTTON_HOT_DAY") != at.astimezone(TZ).date().isoformat():
+        raise manual_reel.Held("one_button_hot_invalid_grant_window")
+    try:
+        start = datetime.fromisoformat(os.getenv("CRONISPHERE_ONE_BUTTON_HOT_START", ""))
+        expires = datetime.fromisoformat(os.getenv("CRONISPHERE_ONE_BUTTON_HOT_EXPIRES", ""))
+        if start.tzinfo is None or expires.tzinfo is None:
+            raise ValueError
+        start, expires, at = (stamp.astimezone(TZ) for stamp in (start, expires, at))
+        if (start.date() != at.date() or expires.date() != at.date() or not PILOT.allowed(start)
+                or expires.time() > CUTOFF or not timedelta(0) < expires-start <= timedelta(hours=1)):
+            raise ValueError
+    except ValueError:
+        raise manual_reel.Held("one_button_hot_invalid_grant_window") from None
+    return start, expires
+
+
 def enabled(at=None):
-    at = at or now()
-    return (os.getenv("CRONISPHERE_ONE_BUTTON_HOT") == "1"
-            and os.getenv("CRONISPHERE_ONE_BUTTON_HOT_DAY") == at.date().isoformat())
+    try:
+        require_enabled(at)
+    except manual_reel.Held:
+        return False
+    return True
 
 
 def require_enabled(at=None):
     at = at or now()
-    if not enabled(at):
+    if os.getenv("CRONISPHERE_ONE_BUTTON_HOT") != "1":
         raise manual_reel.Held("one_button_hot_off")
+    if at.tzinfo is None:
+        raise manual_reel.Held("one_button_hot_invalid_grant_window")
     if not PILOT.allowed(at):
         raise manual_reel.Held("outside_pilot_window", next_window(at))
+    start, expires = grant_window(at)
+    if not start <= at.astimezone(TZ) < expires:
+        raise manual_reel.Held("one_button_hot_outside_grant_window", start if at < start else None)
 
 
 def state_token():
@@ -62,8 +87,7 @@ def music_file():
     if (not path.is_absolute() or path.is_symlink() or path.resolve().is_relative_to(Path("output").resolve())
             or not path.is_file() or not 0 < path.stat().st_size <= KIT_LIMIT):
         raise manual_reel.Held("approved_nautico_kit_unavailable")
-    wanted = os.getenv("CRONISPHERE_NAUTICO_KIT_SHA256", KIT_SHA)
-    if not re.fullmatch("[a-f0-9]{64}", wanted) or sha256(path.read_bytes()).hexdigest() != wanted:
+    if sha256(path.read_bytes()).hexdigest() != KIT_SHA:
         raise manual_reel.Held("approved_nautico_kit_digest_unverified")
     return path
 
@@ -125,12 +149,13 @@ def shared_stories(token, at):
     return [row["story"] for row in rows.values() if row["day"] >= earliest and row["state"] != "retired"]
 
 
-def account_snapshot(token, at):
+def account_snapshot(token, at, *, preflight_only=False):
     from tools import evening_publish, instagram_graph, reel_pacing
     from tools.delivery_queue import DeliveryQueue
     from tools.tech_drawn_state import TechDrawnLedger
 
-    require_enabled(at)
+    if not preflight_only:
+        require_enabled(at)
     if not story_claims.enabled("hot") or os.getenv("IG_VIDEO_UPLOAD_MODE", "url") == "resumable":
         raise manual_reel.Held("shared_claims_and_separate_cover_required")
     account_id = os.getenv("IG_GRAPH_USER_ID", "").strip()
@@ -203,7 +228,7 @@ def confirmed(row):
             "instagram_reel_permalink": link}
 
 
-def submit(folder, manifest, token, run_id):
+def submit(folder, manifest, token, run_id, *, caller_check):
     from tools import evening_publish, instagram_graph, signed_hot_receiver, white_story
 
     at = now()
@@ -213,6 +238,7 @@ def submit(folder, manifest, token, run_id):
         raise manual_reel.Held("archive_is_not_this_run")
 
     def exact():
+        caller_check()
         require_enabled()
         if binding(folder, day, "hot", run_id) != manifest:
             raise manual_reel.Held("same_run_export_bytes_changed")
@@ -245,6 +271,7 @@ def submit(folder, manifest, token, run_id):
                                 "manifest_sha256": one_reel_pilot.manifest_digest(manifest)}, run_id, run_id)
         if not signed_hot_receiver.owns(ledger, claim):
             raise manual_reel.Held("one_post_marker_unconfirmed")
+        exact()
 
     try:
         result = evening_publish.publish(folder, day, token, manual=True, slot="hot",
@@ -271,7 +298,7 @@ def register(app, publish_lock):
         return (not request.args and scheme.lower() == "bearer"
                 and render_reel_preview.authorized_action(
                     bearer, run_id, os.getenv("RENDER_GIT_COMMIT"), audience=AUDIENCE,
-                    workflow=WORKFLOW, environment=ENVIRONMENT))
+                    workflow=WORKFLOW, environment=ENVIRONMENT, actor_id=OWNER_ACTOR_ID))
 
     def held(exc):
         return jsonify({"held": True, "reason": exc.reason, "not_before": exc.not_before}), 409
@@ -303,6 +330,23 @@ def register(app, publish_lock):
             os.link(pending.name, ready)
             ready.replace(EPHEMERAL_KIT)
         return jsonify({"stored": True, "sha256": KIT_SHA})
+
+    @app.get(ROUTE + "/<run_id>/no-send")
+    def preflight_no_send(run_id):
+        if not authorized(run_id):
+            return jsonify({"ok": False}), 404
+        try:
+            token = state_token()
+            if first_marker(token)[1]:
+                raise manual_reel.Held("one_post_marker_exists")
+            music_file()
+            account_snapshot(token, now(), preflight_only=True)
+            return jsonify({"account": ACCOUNT, "music_verified": True, "history_clear": True,
+                            "send_attempted": False, "commit": os.getenv("RENDER_GIT_COMMIT")})
+        except manual_reel.Held as exc:
+            return held(exc)
+        except Exception:
+            return failure()
 
     @app.get(ROUTE + "/<run_id>/context")
     def read_context(run_id):
@@ -374,7 +418,10 @@ def register(app, publish_lock):
                     for name in render_reel_preview.LIMITS:
                         with archive.open(name) as source, (folder / name).open("xb") as target:
                             shutil.copyfileobj(source, target, length=256 * 1024)
-                    return jsonify(submit(folder, manifest, token, run_id))
+                    def exact_caller():
+                        if not authorized(run_id):
+                            raise manual_reel.Held("one_button_hot_caller_unverified")
+                    return jsonify(submit(folder, manifest, token, run_id, caller_check=exact_caller))
         except manual_reel.Held as exc:
             return held(exc)
         except Exception:
@@ -493,7 +540,16 @@ def main():
     from tools.reel_run_result import emit
 
     try:
-        result = run(Worker(os.environ["GITHUB_RUN_ID"]))
+        worker = Worker(os.environ["GITHUB_RUN_ID"])
+        if os.getenv("CRONISPHERE_ONE_BUTTON_VERIFY_ONLY") == "true":
+            proof = worker.info("/no-send")
+            if (proof.get("account") != ACCOUNT or proof.get("music_verified") is not True
+                    or proof.get("history_clear") is not True or proof.get("send_attempted") is not False
+                    or not proof.get("commit") or proof["commit"] != os.getenv("GITHUB_SHA")):
+                raise manual_reel.Held("one_button_hot_preflight_unverified")
+            emit("VERIFIED account, pinned Nautico kit and current history. No send attempted.")
+            return
+        result = run(worker)
     except manual_reel.Held as exc:
         line = f"HELD {exc.reason}"
         if exc.not_before:
