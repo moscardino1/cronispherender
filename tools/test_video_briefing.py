@@ -322,14 +322,15 @@ def test_repeated_incomplete_metadata_preserves_no_partial_audio(tmp_path):
     assert not path.exists()
 
 
-@pytest.mark.parametrize("failure", ["handshake", "disconnect", "timeout", "no_audio"])
+@pytest.mark.parametrize("failure", ["handshake", "disconnect", "timeout", "no_audio", "incomplete_audio"])
 def test_transient_speech_errors_restart_the_complete_recording(tmp_path, failure):
     from aiohttp import ClientConnectionError, WSServerHandshakeError
-    from edge_tts.exceptions import NoAudioReceived
+    from edge_tts.exceptions import IncompleteAudio, NoAudioReceived
     from unittest.mock import MagicMock, AsyncMock
     error = {"handshake": WSServerHandshakeError(None, (), status=200),
              "disconnect": ClientConnectionError("Connection closed"),
-             "timeout": asyncio.TimeoutError(), "no_audio": NoAudioReceived("No audio")}[failure]
+             "timeout": asyncio.TimeoutError(), "no_audio": NoAudioReceived("No audio"),
+             "incomplete_audio": IncompleteAudio("Early close")}[failure]
     async def partial():
         yield {"type": "audio", "data": b"partial"}
         yield {"type": "WordBoundary", "text": "Wrong", "offset": 0, "duration": 1}

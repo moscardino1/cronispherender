@@ -1,9 +1,13 @@
 name: "Cronisphere: Run one Reel"
-run-name: "Hot News · ${{ inputs.verify_only && 'full check (no post)' || 'one Reel' }}"
+run-name: "Hot News · ${{ inputs.voice_only && 'voice check (no post)' || inputs.verify_only && 'full check (no post)' || 'one Reel' }}"
 
 on:
   workflow_dispatch:
     inputs:
+      voice_only:
+        description: Check Andrew's speech and word timing. Never builds or posts a Reel.
+        type: boolean
+        default: false
       verify_only:
         description: Build and verify one Reel privately on Render. Never posts.
         type: boolean
@@ -31,13 +35,33 @@ jobs:
         with:
           python-version: "3.11"
       - run: python -m pip install -r requirements-evening.txt
+      - name: Check Andrew narration
+        if: inputs.voice_only
+        run: |
+          python - <<'PY'
+          import asyncio
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+
+          from tools.brand import reel_voice
+          from tools.video_briefing import synthesize
+
+          voice = reel_voice()
+          text = "A new chip can speed up a computer. The result depends on what the computer needs to do."
+          with TemporaryDirectory() as folder:
+              audio = Path(folder) / "speech.mp3"
+              words = asyncio.run(synthesize(text, audio, voice=voice["id"], rate=voice["rate"], pitch=voice["pitch"]))
+              print(f"VERIFIED {voice['id']}: {len(words)} timed words, {audio.stat().st_size} audio bytes")
+          PY
       - name: Ensure local media tools
+        if: ${{ !inputs.voice_only }}
         run: |
           if ! command -v ffmpeg || ! command -v ffprobe; then
             sudo apt-get update -qq
             sudo apt-get install -y -qq ffmpeg
           fi
       - name: Build, check and deliver one Hot News Reel
+        if: ${{ !inputs.voice_only }}
         env:
           ACTIONS_PROVIDER_FAST_FAIL: "1"
           CRONISPHERE_ONE_BUTTON_VERIFY_ONLY: ${{ inputs.verify_only }}

@@ -19,6 +19,9 @@ build one real Reel using the normal free-provider path. Render verifies the
 same run's exact video, JPEG cover, caption and audio. The check uses a
 separate OIDC audience, deletes its temporary archive and media, and does
 not reserve a send or call Instagram publish.
+Use `voice_only` to test Andrew's audio and word timings from the GitHub
+runner without selecting a story or contacting Render. It takes precedence
+over the full verification option.
 The normal live flow remains one dispatch, not a verification click followed
 by a mandatory second step. The pilot always claims the shared News history
 and uses a separate JPEG through URL transport. These choices apply only to

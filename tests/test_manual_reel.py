@@ -30,7 +30,8 @@ def test_one_button_workflow_preserves_legacy_schedules_during_testing():
     assert workflow["name"] == "Cronisphere: Run one Reel"
     assert set(workflow["on"]) == {"workflow_dispatch"}
     inputs = workflow["on"]["workflow_dispatch"]["inputs"]
-    assert set(inputs) == {"verify_only"}
+    assert set(inputs) == {"verify_only", "voice_only"}
+    assert inputs["voice_only"]["default"] == "false"
     assert inputs["verify_only"]["type"] == "boolean"
     assert inputs["verify_only"]["default"] == "false"
     assert workflow["permissions"] == {"contents": "read", "id-token": "write"}

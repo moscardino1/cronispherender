@@ -156,9 +156,6 @@ def build_script(stories: list, date_value: str, *, max_words: int = 130, correc
 
 async def synthesize(text: str, path: Path, *, voice: str | None = None, rate: str | None = None, pitch: str | None = None) -> list[dict]:
     import edge_tts
-    # edge-tts 7.3.1 supplies the v2 token for its own supported endpoint.
-    # The old 7.2.8 host override breaks this pairing (HTTP 200, no upgrade).
-    # https://github.com/rany2/edge-tts/pull/492
     from tools.brand import REEL_VOICE, reel_voice
     if voice is not None:
         reel_voice(voice)
@@ -166,7 +163,7 @@ async def synthesize(text: str, path: Path, *, voice: str | None = None, rate: s
     # A reel entry point validates all configured overrides before synthesis.
     voice = REEL_VOICE["id"]
     from aiohttp import ClientConnectionError, ClientResponseError, WSServerHandshakeError
-    from edge_tts.exceptions import NoAudioReceived, WebSocketError
+    from edge_tts.exceptions import IncompleteAudio, NoAudioReceived, WebSocketError
     # One complete voice track. A transient service failure restarts from zero, so
     # partial audio/timestamps can never leak into the eventual export.
     for attempt in range(3):
@@ -186,7 +183,7 @@ async def synthesize(text: str, path: Path, *, voice: str | None = None, rate: s
                 raise SpeechUnavailable("Speech service returned incomplete audio or word metadata")
             break
         except (ClientResponseError, ClientConnectionError, asyncio.TimeoutError,
-                NoAudioReceived, WebSocketError, SpeechUnavailable) as exc:
+                IncompleteAudio, NoAudioReceived, WebSocketError, SpeechUnavailable) as exc:
             path.unlink(missing_ok=True)
             status = getattr(exc, "status", None)
             transient = (not isinstance(exc, ClientResponseError)
