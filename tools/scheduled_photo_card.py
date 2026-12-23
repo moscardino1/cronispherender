@@ -39,7 +39,8 @@ def render(photo_path, script, first_visual):
     credit_line = prefix if script.get("manual_reel") else f"{prefix}: {credit}"
     with Image.open(photo_path) as original:
         return render_photo_card(original, script['headline_claim']['text'], credit_line,
-                                 color=color, series=label, preserve_photo=True)
+                                 color=color, series=label, preserve_photo=True,
+                                 hot_meme=script.get("one_button_hot") == white_story.HOT_MEME)
 
 
 def validate(folder, script, quality, visual):

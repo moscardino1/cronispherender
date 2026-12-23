@@ -20,7 +20,7 @@ LEGACY_WORKFLOWS = {
 }
 
 
-def test_preview_workflow_preserves_legacy_schedules_and_cannot_send():
+def test_one_button_workflow_preserves_legacy_schedules_during_testing():
     workflows = ROOT / ".github/workflows"
     assert LEGACY_WORKFLOWS <= {p.name for p in workflows.glob("*.yml")}
     assert "schedule" in yaml.load((workflows / "daily-hot-news.yml").read_text(), Loader=yaml.BaseLoader)["on"]
@@ -29,18 +29,16 @@ def test_preview_workflow_preserves_legacy_schedules_and_cannot_send():
     workflow = yaml.load(contents, Loader=yaml.BaseLoader)
     assert workflow["name"] == "Cronisphere: Run one Reel"
     assert set(workflow["on"]) == {"workflow_dispatch"}
-    inputs = workflow["on"]["workflow_dispatch"]["inputs"]
-    assert inputs["series"]["options"] == list(manual.SERIES)
-    assert set(inputs) == {"series", "source_urls", "single_source", "verification_fixture", "locked_preview"}
-    assert inputs["verification_fixture"]["default"] == inputs["locked_preview"]["default"] == "false"
-    assert inputs["locked_preview"]["type"] == "boolean"
+    assert workflow["on"]["workflow_dispatch"] == ""
     assert workflow["permissions"] == {"contents": "read", "id-token": "write"}
     assert workflow["concurrency"]["cancel-in-progress"] == "false"
     assert len(workflow["jobs"]) == 1
-    assert "refs/heads/main" in workflow["jobs"]["reel"]["if"]
-    env = workflow["jobs"]["reel"]["steps"][-1]["env"]
-    assert env["CRONISPHERE_REEL_MODE"] == "preview"
-    assert not {"REEL_STATE_TOKEN", "REVIEWED_REEL_RUN_ID", "SCHEDULED_POST_SECRET", "MANUAL_REEL_RECEIVER_SECRET"} & env.keys()
+    job = workflow["jobs"]["hot"]
+    assert "refs/heads/main" in job["if"]
+    assert job["environment"] == "cronisphere-one-button-hot"
+    assert job["steps"][-1]["run"] == "python -m tools.one_button_hot"
+    assert not {"GITHUB_CONTENT_LOG_TOKEN", "IG_GRAPH_ACCESS_TOKEN", "PUBLIC_MEDIA_SECRET",
+                "REVIEWED_REEL_RUN_ID", "SCHEDULED_POST_SECRET"} & job["steps"][-1]["env"].keys()
     assert "upload-artifact" not in contents
 
 

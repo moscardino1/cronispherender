@@ -184,13 +184,25 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         # The cover is extracted from the reviewed opening clip: bind its actual
         # pixels and provenance to that frame, not just a model-supplied title.
         evidence = contract["cover_relevance"]
-        review = visuals[0].get("visual_review")
-        same_photo = evidence.get("photo_sha256") == contract["cover"]["photo"]["sha256"]
-        bound_frame = (visuals[0].get("kind") == manual_reel_still.KIND if not review else
-                       evidence.get("media_sha256") == review["media_sha256"] and
-                       {"frame_sha256": evidence.get("frame_sha256"), "at_seconds": evidence.get("at_seconds")} in review["frames"])
-        if not same_photo or not bound_frame or evidence.get("reviewed") is not True:
-            raise ValueError("Cover image is missing or lacks topic relevance evidence")
+        cover_photo = folder / "cover_footage_frame.jpg"
+        independent_photo = script.get("one_button_hot") == white_story.HOT_MEME
+        if independent_photo:
+            from tools.white_footage import WHITE_METADATA_METHOD
+
+            _, opener = cut_scene_plan(script, 0, cuts[0][1], cuts[0][2], metadata_method=WHITE_METADATA_METHOD)
+            manual_reel_still.validate(opener, script["hot_cover_photo"], 0, path=cover_photo)
+            hashes = [meta.get("visual_review", {}).get("media_sha256") for meta in visuals]
+            if (set(kinds) != {"video"} or not all(hashes) or len(set(hashes)) != len(hashes)
+                    or evidence.get("photo_sha256") != brand.sha(cover_photo)):
+                raise ValueError("White Meme requires distinct moving footage and a separate genuine subject photo")
+        else:
+            review = visuals[0].get("visual_review")
+            same_photo = evidence.get("photo_sha256") == contract["cover"]["photo"]["sha256"]
+            bound_frame = (visuals[0].get("kind") == manual_reel_still.KIND if not review else
+                           evidence.get("media_sha256") == review["media_sha256"] and
+                           {"frame_sha256": evidence.get("frame_sha256"), "at_seconds": evidence.get("at_seconds")} in review["frames"])
+            if not same_photo or not bound_frame or evidence.get("reviewed") is not True:
+                raise ValueError("Cover image is missing or lacks topic relevance evidence")
         video = folder / ("tech-history.mp4" if (folder / "tech-history.mp4").exists() else "evening-briefing.mp4")
         if video_path is not None and brand.sha(video_path) != brand.sha(video):
             raise ValueError("Outgoing video differs from the QA-checked render")

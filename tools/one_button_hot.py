@@ -1,0 +1,507 @@
+"""One GitHub dispatch builds and delivers one Hot News Reel through Render."""
+from datetime import datetime, timedelta
+from functools import partial
+from hashlib import sha256
+from hmac import compare_digest
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+from tempfile import NamedTemporaryFile, TemporaryDirectory, TemporaryFile
+from urllib.parse import urlsplit
+from zipfile import ZipFile
+
+import requests
+
+from tools import manual_reel, one_reel_pilot, render_reel_preview, story_claims
+from tools.manual_reel_stage import binding, require_run_id, write_archive
+from tools.publishing_window import TZ, next_window
+from tools.reel_cadence import PILOT
+
+ROUTE = "/api/one-button-hot"
+AUDIENCE = "cronisphere-render-one-button-hot"
+WORKFLOW = render_reel_preview.WORKFLOW_REF
+ENVIRONMENT = "cronisphere-one-button-hot"
+ACCOUNT = "cronispherenews"
+KIT_LIMIT = 50_000_000
+KIT_NAME = "nautico-excerpts-v2.zip"
+KIT_BYTES = render_reel_preview.MUSIC_BYTES
+KIT_SHA = render_reel_preview.MUSIC_SHA256
+EPHEMERAL_KIT = Path("/tmp/cronisphere-approved-music") / KIT_NAME
+ROUTE_ID = "one-button-hot-v1"
+
+
+def now():
+    return datetime.now(TZ)
+
+
+def enabled(at=None):
+    at = at or now()
+    return (os.getenv("CRONISPHERE_ONE_BUTTON_HOT") == "1"
+            and os.getenv("CRONISPHERE_ONE_BUTTON_HOT_DAY") == at.date().isoformat())
+
+
+def require_enabled(at=None):
+    at = at or now()
+    if not enabled(at):
+        raise manual_reel.Held("one_button_hot_off")
+    if not PILOT.allowed(at):
+        raise manual_reel.Held("outside_pilot_window", next_window(at))
+
+
+def state_token():
+    value = os.getenv("GITHUB_CONTENT_LOG_TOKEN", "").strip()
+    if not value:
+        raise manual_reel.Held("durable_state_unavailable")
+    return value
+
+
+def music_file():
+    path = Path(os.getenv("CRONISPHERE_NAUTICO_KIT_PATH") or EPHEMERAL_KIT)
+    if (not path.is_absolute() or path.is_symlink() or path.resolve().is_relative_to(Path("output").resolve())
+            or not path.is_file() or not 0 < path.stat().st_size <= KIT_LIMIT):
+        raise manual_reel.Held("approved_nautico_kit_unavailable")
+    wanted = os.getenv("CRONISPHERE_NAUTICO_KIT_SHA256", KIT_SHA)
+    if not re.fullmatch("[a-f0-9]{64}", wanted) or sha256(path.read_bytes()).hexdigest() != wanted:
+        raise manual_reel.Held("approved_nautico_kit_digest_unverified")
+    return path
+
+
+def verify_music(folder, artifact):
+    pick = artifact["script"]["nautico_music"]
+    with ZipFile(music_file()) as kit:
+        windows = json.loads(kit.read("nautico.json"))["tracks"]
+        window = windows[pick["track"]]
+    duration = artifact["quality"]["source_end_card"]["narration_duration"]
+    if (pick["source_sha256"] != window["sha256"] or pick["offset"] < window["start"]
+            or pick["offset"] + duration > window["end"] + .001):
+        raise manual_reel.Held("nautico_pick_differs_from_approved_kit")
+    render_reel_preview.RenderReels.verify_music(folder, artifact)
+
+
+def first_marker(token):
+    ledger = one_reel_pilot.FirstSend(token)
+    response = ledger._request("GET", one_reel_pilot.STATE_PATH, allowed=(200, 404), params={"ref": ledger.branch})
+    return ledger, response.status_code != 404
+
+
+def overlap(sources, known):
+    story = story_claims.development(sources)
+    return any(story_claims.same_development(story, existing) for existing in known)
+
+
+def account_stories(media):
+    return [story_claims.development(title=row["caption"].strip().splitlines()[0], narration=row["caption"],
+                urls=direct_urls(row["caption"]), caption_only=True) for row in media if row.get("caption", "").strip()]
+
+
+def reel_receipts(media):
+    return [row for row in media if row["media_product_type"] == "REELS"]
+
+
+def direct_urls(caption):
+    # Only links that identify the underlying article. Link-in-bio references
+    # and platform profile links don't identify a story.
+    from tools.evening_sources import HOSTS
+
+    links = []
+    for match in re.findall(r"https://[^\s<>]+", caption):
+        url = match.rstrip(".,);")
+        try:
+            parts = urlsplit(url)
+            if parts.hostname in HOSTS and parts.path.strip("/") and not (parts.username or parts.password):
+                links.append(url)
+        except ValueError:
+            continue
+    return links
+
+
+def shared_stories(token, at):
+    claims = story_claims.GitHubClaims(token)
+    document, _ = claims.read_claims()
+    rows = story_claims.checked_rows(document) if document else claims.legacy(at)
+    earliest = (at.date() - timedelta(days=story_claims.HISTORY_DAYS)).isoformat()
+    return [row["story"] for row in rows.values() if row["day"] >= earliest and row["state"] != "retired"]
+
+
+def account_snapshot(token, at):
+    from tools import evening_publish, instagram_graph, reel_pacing
+    from tools.delivery_queue import DeliveryQueue
+    from tools.tech_drawn_state import TechDrawnLedger
+
+    require_enabled(at)
+    if not story_claims.enabled("hot") or os.getenv("IG_VIDEO_UPLOAD_MODE", "url") == "resumable":
+        raise manual_reel.Held("shared_claims_and_separate_cover_required")
+    account_id = os.getenv("IG_GRAPH_USER_ID", "").strip()
+    if not re.fullmatch("[0-9]+", account_id):
+        raise manual_reel.Held("instagram_account_unconfigured")
+    identity = instagram_graph._receipt_request(account_id, {"fields": "id,username"})
+    if identity.get("id") != account_id or identity.get("username") != ACCOUNT:
+        raise manual_reel.Held("wrong_instagram_account")
+    day = at.date().isoformat()
+    own, _ = evening_publish.ledger_for("daily_news", token, slot="hot").read(day)
+    if own:
+        raise manual_reel.Held("hot_has_existing_intent_or_receipt")
+    receipts = manual_reel.ledger_preflight(token, day, "hot")
+    for stamp in (day, (at.date() - timedelta(days=1)).isoformat()):
+        drawn, _ = TechDrawnLedger(token).read(stamp)
+        queued, _ = DeliveryQueue(token).read(f"{stamp}-tech_drawn")
+        if ((drawn or {}).get("state") == "publishing" or ((queued or {}).get("state") == "queued"
+                and (queued.get("dispatches") or queued.get("lease_until")))):
+            raise manual_reel.Held("legacy_drawn_delivery_needs_reconciliation")
+        if stamp == day and (drawn or {}).get("state") == "published":
+            receipts.append(drawn)
+    media = instagram_graph.recent_reel_receipts(at - timedelta(days=7), include_feed=True)
+    manual_reel.check_account(at, {"sources": []}, durable=receipts, media=reel_receipts(media))
+    if due := reel_pacing.ready_at(token, now=at, key=f"{day}-hot"):
+        raise manual_reel.Held("minimum_publish_gap", due)
+    return media, receipts
+
+
+def context(token, at):
+    from tools.reel_cover_colors import plan
+    from tools.run_evening_briefing_job import recent_story_context
+
+    require_enabled(at)
+    if first_marker(token)[1]:
+        raise manual_reel.Held("one_post_marker_exists")
+    music_file()
+    media, receipts = account_snapshot(token, at)
+    day = at.date().isoformat()
+    color = plan(token, f"{day}-hot")
+    if not color:
+        raise manual_reel.Held("cover_rotation_unavailable")
+    stories = recent_story_context(token, day, "daily_news", slot="hot")
+    own_recent = sorted([*stories, *receipts], key=lambda row: row.get("published_at") or row.get("created_at", ""),
+                        reverse=True)
+    return {"date": day, "cover": color, "known": shared_stories(token, at) + account_stories(media),
+            "previous": [{"title": row.get("title", ""), "narration": row.get("narration", ""),
+                          "editorial_sources": row.get("editorial_sources", [])} for row in stories],
+            "last_track": next((row["nautico_music"]["track"] for row in own_recent
+                                if isinstance(row.get("nautico_music"), dict)), None),
+            "previous_meme_art": sorted({row["white_meme_art"] for row in receipts if row.get("white_meme_art")})}
+
+
+def receipt(token, run_id, day):
+    from tools.evening_publish import ledger_for, reconcile
+
+    row, _ = ledger_for("daily_news", token, slot="hot").read(day)
+    if not row or row.get("one_button_run_id") != run_id:
+        raise manual_reel.Held("same_run_receipt_unavailable")
+    if row["state"] == "published" and row.get("instagram_reel_permalink"):
+        return confirmed(row)
+    return confirmed(reconcile(day, token, edition="daily_news", slot="hot") or {})
+
+
+def confirmed(row):
+    link = row.get("instagram_reel_permalink", "")
+    if (not row.get("instagram_reel_media_id") or not re.fullmatch(
+            r"https://www\.instagram\.com/(?:cronispherenews/)?(?:p|reel)/[A-Za-z0-9_-]+/?", link)):
+        raise manual_reel.Held("instagram_permalink_unconfirmed")
+    return {"published": True, "instagram_reel_media_id": row["instagram_reel_media_id"],
+            "instagram_reel_permalink": link}
+
+
+def submit(folder, manifest, token, run_id):
+    from tools import evening_publish, instagram_graph, signed_hot_receiver, white_story
+
+    at = now()
+    require_enabled(at)
+    day = at.date().isoformat()
+    if (manifest.get("run_id"), manifest.get("date"), manifest.get("slot")) != (run_id, day, "hot"):
+        raise manual_reel.Held("archive_is_not_this_run")
+
+    def exact():
+        require_enabled()
+        if binding(folder, day, "hot", run_id) != manifest:
+            raise manual_reel.Held("same_run_export_bytes_changed")
+
+    exact()
+    media, durable = account_snapshot(token, at)
+    artifact = evening_publish.validate_artifact(folder, day, edition="daily_news", slot="hot")
+    script, quality = artifact["script"], artifact["quality"]
+    if (script.get("one_button_hot") != white_story.HOT_MEME or script.get("locked_preview")
+            or quality.get("render_run_id") != run_id or script.get("replay")):
+        raise manual_reel.Held("expected_current_same_run_white_meme")
+    manual_reel.require_format(artifact, publish=True)
+    verify_music(folder, artifact)
+    if overlap(script["sources"], shared_stories(token, at) + account_stories(media)):
+        raise manual_reel.Held("development_already_published")
+    manual_reel.check_account(at, script, durable=durable, media=reel_receipts(media))
+    exact()
+    ledger, already_taken = first_marker(token)
+    if already_taken:
+        raise manual_reel.Held("one_post_marker_exists")
+
+    def fence():
+        exact()
+        at = now()
+        recent = instagram_graph.recent_reel_receipts(at - timedelta(days=7), include_feed=True)
+        if overlap(script["sources"], account_stories(recent)):
+            raise manual_reel.Held("development_already_published")
+        manual_reel.check_account(at, script, durable=durable, media=reel_receipts(recent))
+        claim = ledger.consume({"route": ROUTE_ID, "run_id": run_id, "slot": "hot", "date": day,
+                                "manifest_sha256": one_reel_pilot.manifest_digest(manifest)}, run_id, run_id)
+        if not signed_hot_receiver.owns(ledger, claim):
+            raise manual_reel.Held("one_post_marker_unconfirmed")
+
+    try:
+        result = evening_publish.publish(folder, day, token, manual=True, slot="hot",
+                                         one_button_before_provider=fence)
+        return confirmed(result)
+    except Exception:
+        # Read back the exact media receipt. Never submit the archive or call
+        # media_publish a second time, including on an ambiguous transport failure.
+        try:
+            return receipt(token, run_id, day)
+        except Exception:
+            raise manual_reel.Held("send_not_confirmed_reconcile_before_any_new_send") from None
+
+
+def register(app, publish_lock):
+    from flask import jsonify, request, send_file
+
+    def authorized(run_id):
+        try:
+            require_run_id(run_id)
+        except ValueError:
+            return False
+        scheme, _, bearer = request.headers.get("Authorization", "").partition(" ")
+        return (not request.args and scheme.lower() == "bearer"
+                and render_reel_preview.authorized_action(
+                    bearer, run_id, os.getenv("RENDER_GIT_COMMIT"), audience=AUDIENCE,
+                    workflow=WORKFLOW, environment=ENVIRONMENT))
+
+    def held(exc):
+        return jsonify({"held": True, "reason": exc.reason, "not_before": exc.not_before}), 409
+
+    def failure():
+        return jsonify({"held": True, "reason": "receiver_could_not_verify_safe_delivery"}), 503
+
+    @app.get(ROUTE + "/status")
+    def status():
+        return jsonify({"enabled": enabled(), "commit": os.getenv("RENDER_GIT_COMMIT")})
+
+    @app.put(ROUTE + "/approved-music")
+    def load_approved_music():
+        secret = os.getenv("DASHBOARD_SECRET", "").encode()
+        supplied = request.headers.get("X-Dashboard-Secret", "").encode()
+        if not secret or not compare_digest(secret, supplied):
+            return jsonify({"ok": False}), 404
+        if request.mimetype != "application/zip" or request.content_length != KIT_BYTES:
+            return jsonify({"ok": False}), 400
+        folder = EPHEMERAL_KIT.parent
+        folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+        with NamedTemporaryFile(dir=folder) as pending:
+            shutil.copyfileobj(request.stream, pending, length=256 * 1024)
+            pending.seek(0)
+            if sha256(pending.read()).hexdigest() != KIT_SHA:
+                return jsonify({"ok": False}), 400
+            # No readable path until an entire approved file has been checked.
+            ready = Path(pending.name).with_suffix(".ready")
+            os.link(pending.name, ready)
+            ready.replace(EPHEMERAL_KIT)
+        return jsonify({"stored": True, "sha256": KIT_SHA})
+
+    @app.get(ROUTE + "/<run_id>/context")
+    def read_context(run_id):
+        if not authorized(run_id):
+            return jsonify({"ok": False}), 404
+        try:
+            require_enabled()
+            result = jsonify(context(state_token(), now()))
+            result.headers["Cache-Control"] = "private, no-store"
+            return result
+        except manual_reel.Held as exc:
+            return held(exc)
+        except Exception:
+            return failure()
+
+    @app.get(ROUTE + "/<run_id>/music")
+    def get_music(run_id):
+        if not authorized(run_id):
+            return jsonify({"ok": False}), 404
+        try:
+            require_enabled()
+            if first_marker(state_token())[1]:
+                raise manual_reel.Held("one_post_marker_exists")
+            result = send_file(music_file(), as_attachment=True, conditional=False, etag=False)
+            result.headers["Cache-Control"] = "private, no-store"
+            return result
+        except manual_reel.Held as exc:
+            return held(exc)
+        except Exception:
+            return failure()
+
+    @app.get(ROUTE + "/<run_id>/receipt")
+    def get_receipt(run_id):
+        if not authorized(run_id):
+            return jsonify({"ok": False}), 404
+        try:
+            return jsonify(receipt(state_token(), run_id, now().date().isoformat()))
+        except manual_reel.Held as exc:
+            return held(exc)
+        except Exception:
+            return failure()
+
+    @app.post(ROUTE + "/<run_id>/send")
+    def send(run_id):
+        if not authorized(run_id):
+            return jsonify({"ok": False}), 404
+        if not publish_lock.acquire(blocking=False):
+            return held(manual_reel.Held("publisher_busy"))
+        try:
+            require_enabled()
+            token = state_token()
+            if first_marker(token)[1]:
+                raise manual_reel.Held("one_post_marker_exists")
+            length = request.content_length
+            if request.mimetype != "application/zip" or not length or length > render_reel_preview.MAX_UPLOAD:
+                return jsonify({"ok": False}), 413
+            with TemporaryFile() as pack:
+                shutil.copyfileobj(request.stream, pack, length=256 * 1024)
+                if pack.tell() != length:
+                    return jsonify({"ok": False}), 400
+                pack.seek(0)
+                manifest = render_reel_preview.archive_manifest(pack, run_id)
+                # Instagram fetches through the existing authenticated media route.
+                # The draft archive stays off that route and the export is removed after handoff.
+                parent = Path("output/evening_briefing")
+                parent.mkdir(parents=True, exist_ok=True)
+                with TemporaryDirectory(prefix="one-button-", dir=parent) as temporary, ZipFile(pack) as archive:
+                    folder = Path(temporary)
+                    for name in render_reel_preview.LIMITS:
+                        with archive.open(name) as source, (folder / name).open("xb") as target:
+                            shutil.copyfileobj(source, target, length=256 * 1024)
+                    return jsonify(submit(folder, manifest, token, run_id))
+        except manual_reel.Held as exc:
+            return held(exc)
+        except Exception:
+            return failure()
+        finally:
+            publish_lock.release()
+
+
+class Worker:
+    def __init__(self, run_id):
+        require_run_id(run_id)
+        self.run_id = run_id
+        base = render_reel_preview.RenderReels(os.environ["REEL_PREVIEW_RENDER_URL"]).base
+        self.root = f"{base}{ROUTE}/{run_id}"
+
+    def request(self, method, path, **kwargs):
+        with requests.get(os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"], params={"audience": AUDIENCE},
+                          headers={"Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]},
+                          allow_redirects=False, timeout=(5, 15)) as token:
+            token.raise_for_status()
+            bearer = token.json()["value"]
+        return requests.request(method, self.root + path, headers={
+            "Authorization": "Bearer " + bearer, **kwargs.pop("headers", {}),
+        }, allow_redirects=False, timeout=(10, 300), **kwargs)
+
+    def info(self, path):
+        with self.request("GET", path) as response:
+            return outcome(response)
+
+    def music(self):
+        with self.request("GET", "/music", stream=True) as response:
+            if not response.ok:
+                outcome(response)
+            payload = bytearray()
+            for chunk in response.iter_content(256 * 1024):
+                payload.extend(chunk)
+                if len(payload) > KIT_LIMIT:
+                    raise manual_reel.Held("approved_nautico_kit_too_large")
+            return bytes(payload)
+
+    def deliver(self, folder, day):
+        with TemporaryFile() as pack:
+            write_archive(pack, folder, day, "hot", self.run_id)
+            pack.seek(0)
+            try:
+                with self.request("POST", "/send", data=pack, headers={"Content-Type": "application/zip"}) as response:
+                    result = outcome(response)
+            except (requests.RequestException, ValueError):
+                return confirmed(self.info("/receipt"))
+            except manual_reel.Held as exc:
+                if exc.reason in {"send_not_confirmed_reconcile_before_any_new_send",
+                                  "receiver_could_not_verify_safe_delivery", "instagram_permalink_unconfirmed"}:
+                    return confirmed(self.info("/receipt"))
+                raise
+        return confirmed(result)
+
+
+def outcome(response):
+    result = response.json()
+    if not response.ok:
+        raise manual_reel.Held(result.get("reason", "receiver_blocked"),
+                               datetime.fromisoformat(result["not_before"]) if result.get("not_before") else None)
+    return result
+
+
+def build(folder, sources, context, kit):
+    from tools import evening_publish, evening_render, evening_script, white_story
+    from tools.white_opening_preflight import prepare_white_opening
+
+    day = context["date"]
+    writer = partial(evening_script.build_script, slot="hot", hot_slot=True, correction=(
+        "Open with the maker, what it built or demonstrated, and why it matters, using two short spoken "
+        "sentences if needed. Describe a physical subject we can actually film. Use at most two useful "
+        "sourced figures and omit incidental dates, prices or specs. Keep technical qualifications."))
+    script = writer(sources, day, folder / "writing")
+    script.update(slot="hot", manual_reel=manual_reel.VERSION, one_button_hot=white_story.HOT_MEME,
+                  presentation=white_story.FORMAT, rotating_photo_card=context["cover"],
+                  white_story_meme_hold=white_story.EXTENDED_MEME_HOLD, delivery_queue_id=day + "-hot",
+                  previous_meme_art=context["previous_meme_art"])
+    script = prepare_white_opening(script, folder, slot="hot")
+    evening_render.render(script, folder, music_kit=kit, last_track=context["last_track"])
+    artifact = evening_publish.validate_artifact(folder, day, edition="daily_news", slot="hot")
+    manual_reel.require_format(artifact, publish=True)
+
+
+def run(worker):
+    from tools.daily_news_sources import NoEligibleSourcePair, collect_fresh_reports
+    from tools.evening_script import EditorialRejected
+    from tools.white_footage import FootageMetadataNoMatch
+
+    policy = worker.info("/context")
+    day = policy["date"]
+    kit = worker.music()
+    known = list(policy["known"])
+    for attempt in range(2):
+        try:
+            sources = collect_fresh_reports(day, "daily_news", recent_stories=policy["previous"],
+                pair_validator=lambda pair: manual_reel.has_today_reporting(pair, day) and not overlap(pair, known))
+        except NoEligibleSourcePair:
+            raise manual_reel.Held("no_fresh_distinct_story") from None
+        known.append(story_claims.development(sources))
+        try:
+            with TemporaryDirectory(prefix="cronisphere-one-button-") as out:
+                folder = Path(out)
+                build(folder, sources, policy, kit)
+                return worker.deliver(folder, day)
+        except (EditorialRejected, FootageMetadataNoMatch) as exc:
+            if attempt:
+                raise manual_reel.Held("no_checked_story_after_one_alternative") from exc
+        except manual_reel.Held as exc:
+            if attempt or exc.reason != "development_already_published":
+                raise
+
+
+def main():
+    from tools.reel_run_result import emit
+
+    try:
+        result = run(Worker(os.environ["GITHUB_RUN_ID"]))
+    except manual_reel.Held as exc:
+        line = f"HELD {exc.reason}"
+        if exc.not_before:
+            line += f" not_before={exc.not_before}"
+        emit(line)
+        raise SystemExit(2) from None
+    emit(f"PUBLISHED {result['instagram_reel_permalink']}")
+
+
+if __name__ == "__main__":
+    main()

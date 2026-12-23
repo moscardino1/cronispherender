@@ -354,7 +354,7 @@ def finalize_claimed_receipt(ledger, day, slot, token):
 
 
 def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queue_id=None, manual=False,
-            reviewed_pilot=None, signed_hot_before_provider=None):
+            reviewed_pilot=None, signed_hot_before_provider=None, one_button_before_provider=None):
     saved = json.loads((folder / "script.json").read_text())
     from tools import manual_reel
     if reviewed_pilot is not None:
@@ -369,8 +369,19 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
             or saved.get("edition") != "daily_news" or saved.get("delivery_queue_id")
             or saved.get("hot_format") or saved.get("files_white_format") or saved.get("replay")):
         raise ValueError("The signed sender only accepts its ordinary Hot preview")
+    one_button = one_button_before_provider is not None
+    if one_button:
+        from tools.white_story import HOT_MEME
+
+        if (not callable(one_button_before_provider) or signed_hot or reviewed_pilot is not None
+                or not manual or slot != "hot" or pilot or youtube or queue_id
+                or saved.get("edition") != "daily_news" or saved.get("one_button_hot") != HOT_MEME
+                or saved.get("hot_format") or saved.get("files_white_format") or saved.get("replay")):
+            raise ValueError("Expected the same-run Hot News export")
+    if bool(saved.get("one_button_hot")) != one_button:
+        raise ValueError("One-button exports require their authenticated receiver")
     if bool(saved.get("manual_reel")) != manual or (manual and not manual_reel.enabled()
-            and reviewed_pilot is None and not signed_hot):
+            and reviewed_pilot is None and not signed_hot and not one_button):
         raise ValueError("Manual White Story requires its authorized publication route")
     white = saved.get("hot_format")
     files_format = saved.get("files_white_format")
@@ -416,7 +427,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
                     and not (prior["state"] == "deferred" and prior.get("no_send_id") and queue_key is None))):
             raise story_claims.ClaimBlocked("Prior News intent belongs to a different artifact or queue")
         if prior and prior["state"] == "published":
-            if reviewed_pilot is not None or signed_hot:
+            if reviewed_pilot is not None or signed_hot or one_button:
                 raise manual_reel.Held("pilot_legacy_hot_intent_or_receipt_exists")
             return reconcile(day, token, edition=edition, **slot_options)
     queued = queued_request(token, queue_key) if queue_key else None
@@ -427,7 +438,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
     publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued, manual=manual, **slot_options)
     existing = reconcile(day, token, edition=edition, **slot_options)
     if existing:
-        if reviewed_pilot is not None or signed_hot:
+        if reviewed_pilot is not None or signed_hot or one_button:
             raise manual_reel.Held("pilot_legacy_hot_intent_or_receipt_exists")
         return existing
     if not os.getenv("IG_GRAPH_ACCESS_TOKEN") or not os.getenv("IG_GRAPH_USER_ID"):
@@ -491,6 +502,9 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
         intent["pilot_preview_run_id"] = reviewed_pilot
     if signed_hot:
         intent["signed_hot_preview_run_id"] = artifact["quality"]["render_run_id"]
+    if one_button:
+        intent.update(one_button_run_id=artifact["quality"]["render_run_id"],
+                      white_meme_art=artifact["script"]["white_story_meme"]["art"])
     if manual:
         from tools.manual_reel_stage import binding as review_binding
         from tools.reel_pacing import require_reservation as require_pacing_reservation
@@ -500,18 +514,18 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
                       review_files=review_binding(folder, day, slot, render_run)["files"])
     if slot in NEWS_SLOTS or files_format or manual:
         caption_for_receipt = artifact["caption"]
-        if claimed or files_format or manual:
+        if (claimed or files_format or manual) and not one_button:
             from tools.instagram_tags import prepare_instagram_caption
             caption_for_receipt = prepare_instagram_caption(caption_for_receipt)[:2200]
         intent["caption_digest"] = hashlib.sha256(caption_for_receipt.strip().encode()).hexdigest()
     prior_intent, prior_sha = ledger.read(day)
-    if signed_hot and prior_intent is not None:
+    if (signed_hot or one_button) and prior_intent is not None:
         raise manual_reel.Held("pilot_legacy_hot_intent_or_receipt_exists")
     if manual and prior_intent and prior_intent.get("review_files") != intent["review_files"]:
         raise manual_reel.Held("prior_intent_requires_its_exact_export")
     cover_binding = None
     photo_card = artifact["script"].get("rotating_photo_card")
-    if signed_hot and photo_card is None:
+    if (signed_hot or one_button) and photo_card is None:
         raise ValueError("Signed Hot requires its verified separate cover")
     if photo_card is not None:
         from tools.reel_cover_colors import ColorHistory, reserve
@@ -591,8 +605,15 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
                 require_reservation(ColorHistory(token), **cover_binding)
                 if signed_hot:
                     signed_hot_before_provider()
+                if one_button:
+                    row = story_claims.store(token).check(claim, day, slot, binding=binding)
+                    if row["state"] != "sending" or row.get("send_id") != send_id:
+                        raise story_claims.ClaimBlocked("Hot News no longer owns the provider send")
+                    one_button_before_provider()
 
             qa.update(require_separate_cover=True, verify_cover_send=verify_cover_send)
+        if one_button:
+            qa["exact_caption"] = True
         posted = publish_reel(artifact["video"], artifact["caption"], str(folder), cover_path=artifact["cover"], **qa)
     except WindowClosedBeforePublish:
         if cover_binding:

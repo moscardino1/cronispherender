@@ -48,10 +48,10 @@ def identity(url):
     return parts.hostname.lower().removeprefix("www.") + (parts.path.rstrip("/") or "/")
 
 
-def development(sources=(), *, urls=(), title="", narration=""):
+def development(sources=(), *, urls=(), title="", narration="", caption_only=False):
     reports = [{"title": source["title"], "url": source["url"]} for source in sources]
     refs = sorted({identity(url) for url in [*urls, *(source["url"] for source in reports)]})
-    if not refs or (not reports and not title and not narration):
+    if (not refs and not caption_only) or not (reports or title or narration):
         raise ClaimBlocked("News intent lacks identifiable reporting")
     if any(not source["title"].strip() for source in reports):
         raise ClaimBlocked("News source lacks a title")

@@ -54,6 +54,17 @@ LEGACY_ART = {
                        "credit": "Jan Steen, The Village School, National Gallery of Ireland, public domain",
                        "source_url": "https://commons.wikimedia.org/wiki/File:Jan_Steen_-_The_Village_School_(National_Gallery_of_Ireland).jpg"},
 }
+HOT_PAINTINGS = {
+    "met_438817": ("Edgar Degas, The Dance Class (1874)",
+                   "862cec29085e76e237c7dfee541030e8b93ce8b5f7d14a82f61c78f9cca5af88"),
+    "met_436535": ("Vincent van Gogh, Wheat Field with Cypresses (1889)",
+                   "a27d650e30b3ce7023b83bc923b8cb531dbbf336a85602e25e67cc4bb13bb49d"),
+    "met_435868": ("Paul Cézanne, The Card Players (1890–92)",
+                   "ccf5e07edd67646a30c29fd64524c459861651c04c2c75a08c00728dc51fc074"),
+    "met_435882": ("Paul Cézanne, Still Life with Apples and a Pot of Primroses (ca. 1890)",
+                   "5f69eef713a169e948e0063fc25bae275559da428eaa052df0a33feff589af46"),
+}
+PAINTING_ROTATION = (*LEGACY_ART, *HOT_PAINTINGS)
 
 
 class MemeMissing(ValueError):
@@ -99,11 +110,48 @@ def select(script):
     return angle, art_id, punchline.format(actor=f"{actor[0].upper()}, " if actor else "")
 
 
+def hot_selection(script, angle, punchline):
+    """Keep the reviewed subject in the joke and avoid already used artwork."""
+    from tools.daily_news_sources import headline_words
+
+    excluded = set(script.get("previous_meme_art", ()))
+    candidates = [art for art in PAINTING_ROTATION if art not in excluded]
+    if not candidates:
+        fail("no_unused_paintings")
+    headline = script["headline_claim"]["text"]
+    seed = hashlib.sha256(f"{script['date']}|{headline}".encode()).digest()
+    selected_art = candidates[int.from_bytes(seed[:8], "big") % len(candidates)]
+    actor = ACTOR.search(headline)
+    words = set(headline_words({"title": headline}))
+    tokens = [token for token in re.findall(r"[A-Za-z][A-Za-z0-9-]*", headline)
+              if (token.lower() in words or token.lower().rstrip("s") in words)
+              and not re.fullmatch(r"announc\w*|unveil\w*|launch\w*|reveal\w*|introduc\w*", token, re.I)]
+    if actor:
+        tokens = [actor[0], *(token for token in tokens if token.casefold() != actor[0].casefold())]
+    subject = " ".join(tokens[:2])[:24] or headline.split()[0][:24]
+    if angle == "fallback":
+        punchline = f"{subject} has entered the group chat."
+    else:
+        if actor and punchline.startswith(f"{actor[0].upper()}, "):
+            punchline = f"{actor[0]}, {punchline.split(', ', 1)[1].lower()}"
+        else:
+            punchline = f"{subject}: {punchline.lower()}"
+    return selected_art, punchline
+
+
 def asset_for(asset_id, root):
     from tools import brand, brand_current
 
     try:
-        asset = LEGACY_ART.get(asset_id) or brand_current.library()[asset_id]
+        if asset_id in HOT_PAINTINGS:
+            credit, digest = HOT_PAINTINGS[asset_id]
+            number = asset_id.removeprefix("met_")
+            asset = {"path": f"assets/white-story/painting-{number}.jpg", "license": "public_domain",
+                     "tags": ["painting"], "focal_point": [.5, .5], "sha256": digest,
+                     "credit": f"{credit}, The Metropolitan Museum of Art, public domain",
+                     "source_url": f"https://www.metmuseum.org/art/collection/search/{number}"}
+        else:
+            asset = LEGACY_ART.get(asset_id) or brand_current.library()[asset_id]
         path = root / asset["path"]
         if (asset["license"] not in {"cc0", "public_domain"} or not asset["tags"]
                 or not asset["source_url"].startswith("https://") or not asset["credit"]

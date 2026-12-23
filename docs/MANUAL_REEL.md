@@ -1,5 +1,8 @@
 # Manual Reel operations
 
+The current `main` workflow runs the [one-button Hot News pilot](ONE_BUTTON_HOT.md).
+The instructions below describe the earlier preview rollout.
+
 During the preview rollout, use **Cronisphere: Run one Reel** on `main`
 and choose one series. The workflow has preview-only permissions and takes
 no publish or resume input. Existing schedules and publishing continue.

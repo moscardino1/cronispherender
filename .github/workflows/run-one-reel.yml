@@ -1,32 +1,8 @@
 name: "Cronisphere: Run one Reel"
-run-name: "${{ inputs.series }} · private preview"
+run-name: "Hot News · one Reel"
 
 on:
   workflow_dispatch:
-    inputs:
-      series:
-        description: Reel series
-        type: choice
-        required: true
-        options:
-          - Hot News
-          - Tech Files
-          - Daily Brief / After the Close
-      source_urls:
-        description: Optional approved newsroom URLs for Hot or Brief.
-        type: string
-      single_source:
-        description: Use the existing CNBC-only explicit source policy
-        type: boolean
-        default: false
-      locked_preview:
-        description: Use the protected exact-script and archival-opening preview.
-        type: boolean
-        default: false
-      verification_fixture:
-        description: Use the synthetic voice-only Tech Files fixture to check private Render delivery
-        type: boolean
-        default: false
 
 concurrency:
   group: cronisphere-one-reel
@@ -37,11 +13,11 @@ permissions:
   id-token: write
 
 jobs:
-  reel:
+  hot:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
     runs-on: ubuntu-22.04
     timeout-minutes: 25
-    environment: cronisphere-reel-preview
+    environment: cronisphere-one-button-hot
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,39 +32,9 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -y -qq ffmpeg
           fi
-      - name: Verify private Render delivery with the synthetic fixture
-        if: inputs.verification_fixture
-        env:
-          FIXTURE_SERIES: ${{ inputs.series }}
-          LOCKED_PREVIEW: ${{ inputs.locked_preview }}
-          REEL_FIXTURE_VOICE: "1"
-          REEL_PREVIEW_RENDER_URL: https://cronisphere-news-bot.onrender.com
-          YOUTUBE_FFMPEG_THREADS: "2"
-        run: |
-          set -euo pipefail
-          if [[ "$FIXTURE_SERIES" != "Tech Files" || "$LOCKED_PREVIEW" == "true" ]]; then
-            echo "The synthetic verification fixture is Tech Files."
-            exit 1
-          fi
-          if ! command -v espeak-ng; then
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq espeak-ng
-          fi
-          python -m pip install pytest
-          fixture_root="$RUNNER_TEMP/reel-preview-fixture"
-          python -m pytest -q 'tests/test_scheduled_white_story.py::test_complete_white_render_uses_only_cleared_metadata[True-news-tech_files-False]' --basetemp "$fixture_root"
-          python -m tools.render_reel_preview "$fixture_root"
-      - name: Run one Reel
-        if: ${{ !inputs.verification_fixture }}
+      - name: Build, check and deliver one Hot News Reel
         env:
           ACTIONS_PROVIDER_FAST_FAIL: "1"
-          CRONISPHERE_REEL_SERIES: ${{ inputs.series }}
-          CRONISPHERE_REEL_MODE: preview
-          NEWS_SOURCE_URLS: ${{ inputs.source_urls }}
-          NEWS_SINGLE_SOURCE: ${{ inputs.single_source }}
-          CRONISPHERE_LOCKED_PREVIEW: ${{ inputs.locked_preview }}
-          CRONISPHERE_LOCKED_DRAFT: ${{ inputs.locked_preview && secrets.CRONISPHERE_LOCKED_DRAFT || '' }}
-          GITHUB_TOKEN: ${{ github.token }}
           REEL_PREVIEW_RENDER_URL: https://cronisphere-news-bot.onrender.com
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
@@ -98,4 +44,4 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           VIDEO_PROVIDERS: pexels,commons,pixabay
           YOUTUBE_FFMPEG_THREADS: "2"
-        run: python -m tools.run_evening_briefing_job
+        run: python -m tools.one_button_hot

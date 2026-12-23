@@ -433,7 +433,8 @@ def select_white_footage(script, scenes, folder, used_clips, *, record_usage=Tru
             clips[i] = select_reviewed_clip(*plans[i], folder, stock, i,
                                             scene["end"] - scene["start"], used_clips, **options)
         except FootageMetadataNoMatch as exc:
-            if script.get("manual_reel") and not stills and "white_shot_repair" not in script:
+            if (script.get("manual_reel") and not script.get("one_button_hot")
+                    and not stills and "white_shot_repair" not in script):
                 from tools.manual_reel_still import select
 
                 if still := select(*plans[i], i, folder, stills):
@@ -520,7 +521,7 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
     plans = [footage_scene_plan(script, scene, i) for i, scene in enumerate(scenes)]
     from tools.footage_probe import probe_all
     from tools.openrouter_client import FootageReviewUnavailable, ReviewUnavailable
-    from tools.white_footage import FootageMetadataNoMatch
+    from tools.white_footage import FootageMetadataNoMatch, WHITE_METADATA_METHOD
     if white and white_footage_plan is not None:
         options = {"record_usage": False} if script.get("manual_reel") else {}
         clips = white_footage_plan.bind(script, folder, used_clips, **options)
@@ -530,6 +531,19 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
     else:
         probe_all([p[0] for p in plans], [p[1] for p in plans], folder,
                   used=used_clips, queued=bool(script.get("delivery_queue_id")))
+    hot_meme = script.get("one_button_hot") == white_story.HOT_MEME
+    if hot_meme:
+        from tools.manual_reel_still import select as select_photo
+
+        opening_story, opening_scene = footage_scene_plan(script, scenes[0], 0, metadata_method=WHITE_METADATA_METHOD)
+        selected_photo = select_photo(opening_story, opening_scene, 0, folder, set())
+        if selected_photo is None:
+            raise FootageMetadataNoMatch(0, reason="no_licensed_subject_cover_photo")
+        _, actual_photo, proof = selected_photo
+        shutil.copyfile(actual_photo, cover_photo)
+        script["hot_cover_photo"] = proof
+        cover_relevance = {"photo_sha256": digest(cover_photo), "reviewed": True}
+    seen_media = set()
     for position, (i, scene, _) in enumerate(footage_cuts(script)):
         seconds = scene["end"] - scene["start"]
         segment_audio = folder / f"voice_{i}.wav"
@@ -557,6 +571,11 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
             if white and not isinstance(exc, FootageMetadataNoMatch):
                 raise FootageReviewUnavailable.from_error(exc) from exc
             raise
+        if hot_meme:
+            media_hash = meta.get("visual_review", {}).get("media_sha256")
+            if kind != "video" or not media_hash or media_hash in seen_media:
+                raise FootageMetadataNoMatch(i, reason="white_meme_requires_distinct_moving_video")
+            seen_media.add(media_hash)
         if kind != "video":
             from tools import manual_reel_still
 
@@ -577,7 +596,7 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
             photos.append(photo)
             if i == 0:
                 cover_relevance = relevance
-        elif position == 0:
+        elif position == 0 and not hot_meme:
             from tools.tech_video_review import extract_reviewed_cover
             cover_relevance = extract_reviewed_cover(media, meta["visual_review"], cover_photo)
         _render_daily_stock_segment(clip=media, source_credit="",
@@ -682,11 +701,15 @@ def build_caption(script):
         hook = f"CATCH-UP — {script['date']}\n" + hook
     edition = script.get("edition", "after_close")
     slot = script.get("slot", "news") if script.get("manual_reel") else "news"
-    return caption(hook, facts,
+    result = caption(hook, facts,
         script.get("why_it_matters") or script["caption"], script["question"],
         [source["newsroom"] for source in script["sources"]],
         marker=marker_for(script["date"], edition, slot=slot), credits=script.get("visual_credits", []),
         omit_why=omits_caption_why(script, edition))
+    if script.get("one_button_hot"):
+        from tools.instagram_tags import prepare_instagram_caption
+        return prepare_instagram_caption(result)
+    return result
 
 
 def render_card_mode(script, audio, words, folder, ffmpeg, ffprobe, *, assets_folder=None,

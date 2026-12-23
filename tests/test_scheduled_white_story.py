@@ -295,11 +295,12 @@ def synthesize_fixture_words(lines, folder, ffmpeg):
     return audio, timings
 
 
-@pytest.mark.parametrize("slot,edition,merge", [
-    ("news", "tech_files", False), ("hot", "daily_news", True), ("news", "after_close", False),
+@pytest.mark.parametrize("slot,edition,merge,manual,hot_meme", [
+    *((slot, edition, merge, manual, False) for manual in (False, True) for slot, edition, merge in (
+        ("news", "tech_files", False), ("hot", "daily_news", True), ("news", "after_close", False))),
+    pytest.param("hot", "daily_news", False, True, True, id="one-button-hot-meme"),
 ])
-@pytest.mark.parametrize("manual", [False, True])
-def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch, capfd, slot, edition, merge, manual):
+def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch, capfd, slot, edition, merge, manual, hot_meme):
     from datetime import datetime
     import json
     import os
@@ -351,13 +352,20 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
         audio, words = synthesize_fixture_words(lines, tmp_path, ffmpeg)
     monkeypatch.setattr(evening_render, "cache_narration", lambda *args: (audio, words))
     monkeypatch.setattr(youtube_daily, "_search_stock_video_candidates", lambda *args, **kwargs: clips)
-    monkeypatch.setattr(youtube_daily, "_download_stock_video", lambda url, path: shutil.copyfile(fixture, path))
+    def download(url, path):
+        if not hot_meme:
+            return shutil.copyfile(fixture, path)
+        asset = int(url.split("/")[-1].split(".")[0])
+        encoder(ffmpeg, "-i", fixture, "-vf", f"hue=h={asset * 40}", "-c:v", "libx264",
+                "-preset", "ultrafast", "-threads", 2, path)
+        return path
+
+    monkeypatch.setattr(youtube_daily, "_download_stock_video", download)
     monkeypatch.setattr(youtube_daily, "_recent_stock_video_keys", lambda *args: set())
     monkeypatch.setattr(youtube_daily, "_record_stock_video_use", lambda *args: None)
     monkeypatch.setattr(openrouter_client, "review_json", image_api := Mock(
         side_effect=AssertionError("The slot must not call an image reviewer")))
     if merge:
-        from tools import reel_visuals
         from tools.white_footage import FootageMetadataNoMatch
         select = tech_video_review.select_reviewed_clip
 
@@ -367,20 +375,23 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
             return select(story, scene, folder, stock, index, seconds, used, **options)
 
         monkeypatch.setattr(tech_video_review, "select_reviewed_clip", exhausted_one_scene)
-        if manual:
-            from tools.evening_render import digest
-            from tools.reel_credits import decoded_frame
+    if hot_meme or (merge and manual):
+        from tools import reel_visuals
+        from tools.evening_render import digest
+        from tools.reel_credits import decoded_frame
 
-            still = tmp_path / "fixture-still.jpg"
-            decoded_frame(fixture, ffmpeg, .6).save(still)
-            def approved_still(story, *args, **kwargs):
-                query, anchors = story.visual_queries[0]
-                return still, {"provider": "Pexels", "source_url": "https://www.pexels.com/photo/laptop-photo-6/",
-                    "url": "https://images.pexels.com/photos/6/photo.jpg", "author": "Fixture camera operator",
-                    "license": "Pexels License", "license_url": reel_visuals.PEXELS_LICENSE,
-                    "context": "Illustrative photo", "description": " ".join(anchors), "query": query,
-                    "sha256": digest(still)}
-            monkeypatch.setattr(reel_visuals, "ensure_story_photo", approved_still)
+        still = tmp_path / "fixture-still.jpg"
+        decoded_frame(fixture, ffmpeg, .6).save(still)
+
+        def approved_still(story, *args, **kwargs):
+            query, anchors = story.visual_queries[0]
+            return still, {"provider": "Pexels", "source_url": "https://www.pexels.com/photo/laptop-photo-6/",
+                "url": "https://images.pexels.com/photos/6/photo.jpg", "author": "Fixture camera operator",
+                "license": "Pexels License", "license_url": reel_visuals.PEXELS_LICENSE,
+                "context": "Illustrative photo", "description": " ".join(anchors), "query": query,
+                "sha256": digest(still)}
+
+        monkeypatch.setattr(reel_visuals, "ensure_story_photo", approved_still)
     if manual:
         from tools.manual_reel import VERSION
         from tools.reel_cover_colors import VERSION as COVER_VERSION
@@ -390,6 +401,8 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
         script.update(manual_reel=VERSION, white_story_meme_hold=white_story.EXTENDED_MEME_HOLD,
                       delivery_queue_id=f"{day}-{slot_for(edition, slot)}",
                       rotating_photo_card={"version": COVER_VERSION, "color": color})
+    if hot_meme:
+        script["one_button_hot"] = white_story.HOT_MEME
     quality = evening_render.render(script, tmp_path)
     if manual:
         from tools.manual_photo_card import GRID_CROP, PALETTE
@@ -411,6 +424,17 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
         assert "using" in proof["footage_metadata_reviews"][0]["matched_terms"]
     assert script["narration"] == " ".join(lines)
     assert len(white_story.story_panels(script, script["white_story_meme"])[0]) == 3  # Headline, number, parody.
+    if hot_meme:
+        from tools.reel_credits import decoded_frame
+
+        assert script["white_story_meme"]["style"] == white_story.HOT_MEME
+        assert all(visual["kind"] == "video" for visual in quality["scene_visuals"])
+        assert script["hot_cover_photo"]["photo"]["sha256"] == digest(tmp_path / "cover_footage_frame.jpg")
+        assert white_story.font(48, role="punchline").getname() == ("Instrument Serif", "Italic")
+        tail_at = quality["source_end_card"]["start_seconds"]
+        frames = [decoded_frame(tmp_path / "evening-briefing.mp4", ffmpeg, tail_at + delta).crop((0, 0, 1080, 480))
+                  for delta in (.2, 1.9)]
+        assert frames[0].tobytes() != frames[1].tobytes()
     if merge and manual:
         assert quality["source_end_card"]["white_follow"]["series"] == "Hot News"
         assert f"[Hot News: {day}]" in (tmp_path / "caption.txt").read_text()

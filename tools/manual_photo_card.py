@@ -40,7 +40,7 @@ def select_color(story_id: str, recent_colors: tuple[str, ...]) -> str:
     return Random(VERSION + ':' + story_id).choices(eligible, weights=weights, k=1)[0]
 
 
-def render_photo_card(photo, headline, credit, *, color, series='HOT NEWS', center=(.5, .5), preserve_photo=False):
+def render_photo_card(photo, headline, credit, *, color, series='HOT NEWS', center=(.5, .5), preserve_photo=False, hot_meme=False):
     """Change only the paper. The photo and card elements retain their colors."""
     if color not in PALETTE:
         raise ValueError('Unknown cover background')
@@ -60,8 +60,11 @@ def render_photo_card(photo, headline, credit, *, color, series='HOT NEWS', cent
     else:
         image.paste(ImageOps.fit(photo, (right-x, bottom-y), method=Image.Resampling.LANCZOS,
                                  centering=center), (x,y))
-    white_story.card(image, series.upper(), SERIES_BOX, background=white_story.BLUE, ink='white', size=40)
-    white_story.card(image, headline.upper(), TITLE_BOX, cover=True, size=101)
+    white_story.card(image, series.upper(), SERIES_BOX, background=white_story.BLUE, ink='white', size=40,
+                     role="mono" if hot_meme else None)
+    white_story.card(image, headline.upper(), TITLE_BOX, cover=True, size=101,
+                     background="#141414" if hot_meme else white_story.INK,
+                     ink="white" if hot_meme else white_story.CREAM)
     white_story.card(image, credit.upper(), CREDIT_BOX, background='#E7EBFA', ink=white_story.INK, size=32)
     return image
 

@@ -119,7 +119,9 @@ def check_account(now, saved, *, durable=(), media=None):
     media = recent_reel_receipts(min(now - gap(), start - timedelta(days=2))) if media is None else media
     today = {row["id"] for row in media if row["timestamp"].astimezone(TZ).date() == now.date()}
     today.update(row["instagram_reel_media_id"] for row in durable if row.get("instagram_reel_media_id"))
-    if len(today) >= 3:
+    from tools.reel_cadence import PILOT
+
+    if len(today) >= PILOT.cap:
         raise Held("three_Reels_already_confirmed")
     stories = [{"title": row["caption"].splitlines()[0], "narration": row["caption"]}
                for row in media if row.get("caption", "").strip()]

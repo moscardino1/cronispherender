@@ -1,7 +1,7 @@
 """Moving White presentation for the three scheduled news and explainer Reels."""
 from __future__ import annotations
 
-from functools import lru_cache
+from functools import lru_cache, partial
 import os
 from pathlib import Path
 import re
@@ -14,6 +14,7 @@ from tools.news_card_render import encoder
 from tools.reel_credits import decoded_frame, decoded_final_frame
 
 FORMAT = "white_story_v1"
+HOT_MEME = "white_meme_hot_v1"
 ROOT = Path(__file__).resolve().parents[1]
 SIZE = (1080, 1920)
 HEADLINE_BOX = (72, 875, 1000, 1180)
@@ -70,11 +71,18 @@ def story_sources(script):
 
 
 @lru_cache(maxsize=192)
-def font(size, *, cover=False, bold=True):
+def font(size, *, cover=False, bold=True, role=None):
     file = "assets/white-story/BricolageGrotesque.ttf" if cover else (
         "assets/white-story/IBMPlexMono-Bold.ttf" if bold else "assets/brand-v4/mono.ttf")
-    face = ImageFont.truetype(str(ROOT / file), size)
-    if cover:
+    roles = {
+        "display": "assets/brand-v4/condensed.ttf",
+        "headline": "assets/white-story/BricolageGrotesque.ttf",
+        "punchline": "assets/white-story/InstrumentSerif-Italic.ttf",
+        "mono": "assets/white-story/IBMPlexMono-Bold.ttf",
+        "subtitles": "assets/Roboto-Bold.ttf",
+    }
+    face = ImageFont.truetype(str(ROOT / (roles[role] if role else file)), size)
+    if role == "headline" or cover and role is None:
         face.set_variation_by_name("ExtraBold")
     return face
 
@@ -83,27 +91,27 @@ HYPHENS = str.maketrans({chr(codepoint): "-" for codepoint in (0x2010, 0x2011, 0
 
 
 @lru_cache(maxsize=2048)
-def has_glyph(char, *, cover=False, bold=True):
-    face = font(48, cover=cover, bold=bold)
+def has_glyph(char, *, cover=False, bold=True, role=None):
+    face = font(48, cover=cover, bold=bold, role=role)
     glyph = face.getmask(char)
     missing = face.getmask(chr(0x10FFFF))
     return glyph.size != missing.size or bytes(glyph) != bytes(missing)
 
 
-def display_text(text, *, cover=False, bold=True):
+def display_text(text, *, cover=False, bold=True, role=None):
     text = text.translate(HYPHENS)
     for char in set(text):
-        if not char.isspace() and not has_glyph(char, cover=cover, bold=bold):
+        if not char.isspace() and not has_glyph(char, cover=cover, bold=bold, role=role):
             raise ValueError(f"White Story font cannot render U+{ord(char):04X}")
     return text
 
 
-def card(image, text, box, *, background=INK, ink=CREAM, size=75, cover=False):
+def card(image, text, box, *, background=INK, ink=CREAM, size=75, cover=False, role=None):
     draw = ImageDraw.Draw(image)
     x, y, right, bottom = box
-    text = display_text(text, cover=cover)
+    text = display_text(text, cover=cover, role=role)
     for point in range(size, 21, -2):
-        face = font(point, cover=cover)
+        face = font(point, cover=cover, role=role)
         try:
             lines = brand.wrap(draw, text, face, right - x - 48)
         except ValueError:
@@ -120,25 +128,32 @@ def card(image, text, box, *, background=INK, ink=CREAM, size=75, cover=False):
         top += line_height
 
 
-def headline_plate(headline, *, cover=False, drawn=False, footage_badge=True):
+def headline_plate(headline, *, cover=False, drawn=False, footage_badge=True, hot_meme=False):
     image = Image.new("RGBA", SIZE)
-    card(image, "CRONISPHERE", (72, 255, 505, 330), background=BLUE, size=40)
-    card(image, headline, HEADLINE_BOX, cover=cover, size=96)
+    if hot_meme:
+        card(image, "CRONISPHERE", (72, 255, 401, 329), background="white", ink="#141414",
+             size=49, role="display")
+        card(image, "HOT NEWS", (72, 343, 309, 415), background=BLUE, ink="white", size=31, role="mono")
+        card(image, headline, HEADLINE_BOX, background="#141414", ink="white", size=96, role="headline")
+    else:
+        card(image, "CRONISPHERE", (72, 255, 505, 330), background=BLUE, size=40)
+        card(image, headline, HEADLINE_BOX, cover=cover, size=96)
     if drawn or (not cover and footage_badge):
         card(image, "ANIMATED DIAGRAM" if drawn else "ILLUSTRATIVE FOOTAGE",
              FOOTAGE_BADGE_BOX, background=YELLOW, ink=INK, size=28)
     return image
 
 
-def caption_plate(text=None):
+def caption_plate(text=None, *, hot_meme=False):
     if not text:
         return Image.new("RGBA", white_spoken.SIZE)
-    text = display_text(text, bold=False)
+    role = "subtitles" if hot_meme else None
+    text = display_text(text, bold=False, role=role)
     width, height = white_spoken.SIZE
     image = Image.new("RGB", (width, height), INK)
     draw = ImageDraw.Draw(image)
     for point in (44, 41, 38, 35):
-        face = font(point, bold=False)
+        face = font(point, bold=False, role=role)
         try:
             lines = brand.wrap(draw, text, face, width - 32)
         except ValueError:
@@ -155,29 +170,38 @@ def caption_plate(text=None):
     return image.convert("RGBA")
 
 
-def follow_plate(series, publishers):
+def follow_plate(series, publishers, *, hot_meme=False):
     image = Image.new("RGBA", SIZE, (21, 45, 199, 151))
     draw = ImageDraw.Draw(image)
     for radius in (410, 480, 550):
         draw.ellipse((790 - radius, 770 - radius, 790 + radius, 770 + radius),
                      outline=(255, 156, 209, 165), width=3)
-    card(image, series.upper(), (72, 545, 983, 663), background=BLUE, size=49)
-    card(image, "CRONISPHERE", (72, 695, 1002, 930), size=119)
-    card(image, "FOLLOW", (72, 988, 300, 1066), background=PINK, ink=INK, size=37)
-    card(image, "@cronispherenews", (72, 1075, 1002, 1220), background=YELLOW, ink=INK, size=77)
-    card(image, " / ".join(publishers), (72, 1340, 998, 1455), size=28)
+    display = "display" if hot_meme else None
+    mono = "mono" if hot_meme else None
+    card(image, series.upper(), (72, 545, 983, 663), background=BLUE, size=49, role=mono)
+    card(image, "CRONISPHERE", (72, 695, 1002, 930), size=119, role=display)
+    card(image, "FOLLOW", (72, 988, 300, 1066), background=PINK, ink=INK, size=37, role=mono)
+    card(image, "@cronispherenews", (72, 1075, 1002, 1220), background=YELLOW, ink=INK, size=77, role=display)
+    card(image, " / ".join(publishers), (72, 1340, 998, 1455), size=28, role=mono)
     return image
 
 
 def plan_meme(script, duration):
     angle, asset_id, punchline = white_story_meme.select(script)
+    hot_meme = script.get("one_button_hot") == HOT_MEME
+    if hot_meme:
+        asset_id, punchline = white_story_meme.hot_selection(script, angle, punchline)
     if script.get("manual_reel"):
         from tools.white_story_meme import MemeMissing
 
         try:
             asset, _, digest = white_story_meme.asset_for(asset_id, ROOT)
         except MemeMissing:
-            asset_id = next(name for name in white_story_meme.DECK["fallback"][1] if name != asset_id)
+            unavailable = {*script.get("previous_meme_art", ()), asset_id}
+            alternatives = white_story_meme.PAINTING_ROTATION if hot_meme else white_story_meme.DECK["fallback"][1]
+            asset_id = next((name for name in alternatives if name not in unavailable), None)
+            if asset_id is None:
+                white_story_meme.fail("no_unused_paintings")
             asset, _, digest = white_story_meme.asset_for(asset_id, ROOT)
     else:
         asset, _, digest = white_story_meme.asset_for(asset_id, ROOT)
@@ -191,7 +215,8 @@ def plan_meme(script, duration):
     if start < (3 * white_spoken.FPS if hold else 1):
         white_story_meme.fail("insufficient_body_for_opening_and_meme")
     return {"version": white_story_meme.VERSION, "angle": angle, "art": asset_id, "art_sha256": digest,
-            "punchline": punchline, "focal_point": asset["focal_point"], "start_frame": start, "end_frame": end}
+            "punchline": punchline, "focal_point": asset["focal_point"], "start_frame": start, "end_frame": end,
+            **({"style": HOT_MEME} if hot_meme else {})}
 
 
 def meme_plate(plan):
@@ -206,20 +231,23 @@ def meme_plate(plan):
                                      centering=tuple(asset["focal_point"])), (x, y))
     except (OSError, ValueError) as exc:
         white_story_meme.fail(f"art_decode:{plan['art']}:{type(exc).__name__}")
-    card(image, "PARODY", MEME_LABEL_BOX, background=PINK, ink=INK, size=37)
+    hot_meme = plan.get("style") == HOT_MEME
+    card(image, "MEME TIME" if hot_meme else "PARODY", MEME_LABEL_BOX, background=PINK, ink=INK,
+         size=34 if hot_meme else 37, role="mono" if hot_meme else None)
     draw = ImageDraw.Draw(image)
     x, y, right, bottom = MEME_COPY_BOX
+    role = "punchline" if hot_meme else None
     try:
-        text = display_text(plan["punchline"], cover=True)
+        text = display_text(plan["punchline"], cover=not hot_meme, role=role)
     except ValueError:
         white_story_meme.fail("punchline_has_unsupported_glyph")
-    for point in range(60, 41, -1):
-        face = font(point, cover=True)
+    for point in range(69 if hot_meme else 60, 32 if hot_meme else 41, -1):
+        face = font(point, cover=not hot_meme, role=role)
         if draw.textlength(text, font=face) <= right - x - 48:
             break
     else:
         white_story_meme.fail("punchline_cannot_fit_one_line")
-    draw.rounded_rectangle(MEME_COPY_BOX, 10, fill=YELLOW)
+    draw.rounded_rectangle(MEME_COPY_BOX, 10, fill="white" if hot_meme else YELLOW)
     draw.text(((x + right) // 2, (y + bottom) // 2), text, anchor="mm", font=face, fill=INK)
     return image, asset
 
@@ -228,8 +256,9 @@ def meme_plate(plan):
 def story_panels(script, plan, *, still_opening=False):
     start, stop = (plan[key] / white_spoken.FPS for key in ("start_frame", "end_frame"))
     drawn = script.get("edition") == "tech_drawn"
+    hot_meme = script.get("one_button_hot") == HOT_MEME
     panels = [(0.0, min(3.0, start), headline_plate(script["headline_claim"]["text"], drawn=drawn,
-                                                   footage_badge=not still_opening))]
+                                                   footage_badge=not still_opening, hot_meme=hot_meme))]
     figures = set()
     for i, scene in enumerate(script["scenes"][1:3], 1):
         timings = script["scene_timing"][i]
@@ -243,7 +272,8 @@ def story_panels(script, plan, *, still_opening=False):
         number = str(NUMBER_WORDS.index(amount.lower()) + 1) if amount.lower() in NUMBER_WORDS else amount
         card(image, (number + space + unit).upper(), (72, 390, 870, 548), background=background, ink=INK)
         if script.get("manual_reel") and len(scene["narration"].split()) <= 12:
-            card(image, scene["narration"], (72, 548, 870, 665), background=CREAM, ink=INK, size=38)
+            card(image, scene["narration"], (72, 548, 870, 665), background="white" if hot_meme else CREAM, ink=INK, size=38,
+                 role="headline" if hot_meme else None)
         panels.append((max(3.0, timings["start"]), min(timings["end"], timings["start"] + 3), image))
     image, asset = meme_plate(plan)
     panels.append((start, stop, image))
@@ -299,23 +329,31 @@ def finish(video, folder, script, cover_photo, words, duration, ffmpeg, *, foota
             panels.insert(1, (timing["start"], timing["end"], manual_reel_still.label(record)))
     if script.get("rotating_photo_card") is not None:
         from tools.scheduled_photo_card import render as render_photo_card
-        render_photo_card(cover_photo, script, footage[0]).save(folder / "reel_cover.jpg", quality=95)
+        render_photo_card(cover_photo, script, script.get("hot_cover_photo") or footage[0]).save(folder / "reel_cover.jpg", quality=95)
     else:
         with Image.open(cover_photo) as original:
             cover_image(original, script).save(folder / "reel_cover.jpg", quality=95)
-    # A real moving shot continues behind the outgoing follow overlay.
-    follow = follow_plate(series, publishers)
+    hot_meme = script.get("one_button_hot") == HOT_MEME
+    follow = follow_plate(series, publishers, hot_meme=hot_meme)
     follow_path = folder / "source_end_card.png"
     follow.save(follow_path)
     shutil.copyfile(follow_path, folder / "series_end_card.png")
-    clean_body = folder / "white-unsubtitled.mp4"
-    shutil.copyfile(video, clean_body)
-    white_spoken.burn(video, script, words, duration, ffmpeg, plate_renderer=caption_plate)
-    args = ["-threads", 2, "-i", video, "-threads", 2, "-i", clean_body,
+    if hot_meme:
+        tail_input = ["-f", "lavfi", "-i", "color=c=0x243bcc:s=1200x1920:r=30"]
+        tail_filter = ("[1:v]drawgrid=w=80:h=96:t=2:c=0x8298ff@0.7,"
+                       "crop=w=1080:h=1920:x='mod(t*38,80)':y=0,trim=end_frame=75,setsar=1[tail];")
+    else:
+        clean_body = folder / "white-unsubtitled.mp4"
+        shutil.copyfile(video, clean_body)
+        tail_input = ["-threads", 2, "-i", clean_body]
+        tail_filter = "[1:v]fps=30,trim=start_frame=5:end_frame=80,setpts=PTS-STARTPTS,setsar=1[tail];"
+    captions = partial(caption_plate, hot_meme=hot_meme)
+    white_spoken.burn(video, script, words, duration, ffmpeg, plate_renderer=captions)
+    args = ["-threads", 2, "-i", video, *tail_input,
             "-loop", 1, "-framerate", 30, "-i", follow_path]
     filters = [
         f"[0:v]trim=end_frame={round(duration * 30)},setpts=PTS-STARTPTS,setsar=1[story];",
-        "[1:v]fps=30,trim=start_frame=5:end_frame=80,setpts=PTS-STARTPTS,setsar=1[tail];",
+        tail_filter,
         "[tail][2:v]overlay=shortest=1[f];[story][f]concat=n=2:v=1:a=0[v0];",
     ]
     label = "v0"
@@ -338,8 +376,9 @@ def finish(video, folder, script, cover_photo, words, duration, ffmpeg, *, foota
             "-c:v", "libx264", "-crf", 17, "-preset", "veryfast", "-threads", 2, "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-t", round(duration * 30) / 30 + HOLD, "-movflags", "+faststart", output)
     output.replace(video)
-    clean_body.unlink()
-    media_credits = visual_credits(art, footage)
+    if not hot_meme:
+        clean_body.unlink()
+    media_credits = visual_credits(art, (*footage, script["hot_cover_photo"]) if hot_meme else footage)
     print(f"WHITE_STORY meme={plan['angle']} art={plan['art']} punchline={plan['punchline']}", flush=True)
     return {"version": VERSION, "white_follow": {"version": FORMAT, "series": series},
             "placement": "after_narration", "narration_duration": duration, "start_seconds": duration,
@@ -361,12 +400,13 @@ def validate_presentation(video, folder, script, quality, ffmpeg):
     footage = quality.get("scene_visuals", ())
     still_opening = bool(footage) and footage[0].get("kind") == manual_reel_still.KIND
     panels, art = story_panels(script, plan, still_opening=still_opening)
-    credits = visual_credits(art, footage)
+    hot_meme = script.get("one_button_hot") == HOT_MEME
+    credits = visual_credits(art, (*footage, script["hot_cover_photo"]) if hot_meme else footage)
     if script.get("visual_credits") != credits or end.get("caption_credits") != credits:
         white_story_meme.fail("art_credit_does_not_match")
     if script.get("rotating_photo_card") is not None:
         from tools.scheduled_photo_card import validate as validate_photo_card
-        validate_photo_card(folder, script, quality, quality["scene_visuals"][0])
+        validate_photo_card(folder, script, quality, script.get("hot_cover_photo") or quality["scene_visuals"][0])
     else:
         drawn = script.get("edition") == "tech_drawn"
         with Image.open(folder / "reel_cover.jpg") as cover:
@@ -398,10 +438,11 @@ def validate_presentation(video, folder, script, quality, ffmpeg):
             raise
         except (ValueError, OSError):
             white_story_meme.fail("meme_panel_pixels_differ")
-    follow = follow_plate(series, publishers)
+    follow = follow_plate(series, publishers, hot_meme=hot_meme)
     for name in ("source_end_card.png", "series_end_card.png"):
         if ImageChops.difference(Image.open(folder / name).convert("RGBA"), follow).getbbox(alpha_only=False):
             raise ValueError("White Story follow overlay differs from the deterministic layout")
     required_text_pixels(decoded_final_frame(video, ffmpeg), follow, (64, 540, 1010, 1460))
     return white_spoken.verify(video, script, quality["white_words"], quality, ffmpeg,
-                               plate_renderer=caption_plate, transparent_gaps=True, measure=True)
+                               plate_renderer=partial(caption_plate, hot_meme=hot_meme),
+                               transparent_gaps=True, measure=True)

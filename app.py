@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 from tools.runtime_secrets import materialize_session_secrets
 from tools.manual_cover_bridge import bridge as manual_cover_bridge
 from tools.render_reel_preview import register as register_render_reel_preview
-from tools import signed_hot_receiver
+from tools import one_button_hot, signed_hot_receiver
 
 load_dotenv()
 if os.environ.get("SCHEDULED_POST_TIMEZONE", "Europe/Rome") == "Europe/Rome":
@@ -36,6 +36,7 @@ scheduled_post_status = {
 }
 youtube_daily_lock = threading.Lock()
 signed_hot_receiver.register(app, youtube_daily_lock)
+one_button_hot.register(app, youtube_daily_lock)
 youtube_daily_status = {
     "state": "idle",
     "result": None,
@@ -221,7 +222,7 @@ def instagram_insights_status_route():
 
 def _manual_reels_only():
     from tools.manual_reel import enabled
-    return enabled()
+    return os.getenv("CRONISPHERE_REEL_CUTOVER") == "1" or enabled()
 
 
 @app.route('/api/youtube-daily', methods=['POST'])

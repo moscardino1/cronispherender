@@ -1,0 +1,269 @@
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
+from hashlib import sha256
+from io import BytesIO
+from threading import Barrier, Lock
+from unittest.mock import Mock
+
+import pytest
+import requests
+
+from tools import evening_publish, instagram_graph, manual_reel, one_button_hot as hot, one_reel_pilot, white_story
+from tools.manual_reel_stage import LIMITS, binding, write_archive
+from tools.publishing_window import TZ
+from tools.reel_cadence import FIVE_STAGED, PILOT
+from tests.test_render_reel_preview import COMMIT, RUN, signed_token
+
+
+LINK = "https://www.instagram.com/reel/fixture/"
+POSTED = {"instagram_reel_media_id": "701", "instagram_reel_permalink": LINK}
+
+
+def local(day, clock):
+    return datetime.fromisoformat(f"{day}T{clock}").replace(tzinfo=TZ)
+
+
+def test_authenticated_off_switch_and_same_run_archive(monkeypatch, tmp_path, signed_token):
+    from flask import Flask
+
+    app = Flask(__name__)
+    hot.register(app, Lock())
+    client = app.test_client()
+    monkeypatch.chdir(tmp_path)
+    day = hot.now().date().isoformat()
+    monkeypatch.setattr(hot, "now", lambda: local(day, "10:00"))
+    monkeypatch.setenv("RENDER_GIT_COMMIT", COMMIT)
+    monkeypatch.delenv("CRONISPHERE_ONE_BUTTON_HOT", raising=False)
+    state = Mock(return_value="private")
+    monkeypatch.setattr(hot, "state_token", state)
+    monkeypatch.setattr(hot, "first_marker", Mock(return_value=(None, False)))
+    files = {name: ("original " + name).encode() for name in LIMITS}
+    for name, data in files.items():
+        (tmp_path / name).write_bytes(data)
+    pack = BytesIO()
+    write_archive(pack, tmp_path, day, "hot", RUN)
+
+    def assert_exact(folder, manifest, token, run):
+        assert folder != tmp_path and run == RUN and token == "private"
+        assert manifest == binding(folder, day, "hot", RUN)
+        assert {name: (folder / name).read_bytes() for name in LIMITS} == files
+        checked.append(folder)
+        return hot.confirmed(POSTED)
+
+    checked = []
+    monkeypatch.setattr(hot, "submit", assert_exact)
+
+    def headers(**changes):
+        token = signed_token(**({"aud": hot.AUDIENCE, "environment": hot.ENVIRONMENT} | changes))
+        return {"Authorization": "Bearer " + token, "Content-Type": "application/zip"}
+
+    url = f"{hot.ROUTE}/{RUN}/send"
+    assert client.get(hot.ROUTE + "/status").json == {"enabled": False, "commit": COMMIT}
+    off = client.post(url, data=pack.getvalue(), headers=headers())
+    assert off.status_code == 409 and off.json["reason"] == "one_button_hot_off"
+    state.assert_not_called()
+    monkeypatch.setenv("CRONISPHERE_ONE_BUTTON_HOT", "1")
+    monkeypatch.setenv("CRONISPHERE_ONE_BUTTON_HOT_DAY", day)
+    for key, wrong in [("run_id", "82"), ("sha", "b" * 40), ("run_attempt", "2"), ("event_name", "schedule")]:
+        assert client.post(url, data=pack.getvalue(), headers=headers(**{key: wrong})).status_code == 404
+    assert not checked
+    reply = client.post(url, data=pack.getvalue(), headers=headers())
+    assert reply.json == hot.confirmed(POSTED)
+    assert len(checked) == 1 and not checked[0].exists()
+
+
+def test_render_music_loader_is_private_digest_pinned_and_usable_while_off(monkeypatch, tmp_path):
+    from flask import Flask
+
+    kit = b"approved kit bytes"
+    digest = sha256(kit).hexdigest()
+    path = tmp_path / "render" / hot.KIT_NAME
+    monkeypatch.setattr(hot, "EPHEMERAL_KIT", path)
+    monkeypatch.setattr(hot, "KIT_BYTES", len(kit))
+    monkeypatch.setattr(hot, "KIT_SHA", digest)
+    monkeypatch.setenv("DASHBOARD_SECRET", "fixture-dashboard")
+    app = Flask(__name__)
+    hot.register(app, Lock())
+    with app.test_client() as client:
+        url = hot.ROUTE + "/approved-music"
+        assert client.put(url, data=kit, content_type="application/zip").status_code == 404
+        headers = {"X-Dashboard-Secret": "fixture-dashboard"}
+        assert client.put(url, data=b"x" * len(kit), content_type="application/zip", headers=headers).status_code == 400
+        assert not path.exists()
+        stored = client.put(url, data=kit, content_type="application/zip", headers=headers)
+        assert stored.json == {"stored": True, "sha256": digest}
+        assert hot.music_file().read_bytes() == kit
+        assert path.stat().st_mode & 0o077 == 0
+        assert client.get(hot.ROUTE + f"/{RUN}/music", headers=headers).status_code == 404
+
+
+@pytest.fixture
+def delivery(monkeypatch, tmp_path):
+    day = "2026-12-23"
+    monkeypatch.setattr(hot, "now", lambda: local(day, "10:00"))
+    monkeypatch.setenv("CRONISPHERE_ONE_BUTTON_HOT", "1")
+    monkeypatch.setenv("CRONISPHERE_ONE_BUTTON_HOT_DAY", day)
+    for name in LIMITS:
+        (tmp_path / name).write_bytes(b"checked")
+    monkeypatch.setattr(hot, "account_snapshot", lambda *args: ([], []))
+    monkeypatch.setattr(hot, "shared_stories", lambda *args: [])
+    monkeypatch.setattr(hot, "verify_music", Mock())
+    monkeypatch.setattr(instagram_graph, "recent_reel_receipts", Mock(return_value=[]))
+    monkeypatch.setattr(manual_reel, "check_account", Mock())
+    monkeypatch.setattr(manual_reel, "require_format", Mock())
+    monkeypatch.setattr(evening_publish, "validate_artifact", Mock(side_effect=lambda *args, **kwargs: {
+        "script": {"one_button_hot": white_story.HOT_MEME,
+                   "sources": [{"title": "OpenAI gives Skydive Mac desktop control",
+                                "url": "https://techcrunch.com/2026/12/23/skydive/"}]},
+        "quality": {"render_run_id": args[0].name if args[0].name in {"81", "82"} else RUN},
+    }))
+    return tmp_path, day
+
+
+def test_two_simultaneous_contenders_can_cross_provider_fence_only_once(delivery, monkeypatch):
+    root, day = delivery
+    barrier, state = Barrier(2), Lock()
+    provider_sends = []
+    existing = None
+
+    # Real create-only marker. Only the backing API and Instagram are fixtures.
+    def github(method, path, **kwargs):
+        nonlocal existing
+        assert path == one_reel_pilot.STATE_PATH
+        with state:
+            if method == "PUT":
+                if existing is not None:
+                    return Mock(status_code=422)
+                existing = kwargs["json"]["content"]
+                return Mock(status_code=201)
+            return Mock(status_code=200, json=lambda: {"content": existing})
+
+    monkeypatch.setenv("GITHUB_CONTENT_LOG_REPO", "moscardino1/cronispherender")
+    ledger = one_reel_pilot.FirstSend("fixture")
+    assert ledger.branch == "cronisphere-history-state"
+    monkeypatch.setattr(ledger, "_request", github)
+    monkeypatch.setattr(hot, "first_marker", lambda *_: (ledger, False))
+    monkeypatch.setattr(hot, "receipt", Mock(side_effect=manual_reel.Held("same_run_receipt_unavailable")))
+
+    def provider(*args, one_button_before_provider, **kwargs):
+        barrier.wait(timeout=5)
+        one_button_before_provider()
+        provider_sends.append(args[0].name)
+        return POSTED
+
+    monkeypatch.setattr(evening_publish, "publish", provider)
+
+    def contender(run):
+        folder = root / run
+        folder.mkdir()
+        for name in LIMITS:
+            (folder / name).write_bytes(b"checked")
+        try:
+            return hot.submit(folder, binding(folder, day, "hot", run), "fixture", run)
+        except manual_reel.Held as exc:
+            return exc.reason
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = list(pool.map(contender, (RUN, "82")))
+    assert len(provider_sends) == 1
+    assert hot.confirmed(POSTED) in outcomes
+    assert "send_not_confirmed_reconcile_before_any_new_send" in outcomes
+
+
+def test_uncertain_send_reconciles_exact_run_without_resend(delivery, monkeypatch):
+    root, day = delivery
+    ledger = Mock()
+    provider = Mock(side_effect=requests.Timeout)
+    reconcile = Mock(return_value=hot.confirmed(POSTED))
+    monkeypatch.setattr(hot, "first_marker", lambda *_: (ledger, False))
+    monkeypatch.setattr(evening_publish, "publish", provider)
+    monkeypatch.setattr(hot, "receipt", reconcile)
+    manifest = binding(root, day, "hot", RUN)
+    assert hot.submit(root, manifest, "fixture", RUN)["instagram_reel_permalink"] == LINK
+    provider.assert_called_once()
+    reconcile.assert_called_once_with("fixture", RUN, day)
+    (root / "caption.txt").write_bytes(b"edited")
+    with pytest.raises(manual_reel.Held, match="same_run_export_bytes_changed"):
+        hot.submit(root, manifest, "fixture", RUN)
+    provider.assert_called_once()
+
+
+def test_worker_transport_timeout_only_reads_actual_receipt(delivery):
+    folder, day = delivery
+    worker = object.__new__(hot.Worker)
+    worker.run_id = RUN
+    worker.request = Mock(side_effect=requests.Timeout)
+    worker.info = Mock(return_value=POSTED)
+    assert worker.deliver(folder, day)["instagram_reel_permalink"] == LINK
+    assert worker.request.call_args.args == ("POST", "/send")
+    worker.request.assert_called_once()
+    worker.info.assert_called_once_with("/receipt")
+
+
+def test_direct_account_story_is_matched_across_headlines_and_urls():
+    known = hot.account_stories([{"caption": "OpenAI gives Skydive Mac desktop control\nhttps://techcrunch.com"}])
+    candidate = [{"title": "Skydive brings OpenAI computer controls to Mac desktops",
+                  "url": "https://www.theverge.com/news/2026/12/23/different-link"}]
+    independent = [{"title": "Nvidia unveils a new automotive sensor",
+                    "url": "https://www.theverge.com/news/new-sensor"}]
+    assert hot.overlap(candidate, known)
+    assert not hot.overlap(independent, known)
+
+
+def test_run_skips_shared_duplicate_and_tries_one_alternative(monkeypatch):
+    from tools import daily_news_sources
+    from tools.white_footage import FootageMetadataNoMatch
+
+    day = "2026-12-23"
+    reports = [
+        [{"title": title, "url": f"https://techcrunch.com/news/{index}", "published_at": day + "T12:00:00+00:00"}]
+        for index, title in enumerate([
+            "Intel sells the Falcon chip division", "Nvidia shows automotive radar", "Apple unveils photonic sensors",
+        ])
+    ]
+    policy = {"date": day, "previous": [], "known": [hot.story_claims.development(reports[0])]}
+    worker = Mock()
+    worker.info.return_value = policy
+    worker.deliver.return_value = POSTED
+
+    def collect(*args, pair_validator, **kwargs):
+        return next(pair for pair in reports if pair_validator(pair))
+
+    monkeypatch.setattr(daily_news_sources, "collect_fresh_reports", collect)
+    builder = Mock(side_effect=[FootageMetadataNoMatch(0), None])
+    monkeypatch.setattr(hot, "build", builder)
+    assert hot.run(worker) == POSTED
+    assert [call.args[1] for call in builder.call_args_list] == reports[1:]
+    worker.deliver.assert_called_once()
+
+
+def test_painting_rotation_keeps_the_same_episode_and_uses_only_cleared_paintings():
+    from tools import white_story_meme
+
+    script = {"date": "2026-12-23", "headline_claim": {"text": "Apple unveils photonic sensors"}}
+    seen = []
+    for _ in range(5):
+        script["previous_meme_art"] = seen
+        selection = white_story_meme.hot_selection(script, "agent_launch", "PAY THE CURSOR.")
+        assert white_story_meme.hot_selection(script, "agent_launch", "PAY THE CURSOR.") == selection
+        art, joke = selection
+        assert art not in seen and "Apple" in joke
+        rights, _, _ = white_story_meme.asset_for(art, white_story.ROOT)
+        assert rights["license"] == "public_domain"
+        seen.append(art)
+
+
+def test_pilot_and_staged_cadence_at_target_boundaries():
+    day = "2026-12-23"
+    at = lambda clock: local(day, clock)
+    early = at("06:30")
+    assert not PILOT.allowed(at("08:59")) and PILOT.allowed(at("09:00"))
+    assert PILOT.next_eligible(at("11:29"), [at("09:30")]) == at("11:30")
+    assert PILOT.next_eligible(at("16:00"), [at("09:30"), at("11:30"), at("13:30")]) is None
+    assert FIVE_STAGED.planned_send(early + FIVE_STAGED.lead, at("06:55"), []) == at("07:00")
+    assert FIVE_STAGED.planned_send(at("17:00"), at("16:56"), [at("15:40")]) == at("17:00")
+    assert FIVE_STAGED.planned_send(at("17:00"), at("17:10"), [at("15:40")]) == at("17:10")
+    assert FIVE_STAGED.planned_send(at("17:00"), at("17:11"), [at("15:40")]) is None
+    assert FIVE_STAGED.planned_send(at("20:00"), at("20:05"),
+                                   [at("07:00"), at("11:30"), at("13:30"), at("15:40"), at("17:00")]) is None
+    assert not PILOT.allowed(at("21:00")) and not FIVE_STAGED.allowed(at("21:00"))

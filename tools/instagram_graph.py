@@ -189,8 +189,10 @@ def publish_story(image_path: str, output_dir: str, prepare: bool = True) -> dic
 
 
 def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: str | None = None, qa: str = 'footage', hot_send=None, files_send=None,
-                 require_separate_cover=False, verify_cover_send=None) -> dict:
+                 require_separate_cover=False, verify_cover_send=None, exact_caption=False) -> dict:
     """Publish a vertical MP4 as an Instagram Reel."""
+    if os.getenv("CRONISPHERE_REEL_CUTOVER") == "1" and not exact_caption:
+        raise InstagramGraphError("Use the Hot News Run workflow")
     from tools.prepublish_qa import check_reel, check_drawn_reel
     if qa == "hot_white":
         from tools import hot_white_canary as hot
@@ -231,6 +233,8 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
     if not token or not ig_user_id:
         raise InstagramGraphError("Missing IG_GRAPH_ACCESS_TOKEN or IG_GRAPH_USER_ID")
 
+    if exact_caption and (not require_separate_cover or len(caption) > 2200):
+        raise InstagramGraphError("Exact Reel captions require the separate-cover route and a valid length")
     if require_separate_cover and (not cover_path or os.getenv("IG_VIDEO_UPLOAD_MODE", "url") == "resumable"):
         raise InstagramGraphError("Rotating photo-card requires a separate URL-mode cover")
     if require_separate_cover and not callable(verify_cover_send):
@@ -268,7 +272,7 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
         {
             "media_type": "REELS",
             "video_url": video_url,
-            "caption": prepare_instagram_caption(caption)[:2200],
+            "caption": caption if exact_caption else prepare_instagram_caption(caption)[:2200],
             "share_to_feed": "true",
             **cover_fields,
         },
@@ -558,8 +562,8 @@ def _receipt_request(path, params):
         raise InstagramGraphError("Instagram receipt lookup failed") from None
 
 
-def recent_reel_receipts(cutoff):
-    """Read actual Reel IDs, including native posts, through the requested cutoff."""
+def recent_reel_receipts(cutoff, *, include_feed=False):
+    """Read actual Reel IDs, optionally including feed posts for story matching."""
     from datetime import datetime
 
     user = os.getenv("IG_GRAPH_USER_ID", "").strip()
@@ -579,10 +583,12 @@ def recent_reel_receipts(cutoff):
                     raise ValueError
             except (KeyError, TypeError, ValueError):
                 raise InstagramGraphError("Instagram receipt has no verifiable timestamp") from None
-            if stamp >= cutoff and item.get("media_product_type") == "REELS":
-                receipts.append({**item, "timestamp": stamp})
-            elif stamp >= cutoff and not item.get("media_product_type"):
-                raise InstagramGraphError("Instagram receipt has no verifiable media type")
+            if stamp >= cutoff:
+                media_type = item.get("media_product_type")
+                if not media_type:
+                    raise InstagramGraphError("Instagram receipt has no verifiable media type")
+                if media_type == "REELS" or include_feed and media_type == "FEED":
+                    receipts.append({**item, "timestamp": stamp})
         paging = result.get("paging") or {}
         if not paging.get("next") or (data and stamp < cutoff):
             return receipts
