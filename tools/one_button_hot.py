@@ -12,7 +12,7 @@ import shutil
 from tempfile import NamedTemporaryFile, TemporaryDirectory, TemporaryFile
 from threading import Lock
 from urllib.parse import urlsplit
-from zipfile import ZipFile
+from zipfile import BadZipFile, ZipFile
 
 import requests
 
@@ -23,6 +23,7 @@ from tools.reel_cadence import PILOT
 
 ROUTE = "/api/one-button-hot"
 AUDIENCE = "cronisphere-render-one-button-hot"
+CHECK_AUDIENCE = "cronisphere-render-one-button-hot-check"
 WORKFLOW = render_reel_preview.WORKFLOW_REF
 ENVIRONMENT = "cronisphere-one-button-hot"
 ACCOUNT = "cronispherenews"
@@ -232,23 +233,29 @@ def account_snapshot(token, at, *, preflight_only=False):
     return media, receipts
 
 
-def context(token, at):
+def context(token, at, *, verify_only=False):
     from tools.reel_cover_colors import plan
     from tools.run_evening_briefing_job import recent_story_context
 
-    require_enabled(at)
-    if first_marker(token)[1]:
-        raise manual_reel.Held("one_post_marker_exists")
-    music_file()
-    media, receipts = account_snapshot(token, at)
+    if not verify_only:
+        require_enabled(at)
+    with read_check("one_post_marker"):
+        if first_marker(token)[1]:
+            raise manual_reel.Held("one_post_marker_exists")
+    with read_check("approved_music"):
+        music_file()
+    media, receipts = account_snapshot(token, at, preflight_only=verify_only)
     day = at.date().isoformat()
-    color = plan(token, f"{day}-hot")
-    if not color:
-        raise manual_reel.Held("cover_rotation_unavailable")
+    with read_check("cover_history"):
+        color = plan(token, f"{day}-hot")
+        if not color:
+            raise manual_reel.Held("cover_rotation_unavailable")
+    with read_check("shared_story_history"):
+        known = shared_stories(token, at) + account_stories(media)
     stories = recent_story_context(token, day, "daily_news", slot="hot")
     own_recent = sorted([*stories, *receipts], key=lambda row: row.get("published_at") or row.get("created_at", ""),
                         reverse=True)
-    return {"date": day, "cover": color, "known": shared_stories(token, at) + account_stories(media),
+    return {"date": day, "cover": color, "known": known,
             "previous": [{"title": row.get("title", ""), "narration": row.get("narration", ""),
                           "editorial_sources": row.get("editorial_sources", [])} for row in stories],
             "last_track": next((row["nautico_music"]["track"] for row in own_recent
@@ -276,23 +283,16 @@ def confirmed(row):
             "instagram_reel_permalink": link}
 
 
-def submit(folder, manifest, token, run_id, *, caller_check):
-    from tools import evening_publish, instagram_graph, signed_hot_receiver, white_story
-
-    at = now()
-    require_enabled(at)
-    day = at.date().isoformat()
+def check_binding(folder, manifest, day, run_id):
     if (manifest.get("run_id"), manifest.get("date"), manifest.get("slot")) != (run_id, day, "hot"):
         raise manual_reel.Held("archive_is_not_this_run")
+    if binding(folder, day, "hot", run_id) != manifest:
+        raise manual_reel.Held("same_run_export_bytes_changed")
 
-    def exact():
-        caller_check()
-        require_enabled()
-        if binding(folder, day, "hot", run_id) != manifest:
-            raise manual_reel.Held("same_run_export_bytes_changed")
 
-    exact()
-    media, durable = account_snapshot(token, at)
+def check_export(folder, day, run_id):
+    from tools import evening_publish, white_story
+
     artifact = evening_publish.validate_artifact(folder, day, edition="daily_news", slot="hot")
     script, quality = artifact["script"], artifact["quality"]
     if (script.get("one_button_hot") != white_story.HOT_MEME or script.get("locked_preview")
@@ -300,6 +300,24 @@ def submit(folder, manifest, token, run_id, *, caller_check):
         raise manual_reel.Held("expected_current_same_run_white_meme")
     manual_reel.require_format(artifact, publish=True)
     verify_music(folder, artifact)
+    return artifact
+
+
+def submit(folder, manifest, token, run_id, *, caller_check):
+    from tools import evening_publish, instagram_graph, signed_hot_receiver
+
+    at = now()
+    require_enabled(at)
+    day = at.date().isoformat()
+
+    def exact():
+        caller_check()
+        require_enabled()
+        check_binding(folder, manifest, day, run_id)
+
+    exact()
+    media, durable = account_snapshot(token, at)
+    script = check_export(folder, day, run_id)["script"]
     if overlap(script["sources"], shared_stories(token, at) + account_stories(media)):
         raise manual_reel.Held("development_already_published")
     manual_reel.check_account(at, script, durable=durable, media=reel_receipts(media))
@@ -337,7 +355,7 @@ def submit(folder, manifest, token, run_id, *, caller_check):
 def register(app, publish_lock):
     from flask import jsonify, request, send_file
 
-    def authorized(run_id):
+    def authorized(run_id, *, audience=AUDIENCE):
         try:
             require_run_id(run_id)
         except ValueError:
@@ -345,7 +363,7 @@ def register(app, publish_lock):
         scheme, _, bearer = request.headers.get("Authorization", "").partition(" ")
         return (not request.args and scheme.lower() == "bearer"
                 and render_reel_preview.authorized_action(
-                    bearer, run_id, os.getenv("RENDER_GIT_COMMIT"), audience=AUDIENCE,
+                    bearer, run_id, os.getenv("RENDER_GIT_COMMIT"), audience=audience,
                     workflow=WORKFLOW, environment=ENVIRONMENT, actor_id=OWNER_ACTOR_ID))
 
     def held(exc):
@@ -381,31 +399,68 @@ def register(app, publish_lock):
 
     @app.get(ROUTE + "/<run_id>/no-send")
     def preflight_no_send(run_id):
-        if not authorized(run_id):
+        if not authorized(run_id, audience=CHECK_AUDIENCE):
             return jsonify({"ok": False}), 404
         try:
-            token = state_token()
-            with read_check("one_post_marker"):
-                if first_marker(token)[1]:
-                    raise manual_reel.Held("one_post_marker_exists")
-            with read_check("approved_music"):
-                music_file()
-            at = now()
-            with read_check("account_checks"):
-                account_snapshot(token, at, preflight_only=True)
-            # Read the same claims and cover state used by the live route.
-            with read_check("shared_story_history"):
-                shared_stories(token, at)
-            from tools.reel_cover_colors import plan
-            with read_check("cover_history"):
-                if not plan(token, f"{at.date().isoformat()}-hot"):
-                    raise manual_reel.Held("cover_rotation_unavailable")
-            return jsonify({"account": ACCOUNT, "music_verified": True, "history_clear": True,
-                            "send_attempted": False, "commit": os.getenv("RENDER_GIT_COMMIT")})
+            policy = context(state_token(), now(), verify_only=True)
+            response = jsonify({**policy, "account": ACCOUNT, "send_attempted": False,
+                                "commit": os.getenv("RENDER_GIT_COMMIT")})
+            response.headers["Cache-Control"] = "private, no-store"
+            return response
         except manual_reel.Held as exc:
             return held(exc)
         except Exception:
             return failure()
+
+    @app.get(ROUTE + "/<run_id>/no-send/music")
+    def check_music(run_id):
+        if not authorized(run_id, audience=CHECK_AUDIENCE):
+            return jsonify({"ok": False}), 404
+        try:
+            response = send_file(music_file(), conditional=False, etag=False)
+            response.headers["Cache-Control"] = "private, no-store"
+            return response
+        except manual_reel.Held as exc:
+            return held(exc)
+        except Exception:
+            return failure()
+
+    @contextmanager
+    def checked_archive(run_id, *, parent=None):
+        length = request.content_length
+        if request.mimetype != "application/zip" or not length or length > render_reel_preview.MAX_UPLOAD:
+            raise manual_reel.Held("invalid_export_upload_size_or_type")
+        with TemporaryFile() as pack:
+            shutil.copyfileobj(request.stream, pack, length=256 * 1024)
+            if pack.tell() != length:
+                raise manual_reel.Held("incomplete_export_upload")
+            pack.seek(0)
+            try:
+                manifest = render_reel_preview.archive_manifest(pack, run_id)
+            except (BadZipFile, ValueError):
+                raise manual_reel.Held("invalid_same_run_archive") from None
+            with TemporaryDirectory(prefix="one-button-", dir=parent) as temporary, ZipFile(pack) as archive:
+                folder = Path(temporary)
+                for name in render_reel_preview.LIMITS:
+                    with archive.open(name) as source, (folder / name).open("xb") as target:
+                        shutil.copyfileobj(source, target, length=256 * 1024)
+                yield folder, manifest
+
+    @app.post(ROUTE + "/<run_id>/no-send/export")
+    def inspect_export(run_id):
+        if not authorized(run_id, audience=CHECK_AUDIENCE):
+            return jsonify({"ok": False}), 404
+        try:
+            with read_check("uploaded_white_meme_export"):
+                with checked_archive(run_id) as (folder, manifest):
+                    day = now().date().isoformat()
+                    check_binding(folder, manifest, day, run_id)
+                    check_export(folder, day, run_id)
+            return jsonify({"checked": True, "send_attempted": False, "run_id": run_id,
+                            "manifest_sha256": one_reel_pilot.manifest_digest(manifest),
+                            "commit": os.getenv("RENDER_GIT_COMMIT")})
+        except manual_reel.Held as exc:
+            return held(exc)
 
     @app.get(ROUTE + "/<run_id>/context")
     def read_context(run_id):
@@ -459,28 +514,14 @@ def register(app, publish_lock):
             token = state_token()
             if first_marker(token)[1]:
                 raise manual_reel.Held("one_post_marker_exists")
-            length = request.content_length
-            if request.mimetype != "application/zip" or not length or length > render_reel_preview.MAX_UPLOAD:
-                return jsonify({"ok": False}), 413
-            with TemporaryFile() as pack:
-                shutil.copyfileobj(request.stream, pack, length=256 * 1024)
-                if pack.tell() != length:
-                    return jsonify({"ok": False}), 400
-                pack.seek(0)
-                manifest = render_reel_preview.archive_manifest(pack, run_id)
-                # Instagram fetches through the existing authenticated media route.
-                # The draft archive stays off that route and the export is removed after handoff.
-                parent = Path("output/evening_briefing")
-                parent.mkdir(parents=True, exist_ok=True)
-                with TemporaryDirectory(prefix="one-button-", dir=parent) as temporary, ZipFile(pack) as archive:
-                    folder = Path(temporary)
-                    for name in render_reel_preview.LIMITS:
-                        with archive.open(name) as source, (folder / name).open("xb") as target:
-                            shutil.copyfileobj(source, target, length=256 * 1024)
-                    def exact_caller():
-                        if not authorized(run_id):
-                            raise manual_reel.Held("one_button_hot_caller_unverified")
-                    return jsonify(submit(folder, manifest, token, run_id, caller_check=exact_caller))
+            # Only live sends need Instagram's authenticated media route.
+            parent = Path("output/evening_briefing")
+            parent.mkdir(parents=True, exist_ok=True)
+            with checked_archive(run_id, parent=parent) as (folder, manifest):
+                def exact_caller():
+                    if not authorized(run_id):
+                        raise manual_reel.Held("one_button_hot_caller_unverified")
+                return jsonify(submit(folder, manifest, token, run_id, caller_check=exact_caller))
         except manual_reel.Held as exc:
             return held(exc)
         except Exception:
@@ -490,14 +531,15 @@ def register(app, publish_lock):
 
 
 class Worker:
-    def __init__(self, run_id):
+    def __init__(self, run_id, *, verify_only=False):
         require_run_id(run_id)
         self.run_id = run_id
+        self.audience = CHECK_AUDIENCE if verify_only else AUDIENCE
         base = render_reel_preview.RenderReels(os.environ["REEL_PREVIEW_RENDER_URL"]).base
         self.root = f"{base}{ROUTE}/{run_id}"
 
     def request(self, method, path, **kwargs):
-        with requests.get(os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"], params={"audience": AUDIENCE},
+        with requests.get(os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"], params={"audience": self.audience},
                           headers={"Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]},
                           allow_redirects=False, timeout=(5, 15)) as token:
             token.raise_for_status()
@@ -510,8 +552,8 @@ class Worker:
         with self.request("GET", path) as response:
             return outcome(response)
 
-    def music(self):
-        with self.request("GET", "/music", stream=True) as response:
+    def music(self, path="/music"):
+        with self.request("GET", path, stream=True) as response:
             if not response.ok:
                 outcome(response)
             payload = bytearray()
@@ -520,6 +562,18 @@ class Worker:
                 if len(payload) > KIT_LIMIT:
                     raise manual_reel.Held("approved_nautico_kit_too_large")
             return bytes(payload)
+
+    def verify_export(self, folder, day):
+        expected = {"checked": True, "send_attempted": False, "run_id": self.run_id,
+                    "commit": os.environ["GITHUB_SHA"],
+                    "manifest_sha256": one_reel_pilot.manifest_digest(binding(folder, day, "hot", self.run_id))}
+        with TemporaryFile() as pack:
+            write_archive(pack, folder, day, "hot", self.run_id)
+            pack.seek(0)
+            with self.request("POST", "/no-send/export", data=pack, headers={"Content-Type": "application/zip"}) as response:
+                if outcome(response) != expected:
+                    raise manual_reel.Held("same_run_export_check_unverified")
+        return expected
 
     def deliver(self, folder, day):
         with TemporaryFile() as pack:
@@ -566,14 +620,19 @@ def build(folder, sources, context, kit):
     manual_reel.require_format(artifact, publish=True)
 
 
-def run(worker):
+def run(worker, *, verify_only=False):
     from tools.daily_news_sources import NoEligibleSourcePair, collect_fresh_reports
     from tools.evening_script import EditorialRejected
     from tools.white_footage import FootageMetadataNoMatch
 
-    policy = worker.info("/context")
+    policy = worker.info("/no-send" if verify_only else "/context")
+    if verify_only and (policy.get("account") != ACCOUNT or policy.get("send_attempted") is not False
+                        or not policy.get("commit") or policy["commit"] != os.getenv("GITHUB_SHA")):
+        raise manual_reel.Held("one_button_hot_preflight_unverified")
     day = policy["date"]
-    kit = worker.music()
+    kit = worker.music("/no-send/music") if verify_only else worker.music()
+    if verify_only:
+        print("Verified Instagram account, history and pinned Nautico kit. Starting same-run export check.", flush=True)
     known = list(policy["known"])
     for attempt in range(2):
         try:
@@ -586,7 +645,7 @@ def run(worker):
             with TemporaryDirectory(prefix="cronisphere-one-button-") as out:
                 folder = Path(out)
                 build(folder, sources, policy, kit)
-                return worker.deliver(folder, day)
+                return worker.verify_export(folder, day) if verify_only else worker.deliver(folder, day)
         except (EditorialRejected, FootageMetadataNoMatch) as exc:
             if attempt:
                 raise manual_reel.Held("no_checked_story_after_one_alternative") from exc
@@ -599,23 +658,19 @@ def main():
     from tools.reel_run_result import emit
 
     try:
-        worker = Worker(os.environ["GITHUB_RUN_ID"])
-        if os.getenv("CRONISPHERE_ONE_BUTTON_VERIFY_ONLY") == "true":
-            proof = worker.info("/no-send")
-            if (proof.get("account") != ACCOUNT or proof.get("music_verified") is not True
-                    or proof.get("history_clear") is not True or proof.get("send_attempted") is not False
-                    or not proof.get("commit") or proof["commit"] != os.getenv("GITHUB_SHA")):
-                raise manual_reel.Held("one_button_hot_preflight_unverified")
-            emit("VERIFIED account, pinned Nautico kit and current history. No send attempted.")
-            return
-        result = run(worker)
+        verify_only = os.getenv("CRONISPHERE_ONE_BUTTON_VERIFY_ONLY") == "true"
+        worker = Worker(os.environ["GITHUB_RUN_ID"], verify_only=verify_only)
+        result = run(worker, verify_only=verify_only)
     except manual_reel.Held as exc:
         line = f"HELD {exc.reason}"
         if exc.not_before:
             line += f" not_before={exc.not_before}"
         emit(line)
         raise SystemExit(2) from None
-    emit(f"PUBLISHED {result['instagram_reel_permalink']}")
+    if verify_only:
+        emit("VERIFIED same-run White Meme video, JPEG cover, caption and Nautico mix on Render. No send attempted.")
+    else:
+        emit(f"PUBLISHED {result['instagram_reel_permalink']}")
 
 
 if __name__ == "__main__":

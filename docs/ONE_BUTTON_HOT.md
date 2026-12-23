@@ -13,10 +13,12 @@ The receiver is off by default. `GET /api/one-button-hot/status` reports the
 deployed commit and whether the short pilot grant is currently active. An
 authenticated normal dispatch while off stops before music, sourcing or publish.
 Only the matching `moscardino1` GitHub actor ID can call the pilot endpoints.
-Select `verify_only` on the same workflow for an owner-authenticated, read-only
-readiness check of the exact deployed SHA, Instagram account, approved kit,
-current history/pacing and unused marker. It runs with publishing off and
-cannot build, upload, reserve a send, call Instagram publish or use AI quota.
+Select `verify_only` on the same workflow to check the exact deployed SHA,
+Instagram account, approved kit, current history and unused marker, then
+build one real Reel using the normal free-provider path. Render verifies the
+same run's exact video, JPEG cover, caption and audio. The check uses a
+separate OIDC audience, deletes its temporary archive and media, and does
+not reserve a send or call Instagram publish.
 The normal live flow remains one dispatch, not a verification click followed
 by a mandatory second step. The pilot always claims the shared News history
 and uses a separate JPEG through URL transport. These choices apply only to

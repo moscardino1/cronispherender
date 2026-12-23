@@ -1,11 +1,11 @@
 name: "Cronisphere: Run one Reel"
-run-name: "Hot News · one Reel"
+run-name: "Hot News · ${{ inputs.verify_only && 'full check (no post)' || 'one Reel' }}"
 
 on:
   workflow_dispatch:
     inputs:
       verify_only:
-        description: Check account, music and history only. Makes no Reel and never posts.
+        description: Build and verify one Reel privately on Render. Never posts.
         type: boolean
         default: false
 
@@ -43,7 +43,7 @@ jobs:
           CRONISPHERE_ONE_BUTTON_VERIFY_ONLY: ${{ inputs.verify_only }}
           REEL_PREVIEW_RENDER_URL: https://cronisphere-news-bot.onrender.com
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_API_KEY: ${{ !inputs.verify_only && secrets.GROQ_API_KEY || '' }}
           JSON_PRIMARY_PROVIDER: openrouter
           REVIEW_PRIMARY_PROVIDER: openrouter
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}

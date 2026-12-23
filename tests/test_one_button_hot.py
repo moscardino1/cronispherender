@@ -333,6 +333,7 @@ def test_no_send_runs_owner_auth_and_read_checks_with_release_off(monkeypatch, s
     cover = Mock(return_value={"color": "lavender"})
     monkeypatch.setattr(hot, "shared_stories", stories)
     monkeypatch.setattr("tools.reel_cover_colors.plan", cover)
+    monkeypatch.setattr("tools.run_evening_briefing_job.recent_story_context", Mock(return_value=[]))
     send = Mock()
     monkeypatch.setattr(hot, "submit", send)
     kit = b"approved test file"
@@ -345,8 +346,8 @@ def test_no_send_runs_owner_auth_and_read_checks_with_release_off(monkeypatch, s
     app = Flask(__name__)
     hot.register(app, Lock())
     client, url = app.test_client(), f"{hot.ROUTE}/{RUN}/no-send"
-    def headers(actor):
-        return {"Authorization": "Bearer " + signed_token(aud=hot.AUDIENCE, environment=hot.ENVIRONMENT, actor_id=actor)}
+    def headers(actor, audience=hot.CHECK_AUDIENCE):
+        return {"Authorization": "Bearer " + signed_token(aud=audience, environment=hot.ENVIRONMENT, actor_id=actor)}
     assert client.get(url, headers=headers("99999")).status_code == 404
     fetch.assert_not_called()
     path.write_bytes(b"wrong")
@@ -355,13 +356,16 @@ def test_no_send_runs_owner_auth_and_read_checks_with_release_off(monkeypatch, s
     fetch.assert_not_called()
     path.unlink()
     monkeypatch.setattr(hot, "EPHEMERAL_KIT", tmp_path / "private-cache" / "kit.zip")
-    assert client.get(url, headers=headers(hot.OWNER_ACTOR_ID)).json == {
-        "account": hot.ACCOUNT, "music_verified": True, "history_clear": True,
-        "send_attempted": False, "commit": COMMIT,
-    }
+    scoped = headers(hot.OWNER_ACTOR_ID)
+    policy = client.get(url, headers=scoped).json
+    assert policy["account"] == hot.ACCOUNT and policy["commit"] == COMMIT
+    assert policy["send_attempted"] is False and policy["cover"] == cover.return_value
     fetch.assert_called_once()
     assert hot.music_file().read_bytes() == kit
     assert hot.music_file().stat().st_mode & 0o077 == 0
+    assert client.get(url + "/music", headers=scoped).data == kit
+    assert client.post(f"{hot.ROUTE}/{RUN}/send", headers=scoped).status_code == 404
+    assert client.get(url, headers=headers(hot.OWNER_ACTOR_ID, hot.AUDIENCE)).status_code == 404
     fetch.assert_called_once()
     account.assert_called_once()
     assert account.call_args.kwargs == {"preflight_only": True}
@@ -376,6 +380,61 @@ def test_no_send_runs_owner_auth_and_read_checks_with_release_off(monkeypatch, s
     assert blocked.status_code == 409
     assert blocked.json["reason"] == "shared_story_history_unverified"
     assert b"private GitHub diagnostic" not in blocked.data
+
+
+def test_verify_archive_checks_exact_run_outside_media_root(monkeypatch, signed_token, tmp_path):
+    from flask import Flask
+
+    app = Flask(__name__)
+    hot.register(app, Lock())
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("RENDER_GIT_COMMIT", COMMIT)
+    sender = Mock()
+    monkeypatch.setattr(hot, "submit", sender)
+    checked = []
+    day = hot.now().date().isoformat()
+    for name in LIMITS:
+        (tmp_path / name).write_bytes(name.encode())
+    pack = BytesIO()
+    write_archive(pack, tmp_path, day, "hot", RUN)
+
+    def check(folder, artifact_day, run_id):
+        assert not folder.is_relative_to(tmp_path / "output") and (artifact_day, run_id) == (day, RUN)
+        assert all((folder / name).read_bytes() == name.encode() for name in LIMITS)
+        checked.append(folder)
+
+    monkeypatch.setattr(hot, "check_export", check)
+    token = signed_token(aud=hot.CHECK_AUDIENCE, environment=hot.ENVIRONMENT, actor_id=hot.OWNER_ACTOR_ID)
+    headers = {"Authorization": "Bearer " + token, "Content-Type": "application/zip"}
+    url = f"{hot.ROUTE}/{RUN}/no-send/export"
+    with app.test_client() as client:
+        assert client.post(url, data=b"bad", headers=headers).json["reason"] == "invalid_same_run_archive"
+        result = client.post(url, data=pack.getvalue(), headers=headers)
+    assert result.json == {"checked": True, "send_attempted": False, "run_id": RUN, "commit": COMMIT,
+                           "manifest_sha256": one_reel_pilot.manifest_digest(binding(tmp_path, day, "hot", RUN))}
+    assert len(checked) == 1 and not checked[0].exists()
+    sender.assert_not_called()
+
+
+def test_full_verification_builds_once_and_cannot_use_delivery(monkeypatch):
+    from tools import daily_news_sources
+
+    day = "2026-12-23"
+    worker = Mock()
+    worker.info.return_value = {"account": hot.ACCOUNT, "commit": COMMIT, "send_attempted": False,
+                                "date": day, "known": [], "previous": []}
+    worker.verify_export.return_value = {"checked": True}
+    monkeypatch.setenv("GITHUB_SHA", COMMIT)
+    monkeypatch.setattr(daily_news_sources, "collect_fresh_reports", Mock(return_value=[
+        {"title": "Apple unveils photonic sensors", "url": "https://techcrunch.com/news/sensors"}]))
+    builder = Mock()
+    monkeypatch.setattr(hot, "build", builder)
+    assert hot.run(worker, verify_only=True) == {"checked": True}
+    worker.info.assert_called_once_with("/no-send")
+    worker.music.assert_called_once_with("/no-send/music")
+    worker.verify_export.assert_called_once()
+    worker.deliver.assert_not_called()
+    builder.assert_called_once()
 
 
 def test_default_music_cache_rejects_wrong_download_and_does_not_fallback_for_explicit_mount(monkeypatch, tmp_path):
