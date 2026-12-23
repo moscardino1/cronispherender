@@ -8,14 +8,22 @@ from tools.reel_visuals import PEXELS_LICENSE, representative, reusable_license
 
 KIND = "credited_still"
 LABEL_BOX = (72, 1375, 680, 1448)
+ZOOM = ("scale=2160:3840:force_original_aspect_ratio=increase,crop=2160:3840,"
+        "zoompan=z='min(1.12,1+on*0.00045)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':"
+        "d={frames}:s=1080x1920:fps=25,setsar=1")
 
 
 def select(story, scene, index, folder, used):
-    from tools.reel_visuals import ensure_story_photo
     from tools.white_footage import concrete_subject_plan, WHITE_METADATA_METHOD
 
     if not concrete_subject_plan(scene, method=WHITE_METADATA_METHOD):
         return None
+    return select_subject_photo(story, scene, index, folder, used)
+
+
+def select_subject_photo(story, scene, index, folder, used):
+    from tools.reel_visuals import ensure_story_photo
+
     try:
         path, photo = ensure_story_photo(story, folder, exclude_urls=used)
     except RuntimeError:
@@ -69,9 +77,7 @@ def render(photo, audio, destination, seconds, ffmpeg):
     from tools.news_card_render import encoder
 
     # Keep a portrait crop and apply a slow, centered zoom to the real still.
-    zoom = ("scale=2160:3840:force_original_aspect_ratio=increase,crop=2160:3840,"
-            "zoompan=z='min(1.12,1+on*0.00045)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':"
-            f"d={ceil(seconds * 25)}:s=1080x1920:fps=25,setsar=1")
+    zoom = ZOOM.format(frames=ceil(seconds * 25))
     encoder(ffmpeg, "-i", photo, "-i", audio, "-map", "0:v:0", "-map", "1:a:0", "-vf", zoom,
             "-t", seconds, "-c:v", "libx264", "-preset", "veryfast", "-threads", 2, "-pix_fmt", "yuv420p",
             "-c:a", "aac", destination)

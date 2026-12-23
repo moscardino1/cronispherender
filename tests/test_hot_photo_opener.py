@@ -1,0 +1,50 @@
+from unittest.mock import Mock
+
+from PIL import Image
+import pytest
+
+from tools import evening_render, evening_script, evening_publish, hot_photo_opener, manual_reel, one_button_hot, reel_visuals
+from tools.white_opening_preflight import OpeningVisualUnfilmable, require_white_opening
+
+
+def script():
+    line = 'Friend added errands to its AI pendant.'
+    return {'date': '2026-12-23', 'title': line, 'narration': line,
+            'sources': [{'id': 'source1', 'text': f'An update to the AI pendant. {line}'}],
+            'scenes': [{'narration': line, 'visual_query': 'AI pendant',
+                        'evidence': [{'source_id': 'source1', 'quote': line}]}]}
+
+
+def test_hot_build_reaches_photo_lookup_before_narration(tmp_path, monkeypatch):
+    story = script()
+    with pytest.raises(OpeningVisualUnfilmable):
+        require_white_opening(story)
+    base_photo = tmp_path / 'fixture.jpg'
+    Image.new('RGB', (800, 900), (37, 43, 55)).save(base_photo)
+    lookup = Mock(return_value=(base_photo, {'provider': 'Pexels', 'author': 'Synthetic test fixture',
+        'source_url': 'https://www.pexels.com/photo/test-6/', 'url': 'https://images.pexels.com/photos/6/test.jpg',
+        'license': 'Pexels License', 'license_url': reel_visuals.PEXELS_LICENSE, 'context': 'Illustrative photo',
+        'description': 'A wearable AI pendant', 'query': 'AI pendant', 'sha256': evening_render.digest(base_photo)}))
+    monkeypatch.setattr(reel_visuals, 'ensure_story_photo', lookup)
+    monkeypatch.setattr(evening_script, 'build_script', Mock(return_value=story))
+    monkeypatch.setattr(evening_publish, 'validate_artifact', Mock(return_value={}))
+    monkeypatch.setattr(manual_reel, 'require_format', Mock())
+    renderer = Mock()
+    monkeypatch.setattr(evening_render, 'render', renderer)
+    one_button_hot.build(tmp_path, story['sources'], {'date': story['date'], 'cover': {}, 'last_track': None,
+                                                     'previous_meme_art': []}, None)
+    assert lookup.call_args.args[0].visual_queries == [('AI pendant', ('ai pendant',))]
+    assert renderer.call_args.kwargs['opening_still'][1].read_bytes() == base_photo.read_bytes()
+    lookup.return_value[1]['description'] = 'A generic necklace'
+    with pytest.raises(ValueError, match='lacks exact subject'):
+        hot_photo_opener.prepare(story, tmp_path)
+
+
+def test_no_bare_necklace_on_unfilmable_opening(tmp_path, monkeypatch):
+    story = script()
+    story['sources'][0]['text'] = 'No matching device in this evidence.'
+    lookup = Mock()
+    monkeypatch.setattr(reel_visuals, 'ensure_story_photo', lookup)
+    with pytest.raises(OpeningVisualUnfilmable):
+        hot_photo_opener.prepare(story, tmp_path)
+    lookup.assert_not_called()

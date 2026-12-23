@@ -295,12 +295,13 @@ def synthesize_fixture_words(lines, folder, ffmpeg):
     return audio, timings
 
 
-@pytest.mark.parametrize("slot,edition,merge,manual,hot_meme", [
-    *((slot, edition, merge, manual, False) for manual in (False, True) for slot, edition, merge in (
+@pytest.mark.parametrize("slot,edition,merge,manual,hot_meme,hot_still", [
+    *((slot, edition, merge, manual, False, False) for manual in (False, True) for slot, edition, merge in (
         ("news", "tech_files", False), ("hot", "daily_news", True), ("news", "after_close", False))),
-    pytest.param("hot", "daily_news", False, True, True, id="one-button-hot-meme"),
+    pytest.param("hot", "daily_news", False, True, True, False, id="one-button-hot-meme"),
+    pytest.param("hot", "daily_news", False, True, True, True, id="one-button-hot-photo"),
 ])
-def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch, capfd, slot, edition, merge, manual, hot_meme):
+def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch, capfd, slot, edition, merge, manual, hot_meme, hot_still):
     from datetime import datetime
     import json
     import os
@@ -365,12 +366,12 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
     monkeypatch.setattr(youtube_daily, "_record_stock_video_use", lambda *args: None)
     monkeypatch.setattr(openrouter_client, "review_json", image_api := Mock(
         side_effect=AssertionError("The slot must not call an image reviewer")))
-    if merge:
+    if merge or hot_still:
         from tools.white_footage import FootageMetadataNoMatch
         select = tech_video_review.select_reviewed_clip
 
         def exhausted_one_scene(story, scene, folder, stock, index, seconds, used, **options):
-            if index == (0 if manual else 2):
+            if index == (0 if manual or hot_still else 2):
                 raise FootageMetadataNoMatch(index)
             return select(story, scene, folder, stock, index, seconds, used, **options)
 
@@ -383,13 +384,19 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
         still = tmp_path / "fixture-still.jpg"
         decoded_frame(fixture, ffmpeg, .6).save(still)
 
+        second = tmp_path / "fixture-cover.jpg"
+        if hot_still:
+            frame = decoded_frame(fixture, ffmpeg, 2.2)
+            frame.transpose(0).save(second)
+
         def approved_still(story, *args, **kwargs):
             query, anchors = story.visual_queries[0]
-            return still, {"provider": "Pexels", "source_url": "https://www.pexels.com/photo/laptop-photo-6/",
-                "url": "https://images.pexels.com/photos/6/photo.jpg", "author": "Fixture camera operator",
+            photo, asset = (second, 7) if kwargs.get("exclude_urls") else (still, 6)
+            return photo, {"provider": "Pexels", "source_url": f"https://www.pexels.com/photo/laptop-photo-{asset}/",
+                "url": f"https://images.pexels.com/photos/{asset}/photo.jpg", "author": "Fixture camera operator",
                 "license": "Pexels License", "license_url": reel_visuals.PEXELS_LICENSE,
                 "context": "Illustrative photo", "description": " ".join(anchors), "query": query,
-                "sha256": digest(still)}
+                "sha256": digest(photo)}
 
         monkeypatch.setattr(reel_visuals, "ensure_story_photo", approved_still)
     if manual:
@@ -419,7 +426,7 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
     proof = json.loads((tmp_path / "prepublish_qa.json").read_text())
     assert quality["passed"] and proof["passed"]
     assert [item["asset_id"] for item in proof["footage_metadata_reviews"]] == (
-        ["3", "4", "5"] if merge else ["3", "4", "5", "6"])
+        ["3", "4", "5"] if merge or hot_still else ["3", "4", "5", "6"])
     if not (merge and manual):
         assert "using" in proof["footage_metadata_reviews"][0]["matched_terms"]
     assert script["narration"] == " ".join(lines)
@@ -428,7 +435,13 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
         from tools.reel_credits import decoded_frame
 
         assert script["white_story_meme"]["style"] == white_story.HOT_MEME
-        assert all(visual["kind"] == "video" for visual in quality["scene_visuals"])
+        assert [visual["kind"] for visual in quality["scene_visuals"]] == (
+            ["credited_still", "video", "video", "video"] if hot_still else ["video"] * 4)
+        if hot_still:
+            from tools.hot_photo_opener import FILENAME, verify_pixels
+            assert digest(tmp_path / FILENAME) != digest(tmp_path / "cover_footage_frame.jpg")
+            with pytest.raises(ValueError, match="differs from its licensed photo"):
+                verify_pixels(tmp_path / "cover_footage_frame.jpg", tmp_path / "evening-briefing.mp4", ffmpeg)
         assert script["hot_cover_photo"]["photo"]["sha256"] == digest(tmp_path / "cover_footage_frame.jpg")
         assert white_story.font(48, role="punchline").getname() == ("Instrument Serif", "Italic")
         tail_at = quality["source_end_card"]["start_seconds"]
@@ -446,7 +459,7 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
         assert len(script["scene_timing"]) == 4
     logs = capfd.readouterr().out
     (tmp_path / "footage-review.log").write_text(logs)
-    assert logs.count('"accepted": true') == (3 if merge and manual else 4)
+    assert logs.count('"accepted": true') == (3 if merge and manual or hot_still else 4)
     assert '"reason": "conflicting_metadata"' in logs
     assert '"reason": "missing_desktop_subject_or_workflow"' in logs
     assert "FOOTAGE_REVIEW_ATTEMPT" not in logs

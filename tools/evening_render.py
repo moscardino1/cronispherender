@@ -389,7 +389,7 @@ def cache_narration(script, folder, ffmpeg):
     return audio, words
 
 
-def select_white_footage(script, scenes, folder, used_clips, *, record_usage=True):
+def select_white_footage(script, scenes, folder, used_clips, *, record_usage=True, opening_still=None):
     import os
     from tools.footage_probe import probe_all
     from tools.openrouter_client import FootageReviewUnavailable, ReviewUnavailable
@@ -422,6 +422,10 @@ def select_white_footage(script, scenes, folder, used_clips, *, record_usage=Tru
     stills = set()
     options = {} if record_usage else {"record_usage": False}
     for i, scene in enumerate(scenes):
+        if i == 0 and opening_still is not None:
+            clips[i] = opening_still
+            stills.add(opening_still[2]["stock_url"])
+            continue
         if "white_shot_repair" in script and i in script["white_shot_repair"].values():
             continue
         if script.get("locked_preview") and i == 2:
@@ -433,6 +437,18 @@ def select_white_footage(script, scenes, folder, used_clips, *, record_usage=Tru
             clips[i] = select_reviewed_clip(*plans[i], folder, stock, i,
                                             scene["end"] - scene["start"], used_clips, **options)
         except FootageMetadataNoMatch as exc:
+            if (i == 0 and script.get("one_button_hot") and not stills
+                    and "white_shot_repair" not in script):
+                from tools.hot_photo_opener import prepare
+                from tools.white_opening_preflight import OpeningVisualUnfilmable
+
+                try:
+                    clips[i] = prepare(script, folder)
+                except OpeningVisualUnfilmable:
+                    pass
+                else:
+                    stills.add(clips[i][2]["stock_url"])
+                    continue
             if (script.get("manual_reel") and not script.get("one_button_hot")
                     and not stills and "white_shot_repair" not in script):
                 from tools.manual_reel_still import select
@@ -467,16 +483,25 @@ def select_white_footage(script, scenes, folder, used_clips, *, record_usage=Tru
 
 
 def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, white_footage_plan=None,
-           music_kit=None, last_track=None):
+           music_kit=None, last_track=None, opening_still=None):
     from tools.reel_formats import series_for
     from tools import brand, brand_current as current
     series = series_for(script)
     from tools import white_spoken, white_story
     white = script.get("presentation") == white_story.FORMAT
+    hot_meme = script.get("one_button_hot") == white_story.HOT_MEME
+    if opening_still is not None:
+        from tools.hot_photo_opener import FILENAME, plan
+        from tools.manual_reel_still import validate
+
+        if not (white and hot_meme and white_footage_plan is None and opening_still[1] == folder / FILENAME):
+            raise ValueError("Unexpected Hot opening photo")
+        validate(plan(script)[1], opening_still[2], 0, path=opening_still[1])
     if white:
         from tools.white_opening_preflight import require_white_opening
 
-        require_white_opening(script)
+        if opening_still is None:
+            require_white_opening(script)
         if white_footage_plan is not None:
             white_footage_plan.require_script(script)
     use_current = not white and current.requested("PUBLISH_EVENING")
@@ -527,16 +552,24 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
         clips = white_footage_plan.bind(script, folder, used_clips, **options)
     elif white:
         options = {"record_usage": False} if script.get("manual_reel") else {}
+        if opening_still is not None:
+            options["opening_still"] = opening_still
         clips = select_white_footage(script, scenes, folder, used_clips, **options)
     else:
         probe_all([p[0] for p in plans], [p[1] for p in plans], folder,
                   used=used_clips, queued=bool(script.get("delivery_queue_id")))
-    hot_meme = script.get("one_button_hot") == white_story.HOT_MEME
     if hot_meme:
-        from tools.manual_reel_still import select as select_photo
+        from tools.hot_photo_opener import plan as opener_photo_plan
+        from tools.manual_reel_still import KIND, select as select_photo, select_subject_photo
 
-        opening_story, opening_scene = footage_scene_plan(script, scenes[0], 0, metadata_method=WHITE_METADATA_METHOD)
-        selected_photo = select_photo(opening_story, opening_scene, 0, folder, set())
+        if clips[0][0] == KIND:
+            photo = clips[0][2]
+            selected_photo = select_subject_photo(*opener_photo_plan(script), 0, folder, {photo["stock_url"]})
+            if selected_photo and selected_photo[2]["photo"]["sha256"] == photo["photo"]["sha256"]:
+                selected_photo = None
+        else:
+            opening_story, opening_scene = footage_scene_plan(script, scenes[0], 0, metadata_method=WHITE_METADATA_METHOD)
+            selected_photo = select_photo(opening_story, opening_scene, 0, folder, set())
         if selected_photo is None:
             raise FootageMetadataNoMatch(0, reason="no_licensed_subject_cover_photo")
         _, actual_photo, proof = selected_photo
@@ -571,20 +604,19 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
             if white and not isinstance(exc, FootageMetadataNoMatch):
                 raise FootageReviewUnavailable.from_error(exc) from exc
             raise
-        if hot_meme:
+        from tools import manual_reel_still
+        if hot_meme and not (i == 0 and kind == manual_reel_still.KIND):
             media_hash = meta.get("visual_review", {}).get("media_sha256")
             if kind != "video" or not media_hash or media_hash in seen_media:
                 raise FootageMetadataNoMatch(i, reason="white_meme_requires_distinct_moving_video")
             seen_media.add(media_hash)
         if kind != "video":
-            from tools import manual_reel_still
-
             if not script.get("manual_reel") or kind != manual_reel_still.KIND:
                 raise RuntimeError("A narrated scene requires real licensed footage or an explicitly credited still")
             scene_assets.append(meta)
             sources.append(meta)
             manual_reel_still.render(media, segment_audio, destination, seconds, ffmpeg)
-            if position == 0:
+            if position == 0 and not hot_meme:
                 shutil.copyfile(media, cover_photo)
                 cover_relevance = {"photo_sha256": digest(cover_photo), "reviewed": True}
             parts.append(destination)

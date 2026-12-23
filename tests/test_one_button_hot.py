@@ -386,7 +386,8 @@ def test_no_send_runs_owner_auth_and_read_checks_with_release_off(monkeypatch, s
     assert b"private GitHub diagnostic" not in blocked.data
 
 
-def test_verify_archive_checks_exact_run_outside_media_root(monkeypatch, signed_token, tmp_path):
+@pytest.mark.parametrize("opening_photo", [False, True])
+def test_verify_archive_checks_exact_run_outside_media_root(monkeypatch, signed_token, tmp_path, opening_photo):
     from flask import Flask
 
     app = Flask(__name__)
@@ -399,12 +400,18 @@ def test_verify_archive_checks_exact_run_outside_media_root(monkeypatch, signed_
     day = hot.now().date().isoformat()
     for name in LIMITS:
         (tmp_path / name).write_bytes(name.encode())
+    if opening_photo:
+        (tmp_path / hot.hot_photo_opener.FILENAME).write_bytes(hot.hot_photo_opener.FILENAME.encode())
+    limits = hot.hot_archive_limits(tmp_path)
     pack = BytesIO()
-    write_archive(pack, tmp_path, day, "hot", RUN)
+    write_archive(pack, tmp_path, day, "hot", RUN, limits=limits)
+    if opening_photo:
+        with pytest.raises(ValueError, match="Unexpected preview archive members"):
+            hot.render_reel_preview.archive_manifest(pack, RUN)
 
     def check(folder, artifact_day, run_id):
         assert not folder.is_relative_to(tmp_path / "output") and (artifact_day, run_id) == (day, RUN)
-        assert all((folder / name).read_bytes() == name.encode() for name in LIMITS)
+        assert all((folder / name).read_bytes() == name.encode() for name in limits)
         checked.append(folder)
 
     monkeypatch.setattr(hot, "check_export", check)
@@ -415,7 +422,7 @@ def test_verify_archive_checks_exact_run_outside_media_root(monkeypatch, signed_
         assert client.post(url, data=b"bad", headers=headers).json["reason"] == "invalid_same_run_archive"
         result = client.post(url, data=pack.getvalue(), headers=headers)
     assert result.json == {"checked": True, "send_attempted": False, "run_id": RUN, "commit": COMMIT,
-                           "manifest_sha256": one_reel_pilot.manifest_digest(binding(tmp_path, day, "hot", RUN))}
+                           "manifest_sha256": one_reel_pilot.manifest_digest(binding(tmp_path, day, "hot", RUN, limits=limits))}
     assert len(checked) == 1 and not checked[0].exists()
     sender.assert_not_called()
 

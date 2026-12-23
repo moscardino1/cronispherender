@@ -114,7 +114,9 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         visuals = quality.get("scene_visuals") or quality["source_end_card"]["scene_visuals"]
         if layout:
             brand_current.validate_layout(layout, visuals=visuals, photo_proof=contract["cover_relevance"])
-        from tools import manual_reel_still
+        from tools import hot_photo_opener, manual_reel_still
+        independent_photo = script.get("one_button_hot") == white_story.HOT_MEME
+        opening_photo = folder / hot_photo_opener.FILENAME
         kinds = [meta.get("kind", "video") for meta in visuals]
         accepted = {"video", manual_reel_still.KIND} if white and script.get("manual_reel") else {"video"}
         if not set(kinds) <= accepted or kinds.count(manual_reel_still.KIND) > 1:
@@ -132,9 +134,15 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         for (i, cut, covered), meta in zip(cuts, visuals):
             if meta.get("kind") == manual_reel_still.KIND:
                 from tools.white_footage import WHITE_METADATA_METHOD
-                _, scene = cut_scene_plan(script, i, cut, covered, metadata_method=WHITE_METADATA_METHOD)
-                photo = folder / "cover_footage_frame.jpg" if i == 0 else None
-                manual_reel_still.validate(scene, meta, i, path=photo)
+                if independent_photo:
+                    subject = hot_photo_opener.plan(script) if i == 0 and covered is None else None
+                    if not subject or not opening_photo.is_file() or opening_photo.is_symlink():
+                        raise ValueError("Hot opening photo is missing its bound source or scene")
+                    manual_reel_still.validate(subject[1], meta, i, path=opening_photo)
+                else:
+                    _, scene = cut_scene_plan(script, i, cut, covered, metadata_method=WHITE_METADATA_METHOD)
+                    photo = folder / "cover_footage_frame.jpg" if i == 0 else None
+                    manual_reel_still.validate(scene, meta, i, path=photo)
                 continue
             review = meta.get("visual_review", {})
             if "metadata_evidence" in review:
@@ -181,18 +189,26 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
             require_consistent_observations({**scene, "visual_queries": plans or []}, verdict)
             if known_subject_mismatch({"visual_contract": subject}, meta):
                 raise ValueError("Footage metadata contradicts the required subject")
-        # The cover is extracted from the reviewed opening clip: bind its actual
-        # pixels and provenance to that frame, not just a model-supplied title.
+        # Bind the actual cover bytes to the separate licensed Hot photo or
+        # the reviewed opening visual for other lanes.
         evidence = contract["cover_relevance"]
         cover_photo = folder / "cover_footage_frame.jpg"
-        independent_photo = script.get("one_button_hot") == white_story.HOT_MEME
         if independent_photo:
             from tools.white_footage import WHITE_METADATA_METHOD
 
-            _, opener = cut_scene_plan(script, 0, cuts[0][1], cuts[0][2], metadata_method=WHITE_METADATA_METHOD)
+            fallback = kinds[0] == manual_reel_still.KIND
+            if opening_photo.exists() != fallback or (fallback and script.get("white_shot_repair")):
+                raise ValueError("Unexpected substitution in the Hot opening")
+            if fallback:
+                _, opener = hot_photo_opener.plan(script)
+                if (visuals[0]["stock_url"] == script["hot_cover_photo"]["stock_url"]
+                        or visuals[0]["photo"]["sha256"] == script["hot_cover_photo"]["photo"]["sha256"]):
+                    raise ValueError("Hot cover must use a separate licensed photo")
+            else:
+                _, opener = cut_scene_plan(script, 0, cuts[0][1], cuts[0][2], metadata_method=WHITE_METADATA_METHOD)
             manual_reel_still.validate(opener, script["hot_cover_photo"], 0, path=cover_photo)
-            hashes = [meta.get("visual_review", {}).get("media_sha256") for meta in visuals]
-            if (set(kinds) != {"video"} or not all(hashes) or len(set(hashes)) != len(hashes)
+            hashes = [meta.get("visual_review", {}).get("media_sha256") for meta in visuals if meta.get("kind", "video") == "video"]
+            if (not hashes or not all(hashes) or len(set(hashes)) != len(hashes)
                     or evidence.get("photo_sha256") != brand.sha(cover_photo)):
                 raise ValueError("White Meme requires distinct moving footage and a separate genuine subject photo")
         else:
@@ -221,6 +237,8 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         from tools.reel_runtime import require_reel_runtime
         from tools.tech_video_review import sample_sheet
         import shutil
+        if independent_photo and fallback:
+            hot_photo_opener.verify_pixels(opening_photo, video, shutil.which("ffmpeg"))
         motion = require_moving_scenes(video, timings, folder, opening_seconds=0, narration_starts_at=0)
         if white:
             caption_verification = white_story.validate_presentation(video, folder, script, quality, shutil.which("ffmpeg"))

@@ -16,7 +16,7 @@ from zipfile import BadZipFile, ZipFile
 
 import requests
 
-from tools import manual_reel, one_reel_pilot, render_reel_preview, story_claims
+from tools import hot_photo_opener, manual_reel, one_reel_pilot, render_reel_preview, story_claims
 from tools.manual_reel_stage import binding, require_run_id, write_archive
 from tools.publishing_window import CUTOFF, TZ, next_window
 from tools.reel_cadence import PILOT
@@ -283,10 +283,15 @@ def confirmed(row):
             "instagram_reel_permalink": link}
 
 
+def hot_archive_limits(folder):
+    optional = {hot_photo_opener.FILENAME: hot_photo_opener.LIMIT} if (folder / hot_photo_opener.FILENAME).exists() else {}
+    return {**render_reel_preview.LIMITS, **optional}
+
+
 def check_binding(folder, manifest, day, run_id):
     if (manifest.get("run_id"), manifest.get("date"), manifest.get("slot")) != (run_id, day, "hot"):
         raise manual_reel.Held("archive_is_not_this_run")
-    if binding(folder, day, "hot", run_id) != manifest:
+    if binding(folder, day, "hot", run_id, limits=hot_archive_limits(folder)) != manifest:
         raise manual_reel.Held("same_run_export_bytes_changed")
 
 
@@ -428,7 +433,8 @@ def register(app, publish_lock):
     @contextmanager
     def checked_archive(run_id, *, parent=None):
         length = request.content_length
-        if request.mimetype != "application/zip" or not length or length > render_reel_preview.MAX_UPLOAD:
+        limit = render_reel_preview.MAX_UPLOAD + hot_photo_opener.LIMIT
+        if request.mimetype != "application/zip" or not length or length > limit:
             raise manual_reel.Held("invalid_export_upload_size_or_type")
         with TemporaryFile() as pack:
             shutil.copyfileobj(request.stream, pack, length=256 * 1024)
@@ -436,12 +442,13 @@ def register(app, publish_lock):
                 raise manual_reel.Held("incomplete_export_upload")
             pack.seek(0)
             try:
-                manifest = render_reel_preview.archive_manifest(pack, run_id)
+                manifest = render_reel_preview.archive_manifest(
+                    pack, run_id, optional={hot_photo_opener.FILENAME: hot_photo_opener.LIMIT})
             except (BadZipFile, ValueError):
                 raise manual_reel.Held("invalid_same_run_archive") from None
             with TemporaryDirectory(prefix="one-button-", dir=parent) as temporary, ZipFile(pack) as archive:
                 folder = Path(temporary)
-                for name in render_reel_preview.LIMITS:
+                for name in manifest["files"]:
                     with archive.open(name) as source, (folder / name).open("xb") as target:
                         shutil.copyfileobj(source, target, length=256 * 1024)
                 yield folder, manifest
@@ -564,11 +571,12 @@ class Worker:
             return bytes(payload)
 
     def verify_export(self, folder, day):
+        limits = hot_archive_limits(folder)
+        manifest = binding(folder, day, "hot", self.run_id, limits=limits)
         expected = {"checked": True, "send_attempted": False, "run_id": self.run_id,
-                    "commit": os.environ["GITHUB_SHA"],
-                    "manifest_sha256": one_reel_pilot.manifest_digest(binding(folder, day, "hot", self.run_id))}
+                    "commit": os.environ["GITHUB_SHA"], "manifest_sha256": one_reel_pilot.manifest_digest(manifest)}
         with TemporaryFile() as pack:
-            write_archive(pack, folder, day, "hot", self.run_id)
+            write_archive(pack, folder, day, "hot", self.run_id, limits=limits)
             pack.seek(0)
             with self.request("POST", "/no-send/export", data=pack, headers={"Content-Type": "application/zip"}) as response:
                 if outcome(response) != expected:
@@ -577,7 +585,7 @@ class Worker:
 
     def deliver(self, folder, day):
         with TemporaryFile() as pack:
-            write_archive(pack, folder, day, "hot", self.run_id)
+            write_archive(pack, folder, day, "hot", self.run_id, limits=hot_archive_limits(folder))
             pack.seek(0)
             try:
                 with self.request("POST", "/send", data=pack, headers={"Content-Type": "application/zip"}) as response:
@@ -602,7 +610,7 @@ def outcome(response):
 
 def build(folder, sources, context, kit):
     from tools import evening_publish, evening_render, evening_script, white_story
-    from tools.white_opening_preflight import prepare_white_opening
+    from tools.white_opening_preflight import OpeningVisualUnfilmable, prepare_white_opening
 
     day = context["date"]
     writer = partial(evening_script.build_script, slot="hot", hot_slot=True, word_target=72, correction=(
@@ -620,8 +628,13 @@ def build(folder, sources, context, kit):
                   presentation=white_story.FORMAT, rotating_photo_card=context["cover"],
                   white_story_meme_hold=white_story.EXTENDED_MEME_HOLD, delivery_queue_id=day + "-hot",
                   previous_meme_art=context["previous_meme_art"])
-    script = prepare_white_opening(script, folder, slot="hot")
-    evening_render.render(script, folder, music_kit=kit, last_track=context["last_track"])
+    opening_still = None
+    try:
+        script = prepare_white_opening(script, folder, slot="hot")
+    except OpeningVisualUnfilmable:
+        opening_still = hot_photo_opener.prepare(script, folder)
+    options = {"opening_still": opening_still} if opening_still is not None else {}
+    evening_render.render(script, folder, music_kit=kit, last_track=context["last_track"], **options)
     artifact = evening_publish.validate_artifact(folder, day, edition="daily_news", slot="hot")
     manual_reel.require_format(artifact, publish=True)
 

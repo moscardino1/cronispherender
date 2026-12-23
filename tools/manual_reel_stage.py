@@ -88,11 +88,11 @@ class PrivateReels(GitHubStaging):
         return payload
 
 
-def binding(folder, day, slot, run_id):
+def binding(folder, day, slot, run_id, *, limits=LIMITS):
     require_run_id(run_id or "")
-    paths = {name: Path(folder) / name for name in LIMITS}
+    paths = {name: Path(folder) / name for name in limits}
     for name, path in paths.items():
-        if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= LIMITS[name]:
+        if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= limits[name]:
             raise ValueError(f"Missing or invalid exact Reel export file {name}")
     return {"run_id": run_id, "date": day, "slot": slot, "files": {
         name: digest(path) for name, path in paths.items()
@@ -100,9 +100,9 @@ def binding(folder, day, slot, run_id):
 
 
 
-def write_archive(pack, folder, day, slot, run_id):
-    manifest = binding(folder, day, slot, run_id)
+def write_archive(pack, folder, day, slot, run_id, *, limits=LIMITS):
+    manifest = binding(folder, day, slot, run_id, limits=limits)
     with ZipFile(pack, "w") as archive:
-        for name in sorted(LIMITS):
+        for name in sorted(limits):
             archive.write(folder / name, name)
         archive.writestr(MANIFEST, json.dumps(manifest))

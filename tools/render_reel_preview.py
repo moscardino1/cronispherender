@@ -15,7 +15,7 @@ from zipfile import BadZipFile, ZipFile
 import requests
 
 from tools.manual_reel import SERIES, WORKFLOW
-from tools.manual_reel_stage import ASSET, LIMITS, MANIFEST, REQUIRED, require_run_id, write_archive
+from tools.manual_reel_stage import ASSET, LIMITS, MANIFEST, require_run_id, write_archive
 from tools.publishing_window import TZ
 
 ISSUER = "https://token.actions.githubusercontent.com"
@@ -140,18 +140,23 @@ def authorized_upload(token, run_id, commit):
                              environment="cronisphere-reel-preview")
 
 
-def archive_manifest(path, run_id):
+def archive_manifest(path, run_id, *, optional=None):
+    optional = optional or {}
+    file_limits = FILES | optional
     with ZipFile(path) as archive:
         entries = archive.infolist()
-        if {entry.filename for entry in entries} != REQUIRED or len(entries) != len(REQUIRED):
+        present = {entry.filename for entry in entries}
+        limits = {**LIMITS, **{name: cap for name, cap in optional.items() if name in present}}
+        wanted = set(limits) | {MANIFEST}
+        if present != wanted or len(entries) != len(wanted):
             raise ValueError("Unexpected preview archive members")
-        if any(not 0 < entry.file_size <= FILES[entry.filename] or entry.is_dir()
+        if any(not 0 < entry.file_size <= file_limits[entry.filename] or entry.is_dir()
                or (entry.external_attr >> 16 & 0o170000) == 0o120000 for entry in entries):
             raise ValueError("Invalid preview archive member")
         manifest = json.loads(archive.read(MANIFEST))
         if (not isinstance(manifest, dict) or set(manifest) != {"run_id", "date", "slot", "files"}
                 or manifest["run_id"] != run_id or not isinstance(manifest["files"], dict)
-                or set(manifest["files"]) != set(LIMITS)
+                or set(manifest["files"]) != set(limits)
                 or manifest["slot"] not in {route[0] for route in SERIES.values()}
                 or manifest["date"] != datetime.now(TZ).date().isoformat()):
             raise ValueError("Preview manifest does not match this run")
