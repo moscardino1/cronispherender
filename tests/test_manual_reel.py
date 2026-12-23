@@ -29,7 +29,10 @@ def test_one_button_workflow_preserves_legacy_schedules_during_testing():
     workflow = yaml.load(contents, Loader=yaml.BaseLoader)
     assert workflow["name"] == "Cronisphere: Run one Reel"
     assert set(workflow["on"]) == {"workflow_dispatch"}
-    assert workflow["on"]["workflow_dispatch"] == ""
+    inputs = workflow["on"]["workflow_dispatch"]["inputs"]
+    assert set(inputs) == {"verify_only"}
+    assert inputs["verify_only"]["type"] == "boolean"
+    assert inputs["verify_only"]["default"] == "false"
     assert workflow["permissions"] == {"contents": "read", "id-token": "write"}
     assert workflow["concurrency"]["cancel-in-progress"] == "false"
     assert len(workflow["jobs"]) == 1

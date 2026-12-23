@@ -217,6 +217,35 @@ def test_direct_account_story_is_matched_across_headlines_and_urls():
     assert not hot.overlap(independent, known)
 
 
+@pytest.mark.parametrize("suffix", ["+0000", "Z", "+00:00", "-0500"])
+def test_instagram_history_reads_graph_offsets_on_render(monkeypatch, suffix):
+    from datetime import timedelta
+
+    monkeypatch.setenv("IG_GRAPH_USER_ID", "100")
+    at = local("2026-12-23", "09:00")
+    reply = {"data": [
+        {"id": "11", "timestamp": "2026-12-23T14:00:00" + suffix, "media_product_type": "REELS"},
+        {"id": "12", "timestamp": "2026-12-23T14:00:00" + suffix, "media_product_type": "FEED"},
+    ]}
+    get = Mock(return_value=reply)
+    monkeypatch.setattr(instagram_graph, "_receipt_request", get)
+    rows = instagram_graph.recent_reel_receipts(at - timedelta(hours=1), include_feed=True)
+    assert [row["id"] for row in rows] == ["11", "12"]
+    assert str(rows[0]["timestamp"].utcoffset()) == ("-1 day, 19:00:00" if suffix == "-0500" else "0:00:00")
+    assert [row["id"] for row in hot.reel_receipts(rows)] == ["11"]
+
+
+def test_instagram_history_reports_safe_read_failure(monkeypatch):
+    monkeypatch.setenv("IG_GRAPH_ACCESS_TOKEN", "unit-token")
+    monkeypatch.setenv("IG_GRAPH_USER_ID", "100")
+    response = Mock(ok=False, status_code=400)
+    response.json.return_value = {"error": {"code": 190, "message": "private upstream diagnostic"}}
+    monkeypatch.setattr(requests, "get", Mock(return_value=response))
+    with pytest.raises(manual_reel.Held, match="^instagram_media_history_token_rejected$"):
+        with hot.read_check("instagram_media_history"):
+            instagram_graph.recent_reel_receipts(local("2026-12-23", "09:00"), include_feed=True)
+
+
 def test_run_skips_shared_duplicate_and_tries_one_alternative(monkeypatch):
     from tools import daily_news_sources
     from tools.white_footage import FootageMetadataNoMatch
@@ -342,6 +371,11 @@ def test_no_send_runs_owner_auth_and_read_checks_with_release_off(monkeypatch, s
     assert not hot.story_claims.enabled("hot")
     marker.consume.assert_not_called()
     send.assert_not_called()
+    stories.side_effect = RuntimeError("private GitHub diagnostic")
+    blocked = client.get(url, headers=headers(hot.OWNER_ACTOR_ID))
+    assert blocked.status_code == 409
+    assert blocked.json["reason"] == "shared_story_history_unverified"
+    assert b"private GitHub diagnostic" not in blocked.data
 
 
 def test_default_music_cache_rejects_wrong_download_and_does_not_fallback_for_explicit_mount(monkeypatch, tmp_path):

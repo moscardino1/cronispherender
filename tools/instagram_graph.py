@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 import time
 from pathlib import Path
 from urllib.parse import quote, urlencode
@@ -16,6 +17,14 @@ ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
 
 class InstagramGraphError(RuntimeError):
     pass
+
+
+class InstagramReceiptError(InstagramGraphError):
+    """Safe category for a failed read. Provider text is not logged."""
+
+    def __init__(self, reason):
+        self.reason = reason
+        super().__init__(f"Instagram receipt lookup failed ({reason})")
 
 
 def _publish_request(url, **kwargs):
@@ -554,15 +563,30 @@ def _friendly_graph_error(status_code: int, graph_error: dict) -> str:
 def _receipt_request(path, params):
     token = os.getenv("IG_GRAPH_ACCESS_TOKEN", "").strip()
     if not token:
-        raise InstagramGraphError("Instagram receipt access is unavailable")
+        raise InstagramReceiptError("token_unavailable")
     version = os.getenv("IG_GRAPH_API_VERSION", "v23.0").strip()
     try:
         response = requests.get(f"https://graph.facebook.com/{version}/{path}",
                                 headers={"Authorization": f"Bearer {token}"}, params=params, timeout=(5, 25))
-        response.raise_for_status()
-        return response.json()
-    except (requests.RequestException, ValueError):
-        raise InstagramGraphError("Instagram receipt lookup failed") from None
+    except requests.RequestException:
+        raise InstagramReceiptError("connection_failed") from None
+    try:
+        data = response.json()
+    except ValueError:
+        raise InstagramReceiptError("invalid_response") from None
+    if not isinstance(data, dict):
+        raise InstagramReceiptError("invalid_response")
+    if not response.ok or "error" in data:
+        error = data.get("error")
+        code = error.get("code") if isinstance(error, dict) else None
+        if code == 190 or response.status_code == 401:
+            raise InstagramReceiptError("token_rejected")
+        if code in (10, 200) or response.status_code == 403:
+            raise InstagramReceiptError("permission_denied")
+        if code in (4, 17, 32, 613, 80002) or response.status_code == 429:
+            raise InstagramReceiptError("rate_limited")
+        raise InstagramReceiptError("provider_rejected_request")
+    return data
 
 
 def recent_reel_receipts(cutoff, *, include_feed=False):
@@ -581,11 +605,14 @@ def recent_reel_receipts(cutoff, *, include_feed=False):
             raise InstagramGraphError("Instagram did not return verifiable account history")
         for item in data:
             try:
-                stamp = datetime.fromisoformat(item["timestamp"])
+                # Graph emits offsets such as +0000. Render's Python 3.10
+                # needs a colon in the offset, unlike the Actions runner.
+                iso = item["timestamp"].replace("Z", "+00:00")
+                stamp = datetime.fromisoformat(re.sub(r"([+-]\d{2})(\d{2})$", r"\1:\2", iso))
                 if stamp.tzinfo is None:
                     raise ValueError
-            except (KeyError, TypeError, ValueError):
-                raise InstagramGraphError("Instagram receipt has no verifiable timestamp") from None
+            except (AttributeError, KeyError, TypeError, ValueError):
+                raise InstagramReceiptError("invalid_media_timestamp") from None
             if stamp >= cutoff:
                 media_type = item.get("media_product_type")
                 if not media_type:

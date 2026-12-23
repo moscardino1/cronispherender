@@ -1,4 +1,5 @@
 """One GitHub dispatch builds and delivers one Hot News Reel through Render."""
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 from functools import partial
 from hashlib import sha256
@@ -153,6 +154,22 @@ def reel_receipts(media):
     return [row for row in media if row["media_product_type"] == "REELS"]
 
 
+@contextmanager
+def read_check(name):
+    from tools.instagram_graph import InstagramReceiptError
+
+    try:
+        yield
+    except manual_reel.Held:
+        raise
+    except InstagramReceiptError as exc:
+        raise manual_reel.Held(f"{name}_{exc.reason}") from None
+    except (KeyError, OSError, RuntimeError, TypeError, ValueError) as exc:
+        # Keep raw provider replies and state values out of the Actions log.
+        print(f"ONE_BUTTON_HOT check={name} error_type={type(exc).__name__}", flush=True)
+        raise manual_reel.Held(f"{name}_unverified") from None
+
+
 def direct_urls(caption):
     # Only links that identify the underlying article. Link-in-bio references
     # and platform profile links don't identify a story.
@@ -188,26 +205,30 @@ def account_snapshot(token, at, *, preflight_only=False):
     account_id = os.getenv("IG_GRAPH_USER_ID", "").strip()
     if not re.fullmatch("[0-9]+", account_id):
         raise manual_reel.Held("instagram_account_unconfigured")
-    identity = instagram_graph._receipt_request(account_id, {"fields": "id,username"})
+    with read_check("instagram_account"):
+        identity = instagram_graph._receipt_request(account_id, {"fields": "id,username"})
     if identity.get("id") != account_id or identity.get("username") != ACCOUNT:
         raise manual_reel.Held("wrong_instagram_account")
     day = at.date().isoformat()
-    own, _ = evening_publish.ledger_for("daily_news", token, slot="hot").read(day)
-    if own:
-        raise manual_reel.Held("hot_has_existing_intent_or_receipt")
-    receipts = manual_reel.ledger_preflight(token, day, "hot")
-    for stamp in (day, (at.date() - timedelta(days=1)).isoformat()):
-        drawn, _ = TechDrawnLedger(token).read(stamp)
-        queued, _ = DeliveryQueue(token).read(f"{stamp}-tech_drawn")
-        if ((drawn or {}).get("state") == "publishing" or ((queued or {}).get("state") == "queued"
-                and (queued.get("dispatches") or queued.get("lease_until")))):
-            raise manual_reel.Held("legacy_drawn_delivery_needs_reconciliation")
-        if stamp == day and (drawn or {}).get("state") == "published":
-            receipts.append(drawn)
-    media = instagram_graph.recent_reel_receipts(at - timedelta(days=7), include_feed=True)
-    manual_reel.check_account(at, {"sources": []}, durable=receipts, media=reel_receipts(media))
-    if due := reel_pacing.ready_at(token, now=at, key=f"{day}-hot"):
-        raise manual_reel.Held("minimum_publish_gap", due)
+    with read_check("legacy_publication_history"):
+        own, _ = evening_publish.ledger_for("daily_news", token, slot="hot").read(day)
+        if own:
+            raise manual_reel.Held("hot_has_existing_intent_or_receipt")
+        receipts = manual_reel.ledger_preflight(token, day, "hot")
+        for stamp in (day, (at.date() - timedelta(days=1)).isoformat()):
+            drawn, _ = TechDrawnLedger(token).read(stamp)
+            queued, _ = DeliveryQueue(token).read(f"{stamp}-tech_drawn")
+            if ((drawn or {}).get("state") == "publishing" or ((queued or {}).get("state") == "queued"
+                    and (queued.get("dispatches") or queued.get("lease_until")))):
+                raise manual_reel.Held("legacy_drawn_delivery_needs_reconciliation")
+            if stamp == day and (drawn or {}).get("state") == "published":
+                receipts.append(drawn)
+    with read_check("instagram_media_history"):
+        media = instagram_graph.recent_reel_receipts(at - timedelta(days=7), include_feed=True)
+        manual_reel.check_account(at, {"sources": []}, durable=receipts, media=reel_receipts(media))
+    with read_check("publication_clock"):
+        if due := reel_pacing.ready_at(token, now=at, key=f"{day}-hot"):
+            raise manual_reel.Held("minimum_publish_gap", due)
     return media, receipts
 
 
@@ -364,16 +385,21 @@ def register(app, publish_lock):
             return jsonify({"ok": False}), 404
         try:
             token = state_token()
-            if first_marker(token)[1]:
-                raise manual_reel.Held("one_post_marker_exists")
-            music_file()
+            with read_check("one_post_marker"):
+                if first_marker(token)[1]:
+                    raise manual_reel.Held("one_post_marker_exists")
+            with read_check("approved_music"):
+                music_file()
             at = now()
-            account_snapshot(token, at, preflight_only=True)
+            with read_check("account_checks"):
+                account_snapshot(token, at, preflight_only=True)
             # Read the same claims and cover state used by the live route.
-            shared_stories(token, at)
+            with read_check("shared_story_history"):
+                shared_stories(token, at)
             from tools.reel_cover_colors import plan
-            if not plan(token, f"{at.date().isoformat()}-hot"):
-                raise manual_reel.Held("cover_rotation_unavailable")
+            with read_check("cover_history"):
+                if not plan(token, f"{at.date().isoformat()}-hot"):
+                    raise manual_reel.Held("cover_rotation_unavailable")
             return jsonify({"account": ACCOUNT, "music_verified": True, "history_clear": True,
                             "send_attempted": False, "commit": os.getenv("RENDER_GIT_COMMIT")})
         except manual_reel.Held as exc:
