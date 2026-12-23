@@ -28,7 +28,7 @@ TAKEAWAY_UNCERTAINTY = re.compile(
     r"\b(?:unclear|not clear|unconfirmed|not (?:yet )?(?:known|disclosed)|"
     r"has not (?:said|confirmed)|no confirmation)\b", re.I)
 MARKET_RULES = (
-    "Any price, index level, percentage move or market value must carry the day or time it applies to, taken from the source sentence (for example 'on Thursday', 'on Friday'), in the same sentence. Use the day word the source uses; if the source gives no day, do not use the figure. If two sources give figures for different days, name both days or use only the later one, never mix them in one claim. Never describe an earlier figure as the current or latest price.",
+    "Any traded price, index level, percentage move or market value must carry the day or time it applies to, taken from the source sentence (for example 'on Thursday', 'on Friday'), in the same sentence. Use the day word the source uses; if the source gives no day, do not use the figure. If two sources give figures for different days, name both days or use only the later one, never mix them in one claim. Never describe an earlier figure as the current or latest price. State advertised subscription fees with their documented billing interval.",
     "Do not write that one event 'keeps', 'continues to', 'drives', 'suppresses', 'caused' or 'is why' another unless the cited excerpt says so in those terms. Say 'after' only for a sequence the excerpt gives. Present-tense claims about markets are not allowed unless the excerpt is dated the same day.",
     "Name who said a claim, with the role exactly as the source states it. Do not turn an individual or company statement into 'analysts say', 'experts say' or 'observers say' unless the source uses that group.",
 )
@@ -38,6 +38,8 @@ _NON_MARKET_LABEL = r"revenues?|funding|financing|users|subscribers|raised"
 NON_MARKET_PREFIX = re.compile(
     rf"\b(?:{_NON_MARKET_LABEL})\b(?:\s+(?!(?:prices?|shares|market|trading)\b)[a-z]+){{0,4}}\s*$", re.I)
 NON_MARKET_SUFFIX = re.compile(rf"\s+(?:in\s+)?(?:{_NON_MARKET_LABEL})\b", re.I)
+RECURRING_FEE = re.compile(r"\s+(?:a|each|per)\s+(?:week|month|year)\b", re.I)
+TRADED_ASSET = re.compile(r"\b(?:shares|stocks?|bonds?|bitcoin|ethereum|trading|market value|exchange rate)\b", re.I)
 _AMOUNT = r"\d+(?:,\d{3})*(?:\.\d+)?"
 _SCALE = r"thousand|million|billion|trillion|[kmbt]"
 MARKET_FIGURE = re.compile(
@@ -474,8 +476,11 @@ def _market_figures(text, *, source=False):
     scales = {"k": "thousand", "m": "million", "b": "billion", "t": "trillion"}
     units = {"dollar": "$", "euro": "€", "pound": "£", "yen": "¥", "rupee": "₹"}
     for match in MARKET_FIGURE.finditer(text):
-        if source and (NON_MARKET_PREFIX.search(text[:match.start()]) or NON_MARKET_SUFFIX.match(text[match.end():])):
-            continue
+        if source:
+            prefix, suffix = text[:match.start()], text[match.end():]
+            if (NON_MARKET_PREFIX.search(prefix) or NON_MARKET_SUFFIX.match(suffix)
+                    or (not match["percent"] and RECURRING_FEE.match(suffix) and not TRADED_ASSET.search(text))):
+                continue
         if match["percent"]:
             yield "%", match["percent"].replace(",", ""), ""
         else:
@@ -1048,8 +1053,8 @@ def review_script(draft, sources, *, model=None, card_writer=False, excluded_rep
         "Every false verdict requires an issue naming the offending scene and concrete defect; never return a false verdict with an empty issues array. "
         "If narration itself needs revision add narration_issues:[specific defects in spoken passages]; otherwise narration_issues:[]. "
         "This is consistency review, not independent verification of reporting." +
-        (" Reject (supported=false) a price or market figure without its source day or time, or prices from different "
-         "days presented as if both were current. Reject causal wording or present-tense market claims the cited excerpt "
+        (" Reject (supported=false) a price for a traded asset or market figure without its source day or time, or traded prices from different "
+         "days presented as if both were current. Check a quoted subscription fee against its stated billing interval. Reject causal wording or present-tense market claims the cited excerpt "
          "does not make, including present-tense market claims from a different editorial day. Reject attribution "
          "to an unnamed group unless the cited source expressly names that group. Preserve the speaker's stated role."
          if edition == "daily_news" else "") +

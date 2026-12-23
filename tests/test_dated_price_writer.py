@@ -48,6 +48,13 @@ def test_non_market_amounts_skip_heuristic_and_market_estimates_need_source_date
     assert not writer.undated_market_figure("The company raised $40 million.", ["On Thursday, shares fell 40%."])
 
 
+def test_advertised_recurring_fee_is_distinct_from_a_traded_asset_price():
+    assert not writer.undated_market_figure("The device costs $999 per month.", [
+        "The price of the device is $999 a month."])
+    assert writer.undated_market_figure("Shares fell by $40 per month.", [
+        "On Thursday, shares fell by $40 per month on average."])
+
+
 @pytest.fixture
 def market_reports(cnbc):
     return [{**cnbc[0], "single_source": False, "text": cnbc[0]["text"] + " " + THURSDAY},
