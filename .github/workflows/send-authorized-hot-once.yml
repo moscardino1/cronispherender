@@ -4,6 +4,11 @@ run-name: 'Authorized one-post Hot sender'
 on:
   workflow_dispatch:
     inputs:
+      verify_only:
+        description: 'Verify deployed OIDC only, no permit, state write, upload or send'
+        type: boolean
+        default: true
+        required: true
       preview_run_id:
         description: 'Run ID of the exact verified ordinary Hot preview (no private data)'
         required: true
@@ -17,7 +22,7 @@ concurrency:
 
 jobs:
   send:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && vars.CRONISPHERE_SIGNED_HOT_ONCE == '1'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && (inputs.verify_only || vars.CRONISPHERE_SIGNED_HOT_ONCE == '1')
     runs-on: ubuntu-22.04
     timeout-minutes: 8
     environment: cronisphere-hot-authorized-once
@@ -27,6 +32,7 @@ jobs:
       - name: Wait for exact permit, send request once and reconcile
         env:
           PREVIEW_RUN_ID: ${{ inputs.preview_run_id }}
+          VERIFY_ONLY: ${{ inputs.verify_only }}
         run: |
           python3 - <<'PY'
           import json
@@ -63,6 +69,11 @@ jobs:
 
           try:
               bearer = oidc()
+              if os.environ.get('VERIFY_ONLY') != 'false':
+                  if request('preflight', bearer, 20) != {'oidc_verified': True, 'send_attempted': False}:
+                      raise ValueError
+                  print('Deployed OIDC identity verified. No send request was made.')
+                  raise SystemExit(0)
               for delay in (15, 20, 30, 45, 60, None):
                   try:
                       if request('ready', bearer, 15).get('ready') is True:

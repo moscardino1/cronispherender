@@ -124,3 +124,49 @@ def test_new_workflow_has_two_off_controls_and_no_secret_or_schedules():
     assert job['environment'] == receiver.policy.ENVIRONMENT and job['permissions'] == {'id-token': 'write'}
     assert 'secrets.' not in file and file.count("request('send'") == 1
     compile(job['steps'][0]['run'].split("<<'PY'\n", 1)[1].rsplit('\nPY', 1)[0], 'signed-workflow', 'exec')
+
+
+def test_new_live_oidc_probe_can_only_authenticate_while_disabled(setup, monkeypatch):
+    client, _, _, _, reserve, restore = setup
+    monkeypatch.delenv('CRONISPHERE_SIGNED_HOT_ONCE')
+    monkeypatch.delenv('CRONISPHERE_SIGNED_HOT_VERIFY_KEY')
+    assert post(client, 'preflight').status_code == 404
+    response = post(client, 'preflight', headers={'Authorization':'Bearer fixture-valid'})
+    assert response.json == {'oidc_verified': True, 'send_attempted': False}
+    assert post(client, 'send', headers={'Authorization':'Bearer fixture-valid'}).status_code == 404
+    reserve.assert_not_called()
+    restore.assert_not_called()
+
+
+def test_preview_qa_read_ticket_is_separate_exact_and_offline_safe(setup, monkeypatch, tmp_path):
+    from tools import render_reel_preview as preview
+    from tools.manual_reel_stage import write_archive
+    client, _, key, _, reserve, restore = setup
+    monkeypatch.delenv('CRONISPHERE_SIGNED_HOT_ONCE')
+    monkeypatch.setattr(preview, 'STORAGE', tmp_path)
+    class Frozen(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return receiver.now()
+    monkeypatch.setattr(preview, 'datetime', Frozen)
+    now = receiver.now()
+    dst = tmp_path / '81.zip'
+    with dst.open('wb') as f:
+        write_archive(f, tmp_path / 'library', now.date().isoformat(), 'hot', '81')
+    p = dict(repo_id=receiver.policy.REPOSITORY_ID, run_id='81', commit='a'*40, date=now.date().isoformat(),
+             expires_at=(now + timedelta(minutes=5)).isoformat())
+    def header(data, prefix=receiver.QA_PREFIX):
+        payload = receiver.policy._canonical(data)
+        items = (base64.urlsafe_b64encode(v).decode() for v in (payload, key.sign(prefix + payload)))
+        return {'Authorization': 'PreviewProof ' + '.'.join(items)}
+    route = receiver.ROUTE + '/qa-preview/81'
+    assert client.get(route).status_code == 404
+    assert client.get(route, headers=header(p, b'')).status_code == 404
+    assert client.get(route, headers=header({**p, 'run_id': '82'})).status_code == 404
+    assert client.get(route, headers=header({**p, 'expires_at': now.isoformat()})).status_code == 404
+    assert client.get(route, headers=header(p), query_string={'run': '81'}).status_code == 404
+    response = client.get(route, headers=header(p))
+    assert response.status_code == 200 and response.headers['Cache-Control'] == 'private, no-store'
+    assert response.data == dst.read_bytes()
+    reserve.assert_not_called()
+    restore.assert_not_called()

@@ -1,6 +1,6 @@
 """New, default-off receiver for one exact signed Hot publication."""
 import base64
-from datetime import datetime
+from datetime import datetime, timedelta
 import json
 import os
 from pathlib import Path
@@ -19,10 +19,41 @@ ROUTE = '/api/signed-hot-once'
 STORAGE = Path(gettempdir()) / 'cronisphere-signed-hot-permit'
 MAX_WIRE = 6200
 VERIFY_RUN = 'https://api.github.com/repos/moscardino1/cronispherender/actions/runs/'
+QA_PREFIX = b'cronisphere:exact-preview-read-v1\x00'
 
 
 def active():
     return os.getenv('CRONISPHERE_SIGNED_HOT_ONCE') == '1'
+
+
+def key_for_verify():
+    key = os.getenv('CRONISPHERE_SIGNED_HOT_VERIFY_KEY', '')
+    if not re.fullmatch('[0-9a-f]{64}', key):
+        raise manual_reel.Held('signed_hot_unconfigured')
+    return Ed25519PublicKey.from_public_bytes(bytes.fromhex(key))
+
+
+def exact_read_ticket(header, run):
+    scheme, _, wire = header.partition(' ')
+    if scheme.lower() != 'previewproof' or not 0 < len(wire) < 1400:
+        raise ValueError
+    a, signature = wire.split('.')
+    payload = base64.b64decode(a, altchars=b'-_', validate=True)
+    sig = base64.b64decode(signature, altchars=b'-_', validate=True)
+    key_for_verify().verify(sig, QA_PREFIX + payload)
+    ticket = json.loads(payload)
+    if (not isinstance(ticket, dict) or set(ticket) != {'repo_id', 'run_id', 'commit', 'date', 'expires_at'}
+            or not all(type(item) is str for item in ticket.values()) or policy._canonical(ticket) != payload):
+        raise ValueError
+    first.require_run_id(run)
+    instant = now()
+    end = policy._date(ticket['expires_at'])
+    if (ticket['repo_id'] != policy.REPOSITORY_ID or ticket['run_id'] != run
+            or ticket['commit'] != os.getenv('RENDER_GIT_COMMIT') or not re.fullmatch('[0-9a-f]{40}', ticket['commit'])
+            or ticket['date'] != instant.date().isoformat() or end.date() != instant.date()
+            or not instant < end <= instant + timedelta(minutes=20)):
+        raise ValueError
+    return ticket
 
 
 def configured():
@@ -115,13 +146,18 @@ def owns(ledger, receipt):
 
 
 def register(app, publish_lock):
-    from flask import jsonify, request
+    from flask import jsonify, request, send_file
 
     def blocked(status=404):
         return jsonify({'ok': False}), status
 
-    def auth(action, run):
-        commit, ref, issuer = configured()
+    def auth(action, run, *, verify_only=False):
+        if verify_only:
+            commit, ref, issuer = os.getenv('RENDER_GIT_COMMIT', ''), None, None
+            if not re.fullmatch('[0-9a-f]{40}', commit):
+                raise manual_reel.Held('signed_hot_unconfigured')
+        else:
+            commit, ref, issuer = configured()
         first.require_run_id(action)
         first.require_run_id(run)
         prefix, _, bearer = request.headers.get('Authorization', '').partition(' ')
@@ -134,6 +170,41 @@ def register(app, publish_lock):
     @app.get(ROUTE + '/status')
     def signed_hot_status():
         return jsonify({'configured_flag': active()})
+
+    @app.post(ROUTE + '/preflight/<action>/<run>')
+    def signed_hot_oidc_preflight(action, run):
+        # No permit, state, Graph, or private preview access. Works while send is off.
+        try:
+            auth(action, run, verify_only=True)
+        except Exception:
+            return blocked()
+        return jsonify({'oidc_verified': True, 'send_attempted': False})
+
+    @app.get(ROUTE + '/qa-preview/<run>')
+    def read_one_preview(run):
+        from tools import render_reel_preview as preview
+        try:
+            if request.args or request.headers.get('Range'):
+                return blocked()
+            ticket = exact_read_ticket(request.headers.get('Authorization', ''), run)
+            archive = preview.STORAGE / f'{run}.zip'
+            if archive.is_symlink() or not archive.is_file() or not 0 < archive.stat().st_size <= preview.MAX_UPLOAD:
+                return blocked()
+            stream = archive.open('rb')
+            try:
+                manifest = preview.archive_manifest(stream, run)
+                if manifest['slot'] != 'hot' or manifest['date'] != ticket['date']:
+                    raise ValueError
+                stream.seek(0)
+                response = send_file(stream, as_attachment=True, mimetype='application/zip',
+                                      download_name='private-hot-preview.zip', conditional=False, etag=False)
+            except Exception:
+                stream.close()
+                return blocked()
+            response.headers['Cache-Control'] = 'private, no-store'
+            return response
+        except (InvalidSignature, manual_reel.Held, ValueError, TypeError, OSError):
+            return blocked()
 
     @app.post(ROUTE + '/permit/<action>/<run>')
     def store_signed_hot_permit(action, run):
