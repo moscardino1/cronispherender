@@ -252,7 +252,8 @@ def test_run_skips_shared_duplicate_and_tries_one_alternative(monkeypatch):
 
     day = "2026-12-23"
     reports = [
-        [{"title": title, "url": f"https://techcrunch.com/news/{index}", "published_at": day + "T12:00:00+00:00"}]
+        [{"title": title, "url": f"https://{host}/news/{index}", "published_at": day + "T12:00:00+00:00"}
+         for host in ("techcrunch.com", "arstechnica.com")]
         for index, title in enumerate([
             "Intel sells the Falcon chip division", "Nvidia shows automotive radar", "Apple unveils photonic sensors",
         ])
@@ -266,10 +267,13 @@ def test_run_skips_shared_duplicate_and_tries_one_alternative(monkeypatch):
         return next(pair for pair in reports if pair_validator(pair))
 
     monkeypatch.setattr(daily_news_sources, "collect_fresh_reports", collect)
+    corroborate = Mock(return_value=True)
+    monkeypatch.setattr("tools.hot_white_canary.corroborated_pair", corroborate)
     builder = Mock(side_effect=[FootageMetadataNoMatch(0), None])
     monkeypatch.setattr(hot, "build", builder)
     assert hot.run(worker) == POSTED
     assert [call.args[1] for call in builder.call_args_list] == reports[1:]
+    assert [call.args[0] for call in corroborate.call_args_list] == reports[1:]
     worker.deliver.assert_called_once()
 
 

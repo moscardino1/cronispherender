@@ -605,10 +605,12 @@ def build(folder, sources, context, kit):
     from tools.white_opening_preflight import prepare_white_opening
 
     day = context["date"]
-    writer = partial(evening_script.build_script, slot="hot", hot_slot=True, correction=(
-        "Open with the maker, what it built or demonstrated, and why it matters, using two short spoken "
-        "sentences if needed. Describe a physical subject we can actually film. Use at most two useful "
-        "sourced figures and omit incidental dates, prices or specs. Keep technical qualifications."))
+    writer = partial(evening_script.build_script, slot="hot", hot_slot=True, word_target=64, correction=(
+        "Use both newsrooms and explain the single event they corroborate. Open with a factual sentence "
+        "of at most 18 words about who did what. Put the practical consequence in the next sentence. "
+        "Write each sentence in your own words and keep quotations in the evidence only. "
+        "Describe a physical subject we can actually film. Use at most two useful sourced figures "
+        "and omit incidental dates, prices or specs. Keep technical qualifications."))
     script = writer(sources, day, folder / "writing")
     script.update(slot="hot", manual_reel=manual_reel.VERSION, one_button_hot=white_story.HOT_MEME,
                   presentation=white_story.FORMAT, rotating_photo_card=context["cover"],
@@ -621,8 +623,9 @@ def build(folder, sources, context, kit):
 
 
 def run(worker, *, verify_only=False):
-    from tools.daily_news_sources import NoEligibleSourcePair, collect_fresh_reports
+    from tools.daily_news_sources import NoEligibleSourcePair, collect_fresh_reports, shared_development_words
     from tools.evening_script import EditorialRejected
+    from tools.hot_white_canary import corroborated_pair
     from tools.white_footage import FootageMetadataNoMatch
 
     policy = worker.info("/no-send" if verify_only else "/context")
@@ -634,12 +637,17 @@ def run(worker, *, verify_only=False):
     if verify_only:
         print("Verified Instagram account, history and pinned Nautico kit. Starting same-run export check.", flush=True)
     known = list(policy["known"])
-    for attempt in range(2):
+    attempts = 3
+    for attempt in range(attempts):
         try:
+            collected_at = now()
             sources = collect_fresh_reports(day, "daily_news", recent_stories=policy["previous"],
-                pair_validator=lambda pair: manual_reel.has_today_reporting(pair, day) and not overlap(pair, known))
+                now=collected_at, pair_validator=lambda pair: manual_reel.has_today_reporting(pair, day)
+                and not overlap(pair, known) and len(shared_development_words(*pair)) >= 3
+                and corroborated_pair(pair, day=day, now=collected_at))
         except NoEligibleSourcePair:
-            raise manual_reel.Held("no_fresh_distinct_story") from None
+            reason = "no_checked_story_in_corroborated_pool" if attempt else "no_fresh_corroborated_story"
+            raise manual_reel.Held(reason) from None
         known.append(story_claims.development(sources))
         try:
             with TemporaryDirectory(prefix="cronisphere-one-button-") as out:
@@ -647,10 +655,11 @@ def run(worker, *, verify_only=False):
                 build(folder, sources, policy, kit)
                 return worker.verify_export(folder, day) if verify_only else worker.deliver(folder, day)
         except (EditorialRejected, FootageMetadataNoMatch) as exc:
-            if attempt:
-                raise manual_reel.Held("no_checked_story_after_one_alternative") from exc
+            print(f"Hot candidate {attempt + 1} held: {type(exc).__name__}", flush=True)
+            if attempt + 1 == attempts:
+                raise manual_reel.Held("no_checked_story_in_corroborated_pool") from exc
         except manual_reel.Held as exc:
-            if attempt or exc.reason != "development_already_published":
+            if attempt + 1 == attempts or exc.reason != "development_already_published":
                 raise
 
 
