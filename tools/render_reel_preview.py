@@ -116,21 +116,26 @@ def github_keys():
     return PyJWKClient(ISSUER + "/.well-known/jwks", timeout=5)
 
 
-def authorized_upload(token, run_id, commit):
+def authorized_action(token, run_id, commit, *, audience, workflow, environment):
     import jwt
 
     if not token or not commit or len(token) > 16_384:
         return False
     try:
         key = github_keys().get_signing_key_from_jwt(token)
-        claims = jwt.decode(token, key, algorithms=["RS256"], issuer=ISSUER, audience=AUDIENCE,
+        claims = jwt.decode(token, key, algorithms=["RS256"], issuer=ISSUER, audience=audience,
                             options={"require": ["exp", "iat", "nbf", "iss", "aud"]})
     except jwt.PyJWTError:
         return False
-    expected = {"repository_id": REPOSITORY_ID, "workflow_ref": WORKFLOW_REF,
+    expected = {"repository_id": REPOSITORY_ID, "workflow_ref": workflow,
                 "ref": "refs/heads/main", "event_name": "workflow_dispatch", "run_attempt": "1",
-                "environment": "cronisphere-reel-preview", "run_id": run_id, "sha": commit}
+                "environment": environment, "run_id": run_id, "sha": commit}
     return all(claims.get(field) == value for field, value in expected.items())
+
+
+def authorized_upload(token, run_id, commit):
+    return authorized_action(token, run_id, commit, audience=AUDIENCE, workflow=WORKFLOW_REF,
+                             environment="cronisphere-reel-preview")
 
 
 def archive_manifest(path, run_id):

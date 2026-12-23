@@ -353,10 +353,17 @@ def finalize_claimed_receipt(ledger, day, slot, token):
     acknowledge(token, receipt.get("claim_queue_id"), receipt["instagram_reel_media_id"])
 
 
-def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queue_id=None, manual=False):
+def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queue_id=None, manual=False,
+            reviewed_pilot=None):
     saved = json.loads((folder / "script.json").read_text())
     from tools import manual_reel
-    if bool(saved.get("manual_reel")) != manual or (manual and not manual_reel.enabled()):
+    if reviewed_pilot is not None:
+        from tools.one_reel_pilot import require_exact
+
+        if not manual or slot != "hot" or pilot or youtube or queue_id or saved.get("edition") != "daily_news":
+            raise ValueError("The one-send pilot only accepts its ordinary Hot preview")
+        require_exact(folder, reviewed_pilot)
+    if bool(saved.get("manual_reel")) != manual or (manual and not manual_reel.enabled() and reviewed_pilot is None):
         raise ValueError("Manual White Story requires its authorized publication route")
     white = saved.get("hot_format")
     files_format = saved.get("files_white_format")
@@ -402,6 +409,8 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
                     and not (prior["state"] == "deferred" and prior.get("no_send_id") and queue_key is None))):
             raise story_claims.ClaimBlocked("Prior News intent belongs to a different artifact or queue")
         if prior and prior["state"] == "published":
+            if reviewed_pilot is not None:
+                raise manual_reel.Held("pilot_legacy_hot_intent_or_receipt_exists")
             return reconcile(day, token, edition=edition, **slot_options)
     queued = queued_request(token, queue_key) if queue_key else None
     if slot == "tech_files" and (queued or {}).get("format") != files_format:
@@ -411,6 +420,8 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
     publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued, manual=manual, **slot_options)
     existing = reconcile(day, token, edition=edition, **slot_options)
     if existing:
+        if reviewed_pilot is not None:
+            raise manual_reel.Held("pilot_legacy_hot_intent_or_receipt_exists")
         return existing
     if not os.getenv("IG_GRAPH_ACCESS_TOKEN") or not os.getenv("IG_GRAPH_USER_ID"):
         raise RuntimeError("Instagram credentials missing")
@@ -469,6 +480,8 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
               "visual_assets": artifact["quality"].get("visual_assets", [])}
     if files_format:
         intent.update(files_binding=files_binding, files_queue_id=queue_key)
+    if reviewed_pilot is not None:
+        intent["pilot_preview_run_id"] = reviewed_pilot
     if manual:
         from tools.manual_reel_stage import binding as review_binding
         from tools.reel_pacing import require_reservation as require_pacing_reservation
@@ -558,6 +571,8 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
                     require_pacing_reservation(token, f"{day}-{slot}")
                     if review_binding(folder, day, slot, render_run)["files"] != intent["review_files"]:
                         raise ValueError("Exact Reel export changed before provider send")
+                if reviewed_pilot is not None:
+                    require_exact(folder, reviewed_pilot)
                 if digest(Path(artifact["cover"])) != cover_binding["cover_sha256"]:
                     raise ValueError("Reviewed rotating cover changed before publish")
                 require_reservation(ColorHistory(token), **cover_binding)

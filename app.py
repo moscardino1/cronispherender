@@ -75,6 +75,8 @@ def health():
     status = {"ok": True}
     if os.getenv("RENDER") == "true":
         status.update(commit=os.getenv("RENDER_GIT_COMMIT"), manual_reel="preview_only")
+        if os.getenv("CRONISPHERE_FIRST_REEL_ENABLED") == "1":
+            status["first_reel_pilot_enabled"] = True
     return jsonify(status)
 
 @app.route('/dashboard')
@@ -696,7 +698,66 @@ def evening_briefing_artifact():
             youtube_daily_lock.release()
 
 
-def _run_evening_briefing(folder, day, token, pilot, youtube, job_id, *, slot="news", queue_id=None, manual=False):
+
+@app.post('/api/one-reel-pilot/<action_run_id>/<preview_run_id>')
+def send_one_reel_pilot(action_run_id, preview_run_id):
+    import shutil
+    from tempfile import mkdtemp
+    from uuid import uuid4
+    from tools import one_reel_pilot as first, render_reel_preview as preview
+    from tools.manual_reel import Held
+    from tools.manual_reel_stage import require_run_id
+
+    try:
+        require_run_id(action_run_id)
+        require_run_id(preview_run_id)
+    except ValueError:
+        return jsonify({"ok": False}), 404
+    bearer, _, jwt_token = request.headers.get('Authorization', '').partition(' ')
+    if (request.args or request.content_length not in (None, 0) or bearer.lower() != 'bearer'
+            or not preview.authorized_action(jwt_token, action_run_id, os.getenv('RENDER_GIT_COMMIT'),
+                audience=first.AUDIENCE, workflow=f'moscardino1/cronispherender/{first.WORKFLOW}@refs/heads/main',
+                environment=first.ENVIRONMENT)):
+        return jsonify({"ok": False}), 403
+    try:
+        first.approval(preview_run_id)
+    except Held as exc:
+        return jsonify({"ok": False, "reason": exc.reason}), 409
+    except (ValueError, RuntimeError, KeyError, TypeError):
+        return jsonify({"ok": False, "reason": "pilot_approval_unverifiable"}), 503
+    if not youtube_daily_lock.acquire(blocking=False):
+        return jsonify({"ok": False, "reason": "publisher_busy"}), 409
+    folder, started = None, False
+    try:
+        parent = Path('output/evening_briefing')
+        parent.mkdir(parents=True, exist_ok=True)
+        folder = Path(mkdtemp(prefix='first-reel-', dir=parent))
+        scope = first.restore_preview(preview_run_id, folder)
+        token = first.validate(folder, scope)
+        job_id = uuid4().hex
+        first.FirstSend(token).consume(first.require_exact(folder, preview_run_id), action_run_id, job_id)
+        _update_job_status(evening_briefing_status, 'evening_briefing', {
+            'state': 'queued', 'job_id': job_id, 'date': scope['date'], 'slot': 'hot',
+            'result': None, 'error': None, 'updated_at': time.time()})
+        threading.Thread(target=_run_evening_briefing,
+            args=(folder, scope['date'], token, False, False, job_id),
+            kwargs={'slot': 'hot', 'manual': True, 'reviewed_pilot': preview_run_id}, daemon=True).start()
+        started = True
+        return jsonify({"accepted": True, "job_id": job_id, "preview_run_id": preview_run_id}), 202
+    except Held as exc:
+        return jsonify({"ok": False, "reason": exc.reason, "not_before": exc.not_before}), 409
+    except Exception:
+        # No request or private text in public responses, and no send after ambiguous reservation.
+        return jsonify({"ok": False, "reason": "pilot_preflight_or_acceptance_unconfirmed"}), 503
+    finally:
+        if not started:
+            if folder is not None:
+                shutil.rmtree(folder, ignore_errors=True)
+            youtube_daily_lock.release()
+
+
+def _run_evening_briefing(folder, day, token, pilot, youtube, job_id, *, slot="news", queue_id=None,
+                         manual=False, reviewed_pilot=None):
     from tools.manual_reel import Held
 
     try:
@@ -708,6 +769,8 @@ def _run_evening_briefing(folder, day, token, pilot, youtube, job_id, *, slot="n
             options["queue_id"] = queue_id
         if manual:
             options["manual"] = True
+        if reviewed_pilot is not None:
+            options["reviewed_pilot"] = reviewed_pilot
         result = publish(folder, day, token, pilot=pilot, youtube=youtube, **options)
         _update_job_status(evening_briefing_status, "evening_briefing", {
             "state": "completed", "job_id": job_id, "date": day, "result": result, "error": None,
@@ -720,6 +783,9 @@ def _run_evening_briefing(folder, day, token, pilot, youtube, job_id, *, slot="n
         _update_job_status(evening_briefing_status, "evening_briefing", {
             "state": "failed", "job_id": job_id, "date": day, "error": str(exc), "updated_at": time.time()})
     finally:
+        if reviewed_pilot is not None:
+            import shutil
+            shutil.rmtree(folder, ignore_errors=True)
         youtube_daily_lock.release()
 
 

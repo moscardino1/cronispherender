@@ -1,0 +1,67 @@
+name: 'Cronisphere: First Reel pilot'
+run-name: 'First Reel pilot (owner-approved exact preview)'
+
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_run_id:
+        description: 'Run ID of the exact owner-approved ordinary Hot News preview'
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: cronisphere-first-reel-pilot
+  cancel-in-progress: false
+
+jobs:
+  send:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    environment: cronisphere-reel-first-send
+    permissions:
+      id-token: write
+    steps:
+      - name: Submit the one protected pilot request (never retry)
+        env:
+          REVIEWED_RUN_ID: ${{ inputs.reviewed_run_id }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          run, reviewed = os.environ['GITHUB_RUN_ID'], os.environ['REVIEWED_RUN_ID']
+          if not all(re.fullmatch('[1-9][0-9]{0,19}', value) for value in (run, reviewed)):
+              raise SystemExit('Expected two numeric run IDs')
+          open_url = urllib.request.build_opener(NoRedirect()).open
+          try:
+              url = os.environ['ACTIONS_ID_TOKEN_REQUEST_URL'] + '&' + urllib.parse.urlencode({
+                  'audience': 'cronisphere-render-one-reel-pilot'})
+              req = urllib.request.Request(url, headers={
+                  'Authorization': 'Bearer ' + os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']})
+              with open_url(req, timeout=12) as response:
+                  token = json.load(response)['value']
+              url = 'https://cronisphere-news-bot.onrender.com/api/one-reel-pilot/' + run + '/' + reviewed
+              req = urllib.request.Request(url, data=b'', headers={'Authorization': 'Bearer ' + token}, method='POST')
+              with open_url(req, timeout=120) as response:
+                  result = json.load(response)
+                  if (response.status != 202 or result.get('accepted') is not True
+                          or result.get('preview_run_id') != reviewed
+                          or not re.fullmatch('[0-9a-f]{32}', result.get('job_id', ''))):
+                      raise ValueError
+              print('ACCEPTED, not publication proof. Reconcile the durable Instagram receipt. Do not rerun.')
+          except urllib.error.HTTPError as error:
+              raise SystemExit(f'Pilot HTTP {error.code}; reconcile before considering any action. Do not rerun.') from None
+          except Exception:
+              raise SystemExit('Pilot status unconfirmed. Reconcile durable state. Do not rerun.') from None
+          PY
