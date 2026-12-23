@@ -14,6 +14,7 @@ from dotenv import load_dotenv
 from tools.runtime_secrets import materialize_session_secrets
 from tools.manual_cover_bridge import bridge as manual_cover_bridge
 from tools.render_reel_preview import register as register_render_reel_preview
+from tools import signed_hot_receiver
 
 load_dotenv()
 if os.environ.get("SCHEDULED_POST_TIMEZONE", "Europe/Rome") == "Europe/Rome":
@@ -34,6 +35,7 @@ scheduled_post_status = {
     "updated_at": None,
 }
 youtube_daily_lock = threading.Lock()
+signed_hot_receiver.register(app, youtube_daily_lock)
 youtube_daily_status = {
     "state": "idle",
     "result": None,

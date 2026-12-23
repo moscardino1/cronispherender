@@ -1,0 +1,85 @@
+name: 'Cronisphere: Authorized Hot send once'
+run-name: 'Authorized one-post Hot sender'
+
+on:
+  workflow_dispatch:
+    inputs:
+      preview_run_id:
+        description: 'Run ID of the exact verified ordinary Hot preview (no private data)'
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: cronisphere-hot-authorized-once
+  cancel-in-progress: false
+
+jobs:
+  send:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && vars.CRONISPHERE_SIGNED_HOT_ONCE == '1'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 8
+    environment: cronisphere-hot-authorized-once
+    permissions:
+      id-token: write
+    steps:
+      - name: Wait for exact permit, send request once and reconcile
+        env:
+          PREVIEW_RUN_ID: ${{ inputs.preview_run_id }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          action, preview = os.environ['GITHUB_RUN_ID'], os.environ['PREVIEW_RUN_ID']
+          if not all(re.fullmatch('[1-9][0-9]{0,19}', value) for value in (action, preview)):
+              raise SystemExit('Expected numeric Action and preview run IDs')
+          open_url = urllib.request.build_opener(NoRedirect()).open
+          root = 'https://cronisphere-news-bot.onrender.com/api/signed-hot-once/'
+
+          def request(step, bearer, timeout):
+              req = urllib.request.Request(root + step + '/' + action + '/' + preview,
+                    data=b'', headers={'Authorization': 'Bearer ' + bearer}, method='POST')
+              with open_url(req, timeout=timeout) as response:
+                  return json.load(response)
+
+          def oidc():
+              url = os.environ['ACTIONS_ID_TOKEN_REQUEST_URL'] + '&' + urllib.parse.urlencode({
+                    'audience': 'cronisphere-hot-single-post-v1'})
+              req = urllib.request.Request(url, headers={
+                    'Authorization': 'Bearer ' + os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']})
+              with open_url(req, timeout=12) as response:
+                  return json.load(response)['value']
+
+          try:
+              bearer = oidc()
+              for delay in (15, 20, 30, 45, 60, None):
+                  try:
+                      if request('ready', bearer, 15).get('ready') is True:
+                          break
+                  except urllib.error.HTTPError as error:
+                      if error.code != 404:
+                          raise
+                  if delay is None:
+                      raise SystemExit('No signed permit was verified. No send request was made.')
+                  time.sleep(delay)
+              # The only send attempt. Never retry it, including an unknown response.
+              result = request('send', oidc(), 180)
+              if result.get('published') is not True:
+                  raise ValueError
+              print('Receipt pending independent verification. Check durable media ID and exact permalink. Do not rerun.')
+          except urllib.error.HTTPError as error:
+              raise SystemExit(f'Gate HTTP {error.code}; check durable state before any follow-up. Do not rerun.') from None
+          except Exception:
+              raise SystemExit('Status unconfirmed. Reconcile durable state. Do not rerun.') from None
+          PY

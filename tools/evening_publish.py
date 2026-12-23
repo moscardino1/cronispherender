@@ -354,7 +354,7 @@ def finalize_claimed_receipt(ledger, day, slot, token):
 
 
 def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queue_id=None, manual=False,
-            reviewed_pilot=None):
+            reviewed_pilot=None, signed_hot_before_provider=None):
     saved = json.loads((folder / "script.json").read_text())
     from tools import manual_reel
     if reviewed_pilot is not None:
@@ -363,7 +363,14 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
         if not manual or slot != "hot" or pilot or youtube or queue_id or saved.get("edition") != "daily_news":
             raise ValueError("The one-send pilot only accepts its ordinary Hot preview")
         require_exact(folder, reviewed_pilot)
-    if bool(saved.get("manual_reel")) != manual or (manual and not manual_reel.enabled() and reviewed_pilot is None):
+    signed_hot = signed_hot_before_provider is not None
+    if signed_hot and (not callable(signed_hot_before_provider) or reviewed_pilot is not None
+            or not manual or slot != "hot" or pilot or youtube or queue_id
+            or saved.get("edition") != "daily_news" or saved.get("delivery_queue_id")
+            or saved.get("hot_format") or saved.get("files_white_format") or saved.get("replay")):
+        raise ValueError("The signed sender only accepts its ordinary Hot preview")
+    if bool(saved.get("manual_reel")) != manual or (manual and not manual_reel.enabled()
+            and reviewed_pilot is None and not signed_hot):
         raise ValueError("Manual White Story requires its authorized publication route")
     white = saved.get("hot_format")
     files_format = saved.get("files_white_format")
@@ -409,7 +416,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
                     and not (prior["state"] == "deferred" and prior.get("no_send_id") and queue_key is None))):
             raise story_claims.ClaimBlocked("Prior News intent belongs to a different artifact or queue")
         if prior and prior["state"] == "published":
-            if reviewed_pilot is not None:
+            if reviewed_pilot is not None or signed_hot:
                 raise manual_reel.Held("pilot_legacy_hot_intent_or_receipt_exists")
             return reconcile(day, token, edition=edition, **slot_options)
     queued = queued_request(token, queue_key) if queue_key else None
@@ -420,7 +427,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
     publication_guard(day, pilot, edition=edition, replay=replay, queue_record=queued, manual=manual, **slot_options)
     existing = reconcile(day, token, edition=edition, **slot_options)
     if existing:
-        if reviewed_pilot is not None:
+        if reviewed_pilot is not None or signed_hot:
             raise manual_reel.Held("pilot_legacy_hot_intent_or_receipt_exists")
         return existing
     if not os.getenv("IG_GRAPH_ACCESS_TOKEN") or not os.getenv("IG_GRAPH_USER_ID"):
@@ -482,6 +489,8 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
         intent.update(files_binding=files_binding, files_queue_id=queue_key)
     if reviewed_pilot is not None:
         intent["pilot_preview_run_id"] = reviewed_pilot
+    if signed_hot:
+        intent["signed_hot_preview_run_id"] = artifact["quality"]["render_run_id"]
     if manual:
         from tools.manual_reel_stage import binding as review_binding
         from tools.reel_pacing import require_reservation as require_pacing_reservation
@@ -496,10 +505,14 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
             caption_for_receipt = prepare_instagram_caption(caption_for_receipt)[:2200]
         intent["caption_digest"] = hashlib.sha256(caption_for_receipt.strip().encode()).hexdigest()
     prior_intent, prior_sha = ledger.read(day)
+    if signed_hot and prior_intent is not None:
+        raise manual_reel.Held("pilot_legacy_hot_intent_or_receipt_exists")
     if manual and prior_intent and prior_intent.get("review_files") != intent["review_files"]:
         raise manual_reel.Held("prior_intent_requires_its_exact_export")
     cover_binding = None
     photo_card = artifact["script"].get("rotating_photo_card")
+    if signed_hot and photo_card is None:
+        raise ValueError("Signed Hot requires its verified separate cover")
     if photo_card is not None:
         from tools.reel_cover_colors import ColorHistory, reserve
         if os.getenv("IG_VIDEO_UPLOAD_MODE", "url") == "resumable":
@@ -576,6 +589,8 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
                 if digest(Path(artifact["cover"])) != cover_binding["cover_sha256"]:
                     raise ValueError("Reviewed rotating cover changed before publish")
                 require_reservation(ColorHistory(token), **cover_binding)
+                if signed_hot:
+                    signed_hot_before_provider()
 
             qa.update(require_separate_cover=True, verify_cover_send=verify_cover_send)
         posted = publish_reel(artifact["video"], artifact["caption"], str(folder), cover_path=artifact["cover"], **qa)

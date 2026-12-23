@@ -60,9 +60,15 @@ def require_exact(folder, run_id, *, now=None):
 
 
 def restore_preview(run_id, folder):
+    scope = approval(run_id)
+    restore_bound_archive(run_id, folder, scope)
+    return require_exact(folder, run_id)
+
+
+def restore_bound_archive(run_id, folder, scope):
     from tools import render_reel_preview as preview
 
-    scope = approval(run_id)
+    require_run_id(run_id)
     path = preview.STORAGE / f'{run_id}.zip'
     if not path.is_file() or path.is_symlink() or not 0 < path.stat().st_size <= preview.MAX_UPLOAD:
         raise Held('pilot_private_preview_unavailable')
@@ -74,7 +80,6 @@ def restore_preview(run_id, folder):
             for name in preview.LIMITS:
                 with archive.open(name) as source, (Path(folder) / name).open('xb') as target:
                     shutil.copyfileobj(source, target, length=256 * 1024)
-    return require_exact(folder, run_id)
 
 
 class FirstSend(HistoryLedger):
@@ -95,7 +100,7 @@ class FirstSend(HistoryLedger):
         return record
 
 
-def validate(folder, scope):
+def validate(folder, scope, *, verify_bound=None):
     """Check the saved approval and live account before the one-shot reservation."""
     from tools import evening_publish, instagram_graph, manual_reel, render_reel_preview, story_claims
     from tools.delivery_queue import DeliveryQueue
@@ -140,5 +145,8 @@ def validate(folder, scope):
     manual_reel.check_account(now, script, durable=receipts)
     if due := ready_at(token, now=now, key=f'{day}-hot'):
         raise Held('minimum_publish_gap', due)
-    require_exact(folder, run_id)
+    if verify_bound is None:
+        require_exact(folder, run_id)
+    else:
+        verify_bound()
     return token
