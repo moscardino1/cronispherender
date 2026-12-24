@@ -273,6 +273,9 @@ def account_snapshot(token, at, *, preflight_only=False):
 
 
 def context(token, at, *, verify_only=False):
+    from tools.dec23_unknown_fence import require_preflight
+
+    require_preflight(token)
     from tools.reel_cover_colors import plan
     from tools.run_evening_briefing_job import recent_story_context
 
@@ -384,7 +387,9 @@ def check_export(folder, day, run_id):
 
 def submit(folder, manifest, token, run_id, *, caller_check):
     from tools import evening_publish, instagram_graph
+    from tools.dec23_unknown_fence import require_preflight
 
+    require_preflight(token)
     at = now()
     require_enabled(at)
     day = at.date().isoformat()

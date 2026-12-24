@@ -69,6 +69,9 @@ def replaceable_queued_news(record, day, ledger_record, now=None, *, slot="news"
 
 def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, gated_at=None,
           replace=False, pacing_override=None, story_claim=None, hot_approval=None, files_binding=None):
+    from tools.dec23_unknown_fence import require_preflight
+
+    require_preflight(token)
     now = now or datetime.now(TZ)
     key = f"{day}-{slot}"
     claimed = story_claims.enabled(slot)
@@ -244,6 +247,9 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
 
 def retain_validated_export(folder, key, token):
     """After QA, retain the latest catch-up export before attempting transport."""
+    from tools.dec23_unknown_fence import require_preflight
+
+    require_preflight(token)
     script = json.loads((folder / "script.json").read_text())
     quality = json.loads((folder / "video_quality.json").read_text())
     queue = DeliveryQueue(token)
@@ -272,6 +278,9 @@ def retain_validated_export(folder, key, token):
 
 
 def request(token, key=None):
+    from tools.dec23_unknown_fence import require_preflight
+
+    require_preflight(token)
     key = key or os.getenv("DELIVERY_QUEUE_ID", "")
     if not key:
         return None

@@ -457,6 +457,10 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
         if reviewed_pilot is not None or signed_hot or one_button:
             raise manual_reel.Held("pilot_legacy_hot_intent_or_receipt_exists")
         return existing
+    # Reconcile an exact positive late receipt above; then stop all fresh sends
+    # while the bound Dec 23 attempt lacks terminal no-send and timing evidence.
+    from tools.dec23_unknown_fence import require_preflight
+    require_preflight(token)
     if not os.getenv("IG_GRAPH_ACCESS_TOKEN") or not os.getenv("IG_GRAPH_USER_ID"):
         raise RuntimeError("Instagram credentials missing")
     gate_now = datetime.now(timezone.utc)

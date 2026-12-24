@@ -44,6 +44,10 @@ def ready_at(token, *, now=None, key=None, reserve=False):
     resets it to the configured gap after publication. Unknown outcomes retain
     the reservation; the existing per-episode ledger still reconciles duplicates.
     """
+    if reserve:
+        from tools.dec23_unknown_fence import require_preflight
+
+        require_preflight(token)
     now = now or datetime.now(TZ)
     clock = PublicationClock(token)
     for _ in range(3):
@@ -77,6 +81,9 @@ def confirm(token, key, media_id, *, now=None):
 
 def reserve_forced(token, key, *, now=None):
     """Reserve for an approved forced News without inheriting the last post's gap."""
+    from tools.dec23_unknown_fence import require_preflight
+
+    require_preflight(token)
     now = now or datetime.now(TZ)
     clock = PublicationClock(token)
     for _ in range(2):
