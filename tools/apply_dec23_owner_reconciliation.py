@@ -41,7 +41,40 @@ REQUIRED_BARRIER_SCOPE = frozenset({
     "scheduled", "watchdog", "manual", "replay", "render_send", "render_reconcile",
 })
 ACTIVE_RUN_STATUSES = frozenset({"queued", "in_progress", "waiting", "pending", "requested"})
-RELEVANT_WORKFLOW_WORDS = ("reel", "instagram", "publish", "dispatch", "retry", "evening", "news")
+RELEVANT_WORKFLOWS = frozenset({
+    ".github/workflows/daily-hot-news.yml",
+    ".github/workflows/daily-instagram-posts.yml",
+    ".github/workflows/daily-tech-backup.yml",
+    ".github/workflows/daily-tech-files.yml",
+    ".github/workflows/daily-tech-history.yml",
+    ".github/workflows/daily-youtube-summary.yml",
+    ".github/workflows/editorial-highlight.yml",
+    ".github/workflows/ig-caption-fix.yml",
+    ".github/workflows/manual-youtube-instagram.yml",
+    ".github/workflows/recover-tech-origin-oct11.yml",
+    ".github/workflows/retry-runner-failures.yml",
+    ".github/workflows/run-one-reel.yml",
+    ".github/workflows/send-authorized-hot-once.yml",
+    ".github/workflows/send-one-reel-pilot.yml",
+    ".github/workflows/tech-drawn.yml",
+})
+REVIEWED_WORKFLOWS = frozenset({
+    *RELEVANT_WORKFLOWS,
+    ".github/workflows/brand-contract.yml",
+    ".github/workflows/cover-receiver-check.yml",
+    ".github/workflows/daily-tech-history.yml",
+    ".github/workflows/daily-youtube-summary.yml",
+    ".github/workflows/hourly-format-lab.yml",
+    ".github/workflows/instagram-insights.yml",
+    ".github/workflows/prepare-tech-history.yml",
+})
+RUN_ONE_WORKFLOW = ".github/workflows/run-one-reel.yml"
+RECEIVER_ROUTES = frozenset({
+    "/api/one-button-hot", "/api/one-reel-pilot/<action_run_id>/<preview_run_id>",
+    "/api/scheduled-post", "/api/evening-briefing-reconcile",
+    "/api/tech-history", "/api/tech-drawn", "/api/youtube-daily",
+    "/api/youtube-instagram", "/api/editorial-highlight",
+})
 MAX_PLAN_BYTES = 2_000_000
 MAX_BARRIER_BYTES = 64_000
 TX_PREFIX = "cronisphere-dec23-owner-reconciliation"
@@ -142,37 +175,93 @@ def validate_reviewed_plan(plan: dict, *, expected_head_oid: str,
 
 
 def validate_barrier_document(document: dict, *, expected_head_oid: str,
-                              expected_deployed_sha: str, now: datetime | None = None) -> dict:
+                              expected_deployed_sha: str, reviewed_plan_sha256: str,
+                              service_id: str, public_origin: str,
+                              require_fresh_observation: bool = True,
+                              now: datetime | None = None) -> dict:
     """Validate the operator lease shape; live sources must still verify it."""
     if _contains_secret_key(document):
         raise ApplyBlocked("barrier_evidence_contains_secret_field")
     now = now or datetime.now(timezone.utc)
     if now.tzinfo is None:
         raise ApplyBlocked("barrier_clock_invalid")
-    try:
-        scope = set(document.get("scope", ()))
-    except TypeError:
+    scope_raw = document.get("scope")
+    if not isinstance(scope_raw, list) or any(not isinstance(item, str) for item in scope_raw):
         raise ApplyBlocked("barrier_evidence_scope_invalid") from None
-    if (document.get("schema") != "dec23-apply-barrier-v1"
+    scope = set(scope_raw)
+    service = document.get("service")
+    freeze = document.get("dispatch_freeze")
+    deployment = document.get("deployment")
+    github = document.get("github_reads")
+    receiver = document.get("receiver_status")
+    workflow_ids = github.get("workflow_ids") if isinstance(github, dict) else None
+    workflow_states = github.get("workflow_states") if isinstance(github, dict) else None
+    if (document.get("schema") != "dec23-apply-barrier-v2"
             or document.get("repository") != REPOSITORY
             or document.get("history_ref") != HISTORY_BRANCH
             or document.get("expected_history_head") != expected_head_oid
             or document.get("compatible_deployed_sha") != expected_deployed_sha
+            or document.get("reviewed_plan_sha256") != reviewed_plan_sha256
+            or not isinstance(service, dict) or service.get("id") != service_id
+            or service.get("public_origin") != public_origin
+            or not isinstance(deployment, dict) or deployment.get("sha") != expected_deployed_sha
+            or deployment.get("service_id") != service_id
+            or not isinstance(receiver, dict)
+            or receiver.get("state") != "held"
+            or receiver.get("ingress_hold_enforced") is not True
+            or receiver.get("routes") != sorted(RECEIVER_ROUTES)
+            or any(receiver.get(field) != 0 for field in (
+                "active_requests", "queued_jobs", "active_workers", "armed_retries",
+                "queued_replays", "active_replays", "reconcile_jobs"))
+            or not isinstance(github, dict)
+            or not isinstance(workflow_ids, dict) or set(workflow_ids) != set(REVIEWED_WORKFLOWS)
+            or any(not isinstance(value, int) or value <= 0 for value in workflow_ids.values())
+            or not isinstance(workflow_states, dict) or set(workflow_states) != set(RELEVANT_WORKFLOWS)
+            or any(value != "disabled_manually" for value in workflow_states.values())
+            or github.get("run_statuses") != sorted(ACTIVE_RUN_STATUSES)
+            or github.get("active_run_count") != 0
+            or github.get("run_one_reel_prior_state") not in {"active", "disabled_manually"}
+            or not isinstance(freeze, dict) or freeze.get("operator_no_dispatch_asserted") is not True
             or not isinstance(document.get("barrier_id"), str)
             or not re.fullmatch(r"[A-Za-z0-9._:-]{8,120}", document["barrier_id"])
+            or len(scope_raw) != len(scope)
             or scope != REQUIRED_BARRIER_SCOPE):
         raise ApplyBlocked("barrier_evidence_binding_mismatch")
     try:
         issued = datetime.fromisoformat(document["issued_at"].replace("Z", "+00:00"))
         expires = datetime.fromisoformat(document["expires_at"].replace("Z", "+00:00"))
+        freeze_start = datetime.fromisoformat(freeze["started_at"].replace("Z", "+00:00"))
+        freeze_end = datetime.fromisoformat(freeze["expires_at"].replace("Z", "+00:00"))
+        deployment_verified = datetime.fromisoformat(deployment["verified_at"].replace("Z", "+00:00"))
+        deployment_restart = datetime.fromisoformat(deployment["latest_restart_at"].replace("Z", "+00:00"))
+        receiver_observed = datetime.fromisoformat(receiver["observed_at"].replace("Z", "+00:00"))
+        receiver_held_until = datetime.fromisoformat(receiver["held_until"].replace("Z", "+00:00"))
+        gh_stamps = [datetime.fromisoformat(github[key].replace("Z", "+00:00"))
+                     for key in ("inventory_at", "workflow_states_at", "runs_at")]
     except (KeyError, AttributeError, TypeError, ValueError):
         raise ApplyBlocked("barrier_evidence_time_invalid") from None
-    if (issued.tzinfo is None or expires.tzinfo is None or issued > now
+    if (issued.tzinfo is None or expires.tzinfo is None or freeze_start.tzinfo is None
+            or freeze_end.tzinfo is None or deployment_verified.tzinfo is None
+            or deployment_restart.tzinfo is None or any(stamp.tzinfo is None for stamp in gh_stamps)
+            or receiver_observed.tzinfo is None or receiver_held_until.tzinfo is None
+            or issued > now or freeze_start > issued or freeze_end < expires
+            or require_fresh_observation and (now - deployment_verified).total_seconds() > 15 * 60
+            or require_fresh_observation and (now - deployment_restart).total_seconds() > 15 * 60
+            or require_fresh_observation and deployment_verified > now
+            or deployment_restart > deployment_verified
+            or require_fresh_observation and receiver_observed > now
+            or require_fresh_observation and (now - receiver_observed).total_seconds() > 60
+            or receiver_held_until < expires
+            or require_fresh_observation and any(
+                stamp > now or (now - stamp).total_seconds() > 60 for stamp in gh_stamps)
             or expires <= now or (now - issued).total_seconds() > 15 * 60
             or expires <= issued or (expires - issued).total_seconds() > 2 * 60 * 60):
         raise ApplyBlocked("barrier_evidence_stale_or_expired")
     return {"barrier_id": document["barrier_id"], "issued_at": issued,
-            "expires_at": expires, "scope": sorted(REQUIRED_BARRIER_SCOPE)}
+            "expires_at": expires, "scope": sorted(REQUIRED_BARRIER_SCOPE),
+            "freeze_start": freeze_start, "freeze_end": freeze_end,
+            "receiver_observed_at": receiver_observed,
+            "receiver_held_until": receiver_held_until}
 
 
 def _compare_reviewed_to_fresh(reviewed: dict, fresh: dict) -> None:
@@ -263,7 +352,10 @@ def apply_reviewed_plan(plan: dict, barrier_document: dict, *, expected_head_oid
                                       reviewed_plan_sha256=reviewed_plan_sha256,
                                       expected_deployed_sha=expected_deployed_sha)
     barrier = validate_barrier_document(barrier_document, expected_head_oid=expected_head_oid,
-                                        expected_deployed_sha=expected_deployed_sha, now=now)
+                                        expected_deployed_sha=expected_deployed_sha,
+                                        reviewed_plan_sha256=reviewed_plan_sha256,
+                                        service_id=services.service_id,
+                                        public_origin=services.public_url, now=now)
     transaction_id = reviewed_plan_sha256
 
     # An exact prior transaction is a read-only idempotent result. No fresh
@@ -349,6 +441,9 @@ class GitHubRenderServices:
         if parts.scheme != "https" or not parts.hostname or parts.path or parts.query or parts.fragment:
             raise ApplyBlocked("render_public_origin_unconfigured")
         self.public_url = public_url
+        self.service_id = os.getenv("CRONISPHERE_RENDER_SERVICE_ID", "")
+        if not re.fullmatch(r"srv-[A-Za-z0-9]+", self.service_id):
+            raise ApplyBlocked("render_service_id_unconfigured")
 
     def _gh(self, method, path, **kwargs):
         try:
@@ -364,78 +459,183 @@ class GitHubRenderServices:
         main = self._gh("GET", f"/git/ref/heads/{MAIN_BRANCH}").json().get("object", {}).get("sha")
         if main != expected_sha:
             raise ApplyBlocked("live_main_commit_mismatch")
-        try:
-            response = requests.get(self.public_url + "/health", timeout=(5, 15), allow_redirects=False)
-            if response.status_code != 200 or response.json().get("commit") != expected_sha:
-                raise ApplyBlocked("live_render_commit_mismatch")
-        except requests.RequestException:
-            raise ApplyBlocked("live_render_commit_unverified") from None
 
     def verify_barrier(self, document, barrier, expected_head_oid, expected_deployed_sha, *, now=None):
         validate_barrier_document(document, expected_head_oid=expected_head_oid,
                                   expected_deployed_sha=expected_deployed_sha,
+                                  reviewed_plan_sha256=document.get("reviewed_plan_sha256", ""),
+                                  service_id=self.service_id, public_origin=self.public_url,
+                                  require_fresh_observation=False,
                                   now=now or datetime.now(timezone.utc))
-        self._verify_actions_quiet()
+        self.verify_deployment(expected_deployed_sha)
+        workflow_observation = self._verify_actions_quiet()
         url = self.public_url + "/api/one-button-hot/barrier-status"
         try:
             response = requests.get(url, params={"barrier_id": barrier["barrier_id"]},
                                     timeout=(5, 15), allow_redirects=False,
                                     headers={"Accept": "application/json"})
         except requests.RequestException:
-            raise ApplyBlocked("receiver_barrier_source_unavailable") from None
+            raise ApplyBlocked("receiver_ingress_hold_unverified") from None
         if response.status_code != 200:
-            raise ApplyBlocked("receiver_barrier_source_unavailable")
+            raise ApplyBlocked("receiver_ingress_hold_unverified")
         try:
             record = response.json()
         except ValueError:
-            raise ApplyBlocked("receiver_barrier_source_unverifiable") from None
+            raise ApplyBlocked("receiver_ingress_hold_unverified") from None
+        if not isinstance(record, dict):
+            raise ApplyBlocked("receiver_ingress_hold_unverified")
         expected_scope = sorted(REQUIRED_BARRIER_SCOPE)
         held_until = record.get("held_until")
+        observed_at = record.get("observed_at")
         try:
             held_until_dt = datetime.fromisoformat(held_until.replace("Z", "+00:00"))
+            observed_dt = datetime.fromisoformat(observed_at.replace("Z", "+00:00"))
         except (AttributeError, TypeError, ValueError):
-            raise ApplyBlocked("receiver_barrier_not_drained_or_scope_incomplete") from None
+            raise ApplyBlocked("receiver_ingress_hold_unverified") from None
         current_time = datetime.now(timezone.utc)
         if (record.get("barrier_id") != barrier["barrier_id"] or record.get("state") != "held"
-                or record.get("scope") != expected_scope or held_until_dt.tzinfo is None
+                or record.get("service_id") != self.service_id
+                or record.get("history_ref") != HISTORY_BRANCH
+                or record.get("history_head") != expected_head_oid
+                or record.get("deployment_sha") != expected_deployed_sha
+                or record.get("deployment_verified") is not True
+                or record.get("reviewed_plan_sha256") != document.get("reviewed_plan_sha256")
+                or record.get("scope") != expected_scope
+                or record.get("ingress_hold") is not True
+                or record.get("ingress_hold_enforced") is not True
+                or record.get("ingress_routes") != sorted(RECEIVER_ROUTES)
+                or record.get("outside_schedules_paused") is not True
+                or held_until_dt.tzinfo is None or observed_dt.tzinfo is None
+                or observed_dt < barrier["receiver_observed_at"]
+                or observed_dt > current_time or (current_time - observed_dt).total_seconds() > 60
                 or held_until_dt <= current_time or held_until_dt < barrier["expires_at"]
-                or record.get("active_requests") != 0 or record.get("accepted_jobs") != 0
-                or record.get("publishing_jobs") != 0 or record.get("armed_retries") != 0):
-            raise ApplyBlocked("receiver_barrier_not_drained_or_scope_incomplete")
-        return {"present_inflight_and_replay_clear": True, "control_plane_barrier_verified": True}
+                or held_until_dt < barrier["receiver_held_until"]
+                or record.get("active_requests") != 0 or record.get("queued_jobs") != 0
+                or record.get("active_workers") != 0 or record.get("armed_retries") != 0
+                or record.get("queued_replays") != 0 or record.get("active_replays") != 0
+                or record.get("reconcile_jobs") != 0
+                or record.get("accepted_jobs") != 0 or record.get("publishing_jobs") != 0):
+            raise ApplyBlocked("receiver_ingress_hold_unverified")
+        try:
+            restart_at = datetime.fromisoformat(record["latest_restart_at"].replace("Z", "+00:00"))
+            deployment_verified_at = datetime.fromisoformat(
+                record["deployment_verified_at"].replace("Z", "+00:00"))
+            evidence_restart = datetime.fromisoformat(
+                document["deployment"]["latest_restart_at"].replace("Z", "+00:00"))
+            evidence_verified = datetime.fromisoformat(
+                document["deployment"]["verified_at"].replace("Z", "+00:00"))
+        except (KeyError, AttributeError, TypeError, ValueError):
+            raise ApplyBlocked("receiver_ingress_hold_unverified") from None
+        if (restart_at.tzinfo is None or deployment_verified_at.tzinfo is None
+                or restart_at != evidence_restart or deployment_verified_at != evidence_verified
+                or restart_at > deployment_verified_at):
+            raise ApplyBlocked("receiver_ingress_hold_unverified")
+        actual_ids = workflow_observation["workflow_ids"]
+        actual_states = workflow_observation["workflow_states"]
+        if (any(document["github_reads"]["workflow_ids"].get(path) != identifier
+                for path, identifier in actual_ids.items())
+                or actual_states != document["github_reads"]["workflow_states"]
+                or workflow_observation["active_runs"] != document["github_reads"]["active_run_count"]
+                or workflow_observation["run_statuses"] != document["github_reads"]["run_statuses"]):
+            raise ApplyBlocked("barrier_github_evidence_changed")
+        return {"present_inflight_and_replay_clear": True, "control_plane_barrier_verified": True,
+                "workflow_observation": workflow_observation}
 
     def _verify_actions_quiet(self):
         workflows = []
+        expected_total = None
         for page in range(1, 21):
             response = self._gh("GET", "/actions/workflows", params={"per_page": 100, "page": page})
-            batch = response.json().get("workflows", [])
+            try:
+                payload = response.json()
+            except ValueError:
+                raise ApplyBlocked("relevant_workflow_inventory_unavailable") from None
+            if not isinstance(payload, dict):
+                raise ApplyBlocked("relevant_workflow_inventory_unavailable")
+            batch = payload.get("workflows")
+            total = payload.get("total_count")
+            if not isinstance(batch, list) or not isinstance(total, int) or total < 0:
+                raise ApplyBlocked("relevant_workflow_inventory_unavailable")
+            if expected_total is None:
+                expected_total = total
+            elif expected_total != total:
+                raise ApplyBlocked("conflicting_workflow_observation")
             workflows.extend(batch)
-            if len(batch) < 100:
+            if len(workflows) == expected_total:
                 break
+            if len(workflows) > expected_total or not batch:
+                raise ApplyBlocked("relevant_workflow_inventory_unavailable")
         else:
             raise ApplyBlocked("relevant_workflow_inventory_unavailable")
-        relevant = [workflow for workflow in workflows if any(word in (
-            str(workflow.get("name", "")) + " " + str(workflow.get("path", ""))).lower()
-            for word in RELEVANT_WORKFLOW_WORDS)]
-        if not relevant:
+        if len(workflows) != expected_total:
             raise ApplyBlocked("relevant_workflow_inventory_unavailable")
+        by_path = {}
+        for workflow in workflows:
+            path = workflow.get("path")
+            if not isinstance(path, str) or path in by_path:
+                raise ApplyBlocked("relevant_workflow_inventory_unavailable")
+            by_path[path] = workflow
+        workflow_ids = [workflow.get("id") for workflow in workflows]
+        if (any(not isinstance(identifier, int) or identifier <= 0 for identifier in workflow_ids)
+                or len(workflow_ids) != len(set(workflow_ids))):
+            raise ApplyBlocked("relevant_workflow_inventory_unavailable")
+        if set(by_path) != set(REVIEWED_WORKFLOWS):
+            raise ApplyBlocked("unclassified_or_incomplete_workflow_inventory")
+        relevant = [by_path[path] for path in sorted(RELEVANT_WORKFLOWS)]
         for workflow in relevant:
-            detail = self._gh("GET", f"/actions/workflows/{workflow['id']}").json()
-            if detail.get("state") != "disabled_manually":
+            try:
+                detail = self._gh("GET", f"/actions/workflows/{workflow['id']}").json()
+            except ValueError:
+                raise ApplyBlocked("relevant_workflow_state_unverified") from None
+            if not isinstance(detail, dict):
+                raise ApplyBlocked("relevant_workflow_state_unverified")
+            if detail.get("id") != workflow.get("id") or detail.get("path") != workflow.get("path"):
+                raise ApplyBlocked("relevant_workflow_identity_changed")
+            expected_state = "disabled_manually"
+            if detail.get("state") != expected_state:
                 raise ApplyBlocked("relevant_workflow_pause_not_verified")
-        relevant_ids = {workflow["id"] for workflow in relevant}
-        runs = []
-        for page in range(1, 21):
-            response = self._gh("GET", "/actions/runs", params={"per_page": 100, "page": page})
-            batch = response.json().get("workflow_runs", [])
-            runs.extend(batch)
-            if len(batch) < 100:
-                break
-        else:
-            raise ApplyBlocked("relevant_actions_activity_unverified")
-        if any(run.get("workflow_id") in relevant_ids and run.get("status") in ACTIVE_RUN_STATUSES
-               for run in runs):
-            raise ApplyBlocked("relevant_actions_activity_present")
+        runs_seen = set()
+        for workflow in relevant:
+            for status in sorted(ACTIVE_RUN_STATUSES):
+                expected_runs = None
+                runs_received = 0
+                for page in range(1, 21):
+                    response = self._gh("GET", "/actions/runs", params={
+                        "workflow_id": workflow["id"], "status": status,
+                        "per_page": 100, "page": page})
+                    try:
+                        payload = response.json()
+                    except ValueError:
+                        raise ApplyBlocked("relevant_actions_activity_unverified") from None
+                    if not isinstance(payload, dict):
+                        raise ApplyBlocked("relevant_actions_activity_unverified")
+                    batch = payload.get("workflow_runs")
+                    total = payload.get("total_count")
+                    if not isinstance(batch, list) or not isinstance(total, int) or total < 0:
+                        raise ApplyBlocked("relevant_actions_activity_unverified")
+                    if expected_runs is None:
+                        expected_runs = total
+                    elif expected_runs != total:
+                        raise ApplyBlocked("conflicting_actions_observation")
+                    for run in batch:
+                        if (run.get("workflow_id") != workflow["id"]
+                                or run.get("status") != status or not run.get("id")):
+                            raise ApplyBlocked("conflicting_actions_observation")
+                        runs_seen.add((workflow["id"], run["id"], status))
+                    runs_received += len(batch)
+                    if runs_received == expected_runs:
+                        break
+                    if runs_received > expected_runs or not batch:
+                        raise ApplyBlocked("relevant_actions_activity_unverified")
+                else:
+                    raise ApplyBlocked("relevant_actions_activity_unverified")
+                if runs_received != expected_runs:
+                    raise ApplyBlocked("relevant_actions_activity_unverified")
+        if runs_seen:
+            raise ApplyBlocked("relevant_workflow_activity_present")
+        return {"workflow_ids": {path: by_path[path]["id"] for path in sorted(RELEVANT_WORKFLOWS)},
+                "workflow_states": {path: "disabled_manually" for path in sorted(RELEVANT_WORKFLOWS)},
+                "run_statuses": sorted(ACTIVE_RUN_STATUSES), "active_runs": 0}
 
     def read_snapshot(self, expected_head_oid):
         if self.current_head() != expected_head_oid:
@@ -465,13 +665,28 @@ class GitHubRenderServices:
         return {"head": expected_head_oid, "bundle": bundle, "absent_paths": absent}
 
     def create_commit(self, expected_head_oid, by_path, transaction_id):
-        additions = [{"path": path, "contents": base64.b64decode(item["content_base64"]).decode("utf-8")}
-                     for path, item in sorted(by_path.items())]
+        if (not re.fullmatch(r"[0-9a-f]{40}", expected_head_oid)
+                or not re.fullmatch(r"[0-9a-f]{64}", transaction_id)
+                or not isinstance(by_path, dict) or set(by_path) != set(EXPECTED_PATHS)):
+            raise ApplyBlocked("commit_input_scope_invalid")
+        additions = []
+        for path in EXPECTED_PATHS:
+            item = by_path[path]
+            encoded = item.get("content_base64")
+            try:
+                raw = base64.b64decode(encoded, validate=True)
+            except (ValueError, TypeError):
+                raise ApplyBlocked("commit_input_payload_invalid") from None
+            if (fence.git_blob_sha1(raw) != item.get("after_git_blob_sha1")
+                    or sha256(raw).hexdigest() != item.get("after_raw_blob_sha256")):
+                raise ApplyBlocked("commit_input_payload_hash_mismatch")
+            additions.append({"path": path, "contents": encoded})
         marker = f"{TX_PREFIX}:{transaction_id}"
         query = """mutation($input: CreateCommitOnBranchInput!) {
           createCommitOnBranch(input: $input) { commit { oid } }
         }"""
-        variables = {"input": {"branch": {"repositoryName": REPOSITORY, "branchName": HISTORY_BRANCH},
+        variables = {"input": {"branch": {"repositoryNameWithOwner": REPOSITORY,
+                                            "branchName": HISTORY_BRANCH},
                                "expectedHeadOid": expected_head_oid,
                                "message": {"headline": "Apply reviewed Dec 23 owner reconciliation",
                                            "body": marker},
@@ -484,9 +699,12 @@ class GitHubRenderServices:
         if response.status_code != 200:
             raise ApplyBlocked("commit_response_unknown")
         try:
-            oid = response.json()["data"]["createCommitOnBranch"]["commit"]["oid"]
+            payload = response.json()
+            oid = payload["data"]["createCommitOnBranch"]["commit"]["oid"]
         except (ValueError, KeyError, TypeError):
             raise ApplyBlocked("commit_response_unknown") from None
+        if payload.get("errors") or not re.fullmatch(r"[0-9a-f]{40}", str(oid)):
+            raise ApplyBlocked("commit_response_unknown")
         return {"commit_oid": oid}
 
     def readback(self):
