@@ -34,6 +34,32 @@ def test_generic_json_uses_caller_prompts_and_rejects_truncated_output(monkeypat
     good.close.assert_called_once()
 
 
+def test_local_ollama_explicitly_disables_thinking_and_bounds_generation(monkeypatch):
+    from langchain_ollama import ChatOllama
+
+    captured = {}
+
+    class FakeOllama:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+        def invoke(self, messages):
+            captured["messages"] = messages
+            return Mock(content='{"ready":true}')
+
+    monkeypatch.setenv("CRONISPHERE_LOCAL_OLLAMA_ONLY", "1")
+    monkeypatch.setenv("OLLAMA_MODEL", "qwen3:8b")
+    monkeypatch.setattr("langchain_ollama.ChatOllama", FakeOllama)
+
+    assert client._generate_json_ollama(system="Write JSON", user="Facts", max_tokens=6000) == {"ready": True}
+    assert captured["reasoning"] is False
+    assert captured["keep_alive"] == "30m"
+    assert captured["num_ctx"] == 8192
+    assert captured["num_predict"] == 2048
+    assert captured["temperature"] == 0.3
+    assert captured["messages"][-1].content.endswith("/no_think")
+
+
 def test_json_read_deadline_closes_response(monkeypatch):
     setup(monkeypatch)
     ticks = iter([0, 1, 151, 152])

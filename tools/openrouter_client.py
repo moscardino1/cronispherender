@@ -656,8 +656,8 @@ def _generate_json_ollama(*, system, user, max_tokens=6000, include_model=False)
     base_url = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").strip()
     provider_attempt("ollama", model, "started")
     try:
-        llm = ChatOllama(model=model, base_url=base_url, temperature=0.45,
-                         num_predict=min(max(int(max_tokens), 512), 8192), num_ctx=16384)
+        llm = ChatOllama(model=model, base_url=base_url, reasoning=False, keep_alive="30m",
+                         temperature=0.3, num_predict=min(max(int(max_tokens), 512), 2048), num_ctx=8192)
         response = llm.invoke([SystemMessage(content=system), HumanMessage(content=user.rstrip() + "\n/no_think")])
         raw = str(getattr(response, "content", response)).strip()
         try:
