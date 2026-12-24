@@ -234,15 +234,21 @@ def test_instagram_history_reads_graph_offsets_on_render(monkeypatch, suffix):
     assert [row["id"] for row in hot.reel_receipts(rows)] == ["11"]
 
 
-@pytest.mark.parametrize(("media_id", "outcome"), [(None, "unconfirmed"), ("123", "matched")])
-def test_legacy_dispatch_checks_exact_caption_and_holds(monkeypatch, media_id, outcome):
+def test_legacy_dispatch_checks_exact_caption_and_keeps_missing_story_quarantined(monkeypatch):
+    media_id = None
     lookup = Mock(return_value=media_id)
     monkeypatch.setattr("tools.tech_history_state.find_published", lookup)
     record = {"state": "publishing", "marker": "[After the Close: 2026-12-23]", "caption_digest": "a" * 64}
-    with pytest.raises(manual_reel.Held, match=f"^legacy_instagram_receipt_{outcome}_2026-12-23-news$"):
-        hot.inspect_legacy_dispatch(record, "2026-12-23", "news")
+    assert hot.inspect_legacy_dispatch(record, "2026-12-23", "news") is True
     lookup.assert_called_once_with(record["marker"], caption_digest=record["caption_digest"])
     assert record["state"] == "publishing"
+
+
+def test_legacy_dispatch_with_matching_post_keeps_preflight_blocked(monkeypatch):
+    monkeypatch.setattr("tools.tech_history_state.find_published", Mock(return_value="123"))
+    record = {"state": "publishing", "marker": "[After the Close: 2026-12-23]", "caption_digest": "a" * 64}
+    with pytest.raises(manual_reel.Held, match="^legacy_instagram_receipt_matched_2026-12-23-news$"):
+        hot.inspect_legacy_dispatch(record, "2026-12-23", "news")
 
 
 def test_instagram_history_reports_safe_read_failure(monkeypatch):

@@ -384,10 +384,16 @@ def test_initialized_but_empty_claim_document_checks_legacy(monkeypatch):
     backend = MemoryClaims()
     backend.document = {"version": 1, "claims": {}}
     backend.version = 1
-    backend.receipts[DAY, "hot"] = {"state": "publishing"}
-    with pytest.raises(claims.ClaimBlocked, match="Uncertain legacy"):
-        claims.StoryClaims(backend).reserve(DAY, "news", REPORTS, NOW)
-    assert backend.version == 1
+    backend.receipts[DAY, "hot"] = {
+        "state": "publishing", "title": "Northstar launches a pocket weather station",
+        "narration": "Northstar launches a pocket weather station.",
+        "editorial_sources": ["https://www.theverge.com/weather"],
+    }
+    current = claims.StoryClaims(backend)
+    with pytest.raises(claims.ClaimBlocked, match="covers this development"):
+        current.reserve(DAY, "news", SAME, NOW)
+    current.reserve(DAY, "news", OTHER, NOW)
+    assert any(row["state"] == "legacy" for row in backend.document["claims"].values())
 
 
 def test_unknown_storage_and_cas_exhaustion_stop_real_publisher_before_provider(boundaries, tmp_path, monkeypatch):

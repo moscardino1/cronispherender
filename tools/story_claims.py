@@ -172,6 +172,13 @@ def legacy_records(receipts, queued, now, oldest):
         state = receipt.get("state")
         if state == "deferred" and key in queued:
             continue
+        if state == "publishing":
+            if not (receipt.get("editorial_sources") or receipt.get("title") or receipt.get("narration")):
+                raise ClaimBlocked("Uncertain legacy News publication intent lacks identifiable reporting")
+            rows.append({"day": key[0], "slot": key[1], "state": "legacy",
+                         "story": development(urls=receipt.get("editorial_sources", ()),
+                                              title=receipt.get("title", ""), narration=receipt.get("narration", ""))})
+            continue
         if state != "published" or not receipt.get("instagram_reel_media_id"):
             raise ClaimBlocked("Uncertain legacy News publication intent")
         if date.fromisoformat(key[0]) >= oldest:
@@ -182,6 +189,8 @@ def legacy_records(receipts, queued, now, oldest):
     for key, record in queued.items():
         state = record.get("state")
         receipt = receipts.get(key, {})
+        if state == "queued" and receipt.get("state") == "publishing":
+            continue
         if state == "published":
             if (receipt.get("state") != "published"
                     or receipt.get("instagram_reel_media_id") != record.get("instagram_reel_media_id")):

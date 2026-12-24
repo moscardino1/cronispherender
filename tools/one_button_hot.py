@@ -220,19 +220,21 @@ def shared_stories(token, at):
 
 
 def inspect_legacy_dispatch(record, day, lane):
-    """Identify a prior send from Instagram without changing the ledger or retrying it."""
+    """Check Instagram and keep an absent old send quarantined in story history."""
     from tools.tech_history_state import find_published
 
     if not record or record.get("state") != "publishing":
-        return
+        return False
     marker = record.get("marker")
     digest = record.get("caption_digest")
     if not marker or not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
-        return
+        return False
     with read_check("legacy_instagram_receipt"):
         media_id = find_published(marker, caption_digest=digest)
-    result = "matched" if media_id else "unconfirmed"
-    raise manual_reel.Held(f"legacy_instagram_receipt_{result}_{day}-{lane}")
+    if media_id:
+        raise manual_reel.Held(f"legacy_instagram_receipt_matched_{day}-{lane}")
+    print(f"ONE_BUTTON_HOT legacy_instagram_receipt=absent story_quarantined={day}-{lane}", flush=True)
+    return True
 
 
 def account_snapshot(token, at, *, preflight_only=False):

@@ -92,18 +92,20 @@ def ledger_preflight(token, day, slot, *, inspect_dispatch=None):
         lane = slot_for(edition, news_slot)
         ledger = ledger_for(edition, token, slot=news_slot)
         for stamp in (day, before):
+            dispatch_checked = False
             queued, _ = queue.read(f"{stamp}-{lane}")
             if queued and queued.get("state") == "queued" and (queued.get("dispatches") or queued.get("lease_until")):
                 if inspect_dispatch:
                     record, _ = ledger.read(stamp)
-                    inspect_dispatch(record, stamp, lane)
-                raise Held(f"legacy_dispatch_requires_reconciliation_{stamp}-{lane}")
+                    dispatch_checked = inspect_dispatch(record, stamp, lane) is True
+                if not dispatch_checked:
+                    raise Held(f"legacy_dispatch_requires_reconciliation_{stamp}-{lane}")
             if queued and stamp == day and lane == slot:
                 raise Held("legacy_queue_retained_for_reconciliation")
             record, _ = ledger.read(stamp)
             if not record:
                 continue
-            if record.get("state") == "publishing":
+            if record.get("state") == "publishing" and not dispatch_checked:
                 raise Held(f"uncertain_intent_{stamp}-{lane}")
             if stamp == day and record.get("state") == "published":
                 receipts.append(record)
