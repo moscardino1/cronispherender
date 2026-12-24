@@ -691,18 +691,21 @@ def build_hot_candidate(policy, kit, complete):
 
     day = policy["date"]
     known = list(policy["known"])
+    attempted_urls = set()
     attempts = 3
     for attempt in range(attempts):
         try:
             collected_at = now()
             sources = collect_fresh_reports(day, "daily_news", recent_stories=policy["previous"],
-                now=collected_at, pair_validator=lambda pair: manual_reel.has_today_reporting(pair, day)
+                excluded_urls=tuple(sorted(attempted_urls)), now=collected_at,
+                pair_validator=lambda pair: manual_reel.has_today_reporting(pair, day)
                 and not overlap(pair, known) and len(shared_development_words(*pair)) >= 3
                 and corroborated_pair(pair, day=day, now=collected_at))
         except NoEligibleSourcePair:
             reason = "no_checked_story_in_corroborated_pool" if attempt else "no_fresh_corroborated_story"
             raise manual_reel.Held(reason) from None
         known.append(story_claims.development(sources))
+        attempted_urls.update(source["url"] for source in sources)
         try:
             with TemporaryDirectory(prefix="cronisphere-one-button-") as out:
                 folder = Path(out)

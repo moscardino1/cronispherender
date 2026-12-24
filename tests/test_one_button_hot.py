@@ -263,7 +263,10 @@ def test_run_skips_shared_duplicate_and_tries_one_alternative(monkeypatch):
     worker.info.return_value = policy
     worker.deliver.return_value = POSTED
 
-    def collect(*args, pair_validator, **kwargs):
+    collection_exclusions = []
+
+    def collect(*args, pair_validator, excluded_urls, **kwargs):
+        collection_exclusions.append(set(excluded_urls))
         return next(pair for pair in reports if pair_validator(pair))
 
     monkeypatch.setattr(daily_news_sources, "collect_fresh_reports", collect)
@@ -273,6 +276,7 @@ def test_run_skips_shared_duplicate_and_tries_one_alternative(monkeypatch):
     monkeypatch.setattr(hot, "build", builder)
     assert hot.run(worker) == POSTED
     assert [call.args[1] for call in builder.call_args_list] == reports[1:]
+    assert collection_exclusions == [set(), {source["url"] for source in reports[1]}]
     assert [call.args[0] for call in corroborate.call_args_list] == reports[1:]
     worker.deliver.assert_called_once()
 
