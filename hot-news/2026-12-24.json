@@ -1,0 +1,278 @@
+{
+  "date": "2026-12-24",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Hot News: 2026-12-24]",
+  "title": "Dutch court bans Meta smart glasses sales over privacy concerns.",
+  "narration": "A Dutch court banned Meta from selling its smart glasses in the Netherlands. The Amsterdam court said it is sufficiently plausible that people use the glasses to record others without being noticed. Meta must also stop processing Dutch recordings to train AI models. Violations can bring fines of up to 100,000 euros per day. Meta says the ruling is an incorrect assessment and will appeal.",
+  "editorial_sources": [
+    "https://techcrunch.com/2026/12/24/dutch-court-bans-sale-of-meta-pervert-glasses-citing-public-privacy-risks/",
+    "https://www.theguardian.com/technology/2026/dec/24/netherlands-dutch-court-bans-meta-smart-glasses-sales-privacy-concerns"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-24T17:09:04.826318-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "d24b20917035787c73f0a38c85eab61fd81adb4e8d29b39d3e8b3e6b1920a232",
+  "visual_assets": [
+    {
+      "stock_url": "https://www.pexels.com/video/man-wearing-glasses-close-up-26569985/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "26569985",
+      "stock_video_url": "https://videos.pexels.com/video-files/26569985/11961490_1080_1920_30fps.mp4",
+      "stock_title": "man wearing glasses close up 26569985",
+      "stock_description": "",
+      "stock_author": "\u00c7a\u011fr\u0131 KANMAZ",
+      "stock_author_url": "https://www.pexels.com/@cagrikanmaz",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "person wearing smart glasses",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "664b44f569e9f470afcf29379887ff85a394350f50f60c46d76d273a65d0fe9b",
+        "timing": {
+          "start": 0.0,
+          "end": 4.1925
+        },
+        "query": "person wearing smart glasses",
+        "anchors": [
+          "glasses"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "8510de27cc8866642aa4884bcbc24d9a38b28a418c623b6ca26f1f20df10f38e",
+        "review_media_sha256": "56128c0288234ca2ca252dd470c62703b3939304626aaac63aa6b5562a78e65a"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "scene_sha256": "8510de27cc8866642aa4884bcbc24d9a38b28a418c623b6ca26f1f20df10f38e",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "56128c0288234ca2ca252dd470c62703b3939304626aaac63aa6b5562a78e65a",
+        "frames": [
+          {
+            "at_seconds": 0.503,
+            "frame_sha256": "ae5d4e358276ac1d5381faa992837728dcf0f30b633e1d7c8348eef748b60120"
+          },
+          {
+            "at_seconds": 2.096,
+            "frame_sha256": "7a60b94941645431a54ef8db5a02b78a469a81635f583bae58d2c6309e1b7eb5"
+          },
+          {
+            "at_seconds": 3.689,
+            "frame_sha256": "bec265ad60130e9191c43367c68d1f89d6557c8b1af8464603ec536f4a5ea5c5"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "26569985",
+          "matched_terms": [
+            "glasses"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "glasses"
+          ]
+        }
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/artistic-close-up-of-man-with-glasses-41816937/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "41816937",
+      "stock_video_url": "https://videos.pexels.com/video-files/41816937/17918022_960_540_25fps.mp4",
+      "stock_title": "artistic close up of man with glasses 41816937",
+      "stock_description": "",
+      "stock_author": "Florian Del\u00e9e",
+      "stock_author_url": "https://www.pexels.com/@florian-delee-209542985",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Amsterdam court glasses close up",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "f9a758288ae7cd46a3d5e5e7f1c26fbf7fa9542fccf311f5dc25292ba1229a5b",
+        "timing": {
+          "start": 4.1925,
+          "end": 11.084999999999999
+        },
+        "query": "Amsterdam court glasses close up",
+        "anchors": [
+          "glasses"
+        ],
+        "broadened": true,
+        "review_scene_sha256": "655d5cb26d97358f1f3ffcd2704d2b707943dea684196f96a6ff901499ecac61",
+        "review_media_sha256": "917395c5e588538208a560824ad189b06e979ca29cf1d1b26a3d7a6485f459cc"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "scene_sha256": "655d5cb26d97358f1f3ffcd2704d2b707943dea684196f96a6ff901499ecac61",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "917395c5e588538208a560824ad189b06e979ca29cf1d1b26a3d7a6485f459cc",
+        "frames": [
+          {
+            "at_seconds": 0.827,
+            "frame_sha256": "7c4fb290d50472b265a1c42319ade5587d4838b5f66a39820dec539b0435d4e8"
+          },
+          {
+            "at_seconds": 3.446,
+            "frame_sha256": "d03b8d659c285d981e853612464b2beb6dad77b55e7baf868bfee176c8f67a3b"
+          },
+          {
+            "at_seconds": 6.065,
+            "frame_sha256": "c03154cb385b5258ac12114a2da54eba3e62ba8b098da3ed0487d576aeea2516"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "41816937",
+          "matched_terms": [
+            "glasses"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "glasses"
+          ]
+        }
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/person-typing-on-a-laptop-8479049/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "8479049",
+      "stock_video_url": "https://videos.pexels.com/video-files/8479049/8479049-sd_960_540_25fps.mp4",
+      "stock_title": "person typing on a laptop 8479049",
+      "stock_description": "",
+      "stock_author": "ArtHouse Studio",
+      "stock_author_url": "https://www.pexels.com/@arthousestudio",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer laptop workstation",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "bd7b2ad1f5a57df62b97c58dd3f0459e8e41f76b036005a65cc41ffc7b861e20",
+        "timing": {
+          "start": 11.084999999999999,
+          "end": 19.5775
+        },
+        "query": "computer laptop workstation",
+        "anchors": [
+          "computer",
+          "laptop",
+          "server",
+          "data"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "7b6b7b8917b0f03290aea1d7995225721e348b17bf2c23cc4de43b1c10cdd823",
+        "review_media_sha256": "566c4c286b1f00f9bface07acefe981d9d2c306dbd4ce8ed03be86dc003b5840"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "scene_sha256": "7b6b7b8917b0f03290aea1d7995225721e348b17bf2c23cc4de43b1c10cdd823",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "566c4c286b1f00f9bface07acefe981d9d2c306dbd4ce8ed03be86dc003b5840",
+        "frames": [
+          {
+            "at_seconds": 1.019,
+            "frame_sha256": "3016cf0323853359312747640a363a7fe9d89d8d866a509601282f784eaf7afa"
+          },
+          {
+            "at_seconds": 4.246,
+            "frame_sha256": "bf632928928a7c951165262f3bf9e270da4f1c960ef23784fe831a6467131ef4"
+          },
+          {
+            "at_seconds": 7.473,
+            "frame_sha256": "30543d8e081de8f8f71feb6485a142a54bcb622a4d2f886ad548f6d8fe851943"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "8479049",
+          "matched_terms": [
+            "laptop"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "computer",
+            "data",
+            "laptop",
+            "server"
+          ]
+        }
+      }
+    }
+  ],
+  "one_button_run_id": "51674643983",
+  "white_meme_art": "met_436535",
+  "fresh_hot_delivery": true,
+  "nautico_music": {
+    "version": "nautico-v2",
+    "track": "mgltng",
+    "offset": 23.299,
+    "source_sha256": "1fe5578420117475d9f6851d18a212c9d948dd894e3fdf3e1ff592d7297579de"
+  },
+  "review_files": {
+    "evening-briefing.mp4": "d24b20917035787c73f0a38c85eab61fd81adb4e8d29b39d3e8b3e6b1920a232",
+    "reel_cover.jpg": "b308c8e23638310759143c290c1f562f87335b14aa642724695b0680005317f8",
+    "series_end_card.png": "2cb7ce9dc7dd059876c8245b9010e2ed7cff817c3cbe84f214801d38e22ba149",
+    "source_end_card.png": "2cb7ce9dc7dd059876c8245b9010e2ed7cff817c3cbe84f214801d38e22ba149",
+    "script.json": "c05c179ba5ecb2a3756d5ddc36e527194795fe2ebbdbf1b2edb6937e03bdb6c1",
+    "video_quality.json": "9c06d2f7419431ac34e0202c701037e343b577ce3c8c47dafbc9a9bd027ab319",
+    "caption.txt": "e5c502d10454cdc14d55dfc986cec5b1b0771baf67330ea98a6b886896084a7a",
+    "cover_footage_frame.jpg": "6f76d6ea7b6edf677cdd81f9761eff19a60b49c39d83e86310bd6006ab469896"
+  },
+  "caption_digest": "e5c502d10454cdc14d55dfc986cec5b1b0771baf67330ea98a6b886896084a7a",
+  "rotating_cover": {
+    "key": "2026-12-24-hot",
+    "color": "pink",
+    "cover_sha256": "b308c8e23638310759143c290c1f562f87335b14aa642724695b0680005317f8"
+  },
+  "story_claim": "ace192526b4d9b09076e40f11ddb7d79358b235c5ee8fb8bf87312cd706e67d9",
+  "story_artifact": {
+    "video": "d24b20917035787c73f0a38c85eab61fd81adb4e8d29b39d3e8b3e6b1920a232",
+    "cover": "b308c8e23638310759143c290c1f562f87335b14aa642724695b0680005317f8",
+    "follow_card": "2cb7ce9dc7dd059876c8245b9010e2ed7cff817c3cbe84f214801d38e22ba149",
+    "credits_card": "2cb7ce9dc7dd059876c8245b9010e2ed7cff817c3cbe84f214801d38e22ba149",
+    "script": "c05c179ba5ecb2a3756d5ddc36e527194795fe2ebbdbf1b2edb6937e03bdb6c1",
+    "quality": "9c06d2f7419431ac34e0202c701037e343b577ce3c8c47dafbc9a9bd027ab319",
+    "caption": "e5c502d10454cdc14d55dfc986cec5b1b0771baf67330ea98a6b886896084a7a"
+  },
+  "claim_queue_id": null
+}
