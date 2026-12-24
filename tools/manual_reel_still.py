@@ -13,11 +13,35 @@ ZOOM = ("scale=2160:3840:force_original_aspect_ratio=increase,crop=2160:3840,"
         "d={frames}:s=1080x1920:fps=25,setsar=1")
 
 
-def select(story, scene, index, folder, used):
+def evidence_subject_queries(scene):
+    """Find a visible photo subject repeated in a spoken beat and its cited evidence."""
+    import re
+    from tools.white_footage import STOCK_NOUNS, WEAK_STOCK_NOUNS
+
+    narration = str(scene.get("narration", "")).casefold()
+    evidence = " ".join(str(ref.get("quote", "")) for ref in scene.get("evidence", [])
+                        if isinstance(ref, dict)).casefold()
+    candidates = []
+    for noun in STOCK_NOUNS - WEAK_STOCK_NOUNS:
+        pattern = r"\b" + re.escape(noun) + (r"\b" if noun.endswith("s") else r"(?:s|es)?\b")
+        mention = re.search(pattern, narration)
+        if mention and re.search(pattern, evidence):
+            candidates.append((mention.start(), -len(noun), noun))
+    return [(noun, (noun,)) for _, _, noun in sorted(candidates)[:3]]
+
+
+def select(story, scene, index, folder, used, *, evidence_fallback=False):
+    from dataclasses import replace
     from tools.white_footage import concrete_subject_plan, WHITE_METADATA_METHOD
 
     if not concrete_subject_plan(scene, method=WHITE_METADATA_METHOD):
-        return None
+        if not evidence_fallback or not (queries := evidence_subject_queries(scene)):
+            print(f"WHITE_PHOTO_FALLBACK scene={index} outcome=unavailable reason=no_grounded_concrete_subject", flush=True)
+            return None
+        scene = {**scene, "visual_queries": queries}
+        story = replace(story, visual_queries=queries)
+        print(f"WHITE_PHOTO_FALLBACK scene={index} outcome=subject_planned query={queries[0][0]} "
+              "source=spoken_cited_evidence", flush=True)
     return select_subject_photo(story, scene, index, folder, used)
 
 
@@ -39,6 +63,11 @@ def select_subject_photo(story, scene, index, folder, used):
 
 
 def validate(scene, record, index, path=None):
+    if not any(query == record.get("photo", {}).get("query")
+               for query, _ in scene.get("visual_queries", [])):
+        fallback_queries = evidence_subject_queries(scene)
+        if fallback_queries:
+            scene = {**scene, "visual_queries": fallback_queries}
     photo = record["photo"]
     source, file_url = (urlsplit(photo[key]) for key in ("source_url", "url"))
     pexels = (photo["provider"] == "Pexels" and source.hostname == "www.pexels.com"

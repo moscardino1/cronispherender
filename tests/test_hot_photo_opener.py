@@ -93,5 +93,32 @@ def test_photo_opener_recovers_a_subject_from_narration_and_cited_evidence(monke
     monkeypatch.setattr(white_opening_preflight, "valid_white_opening", lambda *_: False)
 
     planned_story, planned_visual = hot_photo_opener.plan(script)
-    assert planned_story.visual_queries == [("drone", ("drone",))]
+    assert planned_story.visual_queries[0] == ("drone", ("drone",))
     assert planned_visual["visual_queries"] == planned_story.visual_queries
+
+
+def test_middle_hot_scene_uses_evidence_subject_when_visual_plan_is_abstract(tmp_path, monkeypatch):
+    from tools import manual_reel_still
+    from tools.youtube_daily import DailyStory
+
+    quote = "The FCC banned imports and sales of DJI drones and cameras."
+    scene = {"narration": quote, "visual_query": "Engadget reports FCC banned",
+             "visual_queries": [("Engadget reports FCC banned", ("Engadget", "FCC"))],
+             "evidence": [{"source_id": "source1", "quote": quote}]}
+    still_file = tmp_path / "drone.jpg"
+    Image.new("RGB", (800, 900), (37, 43, 55)).save(still_file)
+    photo = {"provider": "Pexels", "source_url": "https://www.pexels.com/photo/dji-drone-6/",
+             "url": "https://images.pexels.com/photos/6/drone.jpg", "author": "Fixture photographer",
+             "license": "Pexels License", "license_url": reel_visuals.PEXELS_LICENSE,
+             "context": "Illustrative photo", "description": "DJI drone in flight", "query": "drone",
+             "sha256": evening_render.digest(still_file)}
+    lookup = Mock(return_value=(still_file, photo))
+    monkeypatch.setattr(reel_visuals, "ensure_story_photo", lookup)
+    story = DailyStory("hot", "DJI drones", quote, [], "2026-12-24", visual_queries=scene["visual_queries"])
+
+    result = manual_reel_still.select(story, scene, 2, tmp_path, set(), evidence_fallback=True)
+
+    assert result[2]["kind"] == manual_reel_still.KIND
+    assert result[2]["photo"]["query"] == "drone"
+    assert lookup.call_args.args[0].visual_queries[0] == ("drone", ("drone",))
+    manual_reel_still.validate(scene, result[2], 2)

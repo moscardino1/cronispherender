@@ -452,12 +452,13 @@ def select_white_footage(script, scenes, folder, used_clips, *, record_usage=Tru
             if script.get("manual_reel") and "white_shot_repair" not in script:
                 from tools.manual_reel_still import select
 
-                if still := select(*plans[i], i, folder, stills):
+                if still := select(*plans[i], i, folder, stills, evidence_fallback=bool(script.get("one_button_hot"))):
                     clips[i] = still
                     print(f"WHITE_PHOTO_FALLBACK scene={i} reason=no_compliant_video", flush=True)
                     continue
             if not record_usage:
-                exc.cleared = {j: clip[2]["stock_query"] for j, clip in clips.items()}
+                exc.cleared = {j: clip[2].get("stock_query") or clip[2].get("stock_url", "credited_still")
+                               for j, clip in clips.items()}
             if "white_shot_repair" in script or stills:
                 hold_white_cut(no_cut, fingerprint, i, "no_compliant_white_cut", exc)
             merge = white_merge_plan(script, i, clips)

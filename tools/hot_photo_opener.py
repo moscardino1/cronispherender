@@ -12,8 +12,8 @@ LIMIT = 5_000_000
 
 def plan(script):
     from tools.evening_render import footage_scene_plan
-    from tools.white_footage import (STOCK_NOUNS, WEAK_STOCK_NOUNS, WHITE_METADATA_METHOD,
-                                     concrete_subject_plan, _required_subjects)
+    from tools.manual_reel_still import evidence_subject_queries
+    from tools.white_footage import WHITE_METADATA_METHOD, concrete_subject_plan, _required_subjects
     from tools.white_opening_preflight import opening_reference, valid_white_opening
 
     scene = script['scenes'][0]
@@ -33,18 +33,9 @@ def plan(script):
     # only from a noun repeated in both the opening narration and its cited
     # source passage. The still-photo validator then binds the image to that
     # exact subject and its license.
-    reference = opening_reference(script, scene).casefold()
-    candidates = []
-    narration = scene["narration"].casefold()
-    for noun in STOCK_NOUNS - WEAK_STOCK_NOUNS:
-        pattern = r"\b" + re.escape(noun) + (r"\b" if noun.endswith("s") else r"(?:s|es)?\b")
-        mention = re.search(pattern, narration)
-        if mention and re.search(pattern, reference):
-            candidates.append((mention.start(), -len(noun), noun))
-    if candidates:
-        _, _, noun = min(candidates)
-        visual_queries = [(noun, (noun,))]
-        print(f"WHITE_PHOTO_FALLBACK scene=0 outcome=subject_planned query={noun} source=opening_evidence", flush=True)
+    if visual_queries := evidence_subject_queries(scene):
+        print(f"WHITE_PHOTO_FALLBACK scene=0 outcome=subject_planned query={visual_queries[0][0]} "
+              "source=opening_evidence", flush=True)
         return replace(story, visual_queries=visual_queries), {**visual, "visual_queries": visual_queries}
     # When a software-action query cannot compile, accept a literal device
     # phrase from the same spoken beat and its bound reporting, not an
