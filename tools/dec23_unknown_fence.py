@@ -640,7 +640,8 @@ def _raw_for(name, record):
     return json.dumps(record, indent=2 if name == "intent" else None).encode()
 
 
-def activation_preview(snapshot, *, apply_checks=None, consumers_compatible=False):
+def activation_preview(snapshot, *, apply_checks=None, consumers_compatible=False,
+                       compatible_deployed_sha=None):
     """Build a default-blocked owner-disposition plan from the exact raw snapshot."""
     if not isinstance(snapshot, dict) or not exact_binding(snapshot.get("bundle")):
         raise FenceBlocked("dec23_preview_binding_unverified")
@@ -719,6 +720,10 @@ def activation_preview(snapshot, *, apply_checks=None, consumers_compatible=Fals
             "provider_outcome": "unverified", "latest_possible_provider_send_time": None,
             "possible_publications": 0, "incident_cap_debit": 0, "incident_spacing_debit": 0,
             "normal_spacing_floor": clock_after["not_before"]}
+    if compatible_deployed_sha is not None:
+        if not isinstance(compatible_deployed_sha, str) or not re.fullmatch(r"[0-9a-f]{40}", compatible_deployed_sha):
+            raise FenceBlocked("dec23_compatible_deployed_sha_invalid")
+        core["compatible_deployed_sha"] = compatible_deployed_sha
     plan_digest = sha256(json.dumps(core, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     return {**core, "plan_sha256": plan_digest, "apply_available": not blockers,
             "activation_verdict": "blocked" if blockers else "ready_for_explicit_test_apply",
