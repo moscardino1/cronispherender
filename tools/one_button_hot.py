@@ -275,7 +275,9 @@ def account_snapshot(token, at, *, preflight_only=False):
 def context(token, at, *, verify_only=False):
     from tools.dec23_unknown_fence import require_preflight
 
-    require_preflight(token)
+    # Story selection and rendering are preparatory. The candidate-aware live
+    # decision runs after the same-run export is verified in submit().
+    require_preflight(token, mode="private")
     from tools.reel_cover_colors import plan
     from tools.run_evening_briefing_job import recent_story_context
 
@@ -389,7 +391,6 @@ def submit(folder, manifest, token, run_id, *, caller_check):
     from tools import evening_publish, instagram_graph
     from tools.dec23_unknown_fence import require_preflight
 
-    require_preflight(token)
     at = now()
     require_enabled(at)
     day = at.date().isoformat()
@@ -401,7 +402,16 @@ def submit(folder, manifest, token, run_id, *, caller_check):
 
     exact()
     media, durable = account_snapshot(token, at)
-    script = check_export(folder, day, run_id)["script"]
+    artifact = check_export(folder, day, run_id)
+    script = artifact["script"]
+    from tools.reel_formats import marker_for
+    require_preflight(token, candidate={
+        "script": script,
+        "marker": marker_for(day, "daily_news", slot="hot"),
+        "caption_digest": sha256(artifact["caption"].strip().encode()).hexdigest(),
+        "video_sha256": artifact["quality"].get("sha256"),
+        "cover_sha256": artifact["quality"].get("cover_sha256"),
+    })
     if overlap(script["sources"], shared_stories(token, at) + account_stories(media)):
         raise manual_reel.Held("development_already_published")
     manual_reel.check_account(at, script, durable=durable, media=reel_receipts(media), enforce_time=False)
