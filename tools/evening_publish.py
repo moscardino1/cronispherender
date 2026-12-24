@@ -68,6 +68,17 @@ def ledger_for(edition, token, *, slot="news"):
     return TechFilesLedger(token) if edition == "tech_files" else EveningLedger(token)
 
 
+def require_incident_preflight(token, candidate):
+    """Translate a policy hold into the sender's stable, no-send result."""
+    from tools.dec23_unknown_fence import FenceBlocked, require_preflight
+    from tools.manual_reel import Held
+
+    try:
+        return require_preflight(token, candidate=candidate)
+    except FenceBlocked as exc:
+        raise Held(str(exc).split(":", 1)[0]) from None
+
+
 def publication_guard(day, pilot=False, *, now=None, edition="after_close", replay=False, queue_record=None,
                       forced=False, slot="news", manual=False):
     from tools.reel_formats import EDITIONS
@@ -388,13 +399,12 @@ def finalize_claimed_receipt(ledger, day, slot, token):
 def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queue_id=None, manual=False,
             reviewed_pilot=None, signed_hot_before_provider=None, one_button_before_provider=None):
     saved = json.loads((folder / "script.json").read_text())
-    from tools.dec23_unknown_fence import (enabled as fence_enabled, read_only_late_receipt_preview,
-                                           require_preflight, same_development)
+    from tools.dec23_unknown_fence import enabled as fence_enabled, read_only_late_receipt_preview, same_development
 
     if fence_enabled() and same_development({"script": saved}):
         return read_only_late_receipt_preview(token)
 
-    require_preflight(token, candidate={"script": saved})
+    require_incident_preflight(token, {"script": saved})
     from tools import manual_reel
     if reviewed_pilot is not None:
         from tools.one_reel_pilot import require_exact
@@ -510,7 +520,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
         "video_sha256": artifact["quality"].get("sha256"),
         "cover_sha256": artifact["quality"].get("cover_sha256"),
     }
-    require_preflight(token, candidate=candidate)
+    require_incident_preflight(token, candidate)
     if slot in NEWS_SLOTS:
         from tools.daily_news_sources import repeated_story
         peer_slot = "news" if slot == "hot" else "hot"
@@ -614,8 +624,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
     try:
         qa = {}
         def verify_incident_fence():
-            require_preflight(token, candidate=candidate,
-                              persisted_incident=(queued or {}).get("incident_fence"))
+            require_incident_preflight(token, candidate)
 
         qa["before_provider_send"] = verify_incident_fence
         if white:
@@ -661,6 +670,10 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
                 if signed_hot:
                     signed_hot_before_provider()
                 if one_button:
+                    # Re-read the authoritative Dec 23 incident at the last
+                    # provider boundary. The older queue/history rows scanned
+                    # above are not this candidate and cannot supply authority.
+                    require_incident_preflight(token, candidate)
                     row = story_claims.store(token).check(claim, day, slot, binding=binding)
                     if row["state"] != "sending" or row.get("send_id") != send_id:
                         raise story_claims.ClaimBlocked("Hot News no longer owns the provider send")

@@ -324,6 +324,118 @@ def late_confirmed_bundle(bundle):
     return len(rows) == 1 and bool(incident.get("confirmed_at")) and bool(clock.get("not_before"))
 
 
+def durable_incident(bundle):
+    """Validate the immutable incident audit independently of rolling account files.
+
+    Current cover, clock, marker, and shared-claim records continue changing as
+    normal posts happen. They are part of activation/receipt CAS checks, not a
+    permanent runtime identity for this incident.
+    """
+    if not isinstance(bundle, dict) or set(bundle) != set(BINDING):
+        return None
+    intent_entry, queue_entry = bundle.get("intent"), bundle.get("queue")
+    if not isinstance(intent_entry, dict) or not isinstance(queue_entry, dict):
+        return None
+    intent, queue = intent_entry.get("record"), queue_entry.get("record")
+    if not isinstance(intent, dict) or not isinstance(queue, dict):
+        return None
+    for name, entry in bundle.items():
+        if not isinstance(entry, dict) or not isinstance(entry.get("record"), dict):
+            return None
+        raw = _raw_for(name, entry["record"])
+        if (entry.get("git_blob_sha1") != git_blob_sha1(raw)
+                or entry.get("raw_blob_sha256") != sha256(raw).hexdigest()):
+            return None
+    incident = intent.get("incident_fence")
+    queue_incident = queue.get("incident_fence")
+    if not isinstance(incident, dict) or not isinstance(queue_incident, dict):
+        return None
+    evidence = incident.get("evidence")
+    accounting = incident.get("accounting")
+    lineage = incident.get("lineage")
+    if not all(isinstance(value, dict) for value in (evidence, accounting, lineage)):
+        return None
+    if (incident.get("key") != INCIDENT_KEY or incident.get("disposition") != OWNER_DISPOSITION
+            or incident.get("never_retry") is not True or incident.get("owner_decision") != OWNER_DECISION
+            or evidence.get("owner_supplied") != OWNER_EVIDENCE
+            or queue_incident.get("key") != INCIDENT_KEY
+            or queue_incident.get("disposition") != OWNER_DISPOSITION
+            or queue_incident.get("never_retry") is not True):
+        return None
+    if (intent.get("date") != BINDING["intent"]["record"]["date"]
+            or intent.get("edition") != BINDING["intent"]["record"]["edition"]
+            or intent.get("marker") != BINDING["intent"]["record"]["marker"]
+            or intent.get("title") != BINDING["intent"]["record"]["title"]
+            or intent.get("editorial_sources") != BINDING["intent"]["record"]["editorial_sources"]
+            or intent.get("caption_digest") != BINDING["intent"]["record"]["caption_digest"]
+            or intent.get("video_sha256") != BINDING["intent"]["record"]["video_sha256"]
+            or intent.get("rotating_cover") != BINDING["intent"]["record"]["rotating_cover"]
+            or queue.get("id") != INCIDENT_KEY or queue.get("slot") != "news"
+            or queue.get("date") != intent["date"] or queue.get("source_run_id") != BINDING["queue"]["record"]["source_run_id"]
+            or queue.get("dispatches") != BINDING["queue"]["record"]["dispatches"]
+            or queue.get("lease_until") != BINDING["queue"]["record"]["lease_until"]):
+        return None
+    evidence = incident.get("evidence", {})
+    expected_blobs = {name: {"git_blob_sha1": item["git_blob_sha1"],
+                             "raw_blob_sha256": item["raw_blob_sha256"]}
+                      for name, item in BINDING.items()}
+    if evidence.get("original_blobs") != expected_blobs:
+        return None
+    if (lineage.get("incident_key") != INCIDENT_KEY
+            or lineage.get("date") != intent["date"] or lineage.get("edition") != intent["edition"]
+            or lineage.get("queue_id") != INCIDENT_KEY or lineage.get("source_run_id") != queue.get("source_run_id")
+            or lineage.get("dispatches") != queue.get("dispatches")
+            or lineage.get("lease_until") != queue.get("lease_until")
+            or lineage.get("marker") != intent["marker"]
+            or lineage.get("caption_digest") != intent["caption_digest"]
+            or lineage.get("video_sha256") != intent["video_sha256"]
+            or lineage.get("cover") != intent["rotating_cover"]
+            or lineage.get("sources") != intent["editorial_sources"]
+            or lineage.get("development") != DEVELOPMENT_MATCHING["legacy_normalized_story"]):
+        return None
+    script = queue.get("script")
+    if (not isinstance(script, dict) or not isinstance(script.get("sources"), list)
+            or script.get("title") != intent["title"]
+            or script.get("date") != intent["date"] or script.get("edition") != intent["edition"]
+            or [row.get("url") for row in script["sources"] if isinstance(row, dict)]
+            != intent["editorial_sources"]):
+        return None
+    owner_state = (intent.get("state") == OWNER_DISPOSITION and queue.get("state") == OWNER_DISPOSITION
+                   and queue.get("reason") == OWNER_DISPOSITION
+                   and incident.get("provider_outcome") == "unverified"
+                   and incident.get("latest_possible_provider_send_time") is None
+                   and incident.get("possible_publications") == 0
+                   and accounting.get("incident_cap_debit") == 0
+                   and accounting.get("incident_spacing_debit") == 0
+                   and queue_incident.get("outcome") is None)
+    late_state = (intent.get("state") == "published" and queue.get("state") == "published"
+                  and incident.get("outcome") == "late_confirmed"
+                  and incident.get("provider_outcome") == "confirmed"
+                  and incident.get("never_retry") is True
+                  and incident.get("possible_publications") == 1
+                  and bool(incident.get("confirmed_at"))
+                  and bool(intent.get("instagram_reel_media_id"))
+                  and intent.get("instagram_reel_media_id") == queue.get("instagram_reel_media_id")
+                  and bool(intent.get("instagram_reel_permalink"))
+                  and queue_incident.get("outcome") == "late_confirmed"
+                  and queue_incident.get("possible_publications") == 1
+                  )
+    cover_record = bundle["cover"]["record"]
+    clock_record = bundle["clock"]["record"]
+    if not isinstance(cover_record.get("published"), list) or not isinstance(clock_record, dict):
+        return None
+    pending = cover_record.get("pending")
+    if owner_state and ((isinstance(pending, dict) and pending.get("key") == INCIDENT_KEY)
+                        or any(isinstance(row, dict) and row.get("key") == INCIDENT_KEY
+                               for row in cover_record["published"])
+                        or clock_record.get("key") == INCIDENT_KEY):
+        return None
+    if not (owner_state or late_state):
+        return None
+    return {"state": "late_confirmed" if late_state else OWNER_DISPOSITION,
+            "incident": incident}
+
+
 def read_current(token):
     """Read and hash all four exact files from the non-deployed history branch."""
     ledger = HistoryLedger(token)
@@ -348,24 +460,27 @@ def read_current(token):
                         "raw_blob_sha256": sha256(raw).hexdigest(), "record": record}
         if git_blob_sha1(raw) != payload.get("sha"):
             raise FenceBlocked("dec23_history_blob_identity_mismatch")
-    absent_paths = set()
-    for relative in ABSENT_PATHS:
-        response = ledger._request("GET", "/contents/" + relative, allowed=(200, 404), params={"ref": head_before})
-        if response.status_code != 404:
-            raise FenceBlocked("dec23_absence_marker_or_claims_already_exists")
-        absent_paths.add(relative)
     head_after = ledger._request("GET", ref_path).json().get("object", {}).get("sha")
     if head_after != head_before:
         raise FenceBlocked("dec23_history_changed_during_read")
     if exact_binding(bundle):
         state = "untouched"
-    elif owner_reconciled_bundle(bundle):
-        state = OWNER_DISPOSITION
-    elif late_confirmed_bundle(bundle):
-        state = "late_confirmed"
     else:
-        raise FenceBlocked("dec23_history_binding_or_parsed_fields_mismatch")
-    return {"head": head_before, "bundle": bundle, "absent_paths": absent_paths, "state": state}
+        durable = durable_incident(bundle)
+        if durable:
+            state = durable["state"]
+        else:
+            raise FenceBlocked("dec23_history_binding_or_parsed_fields_mismatch")
+    absent_paths = set()
+    if state == "untouched":
+        for relative in ABSENT_PATHS:
+            response = ledger._request("GET", "/contents/" + relative, allowed=(200, 404), params={"ref": head_before})
+            if response.status_code != 404:
+                raise FenceBlocked("dec23_absence_marker_or_claims_already_exists")
+            absent_paths.add(relative)
+    incident = durable_incident(bundle)["incident"] if state != "untouched" else None
+    return {"head": head_before, "bundle": bundle, "absent_paths": absent_paths,
+            "state": state, "incident": incident}
 
 
 def require_preflight(token=None, *, active=None, bundle=None, loader=None, candidate=None,
@@ -374,36 +489,44 @@ def require_preflight(token=None, *, active=None, bundle=None, loader=None, cand
                       account_posts_rolling=0, daily_cap=3, rolling_cap=3):
     """Selective candidate-aware guard. Flag-off/no-record is a true no-op."""
     candidate = candidate if isinstance(candidate, dict) else {}
-    persisted_incident = persisted_incident or candidate.get("incident_fence")
-    if not enabled(active) and not persisted_incident:
+    # Caller-provided incident metadata is descriptive only. Runtime authority
+    # comes from the current history branch whenever the switch is on.
+    if not enabled(active):
         if exact_attempt(candidate) or same_development(candidate):
             raise FenceBlocked("same_development_blocked:dec23_owner_reconciled_no_send_never_retry")
         return False
-    if persisted_incident:
-        latest_possible_send_time = (persisted_incident.get("latest_possible_provider_send_time")
-                                     if latest_possible_send_time is None else latest_possible_send_time)
-        result = classify_candidate(candidate, mode=mode, persisted_incident=persisted_incident,
+    if bundle is None:
+        if loader is None:
+            snapshot = read_current(token or "")
+        else:
+            loaded = loader(token)
+            snapshot = loaded if isinstance(loaded, dict) and "bundle" in loaded else {"bundle": loaded}
+            if exact_binding(snapshot.get("bundle")):
+                snapshot["state"] = "untouched"
+            else:
+                durable = durable_incident(snapshot.get("bundle"))
+                snapshot["state"] = durable["state"] if durable else "invalid"
+                snapshot["incident"] = durable["incident"] if durable else None
+    else:
+        durable = durable_incident(bundle)
+        state = "untouched" if exact_binding(bundle) else (durable["state"] if durable else "invalid")
+        snapshot = {"bundle": bundle, "state": state,
+                    "incident": durable["incident"] if durable else None}
+    if snapshot.get("state") == OWNER_DISPOSITION or snapshot.get("state") == "late_confirmed":
+        result = classify_candidate(candidate, mode=mode, persisted_incident=snapshot.get("incident"),
+                                    latest_possible_send_time=latest_possible_send_time, now=now,
+                                    minimum_gap=minimum_gap, account_posts_today=account_posts_today,
+                                    account_posts_rolling=account_posts_rolling, daily_cap=daily_cap,
+                                    rolling_cap=rolling_cap)
+    elif snapshot.get("state") == "untouched":
+        result = classify_candidate(candidate, mode=mode, incident_active=True,
                                     latest_possible_send_time=latest_possible_send_time, now=now,
                                     minimum_gap=minimum_gap, account_posts_today=account_posts_today,
                                     account_posts_rolling=account_posts_rolling, daily_cap=daily_cap,
                                     rolling_cap=rolling_cap)
     else:
-        if bundle is None:
-            if loader is None:
-                snapshot = read_current(token or "")
-                bundle = snapshot["bundle"]
-            else:
-                loaded = loader(token)
-                bundle = loaded.get("bundle") if isinstance(loaded, dict) and "bundle" in loaded else loaded
-        if not exact_binding(bundle):
-            result = {"outcome": "state_unavailable", "send_allowed": False,
-                      "reason": "dec23_outcome_unknown_binding_or_quiescence_unverified"}
-        else:
-            result = classify_candidate(candidate, mode=mode, incident_active=True,
-                                        latest_possible_send_time=latest_possible_send_time, now=now,
-                                        minimum_gap=minimum_gap, account_posts_today=account_posts_today,
-                                        account_posts_rolling=account_posts_rolling, daily_cap=daily_cap,
-                                        rolling_cap=rolling_cap)
+        result = {"outcome": "state_unavailable", "send_allowed": False,
+                  "reason": "dec23_outcome_unknown_binding_or_quiescence_unverified"}
     if result["outcome"] in {"exact_incident_blocked", "same_development_blocked",
                              "distinct_candidate_live_hold", "account_cap_spacing_held", "state_unavailable"}:
         raise FenceBlocked(result["outcome"] + ":" + result["reason"])
@@ -754,11 +877,12 @@ def prepared_receipt_merge(bundle, *, caption, media_id, permalink, published_at
 def read_only_late_receipt_preview(token, *, snapshot=None, account_identity=None, media_receipts=None):
     """Read GitHub/Instagram evidence and prepare, but never write, an exact receipt merge."""
     snapshot = snapshot or read_current(token)
-    if (not (exact_binding(snapshot.get("bundle")) or owner_reconciled_bundle(snapshot.get("bundle"))
-             or late_confirmed_bundle(snapshot.get("bundle")))
-            or snapshot.get("absent_paths") != set(ABSENT_PATHS)):
+    bundle = snapshot.get("bundle")
+    if not (exact_binding(bundle) or durable_incident(bundle)):
         raise FenceBlocked("dec23_late_receipt_history_binding_unverified")
-    intent = snapshot["bundle"]["intent"]["record"]
+    if (exact_binding(bundle) and snapshot.get("absent_paths") != set(ABSENT_PATHS)):
+        raise FenceBlocked("dec23_late_receipt_history_binding_unverified")
+    intent = bundle["intent"]["record"]
     if account_identity is None or media_receipts is None:
         from tools import instagram_graph
 

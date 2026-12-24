@@ -169,6 +169,17 @@ def overlap(sources, known):
     return any(story_claims.same_development(story, existing) for existing in known)
 
 
+def incident_preflight(token, candidate):
+    from tools.dec23_unknown_fence import FenceBlocked, require_preflight
+
+    try:
+        return require_preflight(token, candidate=candidate)
+    except FenceBlocked as exc:
+        # Render's route exposes a stable hold reason, never provider/history
+        # diagnostics, and must not turn a policy hold into a generic failure.
+        raise manual_reel.Held(str(exc).split(":", 1)[0]) from None
+
+
 def account_stories(media):
     return [story_claims.development(title=row["caption"].strip().splitlines()[0], narration=row["caption"],
                 urls=direct_urls(row["caption"]), caption_only=True) for row in media if row.get("caption", "").strip()]
@@ -296,12 +307,25 @@ def context(token, at, *, verify_only=False):
             raise manual_reel.Held("cover_rotation_unavailable")
     with read_check("shared_story_history"):
         known = shared_stories(token, at) + account_stories(media)
+        # The Dec 23 attempt remains permanently excluded as a story lineage,
+        # even after its delivery reservation is retired. This is local,
+        # non-authoritative selection context; send eligibility is checked
+        # independently against the current incident record in submit().
+        from tools.dec23_unknown_fence import DEVELOPMENT_MATCHING
+
+        prior = DEVELOPMENT_MATCHING["legacy_normalized_story"]
+        prior_urls = [item["url"] for item in DEVELOPMENT_MATCHING["queue_source_titles"]]
+        known.append(story_claims.development(
+            urls=prior_urls,
+            title=prior["title"], narration=prior["narration"]))
     stories = recent_story_context(token, day, "daily_news", slot="hot")
+    prior_story = {"title": prior["title"], "narration": prior["narration"],
+                   "editorial_sources": [{"url": url} for url in prior_urls]}
     own_recent = sorted([*stories, *receipts], key=lambda row: row.get("published_at") or row.get("created_at", ""),
                         reverse=True)
     return {"date": day, "cover": color, "known": known,
-            "previous": [{"title": row.get("title", ""), "narration": row.get("narration", ""),
-                          "editorial_sources": row.get("editorial_sources", [])} for row in stories],
+            "previous": [prior_story, *[{"title": row.get("title", ""), "narration": row.get("narration", ""),
+                          "editorial_sources": row.get("editorial_sources", [])} for row in stories]],
             "last_track": next((row["nautico_music"]["track"] for row in own_recent
                                 if isinstance(row.get("nautico_music"), dict)), None),
             "previous_meme_art": sorted({row["white_meme_art"] for row in receipts if row.get("white_meme_art")})}
@@ -389,7 +413,6 @@ def check_export(folder, day, run_id):
 
 def submit(folder, manifest, token, run_id, *, caller_check):
     from tools import evening_publish, instagram_graph
-    from tools.dec23_unknown_fence import require_preflight
 
     at = now()
     require_enabled(at)
@@ -405,7 +428,7 @@ def submit(folder, manifest, token, run_id, *, caller_check):
     artifact = check_export(folder, day, run_id)
     script = artifact["script"]
     from tools.reel_formats import marker_for
-    require_preflight(token, candidate={
+    incident_preflight(token, {
         "script": script,
         "marker": marker_for(day, "daily_news", slot="hot"),
         "caption_digest": sha256(artifact["caption"].strip().encode()).hexdigest(),
@@ -422,6 +445,15 @@ def submit(folder, manifest, token, run_id, *, caller_check):
 
     def fence():
         exact()
+        # A second candidate-aware lookup is required immediately before the
+        # one-post marker can be consumed at the provider checkpoint.
+        incident_preflight(token, {
+            "script": script,
+            "marker": marker_for(day, "daily_news", slot="hot"),
+            "caption_digest": sha256(artifact["caption"].strip().encode()).hexdigest(),
+            "video_sha256": artifact["quality"].get("sha256"),
+            "cover_sha256": artifact["quality"].get("cover_sha256"),
+        })
         at = now()
         recent = instagram_graph.recent_reel_receipts(at - timedelta(days=7), include_feed=True)
         if overlap(script["sources"], account_stories(recent)):

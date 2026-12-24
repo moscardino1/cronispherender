@@ -16,6 +16,22 @@ def private_snapshot():
     return fence.load_private_dry_run(path)
 
 
+def owner_after_bundle(snapshot):
+    plan = fence.activation_preview(snapshot,
+        apply_checks={"present_inflight_and_replay_clear": True,
+                      "control_plane_barrier_verified": True}, consumers_compatible=True)
+    names = {"evening-briefing/2026-12-23.json": "intent",
+             "reel-delivery-queue/2026-12-23-news.json": "queue",
+             "reel-cover-colors/current.json": "cover", "reel-pacing/current.json": "clock"}
+    result = {}
+    for change in plan["changes"]:
+        name = names[change["path"]]
+        record = __import__("json").loads(__import__("base64").b64decode(change["content_base64"]))
+        result[name] = {"git_blob_sha1": change["after_git_blob_sha1"],
+                        "raw_blob_sha256": change["after_raw_blob_sha256"], "record": record}
+    return result
+
+
 def test_dec23_fence_is_inactive_without_explicit_switch(monkeypatch):
     monkeypatch.delenv(fence.FLAG, raising=False)
     called = []
@@ -144,6 +160,93 @@ def test_private_activation_preview_is_read_only_and_selective(private_snapshot)
     assert after_cover["published"] == private_snapshot["bundle"]["cover"]["record"]["published"]
     assert after_clock == fence.owner_clock_record()
     assert after_clock["not_before"] == "2026-12-23T20:39:27-05:00"
+
+
+def test_candidate_guard_uses_durable_owner_audit_and_not_caller_metadata(private_snapshot, monkeypatch):
+    owner = owner_after_bundle(private_snapshot)
+    distinct = {"script": {"date": "2026-12-24", "edition": "daily_news", "slot": "hot",
+                            "title": "A different company ships a new device",
+                            "narration": "The company introduced a different device.",
+                            "sources": [{"url": "https://example.com/different-device"}]}}
+    same = {"script": {"date": "2026-12-24", "edition": "daily_news", "slot": "hot",
+                       "title": fence.BINDING["intent"]["record"]["title"],
+                       "narration": fence.DEVELOPMENT_MATCHING["legacy_normalized_story"]["narration"],
+                       "sources": [{"url": url} for url in fence.BINDING["intent"]["record"]["editorial_sources"]]}}
+    monkeypatch.setenv(fence.FLAG, "1")
+    verdict = fence.require_preflight(bundle=owner, candidate=distinct)
+    assert verdict["outcome"] == "normal_gates"
+    assert verdict["incident_spacing_debit"] == 0
+    with pytest.raises(fence.FenceBlocked, match="same_development_blocked"):
+        fence.require_preflight(bundle=owner, candidate=same)
+    untrusted = {"key": fence.INCIDENT_KEY, "disposition": fence.OWNER_DISPOSITION,
+                 "never_retry": True, "latest_possible_provider_send_time": None}
+    with pytest.raises(fence.FenceBlocked, match="same_development_blocked"):
+        fence.require_preflight(bundle=owner, candidate=same, persisted_incident=untrusted)
+    with pytest.raises(fence.FenceBlocked, match="distinct_candidate_live_hold"):
+        fence.require_preflight(bundle=private_snapshot["bundle"], candidate=distinct, active=True)
+
+
+def test_tampered_durable_incident_cannot_green_light_candidate(private_snapshot, monkeypatch):
+    owner = owner_after_bundle(private_snapshot)
+    owner["intent"]["record"]["incident_fence"]["owner_decision"] = {"id": "wrong"}
+    raw = fence._raw_for("intent", owner["intent"]["record"])
+    owner["intent"]["git_blob_sha1"] = fence.git_blob_sha1(raw)
+    owner["intent"]["raw_blob_sha256"] = sha256(raw).hexdigest()
+    monkeypatch.setenv(fence.FLAG, "1")
+    candidate = {"title": "A different company launches a product",
+                 "narration": "A new product arrives", "sources": [
+                     {"title": "A different company launches a product", "url": "https://example.com/different"}]}
+    with pytest.raises(fence.FenceBlocked, match="state_unavailable"):
+        fence.require_preflight(bundle=owner, candidate=candidate)
+
+
+def test_runtime_incident_identity_survives_legitimate_rolling_cover_clock_and_claims(private_snapshot):
+    from types import SimpleNamespace
+
+    owner = owner_after_bundle(private_snapshot)
+    owner["cover"]["record"]["pending"] = {"key": "2026-12-24-hot", "color": "pink",
+                                           "cover_sha256": "a" * 64}
+    owner["cover"]["record"]["published"].append({"key": "2026-12-24-hot", "media_id": "new-media"})
+    owner["clock"]["record"] = {"key": "2026-12-24-hot", "state": "reserved",
+                                 "reserved_at": "2026-12-24T10:00:00-05:00",
+                                 "not_before": "2026-12-24T12:00:00-05:00"}
+    for name, entry in owner.items():
+        raw = fence._raw_for(name, entry["record"])
+        entry["git_blob_sha1"] = fence.git_blob_sha1(raw)
+        entry["raw_blob_sha256"] = sha256(raw).hexdigest()
+    assert fence.durable_incident(owner)["state"] == fence.OWNER_DISPOSITION
+
+    head = "f" * 40
+    paths = {binding["path"]: owner[name] for name, binding in fence.BINDING.items()}
+    class Response:
+        def __init__(self, status, value):
+            self.status_code, self.value = status, value
+        def json(self):
+            return self.value
+    class Ledger:
+        branch = fence.BRANCH
+        def __init__(self, token):
+            pass
+        def _request(self, method, path, **kwargs):
+            if path == f"/git/ref/heads/{fence.BRANCH}":
+                return Response(200, {"object": {"sha": head}})
+            if path in paths:
+                item = paths[path]
+                return Response(200, {"sha": item["git_blob_sha1"],
+                    "content": __import__("base64").b64encode(fence._raw_for(
+                        next(name for name, binding in fence.BINDING.items() if binding["path"] == path),
+                        item["record"])).decode()})
+            # The first-send marker and shared claims may legitimately exist now.
+            return Response(200, {})
+    from tools import dec23_unknown_fence as module
+    original = module.HistoryLedger
+    module.HistoryLedger = Ledger
+    try:
+        snapshot = fence.read_current("fixture")
+    finally:
+        module.HistoryLedger = original
+    assert snapshot["state"] == fence.OWNER_DISPOSITION
+    assert snapshot["incident"]["never_retry"] is True
 
 
 def test_candidate_verdicts_are_selective_and_keep_normal_gates():
@@ -354,6 +457,56 @@ def test_provider_fence_block_prevents_container_creation(monkeypatch):
     assert created == []
 
 
+@pytest.mark.parametrize("same_story", [False, True])
+def test_hot_candidate_guard_covers_precontainer_and_final_provider_boundaries(monkeypatch, same_story):
+    from types import SimpleNamespace
+    from tools import evening_publish, instagram_graph
+    from tools.manual_reel import Held
+
+    owner = owner_after_bundle({"head": fence.OBSERVED_HEAD, "bundle": fence.fixture_bundle(),
+                                "absent_paths": set(fence.ABSENT_PATHS)})
+    monkeypatch.setenv(fence.FLAG, "1")
+    reads = []
+    monkeypatch.setattr(fence, "read_current", lambda token: reads.append(token) or {
+        "state": fence.OWNER_DISPOSITION, "bundle": owner,
+        "incident": owner["intent"]["record"]["incident_fence"]})
+    candidate = {"script": {"date": "2026-12-24", "edition": "daily_news", "slot": "hot",
+                            "title": fence.BINDING["intent"]["record"]["title"] if same_story else "A new device launches",
+                            "narration": fence.DEVELOPMENT_MATCHING["legacy_normalized_story"]["narration"] if same_story else "A different product arrives.",
+                            "sources": fence.DEVELOPMENT_MATCHING["queue_source_titles"] if same_story else
+                            [{"title": "A different product launches", "url": "https://example.com/new-device"}]}}
+    calls = []
+    monkeypatch.setattr("tools.prepublish_qa.check_reel", lambda *a, **k: {"brand": "legacy"})
+    monkeypatch.setattr("tools.brand_current.require_approved_for_publish", lambda value: None)
+    monkeypatch.setattr(instagram_graph, "_ensure_jpeg", lambda value: value)
+    monkeypatch.setattr(instagram_graph, "_public_media_url", lambda *a: "https://private.example/media")
+    monkeypatch.setattr(instagram_graph, "_create_media_container",
+                        lambda *a, **k: calls.append("container") or "container-id")
+    monkeypatch.setattr(instagram_graph, "_publish_request", lambda *a, **k: calls.append("publish") or
+                        SimpleNamespace(status_code=200, json=lambda: {"id": "media-id"}))
+    def guard(label):
+        def checked():
+            calls.append(label)
+            evening_publish.require_incident_preflight("fixture", candidate)
+        return checked
+    monkeypatch.setenv("IG_GRAPH_ACCESS_TOKEN", "fixture")
+    monkeypatch.setenv("IG_GRAPH_USER_ID", "12345")
+    if same_story:
+        with pytest.raises(Held, match="same_development_blocked"):
+            instagram_graph.publish_reel("video", "caption", ".", cover_path="cover.jpg",
+                require_separate_cover=True, exact_caption=True,
+                before_provider_send=guard("precontainer"), verify_cover_send=guard("final"))
+        assert calls == ["precontainer"] and len(reads) == 1
+        assert "container" not in calls and "publish" not in calls
+    else:
+        result = instagram_graph.publish_reel("video", "caption", ".", cover_path="cover.jpg",
+            require_separate_cover=True, exact_caption=True,
+            before_provider_send=guard("precontainer"), verify_cover_send=guard("final"))
+        assert result["instagram_reel_media_id"] == "media-id"
+        assert calls == ["precontainer", "container", "final", "precontainer", "publish"]
+        assert len(reads) == 3
+
+
 def test_dispatch_watchdog_checks_candidate_before_any_queue_write_or_dispatch(monkeypatch):
     import base64
     import importlib.util
@@ -511,6 +664,9 @@ def test_read_only_late_receipt_preview_requires_unique_verified_positive_receip
                                               media_receipts=[receipt, receipt])
     newer_cover = {**owner_bundle, "cover": {**owner_bundle["cover"], "record": {
         **owner_bundle["cover"]["record"], "pending": {"key": "newer", "color": "white", "cover_sha256": "a" * 64}}}}
-    with pytest.raises(fence.FenceBlocked, match="history_binding_unverified"):
+    newer_raw = fence._raw_for("cover", newer_cover["cover"]["record"])
+    newer_cover["cover"]["git_blob_sha1"] = fence.git_blob_sha1(newer_raw)
+    newer_cover["cover"]["raw_blob_sha256"] = sha256(newer_raw).hexdigest()
+    with pytest.raises(fence.FenceBlocked, match="late_receipt_binding_changed"):
         fence.read_only_late_receipt_preview("unused", snapshot={**owner_snapshot, "bundle": newer_cover},
                                               account_identity=identity, media_receipts=[receipt])

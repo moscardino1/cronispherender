@@ -94,11 +94,10 @@ def ledger_preflight(token, day, slot, *, inspect_dispatch=None):
         for stamp in (day, before):
             dispatch_checked = False
             queued, _ = queue.read(f"{stamp}-{lane}")
-            if queued:
-                from tools.dec23_unknown_fence import require_preflight
-
-                require_preflight(token, candidate={"script": queued.get("script", {})},
-                                  persisted_incident=queued.get("incident_fence"))
+            # Rows visited here are historical evidence, not the candidate
+            # currently being sent. Their lease, dispatch, and intent rules
+            # below remain authoritative. The new-candidate fence runs at
+            # submit and again at the final provider boundary.
             if queued and queued.get("state") == "queued" and (queued.get("dispatches") or queued.get("lease_until")):
                 if inspect_dispatch:
                     record, _ = ledger.read(stamp)
@@ -110,11 +109,6 @@ def ledger_preflight(token, day, slot, *, inspect_dispatch=None):
             record, _ = ledger.read(stamp)
             if not record:
                 continue
-            if record.get("state") == "publishing":
-                from tools.dec23_unknown_fence import require_preflight
-
-                require_preflight(token, candidate=record,
-                                  persisted_incident=record.get("incident_fence"))
             if record.get("state") == "publishing" and not dispatch_checked:
                 raise Held(f"uncertain_intent_{stamp}-{lane}")
             if stamp == day and record.get("state") == "published":

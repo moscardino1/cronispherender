@@ -2,6 +2,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from hashlib import sha256
 from io import BytesIO
+import os
+import json
 from threading import Barrier, Lock
 from unittest.mock import Mock
 
@@ -44,7 +46,8 @@ def test_authenticated_off_switch_and_same_run_archive(monkeypatch, tmp_path, si
     state = Mock(return_value="private")
     monkeypatch.setattr(hot, "state_token", state)
     monkeypatch.setattr(hot, "first_marker", Mock(return_value=(None, False)))
-    files = {name: ("original " + name).encode() for name in LIMITS}
+    files = {name: (json.dumps({"scene_visuals": []}).encode() if name == "video_quality.json"
+                    else ("original " + name).encode()) for name in LIMITS}
     for name, data in files.items():
         (tmp_path / name).write_bytes(data)
     pack = BytesIO()
@@ -107,7 +110,8 @@ def delivery(monkeypatch, tmp_path):
     monkeypatch.setattr(hot, "now", lambda: local(day, "10:00"))
     arm(monkeypatch, day)
     for name in LIMITS:
-        (tmp_path / name).write_bytes(b"checked")
+        data = json.dumps({"scene_visuals": []}).encode() if name == "video_quality.json" else b"checked"
+        (tmp_path / name).write_bytes(data)
     monkeypatch.setattr(hot, "account_snapshot", lambda *args: ([], []))
     monkeypatch.setattr(hot, "shared_stories", lambda *args: [])
     monkeypatch.setattr(hot, "verify_music", Mock())
@@ -118,7 +122,9 @@ def delivery(monkeypatch, tmp_path):
         "script": {"one_button_hot": white_story.HOT_MEME,
                    "sources": [{"title": "OpenAI gives Skydive Mac desktop control",
                                 "url": "https://techcrunch.com/2026/12/23/skydive/"}]},
-        "quality": {"render_run_id": args[0].name if args[0].name in {"81", "82"} else RUN},
+        "caption": "Checked caption", "cover": str(args[0] / "reel_cover.jpg"),
+        "quality": {"render_run_id": args[0].name if args[0].name in {"81", "82"} else RUN,
+                    "sha256": "b" * 64, "cover_sha256": "c" * 64},
     }))
     return tmp_path, day
 
@@ -162,7 +168,8 @@ def test_two_simultaneous_contenders_can_cross_provider_fence_only_once(delivery
         folder = root / run
         folder.mkdir()
         for name in LIMITS:
-            (folder / name).write_bytes(b"checked")
+            data = json.dumps({"scene_visuals": []}).encode() if name == "video_quality.json" else b"checked"
+            (folder / name).write_bytes(data)
         try:
             return hot.submit(folder, binding(folder, day, "hot", run), "fixture", run, caller_check=lambda: None)
         except manual_reel.Held as exc:
@@ -245,6 +252,144 @@ def test_unresolved_dec23_brief_claim_stays_in_hot_duplicate_fence(monkeypatch):
     candidate = [{"title": "Archive access testing expands", "url": "https://www.theverge.com/2026/12/23/archive-access"}]
     assert known == [old]
     assert hot.overlap(candidate, known)
+
+
+@pytest.mark.parametrize("applied,flag_on", [(False, False), (False, True), (True, False), (True, True)])
+def test_context_scans_terminal_dec23_as_history_and_keeps_it_out_of_story_selection(
+        applied, flag_on, monkeypatch, tmp_path):
+    path = os.getenv("CRONISPHERE_DEC23_DRY_RUN_JSON")
+    if not path:
+        pytest.skip("Pass the private Dec 23 dry-run snapshot for this integration check")
+    from tools import dec23_unknown_fence as fence
+
+    snapshot = fence.load_private_dry_run(path)
+    plan = fence.activation_preview(snapshot,
+        apply_checks={"present_inflight_and_replay_clear": True,
+                      "control_plane_barrier_verified": True}, consumers_compatible=True)
+    owner = {}
+    names = {"evening-briefing/2026-12-23.json": "intent",
+             "reel-delivery-queue/2026-12-23-news.json": "queue",
+             "reel-cover-colors/current.json": "cover", "reel-pacing/current.json": "clock"}
+    for change in plan["changes"]:
+        owner[names[change["path"]]] = {"git_blob_sha1": change["after_git_blob_sha1"],
+            "raw_blob_sha256": change["after_raw_blob_sha256"],
+            "record": __import__("json").loads(__import__("base64").b64decode(change["content_base64"]))}
+    records = owner if applied else snapshot["bundle"]
+    incident_state = fence.OWNER_DISPOSITION if applied else "untouched"
+    owner_snapshot = {"bundle": records, "state": incident_state,
+                      "incident": records["intent"]["record"].get("incident_fence")}
+    if flag_on:
+        monkeypatch.setenv(fence.FLAG, "1")
+        monkeypatch.setattr(fence, "read_current", lambda _token: owner_snapshot)
+    else:
+        monkeypatch.delenv(fence.FLAG, raising=False)
+        monkeypatch.setattr(fence, "read_current", Mock(side_effect=AssertionError("flag-off history read")))
+
+    class Queue:
+        def __init__(self, token):
+            pass
+        def read(self, key):
+            return (records["queue"]["record"], "fixture") if key == fence.INCIDENT_KEY else (None, None)
+
+    class Ledger:
+        def __init__(self, record):
+            self.record = record
+        def read(self, day):
+            return (self.record, "fixture") if day == "2026-12-23" else (None, None)
+
+    monkeypatch.setattr("tools.delivery_queue.DeliveryQueue", Queue)
+    monkeypatch.setattr("tools.tech_history_state.find_published", lambda *args, **kwargs: None)
+    monkeypatch.setattr("tools.evening_publish.ledger_for", lambda edition, token, slot=None:
+        Ledger(records["intent"]["record"] if edition == "after_close" else None))
+    # Exercise the real ledger scan inside context; other reads are explicit fixtures.
+    original_scan = manual_reel.ledger_preflight
+    monkeypatch.setattr(hot, "account_snapshot", lambda token, at, preflight_only=False:
+        ([], original_scan(token, at.date().isoformat(), "hot", inspect_dispatch=lambda *args: True)))
+    monkeypatch.setattr(hot, "first_marker", lambda *_: (None, False))
+    monkeypatch.setattr(hot, "music_file", lambda: tmp_path / "kit.zip")
+    monkeypatch.setattr("tools.reel_cover_colors.plan", lambda *args: {"color": "pink"})
+    monkeypatch.setattr(hot, "shared_stories", lambda *args: [])
+    monkeypatch.setattr("tools.run_evening_briefing_job.recent_story_context", lambda *args, **kwargs: [])
+    result = hot.context("fixture", local("2026-12-24", "10:00"), verify_only=True)
+    old = fence.DEVELOPMENT_MATCHING["legacy_normalized_story"]
+    candidate = fence.DEVELOPMENT_MATCHING["queue_source_titles"]
+    assert hot.overlap(candidate, result["known"])
+    assert result["previous"][0]["title"] == old["title"]
+
+
+@pytest.mark.parametrize("same_story,flag_on", [(False, True), (False, False), (True, True), (True, False)])
+def test_submit_routes_real_candidate_guard_before_marker_and_fake_provider(
+        same_story, flag_on, delivery, monkeypatch):
+    root, day = delivery
+    from tools import dec23_unknown_fence as fence
+
+    owner = fence.fixture_bundle()
+    owner_plan = fence.activation_preview({"head": fence.OBSERVED_HEAD, "bundle": owner,
+        "absent_paths": set(fence.ABSENT_PATHS)},
+        apply_checks={"present_inflight_and_replay_clear": True,
+                      "control_plane_barrier_verified": True}, consumers_compatible=True)
+    owner_records = {item["path"]: item for item in owner_plan["changes"]}
+    owner = {}
+    names = {"evening-briefing/2026-12-23.json": "intent",
+             "reel-delivery-queue/2026-12-23-news.json": "queue",
+             "reel-cover-colors/current.json": "cover", "reel-pacing/current.json": "clock"}
+    for path, change in owner_records.items():
+        owner[names[path]] = {"git_blob_sha1": change["after_git_blob_sha1"],
+            "raw_blob_sha256": change["after_raw_blob_sha256"],
+            "record": __import__("json").loads(__import__("base64").b64decode(change["content_base64"]))}
+    reads = []
+    if flag_on:
+        monkeypatch.setenv(fence.FLAG, "1")
+        monkeypatch.setattr(fence, "read_current", lambda token: reads.append(token) or {
+            "state": fence.OWNER_DISPOSITION, "bundle": owner,
+            "incident": owner["intent"]["record"]["incident_fence"]})
+    else:
+        monkeypatch.delenv(fence.FLAG, raising=False)
+        monkeypatch.setattr(fence, "read_current", Mock(side_effect=AssertionError("flag-off history read")))
+    class Queue:
+        def __init__(self, token):
+            pass
+        def read(self, key):
+            return (owner["queue"]["record"], "fixture") if key == fence.INCIDENT_KEY else (None, None)
+    class Ledger:
+        def read(self, day):
+            return None, None
+    monkeypatch.setattr("tools.delivery_queue.DeliveryQueue", Queue)
+    monkeypatch.setattr("tools.evening_publish.ledger_for", lambda *args, **kwargs: Ledger())
+    original_scan = manual_reel.ledger_preflight
+    monkeypatch.setattr(hot, "account_snapshot", lambda token, at, preflight_only=False:
+        ([], original_scan(token, at.date().isoformat(), "hot", inspect_dispatch=lambda *args: True)))
+    source = fence.DEVELOPMENT_MATCHING["queue_source_titles"] if same_story else [
+        {"title": "Company ships a new device", "url": "https://example.com/a-new-device"}]
+    title = fence.BINDING["intent"]["record"]["title"] if same_story else "A different company ships a new device"
+    narration = fence.DEVELOPMENT_MATCHING["legacy_normalized_story"]["narration"] if same_story else "A new device launches."
+    monkeypatch.setattr(evening_publish, "validate_artifact", Mock(return_value={
+        "script": {"one_button_hot": white_story.HOT_MEME, "date": day, "edition": "daily_news",
+                   "slot": "hot", "title": title, "narration": narration,
+                   "sources": source},
+        "caption": "Checked caption", "cover": str(root / "cover.jpg"),
+        "quality": {"render_run_id": RUN, "sha256": "b" * 64, "cover_sha256": "c" * 64}}))
+    marker = Mock()
+    monkeypatch.setattr(hot, "first_marker", lambda *_: (marker, False))
+    calls = []
+
+    def fake_publish(*args, one_button_before_provider, **kwargs):
+        calls.append("provider_checkpoint")
+        one_button_before_provider()
+        return POSTED
+
+    monkeypatch.setattr(evening_publish, "publish", fake_publish)
+    manifest = binding(root, day, "hot", RUN)
+    if same_story:
+        with pytest.raises(manual_reel.Held, match="same_development_blocked"):
+            hot.submit(root, manifest, "fixture", RUN, caller_check=lambda: None)
+        assert not calls and marker.consume.call_count == 0
+        assert len(reads) == (1 if flag_on else 0)
+    else:
+        assert hot.submit(root, manifest, "fixture", RUN, caller_check=lambda: None) == hot.confirmed(POSTED)
+        assert calls == ["provider_checkpoint"]
+        assert marker.consume.call_count == 1
+        assert len(reads) == (2 if flag_on else 0)  # Submit plus provider check; none when off.
 
 
 @pytest.mark.parametrize("suffix", ["+0000", "Z", "+00:00", "-0500"])
@@ -463,7 +608,8 @@ def test_verify_archive_checks_exact_run_outside_media_root(monkeypatch, signed_
     checked = []
     day = hot.now().date().isoformat()
     for name in LIMITS:
-        (tmp_path / name).write_bytes(name.encode())
+        data = json.dumps({"scene_visuals": []}).encode() if name == "video_quality.json" else name.encode()
+        (tmp_path / name).write_bytes(data)
     (tmp_path / "video_quality.json").write_text(json.dumps({"scene_visuals": []}))
     if opening_photo:
         (tmp_path / hot.hot_photo_opener.FILENAME).write_bytes(hot.hot_photo_opener.FILENAME.encode())
@@ -476,7 +622,8 @@ def test_verify_archive_checks_exact_run_outside_media_root(monkeypatch, signed_
 
     def check(folder, artifact_day, run_id):
         assert not folder.is_relative_to(tmp_path / "output") and (artifact_day, run_id) == (day, RUN)
-        assert all((folder / name).read_bytes() == name.encode() for name in limits)
+        assert all((folder / name).read_bytes() == (json.dumps({"scene_visuals": []}).encode()
+                   if name == "video_quality.json" else name.encode()) for name in limits)
         checked.append(folder)
 
     monkeypatch.setattr(hot, "check_export", check)
