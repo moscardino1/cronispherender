@@ -727,12 +727,19 @@ def build_hot_candidate(policy, kit, complete):
                 build(folder, sources, policy, kit)
                 return complete(folder, day)
         except (EditorialRejected, FootageMetadataNoMatch) as exc:
-            print(f"Hot candidate {attempt + 1} held: {type(exc).__name__}", flush=True)
+            detail = " ".join(str(exc).split())[:500]
+            if isinstance(exc, FootageMetadataNoMatch):
+                detail = f"scene={exc.scene} reason={exc.reason}"
+            print(f"Hot candidate {attempt + 1} held: {type(exc).__name__} detail={detail}", flush=True)
             if attempt + 1 == attempts:
                 raise manual_reel.Held("no_checked_story_after_quality_checks") from exc
         except manual_reel.Held as exc:
             if attempt + 1 == attempts or exc.reason != "development_already_published":
                 raise
+        except Exception as exc:
+            detail = " ".join(str(exc).split())[:500]
+            print(f"Hot candidate {attempt + 1} crashed: {type(exc).__name__} detail={detail}", flush=True)
+            raise
 
 
 def main():
