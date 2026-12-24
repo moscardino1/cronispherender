@@ -230,9 +230,16 @@ def targeted_narration_repair(issues):
         )
     if any(term in issue_text for term in ("lead evidence", "lead_evidence", "opening sentence evidence")):
         directions.append(
-            "Repair the opening against lead_evidence.quote: state its reported subject and action in your own words, "
-            "preserve its attribution and qualifications, and keep the exact lead evidence reference on the opening sentence. "
+            "Repair the opening against lead_evidence.quote from the supplied evidence catalog. State its "
+            "reported subject and action in your own words and preserve its attribution and qualifications. "
+            "Include the same {source_id, evidence_id} pair in lead_evidence and sentences[0].evidence. "
+            "If the existing reference does not support the opening, rewrite the opening around a supported excerpt. "
             "Do not add an inferred cause or a new figure."
+        )
+    if "quotation limit" in issue_text:
+        directions.append(
+            "Rewrite copied passages from their facts, with a different sentence structure. Keep exact wording "
+            "inside the source excerpts only. Preserve the facts, uncertainty, and evidence references."
         )
     return " " + " ".join(directions) if directions else ""
 
@@ -1358,6 +1365,12 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 issues.append(f"Shorten the factual opening to <={MAX_OPENING_WORDS} words and <=180 characters: " + sentences[0])
         issues.extend("Split this long sentence: " + s for s in sentences if len(s.split()) > MAX_SENTENCE_WORDS)
         tokens = copy_tokens(narration)
+        quote_issues = []
+        if hot_slot and not schema_issues:
+            overquoted = [(name, count) for name, count in copied_words_by_source(tokens, sources) if count > 25]
+            if overquoted:
+                quote_issues = ["Direct source wording exceeds the 25-word quotation limit: " + repr(overquoted)]
+                issues.extend(quote_issues)
         copied = (news_copy_diagnostics(tokens, sources) if relaxed
                   else copied_run_diagnostics(tokens, source_runs, source_tokens))
         if copied['runs']:
@@ -1406,9 +1419,11 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             break
         repair_shape = bool(attempt == 0 and malformed_items and issues == schema_issues)
         repair_structure = bool(extra_structure_attempt and schema_issues and issues == schema_issues)
+        repair_quote = bool(extra_structure_attempt and quote_issues and issues == quote_issues)
         if (short_hot_prefix is not None
                 or (hot_clock is not None and not (repair_shape or repair_structure or complete_hot))
-                or (extra_structure_attempt and attempt + 1 >= default_attempts and not repair_structure)):
+                or (extra_structure_attempt and attempt + 1 >= default_attempts
+                    and not (repair_structure or repair_quote))):
             raise EditorialRejected("Hot development failed grounded narration: " + " | ".join(issues))
         rewrite = {**narrative_input, "previous_narration": narration, "previous_response": candidate, "fix_all": issues}
         if single and lead_evidence:
@@ -1441,6 +1456,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 "subject, action and qualifications. Reuse only facts supported by the supplied excerpts. "
                 "Return no commentary, Markdown or partial patch."
             )
+            if single and claims and any("lead evidence" in issue.lower() for issue in schema_issues):
+                rewrite["previous_opening_evidence"] = claims[0]["evidence"]
         else:
             rewrite["revision_instruction"] = (
                 "Repair the failed sentences and keep the valid supported sentences and their evidence references. "

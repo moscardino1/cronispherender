@@ -74,6 +74,22 @@ def require_white_opening(script):
         raise OpeningVisualUnfilmable()
 
 
+def evidence_opening(script, scene):
+    """Find a physical alternative in the spoken opening and its exact citations."""
+    from tools.manual_reel_still import evidence_subject_queries
+
+    reference = opening_reference(script, scene)
+    cited_scene = {**scene, "evidence": [{"quote": reference}]}
+    for noun, _ in evidence_subject_queries(cited_scene):
+        query = noun if len(noun.split()) >= 2 else f"{noun} close up"
+        updated = {"visual_query": query, "visual_subject_plan": asdict(
+            SubjectPlan(noun, scene["narration"], "literal", reference))}
+        candidate = {**script, "scenes": [{**scene, **updated}, *script["scenes"][1:]]}
+        if valid_white_opening(candidate):
+            return updated
+    return None
+
+
 def prepare_white_opening(script, folder, *, slot, queued=False):
     """Spend at most one persisted visual-only attempt for this story and slot."""
     if valid_white_opening(script):
@@ -103,9 +119,11 @@ def prepare_white_opening(script, folder, *, slot, queued=False):
     else:
         saved_attempt = False
         subject = scroll_subject_plan(script, scene)
-        if not subject:
+        updated = {"visual_query": SCROLL_QUERY, "visual_subject_plan": subject} if subject else None
+        if updated is None and script.get("one_button_hot"):
+            updated = evidence_opening(script, scene)
+        if updated is None:
             raise OpeningVisualUnfilmable()
-        updated = {"visual_query": SCROLL_QUERY, "visual_subject_plan": subject}
     candidate = {**script, "scenes": [{**scene, **updated}, *script["scenes"][1:]]}
     require_white_opening(candidate)
     if not saved_attempt:

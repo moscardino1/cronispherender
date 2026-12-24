@@ -335,6 +335,22 @@ def test_hot_repairs_malformed_writer_output_within_same_story(cnbc, monkeypatch
         assert "one complete JSON object" in repair["revision_instruction"]
 
 
+def test_hot_repairs_excess_quotation_before_packaging(cnbc, monkeypatch, tmp_path):
+    first, packaging = story_inputs(cnbc)
+    verdict = {**dict.fromkeys(("supported", "natural_spoken", "coherent", "visuals_relevant"), True),
+               "issues": []}
+    copies = Mock(side_effect=[[("CNBC", 29)], *([[]] * 12)])
+    model = Mock(side_effect=[first, first, packaging, verdict])
+    monkeypatch.setenv("EVENING_SCRIPT_MODEL", "test:free")
+    monkeypatch.setattr(writer, "copied_words_by_source", copies)
+    monkeypatch.setattr("tools.openrouter_client.generate_json", model)
+    writer.build_script(cnbc, DAY, tmp_path, hot_slot=True)
+    repair = json.loads(model.call_args_list[1].kwargs["user"])
+    assert "quotation limit" in repair["fix_all"][0]
+    assert "Rewrite copied passages" in repair["revision_instruction"]
+    assert model.call_count == 4
+
+
 def test_single_source_without_open_questions_needs_no_uncertainty_phrase(cnbc):
     cnbc[0]["text"] = cnbc[0]["text"].replace("unclear", "uncertain")
     _, draft = story_inputs(cnbc)

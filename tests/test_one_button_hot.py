@@ -549,6 +549,28 @@ def test_run_skips_shared_duplicate_and_tries_one_alternative(monkeypatch):
     worker.deliver.assert_called_once()
 
 
+def test_hot_can_build_a_fourth_story_after_three_quality_holds(monkeypatch):
+    from tools import daily_news_sources
+    from tools.evening_script import EditorialRejected
+    from tools.white_footage import FootageMetadataNoMatch
+
+    day = "2026-12-24"
+    sources = [[{"title": title, "url": f"https://example.com/{index}",
+                 "published_at": f"{day}T12:00:00+00:00"}]
+               for index, title in enumerate(("Intel sells division", "Sony launches camera",
+                                               "Apple updates glasses", "DJI introduces drone"))]
+    collect = Mock(side_effect=sources)
+    monkeypatch.setattr(daily_news_sources, "collect_fresh_reports", collect)
+    monkeypatch.setattr(hot, "build", Mock(side_effect=[
+        FootageMetadataNoMatch(0), EditorialRejected("quotation limit"),
+        EditorialRejected("missing lead evidence"), None]))
+    complete = Mock(return_value=POSTED)
+    assert hot.build_hot_candidate({"date": day, "known": [], "previous": []}, b"kit", complete) == POSTED
+    assert collect.call_args.kwargs["excluded_urls"] == tuple(row[0]["url"] for row in sources[:3])
+    assert collect.call_args.kwargs["prefer_corroborated"]
+    complete.assert_called_once()
+
+
 def test_painting_rotation_keeps_the_same_episode_and_uses_only_cleared_paintings():
     from tools import white_story_meme
 

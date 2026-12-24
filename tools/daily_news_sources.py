@@ -202,7 +202,7 @@ def collect_explicit_reports(urls, day, *, now=None, previous_reel="", excluded_
 
 
 def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_urls=(), recent_stories=(), heat=None,
-                          pair_validator=None, allow_single_source=False, rng=None):
+                          pair_validator=None, allow_single_source=False, prefer_corroborated=False, rng=None):
     now = now or datetime.now(timezone.utc)
     excluded_urls = set(excluded_urls)
     config = json.loads(CONFIG.read_text())
@@ -286,7 +286,8 @@ def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_
     return select_reports(candidates, previous_reel=previous_reel, excluded_urls=excluded_urls,
                           diagnostics=diagnostics, recent_stories=recent_stories, now=now, heat=heat,
                           pair_validator=pair_validator, allow_single_source=allow_single_source,
-                          randomize_developments=(allow_single_source and day == "2026-12-24"), rng=rng)
+                          randomize_developments=(allow_single_source and not prefer_corroborated
+                                                  and day == "2026-12-24"), rng=rng)
 
 
 def ignored_words():

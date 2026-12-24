@@ -815,7 +815,7 @@ def build_hot_candidate(policy, kit, complete):
     day = policy["date"]
     known = list(policy["known"])
     attempted_urls = set()
-    attempts = 3
+    attempts = 5
     for attempt in range(attempts):
         try:
             collected_at = now()
@@ -824,7 +824,7 @@ def build_hot_candidate(policy, kit, complete):
                 pair_validator=lambda pair: manual_reel.has_today_reporting(pair, day)
                 and not overlap(pair, known)
                 and (len(pair) == 1 or len(shared_development_words(*pair)) >= 3),
-                allow_single_source=True)
+                allow_single_source=True, prefer_corroborated=True)
         except NoEligibleSourcePair:
             reason = "no_alternative_eligible_story" if attempt else "no_fresh_eligible_story"
             raise manual_reel.Held(reason) from None

@@ -50,6 +50,22 @@ def test_no_bare_necklace_on_unfilmable_opening(tmp_path, monkeypatch):
     lookup.assert_not_called()
 
 
+def test_hot_can_swap_an_abstract_opener_for_a_cited_physical_subject(tmp_path):
+    from tools.white_opening_preflight import prepare_white_opening
+
+    line = "The FCC restricted imports of DJI drones."
+    shot = {"narration": line, "visual_query": "regulatory market access",
+            "evidence": [{"source_id": "s0", "quote": line}]}
+    story = {"one_button_hot": True, "date": "2026-12-24", "title": "DJI import restrictions",
+             "narration": line, "sources": [{"id": "s0", "text": line}], "scenes": [shot]}
+    repaired = prepare_white_opening(story, tmp_path, slot="hot")
+    assert repaired["scenes"][0]["visual_subject_plan"]["subject"] == "drone"
+    assert repaired["scenes"][0]["narration"] == line
+    assert repaired["scenes"][0]["evidence"] == shot["evidence"]
+    require_white_opening(repaired)
+    assert prepare_white_opening(story, tmp_path, slot="hot") == repaired
+
+
 def test_photo_opener_accepts_concrete_subject_grounded_by_the_scene(monkeypatch):
     from types import SimpleNamespace
     from tools import white_opening_preflight
