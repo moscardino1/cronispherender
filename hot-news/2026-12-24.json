@@ -1,7 +1,7 @@
 {
   "date": "2026-12-24",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Hot News: 2026-12-24]",
   "title": "Dutch court bans Meta smart glasses sales over privacy concerns.",
   "narration": "A Dutch court banned Meta from selling its smart glasses in the Netherlands. The Amsterdam court said it is sufficiently plausible that people use the glasses to record others without being noticed. Meta must also stop processing Dutch recordings to train AI models. Violations can bring fines of up to 100,000 euros per day. Meta says the ruling is an incorrect assessment and will appeal.",
@@ -274,5 +274,10 @@
     "quality": "9c06d2f7419431ac34e0202c701037e343b577ce3c8c47dafbc9a9bd027ab319",
     "caption": "e5c502d10454cdc14d55dfc986cec5b1b0771baf67330ea98a6b886896084a7a"
   },
-  "claim_queue_id": null
+  "claim_queue_id": null,
+  "reel_posted": true,
+  "instagram_reel_media_id": "17958152658357043",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-24T17:11:16.012388-05:00"
 }
