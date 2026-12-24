@@ -1255,6 +1255,12 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
     claims = []
     short_hot_prefix = None
     narration_attempts = 2 if check_sentence_shape_repair else (3 if edition != "after_close" else 4)
+    # The one-button writer gets one extra attempt only for a broken response
+    # contract. Keep the ordinary editorial retry budget and the evidence gates.
+    extra_structure_attempt = hot_slot and hot_sentence_completion
+    default_attempts = narration_attempts
+    if extra_structure_attempt:
+        narration_attempts += 1
     for attempt in range(narration_attempts):
         # Switch only the automatically selected model, never an explicit override.
         if attempt >= 2 and available and not local_ollama_only:
@@ -1399,7 +1405,10 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         if not issues:
             break
         repair_shape = bool(attempt == 0 and malformed_items and issues == schema_issues)
-        if short_hot_prefix is not None or (hot_clock is not None and not (repair_shape or complete_hot)):
+        repair_structure = bool(extra_structure_attempt and schema_issues and issues == schema_issues)
+        if (short_hot_prefix is not None
+                or (hot_clock is not None and not (repair_shape or repair_structure or complete_hot))
+                or (extra_structure_attempt and attempt + 1 >= default_attempts and not repair_structure)):
             raise EditorialRejected("Hot development failed grounded narration: " + " | ".join(issues))
         rewrite = {**narrative_input, "previous_narration": narration, "previous_response": candidate, "fix_all": issues}
         if single and lead_evidence:
@@ -1419,6 +1428,18 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 "Keep the valid items unchanged. Preserve claims, attribution, figures and uncertainty. "
                 "Add no claims. Use only the same reports and select the exact excerpt for every "
                 "repaired sentence. Do not copy evidence references across sentences without support."
+            )
+        elif repair_structure:
+            # A malformed response is a poor example to inject into the next prompt.
+            # Use the original sources, complete schema and validation diagnostics.
+            rewrite.pop("previous_response")
+            rewrite.pop("previous_narration")
+            rewrite["revision_instruction"] = (
+                "The previous response failed output validation. Return one complete JSON object that "
+                "matches response_schema. Return at least four sentence objects with exact supplied "
+                "evidence references. If lead_evidence is required, include source_id, evidence_id, "
+                "subject, action and qualifications. Reuse only facts supported by the supplied excerpts. "
+                "Return no commentary, Markdown or partial patch."
             )
         else:
             rewrite["revision_instruction"] = (

@@ -302,6 +302,39 @@ def test_single_source_lead_is_reused_in_repair_and_final_review(cnbc, monkeypat
         first["lead_evidence"], cnbc, first["sentences"])
 
 
+@pytest.mark.parametrize("can_repair", [True, False])
+def test_hot_repairs_malformed_writer_output_within_same_story(cnbc, monkeypatch, tmp_path, can_repair):
+    complete, packaging = story_inputs(cnbc)
+    malformed = [
+        {"sentences": complete["sentences"]},
+        {"sentences": complete["sentences"][:1], "lead_evidence": complete["lead_evidence"]},
+        {**complete, "lead_evidence": {"source_id": "s0", "evidence_id": "0"}},
+    ]
+    verdict = {**dict.fromkeys(("supported", "natural_spoken", "coherent", "visuals_relevant"), True),
+               "issues": []}
+    returns = malformed + ([complete, packaging, verdict] if can_repair else [malformed[0]])
+    model = Mock(side_effect=returns)
+    monkeypatch.setenv("EVENING_SCRIPT_MODEL", "test:free")
+    monkeypatch.setattr("tools.openrouter_client.generate_json", model)
+
+    if can_repair:
+        script = writer.build_script(cnbc, DAY, tmp_path, hot_slot=True)
+        assert script["lead_evidence"]["subject"] == complete["lead_evidence"]["subject"]
+        assert model.call_count == 6
+    else:
+        with pytest.raises(writer.EditorialRejected, match="Lead evidence plan is missing"):
+            writer.build_script(cnbc, DAY, tmp_path, hot_slot=True)
+        assert model.call_count == 4
+
+    original = json.loads(model.call_args_list[0].kwargs["user"])
+    for call in model.call_args_list[1:4]:
+        repair = json.loads(call.kwargs["user"])
+        assert repair["source_evidence"] == original["source_evidence"]
+        assert repair["response_schema"] == original["response_schema"]
+        assert "previous_response" not in repair
+        assert "one complete JSON object" in repair["revision_instruction"]
+
+
 def test_single_source_without_open_questions_needs_no_uncertainty_phrase(cnbc):
     cnbc[0]["text"] = cnbc[0]["text"].replace("unclear", "uncertain")
     _, draft = story_inputs(cnbc)
