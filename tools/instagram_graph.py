@@ -199,7 +199,8 @@ def publish_story(image_path: str, output_dir: str, prepare: bool = True) -> dic
 
 
 def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: str | None = None, qa: str = 'footage', hot_send=None, files_send=None,
-                 require_separate_cover=False, verify_cover_send=None, exact_caption=False) -> dict:
+                 require_separate_cover=False, verify_cover_send=None, exact_caption=False,
+                 before_provider_send=None) -> dict:
     """Publish a vertical MP4 as an Instagram Reel."""
     if os.getenv("CRONISPHERE_REEL_CUTOVER") == "1" and not exact_caption:
         raise InstagramGraphError("Use the Hot News Run workflow")
@@ -266,7 +267,8 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
             from tools.reel_credits import verify_card_frame
             verify_card_frame(Path(video_path), Path(cover_path), shutil.which("ffmpeg"),
                               at_seconds=0, filename="upload_cover_frame.png")
-        media_id = _publish_video_file(video_path, "REELS", caption=caption)
+        media_id = _publish_video_file(video_path, "REELS", caption=caption,
+                                       before_provider_send=before_provider_send)
         return {"reel_posted": True, "instagram_reel_media_id": media_id}
 
     if qa in {"hot_white", "files_white"}:
@@ -275,6 +277,8 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
         if not exact_caption:
             require_window()
         (hot_send if qa == "hot_white" else files_send)()
+    if before_provider_send:
+        before_provider_send()
     video_url = _public_media_url(video_path, output_dir)
     base_url = f"https://graph.facebook.com/{api_version}/{ig_user_id}"
 
@@ -297,6 +301,8 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
         (hot_send if qa == "hot_white" else files_send)()
     if require_separate_cover:
         verify_cover_send()
+    if before_provider_send:
+        before_provider_send()
     resp = _publish_request(
         f"{base_url}/media_publish",
         data={"creation_id": container_id, "access_token": token},
@@ -320,7 +326,7 @@ def publish_video_story(video_path: str, output_dir: str) -> dict:
     return publish_video_story_url(_public_media_url(video_path, output_dir))
 
 
-def _publish_video_file(video_path: str, media_type: str, *, caption="") -> str:
+def _publish_video_file(video_path: str, media_type: str, *, caption="", before_provider_send=None) -> str:
     """Meta's direct file upload. Callers retain their durable publish intent.
 
     Never retry media_publish after an ambiguous response. The caller reconciles
@@ -342,6 +348,8 @@ def _publish_video_file(video_path: str, media_type: str, *, caption="") -> str:
     if media_type == "REELS":
         payload.update(caption=prepare_instagram_caption(caption)[:2200],
                        share_to_feed="true", thumb_offset="0")
+    if before_provider_send:
+        before_provider_send()
     created = _json_or_error(requests.post(base + "/media", data=payload, timeout=(5, 30)))
     container = str(created.get("id", ""))
     uri = str(created.get("uri", ""))
@@ -357,6 +365,8 @@ def _publish_video_file(video_path: str, media_type: str, *, caption="") -> str:
     if uploaded.get("success") is not True:
         raise InstagramGraphError("Meta did not acknowledge the video upload")
     _wait_until_ready(container, token, version, attempts=120, delay_seconds=5)
+    if before_provider_send:
+        before_provider_send()
     published = _json_or_error(_publish_request(base + "/media_publish",
         data={"creation_id": container, "access_token": token}, timeout=(5, 30)))
     if not published.get("id"):

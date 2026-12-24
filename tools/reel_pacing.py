@@ -37,7 +37,7 @@ def gap():
     return timedelta(minutes=json.loads(CONFIG.read_text())["minimum_publish_gap_minutes"])
 
 
-def ready_at(token, *, now=None, key=None, reserve=False):
+def ready_at(token, *, now=None, key=None, reserve=False, candidate=None):
     """Return the next available time, or atomically reserve an available slot.
 
     A reservation spans the publish attempt plus the gap. A confirmed receipt
@@ -47,7 +47,7 @@ def ready_at(token, *, now=None, key=None, reserve=False):
     if reserve:
         from tools.dec23_unknown_fence import require_preflight
 
-        require_preflight(token)
+        require_preflight(token, candidate=candidate)
     now = now or datetime.now(TZ)
     clock = PublicationClock(token)
     for _ in range(3):
@@ -79,11 +79,11 @@ def confirm(token, key, media_id, *, now=None):
         raise RuntimeError("Published receipt saved; retain conservative publication spacing")
 
 
-def reserve_forced(token, key, *, now=None):
+def reserve_forced(token, key, *, now=None, candidate=None):
     """Reserve for an approved forced News without inheriting the last post's gap."""
     from tools.dec23_unknown_fence import require_preflight
 
-    require_preflight(token)
+    require_preflight(token, candidate=candidate)
     now = now or datetime.now(TZ)
     clock = PublicationClock(token)
     for _ in range(2):

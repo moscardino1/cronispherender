@@ -134,6 +134,9 @@ def test_candidate_verdicts_are_selective_and_keep_normal_gates():
     different = {"title": "A different company launches a product", "narration": "A new product enters stores.",
                  "sources": [{"url": "https://www.example.com/new-product"}]}
     assert fence.classify_candidate(same, incident_active=True)["outcome"] == "same_development_blocked"
+    assert fence.same_development({"date": "2026-12-23", "edition": "after_close",
+        "title": fence.BINDING["intent"]["record"]["title"],
+        "editorial_sources": fence.BINDING["intent"]["record"]["editorial_sources"]})
     private = fence.classify_candidate(different, incident_active=True, mode="private")
     assert private["outcome"] == "private_build_no_send" and private["send_allowed"] is False
     unbounded = fence.classify_candidate(different, incident_active=True)
@@ -239,6 +242,88 @@ def test_preflight_is_selective_private_no_send_and_live_missing_identity_holds(
         fence.require_preflight(active=True, bundle=fence.fixture_bundle(), candidate=empty)
 
 
+def test_provider_fence_callback_runs_before_container_and_publish(monkeypatch):
+    from types import SimpleNamespace
+    from tools import instagram_graph
+
+    calls = []
+    monkeypatch.setattr("tools.prepublish_qa.check_reel", lambda *a, **k: {"brand": "legacy"})
+    monkeypatch.setattr("tools.brand_current.require_approved_for_publish", lambda value: None)
+    monkeypatch.setattr(instagram_graph, "_public_media_url", lambda *a: "https://private.example/video")
+    monkeypatch.setattr(instagram_graph, "_create_media_container",
+                        lambda *a, **k: calls.append("container") or "ig-container")
+    monkeypatch.setattr(instagram_graph, "_publish_request",
+                        lambda *a, **k: calls.append("publish") or SimpleNamespace(
+                            status_code=200, json=lambda: {"id": "ig-media"}))
+    monkeypatch.setenv("IG_GRAPH_ACCESS_TOKEN", "fixture")
+    monkeypatch.setenv("IG_GRAPH_USER_ID", "12345")
+    callback = lambda: calls.append("fence")
+    result = instagram_graph.publish_reel("video.mp4", "caption", ".",
+                                          before_provider_send=callback)
+    assert result["instagram_reel_media_id"] == "ig-media"
+    assert calls == ["fence", "container", "fence", "publish"]
+
+
+def test_provider_fence_block_prevents_container_creation(monkeypatch):
+    from tools import instagram_graph
+
+    created = []
+    monkeypatch.setattr("tools.prepublish_qa.check_reel", lambda *a, **k: {"brand": "legacy"})
+    monkeypatch.setattr("tools.brand_current.require_approved_for_publish", lambda value: None)
+    monkeypatch.setattr(instagram_graph, "_create_media_container", lambda *a, **k: created.append(True))
+    monkeypatch.setenv("IG_GRAPH_ACCESS_TOKEN", "fixture")
+    monkeypatch.setenv("IG_GRAPH_USER_ID", "12345")
+    with pytest.raises(fence.FenceBlocked, match="outcome_unknown_never_retry"):
+        instagram_graph.publish_reel("video.mp4", "caption", ".",
+                                     before_provider_send=lambda: (_ for _ in ()).throw(
+                                         fence.FenceBlocked("outcome_unknown_never_retry")))
+    assert created == []
+
+
+def test_dispatch_watchdog_checks_candidate_before_any_queue_write_or_dispatch(monkeypatch):
+    import base64
+    import importlib.util
+    from pathlib import Path
+    from tools import dec23_unknown_fence
+
+    script_path = Path(__file__).resolve().parents[1] / ".github/scripts/dispatch_due_reels.py"
+    spec = importlib.util.spec_from_file_location("dispatch_due_reels_fence_test", script_path)
+    dispatch = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(dispatch)
+
+    record = {"id": "2026-12-24-news", "slot": "news", "date": "2026-12-24", "state": "queued",
+              "not_before": "2026-12-24T10:00:00-05:00", "script": {"title": "New story",
+              "narration": "A new story", "sources": [{"url": "https://example.com/new"}]}, "dispatches": []}
+    encoded = base64.b64encode(__import__("json").dumps(record).encode()).decode()
+
+    class FakeAPI:
+        token = "fixture"
+
+        def __init__(self):
+            self.calls = []
+
+        def request(self, path, *, method="GET", body=None, **params):
+            self.calls.append((method, path))
+            if path == "/contents/reel-delivery-queue":
+                return [{"name": "2026-12-24-news.json"}]
+            if path == "/contents/reel-delivery-queue/2026-12-24-news.json":
+                return {"content": encoded, "sha": "blob"}
+            raise AssertionError("Watchdog proceeded past incident fence: " + method + " " + path)
+
+    def block(token=None, **kwargs):
+        assert kwargs["candidate"]["script"]["title"] == "New story"
+        raise dec23_unknown_fence.FenceBlocked("distinct_candidate_live_hold:provider_send_upper_bound_unknown")
+
+    monkeypatch.setattr(dec23_unknown_fence, "require_preflight", block)
+    api = FakeAPI()
+    statuses = dispatch.recover_queue(api, datetime.fromisoformat("2026-12-24T12:00:00+00:00"),
+                                      {"slots": [{"id": "news", "workflow": "news.yml", "ledger": "evening-briefing",
+                                                   "publish_input": "publish"}], "timezone": "America/Toronto",
+                                       "max_attempts_per_slot_per_day": 3}, workflow_runs={})
+    assert statuses[0]["status"] == "incident_fence_hold"
+    assert all(method == "GET" for method, _ in api.calls)
+
+
 def test_exact_late_receipt_prepares_one_no_meta_merge_and_keeps_cover_binding(monkeypatch):
     caption = "[After the Close: 2026-12-23]\nChip stocks rebounded after Tuesday's steep losses.\nSource: CNBC"
     # The verified caption bytes were not provided. This unit case uses a
@@ -248,12 +333,18 @@ def test_exact_late_receipt_prepares_one_no_meta_merge_and_keeps_cover_binding(m
     bundle = fence.fixture_bundle()
     result = fence.prepared_receipt_merge(
         bundle, caption=caption, media_id="ig-media-fixture", permalink="https://www.instagram.com/reel/fixture/",
-        published_at="2026-12-23T18:35:00-05:00", spacing=timedelta(hours=2))
+        published_at="2026-12-23T18:35:00-05:00", spacing=timedelta(hours=2),
+        verified_account_username="cronispherenews", verified_account_id="12345",
+        configured_account_id="12345")
     assert result == fence.prepared_receipt_merge(
         bundle, caption=caption, media_id="ig-media-fixture", permalink="https://www.instagram.com/reel/fixture/",
-        published_at="2026-12-23T18:35:00-05:00", spacing=timedelta(hours=2))
+        published_at="2026-12-23T18:35:00-05:00", spacing=timedelta(hours=2),
+        verified_account_username="cronispherenews", verified_account_id="12345",
+        configured_account_id="12345")
     assert result["provider_write"] is False
     assert result["intent"]["state"] == result["queue"]["state"] == "published"
+    assert result["intent"]["incident_fence"]["retry_policy"] == "never_retry"
+    assert result["queue"]["incident_fence"]["possible_publications"] == 1
     assert result["cover"]["published"][0]["cover_sha256"] == bundle["cover"]["record"]["pending"]["cover_sha256"]
     assert result["clock"]["not_before"] == "2026-12-23T20:35:00-05:00"
 
@@ -261,11 +352,30 @@ def test_exact_late_receipt_prepares_one_no_meta_merge_and_keeps_cover_binding(m
 def test_late_receipt_rejects_wrong_caption_identity_or_changed_cover_reservation():
     intent = fence.BINDING["intent"]["record"]
     assert not fence.late_receipt_matches(intent, caption="wrong caption", media_id="ig-media-fixture",
-                                          permalink="https://www.instagram.com/reel/fixture/")
+        permalink="https://www.instagram.com/reel/fixture/", verified_account_username="cronispherenews",
+        verified_account_id="12345", configured_account_id="12345")
+    assert not fence.late_receipt_matches(intent, caption="caption", media_id="ig-media-fixture",
+        permalink="https://www.instagram.com/reel/fixture/", verified_account_username="someone_else",
+        verified_account_id="12345", configured_account_id="12345")
+    assert not fence.late_receipt_matches(intent, caption="caption", media_id="ig-media-fixture",
+        permalink="https://www.instagram.com/reel/fixture/", verified_account_username="cronispherenews",
+        verified_account_id="12345", configured_account_id="12345", matching_receipts=2)
     bundle = fence.fixture_bundle()
     bundle["cover"]["record"]["pending"] = {"key": "another-run", "color": "white",
                                                "cover_sha256": "a" * 64}
     with pytest.raises(fence.FenceBlocked, match="binding_changed"):
         fence.prepared_receipt_merge(bundle, caption="wrong caption", media_id="x",
                                      permalink="https://www.instagram.com/reel/x/",
-                                     published_at="2026-12-23T18:35:00-05:00", spacing=timedelta(hours=2))
+                                     published_at="2026-12-23T18:35:00-05:00", spacing=timedelta(hours=2),
+                                     verified_account_username="cronispherenews",
+                                     verified_account_id="12345", configured_account_id="12345")
+
+
+def test_late_receipt_rejects_changed_pacing_record():
+    bundle = fence.fixture_bundle()
+    bundle["clock"]["record"]["reserved_at"] = "2026-12-24T01:00:00+00:00"
+    with pytest.raises(fence.FenceBlocked, match="binding_changed"):
+        fence.prepared_receipt_merge(bundle, caption="caption", media_id="ig-media-fixture",
+            permalink="https://www.instagram.com/reel/fixture/", published_at="2026-12-23T18:35:00-05:00",
+            spacing=timedelta(hours=2), verified_account_username="cronispherenews",
+            verified_account_id="12345", configured_account_id="12345")

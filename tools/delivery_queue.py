@@ -69,11 +69,21 @@ def replaceable_queued_news(record, day, ledger_record, now=None, *, slot="news"
 
 def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, gated_at=None,
           replace=False, pacing_override=None, story_claim=None, hot_approval=None, files_binding=None):
-    from tools.dec23_unknown_fence import require_preflight
-
-    require_preflight(token)
     now = now or datetime.now(TZ)
     key = f"{day}-{slot}"
+    from pathlib import Path
+    folder = Path(folder)
+    from tools.dec23_unknown_fence import enabled as fence_enabled, require_preflight
+
+    script = quality = None
+    if fence_enabled():
+        script = json.loads((folder / ("content.json" if slot == "carousel" else "script.json")).read_text())
+        quality_path = folder / "video_quality.json"
+        quality = json.loads(quality_path.read_text()) if quality_path.exists() else {}
+        require_preflight(token, candidate={"script": script, "video_sha256": quality.get("sha256"),
+                                            "cover_sha256": quality.get("cover_sha256")})
+    else:
+        require_preflight(token)  # Preserve the inactive path's no-read behavior.
     claimed = story_claims.enabled(slot)
     if hot_approval is not None and (not claimed or slot != "hot" or replace):
         raise story_claims.ClaimBlocked("White approval must use the claimed Hot queue")
@@ -100,12 +110,20 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
             raise DeliveryExpired("stale_news " + key)
         queue = DeliveryQueue(token)
         previous, sha = queue.read(key)
+        if previous and previous.get("incident_fence"):
+            from tools.dec23_unknown_fence import FenceBlocked
+
+            raise FenceBlocked("outcome_unknown_never_retry:queue_replace_requires_atomic_reconciliation")
         if previous and previous["state"] == "published":
             return {"ok": True, "published": True, **previous}
         if not previous or previous["state"] != "expired":
             queue.write(expired_record(previous or {"id": key, "slot": slot, "date": day,
                 "state": "queued", "dispatches": []}, now), sha)
         return {"ok": True, "skipped": True, "reason": "stale_news", "queue_id": key}
+    if script is None:
+        script = json.loads((folder / ("content.json" if slot == "carousel" else "script.json")).read_text())
+        quality_path = folder / "video_quality.json"
+        quality = json.loads(quality_path.read_text()) if quality_path.exists() else {}
     files_queue = None
     if slot == "tech_files" and (files_binding is not None or reserve):
         from pathlib import Path
@@ -133,21 +151,21 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
     due = next_window(now)
     if in_window(now):
         from tools.reel_pacing import ready_at
-        due = ready_at(token, now=now, key=key, reserve=reserve) if slot != "carousel" else None
+        due = ready_at(token, now=now, key=key, reserve=reserve,
+                       candidate={"script": script}) if slot != "carousel" else None
         if due is None and not enqueue:
             return None
         reason = "minimum_publish_gap" if due else "ready_for_delivery"
         due = due or now
         if not in_window(due):
             due = next_window(due)
-    from pathlib import Path
-    folder = Path(folder)
-    script = json.loads((folder / ("content.json" if slot == "carousel" else "script.json")).read_text())
-    quality_path = folder / "video_quality.json"
-    quality = json.loads(quality_path.read_text()) if quality_path.exists() else {}
     run_id = quality.get("render_run_id") or os.getenv("GITHUB_RUN_ID", "")
     queue = DeliveryQueue(token)
     previous, previous_sha = files_queue if files_queue is not None else queue.read(key)
+    if previous and previous.get("incident_fence"):
+        from tools.dec23_unknown_fence import FenceBlocked
+
+        raise FenceBlocked("outcome_unknown_never_retry:queue_replace_requires_atomic_reconciliation")
     if previous and previous.get("hold") and not previous["hold"].get("released_at"):
         return {"ok": True, "held": True, "queue_id": key, "reason": previous["reason"],
                 "not_before": previous["not_before"]}
@@ -247,13 +265,18 @@ def defer(folder, slot, day, token, *, now=None, reserve=False, enqueue=False, g
 
 def retain_validated_export(folder, key, token):
     """After QA, retain the latest catch-up export before attempting transport."""
-    from tools.dec23_unknown_fence import require_preflight
-
-    require_preflight(token)
     script = json.loads((folder / "script.json").read_text())
     quality = json.loads((folder / "video_quality.json").read_text())
+    from tools.dec23_unknown_fence import require_preflight
+
+    require_preflight(token, candidate={"script": script, "video_sha256": quality.get("sha256"),
+                                        "cover_sha256": quality.get("cover_sha256")})
     queue = DeliveryQueue(token)
     previous, sha = queue.read(key)
+    if previous and previous.get("incident_fence"):
+        from tools.dec23_unknown_fence import FenceBlocked
+
+        raise FenceBlocked("outcome_unknown_never_retry:validated_export_requires_atomic_reconciliation")
     if script.get("files_white_format") or previous and previous.get("format"):
         raise ValueError("White Files queue must retain its original export")
     if not previous or previous.get("state") != "queued":
@@ -278,14 +301,20 @@ def retain_validated_export(folder, key, token):
 
 
 def request(token, key=None):
-    from tools.dec23_unknown_fence import require_preflight
-
-    require_preflight(token)
     key = key or os.getenv("DELIVERY_QUEUE_ID", "")
     if not key:
         return None
     queue = DeliveryQueue(token)
     record, sha = queue.read(key)
+    if record and record.get("incident_fence"):
+        from tools.dec23_unknown_fence import FenceBlocked
+
+        raise FenceBlocked("outcome_unknown_never_retry:queue_delivery_requires_atomic_reconciliation")
+    if record:
+        from tools.dec23_unknown_fence import require_preflight
+
+        require_preflight(token, candidate={"script": record.get("script", {})},
+                          persisted_incident=record.get("incident_fence"))
     claimed = story_claims.enabled(key.rsplit("-", 1)[-1])
     if record and record.get("story_claim") and not claimed:
         raise story_claims.ClaimBlocked("Claimed News delivery is disabled")
@@ -320,6 +349,10 @@ def acknowledge(token, key, media_id):
         return
     queue = DeliveryQueue(token)
     record, sha = queue.read(key)
+    if record and record.get("incident_fence"):
+        from tools.dec23_unknown_fence import FenceBlocked
+
+        raise FenceBlocked("outcome_unknown_never_retry:queue_acknowledgement_requires_atomic_reconciliation")
     if record and story_claims.enabled(record["slot"]):
         from tools.evening_publish import ledger_for
         day, slot = record["date"], record["slot"]

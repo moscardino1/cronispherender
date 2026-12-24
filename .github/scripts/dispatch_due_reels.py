@@ -281,7 +281,24 @@ def recover_queue(api, now, config, *, workflow_runs=None, publish_not_before=No
                  for _, _, record in saved)
     statuses, dispatched = [], set()
     for item, file, record in saved:
+        if record.get("incident_fence"):
+            statuses.append({"slot": record.get("slot"), "date": record.get("date"),
+                             "queue_id": record.get("id"), "status": "incident_never_retry_hold"})
+            continue
         if record.get("state") != "queued":
+            continue
+        try:
+            from tools.dec23_unknown_fence import require_preflight
+
+            require_preflight(api.token, candidate={"script": record.get("script", {})})
+        except Exception as exc:
+            from tools.dec23_unknown_fence import FenceBlocked
+
+            if not isinstance(exc, FenceBlocked):
+                raise
+            statuses.append({"slot": record.get("slot"), "date": record.get("date"),
+                             "queue_id": record.get("id"), "status": "incident_fence_hold",
+                             "reason": str(exc).split(":", 1)[0]})
             continue
         slot = next((s for s in config["slots"] if s["id"] == record.get("slot")), None)
         if not slot or slot.get('weekly'):

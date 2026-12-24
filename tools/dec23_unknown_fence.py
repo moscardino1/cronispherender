@@ -294,7 +294,9 @@ def same_development(candidate):
     if not isinstance(candidate, dict):
         return False
     script = candidate.get("script") if isinstance(candidate.get("script"), dict) else candidate
-    sources = script.get("sources") or []
+    sources = script.get("sources") or [
+        {"url": url} for url in (script.get("editorial_sources") or [])
+    ]
     urls = [source.get("url") for source in sources if isinstance(source, dict) and source.get("url")]
     prior = DEVELOPMENT_MATCHING["legacy_normalized_story"]
     try:
@@ -513,10 +515,14 @@ def apply_plan(plan, transport, *, expected_head_oid, reviewed_plan_sha256):
     return {"state": "applied_in_test_transport", **result}
 
 
-def late_receipt_matches(intent, *, caption, media_id, permalink):
+def late_receipt_matches(intent, *, caption, media_id, permalink, verified_account_username,
+                         verified_account_id, configured_account_id, matching_receipts=1):
     """Validate a positive exact late receipt without issuing a provider write."""
     expected = BINDING["intent"]["record"]
-    if (not isinstance(intent, dict) or intent.get("date") != expected["date"]
+    if (verified_account_username != "cronispherenews"
+            or not isinstance(verified_account_id, str) or not verified_account_id.isdecimal()
+            or verified_account_id != configured_account_id or matching_receipts != 1
+            or not isinstance(intent, dict) or intent.get("date") != expected["date"]
             or intent.get("marker") != expected["marker"]
             or intent.get("caption_digest") != expected["caption_digest"]
             or intent.get("video_sha256") != expected["video_sha256"]
@@ -529,12 +535,18 @@ def late_receipt_matches(intent, *, caption, media_id, permalink):
     return True
 
 
-def prepared_receipt_merge(bundle, *, caption, media_id, permalink, published_at, spacing):
+def prepared_receipt_merge(bundle, *, caption, media_id, permalink, published_at, spacing,
+                           verified_account_username, verified_account_id, configured_account_id,
+                           matching_receipts=1):
     """Prepare an idempotent four-record merge; callers must use CAS and never Meta publish."""
     if not exact_binding(bundle):
         raise FenceBlocked("dec23_late_receipt_binding_changed")
     intent = bundle["intent"]["record"]
-    if not late_receipt_matches(intent, caption=caption, media_id=media_id, permalink=permalink):
+    if not late_receipt_matches(intent, caption=caption, media_id=media_id, permalink=permalink,
+                                verified_account_username=verified_account_username,
+                                verified_account_id=verified_account_id,
+                                configured_account_id=configured_account_id,
+                                matching_receipts=matching_receipts):
         raise FenceBlocked("dec23_late_receipt_not_exact")
     when = datetime.fromisoformat(published_at)
     if when.tzinfo is None:
@@ -542,15 +554,26 @@ def prepared_receipt_merge(bundle, *, caption, media_id, permalink, published_at
     clock = {"key": INCIDENT_KEY, "state": "published", "published_at": when.isoformat(),
              "instagram_reel_media_id": media_id, "not_before": (when + spacing).isoformat()}
     cover_record = bundle["cover"]["record"]
+    clock_before = bundle["clock"]["record"]
+    if clock_before.get("key") != INCIDENT_KEY:
+        raise FenceBlocked("dec23_pacing_owner_changed_do_not_overwrite")
+    if (clock_before.get("state") == "reserved" and clock_before.get("reserved_at")
+            and datetime.fromisoformat(clock_before["reserved_at"]) > when):
+        raise FenceBlocked("dec23_newer_pacing_reservation_do_not_overwrite")
     pending = cover_record.get("pending")
     expected_cover = intent["rotating_cover"]
     if pending != expected_cover:
         raise FenceBlocked("dec23_cover_reservation_changed_do_not_overwrite")
     return {
         "intent": {**intent, "state": "published", "instagram_reel_media_id": media_id,
-                   "instagram_reel_permalink": permalink, "published_at": when.isoformat()},
+                   "instagram_reel_permalink": permalink, "published_at": when.isoformat(),
+                   "incident_fence": {**intent.get("incident_fence", {}), "key": INCIDENT_KEY,
+                                      "outcome": "confirmed_published", "retry_policy": "never_retry",
+                                      "possible_publications": 1}},
         "queue": {**bundle["queue"]["record"], "state": "published",
-                  "instagram_reel_media_id": media_id, "delivered_at": when.isoformat()},
+                  "instagram_reel_media_id": media_id, "delivered_at": when.isoformat(),
+                  "incident_fence": {"key": INCIDENT_KEY, "outcome": "confirmed_published",
+                                     "retry_policy": "never_retry", "possible_publications": 1}},
         "cover": {**cover_record, "pending": None,
                   "published": [{**pending, "media_id": media_id}, *cover_record.get("published", [])][:12]},
         "clock": clock,

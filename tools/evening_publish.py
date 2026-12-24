@@ -310,6 +310,14 @@ def reconcile(day, token, *, edition="after_close", slot="news"):
         return None
     if previous["state"] == "deferred":
         return None
+    if previous["state"] == "publishing":
+        # Keep the known Dec 23 attempt out of the legacy caption lookup and
+        # independent receipt/cover writes. A positive late receipt needs the
+        # separate atomic reconciliation path before this guard can be released.
+        from tools.dec23_unknown_fence import require_preflight
+
+        require_preflight(token, candidate=previous, mode="private",
+                          persisted_incident=previous.get("incident_fence"))
     claimed_slot = slot_for(edition, slot)
     # A pilot intent must be reconciled through its shared claim even when
     # the unrelated legacy deployment default is off.
@@ -372,6 +380,9 @@ def finalize_claimed_receipt(ledger, day, slot, token):
 def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queue_id=None, manual=False,
             reviewed_pilot=None, signed_hot_before_provider=None, one_button_before_provider=None):
     saved = json.loads((folder / "script.json").read_text())
+    from tools.dec23_unknown_fence import require_preflight
+
+    require_preflight(token, candidate={"script": saved})
     from tools import manual_reel
     if reviewed_pilot is not None:
         from tools.one_reel_pilot import require_exact
@@ -457,10 +468,6 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
         if reviewed_pilot is not None or signed_hot or one_button:
             raise manual_reel.Held("pilot_legacy_hot_intent_or_receipt_exists")
         return existing
-    # Reconcile an exact positive late receipt above; then stop all fresh sends
-    # while the bound Dec 23 attempt lacks terminal no-send and timing evidence.
-    from tools.dec23_unknown_fence import require_preflight
-    require_preflight(token)
     if not os.getenv("IG_GRAPH_ACCESS_TOKEN") or not os.getenv("IG_GRAPH_USER_ID"):
         raise RuntimeError("Instagram credentials missing")
     gate_now = datetime.now(timezone.utc)
@@ -480,8 +487,18 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
         receipts = manual_reel.ledger_preflight(token, day, slot)
         now = datetime.now(TZ)
         manual_reel.check_account(now, saved, durable=receipts, enforce_time=not one_button)
-        if not one_button and (due := ready_at(token, now=now, key=f"{day}-{slot}")):
+        if not one_button and (due := ready_at(token, now=now, key=f"{day}-{slot}",
+                                                 candidate={"script": artifact["script"]})):
             raise manual_reel.Held("minimum_publish_gap", due)
+    from tools.reel_formats import marker_for
+    candidate = {
+        "script": artifact["script"],
+        "marker": marker_for(day, edition, slot=news_slot),
+        "caption_digest": hashlib.sha256(artifact["caption"].strip().encode()).hexdigest(),
+        "video_sha256": artifact["quality"].get("sha256"),
+        "cover_sha256": artifact["quality"].get("cover_sha256"),
+    }
+    require_preflight(token, candidate=candidate)
     if slot in NEWS_SLOTS:
         from tools.daily_news_sources import repeated_story
         peer_slot = "news" if slot == "hot" else "hot"
@@ -499,7 +516,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
     if files_format:
         claim_options["files_binding"] = files_binding
     if manual and not one_button:
-        if due := ready_at(token, key=f"{day}-{slot}", reserve=True):
+        if due := ready_at(token, key=f"{day}-{slot}", reserve=True, candidate=candidate):
             raise manual_reel.Held("minimum_publish_gap", due)
     elif not manual:
         deferred = defer(folder, slot, day, token, reserve=True, gated_at=gate_now, **claim_options)
@@ -584,6 +601,11 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
                                                        queued=queued is not None, replay=replay)
     try:
         qa = {}
+        def verify_incident_fence():
+            require_preflight(token, candidate=candidate,
+                              persisted_incident=(queued or {}).get("incident_fence"))
+
+        qa["before_provider_send"] = verify_incident_fence
         if white:
             def verify_hot_send():
                 now = hot.current_time()

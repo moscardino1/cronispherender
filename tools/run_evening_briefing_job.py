@@ -1092,7 +1092,8 @@ def main(*, manual_run=None):
                 forced_news_preflight(day, ledger.read(day)[0], None, replace=True, now=publish_now, **slot_options)
                 options["replace"] = True
             if day == publish_now.date().isoformat() and in_window(publish_now):
-                reservation = reserve_forced(token, f"{day}-{slot}", now=publish_now)
+                reservation = reserve_forced(token, f"{day}-{slot}", now=publish_now,
+                                                 candidate={"script": saved if isinstance(saved, dict) else script})
                 previous_clock = reservation["previous"] or {}
                 options["pacing_override"] = {"at": publish_now.isoformat(),
                                               "previous_not_before": previous_clock.get("not_before"),
