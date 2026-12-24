@@ -324,14 +324,20 @@ def test_pilot_and_staged_cadence_at_target_boundaries():
     assert not PILOT.allowed(at("21:00")) and not FIVE_STAGED.allowed(at("21:00"))
 
 
-def test_live_hot_switch_has_no_clock_window(monkeypatch):
+def test_live_hot_grant_expires_without_restricting_publish_hours(monkeypatch):
+    day = "2026-12-23"
     monkeypatch.setenv("CRONISPHERE_ONE_BUTTON_HOT", "1")
-    for at in (local("2026-12-23", "02:00"), local("2026-12-23", "23:59"),
-               local("2026-12-24", "00:01")):
-        hot.require_enabled(at)
+    monkeypatch.setenv("CRONISPHERE_ONE_BUTTON_HOT_DAY", day)
+    monkeypatch.setenv("CRONISPHERE_ONE_BUTTON_HOT_START", local(day, "23:00").isoformat())
+    monkeypatch.setenv("CRONISPHERE_ONE_BUTTON_HOT_EXPIRES", local(day, "23:45").isoformat())
+    hot.require_enabled(local(day, "23:01"))
+    with pytest.raises(manual_reel.Held, match="grant_expired_or_invalid"):
+        hot.require_enabled(local(day, "23:45"))
+    with pytest.raises(manual_reel.Held, match="grant_expired_or_invalid"):
+        hot.require_enabled(local("2026-12-24", "00:01"))
     monkeypatch.setenv("CRONISPHERE_ONE_BUTTON_HOT", "0")
     with pytest.raises(manual_reel.Held, match="one_button_hot_off"):
-        hot.require_enabled(local("2026-12-23", "23:59"))
+        hot.require_enabled(local(day, "23:01"))
 
 
 def test_no_send_runs_owner_auth_and_read_checks_with_release_off(monkeypatch, signed_token, tmp_path):

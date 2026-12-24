@@ -79,6 +79,22 @@ def enabled(at=None):
 def require_enabled(at=None):
     if os.getenv("CRONISPHERE_ONE_BUTTON_HOT") != "1":
         raise manual_reel.Held("one_button_hot_off")
+    at = at or now()
+    if at.tzinfo is None:
+        raise manual_reel.Held("one_button_hot_invalid_grant_window")
+    try:
+        day = os.getenv("CRONISPHERE_ONE_BUTTON_HOT_DAY", "")
+        start = datetime.fromisoformat(os.getenv("CRONISPHERE_ONE_BUTTON_HOT_START", ""))
+        expires = datetime.fromisoformat(os.getenv("CRONISPHERE_ONE_BUTTON_HOT_EXPIRES", ""))
+        if start.tzinfo is None or expires.tzinfo is None:
+            raise ValueError
+        start, expires, at = (stamp.astimezone(TZ) for stamp in (start, expires, at))
+        if (day != at.date().isoformat() or start.date() != at.date() or expires.date() != at.date()
+                or not timedelta(0) < expires - start <= timedelta(hours=1)
+                or not start <= at < expires):
+            raise ValueError
+    except (TypeError, ValueError):
+        raise manual_reel.Held("one_button_hot_grant_expired_or_invalid") from None
 
 
 def state_token():
