@@ -701,7 +701,6 @@ def build_hot_candidate(policy, kit, complete):
     """Select and build; the caller owns completion and any delivery authority."""
     from tools.daily_news_sources import NoEligibleSourcePair, collect_fresh_reports, shared_development_words
     from tools.evening_script import EditorialRejected
-    from tools.hot_white_canary import corroborated_pair
     from tools.white_footage import FootageMetadataNoMatch
 
     day = policy["date"]
@@ -714,10 +713,9 @@ def build_hot_candidate(policy, kit, complete):
             sources = collect_fresh_reports(day, "daily_news", recent_stories=policy["previous"],
                 excluded_urls=tuple(sorted(attempted_urls)), now=collected_at,
                 pair_validator=lambda pair: manual_reel.has_today_reporting(pair, day)
-                and not overlap(pair, known) and len(shared_development_words(*pair)) >= 3
-                and corroborated_pair(pair, day=day, now=collected_at))
+                and not overlap(pair, known) and len(shared_development_words(*pair)) >= 3)
         except NoEligibleSourcePair:
-            reason = "no_checked_story_in_corroborated_pool" if attempt else "no_fresh_corroborated_story"
+            reason = "no_alternative_eligible_story" if attempt else "no_fresh_eligible_story"
             raise manual_reel.Held(reason) from None
         known.append(story_claims.development(sources))
         attempted_urls.update(source["url"] for source in sources)
@@ -729,7 +727,7 @@ def build_hot_candidate(policy, kit, complete):
         except (EditorialRejected, FootageMetadataNoMatch) as exc:
             print(f"Hot candidate {attempt + 1} held: {type(exc).__name__}", flush=True)
             if attempt + 1 == attempts:
-                raise manual_reel.Held("no_checked_story_in_corroborated_pool") from exc
+                raise manual_reel.Held("no_checked_story_after_quality_checks") from exc
         except manual_reel.Held as exc:
             if attempt + 1 == attempts or exc.reason != "development_already_published":
                 raise
