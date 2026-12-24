@@ -223,6 +223,22 @@ def shared_stories(token, at):
     return [row["story"] for row in rows.values() if row["day"] >= earliest and row["state"] != "retired"]
 
 
+def inspect_legacy_dispatch(record, day, lane):
+    """Identify a prior send from Instagram without changing the ledger or retrying it."""
+    from tools.tech_history_state import find_published
+
+    if not record or record.get("state") != "publishing":
+        return
+    marker = record.get("marker")
+    digest = record.get("caption_digest")
+    if not marker or not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        return
+    with read_check("legacy_instagram_receipt"):
+        media_id = find_published(marker, caption_digest=digest)
+    result = "matched" if media_id else "unconfirmed"
+    raise manual_reel.Held(f"legacy_instagram_receipt_{result}_{day}-{lane}")
+
+
 def account_snapshot(token, at, *, preflight_only=False):
     from tools import evening_publish, instagram_graph, reel_pacing
     from tools.delivery_queue import DeliveryQueue
@@ -242,7 +258,7 @@ def account_snapshot(token, at, *, preflight_only=False):
         own, _ = evening_publish.ledger_for("daily_news", token, slot="hot").read(day)
         if own:
             raise manual_reel.Held("hot_has_existing_intent_or_receipt")
-        receipts = manual_reel.ledger_preflight(token, day, "hot")
+        receipts = manual_reel.ledger_preflight(token, day, "hot", inspect_dispatch=inspect_legacy_dispatch)
         for stamp in (day, (at.date() - timedelta(days=1)).isoformat()):
             drawn, _ = TechDrawnLedger(token).read(stamp)
             queued, _ = DeliveryQueue(token).read(f"{stamp}-tech_drawn")

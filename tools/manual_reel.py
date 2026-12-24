@@ -79,7 +79,7 @@ def require_format(artifact, *, publish=False):
         raise Held("MUSIC_NOT_APPLIED")
 
 
-def ledger_preflight(token, day, slot):
+def ledger_preflight(token, day, slot, *, inspect_dispatch=None):
     """Treat older queue entries as evidence and require reconciliation before reuse."""
     from tools.delivery_queue import DeliveryQueue
     from tools.evening_publish import ledger_for
@@ -94,6 +94,9 @@ def ledger_preflight(token, day, slot):
         for stamp in (day, before):
             queued, _ = queue.read(f"{stamp}-{lane}")
             if queued and queued.get("state") == "queued" and (queued.get("dispatches") or queued.get("lease_until")):
+                if inspect_dispatch:
+                    record, _ = ledger.read(stamp)
+                    inspect_dispatch(record, stamp, lane)
                 raise Held(f"legacy_dispatch_requires_reconciliation_{stamp}-{lane}")
             if queued and stamp == day and lane == slot:
                 raise Held("legacy_queue_retained_for_reconciliation")
