@@ -67,10 +67,6 @@ def test_authenticated_off_switch_and_same_run_archive(monkeypatch, tmp_path, si
 
     url = f"{hot.ROUTE}/{RUN}/send"
     assert client.get(hot.ROUTE + "/status").json == {"enabled": False, "commit": COMMIT}
-    off = client.post(url, data=pack.getvalue(), headers=headers())
-    assert off.status_code == 409 and off.json["reason"] == "one_button_hot_off"
-    state.assert_not_called()
-    arm(monkeypatch, day)
     for key, wrong in [("run_id", "82"), ("sha", "b" * 40), ("run_attempt", "2"), ("event_name", "schedule"),
                        ("actor_id", "999999")]:
         assert client.post(url, data=pack.getvalue(), headers=headers(**{key: wrong})).status_code == 404
@@ -341,6 +337,19 @@ def test_live_hot_grant_expires_without_restricting_publish_hours(monkeypatch):
     monkeypatch.setenv("CRONISPHERE_ONE_BUTTON_HOT", "0")
     with pytest.raises(manual_reel.Held, match="one_button_hot_off"):
         hot.require_enabled(local(day, "23:01"))
+
+
+def test_live_oidc_run_authorizes_only_its_active_render_request(monkeypatch):
+    from flask import Flask, g
+
+    monkeypatch.delenv("CRONISPHERE_ONE_BUTTON_HOT", raising=False)
+    app = Flask(__name__)
+    with app.test_request_context("/api/one-button-hot/81/send"):
+        g.one_button_hot_run_id = "81"
+        hot.require_enabled()
+    with app.test_request_context("/api/one-button-hot/82/send"):
+        with pytest.raises(manual_reel.Held, match="one_button_hot_off"):
+            hot.require_enabled()
 
 
 def test_no_send_runs_owner_auth_and_read_checks_with_release_off(monkeypatch, signed_token, tmp_path):

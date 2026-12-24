@@ -77,8 +77,13 @@ def enabled(at=None):
 
 
 def require_enabled(at=None):
-    if os.getenv("CRONISPHERE_ONE_BUTTON_HOT") != "1":
+    from flask import g, has_request_context
+
+    run_id = getattr(g, "one_button_hot_run_id", None) if has_request_context() else None
+    if os.getenv("CRONISPHERE_ONE_BUTTON_HOT") != "1" and not run_id:
         raise manual_reel.Held("one_button_hot_off")
+    if run_id:
+        return
     at = at or now()
     if at.tzinfo is None:
         raise manual_reel.Held("one_button_hot_invalid_grant_window")
@@ -396,10 +401,14 @@ def register(app, publish_lock):
         except ValueError:
             return False
         scheme, _, bearer = request.headers.get("Authorization", "").partition(" ")
-        return (not request.args and scheme.lower() == "bearer"
-                and render_reel_preview.authorized_action(
-                    bearer, run_id, os.getenv("RENDER_GIT_COMMIT"), audience=audience,
-                    workflow=WORKFLOW, environment=ENVIRONMENT, actor_id=OWNER_ACTOR_ID))
+        valid = (not request.args and scheme.lower() == "bearer"
+                 and render_reel_preview.authorized_action(
+                     bearer, run_id, os.getenv("RENDER_GIT_COMMIT"), audience=audience,
+                     workflow=WORKFLOW, environment=ENVIRONMENT, actor_id=OWNER_ACTOR_ID))
+        if valid and audience == AUDIENCE:
+            from flask import g
+            g.one_button_hot_run_id = run_id
+        return valid
 
     def held(exc):
         return jsonify({"held": True, "reason": exc.reason, "not_before": exc.not_before}), 409
@@ -556,7 +565,8 @@ def register(app, publish_lock):
             parent.mkdir(parents=True, exist_ok=True)
             with checked_archive(run_id, parent=parent) as (folder, manifest):
                 def exact_caller():
-                    if not authorized(run_id):
+                    from flask import g
+                    if getattr(g, "one_button_hot_run_id", None) != run_id:
                         raise manual_reel.Held("one_button_hot_caller_unverified")
                 return jsonify(submit(folder, manifest, token, run_id, caller_check=exact_caller))
         except manual_reel.Held as exc:
