@@ -579,3 +579,56 @@ def prepared_receipt_merge(bundle, *, caption, media_id, permalink, published_at
         "clock": clock,
         "provider_write": False,
     }
+
+
+def read_only_late_receipt_preview(token, *, snapshot=None, account_identity=None, media_receipts=None):
+    """Read GitHub/Instagram evidence and prepare, but never write, an exact receipt merge."""
+    snapshot = snapshot or read_current(token)
+    if (not exact_binding(snapshot.get("bundle"))
+            or snapshot.get("absent_paths") != set(ABSENT_PATHS)):
+        raise FenceBlocked("dec23_late_receipt_history_binding_unverified")
+    intent = snapshot["bundle"]["intent"]["record"]
+    if account_identity is None or media_receipts is None:
+        from tools import instagram_graph
+
+        account_identity = account_identity or instagram_graph.check_graph_credentials()
+        if not account_identity.get("ok"):
+            raise FenceBlocked("dec23_late_receipt_account_identity_unverified")
+        created = datetime.fromisoformat(intent["created_at"])
+        media_receipts = media_receipts if media_receipts is not None else instagram_graph.recent_reel_receipts(
+            created, include_feed=True)
+    if account_identity.get("username") != "cronispherenews":
+        raise FenceBlocked("dec23_late_receipt_wrong_account")
+    configured_account_id = os.getenv("IG_GRAPH_USER_ID", "").strip()
+    account_id = account_identity.get("id")
+    if not configured_account_id or str(account_id) != configured_account_id:
+        raise FenceBlocked("dec23_late_receipt_account_id_mismatch")
+    expected = BINDING["intent"]["record"]
+    matches = [item for item in media_receipts if isinstance(item, dict)
+               and item.get("media_product_type") == "REELS"
+               and isinstance(item.get("caption"), str)
+               and expected["marker"] in item["caption"]
+               and sha256(item["caption"].strip().encode()).hexdigest() == expected["caption_digest"]]
+    if len(matches) != 1:
+        reason = "dec23_late_receipt_not_found_never_retry" if not matches else "dec23_late_receipt_ambiguous_never_retry"
+        raise FenceBlocked(reason)
+    receipt = matches[0]
+    stamp = receipt.get("timestamp")
+    try:
+        stamp = stamp if isinstance(stamp, datetime) else datetime.fromisoformat(stamp)
+    except (TypeError, ValueError):
+        raise FenceBlocked("dec23_late_receipt_timestamp_unverified") from None
+    if stamp.tzinfo is None:
+        raise FenceBlocked("dec23_late_receipt_timestamp_unverified")
+    from tools.reel_pacing import gap
+
+    merged = prepared_receipt_merge(
+        snapshot["bundle"], caption=receipt["caption"], media_id=str(receipt.get("id", "")),
+        permalink=receipt.get("permalink"), published_at=stamp.isoformat(), spacing=gap(),
+        verified_account_username=account_identity["username"], verified_account_id=configured_account_id,
+        configured_account_id=configured_account_id, matching_receipts=len(matches))
+    return {"outcome": "positive_receipt_needs_atomic_history_commit", "send_allowed": False,
+            "provider_write": False, "expected_head_oid": snapshot["head"],
+            "instagram_reel_media_id": str(receipt["id"]),
+            "instagram_reel_permalink": receipt["permalink"],
+            "published_at": stamp.isoformat(), "merge": merged}

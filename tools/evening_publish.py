@@ -314,7 +314,11 @@ def reconcile(day, token, *, edition="after_close", slot="news"):
         # Keep the known Dec 23 attempt out of the legacy caption lookup and
         # independent receipt/cover writes. A positive late receipt needs the
         # separate atomic reconciliation path before this guard can be released.
-        from tools.dec23_unknown_fence import require_preflight
+        from tools.dec23_unknown_fence import (enabled as fence_enabled, read_only_late_receipt_preview,
+                                               require_preflight, same_development)
+
+        if fence_enabled() and same_development(previous):
+            return read_only_late_receipt_preview(token)
 
         require_preflight(token, candidate=previous, mode="private",
                           persisted_incident=previous.get("incident_fence"))
@@ -380,7 +384,11 @@ def finalize_claimed_receipt(ledger, day, slot, token):
 def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queue_id=None, manual=False,
             reviewed_pilot=None, signed_hot_before_provider=None, one_button_before_provider=None):
     saved = json.loads((folder / "script.json").read_text())
-    from tools.dec23_unknown_fence import require_preflight
+    from tools.dec23_unknown_fence import (enabled as fence_enabled, read_only_late_receipt_preview,
+                                           require_preflight, same_development)
+
+    if fence_enabled() and same_development({"script": saved}):
+        return read_only_late_receipt_preview(token)
 
     require_preflight(token, candidate={"script": saved})
     from tools import manual_reel

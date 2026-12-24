@@ -379,3 +379,28 @@ def test_late_receipt_rejects_changed_pacing_record():
             permalink="https://www.instagram.com/reel/fixture/", published_at="2026-12-23T18:35:00-05:00",
             spacing=timedelta(hours=2), verified_account_username="cronispherenews",
             verified_account_id="12345", configured_account_id="12345")
+
+
+def test_read_only_late_receipt_preview_requires_unique_verified_positive_receipt(monkeypatch):
+    from datetime import datetime
+
+    caption = "[After the Close: 2026-12-23]\nVerified chip stock caption"
+    monkeypatch.setitem(fence.BINDING["intent"]["record"], "caption_digest",
+                        sha256(caption.strip().encode()).hexdigest())
+    monkeypatch.setenv("IG_GRAPH_USER_ID", "12345")
+    snapshot = fence.fixture_bundle()
+    snapshot = {"head": fence.OBSERVED_HEAD, "bundle": snapshot,
+                "absent_paths": set(fence.ABSENT_PATHS)}
+    identity = {"ok": True, "id": "12345", "username": "cronispherenews"}
+    receipt = {"id": "ig-media", "caption": caption, "media_product_type": "REELS",
+               "permalink": "https://www.instagram.com/reel/fixture/",
+               "timestamp": datetime.fromisoformat("2026-12-23T18:35:00-05:00")}
+    preview = fence.read_only_late_receipt_preview("unused", snapshot=snapshot,
+                                                   account_identity=identity, media_receipts=[receipt])
+    assert preview["outcome"] == "positive_receipt_needs_atomic_history_commit"
+    assert preview["provider_write"] is False and preview["send_allowed"] is False
+    assert preview["instagram_reel_media_id"] == "ig-media"
+    assert preview["merge"]["queue"]["dispatches"] == snapshot["bundle"]["queue"]["record"]["dispatches"]
+    with pytest.raises(fence.FenceBlocked, match="ambiguous_never_retry"):
+        fence.read_only_late_receipt_preview("unused", snapshot=snapshot, account_identity=identity,
+                                              media_receipts=[receipt, receipt])
