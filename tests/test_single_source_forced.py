@@ -149,6 +149,23 @@ def test_writer_keeps_existing_two_newsroom_errors_and_number_gate(cnbc):
         writer.grounded_narration(candidate, cnbc)
 
 
+def test_daily_news_word_count_is_advisory_not_a_publish_gate(cnbc):
+    _, draft = story_inputs(cnbc)
+    additions = [
+        "Falling bitcoin prices put the collateral behind this loan under pressure, CNBC reports. The agreement compares the loan balance with the value of bitcoin pledged as collateral.",
+        "The lender's sale rights depend on a debt-to-collateral ratio set in the agreement. That threshold describes when a lender could sell; it does not show a sale happened during this episode.",
+        "The borrower gets time to respond if a margin call arrives. The report does not confirm whether the borrower received a call or added more assets.",
+        "CNBC says the available records do not establish what happened to the collateral. A falling market value alone does not prove the lender took control of it. The documents describe contract terms, rather than confirming an action by the lender.",
+    ]
+    for scene, addition in zip(draft["scenes"], additions):
+        scene["narration"] += " " + addition
+        scene["evidence"] = [{"source_id": cnbc[0]["id"], "evidence_id": excerpt["id"]}
+                             for excerpt in writer.evidence_catalog(cnbc[0])]
+    writer.resolve_evidence(draft, cnbc)
+    assert len(" ".join(scene["narration"] for scene in draft["scenes"]).split()) > writer.MAX_WORDS
+    assert writer.validate_draft(draft, cnbc, DAY)["edition"] == "daily_news"
+
+
 def test_number_compaction_still_needs_the_source_count_and_four_claims(cnbc):
     texts = [
         "Bitcoin fell.", "One estimate was 11%.", "Another estimate was 12%.",

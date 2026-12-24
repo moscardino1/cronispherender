@@ -593,11 +593,6 @@ def draft_errors(draft, sources, *, warnings=None, slot=None):
                               "3–24 words and <=180 characters, never a How/Why teaser or question")
             else:
                 errors.append(f"{label}: replace {text!r} with a complete {minimum}–6 word title, <=48 characters")
-    all_text = " ".join(s.get("narration", "") for s in draft.get("scenes", []))
-    count = len(all_text.split())
-    if count > MAX_WORDS or (edition == "after_close" and count < 40):
-        errors.append(f"Total spoken words={count}; target roughly 65, maximum {MAX_WORDS}. "
-                      "Balance context, mechanism and payoff across four scenes; keep the opening sentence short")
     catalog = {s["id"]: s for s in sources}
     all_spoken, all_runs, all_source_tokens = [], set(), []
     for i, scene in enumerate(draft.get("scenes", [])):
@@ -946,9 +941,6 @@ def validate_draft(draft, sources, day, *, warnings=None, local_cards=False, exc
     if not relaxed and len(sentences[0].split()) > MAX_OPENING_WORDS:
         raise ValueError(f"First sentence has {len(sentences[0].split())} words; rewrite to at most {MAX_OPENING_WORDS}: {sentences[0]}")
     speech = " ".join(s["narration"] for s in scenes)
-    if len(speech.split()) > MAX_WORDS or (edition == "after_close" and len(speech.split()) < 40):
-        requirement = f"40–{MAX_WORDS}" if edition == "after_close" else f"at most {MAX_WORDS}"
-        raise ValueError(f"Use {requirement} spoken words, received {len(speech.split())}")
     caption, question = str(draft.get("caption", "")).strip(), str(draft.get("question", "")).strip()
     omit_why = omits_caption_why(draft, edition)
     if (not caption and not omit_why) or len(caption) > 500 or not question.endswith("?") or len(question) > 160:
@@ -1113,22 +1105,20 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
     # Give the writer one job first. Requiring footage, evidence quotations and
     # four JSON scene objects at once produced headline lists, not spoken copy.
     target = min(80, max(45, word_target)) if word_target is not None else 65
-    # The spoken recording, not a word estimate, is the authoritative cap.
-    # Use a tighter band only after a measured overlong recording.
-    minimum, maximum = ((max(40, target - 6), min(90, target + 6))
-                        if word_target is not None else (40, MAX_WORDS))
+    # Word counts guide the writer; measured speech and factual checks decide
+    # whether the narration can be rendered and delivered.
+    minimum = max(40, target - 6) if word_target is not None else 40
     story_focus, writing_sources = (focus_reports(sources) if edition == "after_close"
                                     else ("one reported technology development", sources))
     narrative_input = {"session_date": day, "edition": edition, "previous_reel": previous_reel, "reports": writing_sources, "story_focus": story_focus, "correction": correction,
-                       "word_target": target, "minimum_words": minimum, "maximum_words": maximum,
+                       "word_target": target,
                        "maximum_numerical_facts": MAX_NUMERICAL_FACTS, "response_schema": NarrationResponse.model_json_schema(),
                        "instruction": f"Write one story with a concrete hook, context, mechanism and payoff, as roughly 6–9 sentence strings. First sentence <={MAX_OPENING_WORDS} words; later sentences preferably <=28 words, at most {MAX_SENTENCE_WORDS}, with varied natural lengths. Use the TOTAL word target to explain useful context and mechanism, never filler. Explain only story_focus. Use the supplied excerpts, retaining uncertainty and attribution. Do not add background claims from memory. Exclude unrelated stories and lists of performances."}
     if edition != "after_close":
-        narrative_input.pop("minimum_words")
         narrative_input["response_schema"] = GroundedNarrationResponse.model_json_schema()
         narrative_input["source_evidence"] = [{"source_id": s["id"], "newsroom": s["newsroom"],
                                                 "excerpts": evidence_catalog(s)} for s in sources]
-        narrative_input["instruction"] = "Aim for 6–9 original sentence objects with text and evidence references, within maximum_words. Explain context and mechanism clearly, resolving the hook with a concrete payoff. A shorter complete story is allowed when the evidence is sparse. Every sentence must be supported by its selected excerpt. Use two newsrooms. No unsupported inferred mechanism, recommendation or future outcome, including in the final sentence."
+        narrative_input["instruction"] = "Aim for 6–9 original sentence objects with text and evidence references, around 65 spoken words as a guide, not a limit. Explain context and mechanism clearly, resolving the hook with a concrete payoff. A shorter or longer complete story is allowed when the evidence calls for it; never pad or omit a useful fact just to hit a count. Every sentence must be supported by its selected excerpt. Use two newsrooms. No unsupported inferred mechanism, recommendation or future outcome, including in the final sentence."
         if single:
             narrative_input["instruction"] = narrative_input["instruction"].replace(
                 "Use two newsrooms.",
@@ -1266,9 +1256,6 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 issues.append(str(exc))
         if replay and has_immediate_time_wording(narration):
             issues.append("Use the original editorial date; this archived catch-up must not claim to be today's news")
-        if len(narration.split()) > maximum or (edition == "after_close" and len(narration.split()) < minimum):
-            requirement = f"required range {minimum}–{maximum}" if edition == "after_close" else f"maximum {maximum}"
-            issues.append(f"There are {len(narration.split())} words; target {target}, {requirement}. Remove unrelated developments instead of compressing every headline.")
         if not schema_issues and (not sentences or " ".join(sentences) != narration):
             issues.append("Use complete sentences, with no cut-off ending")
         if sentences and (warning := spoken_opening_warning(sentences[0])):
