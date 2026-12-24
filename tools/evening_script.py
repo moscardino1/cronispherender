@@ -133,9 +133,19 @@ class GroundedSentence(BaseModel):
     evidence: list[EvidenceRef] = Field(min_length=1, max_length=8)
 
 
+class LeadEvidencePlan(BaseModel):
+    model_config = ConfigDict(strict=True, extra="ignore")
+    source_id: StrictStr
+    evidence_id: StrictStr
+    subject: StrictStr = Field(min_length=3, max_length=180)
+    action: StrictStr = Field(min_length=3, max_length=180)
+    qualifications: list[StrictStr] = Field(default_factory=list, max_length=6)
+
+
 class GroundedNarrationResponse(BaseModel):
     model_config = ConfigDict(strict=True, extra="ignore")
     sentences: list[GroundedSentence] = Field(min_length=4, max_length=10)
+    lead_evidence: dict[str, object] | None = None
 
 
 class ShortHotNarrationResponse(GroundedNarrationResponse):
@@ -171,20 +181,37 @@ def single_source(sources):
 
 def single_source_must_cover(sources):
     text = sources[0]["text"].strip() if sources else ""
-    lede, *sentences = re.split(r"(?<=[.!?])\s+", text)
+    sentences = re.split(r"(?<=[.!?])\s+", text)
     open_items = [sentence for sentence in sentences
                   if any(match["open_question"] for match in UNCLEAR.finditer(sentence))]
-    return {"lede": lede, "open_questions": open_items[:2]}
+    return {"open_questions": open_items[:2]}
 
 
-def require_single_source_coverage(scenes, cover):
-    from tools.daily_news_sources import ignored_words
+def bind_lead_evidence(plan, sources, claims):
+    if not isinstance(plan, dict):
+        raise ValueError("Lead evidence plan is missing from the opening response")
+    parsed = LeadEvidencePlan.model_validate(plan, strict=False)
+    source = next((item for item in sources if item["id"] == parsed.source_id), None)
+    excerpt = next((item for item in evidence_catalog(source)
+                    if item["id"] == parsed.evidence_id), None) if source else None
+    if source is None or excerpt is None:
+        raise ValueError("Lead evidence source/excerpt does not match the chosen report")
+    first_refs = claims[0]["evidence"] if claims else []
+    if not any(ref["source_id"] == parsed.source_id
+               and str(ref["evidence_id"]) == parsed.evidence_id for ref in first_refs):
+        raise ValueError("Opening sentence is missing its selected lead evidence")
+    return {**parsed.model_dump(), "publisher": source["newsroom"], "quote": excerpt["quote"]}
+
+
+def require_single_source_coverage(scenes, cover, lead_evidence):
     if cover["open_questions"] and not TAKEAWAY_UNCERTAINTY.search(scenes[-1]["narration"]):
         raise ValueError("Single-source takeaway must state what the report says is unclear")
-    lede = set(re.findall(r"\b[a-z]{4,}\b", cover["lede"].lower()))
-    hook = set(re.findall(r"\b[a-z]{4,}\b", scenes[0]["narration"].lower()))
-    if len((lede & hook) - ignored_words()) < 3:
-        raise ValueError("Single-source hook must carry the report's lead")
+    if not isinstance(lead_evidence, dict) or not lead_evidence.get("quote"):
+        raise ValueError("Opening sentence needs explicit lead evidence")
+    first = scenes[0]
+    if not any(ref.get("source_id") == lead_evidence.get("source_id")
+               and ref.get("quote") == lead_evidence.get("quote") for ref in first.get("evidence", [])):
+        raise ValueError("Opening sentence evidence does not match the selected lead excerpt")
 
 
 def targeted_narration_repair(issues):
@@ -197,10 +224,10 @@ def targeted_narration_repair(issues):
             "If the source says a decade such as 1990s, do not turn it into a year such as 1990. "
             "Remove any figure that cannot be matched exactly; never estimate or round it."
         )
-    if "single-source hook must carry the report's lead" in issue_text:
+    if any(term in issue_text for term in ("lead evidence", "lead_evidence", "opening sentence evidence")):
         directions.append(
-            "Repair the opening against must_cover.lede: name the same subject and action in cautious words, "
-            "preserve the source's qualifiers, and bind the sentence to the exact excerpt that contains the lead. "
+            "Repair the opening against lead_evidence.quote: state its reported subject and action in your own words, "
+            "preserve its attribution and qualifications, and keep the exact lead evidence reference on the opening sentence. "
             "Do not add an inferred cause or a new figure."
         )
     return " " + " ".join(directions) if directions else ""
@@ -995,7 +1022,7 @@ def validate_draft(draft, sources, day, *, warnings=None, local_cards=False, exc
                 raise ValueError(f"Single-source story states an unconfirmed event as fact: {match[0]}")
         if re.search(r"\bunclear\b", source_text) and re.search(r"\bliquidat(?:ed|es|ing)\b", title, re.I):
             raise ValueError("Single-source title must stay cautious")
-        require_single_source_coverage(scenes, single_source_must_cover(sources))
+        require_single_source_coverage(scenes, single_source_must_cover(sources), draft.get("lead_evidence"))
     return {**draft, "title": title, "narration": speech, "version": VERSION, "edition": edition,
             "date": day, "sources": sources}
 
@@ -1084,8 +1111,10 @@ def review_script(draft, sources, *, model=None, card_writer=False, excluded_rep
          if edition == "daily_news" else "") +
         (" This is a single-source story from one newsroom. Block (supported=false) unless: the newsroom is named "
          "in the narration; every estimate, risk and unknown from the source is kept as such; nothing unconfirmed "
-         "is presented as fact; title and caption do not overstate. The first scene must carry the report's lead "
-         "and the last scene must state what the report says is unclear." if single else "") + preview_review),
+         "is presented as fact; title and caption do not overstate. Independently verify that script.lead_evidence.quote "
+         "is an exact supplied excerpt that states script.lead_evidence.subject and action, and that the first spoken "
+         "sentence is its own accurate paraphrase with matching source attribution and all material qualifications. "
+         "Do not use word overlap as a proxy. The last scene must state what the report says is unclear." if single else "") + preview_review),
         user=json.dumps(review_input), model=model, max_tokens=1500)
     return review
 
@@ -1155,13 +1184,17 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             narrative_input["instruction"] = narrative_input["instruction"].replace(
                 "Use two newsrooms.",
                 "Use only the supplied single newsroom. Attribute the story to it by name in the spoken narration.")
+            narrative_input["lead_evidence_candidates"] = [
+                {"source_id": source["id"], "publisher": source["newsroom"],
+                 "excerpts": evidence_catalog(source)} for source in sources]
             narrative_input["single_source_rules"] = [
                 "Name the newsroom in the first or second spoken sentence, as 'per CNBC' or 'CNBC reports'.",
                 "Report only what the source states. Use cautious verbs: could, may, according to, estimates. Never state as fact that a liquidation, a sale of bitcoin, a margin call or added collateral has happened unless the source says it did.",
                 "If the source says something is unclear or undisclosed (for example whether the liquidation threshold was reached, whether a margin call was received, whether more collateral was posted, or the redacted margin-call threshold), say so in one spoken sentence as unconfirmed, and do not guess.",
                 "Mark estimates as estimates and name who made them.",
                 "The title and caption must not say or imply the event happened; prefer 'could', 'at risk', 'tests'.",
-                "Scene plan: hook = the lead of the report in cautious words (must_cover.lede); development = the market move or event the report links it to, with its own figure if the report gives one; explanation = the mechanism or terms; takeaway = what the report says is still unclear (must_cover.open_questions), stated as unconfirmed.",
+                "Select lead_evidence.source_id and lead_evidence.evidence_id from lead_evidence_candidates. The exact excerpt must state the reported event, even when it is not the report's first body sentence. Also report its subject, action and material qualifications in lead_evidence. The opening sentence must paraphrase that event in its own words, cite that same excerpt, name the newsroom and preserve uncertainty.",
+                "Scene plan: hook = the selected lead evidence in cautious original words; development = the market move or event the report links it to, with its own figure if the report gives one; explanation = the mechanism or terms; takeaway = what the report says is still unclear (must_cover.open_questions), stated as unconfirmed.",
                 "The takeaway must say, in plain words, that the report says it is unclear or not disclosed, whenever must_cover.open_questions is not empty. Do not answer the open question.",
             ]
             narrative_input["must_cover"] = single_source_must_cover(sources)
@@ -1224,6 +1257,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             user=narrative_user, model=model, max_tokens=1800,
             exclude_models=excluded_models, include_model=True)
         schema_issues = []
+        lead_evidence = None
         malformed_items = ()
         candidate_items = candidate.get("sentences") if isinstance(candidate, dict) else None
         short_hot = (hot_sentence_completion and attempt == 0 and isinstance(candidate_items, list)
@@ -1239,6 +1273,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                         check_sentence_shape_repair=short_hot or short_hot_prefix is not None
                         or check_sentence_shape_repair and attempt > 0,
                         allow_three=short_hot)
+                    if single:
+                        lead_evidence = bind_lead_evidence(candidate.get("lead_evidence"), sources, claims)
                 except GroundedSentenceShapeError:
                     if short_hot or not check_sentence_shape_repair or attempt != 0:
                         raise
@@ -1284,7 +1320,15 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             issues.append(f"Name {sources[0]['newsroom']} in the first or second spoken sentence.")
         if single and len(sentences) >= 4:
             try:
-                require_single_source_coverage(narration_scenes(narration), narrative_input["must_cover"])
+                lead_scenes = narration_scenes(narration)
+                if claims:
+                    catalog = {source["id"]: {item["id"]: item["quote"] for item in evidence_catalog(source)}
+                               for source in sources}
+                    for scene in lead_scenes:
+                        scene["evidence"] = [
+                            {"source_id": ref["source_id"], "quote": catalog[ref["source_id"]][str(ref["evidence_id"])]}
+                            for claim in claims if claim["text"] in scene["narration"] for ref in claim["evidence"]]
+                require_single_source_coverage(lead_scenes, narrative_input["must_cover"], lead_evidence)
             except ValueError as exc:
                 issues.append(str(exc))
         if replay and has_immediate_time_wording(narration):
@@ -1348,6 +1392,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         if short_hot_prefix is not None or (hot_clock is not None and not (repair_shape or complete_hot)):
             raise EditorialRejected("Hot development failed grounded narration: " + " | ".join(issues))
         rewrite = {**narrative_input, "previous_narration": narration, "previous_response": candidate, "fix_all": issues}
+        if single and lead_evidence:
+            rewrite["lead_evidence"] = lead_evidence
         if complete_hot:
             short_hot_prefix = candidate_items
             rewrite["revision_instruction"] = (
@@ -1401,6 +1447,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
     base = {"session_date": day, "reports": packaging_sources, "correction": correction,
             "approved_scenes": approved_scenes, "evidence_constraints": evidence_constraints,
             "packaging_instruction": "Add metadata to these four immutable passages. Supply short titles, relevant real-video queries and supporting source_id/evidence_id selections. Never rewrite narration or write quotations."}
+    if single:
+        base["lead_evidence"] = lead_evidence
     from tools.footage_diagnostics import CONCRETE_QUERY_RULE, warn_abstract_queries
     packaging_system += "\n" + CONCRETE_QUERY_RULE
     if card_writer:
@@ -1424,6 +1472,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         allow_caption_fallback = edition in CAPTION_FALLBACK_EDITIONS and attempt == attempts - 1
         fallback_reason = None
         draft = generate_json(system=packaging_system, user=user, model=model, max_tokens=1800)
+        if single:
+            draft["lead_evidence"] = lead_evidence
         (folder / f"draft_{attempt}.json").write_text(json.dumps(draft, indent=2, ensure_ascii=False))
         meme = None
         if card_writer:

@@ -324,7 +324,42 @@ def confirmed(row):
 
 def hot_archive_limits(folder):
     optional = {hot_photo_opener.FILENAME: hot_photo_opener.LIMIT} if (folder / hot_photo_opener.FILENAME).exists() else {}
-    return {**render_reel_preview.LIMITS, **optional}
+    from tools.source_explainer_card import archive_limits
+
+    return {**render_reel_preview.LIMITS, **optional, **archive_limits(folder)}
+
+
+def hot_archive_optional_limits(pack):
+    from tools.source_explainer_card import archive_limits_from_zip
+
+    pack.seek(0)
+    cards = archive_limits_from_zip(pack)
+    pack.seek(0)
+    return {hot_photo_opener.FILENAME: hot_photo_opener.LIMIT, **cards}
+
+
+def unpack_hot_archive(pack, folder, run_id, day):
+    """Validate and extract the exact declared Hot export and source-card sidecars."""
+    optional = hot_archive_optional_limits(pack)
+    max_total = render_reel_preview.MAX_UPLOAD + hot_photo_opener.LIMIT
+    from tools.source_explainer_card import MAX_TOTAL_BYTES
+
+    max_total += MAX_TOTAL_BYTES
+    pack.seek(0)
+    manifest = render_reel_preview.archive_manifest(
+        pack, run_id, optional=optional,
+        required_optional={name for name in optional if name.startswith("source_explainer_")},
+        max_total_bytes=max_total)
+    if manifest.get("date") != day or manifest.get("slot") != "hot":
+        raise manual_reel.Held("archive_is_not_this_run")
+    pack.seek(0)
+    with ZipFile(pack) as archive:
+        for name in manifest["files"]:
+            if Path(name).name != name:
+                raise manual_reel.Held("invalid_same_run_archive")
+            with archive.open(name) as source, (Path(folder) / name).open("xb") as target:
+                shutil.copyfileobj(source, target, length=256 * 1024)
+    return manifest
 
 
 def check_binding(folder, manifest, day, run_id):
@@ -380,6 +415,9 @@ def submit(folder, manifest, token, run_id, *, caller_check):
         exact()
         claim = ledger.consume({"route": ROUTE_ID, "run_id": run_id, "slot": "hot", "date": day,
                                 "manifest_sha256": one_reel_pilot.manifest_digest(manifest)}, run_id, run_id)
+        # Revalidate the exact caller and immutable export after consuming the
+        # one-post marker, immediately before evening_publish reaches Meta.
+        exact()
 
     try:
         result = evening_publish.publish(folder, day, token, manual=True, slot="hot",
@@ -474,7 +512,9 @@ def register(app, publish_lock):
     @contextmanager
     def checked_archive(run_id, *, parent=None):
         length = request.content_length
-        limit = render_reel_preview.MAX_UPLOAD + hot_photo_opener.LIMIT
+        from tools.source_explainer_card import MAX_TOTAL_BYTES
+
+        limit = render_reel_preview.MAX_UPLOAD + hot_photo_opener.LIMIT + MAX_TOTAL_BYTES
         if request.mimetype != "application/zip" or not length or length > limit:
             raise manual_reel.Held("invalid_export_upload_size_or_type")
         with TemporaryFile() as pack:
@@ -482,16 +522,13 @@ def register(app, publish_lock):
             if pack.tell() != length:
                 raise manual_reel.Held("incomplete_export_upload")
             pack.seek(0)
-            try:
-                manifest = render_reel_preview.archive_manifest(
-                    pack, run_id, optional={hot_photo_opener.FILENAME: hot_photo_opener.LIMIT})
-            except (BadZipFile, ValueError):
-                raise manual_reel.Held("invalid_same_run_archive") from None
-            with TemporaryDirectory(prefix="one-button-", dir=parent) as temporary, ZipFile(pack) as archive:
+            with TemporaryDirectory(prefix="one-button-", dir=parent) as temporary:
                 folder = Path(temporary)
-                for name in manifest["files"]:
-                    with archive.open(name) as source, (folder / name).open("xb") as target:
-                        shutil.copyfileobj(source, target, length=256 * 1024)
+                try:
+                    day = now().date().isoformat()
+                    manifest = unpack_hot_archive(pack, folder, run_id, day)
+                except (BadZipFile, ValueError):
+                    raise manual_reel.Held("invalid_same_run_archive") from None
                 yield folder, manifest
 
     @app.post(ROUTE + "/<run_id>/no-send/export")

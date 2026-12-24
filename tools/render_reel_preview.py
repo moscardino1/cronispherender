@@ -140,16 +140,24 @@ def authorized_upload(token, run_id, commit):
                              environment="cronisphere-reel-preview")
 
 
-def archive_manifest(path, run_id, *, optional=None):
+def archive_manifest(path, run_id, *, optional=None, required_optional=(), max_total_bytes=None):
     optional = optional or {}
     file_limits = FILES | optional
     with ZipFile(path) as archive:
         entries = archive.infolist()
         present = {entry.filename for entry in entries}
-        limits = {**LIMITS, **{name: cap for name, cap in optional.items() if name in present}}
+        required_optional = set(required_optional)
+        if not required_optional <= optional.keys():
+            raise ValueError("Required preview sidecar lacks an explicit byte limit")
+        limits = {**LIMITS, **{name: cap for name, cap in optional.items()
+                               if name in present or name in required_optional}}
         wanted = set(limits) | {MANIFEST}
-        if present != wanted or len(entries) != len(wanted):
+        if (present != wanted or len(entries) != len(wanted)
+                or not required_optional <= present):
             raise ValueError("Unexpected preview archive members")
+        total_limit = max_total_bytes if max_total_bytes is not None else sum(file_limits.values())
+        if sum(entry.file_size for entry in entries) > total_limit:
+            raise ValueError("Preview archive exceeds its uncompressed byte limit")
         if any(not 0 < entry.file_size <= file_limits[entry.filename] or entry.is_dir()
                or (entry.external_attr >> 16 & 0o170000) == 0o120000 for entry in entries):
             raise ValueError("Invalid preview archive member")

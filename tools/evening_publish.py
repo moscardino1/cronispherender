@@ -251,7 +251,8 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
             if not one_button_hot:
                 raise ValueError("Source explainer cards are limited to the Hot fallback")
             from tools.source_explainer_card import validate as validate_explainer_card
-            validate_explainer_card(contract, sources, asset, index)
+            validate_explainer_card(contract, sources, asset, index,
+                                    path=folder / f"source_explainer_{index}.png")
             continue
         if not all(asset.get(k) for k in ("stock_url", "stock_author", "stock_license", "stock_license_url")):
             raise ValueError("Every narrated scene requires licensed moving video")
@@ -474,8 +475,8 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
             raise ValueError("Manual News requires shared story claims on the receiver")
         receipts = manual_reel.ledger_preflight(token, day, slot)
         now = datetime.now(TZ)
-        manual_reel.check_account(now, saved, durable=receipts, enforce_time=not one_button_hot)
-        if not one_button_hot and (due := ready_at(token, now=now, key=f"{day}-{slot}")):
+        manual_reel.check_account(now, saved, durable=receipts, enforce_time=not one_button)
+        if not one_button and (due := ready_at(token, now=now, key=f"{day}-{slot}")):
             raise manual_reel.Held("minimum_publish_gap", due)
     if slot in NEWS_SLOTS:
         from tools.daily_news_sources import repeated_story
@@ -493,7 +494,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
             claim_options["hot_approval"] = queued["hot_approval"]
     if files_format:
         claim_options["files_binding"] = files_binding
-    if manual and not one_button_hot:
+    if manual and not one_button:
         if due := ready_at(token, key=f"{day}-{slot}", reserve=True):
             raise manual_reel.Held("minimum_publish_gap", due)
     elif not manual:
@@ -607,7 +608,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
 
             def verify_cover_send():
                 if manual:
-                    if not one_button_hot:
+                    if not one_button:
                         from tools.publishing_window import require_window
                         require_window()
                         manual_reel.require_date(day, edition)

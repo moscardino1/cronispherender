@@ -464,6 +464,7 @@ def test_verify_archive_checks_exact_run_outside_media_root(monkeypatch, signed_
     day = hot.now().date().isoformat()
     for name in LIMITS:
         (tmp_path / name).write_bytes(name.encode())
+    (tmp_path / "video_quality.json").write_text(json.dumps({"scene_visuals": []}))
     if opening_photo:
         (tmp_path / hot.hot_photo_opener.FILENAME).write_bytes(hot.hot_photo_opener.FILENAME.encode())
     limits = hot.hot_archive_limits(tmp_path)

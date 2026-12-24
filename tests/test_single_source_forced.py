@@ -137,6 +137,11 @@ def story_inputs(sources):
     refs = [{"source_id": source["id"], "evidence_id": excerpt["id"]}
             for source in sources for excerpt in writer.evidence_catalog(source)[:3]]
     candidate = {"sentences": [{"text": sentence, "evidence": deepcopy(refs)} for sentence in PASSAGES]}
+    excerpt = writer.evidence_catalog(sources[0])[0]
+    lead = {"source_id": sources[0]["id"], "evidence_id": excerpt["id"],
+            "subject": "Trump Media's loan", "action": "faces pressure as bitcoin falls",
+            "qualifications": ["CNBC estimates", "the report does not establish a sale"]}
+    candidate["lead_evidence"] = lead
     scenes = writer.narration_scenes(" ".join(PASSAGES))
     queries = ["bitcoin prices", "bitcoin trading", "loan agreement", "bitcoin collateral"]
     for scene, query in zip(scenes, queries):
@@ -148,6 +153,7 @@ def story_inputs(sources):
         "question": "How should lenders value volatile collateral?",
         "cover_query": queries[0],
         "scenes": scenes,
+        "lead_evidence": {**lead, "publisher": sources[0]["newsroom"], "quote": excerpt["quote"]},
     }
     return candidate, draft
 
@@ -198,8 +204,7 @@ def test_number_compaction_still_needs_the_source_count_and_four_claims(cnbc):
 
 
 @pytest.mark.parametrize("field,text,message", [
-    ("speech", "Bitcoin prices put the loan at risk.", "must name CNBC in narration and caption"),
-    ("caption", "Collateral prices matter to lenders.", "must name CNBC in narration and caption"),
+    ("speech", "Bitcoin prices put the loan at risk.", "must name CNBC in narration"),
     ("caption", "CNBC says the account was liquidated.", "unconfirmed event as fact: was liquidated"),
     ("caption", "CNBC says a margin call was issued.", "unconfirmed event as fact: margin call was"),
     ("caption", "CNBC says the company added more collateral.", "unconfirmed event as fact: added more collateral"),
@@ -236,12 +241,11 @@ def test_lede_and_first_two_open_questions_only_use_anchor():
     assert writer.single_source_must_cover([
         {"text": f"{lead} The terms were redacted. {low} {questions} The close is not yet known."},
         {"text": "An unrelated secondary text. Its result is unclear."},
-    ]) == {"lede": lead, "open_questions": [low, questions]}
+    ]) == {"open_questions": [low, questions]}
 
 
 @pytest.mark.parametrize("scene,narration,message", [
     (-1, "CNBC described the terms of the bitcoin loan.", "takeaway must state"),
-    (0, "CNBC reports a different risk.", "hook must carry"),
 ])
 def test_single_source_draft_requires_lede_and_open_questions(cnbc, scene, narration, message):
     _, draft = story_inputs(cnbc)
@@ -249,6 +253,53 @@ def test_single_source_draft_requires_lede_and_open_questions(cnbc, scene, narra
     draft["scenes"][scene]["narration"] = narration
     with pytest.raises(ValueError, match=message):
         writer.validate_draft(draft, cnbc, DAY)
+
+
+def test_single_source_lead_uses_exact_evidence_not_word_overlap(cnbc):
+    _, draft = story_inputs(cnbc)
+    writer.resolve_evidence(draft, cnbc)
+    draft["scenes"][0]["narration"] = "CNBC says a crypto-backed borrower may face lender action."
+    # The paraphrase has fewer than three meaningful words in common with the
+    # first source sentence, while the selected excerpt still states the event.
+    assert writer.validate_draft(draft, cnbc, DAY)["edition"] == "daily_news"
+
+
+def test_single_source_lead_rejects_missing_or_mismatched_evidence(cnbc):
+    _, draft = story_inputs(cnbc)
+    writer.resolve_evidence(draft, cnbc)
+    draft["lead_evidence"]["quote"] = "A different excerpt."
+    with pytest.raises(ValueError, match="does not match the selected lead excerpt"):
+        writer.validate_draft(draft, cnbc, DAY)
+
+
+def test_single_source_lead_can_bind_an_event_excerpt_after_the_first_excerpt():
+    source = {"id": "s0", "newsroom": "CNBC", "text":
+              "Background context is provided here. " + "Routine background wording. " * 15 +
+              "CNBC reports the lender began a review of the collateral after bitcoin fell."}
+    excerpts = writer.evidence_catalog(source)
+    assert len(excerpts) > 1
+    event = next(item for item in excerpts if "began a review" in item["quote"])
+    claims = [{"evidence": [{"source_id": "s0", "evidence_id": event["id"]}]}]
+    bound = writer.bind_lead_evidence({"source_id": "s0", "evidence_id": event["id"],
+        "subject": "the lender", "action": "started reviewing collateral", "qualifications": ["after bitcoin fell"]},
+        [source], claims)
+    assert bound["quote"] == event["quote"]
+
+
+def test_single_source_lead_is_reused_in_repair_and_final_review(cnbc, monkeypatch, tmp_path):
+    first, draft = story_inputs(cnbc)
+    missing = {key: value for key, value in first.items() if key != "lead_evidence"}
+    review = {**dict.fromkeys(("supported", "natural_spoken", "coherent", "visuals_relevant"), True), "issues": []}
+    model = Mock(side_effect=[missing, first, draft, review])
+    monkeypatch.setenv("EVENING_SCRIPT_MODEL", "test:free")
+    monkeypatch.setattr("tools.openrouter_client.generate_json", model)
+    writer.build_script(cnbc, DAY, tmp_path / "lead-repair")
+    repair_input = json.loads(model.call_args_list[1].kwargs["user"])
+    assert repair_input["lead_evidence_candidates"]
+    assert "lead_evidence.quote" in repair_input["revision_instruction"]
+    final_review = json.loads(model.call_args_list[-1].kwargs["user"])
+    assert final_review["script"]["lead_evidence"] == writer.bind_lead_evidence(
+        first["lead_evidence"], cnbc, first["sentences"])
 
 
 def test_single_source_without_open_questions_needs_no_uncertainty_phrase(cnbc):
@@ -305,9 +356,10 @@ def test_build_script_uses_conditional_writer_and_reviewer_contract_and_validate
     assert ("Use two independent newsrooms" in model.call_args_list[1].kwargs["system"]) is not single
     assert ("This is a single-source story" in model.call_args_list[2].kwargs["system"]) is single
     if single:
-        assert len(writer_input["single_source_rules"]) == 10
+        assert len(writer_input["single_source_rules"]) == 11
         assert writer_input["must_cover"] == writer.single_source_must_cover(sources)
-        assert "must carry the report's lead" in model.call_args_list[2].kwargs["system"]
+        assert writer_input["lead_evidence_candidates"]
+        assert "script.lead_evidence.quote" in model.call_args_list[2].kwargs["system"]
         assert "unclear whether the threshold was reached, a margin call came, or more bitcoin collateral" in script["narration"]
         assert build_caption(script).endswith("Source: CNBC")
     else:
