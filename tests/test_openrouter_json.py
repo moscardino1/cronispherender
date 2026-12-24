@@ -60,6 +60,23 @@ def test_local_ollama_explicitly_disables_thinking_and_bounds_generation(monkeyp
     assert captured["messages"][-1].content.endswith("/no_think")
 
 
+def test_local_ollama_reports_safe_json_failure_reason(monkeypatch, capsys):
+    class FakeOllama:
+        def __init__(self, **kwargs):
+            pass
+
+        def invoke(self, messages):
+            return Mock(content="I cannot produce the requested object.")
+
+    monkeypatch.setenv("CRONISPHERE_LOCAL_OLLAMA_ONLY", "1")
+    monkeypatch.setattr("langchain_ollama.ChatOllama", FakeOllama)
+
+    with pytest.raises(client.ReviewUnavailable) as failure:
+        client._generate_json_ollama(system="Write JSON", user="Facts")
+    assert failure.value.status == "no_json_object"
+    assert "LOCAL_OLLAMA_JSON_FAILURE reason=no_json_object" in capsys.readouterr().out
+
+
 def test_json_read_deadline_closes_response(monkeypatch):
     setup(monkeypatch)
     ticks = iter([0, 1, 151, 152])

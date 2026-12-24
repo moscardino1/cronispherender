@@ -664,13 +664,20 @@ def _generate_json_ollama(*, system, user, max_tokens=6000, include_model=False)
             result = json.loads(raw)
         except json.JSONDecodeError:
             match = re.search(r"\{.*\}", raw, flags=re.DOTALL)
-            result = json.loads(match.group(0)) if match else None
+            if not match:
+                raise ValueError("no_json_object") from None
+            try:
+                result = json.loads(match.group(0))
+            except json.JSONDecodeError:
+                raise ValueError("invalid_json_object") from None
         if not isinstance(result, dict):
-            raise ValueError("response was not a JSON object")
+            raise ValueError("response_not_json_object")
     except Exception as exc:
-        provider_attempt("ollama", model, type(exc).__name__)
-        raise ReviewUnavailable(f"Local Ollama JSON generation failed ({type(exc).__name__})",
-                                provider="ollama", modality="text", status=type(exc).__name__) from None
+        status = str(exc) if str(exc) in {"no_json_object", "invalid_json_object", "response_not_json_object"} else type(exc).__name__
+        print(f"LOCAL_OLLAMA_JSON_FAILURE reason={status}", flush=True)
+        provider_attempt("ollama", model, status)
+        raise ReviewUnavailable(f"Local Ollama JSON generation failed ({status})",
+                                provider="ollama", modality="text", status=status) from None
     provider_served("ollama", model)
     return {**result, "_provider": f"ollama/{model}"} if include_model else result
 
