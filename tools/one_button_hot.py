@@ -18,7 +18,7 @@ import requests
 
 from tools import hot_photo_opener, manual_reel, one_reel_pilot, render_reel_preview, story_claims
 from tools.manual_reel_stage import binding, require_run_id, write_archive
-from tools.publishing_window import CUTOFF, TZ, next_window
+from tools.publishing_window import TZ
 from tools.reel_cadence import PILOT
 
 ROUTE = "/api/one-button-hot"
@@ -68,23 +68,6 @@ def now():
     return datetime.now(TZ)
 
 
-def grant_window(at):
-    if at.tzinfo is None or os.getenv("CRONISPHERE_ONE_BUTTON_HOT_DAY") != at.astimezone(TZ).date().isoformat():
-        raise manual_reel.Held("one_button_hot_invalid_grant_window")
-    try:
-        start = datetime.fromisoformat(os.getenv("CRONISPHERE_ONE_BUTTON_HOT_START", ""))
-        expires = datetime.fromisoformat(os.getenv("CRONISPHERE_ONE_BUTTON_HOT_EXPIRES", ""))
-        if start.tzinfo is None or expires.tzinfo is None:
-            raise ValueError
-        start, expires, at = (stamp.astimezone(TZ) for stamp in (start, expires, at))
-        if (start.date() != at.date() or expires.date() != at.date() or not PILOT.allowed(start)
-                or expires.time() > CUTOFF or not timedelta(0) < expires-start <= timedelta(hours=1)):
-            raise ValueError
-    except ValueError:
-        raise manual_reel.Held("one_button_hot_invalid_grant_window") from None
-    return start, expires
-
-
 def enabled(at=None):
     try:
         require_enabled(at)
@@ -94,16 +77,8 @@ def enabled(at=None):
 
 
 def require_enabled(at=None):
-    at = at or now()
     if os.getenv("CRONISPHERE_ONE_BUTTON_HOT") != "1":
         raise manual_reel.Held("one_button_hot_off")
-    if at.tzinfo is None:
-        raise manual_reel.Held("one_button_hot_invalid_grant_window")
-    if not PILOT.allowed(at):
-        raise manual_reel.Held("outside_pilot_window", next_window(at))
-    start, expires = grant_window(at)
-    if not start <= at.astimezone(TZ) < expires:
-        raise manual_reel.Held("one_button_hot_outside_grant_window", start if at < start else None)
 
 
 def state_token():
@@ -269,10 +244,8 @@ def account_snapshot(token, at, *, preflight_only=False):
                 receipts.append(drawn)
     with read_check("instagram_media_history"):
         media = instagram_graph.recent_reel_receipts(at - timedelta(days=7), include_feed=True)
-        manual_reel.check_account(at, {"sources": []}, durable=receipts, media=reel_receipts(media))
-    with read_check("publication_clock"):
-        if due := reel_pacing.ready_at(token, now=at, key=f"{day}-hot"):
-            raise manual_reel.Held("minimum_publish_gap", due)
+        manual_reel.check_account(at, {"sources": []}, durable=receipts, media=reel_receipts(media),
+                                  enforce_time=False)
     return media, receipts
 
 
@@ -368,7 +341,7 @@ def submit(folder, manifest, token, run_id, *, caller_check):
     script = check_export(folder, day, run_id)["script"]
     if overlap(script["sources"], shared_stories(token, at) + account_stories(media)):
         raise manual_reel.Held("development_already_published")
-    manual_reel.check_account(at, script, durable=durable, media=reel_receipts(media))
+    manual_reel.check_account(at, script, durable=durable, media=reel_receipts(media), enforce_time=False)
     exact()
     ledger, already_taken = first_marker(token)
     if already_taken:
@@ -380,7 +353,7 @@ def submit(folder, manifest, token, run_id, *, caller_check):
         recent = instagram_graph.recent_reel_receipts(at - timedelta(days=7), include_feed=True)
         if overlap(script["sources"], account_stories(recent)):
             raise manual_reel.Held("development_already_published")
-        manual_reel.check_account(at, script, durable=durable, media=reel_receipts(recent))
+        manual_reel.check_account(at, script, durable=durable, media=reel_receipts(recent), enforce_time=False)
         claim = ledger.consume({"route": ROUTE_ID, "run_id": run_id, "slot": "hot", "date": day,
                                 "manifest_sha256": one_reel_pilot.manifest_digest(manifest)}, run_id, run_id)
         if not signed_hot_receiver.owns(ledger, claim):

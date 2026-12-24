@@ -463,8 +463,8 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
             raise ValueError("Manual News requires shared story claims on the receiver")
         receipts = manual_reel.ledger_preflight(token, day, slot)
         now = datetime.now(TZ)
-        manual_reel.check_account(now, saved, durable=receipts)
-        if due := ready_at(token, now=now, key=f"{day}-{slot}"):
+        manual_reel.check_account(now, saved, durable=receipts, enforce_time=not one_button_hot)
+        if not one_button_hot and (due := ready_at(token, now=now, key=f"{day}-{slot}")):
             raise manual_reel.Held("minimum_publish_gap", due)
     if slot in NEWS_SLOTS:
         from tools.daily_news_sources import repeated_story
@@ -482,10 +482,10 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
             claim_options["hot_approval"] = queued["hot_approval"]
     if files_format:
         claim_options["files_binding"] = files_binding
-    if manual:
+    if manual and not one_button_hot:
         if due := ready_at(token, key=f"{day}-{slot}", reserve=True):
             raise manual_reel.Held("minimum_publish_gap", due)
-    else:
+    elif not manual:
         deferred = defer(folder, slot, day, token, reserve=True, gated_at=gate_now, **claim_options)
         if deferred:
             return deferred
@@ -596,10 +596,11 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
 
             def verify_cover_send():
                 if manual:
-                    from tools.publishing_window import require_window
-                    require_window()
-                    manual_reel.require_date(day, edition)
-                    require_pacing_reservation(token, f"{day}-{slot}")
+                    if not one_button_hot:
+                        from tools.publishing_window import require_window
+                        require_window()
+                        manual_reel.require_date(day, edition)
+                        require_pacing_reservation(token, f"{day}-{slot}")
                     if review_binding(folder, day, slot, render_run)["files"] != intent["review_files"]:
                         raise ValueError("Exact Reel export changed before provider send")
                 if reviewed_pilot is not None:

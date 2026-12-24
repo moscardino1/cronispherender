@@ -110,13 +110,13 @@ def ledger_preflight(token, day, slot, *, inspect_dispatch=None):
     return receipts
 
 
-def check_account(now, saved, *, durable=(), media=None):
+def check_account(now, saved, *, durable=(), media=None, enforce_time=True):
     """Use actual Instagram receipts for direct posts as well as pipeline sends."""
     from tools.daily_news_sources import repeated_story
     from tools.instagram_graph import recent_reel_receipts
     from tools.reel_pacing import gap
 
-    if not in_window(now):
+    if enforce_time and not in_window(now):
         raise Held("outside_publishing_window", next_window(now))
     start = datetime.combine(now.date(), time.min, tzinfo=TZ)
     media = recent_reel_receipts(min(now - gap(), start - timedelta(days=2))) if media is None else media
@@ -131,5 +131,5 @@ def check_account(now, saved, *, durable=(), media=None):
     if any(repeated_story(source, [*durable, *stories]) for source in saved["sources"]):
         raise Held("development_already_published")
     next_at = max((row["timestamp"] + gap() for row in media), default=now)
-    if next_at > now:
+    if enforce_time and next_at > now:
         raise Held("minimum_publish_gap", next_at if in_window(next_at) else next_window(next_at))

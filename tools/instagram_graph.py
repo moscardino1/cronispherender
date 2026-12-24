@@ -27,9 +27,10 @@ class InstagramReceiptError(InstagramGraphError):
         super().__init__(f"Instagram receipt lookup failed ({reason})")
 
 
-def _publish_request(url, **kwargs):
+def _publish_request(url, *, allow_outside_window=False, **kwargs):
     from tools.publishing_window import require_window
-    require_window()  # Immediately before the irreversible publish, not upload.
+    if not allow_outside_window:
+        require_window()  # Immediately before the irreversible publish, not upload.
     return requests.post(url, **kwargs)
 
 
@@ -271,7 +272,8 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
     if qa in {"hot_white", "files_white"}:
         from tools.publishing_window import require_window
 
-        require_window()
+        if not exact_caption:
+            require_window()
         (hot_send if qa == "hot_white" else files_send)()
     video_url = _public_media_url(video_path, output_dir)
     base_url = f"https://graph.facebook.com/{api_version}/{ig_user_id}"
@@ -290,7 +292,8 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
         },
     )
     if qa in {"hot_white", "files_white"}:
-        require_window()
+        if not exact_caption:
+            require_window()
         (hot_send if qa == "hot_white" else files_send)()
     if require_separate_cover:
         verify_cover_send()
@@ -298,6 +301,7 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
         f"{base_url}/media_publish",
         data={"creation_id": container_id, "access_token": token},
         timeout=(5, 30),
+        allow_outside_window=exact_caption,
     )
     data = _json_or_error(resp)
     media_id = data.get("id")
