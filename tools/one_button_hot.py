@@ -341,7 +341,7 @@ def check_export(folder, day, run_id):
 
 
 def submit(folder, manifest, token, run_id, *, caller_check):
-    from tools import evening_publish, instagram_graph, signed_hot_receiver
+    from tools import evening_publish, instagram_graph
 
     at = now()
     require_enabled(at)
@@ -370,11 +370,9 @@ def submit(folder, manifest, token, run_id, *, caller_check):
         if overlap(script["sources"], account_stories(recent)):
             raise manual_reel.Held("development_already_published")
         manual_reel.check_account(at, script, durable=durable, media=reel_receipts(recent), enforce_time=False)
+        exact()
         claim = ledger.consume({"route": ROUTE_ID, "run_id": run_id, "slot": "hot", "date": day,
                                 "manifest_sha256": one_reel_pilot.manifest_digest(manifest)}, run_id, run_id)
-        if not signed_hot_receiver.owns(ledger, claim):
-            raise manual_reel.Held("one_post_marker_unconfirmed")
-        exact()
 
     try:
         result = evening_publish.publish(folder, day, token, manual=True, slot="hot",

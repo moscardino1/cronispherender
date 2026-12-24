@@ -655,8 +655,9 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
     sha = ledger.write(result, sha)
     from tools.reel_cover_colors import confirm_automated
     confirm_automated(token, result)  # Durable receipt first; reconcile can repair a lost update.
-    from tools.reel_pacing import confirm
-    confirm(token, f"{day}-{slot}", media_id)
+    if not one_button:
+        from tools.reel_pacing import confirm
+        confirm(token, f"{day}-{slot}", media_id)
     if claimed:
         finalize_claimed_receipt(ledger, day, slot, token)
     else:

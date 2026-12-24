@@ -132,11 +132,13 @@ def test_two_simultaneous_contenders_can_cross_provider_fence_only_once(delivery
     barrier, state = Barrier(2), Lock()
     provider_sends = []
     existing = None
+    marker_requests = []
 
     # Real create-only marker. Only the backing API and Instagram are fixtures.
     def github(method, path, **kwargs):
         nonlocal existing
         assert path == one_reel_pilot.STATE_PATH
+        marker_requests.append(method)
         with state:
             if method == "PUT":
                 if existing is not None:
@@ -173,6 +175,7 @@ def test_two_simultaneous_contenders_can_cross_provider_fence_only_once(delivery
     with ThreadPoolExecutor(max_workers=2) as pool:
         outcomes = list(pool.map(contender, (RUN, "82")))
     assert len(provider_sends) == 1
+    assert marker_requests and set(marker_requests) == {"PUT"}
     assert hot.confirmed(POSTED) in outcomes
     assert "send_not_confirmed_reconcile_before_any_new_send" in outcomes
 
