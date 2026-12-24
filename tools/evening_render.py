@@ -449,12 +449,12 @@ def select_white_footage(script, scenes, folder, used_clips, *, record_usage=Tru
                 else:
                     stills.add(clips[i][2]["stock_url"])
                     continue
-            if (script.get("manual_reel") and not script.get("one_button_hot")
-                    and not stills and "white_shot_repair" not in script):
+            if script.get("manual_reel") and "white_shot_repair" not in script:
                 from tools.manual_reel_still import select
 
                 if still := select(*plans[i], i, folder, stills):
                     clips[i] = still
+                    print(f"WHITE_PHOTO_FALLBACK scene={i} reason=no_compliant_video", flush=True)
                     continue
             if not record_usage:
                 exc.cleared = {j: clip[2]["stock_query"] for j, clip in clips.items()}
@@ -561,15 +561,16 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
     if hot_meme:
         from tools.hot_photo_opener import plan as opener_photo_plan
         from tools.manual_reel_still import KIND, select as select_photo, select_subject_photo
+        used_photo_urls = {clip[2]["stock_url"] for clip in clips.values()
+                           if clip[0] == KIND and clip[2].get("stock_url")}
 
         if clips[0][0] == KIND:
-            photo = clips[0][2]
-            selected_photo = select_subject_photo(*opener_photo_plan(script), 0, folder, {photo["stock_url"]})
-            if selected_photo and selected_photo[2]["photo"]["sha256"] == photo["photo"]["sha256"]:
+            selected_photo = select_subject_photo(*opener_photo_plan(script), 0, folder, used_photo_urls)
+            if selected_photo and selected_photo[2]["photo"]["sha256"] == clips[0][2]["photo"]["sha256"]:
                 selected_photo = None
         else:
             opening_story, opening_scene = footage_scene_plan(script, scenes[0], 0, metadata_method=WHITE_METADATA_METHOD)
-            selected_photo = select_photo(opening_story, opening_scene, 0, folder, set())
+            selected_photo = select_photo(opening_story, opening_scene, 0, folder, used_photo_urls)
         if selected_photo is None:
             raise FootageMetadataNoMatch(0, reason="no_licensed_subject_cover_photo")
         _, actual_photo, proof = selected_photo
@@ -577,6 +578,7 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
         script["hot_cover_photo"] = proof
         cover_relevance = {"photo_sha256": digest(cover_photo), "reviewed": True}
     seen_media = set()
+    seen_still_urls = set()
     for position, (i, scene, _) in enumerate(footage_cuts(script)):
         seconds = scene["end"] - scene["start"]
         segment_audio = folder / f"voice_{i}.wav"
@@ -605,11 +607,20 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
                 raise FootageReviewUnavailable.from_error(exc) from exc
             raise
         from tools import manual_reel_still
-        if hot_meme and not (i == 0 and kind == manual_reel_still.KIND):
-            media_hash = meta.get("visual_review", {}).get("media_sha256")
-            if kind != "video" or not media_hash or media_hash in seen_media:
-                raise FootageMetadataNoMatch(i, reason="white_meme_requires_distinct_moving_video")
-            seen_media.add(media_hash)
+        if hot_meme:
+            if kind == "video":
+                media_hash = meta.get("visual_review", {}).get("media_sha256")
+                if not media_hash or media_hash in seen_media:
+                    raise FootageMetadataNoMatch(i, reason="white_meme_requires_distinct_video_or_subject_photo")
+                seen_media.add(media_hash)
+            elif kind == manual_reel_still.KIND:
+                manual_reel_still.validate(visual_scene, meta, i, path=media)
+                photo_url = meta.get("stock_url")
+                if not photo_url or photo_url in seen_still_urls:
+                    raise FootageMetadataNoMatch(i, reason="white_meme_requires_distinct_subject_photo")
+                seen_still_urls.add(photo_url)
+            else:
+                raise FootageMetadataNoMatch(i, reason="white_meme_requires_distinct_video_or_subject_photo")
         if kind != "video":
             if not script.get("manual_reel") or kind != manual_reel_still.KIND:
                 raise RuntimeError("A narrated scene requires real licensed footage or an explicitly credited still")
@@ -656,8 +667,13 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
         raise ValueError("Output path cannot contain apostrophes")
     listing.write_text("".join(f"file '{p.resolve()}'\n" for p in parts))
     video = folder / "evening-briefing.mp4"
+    # Copying concatenated H.264 packets preserves small timestamp gaps across
+    # video and photo segments. The Hot path later burns a frame-locked caption
+    # rail; normalize that body to CFR 30 before the overlay pass.
+    body_video = (["-vf", "fps=30", "-r", "30", "-c:v", "libx264", "-preset", "veryfast",
+                   "-threads", "2", "-pix_fmt", "yuv420p"] if hot_meme else ["-c:v", "copy"])
     subprocess.run([ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(listing), "-i", str(audio),
-        "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k",
+        "-map", "0:v:0", "-map", "1:a:0", *body_video, "-c:a", "aac", "-b:a", "160k",
         "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-t", str(duration), "-movflags", "+faststart", str(video)],
         check=True, capture_output=True)
     if white:

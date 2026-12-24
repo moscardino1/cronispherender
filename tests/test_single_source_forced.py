@@ -102,11 +102,29 @@ def test_single_source_rejection_names_the_offending_url(monkeypatch, updates, o
     ([{"newsroom": "CNBC", "single_source": "true"}], False),
     ([{"newsroom": "CNBC", "single_source": True}], True),
     ([{"newsroom": "CNBC", "single_source": True}] * 2, True),
+    ([{"newsroom": "Wired", "automatic_single_source": True}], True),
+    ([{"newsroom": "Wired", "automatic_single_source": True},
+      {"newsroom": "The Verge", "automatic_single_source": True}], False),
     ([{"newsroom": "CNBC", "single_source": True}, {"newsroom": "The Verge", "single_source": True}], False),
     ([{"newsroom": "CNBC", "single_source": True}, {"newsroom": "CNBC"}], False),
 ])
 def test_single_source_marker_requires_all_reports_from_one_newsroom(reports, expected):
     assert writer.single_source(reports) is expected
+
+
+def test_automatic_single_source_reuses_grounded_validation_without_forced_marker(cnbc):
+    automatic = [{key: value for key, value in cnbc[0].items() if key not in {"single_source", "forced"}}]
+    automatic[0]["automatic_single_source"] = True
+    candidate, draft = story_inputs(automatic)
+    writer.resolve_evidence(draft, automatic)
+    assert writer.single_source(automatic)
+    assert writer.grounded_narration(candidate, automatic)[0] == " ".join(PASSAGES)
+    assert writer.validate_draft(draft, automatic, DAY)["edition"] == "daily_news"
+    assert automatic[0].get("forced") is not True
+    unsupported = deepcopy(candidate)
+    unsupported["sentences"][1]["text"] = "The lender could sell if debt reaches 99% of collateral value."
+    with pytest.raises(ValueError, match="absent from its selected source"):
+        writer.grounded_narration(unsupported, automatic)
 
 
 @pytest.fixture

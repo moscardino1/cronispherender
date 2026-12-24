@@ -28,6 +28,12 @@ def test_feed_config_hosts_and_news_only_scope():
     assert len({f['newsroom'] for f in configured}) == len(configured)
     for feed in configured:
         assert urlparse(feed['url']).scheme == 'https' and feed['host'] in evening_sources.HOSTS
+
+
+def test_daily_news_topic_filter_keeps_gaming_but_rejects_sports_only_games():
+    assert news.TOPICS.search("Nintendo announces a new video game")
+    assert news.TOPICS.search("Gaming hardware gets a new GPU")
+    assert not news.TOPICS.search("How to watch the 2026 NFL Christmas games")
     assert {f['newsroom'] for f in configured if f.get('editions') == ['daily_news']} == {'Wired', 'The Guardian', 'CNBC'}
     assert all('editions' not in f for f in configured if f['newsroom'] not in {'Wired', 'The Guardian', 'CNBC'})
 
@@ -50,11 +56,64 @@ def test_guardian_ars_pair_still_needs_independent_headline_subject():
         news.select_reports([ars])
 
 
+def test_automatic_news_can_select_one_validated_report_and_deduplicate_retellings():
+    first = news.validate_report(source(), DAY, now=NOW)
+    retelling = {**first, "url": "https://www.wired.com/another-story", "title": first["title"]}
+    selected = news.select_reports([first, retelling], allow_single_source=True)
+    assert len(selected) == 1
+    assert selected[0]["automatic_single_source"] is True
+    assert "single_source" not in selected[0] and "forced" not in selected[0]
+    assert selected[0]["newsroom"] == "Wired"
+    with pytest.raises(RuntimeError, match="two independent current full-text"):
+        news.select_reports([first])
+
+
+def test_dec24_development_shuffle_is_injectable_and_deduplicates_pairs():
+    reports = []
+    for index, title in enumerate(("Anthropic encryption research details a new security design",
+                                   "Apple satellite messaging reaches more iPhone users")):
+        for newsroom, host in (("Wired", "www.wired.com"), ("Ars Technica", "arstechnica.com")):
+            item = source(newsroom, host)
+            item.update(title=title, url=f"https://{host}/story-{index}")
+            reports.append(news.validate_report(item, DAY, now=NOW))
+
+    class Reverse:
+        def shuffle(self, values):
+            values.reverse()
+
+    ranked = news.select_reports(reports, now=NOW, allow_single_source=True)
+    shuffled = news.select_reports(reports, now=NOW, allow_single_source=True,
+                                   randomize_developments=True, rng=Reverse())
+    assert ranked[0]["title"] != shuffled[0]["title"]
+    assert shuffled == news.select_reports(reports, now=NOW, allow_single_source=True,
+                                           randomize_developments=True, rng=Reverse())
+
+
+def test_single_source_does_not_use_a_breaking_window_report():
+    item = {**news.validate_report(source(), DAY, now=NOW), "breaking_window": True}
+    with pytest.raises(news.NoEligibleSourcePair, match="single-report development"):
+        news.select_reports([item], allow_single_source=True)
+
+
+@pytest.mark.parametrize(("day", "expected"), [("2026-12-24", True), ("2026-12-25", False)])
+def test_automatic_shuffle_override_expires_after_dec24(monkeypatch, day, expected):
+    at = datetime.fromisoformat(day + "T16:00:00+00:00")
+    records = {host: [{**entry(host), "published": at - timedelta(hours=2)}]
+               for host in ("arstechnica.com", "www.theverge.com", "www.wired.com")}
+    fake_sources(monkeypatch, records)
+    selector = Mock(return_value=[])
+    monkeypatch.setattr(news, "select_reports", selector)
+    news.collect_fresh_reports(day, "daily_news", now=at, heat=[], allow_single_source=True)
+    assert selector.call_args.kwargs["randomize_developments"] is expected
+
+
 def rss(entries):
     items = []
     for item in entries:
-        items.append('<item><title>{}</title><link>{}</link><pubDate>{}</pubDate><dc:creator>{}</dc:creator></item>'.format(
-            escape(item['title']), escape(item['url']), format_datetime(item['published']), escape(item.get('author', ''))))
+        sponsored = f"<metadata_sponsored>{escape(item['sponsored'])}</metadata_sponsored>" if item.get("sponsored") else ""
+        items.append('<item><title>{}</title><link>{}</link><pubDate>{}</pubDate><dc:creator>{}</dc:creator>{}</item>'.format(
+            escape(item['title']), escape(item['url']), format_datetime(item['published']),
+            escape(item.get('author', '')), sponsored))
     return ('<?xml version="1.0"?><rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">'
             '<channel><title>Feed</title>' + ''.join(items) + '</channel></rss>').encode()
 
@@ -90,6 +149,31 @@ def test_feed_collection_respects_edition_and_reaches_pair(monkeypatch, edition)
     if edition == 'daily_news':
         assert new_feeds <= requested
         assert 'Wired' in {item['newsroom'] for item in selector.call_args.args[0]}
+
+
+def test_automatic_daily_news_collection_accepts_one_fresh_full_report(monkeypatch):
+    records = {"arstechnica.com": [entry("arstechnica.com")]}
+    fake_sources(monkeypatch, records)
+    selected = news.collect_fresh_reports(DAY, "daily_news", now=NOW, heat=[], allow_single_source=True)
+    assert len(selected) == 1
+    assert selected[0]["automatic_single_source"] is True
+    assert selected[0]["edition"] == "daily_news"
+    assert selected[0]["author"] and len(selected[0]["text"]) >= 800
+
+
+@pytest.mark.parametrize("age,sponsored,short_body", [(30, None, False), (2, "true", False), (2, None, True)])
+def test_automatic_single_source_collection_rejects_stale_sponsored_or_incomplete_reports(
+        monkeypatch, age, sponsored, short_body):
+    item = entry("arstechnica.com", age=age)
+    if sponsored:
+        item["sponsored"] = sponsored
+    fake_sources(monkeypatch, {"arstechnica.com": [item]})
+    if short_body:
+        read = news.read_public
+        monkeypatch.setattr(news, "read_public", lambda url: b"<article><p>AI encryption research.</p></article>"
+                            if url != feeds()[0]["url"] and url.endswith("/story") else read(url))
+    with pytest.raises(news.NoEligibleSourcePair):
+        news.collect_fresh_reports(DAY, "daily_news", now=NOW, heat=[], allow_single_source=True)
 
 
 def test_read_public_host_allowlist(monkeypatch):

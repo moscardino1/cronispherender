@@ -18,7 +18,7 @@ from tools.evening_sources import ROOT, TZ, article_body, article_metadata, plai
 CONFIG = ROOT / "editorial/daily_news.json"
 SINGLE_SOURCE_HOSTS = {"www.cnbc.com"}
 FORCED_MAX_AGE_HOURS = 48
-TOPICS = re.compile(r"\b(?:ai|artificial intelligence|chips?|semiconductors?|nvidia|openai|anthropic|privacy|security|data|computing|software|crypto|bitcoin|finance|payments?|technology|robots?|robotaxis|cloud|storage|drives?|ssd|ethernet|cables?|routers?|phones?|smartphones?|devices?|smart glasses|smart tv|google|apple|microsoft|tiktok|gaming|games?|nintendo|playstation|xbox|cameras?|batter(?:y|ies)|wearables?|science|quantum|space|internet|laptops?|computers?|displays?)\b", re.I)
+TOPICS = re.compile(r"\b(?:ai|artificial intelligence|chips?|semiconductors?|nvidia|openai|anthropic|privacy|security|data|computing|software|crypto|bitcoin|finance|payments?|technology|robots?|robotaxis|cloud|storage|drives?|ssd|ethernet|cables?|routers?|phones?|smartphones?|devices?|smart glasses|smart tv|google|apple|microsoft|tiktok|gaming|video games?|nintendo|playstation|xbox|cameras?|batter(?:y|ies)|wearables?|science|quantum|space|internet|laptops?|computers?|displays?)\b", re.I)
 
 
 class IneligibleReport(ValueError):
@@ -202,7 +202,7 @@ def collect_explicit_reports(urls, day, *, now=None, previous_reel="", excluded_
 
 
 def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_urls=(), recent_stories=(), heat=None,
-                          pair_validator=None):
+                          pair_validator=None, allow_single_source=False, rng=None):
     now = now or datetime.now(timezone.utc)
     excluded_urls = set(excluded_urls)
     config = json.loads(CONFIG.read_text())
@@ -285,7 +285,8 @@ def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_
             heat = []
     return select_reports(candidates, previous_reel=previous_reel, excluded_urls=excluded_urls,
                           diagnostics=diagnostics, recent_stories=recent_stories, now=now, heat=heat,
-                          pair_validator=pair_validator)
+                          pair_validator=pair_validator, allow_single_source=allow_single_source,
+                          randomize_developments=(allow_single_source and day == "2026-12-24"), rng=rng)
 
 
 def ignored_words():
@@ -402,7 +403,7 @@ def _numbered_pair(pair):
 
 
 def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostics=(), recent_stories=(), now=None, heat=(),
-                   pair_validator=None):
+                   pair_validator=None, allow_single_source=False, randomize_developments=False, rng=None):
     # Keep publisher identity explicit; TechCrunch moved from Yahoo to Regent
     # in March 2025. Reprints from one newsroom never count twice.
     excluded_urls = set(excluded_urls)
@@ -418,7 +419,7 @@ def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostic
         pairs = [pair for pair in pairs if pair_validator(_numbered_pair(pair))]
         # Preserve the existing collection error if feed/article failures
         # prevent us from assembling even two independent reports.
-        if not pairs and (has_independent_pair or not diagnostics):
+        if not pairs and (has_independent_pair or not diagnostics) and not allow_single_source:
             raise NoEligibleSourcePair("No eligible pair in the collected reports")
     decisions = [(source, entity_cooldown.entity_cooled(source, recent_stories, now)
                   if source.get("edition") != "tech_backup" else (False, "")) for source in candidates]
@@ -438,11 +439,37 @@ def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostic
             print("Entity cooldown relaxed: not enough fresh candidates; keeping all", flush=True)
     print(f"Entity cooldown: {cooled_count} of {len(decisions)} candidates cooled "
           f"({entity_cooldown.COOLDOWN_HOURS}h)", flush=True)
-    if not has_independent_pair:
+    if not has_independent_pair and not allow_single_source:
         raise RuntimeError("Need two independent current full-text reports: " + "; ".join(diagnostics[-4:]))
     if not pairs:
-        raise RuntimeError("Need two independent reports sharing a concrete headline subject; "
-                           "refusing to combine unrelated stories")
+        if not allow_single_source:
+            raise RuntimeError("Need two independent reports sharing a concrete headline subject; "
+                               "refusing to combine unrelated stories")
+        from tools.story_claims import development, same_development
+        pool = [source for source in (fresh or candidates) if not source.get("breaking_window")]
+        groups = []
+        for source in pool:
+            identity = development([source])
+            group = next((items for items in groups
+                          if any(same_development(identity, development([other])) for other in items)), None)
+            if group is None:
+                groups.append([source])
+            else:
+                group.append(source)
+        representatives = [max(group, key=lambda s: (s.get("published_at", ""), s["url"])) for group in groups]
+        if pair_validator is not None:
+            representatives = [source for source in representatives if pair_validator(_numbered_pair([source]))]
+        if not representatives:
+            raise NoEligibleSourcePair("No eligible single-report development in the collected reports")
+        if randomize_developments:
+            import random
+            (rng or random.SystemRandom()).shuffle(representatives)
+            source = representatives[0]
+        else:
+            source = max(representatives, key=lambda s: (
+                hot_story_scout.heat_points(s, heat), s.get("published_at", ""), s["url"]))
+        print(f"Selection: single approved report={source['title']}", flush=True)
+        return [{**source, "id": "s0", "automatic_single_source": True}]
     def conflict_count(pair):
         if CONFLICT_BOOST_POINTS and all(s.get("edition") == "daily_news" and s.get("forced") is not True for s in pair):
             return sum(conflict_story(s) for s in pair)
@@ -483,6 +510,35 @@ def select_reports(candidates, *, previous_reel="", excluded_urls=(), diagnostic
                 + recency + COVERAGE_POINTS * min(COVERAGE_CAP, len(coverage))
                 + sum(hot_story_scout.heat_points(s, heat) for s in pair)
                 + CONFLICT_BOOST_POINTS * (conflict_count(pair) or 0))
+    if randomize_developments:
+        import random
+        from tools.story_claims import development, same_development
+        options, identities = [], []
+        for candidate_pair in sorted(pairs, key=score, reverse=True):
+            identity = development(candidate_pair)
+            if any(same_development(identity, existing) for existing in identities):
+                continue
+            identities.append(identity)
+            options.append(candidate_pair)
+        if allow_single_source:
+            for source in candidates:
+                if source.get("breaking_window"):
+                    continue
+                identity = development([source])
+                if any(same_development(identity, existing) for existing in identities):
+                    continue
+                singleton = [{**source, "automatic_single_source": True}]
+                if pair_validator is None or pair_validator(_numbered_pair(singleton)):
+                    identities.append(identity)
+                    options.append(singleton)
+        if options:
+            (rng or random.SystemRandom()).shuffle(options)
+            choice = options[0]
+            if len(choice) == 1:
+                print(f"Selection: randomized single report={choice[0]['title']}", flush=True)
+                return [{**choice[0], "id": "s0", "automatic_single_source": True}]
+            print(f"Selection: randomized development={choice[0]['title']}", flush=True)
+            return _numbered_pair(choice)
     pair = max(pairs, key=score)
     matched = conflict_count(pair)
     if matched is not None:

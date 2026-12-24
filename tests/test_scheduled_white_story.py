@@ -295,14 +295,15 @@ def synthesize_fixture_words(lines, folder, ffmpeg):
     return audio, timings
 
 
-@pytest.mark.parametrize("slot,edition,merge,manual,hot_meme,hot_still,diagnostic", [
-    *((slot, edition, merge, manual, False, False, False) for manual in (False, True) for slot, edition, merge in (
+@pytest.mark.parametrize("slot,edition,merge,manual,hot_meme,hot_still,diagnostic,photo_scene", [
+    *((slot, edition, merge, manual, False, False, False, None) for manual in (False, True) for slot, edition, merge in (
         ("news", "tech_files", False), ("hot", "daily_news", True), ("news", "after_close", False))),
-    pytest.param("hot", "daily_news", False, True, True, False, False, id="one-button-hot-meme"),
-    pytest.param("hot", "daily_news", False, True, True, True, False, id="one-button-hot-photo"),
-    pytest.param("hot", "daily_news", False, True, True, False, True, id="private-hot-diagnostic"),
+    pytest.param("hot", "daily_news", False, True, True, False, False, None, id="one-button-hot-meme"),
+    pytest.param("hot", "daily_news", False, True, True, True, False, None, id="one-button-hot-photo"),
+    pytest.param("hot", "daily_news", False, True, True, False, True, None, id="private-hot-diagnostic"),
+    pytest.param("hot", "daily_news", False, True, True, False, False, 1, id="one-button-hot-scene-photo"),
 ])
-def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch, capfd, slot, edition, merge, manual, hot_meme, hot_still, diagnostic):
+def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch, capfd, slot, edition, merge, manual, hot_meme, hot_still, diagnostic, photo_scene):
     from datetime import datetime
     import json
     import os
@@ -367,12 +368,12 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
     monkeypatch.setattr(youtube_daily, "_record_stock_video_use", lambda *args: None)
     monkeypatch.setattr(openrouter_client, "review_json", image_api := Mock(
         side_effect=AssertionError("The slot must not call an image reviewer")))
-    if merge or hot_still:
+    if merge or hot_still or photo_scene is not None:
         from tools.white_footage import FootageMetadataNoMatch
         select = tech_video_review.select_reviewed_clip
 
         def exhausted_one_scene(story, scene, folder, stock, index, seconds, used, **options):
-            if index == (0 if manual or hot_still else 2):
+            if index == (photo_scene if photo_scene is not None else 0 if manual or hot_still else 2):
                 raise FootageMetadataNoMatch(index)
             return select(story, scene, folder, stock, index, seconds, used, **options)
 
@@ -386,7 +387,7 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
         decoded_frame(fixture, ffmpeg, .6).save(still)
 
         second = tmp_path / "fixture-cover.jpg"
-        if hot_still:
+        if hot_still or photo_scene is not None:
             frame = decoded_frame(fixture, ffmpeg, 2.2)
             frame.transpose(0).save(second)
 
@@ -499,7 +500,7 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
     proof = json.loads((tmp_path / "prepublish_qa.json").read_text())
     assert quality["passed"] and proof["passed"]
     assert [item["asset_id"] for item in proof["footage_metadata_reviews"]] == (
-        ["3", "4", "5"] if merge or hot_still else ["3", "4", "5", "6"])
+        ["3", "4", "5"] if merge or hot_still or photo_scene is not None else ["3", "4", "5", "6"])
     if not (merge and manual):
         assert "using" in proof["footage_metadata_reviews"][0]["matched_terms"]
     assert script["narration"] == " ".join(lines)
@@ -509,7 +510,8 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
 
         assert script["white_story_meme"]["style"] == white_story.HOT_MEME
         assert [visual["kind"] for visual in quality["scene_visuals"]] == (
-            ["credited_still", "video", "video", "video"] if hot_still else ["video"] * 4)
+            ["credited_still", "video", "video", "video"] if hot_still else
+            ["video", "credited_still", "video", "video"] if photo_scene is not None else ["video"] * 4)
         if hot_still:
             from tools.hot_photo_opener import FILENAME, verify_pixels
             assert digest(tmp_path / FILENAME) != digest(tmp_path / "cover_footage_frame.jpg")
@@ -532,7 +534,7 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
         assert len(script["scene_timing"]) == 4
     logs = capfd.readouterr().out
     (tmp_path / "footage-review.log").write_text(logs)
-    assert logs.count('"accepted": true') == (3 if merge and manual or hot_still else 4)
+    assert logs.count('"accepted": true') == (3 if merge and manual or hot_still or photo_scene is not None else 4)
     assert '"reason": "conflicting_metadata"' in logs
     assert '"reason": "missing_desktop_subject_or_workflow"' in logs
     assert "FOOTAGE_REVIEW_ATTEMPT" not in logs

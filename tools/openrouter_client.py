@@ -266,6 +266,11 @@ def review_json(*, system: str, user: str, images=(), max_tokens: int = 2500, ex
     Business rules and verdict validation belong to the caller.
     """
     kwargs = dict(system=system, user=user, max_tokens=max_tokens, exclude_models=exclude_models)
+    if os.getenv("CRONISPHERE_LOCAL_OLLAMA_ONLY") == "1":
+        if images:
+            raise ReviewUnavailable("Local Ollama vision review unavailable: installed local models are text-only",
+                                    provider="ollama", modality="vision", status="no_local_vision_model")
+        return _generate_json_ollama(system=system, user=user, max_tokens=max_tokens)
     if images:
         # The configured Groq Free route is text-only.
         return _review_json_openrouter(images=images, **kwargs)
@@ -393,6 +398,8 @@ def _check_daily_quota(response):
 def get_available_free_models() -> list[str]:
     """Dynamically fetch currently available free models from OpenRouter."""
     global _CACHED_FREE_MODELS
+    if os.getenv("CRONISPHERE_LOCAL_OLLAMA_ONLY") == "1":
+        return [os.getenv("OLLAMA_MODEL", "qwen3:8b").strip() or "qwen3:8b"]
     if _CACHED_FREE_MODELS:
         return _CACHED_FREE_MODELS
 
@@ -624,6 +631,8 @@ def _generate_copy_openrouter(
 def generate_json(*, system: str, user: str, max_tokens: int = 6000, model: str | None = None,
                   exclude_models=(), include_model=False) -> dict:
     """Keep caller schemas and checks while falling back to a separate Free service."""
+    if os.getenv("CRONISPHERE_LOCAL_OLLAMA_ONLY") == "1":
+        return _generate_json_ollama(system=system, user=user, max_tokens=max_tokens, include_model=include_model)
     from tools.groq_client import generate_json as groq_json
 
     routing = {"exclude_models": exclude_models, "include_model": include_model} if exclude_models or include_model else {}
@@ -636,6 +645,34 @@ def generate_json(*, system: str, user: str, max_tokens: int = 6000, model: str 
 
     return _route_text(os.getenv("JSON_PRIMARY_PROVIDER", "openrouter").strip().lower(),
                        openrouter, lambda: groq_json(**kwargs))
+
+
+def _generate_json_ollama(*, system, user, max_tokens=6000, include_model=False):
+    """Local-only JSON route used for trace runs; never falls back to a network provider."""
+    from langchain_core.messages import HumanMessage, SystemMessage
+    from langchain_ollama import ChatOllama
+
+    model = os.getenv("OLLAMA_MODEL", "qwen3:8b").strip() or "qwen3:8b"
+    base_url = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").strip()
+    provider_attempt("ollama", model, "started")
+    try:
+        llm = ChatOllama(model=model, base_url=base_url, temperature=0.45,
+                         num_predict=min(max(int(max_tokens), 512), 8192), num_ctx=16384)
+        response = llm.invoke([SystemMessage(content=system), HumanMessage(content=user.rstrip() + "\n/no_think")])
+        raw = str(getattr(response, "content", response)).strip()
+        try:
+            result = json.loads(raw)
+        except json.JSONDecodeError:
+            match = re.search(r"\{.*\}", raw, flags=re.DOTALL)
+            result = json.loads(match.group(0)) if match else None
+        if not isinstance(result, dict):
+            raise ValueError("response was not a JSON object")
+    except Exception as exc:
+        provider_attempt("ollama", model, type(exc).__name__)
+        raise ReviewUnavailable(f"Local Ollama JSON generation failed ({type(exc).__name__})",
+                                provider="ollama", modality="text", status=type(exc).__name__) from None
+    provider_served("ollama", model)
+    return {**result, "_provider": f"ollama/{model}"} if include_model else result
 
 
 def _json_post_with_retry(*, deadline, **kwargs):

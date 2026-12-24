@@ -925,12 +925,14 @@ def main(*, manual_run=None):
                     if can_skip_story:
                         require_story_retries(folder, day)
                     from tools.daily_news_sources import collect_fresh_reports
-                    selection = {"now": now, "pair_validator": pair_validator} if manual_run else {}
+                    selection = ({"now": now, "pair_validator": pair_validator} if manual_run else
+                                 {"now": now, "allow_single_source": True} if can_skip_story else {})
                     sources = collect_fresh_reports(day, edition, previous_reel=previous_reel, excluded_urls=excluded_urls,
                                                     recent_stories=recent_stories, **selection)
             else:
                 from tools.daily_news_sources import NoEligibleSourcePair, collect_fresh_reports
-                selection = {"now": now, "pair_validator": pair_validator} if white_preview or manual_run else {}
+                selection = ({"now": now, "pair_validator": pair_validator} if white_preview or manual_run else
+                             {"allow_single_source": True} if edition == "daily_news" and can_skip_story else {})
                 try:
                     sources = collect_fresh_reports(day, edition, previous_reel=previous_reel,
                                                    excluded_urls=excluded_urls, recent_stories=recent_stories,

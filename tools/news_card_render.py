@@ -32,8 +32,13 @@ HOT_BLUE = "#174ADC"
 
 def encoder(*args):
     program, *options = args
-    subprocess.run([program, "-hide_banner", "-loglevel", "error", "-nostdin", "-y", *map(str, options)],
-                   check=True, capture_output=True)
+    try:
+        subprocess.run([program, "-hide_banner", "-loglevel", "error", "-nostdin", "-y", *map(str, options)],
+                       check=True, capture_output=True)
+    except subprocess.CalledProcessError as exc:
+        detail = exc.stderr.decode("utf-8", "replace")[-1200:] if isinstance(exc.stderr, bytes) else str(exc.stderr)[-1200:]
+        print(f"ENCODER_FAILED code={exc.returncode} detail={detail.strip()}", flush=True)
+        raise
 
 
 def _fit(draw, value, width, size, *, lines=1, minimum=30):

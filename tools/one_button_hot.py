@@ -713,7 +713,9 @@ def build_hot_candidate(policy, kit, complete):
             sources = collect_fresh_reports(day, "daily_news", recent_stories=policy["previous"],
                 excluded_urls=tuple(sorted(attempted_urls)), now=collected_at,
                 pair_validator=lambda pair: manual_reel.has_today_reporting(pair, day)
-                and not overlap(pair, known) and len(shared_development_words(*pair)) >= 3)
+                and not overlap(pair, known)
+                and (len(pair) == 1 or len(shared_development_words(*pair)) >= 3),
+                allow_single_source=True)
         except NoEligibleSourcePair:
             reason = "no_alternative_eligible_story" if attempt else "no_fresh_eligible_story"
             raise manual_reel.Held(reason) from None

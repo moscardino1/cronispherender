@@ -119,12 +119,16 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         opening_photo = folder / hot_photo_opener.FILENAME
         kinds = [meta.get("kind", "video") for meta in visuals]
         accepted = {"video", manual_reel_still.KIND} if white and script.get("manual_reel") else {"video"}
-        if not set(kinds) <= accepted or kinds.count(manual_reel_still.KIND) > 1:
+        if not set(kinds) <= accepted or (not independent_photo and kinds.count(manual_reel_still.KIND) > 1):
             raise ValueError("A narrated scene lacks reviewed moving footage or permitted still provenance")
         from tools.evening_render import cut_scene_plan, footage_cuts
         cuts = footage_cuts(script)
         if not visuals or len(visuals) != len(cuts):
             raise ValueError("Scene/footage count mismatch")
+        if independent_photo:
+            still_urls = [meta.get("stock_url") for meta in visuals if meta.get("kind") == manual_reel_still.KIND]
+            if any(not url for url in still_urls) or len(still_urls) != len(set(still_urls)):
+                raise ValueError("Hot Reel needs distinct sourced photos for still scenes")
         if script.get("white_shot_repair"):
             from tools.video_briefing import align_scenes
             aligned = align_scenes(script, quality["white_words"], quality["source_end_card"]["narration_duration"])
@@ -135,10 +139,14 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
             if meta.get("kind") == manual_reel_still.KIND:
                 from tools.white_footage import WHITE_METADATA_METHOD
                 if independent_photo:
-                    subject = hot_photo_opener.plan(script) if i == 0 and covered is None else None
-                    if not subject or not opening_photo.is_file() or opening_photo.is_symlink():
-                        raise ValueError("Hot opening photo is missing its bound source or scene")
-                    manual_reel_still.validate(subject[1], meta, i, path=opening_photo)
+                    if i == 0 and covered is None and opening_photo.is_file() and not opening_photo.is_symlink():
+                        subject = hot_photo_opener.plan(script)
+                        if not subject:
+                            raise ValueError("Hot opening photo is missing its bound source or scene")
+                        manual_reel_still.validate(subject[1], meta, i, path=opening_photo)
+                    else:
+                        _, scene = cut_scene_plan(script, i, cut, covered, metadata_method=WHITE_METADATA_METHOD)
+                        manual_reel_still.validate(scene, meta, i)
                 else:
                     _, scene = cut_scene_plan(script, i, cut, covered, metadata_method=WHITE_METADATA_METHOD)
                     photo = folder / "cover_footage_frame.jpg" if i == 0 else None

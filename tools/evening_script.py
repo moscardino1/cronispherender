@@ -164,7 +164,9 @@ def split_long_clauses(candidate):
 
 
 def single_source(sources):
-    return bool(sources) and all(s.get("single_source") is True for s in sources) and len({s["newsroom"] for s in sources}) == 1
+    return (bool(sources) and all(s.get("single_source") is True or s.get("automatic_single_source") is True
+                                  for s in sources)
+            and len({s["newsroom"] for s in sources}) == 1)
 
 
 def single_source_must_cover(sources):
@@ -1104,13 +1106,15 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
     if replay:
         correction = (f"Explicitly authorised archived catch-up for {day}, not current news. "
                       "Use only the original reports. Do not say today, tonight, breaking or just announced. " + correction)
-    model = os.getenv("EVENING_SCRIPT_MODEL", "").strip()
-    automatic_model = not model
+    local_ollama_only = os.getenv("CRONISPHERE_LOCAL_OLLAMA_ONLY") == "1"
+    model = (os.getenv("OLLAMA_MODEL", "qwen3:8b").strip() if local_ollama_only
+             else os.getenv("EVENING_SCRIPT_MODEL", "").strip())
+    automatic_model = not model and not local_ollama_only
     available = []
     if not model:
         available = [m for m in get_available_free_models() if m.endswith(":free")]
         model = next((m for m in available if "qwen" in m.lower()), available[0] if available else "openrouter/free")
-    if model != "openrouter/free" and not model.endswith(":free"):
+    if not local_ollama_only and model != "openrouter/free" and not model.endswith(":free"):
         raise RuntimeError("Evening writing is free-only; paid models are not authorized")
     folder.mkdir(parents=True, exist_ok=True)
     # Give the writer one job first. Requiring footage, evidence quotations and
@@ -1188,15 +1192,15 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         )
     attempt_reports = []
     claims = []
-    date_repair_requested = False
     short_hot_prefix = None
     narration_attempts = 2 if check_sentence_shape_repair else (3 if edition != "after_close" else 4)
     for attempt in range(narration_attempts):
         # Switch only the automatically selected model, never an explicit override.
-        if attempt >= 2 and available:
+        if attempt >= 2 and available and not local_ollama_only:
             tried = {report["requested_model"] for report in attempt_reports}
             model = next((other for other in available if other not in tried), "openrouter/free")
-        excluded_models = tuple({report["model"] for report in attempt_reports}) if attempt >= 2 and automatic_model else ()
+        excluded_models = (tuple({report["model"] for report in attempt_reports})
+                           if attempt >= 2 and automatic_model else ())
         candidate = {"narration": _revised_narration} if attempt == 0 and _revised_narration else generate_json(
             system=(narrative_system if attempt == 0 else rewrite_system) + "\n\n" + voice_system,
             user=narrative_user, model=model, max_tokens=1800,
@@ -1312,7 +1316,9 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         report = {"attempt": attempt + 1, "mode": "write" if attempt == 0 else "rewrite",
                   "model": candidate.get("_review_model", model) if isinstance(candidate, dict) else model,
                   "requested_model": model, "model_is_requested": not (isinstance(candidate, dict) and candidate.get("_review_model")),
-                  "provider_preference": os.getenv("JSON_PRIMARY_PROVIDER", "openrouter"), "words": len(narration.split()),
+                  "provider_preference": ("ollama_local" if local_ollama_only else
+                                           os.getenv("JSON_PRIMARY_PROVIDER", "openrouter")),
+                  "words": len(narration.split()),
                   "numerical_facts": len(numerical_facts), "issues": issues, "warnings": warnings,
                   "copied_run_diagnostics": copied, "passed": not issues}
         attempt_reports.append(report)
@@ -1323,10 +1329,6 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         repair_shape = bool(attempt == 0 and malformed_items and issues == schema_issues)
         if short_hot_prefix is not None or (hot_clock is not None and not (repair_shape or complete_hot)):
             raise EditorialRejected("Hot development failed grounded narration: " + " | ".join(issues))
-        if date_errors:
-            if date_repair_requested:
-                raise EditorialRejected("Original narration failed before packaging: " + " | ".join(issues))
-            date_repair_requested = True
         rewrite = {**narrative_input, "previous_narration": narration, "previous_response": candidate, "fix_all": issues}
         if complete_hot:
             short_hot_prefix = candidate_items
