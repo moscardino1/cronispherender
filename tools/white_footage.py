@@ -131,7 +131,7 @@ ABSTRACT_TERMS = {"access", "availability", "benchmark", "benchmarks", "discover
 # appears alongside a genuinely filmable subject.
 VISIBLE_WORDS = {"browser", "camera", "car", "chip", "circuit", "computer", "display", "hacker", "headquarters",
                  "interface", "keyboard", "laptop", "monitor", "mouse", "phone", "processor", "screen", "server",
-                 "smartphone", "tablet", "wafer", "gpu", "workstation"}
+                 "smartphone", "tablet", "wafer", "gpu", "workstation", "glasses"}
 
 
 def _previous_subject_plan(scene):
@@ -185,7 +185,7 @@ STOCK_NOUNS = VISIBLE_WORDS | set(DESKTOP_NOUNS) | {
     *"address appliance battery bank banknote banknotes browser bulb button cable camera car cassette cat chip clock coffee coin computer container cpu currency desk disk document dollar drone ebook electricity emoji emojis emoticon fabric factory file flashlight freight glass gpu guitar headset headset headphone headphones ink internet keyboard lens light lidar logo machine magnet market memory microphone modem monitor motorcycle motor network oil orbit oscilloscope paper paperwork patent phone photograph piano plane port pot printer processor radar radio railway refinery report robot router satellite scanner seal server smartphone speaker switch tablet tanker tape telephone telescope terminal ticker train transistor tube vacuum vehicle voltage wallet watch wafer website wheel wire workstation".split(),
     "bank building", "car seat", "coin cell", "computer screen", "data center", "domain name", "drawing tablet",
     "battery cell", "circuit board", "compact disc", "floppy disk", "gear", "gyroscope", "integrated circuit",
-    "microscope", "optical fiber", "printing press", "ram", "ram module", "typewriter",
+    "glasses", "smart glasses", "microscope", "optical fiber", "printing press", "ram", "ram module", "typewriter",
     "financial documents", "financial report", "graphics card", "hard drive", "power grid", "silicon wafer",
     "stock exchange", "stock market", "trading floor", "web browser", "wifi router", "wi fi router",
 }

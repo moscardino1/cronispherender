@@ -48,3 +48,23 @@ def test_no_bare_necklace_on_unfilmable_opening(tmp_path, monkeypatch):
     with pytest.raises(OpeningVisualUnfilmable):
         hot_photo_opener.prepare(story, tmp_path)
     lookup.assert_not_called()
+
+
+def test_photo_opener_accepts_concrete_subject_grounded_by_the_scene(monkeypatch):
+    from types import SimpleNamespace
+    from tools import white_opening_preflight
+    from tools.white_footage import WHITE_METADATA_METHOD
+
+    quote = "Meta's smart glasses record people in public spaces."
+    scene = {"narration": "Meta smart glasses record people in public spaces.",
+             "visual_query": "smart glasses recording",
+             "evidence": [{"source_id": "source1", "quote": quote}]}
+    story = SimpleNamespace(topic="Meta smart glasses", visual_queries=[
+        ("smart glasses recording", ("smart glasses", "glasses"))])
+    visual = {**scene, "visual_queries": story.visual_queries, "metadata_method": WHITE_METADATA_METHOD}
+    script = {"date": "2026-12-24", "title": "Meta smart glasses", "narration": scene["narration"],
+              "sources": [{"id": "source1", "text": quote}], "scenes": [scene]}
+    monkeypatch.setattr(evening_render, "footage_scene_plan", lambda *args, **kwargs: (story, visual))
+    monkeypatch.setattr(white_opening_preflight, "valid_white_opening", lambda *_: False)
+
+    assert hot_photo_opener.plan(script) == (story, visual)

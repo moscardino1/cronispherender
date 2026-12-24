@@ -12,12 +12,21 @@ LIMIT = 5_000_000
 
 def plan(script):
     from tools.evening_render import footage_scene_plan
-    from tools.white_footage import WHITE_METADATA_METHOD
+    from tools.white_footage import WHITE_METADATA_METHOD, concrete_subject_plan, _required_subjects
     from tools.white_opening_preflight import opening_reference, valid_white_opening
 
     scene = script['scenes'][0]
     story, visual = footage_scene_plan(script, scene, 0, metadata_method=WHITE_METADATA_METHOD)
     if valid_white_opening(script):
+        return story, visual
+    # The moving-footage preflight can reject a specific physical subject that
+    # still works as an illustrative photo. Accept it only when the same
+    # concrete metadata subject is named in the spoken beat or its evidence.
+    plans = concrete_subject_plan(visual, method=WHITE_METADATA_METHOD)
+    scope = " ".join((scene["narration"], opening_reference(script, scene))).casefold()
+    grounded = {term for term in _required_subjects(plans)
+                if re.search(r"\b" + re.escape(term) + r"\b", scope)}
+    if grounded:
         return story, visual
     # When a software-action query cannot compile, accept a literal device
     # phrase from the same spoken beat and its bound reporting, not an
@@ -35,16 +44,21 @@ def prepare(script, folder):
 
     subject = plan(script)
     if not subject:
+        print("WHITE_PHOTO_FALLBACK scene=0 outcome=unavailable reason=no_grounded_concrete_subject", flush=True)
         raise OpeningVisualUnfilmable()
     still = select_subject_photo(*subject, 0, folder, set())
     if not still:
+        print("WHITE_PHOTO_FALLBACK scene=0 outcome=unavailable reason=no_relevant_licensed_photo", flush=True)
         raise OpeningVisualUnfilmable()
     _, photo, record = still
     if not 0 < photo.stat().st_size <= LIMIT:
+        print("WHITE_PHOTO_FALLBACK scene=0 outcome=unavailable reason=photo_size_limit", flush=True)
         raise OpeningVisualUnfilmable()
     path = Path(folder) / FILENAME
     shutil.copyfile(photo, path)
     validate(subject[1], record, 0, path=path)
+    print(f"WHITE_PHOTO_FALLBACK scene=0 outcome=selected provider={record['photo']['provider']} "
+          f"query={record['photo']['query']}", flush=True)
     return still[0], path, record
 
 
