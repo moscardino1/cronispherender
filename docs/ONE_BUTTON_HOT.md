@@ -75,3 +75,24 @@ ready early, a 15:40 receipt followed by 17:00, late cutoffs and the cap.
 Live sourcing and provider processing time still need to be measured.
 Multiple same-day episodes need separate durable keys and a follow-up
 activation after the first confirmed Reel.
+
+## Local diagnostic (no delivery authority)
+
+`python -E -m tools.hot_export_diagnostic --snapshot /private/hot-snapshot.json
+--music-kit /private/nautico-excerpts-v2.zip` is a separate command, not an Actions
+mode. Supply the pinned Nautico kit and a current local editorial snapshot with
+exactly `as_of` (timezone-aware ISO timestamp), `recent_colors` (newest first),
+`history` (at least one item with `title`, `narration` and `urls`), `last_track`
+(track name or null) and `previous_meme_art` (list of previously used IDs).
+Include recent editorial stories, including the known pending development, so
+it is excluded without making any delivery decision or changing its record.
+The snapshot is not an account, pacing, or publication-clearance check.
+
+Use only existing eligible free model routes and separately scoped credentials:
+`OPENROUTER_API_KEY`, optional `GROQ_API_KEY` for an existing Free account, and
+optional `PEXELS_API_KEY` / `PIXABAY_API_KEY` for media lookup. The command does
+not read `.env` or inherit delivery authority. Do not run it with a publisher
+workflow or hand it publishing credentials. The existing strict and live paths
+still enforce all delivery requirements. A local pass checks the exact export
+bytes, keeps no media or delivery archive, and does not produce a preview run
+ID, a permit, a publish result, or a verified account readiness claim.

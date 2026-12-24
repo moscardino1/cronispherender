@@ -671,19 +671,25 @@ def build(folder, sources, context, kit):
 
 
 def run(worker, *, verify_only=False):
+    policy = worker.info("/no-send" if verify_only else "/context")
+    if verify_only and (policy.get("account") != ACCOUNT or policy.get("send_attempted") is not False
+                        or not policy.get("commit") or policy["commit"] != os.getenv("GITHUB_SHA")):
+        raise manual_reel.Held("one_button_hot_preflight_unverified")
+    kit = worker.music("/no-send/music") if verify_only else worker.music()
+    if verify_only:
+        print("Verified Instagram account, history and pinned Nautico kit. Starting same-run export check.", flush=True)
+    complete = worker.verify_export if verify_only else worker.deliver
+    return build_hot_candidate(policy, kit, complete)
+
+
+def build_hot_candidate(policy, kit, complete):
+    """Select and build; the caller owns completion and any delivery authority."""
     from tools.daily_news_sources import NoEligibleSourcePair, collect_fresh_reports, shared_development_words
     from tools.evening_script import EditorialRejected
     from tools.hot_white_canary import corroborated_pair
     from tools.white_footage import FootageMetadataNoMatch
 
-    policy = worker.info("/no-send" if verify_only else "/context")
-    if verify_only and (policy.get("account") != ACCOUNT or policy.get("send_attempted") is not False
-                        or not policy.get("commit") or policy["commit"] != os.getenv("GITHUB_SHA")):
-        raise manual_reel.Held("one_button_hot_preflight_unverified")
     day = policy["date"]
-    kit = worker.music("/no-send/music") if verify_only else worker.music()
-    if verify_only:
-        print("Verified Instagram account, history and pinned Nautico kit. Starting same-run export check.", flush=True)
     known = list(policy["known"])
     attempts = 3
     for attempt in range(attempts):
@@ -701,7 +707,7 @@ def run(worker, *, verify_only=False):
             with TemporaryDirectory(prefix="cronisphere-one-button-") as out:
                 folder = Path(out)
                 build(folder, sources, policy, kit)
-                return worker.verify_export(folder, day) if verify_only else worker.deliver(folder, day)
+                return complete(folder, day)
         except (EditorialRejected, FootageMetadataNoMatch) as exc:
             print(f"Hot candidate {attempt + 1} held: {type(exc).__name__}", flush=True)
             if attempt + 1 == attempts:

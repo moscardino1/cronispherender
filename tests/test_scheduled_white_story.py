@@ -295,13 +295,14 @@ def synthesize_fixture_words(lines, folder, ffmpeg):
     return audio, timings
 
 
-@pytest.mark.parametrize("slot,edition,merge,manual,hot_meme,hot_still", [
-    *((slot, edition, merge, manual, False, False) for manual in (False, True) for slot, edition, merge in (
+@pytest.mark.parametrize("slot,edition,merge,manual,hot_meme,hot_still,diagnostic", [
+    *((slot, edition, merge, manual, False, False, False) for manual in (False, True) for slot, edition, merge in (
         ("news", "tech_files", False), ("hot", "daily_news", True), ("news", "after_close", False))),
-    pytest.param("hot", "daily_news", False, True, True, False, id="one-button-hot-meme"),
-    pytest.param("hot", "daily_news", False, True, True, True, id="one-button-hot-photo"),
+    pytest.param("hot", "daily_news", False, True, True, False, False, id="one-button-hot-meme"),
+    pytest.param("hot", "daily_news", False, True, True, True, False, id="one-button-hot-photo"),
+    pytest.param("hot", "daily_news", False, True, True, False, True, id="private-hot-diagnostic"),
 ])
-def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch, capfd, slot, edition, merge, manual, hot_meme, hot_still):
+def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch, capfd, slot, edition, merge, manual, hot_meme, hot_still, diagnostic):
     from datetime import datetime
     import json
     import os
@@ -325,7 +326,7 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
              for i, line in enumerate(lines) for j, word in enumerate(line.split())]
     from tools.publishing_window import TZ
     voice_fixture = manual and os.getenv("REEL_FIXTURE_VOICE") == "1"
-    day = datetime.now(TZ).date().isoformat() if voice_fixture else "2026-12-16"
+    day = datetime.now(TZ).date().isoformat() if voice_fixture or diagnostic else "2026-12-16"
     report = {"id": "a", "newsroom": "Fixture Outlet", "url": "https://example.org/report",
               "text": " ".join(lines), "published_at": day + "T14:00:00+00:00"}
     script = {"date": day, "edition": edition, "slot": slot, "version": "fixture",
@@ -410,6 +411,78 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
                       rotating_photo_card={"version": COVER_VERSION, "color": color})
     if hot_meme:
         script["one_button_hot"] = white_story.HOT_MEME
+    if diagnostic:
+        from hashlib import sha256
+        from zipfile import ZipFile
+        from tools import evening_script, hot_export_diagnostic, nautico_music as nau, one_button_hot
+        from tools.publishing_window import TZ
+        from tools.evening_script import VERSION
+
+        kit = tmp_path / "fixture-kit.zip"
+        tracks = {}
+        with ZipFile(kit, "w") as archive:
+            for tone, name in enumerate(nau.TRACKS, 51):
+                bed = tmp_path / f"{name}.wav"
+                encoder(ffmpeg, "-f", "lavfi", "-i", f"sine=f={tone}", "-t", "19", "-c:a", "pcm_s16le", bed)
+                tracks[name] = {"start": .1, "end": 18.5, "sha256": sha256(bed.read_bytes()).hexdigest()}
+                archive.write(bed, bed.name)
+            archive.writestr(nau.MANIFEST, json.dumps({"tracks": tracks, "version": nau.VERSION}))
+        monkeypatch.setattr(one_button_hot, "KIT_SHA", sha256(kit.read_bytes()).hexdigest())
+        monkeypatch.setenv("CRONISPHERE_NAUTICO_KIT_PATH", str(kit))
+        ident = "private-hot-diagnostic-ffmpeg-fixture"
+        monkeypatch.setenv("GITHUB_RUN_ID", ident)
+        from datetime import timedelta
+        stamp = (datetime.now(TZ) - timedelta(minutes=1)).isoformat()
+        lines_in_sources = ["The OpenAI Skydive software controls Apple laptop computers running macOS.",
+                           "The manufacturer says two million people can use the desktop interface.",
+                           "Users start the new computer workflow by entering a text command.",
+                           "Only subscribers are eligible for the early access release."]
+        reports = [{"id": f"shared-{i}", "edition": edition, "newsroom": outlet, "publisher": outlet,
+                    "url": f"https://{host}/openai-skydive-laptop-controls", "title": title,
+                    "author": "Synthetic fixture", "published_at": stamp,
+                    "text": " ".join(lines_in_sources) + " The software controls the Apple laptop keyboard interface." * 15}
+                   for i, (host, outlet, title) in enumerate([
+                       ("www.theverge.com", "The Verge", "OpenAI Skydive brings controls to Apple laptop computers"),
+                       ("arstechnica.com", "Ars Technica", "OpenAI Skydive software controls macOS laptop computers"),
+                   ])]
+        script.update(version=VERSION, pilot=False, cover_query="laptop keyboard operator",
+                      caption="The software changes how subscribers interact with their computers.", sources=reports,
+                      fact_review={key: True for key in ("supported", "natural_spoken", "coherent", "visuals_relevant")})
+        for i, (scene, role) in enumerate(zip(script["scenes"], ("hook", "development", "explanation", "takeaway"))):
+            scene.update(role=role, headline=("Laptop control", "Desktop access", "Text input", "Early access")[i],
+                         evidence=[{"source_id": reports[i % 2]["id"], "quote": lines_in_sources[i]}])
+        def draft(sources, day, *args, **kw):
+            return evening_script.validate_draft(script, sources, day)
+
+        monkeypatch.setattr(evening_script, "build_script", draft)
+        from tools import daily_news_sources
+        def collect(*args, pair_validator, **kwargs):
+            assert pair_validator(reports)
+            return reports
+        monkeypatch.setattr(daily_news_sources, "collect_fresh_reports", collect)
+        from pathlib import Path
+        import requests
+        def no_network(*args, **kwargs):
+            raise AssertionError("The private FFmpeg fixture tried to access the network")
+        monkeypatch.setattr(requests.sessions.Session, "request", no_network)
+        import socket
+        monkeypatch.setattr(socket.socket, "connect", no_network)
+        real_verify = hot_export_diagnostic.verify_local
+        inspected = []
+        def validate(folder, day, run_id):
+            result = real_verify(folder, day, run_id)
+            from tools.reel_credits import decoded_frame
+            for position in (1.2, 6.8):
+                decoded_frame(folder / "evening-briefing.mp4", ffmpeg, position).resize((324, 576)).save(tmp_path / f"fixture-{position}.png")
+            shutil.copyfile(folder / "reel_cover.jpg", tmp_path / "fixture-cover-check.jpg")
+            inspected.append(Path(folder))
+            return result
+        monkeypatch.setattr(hot_export_diagnostic, "verify_local", validate)
+        snapshot = {"as_of": stamp, "recent_colors": ["pink"], "last_track": "HIL V", "previous_meme_art": [],
+                    "history": [{"title": "A new tidal turbine", "narration": "A tidal test started.", "urls": []}]}
+        assert hot_export_diagnostic.run(snapshot, ident)["export_passed"] is True
+        assert len(inspected) == 1 and not inspected[0].exists()
+        return
     quality = evening_render.render(script, tmp_path)
     if manual:
         from tools.manual_photo_card import GRID_CROP, PALETTE
