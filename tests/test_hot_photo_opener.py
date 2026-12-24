@@ -68,3 +68,30 @@ def test_photo_opener_accepts_concrete_subject_grounded_by_the_scene(monkeypatch
     monkeypatch.setattr(white_opening_preflight, "valid_white_opening", lambda *_: False)
 
     assert hot_photo_opener.plan(script) == (story, visual)
+
+
+def test_photo_opener_recovers_a_subject_from_narration_and_cited_evidence(monkeypatch):
+    from dataclasses import dataclass
+    from tools import white_opening_preflight
+    from tools.white_footage import WHITE_METADATA_METHOD
+
+    @dataclass(frozen=True)
+    class Story:
+        topic: str
+        visual_queries: list
+
+    quote = "The FCC banned imports and sales of DJI drones and cameras."
+    narration = "The FCC banned imports and sales of DJI drones and cameras."
+    scene = {"narration": narration, "visual_query": "Engadget reports FCC banned",
+             "evidence": [{"source_id": "source1", "quote": quote}]}
+    story = Story(topic="DJI drones and cameras", visual_queries=[
+        ("Engadget reports FCC banned", ("Engadget", "FCC"))])
+    visual = {**scene, "visual_queries": story.visual_queries, "metadata_method": WHITE_METADATA_METHOD}
+    script = {"date": "2026-12-24", "title": "FCC limits DJI devices", "narration": narration,
+              "sources": [{"id": "source1", "text": quote}], "scenes": [scene]}
+    monkeypatch.setattr(evening_render, "footage_scene_plan", lambda *args, **kwargs: (story, visual))
+    monkeypatch.setattr(white_opening_preflight, "valid_white_opening", lambda *_: False)
+
+    planned_story, planned_visual = hot_photo_opener.plan(script)
+    assert planned_story.visual_queries == [("drone", ("drone",))]
+    assert planned_visual["visual_queries"] == planned_story.visual_queries
