@@ -31,7 +31,8 @@ class DeliveryQueue(HistoryLedger):
             return None, None
         data = response.json()
         record = json.loads(base64.b64decode(data["content"]))
-        if record.get("id") != key or record.get("state") not in {"queued", "published", "expired"}:
+        if record.get("id") != key or record.get("state") not in {
+                "queued", "published", "expired", "owner_reconciled_no_send"}:
             raise ValueError("Invalid durable delivery queue record")
         return record, data["sha"]
 

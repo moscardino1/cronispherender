@@ -96,34 +96,54 @@ def test_private_activation_preview_is_read_only_and_selective(private_snapshot)
     plan = fence.activation_preview(private_snapshot)
     assert plan["activation_verdict"] == "blocked"
     assert plan["apply_available"] is False
-    assert "provider_quiescence_unproven" in plan["blockers"]
-    assert "latest_possible_provider_send_time_unknown" in plan["blockers"]
+    assert "present_inflight_or_replay_check_unverified" in plan["blockers"]
     assert "control_plane_barrier_not_verified" in plan["blockers"]
-    assert plan["possible_publications"] == 1
-    assert plan["distinct_candidate_verdict"] == "distinct_candidate_live_hold"
+    assert plan["possible_publications"] == 0
+    assert plan["disposition"] == fence.OWNER_DISPOSITION
+    assert plan["provider_outcome"] == "unverified"
+    assert plan["latest_possible_provider_send_time"] is None
     assert plan["private_build_verdict"] == "private_build_no_send"
     assert {item["path"] for item in plan["changes"]} == {
-        "evening-briefing/2026-12-23.json", "reel-delivery-queue/2026-12-23-news.json"}
+        "evening-briefing/2026-12-23.json", "reel-delivery-queue/2026-12-23-news.json",
+        "reel-cover-colors/current.json", "reel-pacing/current.json"}
     before_intent = private_snapshot["bundle"]["intent"]["record"]
     before_queue = private_snapshot["bundle"]["queue"]["record"]
     after = {item["path"]: __import__("json").loads(__import__("base64").b64decode(item["content_base64"]))
              for item in plan["changes"]}
     after_intent = after["evening-briefing/2026-12-23.json"]
     after_queue = after["reel-delivery-queue/2026-12-23-news.json"]
+    after_cover = after["reel-cover-colors/current.json"]
+    after_clock = after["reel-pacing/current.json"]
+    owner_bundle = {}
+    names = {"evening-briefing/2026-12-23.json": "intent",
+             "reel-delivery-queue/2026-12-23-news.json": "queue",
+             "reel-cover-colors/current.json": "cover", "reel-pacing/current.json": "clock"}
+    for item in plan["changes"]:
+        owner_bundle[names[item["path"]]] = {"git_blob_sha1": item["after_git_blob_sha1"],
+                                             "raw_blob_sha256": item["after_raw_blob_sha256"],
+                                             "record": after[item["path"]]}
+    assert fence.owner_reconciled_bundle(owner_bundle)
     assert after_intent["script"] if "script" in before_intent else "script" not in after_intent
-    assert after_intent["incident_fence"]["retry_policy"] == "never_retry"
-    assert after_intent["incident_fence"]["possible_publications"] == 1
-    assert after_queue["state"] == "expired"
-    assert after_queue["reason"] == "outcome_unknown_never_retry"
+    assert after_intent["incident_fence"]["disposition"] == fence.OWNER_DISPOSITION
+    assert after_intent["incident_fence"]["never_retry"] is True
+    assert after_intent["incident_fence"]["provider_outcome"] == "unverified"
+    assert after_intent["incident_fence"]["latest_possible_provider_send_time"] is None
+    assert after_intent["incident_fence"]["owner_decision"] == fence.OWNER_DECISION
+    assert after_intent["incident_fence"]["possible_publications"] == 0
+    assert after_queue["state"] == fence.OWNER_DISPOSITION
+    assert after_queue["reason"] == fence.OWNER_DISPOSITION
     assert after_queue["dispatches"] == before_queue["dispatches"]
     assert after_queue["script"] == before_queue["script"]
-    assert {key: value for key, value in after_intent.items() if key != "incident_fence"} == before_intent
+    assert {key: value for key, value in after_intent.items() if key not in {"incident_fence", "state"}} == {
+        key: value for key, value in before_intent.items() if key != "state"}
     assert {key: value for key, value in after_queue.items()
             if key not in {"incident_fence", "state", "reason"}} == {
                 key: value for key, value in before_queue.items() if key not in {"state", "reason"}}
     assert after_intent["rotating_cover"] == before_intent["rotating_cover"]
-    assert plan["untouched"]["reel-cover-colors/current.json"]["raw_blob_sha256"] == fence.BINDING["cover"]["raw_blob_sha256"]
-    assert plan["untouched"]["reel-pacing/current.json"]["raw_blob_sha256"] == fence.BINDING["clock"]["raw_blob_sha256"]
+    assert after_cover["pending"] is None
+    assert after_cover["published"] == private_snapshot["bundle"]["cover"]["record"]["published"]
+    assert after_clock == fence.owner_clock_record()
+    assert after_clock["not_before"] == "2026-12-23T20:39:27-05:00"
 
 
 def test_candidate_verdicts_are_selective_and_keep_normal_gates():
@@ -151,6 +171,62 @@ def test_candidate_verdicts_are_selective_and_keep_normal_gates():
         minimum_gap=timedelta(hours=2), account_posts_today=2, account_posts_rolling=4,
         daily_cap=3, rolling_cap=5)
     assert cap["outcome"] == "account_cap_spacing_held"
+
+
+def test_owner_disposition_is_permanent_for_incident_and_zero_debit_for_distinct_candidate(monkeypatch):
+    snapshot = fence.fixture_bundle()
+    plan = fence.activation_preview({"head": fence.OBSERVED_HEAD, "bundle": snapshot,
+                                     "absent_paths": set(fence.ABSENT_PATHS)},
+                                    apply_checks={"present_inflight_and_replay_clear": True,
+                                                  "control_plane_barrier_verified": True},
+                                    consumers_compatible=True)
+    intent = next(item for item in plan["changes"] if item["path"].startswith("evening-briefing/"))
+    owner = __import__("json").loads(__import__("base64").b64decode(intent["content_base64"]))["incident_fence"]
+    distinct = {"title": "A different company launches a product", "narration": "A new product enters stores.",
+                "sources": [{"url": "https://www.example.com/new-product"}]}
+    allowed = fence.classify_candidate(distinct, persisted_incident=owner)
+    assert allowed["outcome"] == "normal_gates"
+    assert allowed["possible_publications"] == 0 and allowed["incident_spacing_debit"] == 0
+    same = {"title": fence.BINDING["intent"]["record"]["title"],
+            "editorial_sources": fence.BINDING["intent"]["record"]["editorial_sources"]}
+    assert fence.classify_candidate(same, persisted_incident=owner)["outcome"] == "same_development_blocked"
+    unrelated_hold = {**owner, "key": "another-incident"}
+    assert fence.classify_candidate(distinct, persisted_incident=unrelated_hold)["outcome"] == "state_unavailable"
+    monkeypatch.delenv(fence.FLAG, raising=False)
+    with pytest.raises(fence.FenceBlocked, match="same_development_blocked"):
+        fence.require_preflight(candidate=same)
+    assert fence.require_preflight(candidate=distinct) is False
+
+
+def test_terminal_owner_state_is_accepted_by_intent_queue_and_publication_clock(monkeypatch):
+    import base64
+    import json
+    from types import SimpleNamespace
+    from tools.delivery_queue import DeliveryQueue
+    from tools.reel_pacing import PublicationClock
+    from tools.tech_history_state import HistoryLedger
+
+    intent = {"date": "2026-12-23", "state": fence.OWNER_DISPOSITION}
+    queue = {"id": fence.INCIDENT_KEY, "state": fence.OWNER_DISPOSITION, "slot": "news", "date": "2026-12-23"}
+    clock = fence.owner_clock_record()
+
+    def patch_read(instance, record):
+        raw = base64.b64encode(json.dumps(record).encode()).decode()
+        instance._request = lambda *a, **k: SimpleNamespace(status_code=200,
+            json=lambda: {"content": raw, "sha": "fixture"})
+
+    ledger = object.__new__(HistoryLedger)
+    ledger.branch = "cronisphere-history-state"
+    patch_read(ledger, intent)
+    assert ledger.read("2026-12-23")[0]["state"] == fence.OWNER_DISPOSITION
+    delivery = object.__new__(DeliveryQueue)
+    delivery.branch = "cronisphere-history-state"
+    patch_read(delivery, queue)
+    assert delivery.read(fence.INCIDENT_KEY)[0]["state"] == fence.OWNER_DISPOSITION
+    pacing = object.__new__(PublicationClock)
+    pacing.branch = "cronisphere-history-state"
+    patch_read(pacing, clock)
+    assert pacing.read()[0] == clock
 
 
 class FakeAtomicHistory:
@@ -182,10 +258,8 @@ class FakeAtomicHistory:
 
 def _safe_test_plan(snapshot):
     return fence.activation_preview(snapshot,
-        quiescence={"provider_quiescence_proven": True,
-                    "latest_possible_provider_send_time": "2026-12-23T23:30:00+00:00",
-                    "control_plane_barrier_verified": True},
-        consumers_compatible=True)
+        apply_checks={"present_inflight_and_replay_clear": True,
+                      "control_plane_barrier_verified": True}, consumers_compatible=True)
 
 
 def test_blocked_live_plan_never_calls_atomic_transport(private_snapshot):
@@ -343,7 +417,8 @@ def test_exact_late_receipt_prepares_one_no_meta_merge_and_keeps_cover_binding(m
         configured_account_id="12345")
     assert result["provider_write"] is False
     assert result["intent"]["state"] == result["queue"]["state"] == "published"
-    assert result["intent"]["incident_fence"]["retry_policy"] == "never_retry"
+    assert result["intent"]["incident_fence"]["never_retry"] is True
+    assert result["intent"]["incident_fence"]["outcome"] == "late_confirmed"
     assert result["queue"]["incident_fence"]["possible_publications"] == 1
     assert result["cover"]["published"][0]["cover_sha256"] == bundle["cover"]["record"]["pending"]["cover_sha256"]
     assert result["clock"]["not_before"] == "2026-12-23T20:35:00-05:00"
@@ -401,6 +476,41 @@ def test_read_only_late_receipt_preview_requires_unique_verified_positive_receip
     assert preview["provider_write"] is False and preview["send_allowed"] is False
     assert preview["instagram_reel_media_id"] == "ig-media"
     assert preview["merge"]["queue"]["dispatches"] == snapshot["bundle"]["queue"]["record"]["dispatches"]
+    owner_plan = fence.activation_preview(snapshot,
+        apply_checks={"present_inflight_and_replay_clear": True,
+                      "control_plane_barrier_verified": True}, consumers_compatible=True)
+    path_names = {"evening-briefing/2026-12-23.json": "intent",
+                  "reel-delivery-queue/2026-12-23-news.json": "queue",
+                  "reel-cover-colors/current.json": "cover", "reel-pacing/current.json": "clock"}
+    owner_bundle = {}
+    owner_records = {item["path"]: __import__("json").loads(
+        __import__("base64").b64decode(item["content_base64"])) for item in owner_plan["changes"]}
+    for item in owner_plan["changes"]:
+        owner_bundle[path_names[item["path"]]] = {"git_blob_sha1": item["after_git_blob_sha1"],
+            "raw_blob_sha256": item["after_raw_blob_sha256"], "record": owner_records[item["path"]]}
+    owner_snapshot = {"head": "owner-head", "bundle": owner_bundle, "absent_paths": set(fence.ABSENT_PATHS)}
+    late = fence.read_only_late_receipt_preview("unused", snapshot=owner_snapshot,
+                                                account_identity=identity, media_receipts=[receipt])
+    assert late["outcome"] == "positive_receipt_needs_atomic_history_commit"
+    assert late["plan"]["transition"] == "late_confirmed"
+    assert {item["path"] for item in late["plan"]["changes"]} == set(path_names)
+    assert late["merge"]["intent"]["incident_fence"]["owner_decision"] == fence.OWNER_DECISION
+    assert late["merge"]["intent"]["incident_fence"]["outcome"] == "late_confirmed"
+    assert late["merge"]["clock"]["not_before"] == "2026-12-23T20:39:27-05:00"
+    confirmed_bundle = {}
+    confirmed_records = {item["path"]: __import__("json").loads(
+        __import__("base64").b64decode(item["content_base64"])) for item in late["plan"]["changes"]}
+    for item in late["plan"]["changes"]:
+        confirmed_bundle[path_names[item["path"]]] = {"git_blob_sha1": item["after_git_blob_sha1"],
+            "raw_blob_sha256": item["after_raw_blob_sha256"], "record": confirmed_records[item["path"]]}
+    already = fence.read_only_late_receipt_preview("unused", snapshot={"head": "late-head", "bundle": confirmed_bundle,
+        "absent_paths": set(fence.ABSENT_PATHS)}, account_identity=identity, media_receipts=[receipt])
+    assert already["outcome"] == "late_confirmed_already_reconciled"
     with pytest.raises(fence.FenceBlocked, match="ambiguous_never_retry"):
         fence.read_only_late_receipt_preview("unused", snapshot=snapshot, account_identity=identity,
                                               media_receipts=[receipt, receipt])
+    newer_cover = {**owner_bundle, "cover": {**owner_bundle["cover"], "record": {
+        **owner_bundle["cover"]["record"], "pending": {"key": "newer", "color": "white", "cover_sha256": "a" * 64}}}}
+    with pytest.raises(fence.FenceBlocked, match="history_binding_unverified"):
+        fence.read_only_late_receipt_preview("unused", snapshot={**owner_snapshot, "bundle": newer_cover},
+                                              account_identity=identity, media_receipts=[receipt])

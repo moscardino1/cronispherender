@@ -20,6 +20,30 @@ BRANCH = "cronisphere-history-state"
 OBSERVED_HEAD = "072468a1295a01e3c50768c986f47598d82fab71"
 FIXTURE_ONLY = True
 INTENDED_STATE = "outcome_unknown_never_retry"
+OWNER_DISPOSITION = "owner_reconciled_no_send"
+OWNER_DECISION = {
+    "id": "phonemsg-01MAMQ0G5T0B1THX3AVMVN5TTJ",
+    "decided_at": "2026-12-24T14:03:55-05:00",
+    "disposition": OWNER_DISPOSITION,
+}
+OWNER_EVIDENCE = {
+    "source_run_ids": ["51457394298", "51462797365"],
+    "failed_delivery_job": "https://github.com/moscardino1/cronispherender/actions/runs/51462893285/job/159032439465",
+    "artifact_ids": ["17717508265", "17718816180"],
+    "raw_caption_sha256": "58ff6f94601ac9f7cd90cecb09ad08bf4f8f40c9aac52aa7ea6356707902f24d",
+    "trimmed_caption_sha256": "58ff6f94601ac9f7cd90cecb09ad08bf4f8f40c9aac52aa7ea6356707902f24d",
+    "video_sha256": "d060f2b408dc95028208930cd8ea9dee1e696dfb68f5f0967f78bfdef79c5289",
+    "cover_jpeg_sha256": "16684575fca6d6e308beae35beaf8ec8219201150a9fad9a0839c4a562fdf222",
+    "account_audit": {
+        "handle": "cronispherenews", "observed_at": "2026-12-24T13:58:00-05:00",
+        "result": "no_exact_caption_match_visible", "provider_outcome": "unverified",
+        "latest_possible_provider_send_time": None,
+        "observed_reel": "https://www.instagram.com/cronispherenews/reel/DhT0-zqOb6N/",
+        "observed_reel_caption_sha256": "e5e9dcfd7d996c2619b1da4e390082b44842aef2fd08092b64f7eef1d17036bd",
+        "observed_reel_published_at": "2026-12-23T18:39:27-05:00",
+        "scope_limit": "visible account audit only; not proof of provider request or removed media",
+    },
+}
 ABSENT_PATHS = ("manual-reel-pilot/first-send.json", "news-story-claims/v1.json")
 DEVELOPMENT_MATCHING = {
     "legacy_normalized_story": {
@@ -209,6 +233,97 @@ def exact_binding(bundle):
     return True
 
 
+def owner_clock_record():
+    from tools.reel_pacing import gap
+
+    posted = datetime.fromisoformat(OWNER_EVIDENCE["account_audit"]["observed_reel_published_at"])
+    return {"key": "verified-external:DhT0-zqOb6N", "state": "published",
+            "published_at": posted.isoformat(), "not_before": (posted + gap()).isoformat(),
+            "external_post_permalink": OWNER_EVIDENCE["account_audit"]["observed_reel"]}
+
+
+def owner_reconciled_bundle(bundle):
+    if not isinstance(bundle, dict) or set(bundle) != set(BINDING):
+        return False
+    intent = bundle.get("intent", {}).get("record")
+    queue = bundle.get("queue", {}).get("record")
+    cover = bundle.get("cover", {}).get("record")
+    clock = bundle.get("clock", {}).get("record")
+    if not all(isinstance(item, dict) for item in (intent, queue, cover, clock)):
+        return False
+    incident = intent.get("incident_fence")
+    queue_incident = queue.get("incident_fence")
+    if (not isinstance(incident, dict) or incident.get("key") != INCIDENT_KEY
+            or incident.get("disposition") != OWNER_DISPOSITION or incident.get("never_retry") is not True
+            or incident.get("provider_outcome") != "unverified"
+            or incident.get("latest_possible_provider_send_time") is not None
+            or not isinstance(queue_incident, dict) or queue_incident.get("key") != INCIDENT_KEY
+            or queue_incident.get("disposition") != OWNER_DISPOSITION or queue_incident.get("never_retry") is not True
+            or intent.get("state") != OWNER_DISPOSITION or queue.get("state") != OWNER_DISPOSITION
+            or queue.get("reason") != OWNER_DISPOSITION):
+        return False
+    for name, expected in BINDING.items():
+        if bundle[name].get("git_blob_sha1") is None or bundle[name].get("raw_blob_sha256") is None:
+            return False
+        record = bundle[name]["record"]
+        for field, value in expected["record"].items():
+            if name == "intent" and field == "state":
+                continue
+            if name == "queue" and field in {"state", "reason"}:
+                continue
+            if name == "cover" and field == "pending":
+                continue
+            if name == "clock":
+                continue
+            if record.get(field) != value:
+                return False
+        if any(field in record for field in expected.get("absent_fields", ())):
+            return False
+    lineage = incident.get("lineage")
+    if (not isinstance(lineage, dict) or lineage.get("source_run_id") != BINDING["queue"]["record"]["source_run_id"]
+            or lineage.get("dispatches") != BINDING["queue"]["record"]["dispatches"]
+            or lineage.get("lease_until") != BINDING["queue"]["record"]["lease_until"]):
+        return False
+    original_blobs = incident.get("evidence", {}).get("original_blobs", {})
+    if any(original_blobs.get(name) != {"git_blob_sha1": item["git_blob_sha1"],
+                                        "raw_blob_sha256": item["raw_blob_sha256"]}
+           for name, item in BINDING.items()):
+        return False
+    if incident.get("evidence", {}).get("owner_supplied") != OWNER_EVIDENCE:
+        return False
+    released_cover_sha = incident.get("evidence", {}).get("released_cover_published_sha256")
+    if (cover.get("pending") is not None
+            or sha256(json.dumps(cover.get("published"), sort_keys=True,
+                                 separators=(",", ":")).encode()).hexdigest() != released_cover_sha):
+        return False
+    if clock != owner_clock_record():
+        return False
+    return incident.get("owner_decision") == OWNER_DECISION
+
+
+def late_confirmed_bundle(bundle):
+    if not isinstance(bundle, dict) or set(bundle) != set(BINDING):
+        return False
+    intent = bundle.get("intent", {}).get("record")
+    queue = bundle.get("queue", {}).get("record")
+    cover = bundle.get("cover", {}).get("record")
+    clock = bundle.get("clock", {}).get("record")
+    if not all(isinstance(item, dict) for item in (intent, queue, cover, clock)):
+        return False
+    incident = intent.get("incident_fence", {})
+    media_id = intent.get("instagram_reel_media_id")
+    if (intent.get("state") != "published" or queue.get("state") != "published"
+            or incident.get("key") != INCIDENT_KEY or incident.get("disposition") != OWNER_DISPOSITION
+            or incident.get("outcome") != "late_confirmed" or incident.get("provider_outcome") != "confirmed"
+            or incident.get("never_retry") is not True or incident.get("possible_publications") != 1
+            or not media_id or queue.get("instagram_reel_media_id") != media_id
+            or not intent.get("instagram_reel_permalink") or cover.get("pending") is not None):
+        return False
+    rows = [item for item in cover.get("published", [])
+            if item.get("key") == INCIDENT_KEY and item.get("media_id") == media_id]
+    return len(rows) == 1 and bool(incident.get("confirmed_at")) and bool(clock.get("not_before"))
+
+
 def read_current(token):
     """Read and hash all four exact files from the non-deployed history branch."""
     ledger = HistoryLedger(token)
@@ -242,9 +357,15 @@ def read_current(token):
     head_after = ledger._request("GET", ref_path).json().get("object", {}).get("sha")
     if head_after != head_before:
         raise FenceBlocked("dec23_history_changed_during_read")
-    if not exact_binding(bundle):
+    if exact_binding(bundle):
+        state = "untouched"
+    elif owner_reconciled_bundle(bundle):
+        state = OWNER_DISPOSITION
+    elif late_confirmed_bundle(bundle):
+        state = "late_confirmed"
+    else:
         raise FenceBlocked("dec23_history_binding_or_parsed_fields_mismatch")
-    return {"head": head_before, "bundle": bundle, "absent_paths": absent_paths}
+    return {"head": head_before, "bundle": bundle, "absent_paths": absent_paths, "state": state}
 
 
 def require_preflight(token=None, *, active=None, bundle=None, loader=None, candidate=None,
@@ -255,6 +376,8 @@ def require_preflight(token=None, *, active=None, bundle=None, loader=None, cand
     candidate = candidate if isinstance(candidate, dict) else {}
     persisted_incident = persisted_incident or candidate.get("incident_fence")
     if not enabled(active) and not persisted_incident:
+        if exact_attempt(candidate) or same_development(candidate):
+            raise FenceBlocked("same_development_blocked:dec23_owner_reconciled_no_send_never_retry")
         return False
     if persisted_incident:
         latest_possible_send_time = (persisted_incident.get("latest_possible_provider_send_time")
@@ -340,7 +463,8 @@ def classify_candidate(candidate, *, mode="live", incident_active=False, persist
     if not incident_active:
         return {"outcome": "normal_gates", "send_allowed": None, "reason": "incident_fence_off"}
     if persisted_incident and (persisted_incident.get("key") != INCIDENT_KEY
-                               or persisted_incident.get("retry_policy") != "never_retry"):
+                               or (persisted_incident.get("retry_policy") != "never_retry"
+                                   and persisted_incident.get("never_retry") is not True)):
         return {"outcome": "state_unavailable", "send_allowed": False, "reason": "incident_record_mismatch"}
     if exact_attempt(candidate):
         return {"outcome": "exact_incident_blocked", "send_allowed": False, "reason": INTENDED_STATE}
@@ -357,6 +481,10 @@ def classify_candidate(candidate, *, mode="live", incident_active=False, persist
     if same_development(candidate):
         return {"outcome": "same_development_blocked", "send_allowed": False,
                 "reason": "development_already_claimed_by_dec23_incident"}
+    if persisted_incident and persisted_incident.get("disposition") == OWNER_DISPOSITION:
+        return {"outcome": "normal_gates", "send_allowed": None,
+                "reason": "owner_reconciled_no_send_zero_incident_debit",
+                "possible_publications": 0, "incident_spacing_debit": 0}
     if mode in {"private", "verify", "build"}:
         return {"outcome": "private_build_no_send", "send_allowed": False,
                 "reason": "unrelated_private_build_may_finish_but_cannot_send"}
@@ -389,58 +517,61 @@ def _raw_for(name, record):
     return json.dumps(record, indent=2 if name == "intent" else None).encode()
 
 
-def activation_preview(snapshot, *, quiescence=None, consumers_compatible=False):
-    """Build, hash and report a no-write one-commit plan from verified raw input."""
+def activation_preview(snapshot, *, apply_checks=None, consumers_compatible=False):
+    """Build a default-blocked owner-disposition plan from the exact raw snapshot."""
     if not isinstance(snapshot, dict) or not exact_binding(snapshot.get("bundle")):
         raise FenceBlocked("dec23_preview_binding_unverified")
     if snapshot.get("absent_paths") != set(ABSENT_PATHS):
         raise FenceBlocked("dec23_preview_marker_or_claims_path_not_absent")
     bundle = snapshot["bundle"]
-    intent = bundle["intent"]["record"]
-    queue = bundle["queue"]["record"]
-    if intent.get("instagram_reel_media_id") or intent.get("instagram_reel_permalink") or queue.get("instagram_reel_media_id"):
+    intent, queue = bundle["intent"]["record"], bundle["queue"]["record"]
+    cover, old_clock = bundle["cover"]["record"], bundle["clock"]["record"]
+    if (intent.get("instagram_reel_media_id") or intent.get("instagram_reel_permalink")
+            or queue.get("instagram_reel_media_id")):
         raise FenceBlocked("dec23_receipt_requires_positive_reconciliation")
-    evidence = quiescence or snapshot.get("document", {}).get("quiescence", {})
-    quiescent = evidence.get("provider_quiescence_proven") is True
-    latest = evidence.get("latest_possible_provider_send_time")
-    from tools.reel_pacing import gap as configured_gap
-
-    spacing = configured_gap()
+    if cover.get("pending") != intent.get("rotating_cover") or cover["pending"] != BINDING["intent"]["record"]["rotating_cover"]:
+        raise FenceBlocked("dec23_exact_cover_reservation_changed_requires_repreview")
+    if old_clock != BINDING["clock"]["record"]:
+        raise FenceBlocked("dec23_exact_clock_reservation_changed_requires_repreview")
     lineage = {
         "incident_key": INCIDENT_KEY, "date": intent["date"], "edition": intent["edition"],
         "slot": queue["slot"], "queue_id": queue["id"], "source_run_id": queue["source_run_id"],
-        "dispatches": list(queue.get("dispatches", [])), "marker": intent["marker"],
-        "caption_digest": intent["caption_digest"], "video_sha256": intent["video_sha256"],
-        "cover": deepcopy(intent["rotating_cover"]),
+        "dispatches": list(queue.get("dispatches", [])), "lease_until": queue.get("lease_until"),
+        "marker": intent["marker"], "caption_digest": intent["caption_digest"],
+        "video_sha256": intent["video_sha256"], "cover": deepcopy(intent["rotating_cover"]),
         "sources": list(intent["editorial_sources"]),
         "development": deepcopy(DEVELOPMENT_MATCHING["legacy_normalized_story"]),
     }
+    clock_after = owner_clock_record()
     incident = {
         "version": "publication-incident-v1", "key": INCIDENT_KEY,
-        "outcome": "outcome_unknown", "retry_policy": "never_retry",
-        "possible_publications": 1, "lineage": lineage,
-        "original_queue_state": queue["state"], "original_queue_reason": queue["reason"],
-        "provider_quiescence_proven": quiescent,
-        "latest_possible_provider_send_time": latest,
-        "evidence": {name: {"git_blob_sha1": bundle[name]["git_blob_sha1"],
-                            "raw_blob_sha256": bundle[name]["raw_blob_sha256"]}
-                     for name in BINDING},
-        "dispatch_evidence_preserved": True,
-        "accounting": {"cap_debit": 1, "earliest_eligible_at": None if latest is None else
-                       (datetime.fromisoformat(latest) + spacing).isoformat()},
+        "disposition": OWNER_DISPOSITION, "never_retry": True,
+        "provider_outcome": "unverified", "latest_possible_provider_send_time": None,
+        "possible_publications": 0, "lineage": lineage, "owner_decision": deepcopy(OWNER_DECISION),
+        "evidence": {"original_blobs": {name: {"git_blob_sha1": bundle[name]["git_blob_sha1"],
+                                                 "raw_blob_sha256": bundle[name]["raw_blob_sha256"]}
+                                            for name in BINDING},
+                     "owner_supplied": deepcopy(OWNER_EVIDENCE),
+                     "released_cover_published_sha256": sha256(json.dumps(cover["published"], sort_keys=True,
+                                                                           separators=(",", ":")).encode()).hexdigest()},
+        "accounting": {"incident_cap_debit": 0, "incident_spacing_debit": 0,
+                       "normal_spacing_floor": clock_after["not_before"]},
     }
     after_intent = deepcopy(intent)
+    after_intent["state"] = OWNER_DISPOSITION
     after_intent["incident_fence"] = incident
     after_queue = deepcopy(queue)
-    after_queue["incident_fence"] = {"key": INCIDENT_KEY, "outcome": "outcome_unknown",
-                                     "retry_policy": "never_retry", "possible_publications": 1}
-    # Expired is already understood as non-dispatchable by old queue consumers;
-    # the incident fields additionally protect updated consumers and retries.
-    after_queue["state"] = "expired"
-    after_queue["reason"] = "outcome_unknown_never_retry"
+    after_queue["state"] = OWNER_DISPOSITION
+    after_queue["reason"] = OWNER_DISPOSITION
+    after_queue["incident_fence"] = {"key": INCIDENT_KEY, "disposition": OWNER_DISPOSITION,
+                                     "never_retry": True}
+    after_cover = deepcopy(cover)
+    after_cover["pending"] = None
     change_records = {
         "evening-briefing/2026-12-23.json": ("intent", after_intent),
         "reel-delivery-queue/2026-12-23-news.json": ("queue", after_queue),
+        "reel-cover-colors/current.json": ("cover", after_cover),
+        "reel-pacing/current.json": ("clock", clock_after),
     }
     changes = []
     for path, (name, record) in change_records.items():
@@ -450,34 +581,33 @@ def activation_preview(snapshot, *, quiescence=None, consumers_compatible=False)
                         "after_git_blob_sha1": git_blob_sha1(content),
                         "after_raw_blob_sha256": sha256(content).hexdigest(),
                         "content_base64": base64.b64encode(content).decode()})
+    evidence = apply_checks or snapshot.get("document", {}).get("apply_checks", {})
     blockers = []
-    if not quiescent:
-        blockers.append("provider_quiescence_unproven")
-    if latest is None:
-        blockers.append("latest_possible_provider_send_time_unknown")
+    if evidence.get("present_inflight_and_replay_clear") is not True:
+        blockers.append("present_inflight_or_replay_check_unverified")
     if not consumers_compatible:
         blockers.append("deployed_consumers_not_verified_compatible")
     if evidence.get("control_plane_barrier_verified") is not True:
         blockers.append("control_plane_barrier_not_verified")
     core = {"history_branch": BRANCH, "expected_head_oid": snapshot["head"],
-            "incident_key": INCIDENT_KEY, "transition": "outcome_unknown_never_retry",
-            "changes": changes, "untouched": {
-                path: {"git_blob_sha1": bundle[name]["git_blob_sha1"],
-                       "raw_blob_sha256": bundle[name]["raw_blob_sha256"]}
-                for name, path in (("cover", "reel-cover-colors/current.json"),
-                                   ("clock", "reel-pacing/current.json"))},
-            "absent_paths": sorted(snapshot["absent_paths"]), "blockers": blockers,
-            "possible_publications": 1, "latest_possible_provider_send_time": latest}
+            "incident_key": INCIDENT_KEY, "transition": OWNER_DISPOSITION,
+            "changes": changes, "untouched": {}, "absent_paths": sorted(snapshot["absent_paths"]),
+            "blockers": blockers, "disposition": OWNER_DISPOSITION,
+            "provider_outcome": "unverified", "latest_possible_provider_send_time": None,
+            "possible_publications": 0, "incident_cap_debit": 0, "incident_spacing_debit": 0,
+            "normal_spacing_floor": clock_after["not_before"]}
     plan_digest = sha256(json.dumps(core, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     return {**core, "plan_sha256": plan_digest, "apply_available": not blockers,
             "activation_verdict": "blocked" if blockers else "ready_for_explicit_test_apply",
-            "distinct_candidate_verdict": "distinct_candidate_live_hold",
+            "pre_apply_distinct_candidate_verdict": "distinct_candidate_live_hold",
+            "post_apply_distinct_candidate_verdict": "normal_gates",
             "private_build_verdict": "private_build_no_send"}
 
 
 def reviewed_plan_digest(plan):
     excluded = {"plan_sha256", "apply_available", "activation_verdict",
-                "distinct_candidate_verdict", "private_build_verdict"}
+                "distinct_candidate_verdict", "pre_apply_distinct_candidate_verdict",
+                "post_apply_distinct_candidate_verdict", "private_build_verdict"}
     core = {key: value for key, value in plan.items() if key not in excluded}
     return sha256(json.dumps(core, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
@@ -539,7 +669,25 @@ def prepared_receipt_merge(bundle, *, caption, media_id, permalink, published_at
                            verified_account_username, verified_account_id, configured_account_id,
                            matching_receipts=1):
     """Prepare an idempotent four-record merge; callers must use CAS and never Meta publish."""
-    if not exact_binding(bundle):
+    if late_confirmed_bundle(bundle):
+        existing = bundle["intent"]["record"]
+        try:
+            when = datetime.fromisoformat(published_at)
+        except (TypeError, ValueError):
+            raise FenceBlocked("dec23_late_receipt_time_unverified") from None
+        if (not late_receipt_matches(existing, caption=caption, media_id=media_id, permalink=permalink,
+                                     verified_account_username=verified_account_username,
+                                     verified_account_id=verified_account_id,
+                                     configured_account_id=configured_account_id,
+                                     matching_receipts=matching_receipts)
+                or existing.get("instagram_reel_media_id") != media_id
+                or existing.get("instagram_reel_permalink") != permalink
+                or existing.get("published_at") != when.isoformat()):
+            raise FenceBlocked("dec23_late_receipt_conflict")
+        return {name: deepcopy(bundle[name]["record"]) for name in BINDING} | {"provider_write": False,
+                                                                                "idempotent": True}
+    owner_applied = owner_reconciled_bundle(bundle)
+    if not exact_binding(bundle) and not owner_applied:
         raise FenceBlocked("dec23_late_receipt_binding_changed")
     intent = bundle["intent"]["record"]
     if not late_receipt_matches(intent, caption=caption, media_id=media_id, permalink=permalink,
@@ -551,31 +699,53 @@ def prepared_receipt_merge(bundle, *, caption, media_id, permalink, published_at
     when = datetime.fromisoformat(published_at)
     if when.tzinfo is None:
         raise FenceBlocked("dec23_late_receipt_time_unverified")
-    clock = {"key": INCIDENT_KEY, "state": "published", "published_at": when.isoformat(),
-             "instagram_reel_media_id": media_id, "not_before": (when + spacing).isoformat()}
+    normal_floor = when + spacing
     cover_record = bundle["cover"]["record"]
     clock_before = bundle["clock"]["record"]
-    if clock_before.get("key") != INCIDENT_KEY:
+    if owner_applied:
+        if clock_before != owner_clock_record():
+            raise FenceBlocked("dec23_newer_pacing_owner_do_not_overwrite")
+        normal_floor = max(normal_floor, datetime.fromisoformat(clock_before["not_before"]))
+    elif clock_before.get("key") != INCIDENT_KEY:
         raise FenceBlocked("dec23_pacing_owner_changed_do_not_overwrite")
-    if (clock_before.get("state") == "reserved" and clock_before.get("reserved_at")
+    if (not owner_applied and clock_before.get("state") == "reserved" and clock_before.get("reserved_at")
             and datetime.fromisoformat(clock_before["reserved_at"]) > when):
         raise FenceBlocked("dec23_newer_pacing_reservation_do_not_overwrite")
     pending = cover_record.get("pending")
     expected_cover = intent["rotating_cover"]
-    if pending != expected_cover:
+    if owner_applied:
+        if pending is not None:
+            raise FenceBlocked("dec23_newer_cover_reservation_do_not_overwrite")
+        prior = [row for row in cover_record.get("published", []) if row.get("key") == expected_cover["key"]]
+        if prior and prior[0].get("media_id") != media_id:
+            raise FenceBlocked("dec23_cover_receipt_conflict")
+        pending = expected_cover
+    elif pending != expected_cover:
         raise FenceBlocked("dec23_cover_reservation_changed_do_not_overwrite")
+    incident = deepcopy(intent.get("incident_fence", {}))
+    if owner_applied:
+        if incident.get("disposition") != OWNER_DISPOSITION or incident.get("never_retry") is not True:
+            raise FenceBlocked("dec23_owner_disposition_missing_during_late_receipt")
+        incident.update(outcome="late_confirmed", provider_outcome="confirmed",
+                        confirmed_at=when.isoformat(), possible_publications=1,
+                        accounting={"incident_cap_debit": 1, "confirmed_publication_at": when.isoformat(),
+                                    "incident_spacing_debit": 0})
+    clock = {"key": INCIDENT_KEY, "state": "published", "published_at": when.isoformat(),
+             "instagram_reel_media_id": media_id, "not_before": normal_floor.isoformat()}
+    published = cover_record.get("published", [])
+    published = [row for row in published if row.get("key") != expected_cover["key"]]
     return {
         "intent": {**intent, "state": "published", "instagram_reel_media_id": media_id,
                    "instagram_reel_permalink": permalink, "published_at": when.isoformat(),
-                   "incident_fence": {**intent.get("incident_fence", {}), "key": INCIDENT_KEY,
-                                      "outcome": "confirmed_published", "retry_policy": "never_retry",
-                                      "possible_publications": 1}},
+                   "incident_fence": {**incident, "key": INCIDENT_KEY, "never_retry": True,
+                                      "outcome": "late_confirmed", "possible_publications": 1}},
         "queue": {**bundle["queue"]["record"], "state": "published",
                   "instagram_reel_media_id": media_id, "delivered_at": when.isoformat(),
-                  "incident_fence": {"key": INCIDENT_KEY, "outcome": "confirmed_published",
-                                     "retry_policy": "never_retry", "possible_publications": 1}},
+                  "incident_fence": {"key": INCIDENT_KEY, "disposition": OWNER_DISPOSITION,
+                                     "outcome": "late_confirmed", "never_retry": True,
+                                     "possible_publications": 1}},
         "cover": {**cover_record, "pending": None,
-                  "published": [{**pending, "media_id": media_id}, *cover_record.get("published", [])][:12]},
+                  "published": [{**pending, "media_id": media_id}, *published][:12]},
         "clock": clock,
         "provider_write": False,
     }
@@ -584,7 +754,8 @@ def prepared_receipt_merge(bundle, *, caption, media_id, permalink, published_at
 def read_only_late_receipt_preview(token, *, snapshot=None, account_identity=None, media_receipts=None):
     """Read GitHub/Instagram evidence and prepare, but never write, an exact receipt merge."""
     snapshot = snapshot or read_current(token)
-    if (not exact_binding(snapshot.get("bundle"))
+    if (not (exact_binding(snapshot.get("bundle")) or owner_reconciled_bundle(snapshot.get("bundle"))
+             or late_confirmed_bundle(snapshot.get("bundle")))
             or snapshot.get("absent_paths") != set(ABSENT_PATHS)):
         raise FenceBlocked("dec23_late_receipt_history_binding_unverified")
     intent = snapshot["bundle"]["intent"]["record"]
@@ -627,8 +798,31 @@ def read_only_late_receipt_preview(token, *, snapshot=None, account_identity=Non
         permalink=receipt.get("permalink"), published_at=stamp.isoformat(), spacing=gap(),
         verified_account_username=account_identity["username"], verified_account_id=configured_account_id,
         configured_account_id=configured_account_id, matching_receipts=len(matches))
+    if merged.get("idempotent") is True:
+        return {"outcome": "late_confirmed_already_reconciled", "send_allowed": False,
+                "provider_write": False, "instagram_reel_media_id": str(receipt["id"]),
+                "instagram_reel_permalink": receipt["permalink"], "published_at": stamp.isoformat()}
+    path_names = {"intent": "evening-briefing/2026-12-23.json",
+                  "queue": "reel-delivery-queue/2026-12-23-news.json",
+                  "cover": "reel-cover-colors/current.json", "clock": "reel-pacing/current.json"}
+    changes = []
+    for name, path in path_names.items():
+        content = _raw_for(name, merged[name])
+        before = snapshot["bundle"][name]
+        changes.append({"path": path, "before_git_blob_sha1": before["git_blob_sha1"],
+                        "before_raw_blob_sha256": before["raw_blob_sha256"],
+                        "after_git_blob_sha1": git_blob_sha1(content),
+                        "after_raw_blob_sha256": sha256(content).hexdigest(),
+                        "content_base64": base64.b64encode(content).decode()})
+    core = {"history_branch": BRANCH, "expected_head_oid": snapshot["head"],
+            "incident_key": INCIDENT_KEY, "transition": "late_confirmed", "changes": changes,
+            "untouched": {}, "absent_paths": sorted(snapshot["absent_paths"]), "blockers": [],
+            "possible_publications": 1, "provider_write": False}
+    plan_digest = sha256(json.dumps(core, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    plan = {**core, "plan_sha256": plan_digest, "apply_available": True,
+            "activation_verdict": "ready_for_explicit_test_apply"}
     return {"outcome": "positive_receipt_needs_atomic_history_commit", "send_allowed": False,
             "provider_write": False, "expected_head_oid": snapshot["head"],
             "instagram_reel_media_id": str(receipt["id"]),
             "instagram_reel_permalink": receipt["permalink"],
-            "published_at": stamp.isoformat(), "merge": merged}
+            "published_at": stamp.isoformat(), "merge": merged, "plan": plan}

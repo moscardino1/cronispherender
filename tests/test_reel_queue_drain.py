@@ -26,6 +26,7 @@ def episode(day, slot):
 
 class State:
     def __init__(self, episodes):
+        self.token = "fixture"
         self.records = {'/contents/reel-delivery-queue/' + e['id'] + '.json': e for e in episodes}
         self.sent = []
 

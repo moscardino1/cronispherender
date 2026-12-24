@@ -56,7 +56,8 @@ class HistoryLedger:
             return None, None
         data = response.json()
         record = json.loads(base64.b64decode(data["content"]))
-        if record.get("date") != day or record.get("state") not in {"publishing", "published", "deferred"}:
+        if record.get("date") != day or record.get("state") not in {
+                "publishing", "published", "deferred", "owner_reconciled_no_send"}:
             raise RuntimeError("Invalid history publication record; review required")
         return record, data["sha"]
 

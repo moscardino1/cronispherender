@@ -310,6 +310,10 @@ def reconcile(day, token, *, edition="after_close", slot="news"):
         return None
     if previous["state"] == "deferred":
         return None
+    if previous.get("incident_fence", {}).get("disposition") == "owner_reconciled_no_send":
+        from tools.dec23_unknown_fence import read_only_late_receipt_preview
+
+        return read_only_late_receipt_preview(token)
     if previous["state"] == "publishing":
         # Keep the known Dec 23 attempt out of the legacy caption lookup and
         # independent receipt/cover writes. A positive late receipt needs the
