@@ -148,6 +148,10 @@ class GroundedNarrationResponse(BaseModel):
     lead_evidence: dict[str, object] | None = None
 
 
+class SingleSourceNarrationResponse(GroundedNarrationResponse):
+    lead_evidence: LeadEvidencePlan
+
+
 class ShortHotNarrationResponse(GroundedNarrationResponse):
     """Validate all three existing items before requesting the missing beat."""
 
@@ -1181,9 +1185,15 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                                                 "excerpts": evidence_catalog(s)} for s in sources]
         narrative_input["instruction"] = "Aim for 6–9 original sentence objects with text and evidence references, around 65 spoken words as a guide, not a limit. Explain context and mechanism clearly, resolving the hook with a concrete payoff. A shorter or longer complete story is allowed when the evidence calls for it; never pad or omit a useful fact just to hit a count. Every sentence must be supported by its selected excerpt. Use two newsrooms. No unsupported inferred mechanism, recommendation or future outcome, including in the final sentence."
         if single:
+            narrative_input["response_schema"] = SingleSourceNarrationResponse.model_json_schema()
             narrative_input["instruction"] = narrative_input["instruction"].replace(
                 "Use two newsrooms.",
                 "Use only the supplied single newsroom. Attribute the story to it by name in the spoken narration.")
+            narrative_input["instruction"] += (
+                " Return both top-level keys: sentences and lead_evidence. Put at least four complete "
+                "sentence objects in sentences, one sentence per object. In lead_evidence include "
+                "source_id, evidence_id, subject, action, and qualifications (use [] if there are none). "
+                "Keep both keys and all required fields when repairing your response.")
             narrative_input["lead_evidence_candidates"] = [
                 {"source_id": source["id"], "publisher": source["newsroom"],
                  "excerpts": evidence_catalog(source)} for source in sources]
