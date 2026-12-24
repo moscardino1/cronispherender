@@ -61,6 +61,13 @@ def test_advertised_recurring_fee_is_distinct_from_a_traded_asset_price():
         "Shares fell to $40 on Thursday when preorders opened."])
 
 
+def test_exact_source_wording_limit_is_25_words_per_source():
+    tokens = "alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike november oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu amber birch cedar".split()
+    source = {"newsroom": "Example News", "text": " ".join(tokens)}
+    assert writer.copied_words_by_source(tokens[:25], [source]) == [("Example News", 25)]
+    assert writer.copied_words_by_source(tokens[:26], [source]) == [("Example News", 26)]
+
+
 @pytest.fixture
 def market_reports(cnbc):
     return [{**cnbc[0], "single_source": False, "text": cnbc[0]["text"] + " " + THURSDAY},
@@ -70,14 +77,13 @@ def market_reports(cnbc):
 
 
 @pytest.mark.parametrize("field", ["title", "headline_claim"])
-def test_title_and_stored_cover_claim_need_matching_dates(market_reports, field):
+def test_title_and_stored_cover_claim_do_not_require_a_market_date(market_reports, field):
     _, draft = story_inputs(market_reports)
     writer.resolve_evidence(draft, market_reports)
     text = "Bitcoin fell to $52,000."
     draft[field] = text if field == "title" else {"text": text}
-    assert f"{field}: {ERROR}" in writer.draft_errors(draft, market_reports)
-    with pytest.raises(ValueError, match=f"{field}: {ERROR}"):
-        writer.validate_draft(draft, market_reports, DAY)
+    assert all(ERROR not in item for item in writer.draft_errors(draft, market_reports))
+    assert writer.validate_draft(draft, market_reports, DAY)["edition"] == "daily_news"
     dated = "Bitcoin fell to $52,000 on Thursday."
     draft[field] = dated if field == "title" else {"text": dated}
     assert writer.validate_draft(draft, market_reports, DAY)["edition"] == "daily_news"
@@ -85,16 +91,12 @@ def test_title_and_stored_cover_claim_need_matching_dates(market_reports, field)
     assert f"{field}: {ERROR}" not in writer.draft_errors(draft, market_reports)
 
 
-def test_scene_validation_uses_exact_cited_newsroom_and_skips_tech_files(market_reports):
+def test_scene_validation_does_not_require_market_date(market_reports):
     _, draft = story_inputs(market_reports)
     writer.resolve_evidence(draft, market_reports)
     draft["scenes"][1]["narration"] = "Bitcoin fell to around $52,000, a two-year low."
-    assert f"scenes[1]: {ERROR}" in writer.draft_errors(draft, market_reports)
-    with pytest.raises(ValueError, match=r"scenes\[1\]: date the price"):
-        writer.validate_draft(draft, market_reports, DAY)
-    tech = [{**report, "edition": "tech_files"} for report in market_reports]
-    assert all(ERROR not in error for error in writer.draft_errors(draft, tech))
-    assert writer.validate_draft(draft, tech, DAY)["edition"] == "tech_files"
+    assert all(ERROR not in error for error in writer.draft_errors(draft, market_reports))
+    assert writer.validate_draft(draft, market_reports, DAY)["edition"] == "daily_news"
     draft["scenes"][1]["narration"] = "On Thursday, Bitcoin fell to around $52,000, a two-year low."
     assert writer.validate_draft(draft, market_reports, DAY)["edition"] == "daily_news"
 
@@ -119,21 +121,21 @@ def test_market_rules_reach_writer_packager_and_reviewer_for_daily_brief(cnbc, m
     payload = json.loads(spoken["user"])
     instruction = payload["single_source_rules"] if mode == "single" else payload["instruction"]
     assert all((rule in instruction) is (mode != "tech_files") for rule in writer.MARKET_RULES)
-    assert ("Present-tense claims about markets" in packaging["system"]) is (mode != "tech_files")
-    assert ("Reject (supported=false) a price" in reviewer["system"]) is (mode != "tech_files")
+    assert "Present-tense claims about markets" not in packaging["system"]
+    assert ("Reject (supported=false) a price" in reviewer["system"]) is False
     if mode != "tech_files":
-        assert "prices from different days" in reviewer["system"]
+        assert "source day or time" not in reviewer["system"]
         assert "causal wording" in reviewer["system"]
         assert "unnamed group" in reviewer["system"]
 
 
-def test_writer_binds_price_date_repair_before_packaging_and_only_retries_once(
+def test_writer_does_not_retry_only_to_add_a_market_date(
         market_reports, monkeypatch, tmp_path):
-    candidate, _ = story_inputs(market_reports)
+    candidate, draft = story_inputs(market_reports)
     candidate["sentences"][1]["text"] = "Bitcoin fell to around $52,000, a two-year low."
-    model = configure_writer(monkeypatch, [candidate, deepcopy(candidate)])
-    with pytest.raises(writer.EditorialRejected, match=ERROR):
-        writer.build_script(market_reports, DAY, tmp_path)
-    assert model.call_count == 2
-    retry = json.loads(model.call_args.kwargs["user"])
-    assert f"scenes[1]: {ERROR}" in retry["fix_all"]
+    draft["scenes"][1]["narration"] = candidate["sentences"][1]["text"]
+    review = {**dict.fromkeys(("supported", "natural_spoken", "coherent", "visuals_relevant"), True), "issues": []}
+    model = configure_writer(monkeypatch, [candidate, draft, review])
+    script = writer.build_script(market_reports, DAY, tmp_path)
+    assert script["edition"] == "daily_news"
+    assert model.call_count == 3

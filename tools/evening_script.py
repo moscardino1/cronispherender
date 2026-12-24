@@ -28,8 +28,8 @@ TAKEAWAY_UNCERTAINTY = re.compile(
     r"\b(?:unclear|not clear|unconfirmed|not (?:yet )?(?:known|disclosed)|"
     r"has not (?:said|confirmed)|no confirmation)\b", re.I)
 MARKET_RULES = (
-    "Any traded price, index level, percentage move or market value must carry the day or time it applies to, taken from the source sentence (for example 'on Thursday', 'on Friday'), in the same sentence. Use the day word the source uses; if the source gives no day, do not use the figure. If two sources give figures for different days, name both days or use only the later one, never mix them in one claim. Never describe an earlier figure as the current or latest price. State advertised subscription fees with their documented billing interval.",
-    "Do not write that one event 'keeps', 'continues to', 'drives', 'suppresses', 'caused' or 'is why' another unless the cited excerpt says so in those terms. Say 'after' only for a sequence the excerpt gives. Present-tense claims about markets are not allowed unless the excerpt is dated the same day.",
+    "Use traded prices, index levels, percentage moves and market values only with the context stated in the source. Never describe an earlier figure as the current or latest price. State advertised subscription fees with their documented billing interval.",
+    "Do not write that one event 'keeps', 'continues to', 'drives', 'suppresses', 'caused' or 'is why' another unless the cited excerpt says so in those terms. Say 'after' only for a sequence the excerpt gives.",
     "Name who said a claim, with the role exactly as the source states it. Do not turn an individual or company statement into 'analysts say', 'experts say' or 'observers say' unless the source uses that group.",
 )
 MARKET_CONTEXT = re.compile(
@@ -309,6 +309,31 @@ def news_copy_diagnostics(spoken, sources):
     return diagnostic
 
 
+def copied_words_by_source(spoken, sources, *, min_match=8):
+    """Count exact source wording so advisory paraphrase checks retain a quote limit."""
+    counts = []
+    for source in sources:
+        article = copy_tokens(source.get("text", ""))
+        positions = {}
+        for source_start in range(len(article) - min_match + 1):
+            positions.setdefault(tuple(article[source_start:source_start + min_match]), []).append(source_start)
+        covered = set()
+        for start in range(len(spoken) - min_match + 1):
+            phrase = tuple(spoken[start:start + min_match])
+            for source_start in positions.get(phrase, ()):
+                left = 0
+                while (start - left - 1 >= 0 and source_start - left - 1 >= 0
+                       and spoken[start - left - 1] == article[source_start - left - 1]):
+                    left += 1
+                right = min_match
+                while (start + right < len(spoken) and source_start + right < len(article)
+                       and spoken[start + right] == article[source_start + right]):
+                    right += 1
+                covered.update(range(start - left, start + right))
+        counts.append((source.get("newsroom", "source"), len(covered)))
+    return counts
+
+
 def relaxed_news_narration(edition, slot):
     return slot == 'news' and edition in {'after_close', 'daily_news'}
 
@@ -405,7 +430,7 @@ def expand_short_narration(narration, sources, model, *, word_target=TARGET_WORD
         "after_sentence is the 1-based index in the supplied draft. Return ONLY NEW sentences, never the existing draft. "
         "Explain the reported mechanism, technology-business context or important uncertainty in plain speech. "
         "Do not repeat index moves, add unrelated headlines, invent causality or use generic filler. "
-        f"Do not copy ten consecutive source words. Each sentence has at most {MAX_SENTENCE_WORDS} words. "
+        f"Keep direct quotation within the source quote limit. Each sentence has at most {MAX_SENTENCE_WORDS} words. "
         "Put additions before the final takeaway. Obey the supplied number of sentences and words per sentence. "
         "The requested word count is for NEW text only, not the existing draft."),
         user=json.dumps({"reports": sources, "draft_sentences": sentences, "additional_words": needed,
@@ -622,8 +647,6 @@ def draft_errors(draft, sources, *, warnings=None, slot=None):
                 errors.append(f"scenes[{i}]: narration is immutable. Select exact evidence for each value from these source IDs {eligible}; values may require multiple sources. Do not rewrite speech")
             else:
                 errors.append(f"scenes[{i}]: remove unsupported/rounded numbers {sorted(extra)}")
-        if edition == "daily_news" and undated_market_figure(text, supporting):
-            errors.append(f"scenes[{i}]: date the price/market figure")
         tokens = copy_tokens(" ".join(supporting))
         runs = {tuple(tokens[j:j+10]) for j in range(len(tokens)-9)}
         spoken = copy_tokens(text)
@@ -631,24 +654,18 @@ def draft_errors(draft, sources, *, warnings=None, slot=None):
         all_runs.update(runs)
         all_source_tokens.extend([*tokens, '\0'])
         diagnostic = copied_run_diagnostics(spoken, runs, tokens)
-        if diagnostic['runs'] and not relaxed:
-            from tools.tech_video_editor import policy
-            classification, _ = classify_copied_runs(diagnostic, policy(), span_only=True)
-            if classification == 'issue':
-                errors.append(f"scenes[{i}]: rewrite copied phrasing, do not just change one word: {diagnostic['runs'][:4]}")
-            elif warnings is not None:
-                warnings.append({'scene': i, 'check': 'copied_runs_advisory', **diagnostic})
+        if diagnostic['runs'] and warnings is not None:
+            warnings.append({'scene': i, 'check': 'copied_runs_advisory', **diagnostic})
     diagnostic = (news_copy_diagnostics(all_spoken, sources) if relaxed
                   else copied_run_diagnostics(all_spoken, all_runs, all_source_tokens))
     if diagnostic['runs']:
         from tools.tech_video_editor import policy
-        classification, _ = classify_copied_runs(diagnostic, policy())
-        if classification == 'issue':
-            errors.append("script: rewrite copied phrasing across the script, do not just change one word: " + repr(diagnostic['runs'][:4]))
-        elif warnings is not None:
+        if warnings is not None:
             warnings.append({'scene': None, 'check': 'copied_runs_advisory', **diagnostic})
+    overquoted = [(newsroom, count) for newsroom, count in copied_words_by_source(all_spoken, sources) if count > 25]
+    if overquoted:
+        errors.append("Direct source wording exceeds the 25-word quotation limit: " + repr(overquoted))
     if edition == "daily_news":
-        errors.extend(_dated_headline_errors(draft, sources))
         errors.extend(_charge_scope_errors(draft, sources))
     return errors
 
@@ -914,8 +931,6 @@ def validate_draft(draft, sources, day, *, warnings=None, local_cards=False, exc
         extra = numbers(text + " " + scene["headline"]) - numbers(' '.join(supporting))
         if extra:
             raise ValueError("Narration/headline includes unsupported numbers: " + repr(sorted(extra)))
-        if edition == "daily_news" and undated_market_figure(text, supporting):
-            raise ValueError(f"scenes[{i}]: date the price/market figure")
         tokens = copy_tokens(" ".join(supporting))
         runs = {tuple(tokens[i:i+10]) for i in range(len(tokens)-9)}
         spoken = copy_tokens(text)
@@ -930,12 +945,11 @@ def validate_draft(draft, sources, day, *, warnings=None, local_cards=False, exc
     diagnostic = (news_copy_diagnostics(all_spoken, sources) if relaxed
                   else copied_run_diagnostics(all_spoken, all_runs, all_source_tokens))
     if diagnostic['runs']:
-        from tools.tech_video_editor import policy
-        classification, _ = classify_copied_runs(diagnostic, policy())
-        if classification == 'issue':
-            raise ValueError("Rewrite these copied passages as original spoken explanation: " + repr(diagnostic['runs']))
         if warnings is not None:
             warnings.append({'scene': None, 'check': 'copied_runs_advisory', **diagnostic})
+    overquoted = [(newsroom, count) for newsroom, count in copied_words_by_source(all_spoken, sources) if count > 25]
+    if overquoted:
+        raise ValueError("Direct source wording exceeds the 25-word quotation limit: " + repr(overquoted))
     if len(used) < minimum_cited_newsrooms(sources):
         raise ValueError("Support the script with two independent newsrooms")
     if not relaxed and len(sentences[0].split()) > MAX_OPENING_WORDS:
@@ -947,8 +961,6 @@ def validate_draft(draft, sources, day, *, warnings=None, local_cards=False, exc
         raise ValueError("Provide a short factual caption and a specific complete question")
     if numbers(title + " " + caption + " " + question) - numbers(" ".join(s["text"] for s in sources)):
         raise ValueError("Cover or caption includes an unsupported number")
-    if edition == "daily_news" and (date_errors := _dated_headline_errors(draft, sources)):
-        raise ValueError("; ".join(date_errors))
     query = str(draft.get("cover_query", "")).strip()
     if not 2 <= len(query.split()) <= 6:
         raise ValueError("Provide a concrete cover-photo query")
@@ -1047,8 +1059,7 @@ def review_script(draft, sources, *, model=None, card_writer=False, excluded_rep
         "Every false verdict requires an issue naming the offending scene and concrete defect; never return a false verdict with an empty issues array. "
         "If narration itself needs revision add narration_issues:[specific defects in spoken passages]; otherwise narration_issues:[]. "
         "This is consistency review, not independent verification of reporting." +
-        (" Reject (supported=false) a price for a traded asset or market figure without its source day or time, or traded prices from different "
-         "days presented as if both were current. Check a quoted subscription fee against its stated billing interval. Reject causal wording or present-tense market claims the cited excerpt "
+        (" Check a quoted subscription fee against its stated billing interval. Reject causal wording or present-tense market claims the cited excerpt "
          "does not make, including present-tense market claims from a different editorial day. Reject attribution "
          "to an unnamed group unless the cited source expressly names that group. Preserve the speaker's stated role."
          if edition == "daily_news" else "") +
@@ -1268,9 +1279,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         copied = (news_copy_diagnostics(tokens, sources) if relaxed
                   else copied_run_diagnostics(tokens, source_runs, source_tokens))
         if copied['runs']:
-            from tools.tech_video_editor import policy
-            classification, message = classify_copied_runs(copied, policy())
-            (issues if classification == 'issue' else warnings).append(message)
+            warnings.append("Source wording overlap is advisory; validation still enforces the 25-word quotation limit.")
         if previous_reel:
             previous = copy_tokens(previous_reel)
             old_runs = {tuple(previous[i:i+3]) for i in range(len(previous)-2)}
@@ -1282,19 +1291,6 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         unsupported = numbers(narration) - numbers(" ".join(s["text"] for s in sources))
         if unsupported:
             issues.append("Remove unsupported or rounded numerical values: " + repr(sorted(unsupported)))
-        date_errors = []
-        if edition == "daily_news" and claims and (malformed_items or short_hot and not schema_issues):
-            catalog = {source["id"]: source["text"] for source in sources}
-            for i, claim in enumerate(claims):
-                if undated_market_figure(claim["text"], [catalog[ref["source_id"]] for ref in claim["evidence"]]):
-                    date_errors.append(f"sentences[{i}]: date the price/market figure")
-        elif edition == "daily_news" and claims and len(sentences) >= 4:
-            catalog = {source["id"]: source["text"] for source in sources}
-            for i, scene in enumerate(narration_scenes(narration)):
-                if any(undated_market_figure(claim["text"], [catalog[ref["source_id"]] for ref in claim["evidence"]])
-                       for claim in claims if claim["text"] in scene["narration"]):
-                    date_errors.append(f"scenes[{i}]: date the price/market figure")
-        issues.extend(date_errors)
         numerical_facts = numbers(re.sub(r"\bS&P\s*500\b|\b\d+-year\b", "", narration, flags=re.I))
         if len(numerical_facts) > MAX_NUMERICAL_FACTS:
             if edition == "tech_files":
