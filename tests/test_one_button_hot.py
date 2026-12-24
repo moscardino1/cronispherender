@@ -216,6 +216,37 @@ def test_direct_account_story_is_matched_across_headlines_and_urls():
     assert not hot.overlap(independent, known)
 
 
+def test_existing_one_post_marker_fences_hot_before_fresh_story_selection(monkeypatch):
+    day = "2026-12-24"
+    arm(monkeypatch, day)
+    marker = Mock()
+    monkeypatch.setattr(hot, "first_marker", Mock(return_value=(marker, True)))
+    recent = Mock(return_value=[])
+    monkeypatch.setattr("tools.run_evening_briefing_job.recent_story_context", recent)
+    with pytest.raises(manual_reel.Held, match="one_post_marker_exists"):
+        hot.context("fixture", local(day, "10:00"))
+    recent.assert_not_called()
+
+
+def test_unresolved_dec23_brief_claim_stays_in_hot_duplicate_fence(monkeypatch):
+    from unittest.mock import Mock
+
+    old = hot.story_claims.development(
+        urls=["https://www.theverge.com/2026/12/23/archive-access"],
+        title="Archive access testing expands",
+        narration="The archive is testing a new access system.")
+    document = {"version": 1, "claims": {"dec23-brief": {
+        "day": "2026-12-23", "slot": "news", "state": "legacy", "story": old}}}
+    claims = Mock()
+    claims.read_claims.return_value = (document, "fixture-sha")
+    monkeypatch.setattr(hot.story_claims, "GitHubClaims", lambda token: claims)
+
+    known = hot.shared_stories("fixture", local("2026-12-24", "10:00"))
+    candidate = [{"title": "Archive access testing expands", "url": "https://www.theverge.com/2026/12/23/archive-access"}]
+    assert known == [old]
+    assert hot.overlap(candidate, known)
+
+
 @pytest.mark.parametrize("suffix", ["+0000", "Z", "+00:00", "-0500"])
 def test_instagram_history_reads_graph_offsets_on_render(monkeypatch, suffix):
     from datetime import timedelta

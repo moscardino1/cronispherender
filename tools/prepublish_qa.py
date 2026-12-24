@@ -118,7 +118,12 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         independent_photo = script.get("one_button_hot") == white_story.HOT_MEME
         opening_photo = folder / hot_photo_opener.FILENAME
         kinds = [meta.get("kind", "video") for meta in visuals]
-        accepted = {"video", manual_reel_still.KIND} if white and script.get("manual_reel") else {"video"}
+        from tools.source_explainer_card import KIND as EXPLAINER_CARD_KIND
+        accepted = {"video", manual_reel_still.KIND}
+        if independent_photo:
+            accepted.add(EXPLAINER_CARD_KIND)
+        elif not (white and script.get("manual_reel")):
+            accepted = {"video"}
         if not set(kinds) <= accepted or (not independent_photo and kinds.count(manual_reel_still.KIND) > 1):
             raise ValueError("A narrated scene lacks reviewed moving footage or permitted still provenance")
         from tools.evening_render import cut_scene_plan, footage_cuts
@@ -135,9 +140,18 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
             if script["scene_timing"] != [{"start": s["start"], "end": s["end"]} for s in aligned]:
                 raise ValueError("Merged shot timing differs from approved speech")
         metadata_reviews = []
+        from tools.white_footage import WHITE_METADATA_METHOD
         for (i, cut, covered), meta in zip(cuts, visuals):
+            if meta.get("kind") == EXPLAINER_CARD_KIND:
+                if not independent_photo:
+                    raise ValueError("Source explainer cards are limited to the Hot fallback")
+                from tools.evening_render import cut_scene_plan
+                from tools.source_explainer_card import validate as validate_explainer_card
+                _, scene = cut_scene_plan(script, i, cut, covered, metadata_method=WHITE_METADATA_METHOD)
+                validate_explainer_card(scene, script.get("sources", []), meta, i,
+                                        path=folder / f"source_explainer_{i}.png")
+                continue
             if meta.get("kind") == manual_reel_still.KIND:
-                from tools.white_footage import WHITE_METADATA_METHOD
                 if independent_photo:
                     if i == 0 and covered is None and opening_photo.is_file() and not opening_photo.is_symlink():
                         subject = hot_photo_opener.plan(script)

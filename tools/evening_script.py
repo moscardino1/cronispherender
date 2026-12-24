@@ -187,6 +187,25 @@ def require_single_source_coverage(scenes, cover):
         raise ValueError("Single-source hook must carry the report's lead")
 
 
+def targeted_narration_repair(issues):
+    """Keep hard evidence checks and give the writer concrete source repair steps."""
+    issue_text = " ".join(issues).casefold()
+    directions = []
+    if any(term in issue_text for term in ("unsupported numeric", "unsupported or rounded numerical", "numerical facts; maximum")):
+        directions.append(
+            "For every numerical mismatch, use only the exact figure, unit, period and wording present in the cited source excerpt. "
+            "If the source says a decade such as 1990s, do not turn it into a year such as 1990. "
+            "Remove any figure that cannot be matched exactly; never estimate or round it."
+        )
+    if "single-source hook must carry the report's lead" in issue_text:
+        directions.append(
+            "Repair the opening against must_cover.lede: name the same subject and action in cautious words, "
+            "preserve the source's qualifiers, and bind the sentence to the exact excerpt that contains the lead. "
+            "Do not add an inferred cause or a new figure."
+        )
+    return " " + " ".join(directions) if directions else ""
+
+
 class GroundedSentenceShapeError(ValueError):
     def __init__(self, claims=(), items=()):
         super().__init__("Each grounded item must be one complete sentence")
@@ -968,10 +987,8 @@ def validate_draft(draft, sources, day, *, warnings=None, local_cards=False, exc
         raise ValueError("Provide a concrete cover-photo query")
     if single_source(sources):
         newsroom = sources[0]["newsroom"]
-        if newsroom not in speech or (
-            not omit_why and newsroom not in caption and newsroom not in str(draft.get("why_it_matters", ""))
-        ):
-            raise ValueError(f"Single-source story must name {newsroom} in narration and caption")
+        if newsroom not in speech:
+            raise ValueError(f"Single-source story must name {newsroom} in narration")
         source_text = " ".join(s["text"] for s in sources).lower()
         for match in UNCONFIRMED_EVENT.finditer(" ".join((title, speech, caption, question))):
             if match[0].lower() not in source_text:
@@ -1178,8 +1195,9 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         if single:
             packaging_system = packaging_system.replace(
                 "Use two independent newsrooms across scenes.",
-                f"Use only the supplied newsroom across scenes. Name {sources[0]['newsroom']} in why_it_matters. "
-                "Keep the title and caption cautious and preserve estimates and uncertainty.")
+                f"Use only the supplied newsroom across scenes. The final caption automatically appends its verified "
+                f"Source line for {sources[0]['newsroom']}; do not force the newsroom name into why_it_matters. "
+                "Keep the title and why_it_matters cautious and preserve estimates and uncertainty.")
         elif edition == "tech_files":
             packaging_system = packaging_system.replace(
                 "Use two independent newsrooms across scenes.",
@@ -1357,6 +1375,7 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 "Never round a value or turn an exact reported comparison into an unsupported claim. "
                 "Recheck every returned sentence, including newly introduced wording, within the TOTAL word budget."
             )
+        rewrite["revision_instruction"] += targeted_narration_repair(issues)
         narrative_user = json.dumps(rewrite)
     else:
         raise EditorialRejected("Original narration failed before packaging: " + " | ".join(issues))

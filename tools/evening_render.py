@@ -449,12 +449,18 @@ def select_white_footage(script, scenes, folder, used_clips, *, record_usage=Tru
                 else:
                     stills.add(clips[i][2]["stock_url"])
                     continue
-            if script.get("manual_reel") and "white_shot_repair" not in script:
+            if script.get("manual_reel") and ("white_shot_repair" not in script or script.get("one_button_hot")):
                 from tools.manual_reel_still import select
 
                 if still := select(*plans[i], i, folder, stills, evidence_fallback=bool(script.get("one_button_hot"))):
                     clips[i] = still
                     print(f"WHITE_PHOTO_FALLBACK scene={i} reason=no_compliant_video", flush=True)
+                    continue
+            if script.get("one_button_hot"):
+                from tools.source_explainer_card import prepare
+
+                if card := prepare(script, scene, i, folder):
+                    clips[i] = card
                     continue
             if not record_usage:
                 exc.cleared = {j: clip[2].get("stock_query") or clip[2].get("stock_url", "credited_still")
@@ -620,9 +626,20 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
                 if not photo_url or photo_url in seen_still_urls:
                     raise FootageMetadataNoMatch(i, reason="white_meme_requires_distinct_subject_photo")
                 seen_still_urls.add(photo_url)
+            elif kind == "source_explainer_card":
+                from tools.source_explainer_card import validate
+
+                validate(visual_scene, script.get("sources", []), meta, i, path=media)
             else:
-                raise FootageMetadataNoMatch(i, reason="white_meme_requires_distinct_video_or_subject_photo")
+                raise FootageMetadataNoMatch(i, reason="white_meme_requires_video_photo_or_source_card")
         if kind != "video":
+            if kind == "source_explainer_card":
+                from tools.manual_reel_still import render as render_still
+
+                scene_assets.append(meta)
+                render_still(media, segment_audio, destination, seconds, ffmpeg)
+                parts.append(destination)
+                continue
             if not script.get("manual_reel") or kind != manual_reel_still.KIND:
                 raise RuntimeError("A narrated scene requires real licensed footage or an explicitly credited still")
             scene_assets.append(meta)
@@ -646,6 +663,9 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
         _render_daily_stock_segment(clip=media, source_credit="",
                                     subject_box=subject_bounds(meta), hidden_lead_in=hidden, **kwargs)
         parts.append(destination)
+    if hot_meme:
+        card_count = sum(meta.get("kind") == "source_explainer_card" for meta in scene_assets)
+        print(f"WHITE_EXPLAINER_CARD_COUNT count={card_count} scenes={len(scene_assets)}", flush=True)
     dating = {"original_day": day} if script.get("replay") else {}
     cover = folder / "reel_cover.jpg"
     options = {}

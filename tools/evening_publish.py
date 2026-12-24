@@ -234,16 +234,27 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
     visuals = quality.get("scene_visuals", [])
     from tools.evening_render import cut_scene_plan, footage_cuts
     from tools.manual_reel_still import KIND
+    from tools.source_explainer_card import KIND as EXPLAINER_CARD_KIND
+    one_button_hot = script.get("one_button_hot") == white_story.HOT_MEME
     kinds = {"video", KIND} if white and script.get("manual_reel") else {"video"}
+    if one_button_hot:
+        kinds.add(EXPLAINER_CARD_KIND)
     cuts = footage_cuts(script)
-    if (not isinstance(visuals, list) or len(visuals) != len(cuts) or any(
-            item.get("scene") != i or item.get("kind") not in kinds or not all(item.get(k) for k in
-                ("stock_url", "stock_author", "stock_license", "stock_license_url"))
-            for (i, _, _), item in zip(cuts, visuals))):
+    if not isinstance(visuals, list) or len(visuals) != len(cuts):
         raise ValueError("Every narrated scene requires licensed moving video")
     from tools.tech_video_review import known_subject_mismatch
     for (index, scene, covered), asset in zip(cuts, visuals):
+        if asset.get("scene") != index or asset.get("kind") not in kinds:
+            raise ValueError("Every narrated scene requires licensed moving video")
         _, contract = cut_scene_plan(script, index, scene, covered)
+        if asset.get("kind") == EXPLAINER_CARD_KIND:
+            if not one_button_hot:
+                raise ValueError("Source explainer cards are limited to the Hot fallback")
+            from tools.source_explainer_card import validate as validate_explainer_card
+            validate_explainer_card(contract, sources, asset, index)
+            continue
+        if not all(asset.get(k) for k in ("stock_url", "stock_author", "stock_license", "stock_license_url")):
+            raise ValueError("Every narrated scene requires licensed moving video")
         if known_subject_mismatch(contract, asset):
             raise ValueError("Known wrong footage cannot satisfy the narrated subject")
     for field, filename in [("sha256", "evening-briefing.mp4"), ("script_sha256", "script.json"),

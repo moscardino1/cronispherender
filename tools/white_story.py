@@ -293,7 +293,10 @@ def required_text_pixels(frame, plate, box):
 def visual_credits(art, footage):
     credits = [art["credit"] + " / " + art["source_url"]]
     from tools.manual_reel_still import KIND
+    from tools.source_explainer_card import KIND as EXPLAINER_CARD_KIND
     for record in footage:
+        if record.get("kind") == EXPLAINER_CARD_KIND:
+            continue
         if record.get("locked_archive"):
             kind = "Archive photo" if record.get("kind") == KIND else "Archive footage"
             label = (kind + ": " + record["stock_author"] + " / " + record["stock_capture_date"]
