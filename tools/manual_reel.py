@@ -79,7 +79,7 @@ def require_format(artifact, *, publish=False):
         raise Held("MUSIC_NOT_APPLIED")
 
 
-def ledger_preflight(token, day, slot, *, inspect_dispatch=None):
+def ledger_preflight(token, day, slot, *, inspect_dispatch=None, fresh_hot=False):
     """Treat older queue entries as evidence and require reconciliation before reuse."""
     from tools.delivery_queue import DeliveryQueue
     from tools.evening_publish import ledger_for
@@ -93,7 +93,18 @@ def ledger_preflight(token, day, slot, *, inspect_dispatch=None):
         ledger = ledger_for(edition, token, slot=news_slot)
         for stamp in (day, before):
             dispatch_checked = False
-            queued, _ = queue.read(f"{stamp}-{lane}")
+            queued, queue_sha = queue.read(f"{stamp}-{lane}")
+            if fresh_hot and stamp == "2026-12-23" and lane == "news" and queued:
+                from tools.dec23_unknown_fence import BINDING
+
+                record, intent_sha = ledger.read(stamp)
+                # Only the exact known legacy pair can be ignored as a delivery
+                # reservation. Its story is still excluded by the candidate gate.
+                if (queue_sha == BINDING["queue"]["git_blob_sha1"]
+                        and intent_sha == BINDING["intent"]["git_blob_sha1"]
+                        and queued.get("state") == "queued"
+                        and record and record.get("state") == "publishing"):
+                    continue
             # Rows visited here are historical evidence, not the candidate
             # currently being sent. Their lease, dispatch, and intent rules
             # below remain authoritative. The new-candidate fence runs at

@@ -25,6 +25,10 @@ ROUTE = "/api/one-button-hot"
 AUDIENCE = "cronisphere-render-one-button-hot"
 CHECK_AUDIENCE = "cronisphere-render-one-button-hot-check"
 WORKFLOW = render_reel_preview.WORKFLOW_REF
+FRESH_WORKFLOW = "moscardino1/cronispherender/.github/workflows/fresh-hot-reel.yml@refs/heads/main"
+FRESH_ROUTE = "/api/fresh-hot-reel"
+FRESH_AUDIENCE = "cronisphere-render-fresh-hot-reel"
+FRESH_CHECK_AUDIENCE = "cronisphere-render-fresh-hot-reel-check"
 ENVIRONMENT = "cronisphere-one-button-hot"
 ACCOUNT = "cronispherenews"
 OWNER_ACTOR_ID = "9267948"  # GitHub moscardino1, one-post pilot only.
@@ -169,10 +173,12 @@ def overlap(sources, known):
     return any(story_claims.same_development(story, existing) for existing in known)
 
 
-def incident_preflight(token, candidate):
+def incident_preflight(token, candidate, *, fresh_hot=False):
     from tools.dec23_unknown_fence import FenceBlocked, require_preflight
 
     try:
+        if fresh_hot:
+            return require_preflight(token, candidate=candidate, active=False)
         return require_preflight(token, candidate=candidate)
     except FenceBlocked as exc:
         # Render's route exposes a stable hold reason, never provider/history
@@ -248,7 +254,7 @@ def inspect_legacy_dispatch(record, day, lane):
     return True
 
 
-def account_snapshot(token, at, *, preflight_only=False):
+def account_snapshot(token, at, *, preflight_only=False, fresh_hot=False):
     from tools import evening_publish, instagram_graph, reel_pacing
     from tools.delivery_queue import DeliveryQueue
     from tools.tech_drawn_state import TechDrawnLedger
@@ -267,7 +273,8 @@ def account_snapshot(token, at, *, preflight_only=False):
         own, _ = evening_publish.ledger_for("daily_news", token, slot="hot").read(day)
         if own:
             raise manual_reel.Held("hot_has_existing_intent_or_receipt")
-        receipts = manual_reel.ledger_preflight(token, day, "hot", inspect_dispatch=inspect_legacy_dispatch)
+        receipts = (manual_reel.ledger_preflight(token, day, "hot", fresh_hot=True) if fresh_hot else
+                    manual_reel.ledger_preflight(token, day, "hot", inspect_dispatch=inspect_legacy_dispatch))
         for stamp in (day, (at.date() - timedelta(days=1)).isoformat()):
             drawn, _ = TechDrawnLedger(token).read(stamp)
             queued, _ = DeliveryQueue(token).read(f"{stamp}-tech_drawn")
@@ -283,12 +290,13 @@ def account_snapshot(token, at, *, preflight_only=False):
     return media, receipts
 
 
-def context(token, at, *, verify_only=False):
+def context(token, at, *, verify_only=False, fresh_hot=False):
     from tools.dec23_unknown_fence import require_preflight
 
     # Story selection and rendering are preparatory. The candidate-aware live
     # decision runs after the same-run export is verified in submit().
-    require_preflight(token, mode="private")
+    if not fresh_hot:
+        require_preflight(token, mode="private")
     from tools.reel_cover_colors import plan
     from tools.run_evening_briefing_job import recent_story_context
 
@@ -299,10 +307,11 @@ def context(token, at, *, verify_only=False):
             raise manual_reel.Held("one_post_marker_exists")
     with read_check("approved_music"):
         music_file()
-    media, receipts = account_snapshot(token, at, preflight_only=verify_only)
+    options = {"fresh_hot": True} if fresh_hot else {}
+    media, receipts = account_snapshot(token, at, preflight_only=verify_only, **options)
     day = at.date().isoformat()
     with read_check("cover_history"):
-        color = plan(token, f"{day}-hot")
+        color = plan(token, f"{day}-hot", **options)
         if not color:
             raise manual_reel.Held("cover_rotation_unavailable")
     with read_check("shared_story_history"):
@@ -411,7 +420,7 @@ def check_export(folder, day, run_id):
     return artifact
 
 
-def submit(folder, manifest, token, run_id, *, caller_check):
+def submit(folder, manifest, token, run_id, *, caller_check, fresh_hot=False):
     from tools import evening_publish, instagram_graph
 
     at = now()
@@ -424,7 +433,8 @@ def submit(folder, manifest, token, run_id, *, caller_check):
         check_binding(folder, manifest, day, run_id)
 
     exact()
-    media, durable = account_snapshot(token, at)
+    options = {"fresh_hot": True} if fresh_hot else {}
+    media, durable = account_snapshot(token, at, **options)
     artifact = check_export(folder, day, run_id)
     script = artifact["script"]
     from tools.reel_formats import marker_for
@@ -434,7 +444,7 @@ def submit(folder, manifest, token, run_id, *, caller_check):
         "caption_digest": sha256(artifact["caption"].strip().encode()).hexdigest(),
         "video_sha256": artifact["quality"].get("sha256"),
         "cover_sha256": artifact["quality"].get("cover_sha256"),
-    })
+    }, **options)
     if overlap(script["sources"], shared_stories(token, at) + account_stories(media)):
         raise manual_reel.Held("development_already_published")
     manual_reel.check_account(at, script, durable=durable, media=reel_receipts(media), enforce_time=False)
@@ -453,14 +463,15 @@ def submit(folder, manifest, token, run_id, *, caller_check):
             "caption_digest": sha256(artifact["caption"].strip().encode()).hexdigest(),
             "video_sha256": artifact["quality"].get("sha256"),
             "cover_sha256": artifact["quality"].get("cover_sha256"),
-        })
+        }, **options)
         at = now()
         recent = instagram_graph.recent_reel_receipts(at - timedelta(days=7), include_feed=True)
         if overlap(script["sources"], account_stories(recent)):
             raise manual_reel.Held("development_already_published")
         manual_reel.check_account(at, script, durable=durable, media=reel_receipts(recent), enforce_time=False)
         exact()
-        claim = ledger.consume({"route": ROUTE_ID, "run_id": run_id, "slot": "hot", "date": day,
+        claim = ledger.consume({"route": "fresh-hot-v1" if fresh_hot else ROUTE_ID,
+                                "run_id": run_id, "slot": "hot", "date": day,
                                 "manifest_sha256": one_reel_pilot.manifest_digest(manifest)}, run_id, run_id)
         # Revalidate the exact caller and immutable export after consuming the
         # one-post marker, immediately before evening_publish reaches Meta.
@@ -468,7 +479,7 @@ def submit(folder, manifest, token, run_id, *, caller_check):
 
     try:
         result = evening_publish.publish(folder, day, token, manual=True, slot="hot",
-                                         one_button_before_provider=fence)
+                                         one_button_before_provider=fence, **options)
         return confirmed(result)
     except Exception:
         # Read back the exact media receipt. Never submit the archive or call
@@ -479,10 +490,17 @@ def submit(folder, manifest, token, run_id, *, caller_check):
             raise manual_reel.Held("send_not_confirmed_reconcile_before_any_new_send") from None
 
 
-def register(app, publish_lock):
-    from flask import jsonify, request, send_file
+def register(app, publish_lock, *, fresh_hot=False):
+    from flask import Blueprint, jsonify, request, send_file
 
-    def authorized(run_id, *, audience=AUDIENCE):
+    receiver = Blueprint("fresh_hot_reel", __name__) if fresh_hot else app
+    route = FRESH_ROUTE if fresh_hot else ROUTE
+    live_audience = FRESH_AUDIENCE if fresh_hot else AUDIENCE
+    check_audience = FRESH_CHECK_AUDIENCE if fresh_hot else CHECK_AUDIENCE
+    workflow = FRESH_WORKFLOW if fresh_hot else WORKFLOW
+    options = {"fresh_hot": True} if fresh_hot else {}
+
+    def authorized(run_id, *, audience=live_audience):
         try:
             require_run_id(run_id)
         except ValueError:
@@ -491,8 +509,8 @@ def register(app, publish_lock):
         valid = (not request.args and scheme.lower() == "bearer"
                  and render_reel_preview.authorized_action(
                      bearer, run_id, os.getenv("RENDER_GIT_COMMIT"), audience=audience,
-                     workflow=WORKFLOW, environment=ENVIRONMENT, actor_id=OWNER_ACTOR_ID))
-        if valid and audience == AUDIENCE:
+                     workflow=workflow, environment=ENVIRONMENT, actor_id=OWNER_ACTOR_ID))
+        if valid and audience == live_audience:
             from flask import g
             g.one_button_hot_run_id = run_id
         return valid
@@ -503,11 +521,11 @@ def register(app, publish_lock):
     def failure():
         return jsonify({"held": True, "reason": "receiver_could_not_verify_safe_delivery"}), 503
 
-    @app.get(ROUTE + "/status")
+    @receiver.get(route + "/status")
     def status():
         return jsonify({"enabled": enabled(), "commit": os.getenv("RENDER_GIT_COMMIT")})
 
-    @app.put(ROUTE + "/approved-music")
+    @receiver.put(route + "/approved-music")
     def load_approved_music():
         secret = os.getenv("DASHBOARD_SECRET", "").encode()
         supplied = request.headers.get("X-Dashboard-Secret", "").encode()
@@ -528,12 +546,12 @@ def register(app, publish_lock):
             ready.replace(EPHEMERAL_KIT)
         return jsonify({"stored": True, "sha256": KIT_SHA})
 
-    @app.get(ROUTE + "/<run_id>/no-send")
+    @receiver.get(route + "/<run_id>/no-send")
     def preflight_no_send(run_id):
-        if not authorized(run_id, audience=CHECK_AUDIENCE):
+        if not authorized(run_id, audience=check_audience):
             return jsonify({"ok": False}), 404
         try:
-            policy = context(state_token(), now(), verify_only=True)
+            policy = context(state_token(), now(), verify_only=True, **options)
             response = jsonify({**policy, "account": ACCOUNT, "send_attempted": False,
                                 "commit": os.getenv("RENDER_GIT_COMMIT")})
             response.headers["Cache-Control"] = "private, no-store"
@@ -543,9 +561,9 @@ def register(app, publish_lock):
         except Exception:
             return failure()
 
-    @app.get(ROUTE + "/<run_id>/no-send/music")
+    @receiver.get(route + "/<run_id>/no-send/music")
     def check_music(run_id):
-        if not authorized(run_id, audience=CHECK_AUDIENCE):
+        if not authorized(run_id, audience=check_audience):
             return jsonify({"ok": False}), 404
         try:
             response = send_file(music_file(), conditional=False, etag=False)
@@ -578,9 +596,9 @@ def register(app, publish_lock):
                     raise manual_reel.Held("invalid_same_run_archive") from None
                 yield folder, manifest
 
-    @app.post(ROUTE + "/<run_id>/no-send/export")
+    @receiver.post(route + "/<run_id>/no-send/export")
     def inspect_export(run_id):
-        if not authorized(run_id, audience=CHECK_AUDIENCE):
+        if not authorized(run_id, audience=check_audience):
             return jsonify({"ok": False}), 404
         try:
             with read_check("uploaded_white_meme_export"):
@@ -594,13 +612,13 @@ def register(app, publish_lock):
         except manual_reel.Held as exc:
             return held(exc)
 
-    @app.get(ROUTE + "/<run_id>/context")
+    @receiver.get(route + "/<run_id>/context")
     def read_context(run_id):
         if not authorized(run_id):
             return jsonify({"ok": False}), 404
         try:
             require_enabled()
-            result = jsonify(context(state_token(), now()))
+            result = jsonify(context(state_token(), now(), **options))
             result.headers["Cache-Control"] = "private, no-store"
             return result
         except manual_reel.Held as exc:
@@ -608,7 +626,7 @@ def register(app, publish_lock):
         except Exception:
             return failure()
 
-    @app.get(ROUTE + "/<run_id>/music")
+    @receiver.get(route + "/<run_id>/music")
     def get_music(run_id):
         if not authorized(run_id):
             return jsonify({"ok": False}), 404
@@ -624,7 +642,7 @@ def register(app, publish_lock):
         except Exception:
             return failure()
 
-    @app.get(ROUTE + "/<run_id>/receipt")
+    @receiver.get(route + "/<run_id>/receipt")
     def get_receipt(run_id):
         if not authorized(run_id):
             return jsonify({"ok": False}), 404
@@ -635,7 +653,7 @@ def register(app, publish_lock):
         except Exception:
             return failure()
 
-    @app.post(ROUTE + "/<run_id>/send")
+    @receiver.post(route + "/<run_id>/send")
     def send(run_id):
         if not authorized(run_id):
             return jsonify({"ok": False}), 404
@@ -654,7 +672,7 @@ def register(app, publish_lock):
                     from flask import g
                     if getattr(g, "one_button_hot_run_id", None) != run_id:
                         raise manual_reel.Held("one_button_hot_caller_unverified")
-                return jsonify(submit(folder, manifest, token, run_id, caller_check=exact_caller))
+                return jsonify(submit(folder, manifest, token, run_id, caller_check=exact_caller, **options))
         except manual_reel.Held as exc:
             return held(exc)
         except Exception:
@@ -662,14 +680,21 @@ def register(app, publish_lock):
         finally:
             publish_lock.release()
 
+    if fresh_hot:
+        app.register_blueprint(receiver)
+
 
 class Worker:
     def __init__(self, run_id, *, verify_only=False):
         require_run_id(run_id)
         self.run_id = run_id
-        self.audience = CHECK_AUDIENCE if verify_only else AUDIENCE
+        fresh_hot = os.getenv("GITHUB_WORKFLOW_REF") == FRESH_WORKFLOW
+        if fresh_hot:
+            self.audience = FRESH_CHECK_AUDIENCE if verify_only else FRESH_AUDIENCE
+        else:
+            self.audience = CHECK_AUDIENCE if verify_only else AUDIENCE
         base = render_reel_preview.RenderReels(os.environ["REEL_PREVIEW_RENDER_URL"]).base
-        self.root = f"{base}{ROUTE}/{run_id}"
+        self.root = f"{base}{FRESH_ROUTE if fresh_hot else ROUTE}/{run_id}"
 
     def request(self, method, path, **kwargs):
         with requests.get(os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"], params={"audience": self.audience},

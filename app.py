@@ -37,6 +37,7 @@ scheduled_post_status = {
 youtube_daily_lock = threading.Lock()
 signed_hot_receiver.register(app, youtube_daily_lock)
 one_button_hot.register(app, youtube_daily_lock)
+one_button_hot.register(app, youtube_daily_lock, fresh_hot=True)
 youtube_daily_status = {
     "state": "idle",
     "result": None,

@@ -56,8 +56,10 @@ def _check(record):
 
 
 class ColorHistory(HistoryLedger):
+    path = PATH
+
     def read(self):
-        result = self._request('GET', PATH, allowed=(200, 404), params={'ref': self.branch})
+        result = self._request('GET', self.path, allowed=(200, 404), params={'ref': self.branch})
         if result.status_code == 404:
             return None, None
         blob = result.json()
@@ -69,19 +71,46 @@ class ColorHistory(HistoryLedger):
         # to create one in the middle of a delivery.
         if not sha:
             raise ColorBlocked('Initialize and verify cover history before activation')
-        result = self._request('PUT', PATH, allowed=(200, 409, 422), json={
-            'branch': self.branch, 'sha': sha, 'message': 'Update Instagram cover-color history',
+        return self._write(document, sha)
+
+    def _write(self, document, sha):
+        result = self._request('PUT', self.path, allowed=(200, 201, 409, 422), json={
+            'branch': self.branch, **({'sha': sha} if sha else {}),
+            'message': 'Update Instagram cover-color history',
             'content': base64.b64encode(json.dumps(document).encode()).decode(),
         })
-        return result.status_code == 200
+        return result.status_code in (200, 201)
+
+
+class FreshHotColors(ColorHistory):
+    path = '/contents/fresh-hot-cover-colors/current.json'
+
+    def __init__(self, token):
+        super().__init__(token)
+        self.token = token
+
+    def read(self):
+        state, sha = super().read()
+        if state is not None:
+            return state, sha
+        old, _ = ColorHistory(self.token).read()
+        if not old or not old['active']:
+            raise ColorBlocked('Confirmed cover history is unavailable')
+        return {**old, 'pending': None}, None
+
+    def write(self, document, sha):
+        _check(document)
+        if not sha and not document['pending']:
+            raise ColorBlocked('The new cover history must start with a reservation')
+        return self._write(document, sha)
 
 
 def recent(record):
     return tuple(row['color'] for row in record['published'])
 
 
-def plan(token, story_key):
-    state, _ = ColorHistory(token).read()
+def plan(token, story_key, *, fresh_hot=False):
+    state, _ = (FreshHotColors(token) if fresh_hot else ColorHistory(token)).read()
     if not state or not state['active']:
         return None
     return {'version': VERSION, 'color': select_color(story_key, recent(state))}
@@ -157,7 +186,8 @@ def confirm_automated(token, receipt):
     if cover is not None:
         if receipt.get('state') != 'published':
             raise ColorBlocked('Color history requires a confirmed publication')
-        confirm(ColorHistory(token), **cover, media_id=receipt['instagram_reel_media_id'])
+        store = FreshHotColors(token) if receipt.get('fresh_hot_delivery') is True else ColorHistory(token)
+        confirm(store, **cover, media_id=receipt['instagram_reel_media_id'])
 
 
 def main(argv=None):

@@ -68,12 +68,16 @@ def ledger_for(edition, token, *, slot="news"):
     return TechFilesLedger(token) if edition == "tech_files" else EveningLedger(token)
 
 
-def require_incident_preflight(token, candidate):
+def require_incident_preflight(token, candidate, *, fresh_hot=False):
     """Translate a policy hold into the sender's stable, no-send result."""
     from tools.dec23_unknown_fence import FenceBlocked, require_preflight
     from tools.manual_reel import Held
 
     try:
+        # Fresh Hot keeps the incident's story ban without inheriting the
+        # old sender's broader reservation hold.
+        if fresh_hot:
+            return require_preflight(token, candidate=candidate, active=False)
         return require_preflight(token, candidate=candidate)
     except FenceBlocked as exc:
         raise Held(str(exc).split(":", 1)[0]) from None
@@ -335,8 +339,11 @@ def reconcile(day, token, *, edition="after_close", slot="news"):
         if fence_enabled() and same_development(previous):
             return read_only_late_receipt_preview(token)
 
-        require_preflight(token, candidate=previous, mode="private",
-                          persisted_incident=previous.get("incident_fence"))
+        if previous.get("fresh_hot_delivery") is True:
+            require_incident_preflight(token, previous, fresh_hot=True)
+        else:
+            require_preflight(token, candidate=previous, mode="private",
+                              persisted_incident=previous.get("incident_fence"))
     claimed_slot = slot_for(edition, slot)
     # A pilot intent must be reconciled through its shared claim even when
     # the unrelated legacy deployment default is off.
@@ -397,14 +404,18 @@ def finalize_claimed_receipt(ledger, day, slot, token):
 
 
 def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queue_id=None, manual=False,
-            reviewed_pilot=None, signed_hot_before_provider=None, one_button_before_provider=None):
+            reviewed_pilot=None, signed_hot_before_provider=None, one_button_before_provider=None,
+            fresh_hot=False):
     saved = json.loads((folder / "script.json").read_text())
     from tools.dec23_unknown_fence import enabled as fence_enabled, read_only_late_receipt_preview, same_development
 
-    if fence_enabled() and same_development({"script": saved}):
+    if fresh_hot and not callable(one_button_before_provider):
+        raise ValueError("Fresh Hot requires the authenticated same-run sender")
+    incident_options = {"fresh_hot": True} if fresh_hot else {}
+    if not fresh_hot and fence_enabled() and same_development({"script": saved}):
         return read_only_late_receipt_preview(token)
 
-    require_incident_preflight(token, {"script": saved})
+    require_incident_preflight(token, {"script": saved}, **incident_options)
     from tools import manual_reel
     if reviewed_pilot is not None:
         from tools.one_reel_pilot import require_exact
@@ -506,7 +517,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
         manual_reel.require_format(artifact, publish=True)
         if slot in NEWS_SLOTS and not claimed:
             raise ValueError("Manual News requires shared story claims on the receiver")
-        receipts = manual_reel.ledger_preflight(token, day, slot)
+        receipts = manual_reel.ledger_preflight(token, day, slot, **incident_options)
         now = datetime.now(TZ)
         manual_reel.check_account(now, saved, durable=receipts, enforce_time=not one_button)
         if not one_button and (due := ready_at(token, now=now, key=f"{day}-{slot}",
@@ -520,7 +531,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
         "video_sha256": artifact["quality"].get("sha256"),
         "cover_sha256": artifact["quality"].get("cover_sha256"),
     }
-    require_incident_preflight(token, candidate)
+    require_incident_preflight(token, candidate, **incident_options)
     if slot in NEWS_SLOTS:
         from tools.daily_news_sources import repeated_story
         peer_slot = "news" if slot == "hot" else "hot"
@@ -564,6 +575,8 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
     if one_button:
         intent.update(one_button_run_id=artifact["quality"]["render_run_id"],
                       white_meme_art=artifact["script"]["white_story_meme"]["art"])
+    if fresh_hot:
+        intent["fresh_hot_delivery"] = True
     if manual:
         from tools.manual_reel_stage import binding as review_binding
         from tools.reel_pacing import require_reservation as require_pacing_reservation
@@ -587,12 +600,13 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
     if (signed_hot or one_button) and photo_card is None:
         raise ValueError("Signed Hot requires its verified separate cover")
     if photo_card is not None:
-        from tools.reel_cover_colors import ColorHistory, reserve
+        from tools.reel_cover_colors import ColorHistory, FreshHotColors, reserve
         if not one_button and os.getenv("IG_VIDEO_UPLOAD_MODE", "url") == "resumable":
             raise ValueError("Rotating photo-card requires separate cover upload")
         cover_binding = {"key": f"{day}-{slot}", "color": photo_card["color"],
                          "cover_sha256": artifact["quality"]["cover_sha256"]}
-        reserve(ColorHistory(token), **cover_binding)
+        cover_store = FreshHotColors(token) if fresh_hot else ColorHistory(token)
+        reserve(cover_store, **cover_binding)
         intent["rotating_cover"] = cover_binding
     if claimed:
         intent.update(story_claim=claim, story_artifact=binding, claim_queue_id=queue_key)
@@ -624,7 +638,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
     try:
         qa = {}
         def verify_incident_fence():
-            require_incident_preflight(token, candidate)
+            require_incident_preflight(token, candidate, **incident_options)
 
         qa["before_provider_send"] = verify_incident_fence
         if white:
@@ -666,14 +680,14 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
                     require_exact(folder, reviewed_pilot)
                 if digest(Path(artifact["cover"])) != cover_binding["cover_sha256"]:
                     raise ValueError("Reviewed rotating cover changed before publish")
-                require_reservation(ColorHistory(token), **cover_binding)
+                require_reservation(cover_store, **cover_binding)
                 if signed_hot:
                     signed_hot_before_provider()
                 if one_button:
                     # Re-read the authoritative Dec 23 incident at the last
                     # provider boundary. The older queue/history rows scanned
                     # above are not this candidate and cannot supply authority.
-                    require_incident_preflight(token, candidate)
+                    require_incident_preflight(token, candidate, **incident_options)
                     row = story_claims.store(token).check(claim, day, slot, binding=binding)
                     if row["state"] != "sending" or row.get("send_id") != send_id:
                         raise story_claims.ClaimBlocked("Hot News no longer owns the provider send")
@@ -686,7 +700,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
     except WindowClosedBeforePublish:
         if cover_binding:
             from tools.reel_cover_colors import release_no_send
-            release_no_send(ColorHistory(token), **cover_binding)
+            release_no_send(cover_store, **cover_binding)
         if manual:
             from tools.publishing_window import next_window
             record = {**intent, "state": "deferred"}

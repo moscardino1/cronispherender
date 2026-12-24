@@ -32,6 +32,85 @@ def arm(monkeypatch, day):
     monkeypatch.setenv("CRONISPHERE_ONE_BUTTON_HOT_EXPIRES", local(day, "10:30").isoformat())
 
 
+def test_fresh_workflow_only_receives_its_own_oidc_token(monkeypatch, signed_token):
+    from flask import Flask
+
+    app = Flask(__name__)
+    lock = Lock()
+    hot.register(app, lock)
+    hot.register(app, lock, fresh_hot=True)
+    monkeypatch.setenv("RENDER_GIT_COMMIT", COMMIT)
+    monkeypatch.setattr(hot, "state_token", lambda: "private")
+    context = Mock(return_value={"date": "2026-12-24"})
+    monkeypatch.setattr(hot, "context", context)
+    client = app.test_client()
+    path = f"{hot.FRESH_ROUTE}/{RUN}/context"
+    details = {"aud": hot.FRESH_AUDIENCE, "environment": hot.ENVIRONMENT,
+               "actor_id": hot.OWNER_ACTOR_ID, "workflow_ref": hot.FRESH_WORKFLOW}
+    for invalid in ({"workflow_ref": hot.WORKFLOW}, {"aud": hot.AUDIENCE},
+                    {"run_attempt": "2"}, {"actor_id": "123"}):
+        token = signed_token(**(details | invalid))
+        assert client.get(path, headers={"Authorization": f"Bearer {token}"}).status_code == 404
+    context.assert_not_called()
+    token = signed_token(**details)
+    assert client.get(path, headers={"Authorization": f"Bearer {token}"}).json == {"date": "2026-12-24"}
+    assert context.call_args.kwargs == {"fresh_hot": True}
+
+
+def test_fresh_hot_quarantines_only_the_unchanged_dec23_pair(monkeypatch):
+    from tools.dec23_unknown_fence import BINDING
+
+    queue = (BINDING["queue"]["record"], BINDING["queue"]["git_blob_sha1"])
+    intent = (BINDING["intent"]["record"], BINDING["intent"]["git_blob_sha1"])
+    read_queue = Mock(side_effect=lambda key: queue if key == "2026-12-23-news" else (None, None))
+    read_intent = Mock(side_effect=lambda day: intent if day == "2026-12-23" else (None, None))
+    monkeypatch.setattr("tools.delivery_queue.DeliveryQueue", lambda token: Mock(read=read_queue))
+    monkeypatch.setattr(evening_publish, "ledger_for", lambda edition, token, slot:
+                        Mock(read=read_intent if (edition, slot) == ("daily_news", "news")
+                             else Mock(return_value=(None, None))))
+    assert manual_reel.ledger_preflight("fixture", "2026-12-24", "hot", fresh_hot=True) == []
+    with pytest.raises(manual_reel.Held, match="legacy_dispatch_requires_reconciliation"):
+        manual_reel.ledger_preflight("fixture", "2026-12-24", "hot")
+    queue = (queue[0], "changed")
+    with pytest.raises(manual_reel.Held, match="legacy_dispatch_requires_reconciliation"):
+        manual_reel.ledger_preflight("fixture", "2026-12-24", "hot", fresh_hot=True)
+
+
+def test_fresh_candidate_keeps_the_old_story_ban(monkeypatch):
+    from tools import dec23_unknown_fence as fence
+
+    monkeypatch.setenv(fence.FLAG, "1")
+    different = {"script": {"title": "Engineer launches a weather sensor",
+                            "narration": "A new pocket weather station measures wind.",
+                            "sources": [{"url": "https://example.com/weather"}]}}
+    evening_publish.require_incident_preflight("fixture", different, fresh_hot=True)
+    previous = {"script": {**fence.DEVELOPMENT_MATCHING["legacy_normalized_story"],
+                          "sources": fence.DEVELOPMENT_MATCHING["queue_source_titles"]}}
+    with pytest.raises(manual_reel.Held, match="same_development_blocked"):
+        evening_publish.require_incident_preflight("fixture", previous, fresh_hot=True)
+
+
+def test_fresh_cover_reserves_new_path_and_copies_only_confirmed_colors(monkeypatch):
+    from tools import reel_cover_colors as colors
+
+    old = {"version": colors.VERSION, "active": True,
+           "published": [{"key": "confirmed", "color": "black", "cover_sha256": "a" * 64, "media_id": "19"}],
+           "pending": {"key": "legacy", "color": "pink", "cover_sha256": "b" * 64}}
+    monkeypatch.setattr(colors.ColorHistory, "read", lambda self: (old, "legacy-blob")
+                        if type(self) is colors.ColorHistory else (None, None))
+    monkeypatch.setenv("GITHUB_CONTENT_LOG_REPO", "moscardino1/cronispherender")
+    store = colors.FreshHotColors("fixture")
+    request = Mock(return_value=Mock(status_code=201))
+    monkeypatch.setattr(store, "_request", request)
+    colors.reserve(store, "fresh", "pink", "c" * 64)
+    args, kwargs = request.call_args
+    assert args == ("PUT", colors.FreshHotColors.path)
+    assert "sha" not in kwargs["json"]
+    payload = json.loads(__import__("base64").b64decode(kwargs["json"]["content"]))
+    assert payload["published"] == old["published"]
+    assert payload["pending"]["key"] == "fresh" and old["pending"]["key"] == "legacy"
+
+
 def test_authenticated_off_switch_and_same_run_archive(monkeypatch, tmp_path, signed_token):
     from flask import Flask
 
