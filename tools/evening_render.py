@@ -404,16 +404,22 @@ def select_white_footage(script, scenes, folder, used_clips, *, record_usage=Tru
     plans = [footage_scene_plan(script, scene, i, metadata_method=WHITE_METADATA_METHOD)
              for i, scene in enumerate(scenes)]
     no_cut = folder / "visual_diagnostics" / "white_no_cut.json"
-    fingerprint = plan_digest([script["date"], script["narration"], [p[1] for p in plans], policy_digest()])
+    from tools import hot_editorial, source_explainer_card
+    intentional = {i for i, scene in enumerate(scenes) if hot_editorial.wants_number_card(script, scene, i)}
+    fingerprint_parts = [script["date"], script["narration"], [p[1] for p in plans], policy_digest()]
+    if hot_editorial.active(script):
+        fingerprint_parts.append([hot_editorial.VERSION, sorted(intentional)])
+    fingerprint = plan_digest(fingerprint_parts)
     if no_cut.is_file():
         saved_hold = json.loads(no_cut.read_text())
         if saved_hold.get("fingerprint") == fingerprint:
             failure = FootageMetadataNoMatch(saved_hold["scene"], reason=saved_hold["reason"])
             failure.cleared = saved_hold.get("cleared", {})
             raise failure
+    probe_opts = {"skip_scenes": intentional} if intentional else {}
     try:
         probe_all([p[0] for p in plans], [p[1] for p in plans], folder,
-                  used=used_clips, queued=bool(os.getenv("DELIVERY_QUEUE_ID")))
+                  used=used_clips, queued=bool(os.getenv("DELIVERY_QUEUE_ID")), **probe_opts)
     except ReviewUnavailable as exc:
         if not isinstance(exc, FootageMetadataNoMatch):
             raise FootageReviewUnavailable.from_error(exc) from exc
@@ -422,6 +428,12 @@ def select_white_footage(script, scenes, folder, used_clips, *, record_usage=Tru
     stills = set()
     options = {} if record_usage else {"record_usage": False}
     for i, scene in enumerate(scenes):
+        if i in intentional:
+            card = source_explainer_card.prepare(script, scene, i, folder, intentional=True)
+            if card is None:
+                raise FootageMetadataNoMatch(i, reason="editorial_number_requires_exact_source_evidence")
+            clips[i] = card
+            continue
         if i == 0 and opening_still is not None:
             clips[i] = opening_still
             stills.add(opening_still[2]["stock_url"])
@@ -494,9 +506,11 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
     from tools.reel_formats import series_for
     from tools import brand, brand_current as current
     series = series_for(script)
-    from tools import white_spoken, white_story
+    from tools import hot_editorial, white_spoken, white_story
     white = script.get("presentation") == white_story.FORMAT
     hot_meme = script.get("one_button_hot") == white_story.HOT_MEME
+    if hot_editorial.active(script) and (not white or white_footage_plan is not None):
+        raise ValueError("Editorial layout requires the live White scene-selection path")
     if opening_still is not None:
         from tools.hot_photo_opener import FILENAME, plan
         from tools.manual_reel_still import validate
@@ -537,11 +551,11 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
             return render_card_mode({**script, "card_style": style_name()}, audio, words, folder, ffmpeg, ffprobe)
     from tools.post_contract import news_headline, require_headline
     script["headline_claim"] = require_headline(news_headline(script))
-    if white:
-        script["white_spoken"] = white_spoken.VERSION
-        script["white_story_meme"] = white_story.plan_meme(script, duration)
     scenes = align_scenes(script, words, duration)
     script["scene_timing"] = [{"start": scene["start"], "end": scene["end"]} for scene in scenes]
+    if white:
+        script["white_spoken"] = white_spoken.VERSION
+        script["white_story_meme"] = white_story.plan_meme(script, duration, words=words)
     dump(folder / "speech_timing.json", words)
     dump(folder / "script.json", script)
     cover_photo = folder / "cover_footage_frame.jpg"
@@ -660,6 +674,8 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
         elif position == 0 and not hot_meme:
             from tools.tech_video_review import extract_reviewed_cover
             cover_relevance = extract_reviewed_cover(media, meta["visual_review"], cover_photo)
+        if hot_editorial.active(script):
+            kwargs["editorial_layout"] = True
         _render_daily_stock_segment(clip=media, source_credit="",
                                     subject_box=subject_bounds(meta), hidden_lead_in=hidden, **kwargs)
         parts.append(destination)
@@ -693,7 +709,8 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
     # rail; normalize that body to CFR 30 before the overlay pass.
     body_video = (["-vf", "fps=30", "-r", "30", "-c:v", "libx264", "-preset", "veryfast",
                    "-threads", "2", "-pix_fmt", "yuv420p"] if hot_meme else ["-c:v", "copy"])
-    subprocess.run([ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(listing), "-i", str(audio),
+    demuxer_opts = ["-reinit_filter:v", "0"] if hot_meme and hot_editorial.active(script) else []
+    subprocess.run([ffmpeg, "-y", "-f", "concat", "-safe", "0", *demuxer_opts, "-i", str(listing), "-i", str(audio),
         "-map", "0:v:0", "-map", "1:a:0", *body_video, "-c:a", "aac", "-b:a", "160k",
         "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-t", str(duration), "-movflags", "+faststart", str(video)],
         check=True, capture_output=True)

@@ -200,7 +200,7 @@ def publish_story(image_path: str, output_dir: str, prepare: bool = True) -> dic
 
 def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: str | None = None, qa: str = 'footage', hot_send=None, files_send=None,
                  require_separate_cover=False, verify_cover_send=None, exact_caption=False,
-                 before_provider_send=None, allow_outside_window=None) -> dict:
+                 before_provider_send=None, allow_outside_window=None, ai_disclosure=False) -> dict:
     """Publish a vertical MP4 as an Instagram Reel."""
     # Exact-caption callers retain their default. The authenticated Fresh Hot
     # manual route explicitly permits an on-demand send outside the schedule.
@@ -273,8 +273,9 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
             from tools.reel_credits import verify_card_frame
             verify_card_frame(Path(video_path), Path(cover_path), shutil.which("ffmpeg"),
                               at_seconds=0, filename="upload_cover_frame.png")
+        disclosure = {"ai_disclosure": True} if ai_disclosure else {}
         media_id = _publish_video_file(video_path, "REELS", caption=caption,
-                                       before_provider_send=before_provider_send)
+                                       before_provider_send=before_provider_send, **disclosure)
         return {"reel_posted": True, "instagram_reel_media_id": media_id}
 
     if qa in {"hot_white", "files_white"}:
@@ -298,6 +299,7 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
             "video_url": video_url,
             "caption": caption if exact_caption else prepare_instagram_caption(caption)[:2200],
             "share_to_feed": "true",
+            **({"is_ai_generated": "true"} if ai_disclosure else {}),
             **cover_fields,
         },
     )
@@ -332,7 +334,8 @@ def publish_video_story(video_path: str, output_dir: str) -> dict:
     return publish_video_story_url(_public_media_url(video_path, output_dir))
 
 
-def _publish_video_file(video_path: str, media_type: str, *, caption="", before_provider_send=None) -> str:
+def _publish_video_file(video_path: str, media_type: str, *, caption="", before_provider_send=None,
+                        ai_disclosure=False) -> str:
     """Meta's direct file upload. Callers retain their durable publish intent.
 
     Never retry media_publish after an ambiguous response. The caller reconciles
@@ -354,6 +357,8 @@ def _publish_video_file(video_path: str, media_type: str, *, caption="", before_
     if media_type == "REELS":
         payload.update(caption=prepare_instagram_caption(caption)[:2200],
                        share_to_feed="true", thumb_offset="0")
+        if ai_disclosure:
+            payload["is_ai_generated"] = "true"
     if before_provider_send:
         before_provider_send()
     created = _json_or_error(requests.post(base + "/media", data=payload, timeout=(5, 30)))

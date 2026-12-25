@@ -9,7 +9,7 @@ import shutil
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps, ImageStat
 
-from tools import brand, white_spoken, white_story_meme
+from tools import brand, hot_editorial, white_spoken, white_story_meme
 from tools.news_card_render import encoder
 from tools.reel_credits import decoded_frame, decoded_final_frame
 
@@ -186,7 +186,7 @@ def follow_plate(series, publishers, *, hot_meme=False):
     return image
 
 
-def plan_meme(script, duration):
+def plan_meme(script, duration, *, words=None):
     angle, asset_id, punchline = white_story_meme.select(script)
     hot_meme = script.get("one_button_hot") == HOT_MEME
     if hot_meme:
@@ -212,6 +212,12 @@ def plan_meme(script, duration):
     start = end - (EXTENDED_MEME_FRAMES if hold else MEME_FRAMES)
     # New episodes keep all three seconds of the opening title. Old
     # artifacts keep their original geometry and validation unchanged.
+    if hot_editorial.active(script):
+        if words is None:
+            raise ValueError("White Meme editorial layout requires timed narration")
+        start, end = hot_editorial.meme_window(hot_editorial.roles(script, words, duration), script, words, duration)
+        if hot_editorial.nvidia_gaming_pivot(script):
+            punchline = "The gaming PC has homework."
     if start < (3 * white_spoken.FPS if hold else 1):
         white_story_meme.fail("insufficient_body_for_opening_and_meme")
     return {"version": white_story_meme.VERSION, "angle": angle, "art": asset_id, "art_sha256": digest,
@@ -333,9 +339,10 @@ def finish(video, folder, script, cover_photo, words, duration, ffmpeg, *, foota
         white_story_meme.fail("missing_render_plan")
     from tools import manual_reel_still
     still_opening = bool(footage) and footage[0].get("kind") == manual_reel_still.KIND
-    panels, art = story_panels(script, plan, still_opening=still_opening)
+    editorial = hot_editorial.active(script)
+    panels, art = story_panels(script, plan, still_opening=still_opening) if not editorial else (None, None)
 
-    for record in labeled_stills(script, footage):
+    for record in (() if editorial else labeled_stills(script, footage)):
         timing = script["scene_timing"][record["scene"]]
         panels.insert(1, (timing["start"], timing["end"], manual_reel_still.label(record)))
     if script.get("rotating_photo_card") is not None:
@@ -345,10 +352,26 @@ def finish(video, folder, script, cover_photo, words, duration, ffmpeg, *, foota
         with Image.open(cover_photo) as original:
             cover_image(original, script).save(folder / "reel_cover.jpg", quality=95)
     hot_meme = script.get("one_button_hot") == HOT_MEME
-    follow = follow_plate(series, publishers, hot_meme=hot_meme)
+    if editorial:
+        editorial_panels, follow, art = hot_editorial.visuals(script, plan, words, duration, publishers, footage)
+    else:
+        follow = follow_plate(series, publishers, hot_meme=hot_meme)
     follow_path = folder / "source_end_card.png"
     follow.save(follow_path)
     shutil.copyfile(follow_path, folder / "series_end_card.png")
+    if editorial:
+        hot_editorial.render(video, folder, script, words, duration, ffmpeg, editorial_panels, follow, footage)
+    else:
+        _finish_legacy(video, folder, script, words, duration, ffmpeg, panels, plan, follow_path, hot_meme)
+    media_credits = visual_credits(art, (*footage, script["hot_cover_photo"]) if hot_meme else footage)
+    print(f"WHITE_STORY meme={plan['angle']} art={plan['art']} punchline={plan['punchline']}", flush=True)
+    return {"version": VERSION, "white_follow": {"version": FORMAT, "series": series},
+            "placement": "after_narration", "narration_duration": duration, "start_seconds": duration,
+            "duration_seconds": HOLD, "video_sha256": brand.sha(video), "card_sha256": brand.sha(follow_path),
+            "font_size": 25, "sources": credits, "entries": credits, "caption_credits": media_credits}
+
+
+def _finish_legacy(video, folder, script, words, duration, ffmpeg, panels, plan, follow_path, hot_meme):
     if hot_meme:
         tail_input = ["-f", "lavfi", "-i", "color=c=0x243bcc:s=1200x1920:r=30"]
         tail_filter = ("[1:v]drawgrid=w=80:h=96:t=2:c=0x8298ff@0.7,"
@@ -389,12 +412,6 @@ def finish(video, folder, script, cover_photo, words, duration, ffmpeg, *, foota
     output.replace(video)
     if not hot_meme:
         clean_body.unlink()
-    media_credits = visual_credits(art, (*footage, script["hot_cover_photo"]) if hot_meme else footage)
-    print(f"WHITE_STORY meme={plan['angle']} art={plan['art']} punchline={plan['punchline']}", flush=True)
-    return {"version": VERSION, "white_follow": {"version": FORMAT, "series": series},
-            "placement": "after_narration", "narration_duration": duration, "start_seconds": duration,
-            "duration_seconds": HOLD, "video_sha256": brand.sha(video), "card_sha256": brand.sha(follow_path),
-            "font_size": 25, "sources": credits, "entries": credits, "caption_credits": media_credits}
 
 
 def validate_presentation(video, folder, script, quality, ffmpeg):
@@ -404,13 +421,18 @@ def validate_presentation(video, folder, script, quality, ffmpeg):
     duration = end["narration_duration"]
     if end.get("white_follow") != {"version": FORMAT, "series": series} or end["sources"] != source_lines:
         raise ValueError("White Story follow card has the wrong lane or sources")
-    plan = plan_meme(script, duration)
+    editorial = hot_editorial.active(script)
+    words = quality["white_words"]
+    plan = plan_meme(script, duration, words=words)
     if script.get("white_story_meme") != plan:
         white_story_meme.fail("missing_or_changed_bound_meme_plan")
     from tools import manual_reel_still
     footage = quality.get("scene_visuals", ())
     still_opening = bool(footage) and footage[0].get("kind") == manual_reel_still.KIND
-    panels, art = story_panels(script, plan, still_opening=still_opening)
+    if editorial:
+        panels, follow, art = hot_editorial.visuals(script, plan, words, duration, publishers, footage)
+    else:
+        panels, art = story_panels(script, plan, still_opening=still_opening)
     hot_meme = script.get("one_button_hot") == HOT_MEME
     credits = visual_credits(art, (*footage, script["hot_cover_photo"]) if hot_meme else footage)
     if script.get("visual_credits") != credits or end.get("caption_credits") != credits:
@@ -422,6 +444,29 @@ def validate_presentation(video, folder, script, quality, ffmpeg):
         drawn = script.get("edition") == "tech_drawn"
         with Image.open(folder / "reel_cover.jpg") as cover:
             required_text_pixels(cover, headline_plate(script["headline_claim"]["text"], cover=True, drawn=drawn), HEADLINE_BOX)
+    if editorial:
+        hot_editorial.require_complete_video(video, duration)
+        rate = white_spoken.FPS
+        for start, stop, kind, img in panels:
+            times = ((start+stop)/2,) if kind != "meme" else (start+3,(start+stop)/2,stop-3)
+            for instant in times:
+                frame = decoded_frame(video, ffmpeg, instant/rate)
+                # Keep captions and archive labels out of the plate comparison.
+                required_text_pixels(frame, img, (45, 98, 1035, 1370))
+                if kind == "meme":
+                    required_text_pixels(frame, img, hot_editorial.ART_BOX)
+            if img.crop((45, 1700, 1035, 1865)).getchannel("A").getbbox():
+                required_text_pixels(frame, img, (45, 1700, 1035, 1865))
+        for record in labeled_stills(script, footage):
+            timing = script["scene_timing"][record["scene"]]
+            frame = decoded_frame(video, ffmpeg, (timing["start"] + timing["end"])/2)
+            required_text_pixels(frame, manual_reel_still.label(record), manual_reel_still.LABEL_BOX)
+        for name in ("source_end_card.png", "series_end_card.png"):
+            if ImageChops.difference(Image.open(folder / name).convert("RGBA"), follow).getbbox(alpha_only=False):
+                raise ValueError("Editorial close differs from the bound layout")
+        required_text_pixels(decoded_final_frame(video, ffmpeg), follow, (45, 98, 1035, 1370))
+        return white_spoken.verify(video, script, words, end, ffmpeg, plate_renderer=hot_editorial.caption_plate,
+                                  transparent_gaps=True, measure=True, mask_transparent=True)
     for start, stop, plate in panels[:-1]:
         frame = decoded_frame(video, ffmpeg, (start + stop) / 2)
         required_text_pixels(frame, plate, (64, 245, 1010, 1390))

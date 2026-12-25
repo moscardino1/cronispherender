@@ -114,7 +114,7 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         visuals = quality.get("scene_visuals") or quality["source_end_card"]["scene_visuals"]
         if layout:
             brand_current.validate_layout(layout, visuals=visuals, photo_proof=contract["cover_relevance"])
-        from tools import hot_photo_opener, manual_reel_still
+        from tools import hot_editorial, hot_photo_opener, manual_reel_still
         independent_photo = script.get("one_button_hot") == white_story.HOT_MEME
         opening_photo = folder / hot_photo_opener.FILENAME
         kinds = [meta.get("kind", "video") for meta in visuals]
@@ -130,6 +130,7 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         cuts = footage_cuts(script)
         if not visuals or len(visuals) != len(cuts):
             raise ValueError("Scene/footage count mismatch")
+        hot_editorial.require_number_cards(script, visuals)
         if independent_photo:
             still_urls = [meta.get("stock_url") for meta in visuals if meta.get("kind") == manual_reel_still.KIND]
             if any(not url for url in still_urls) or len(still_urls) != len(set(still_urls)):

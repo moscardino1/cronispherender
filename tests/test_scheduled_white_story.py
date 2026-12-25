@@ -314,15 +314,17 @@ def synthesize_fixture_words(lines, folder, ffmpeg):
     return audio, timings
 
 
-@pytest.mark.parametrize("slot,edition,merge,manual,hot_meme,hot_still,diagnostic,photo_scene", [
-    *((slot, edition, merge, manual, False, False, False, None) for manual in (False, True) for slot, edition, merge in (
+@pytest.mark.parametrize("slot,edition,merge,manual,hot_meme,hot_still,diagnostic,photo_scene,editorial", [
+    *((slot, edition, merge, manual, False, False, False, None, False) for manual in (False, True) for slot, edition, merge in (
         ("news", "tech_files", False), ("hot", "daily_news", True), ("news", "after_close", False))),
-    pytest.param("hot", "daily_news", False, True, True, False, False, None, id="one-button-hot-meme"),
-    pytest.param("hot", "daily_news", False, True, True, True, False, None, id="one-button-hot-photo"),
-    pytest.param("hot", "daily_news", False, True, True, False, True, None, id="private-hot-diagnostic"),
-    pytest.param("hot", "daily_news", False, True, True, False, False, 1, id="one-button-hot-scene-photo"),
+    pytest.param("hot", "daily_news", False, True, True, False, False, None, False, id="one-button-hot-meme"),
+    pytest.param("hot", "daily_news", False, True, True, True, False, None, False, id="one-button-hot-photo"),
+    pytest.param("hot", "daily_news", False, True, True, False, True, None, False, id="private-hot-diagnostic"),
+    pytest.param("hot", "daily_news", False, True, True, False, False, 1, False, id="one-button-hot-scene-photo"),
+    pytest.param("hot", "daily_news", False, True, True, False, False, None, True, id="fresh-hot-editorial"),
+    pytest.param("hot", "daily_news", False, True, True, True, False, None, True, id="fresh-hot-editorial-photo"),
 ])
-def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch, capfd, slot, edition, merge, manual, hot_meme, hot_still, diagnostic, photo_scene):
+def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch, capfd, slot, edition, merge, manual, hot_meme, hot_still, diagnostic, photo_scene, editorial):
     from datetime import datetime
     import json
     import os
@@ -342,6 +344,8 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
     encoder(ffmpeg, "-f", "lavfi", "-i", "sine=f=440", "-t", "12.2", "-c:a", "pcm_s16le", audio)
     lines = ["OpenAI says Skydive controls computers on macOS.", "Two million users can try the desktop interface.",
              "The computer workflow starts with a command.", "Early access is limited to subscribers."]
+    if editorial:
+        lines[1] = "Up to 2 million users can try it."
     words = [{"text": word, "start": i * 3 + .12 + j * .34, "end": i * 3 + .4 + j * .34}
              for i, line in enumerate(lines) for j, word in enumerate(line.split())]
     from tools.publishing_window import TZ
@@ -431,6 +435,9 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
                       rotating_photo_card={"version": COVER_VERSION, "color": color})
     if hot_meme:
         script["one_button_hot"] = white_story.HOT_MEME
+    if editorial:
+        from tools import hot_editorial
+        script[hot_editorial.FIELD] = hot_editorial.VERSION
     if diagnostic:
         from hashlib import sha256
         from zipfile import ZipFile
@@ -512,14 +519,18 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
 
         require_format({"script": script, "quality": quality})
         assert quality["nautico_music"] == MISSING
-        assert script["white_story_meme"]["end_frame"] - script["white_story_meme"]["start_frame"] == 141
+        meme_frames = script["white_story_meme"]["end_frame"] - script["white_story_meme"]["start_frame"]
+        if editorial:
+            assert 42 <= meme_frames <= 71
+        else:
+            assert meme_frames == 141
         with Image.open(tmp_path / "reel_cover.jpg") as cover:
             corner = cover.crop(GRID_CROP).getpixel((15, 15))
             assert max(abs(a - b) for a, b in zip(corner, ImageColor.getrgb(PALETTE[color]))) <= 4
     proof = json.loads((tmp_path / "prepublish_qa.json").read_text())
     assert quality["passed"] and proof["passed"]
-    assert [item["asset_id"] for item in proof["footage_metadata_reviews"]] == (
-        ["3", "4", "5"] if merge or hot_still or photo_scene is not None else ["3", "4", "5", "6"])
+    expected_assets = ["3", "4", "5", "6"][:4 - int(merge or hot_still or photo_scene is not None) - int(editorial)]
+    assert [item["asset_id"] for item in proof["footage_metadata_reviews"]] == expected_assets
     if not (merge and manual):
         assert "using" in proof["footage_metadata_reviews"][0]["matched_terms"]
     assert script["narration"] == " ".join(lines)
@@ -529,8 +540,16 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
 
         assert script["white_story_meme"]["style"] == white_story.HOT_MEME
         assert [visual["kind"] for visual in quality["scene_visuals"]] == (
+            ["credited_still" if hot_still else "video", "source_explainer_card", "video", "video"] if editorial else
             ["credited_still", "video", "video", "video"] if hot_still else
             ["video", "credited_still", "video", "video"] if photo_scene is not None else ["video"] * 4)
+        if editorial:
+            from tools import hot_editorial
+            hot_editorial.require_complete_video(tmp_path / "evening-briefing.mp4", quality["source_end_card"]["narration_duration"])
+            assert proof["white_caption_verification"]["frames_checked"] == round(30 * quality["source_end_card"]["narration_duration"])
+            assert (tmp_path / "source_explainer_1.png").is_file()
+            with pytest.raises(ValueError, match="source-bound card"):
+                hot_editorial.require_number_cards(script, [quality["scene_visuals"][0], *quality["scene_visuals"][2:]])
         if hot_still:
             from tools.hot_photo_opener import FILENAME, verify_pixels
             assert digest(tmp_path / FILENAME) != digest(tmp_path / "cover_footage_frame.jpg")
@@ -553,7 +572,7 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
         assert len(script["scene_timing"]) == 4
     logs = capfd.readouterr().out
     (tmp_path / "footage-review.log").write_text(logs)
-    assert logs.count('"accepted": true') == (3 if merge and manual or hot_still or photo_scene is not None else 4)
+    assert logs.count('"accepted": true') == (3 if merge and manual or hot_still or photo_scene is not None else 4) - int(editorial)
     assert '"reason": "conflicting_metadata"' in logs
     assert '"reason": "missing_desktop_subject_or_workflow"' in logs
     assert "FOOTAGE_REVIEW_ATTEMPT" not in logs

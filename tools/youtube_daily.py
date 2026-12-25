@@ -858,6 +858,7 @@ def _render_daily_stock_segment(
     story_layout: bool = False,
     subject_box=None,
     hidden_lead_in: float = 0.0,
+    editorial_layout: bool = False,
 ) -> None:
     safe_duration = float(duration)
     if not math.isfinite(safe_duration) or safe_duration <= 0:
@@ -872,6 +873,9 @@ def _render_daily_stock_segment(
         "[mainsrc]scale=1080:1320:force_original_aspect_ratio=decrease[main];"
         "[wash][main]overlay=(W-w)/2:(H-h)/2,pad=1080:1920:0:0:black,setsar=1[bg];"
     )
+    if editorial_layout:
+        from tools.hot_editorial import backdrop
+        background = backdrop(subject_box)
     if hidden_lead_in:
         # The opening card covers these frames. Start the actual source clip
         # when that card ends, so no loop or frozen footage is visible.

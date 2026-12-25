@@ -1,4 +1,4 @@
-"""Source-bound text fallback for Hot scenes after video and photo lookup fail."""
+"""Source-bound Hot cards, for missing media or intentional editorial number beats."""
 from __future__ import annotations
 
 from hashlib import sha256
@@ -24,7 +24,7 @@ def evidence_rows(scene, sources):
     return rows
 
 
-def prepare(script, scene, index, folder):
+def prepare(script, scene, index, folder, *, intentional=False):
     from PIL import Image
     from tools import white_story
     from tools.evening_render import digest
@@ -44,7 +44,8 @@ def prepare(script, scene, index, folder):
     image.save(path)
     record = {"scene": index, "kind": KIND, "narration": scene["narration"],
               "evidence": rows, "card_sha256": digest(path)}
-    print(f"WHITE_EXPLAINER_CARD scene={index} outcome=selected reason=video_and_photo_unavailable", flush=True)
+    reason = "editorial_number" if intentional else "video_and_photo_unavailable"
+    print(f"WHITE_EXPLAINER_CARD scene={index} outcome=selected reason={reason}", flush=True)
     return KIND, path, record
 
 

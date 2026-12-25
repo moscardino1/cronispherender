@@ -843,6 +843,11 @@ def build(folder, sources, context, kit):
                   presentation=white_story.FORMAT, rotating_photo_card=context["cover"],
                   white_story_meme_hold=white_story.EXTENDED_MEME_HOLD, delivery_queue_id=day + "-hot",
                   previous_meme_art=context["previous_meme_art"])
+    from tools import hot_editorial
+    if style := os.getenv("CRONISPHERE_HOT_EDITORIAL_STYLE", hot_editorial.VERSION
+                         if os.getenv("GITHUB_WORKFLOW_REF") == FRESH_WORKFLOW else ""):
+        script[hot_editorial.FIELD] = style
+        hot_editorial.active(script)
     opening_still = None
     try:
         script = prepare_white_opening(script, folder, slot="hot")

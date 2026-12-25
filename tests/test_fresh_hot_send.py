@@ -232,7 +232,8 @@ def test_ordinary_clock_acquisition_owned_recheck_and_durable_confirmation(monke
     assert old["key"] == "prior-news"
 
 
-def test_guarded_provider_window_still_stops_non_fresh_call(monkeypatch):
+@pytest.mark.parametrize("disclosure", [False, True])
+def test_guarded_provider_window_still_stops_non_fresh_call(monkeypatch, disclosure):
     monkeypatch.setenv("IG_GRAPH_ACCESS_TOKEN", "fixture")
     monkeypatch.setenv("IG_GRAPH_USER_ID", "123")
     monkeypatch.setattr("tools.prepublish_qa.check_reel", lambda *_a, **_k: {})
@@ -249,9 +250,10 @@ def test_guarded_provider_window_still_stops_non_fresh_call(monkeypatch):
         instagram_graph.publish_reel("video", "Exact caption", "folder", cover_path="cover",
                                      require_separate_cover=True, verify_cover_send=cover,
                                      exact_caption=True, allow_outside_window=False,
-                                     before_provider_send=checkpoint)
+                                     before_provider_send=checkpoint, ai_disclosure=disclosure)
     assert checkpoint.call_count == 2
     assert create.call_args.args[2]["caption"] == "Exact caption"
+    assert create.call_args.args[2].get("is_ai_generated") == ("true" if disclosure else None)
     window.assert_called_once()
     send.assert_not_called()
 

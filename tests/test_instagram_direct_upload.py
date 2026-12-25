@@ -20,8 +20,8 @@ def video(tmp_path, monkeypatch):
     return path
 
 
-@pytest.mark.parametrize("kind", ["REELS", "STORIES"])
-def test_upload_waits_for_processing_before_single_publish(video, kind):
+@pytest.mark.parametrize("kind,disclosure", [("REELS", False), ("REELS", True), ("STORIES", False)])
+def test_upload_waits_for_processing_before_single_publish(video, kind, disclosure):
     responses = [response({"id": "456", "uri": "https://rupload.facebook.com/ig-api-upload/v23.0/456"}),
                  response({"success": True}), response({"id": "789"})]
     events = []
@@ -30,11 +30,12 @@ def test_upload_waits_for_processing_before_single_publish(video, kind):
         return responses.pop(0)
     with patch.object(graph.requests, "post", side_effect=post) as send, \
          patch.object(graph, "_wait_until_ready", side_effect=lambda *a, **k: events.append("ready")):
-        assert graph._publish_video_file(str(video), kind, caption="A story") == "789"
+        assert graph._publish_video_file(str(video), kind, caption="A story", ai_disclosure=disclosure) == "789"
     assert events == ["media", "456", "ready", "media_publish"]
     payload = send.call_args_list[0].kwargs["data"]
     assert payload["upload_type"] == "resumable" and "video_url" not in payload
     assert (payload.get("thumb_offset") == "0") == (kind == "REELS")
+    assert payload.get("is_ai_generated") == ("true" if disclosure else None)
     assert send.call_args_list[1].kwargs["allow_redirects"] is False
     assert send.call_args_list[1].kwargs["headers"]["file_size"] == "10"
 

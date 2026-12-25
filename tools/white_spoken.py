@@ -109,12 +109,12 @@ def intervals(cues, frame_count):
         yield start, frame_count, None
 
 
-def burn(video, script, words, duration, ffmpeg, *, plate_renderer=plate):
+def burn(video, script, words, duration, ffmpeg, *, plate_renderer=plate, tail_frames=0):
     """Apply frame-quantized speech cues while preserving the body audio."""
     from tools.news_card_render import encoder
 
     cues = transcript(script, words, duration)
-    count = round(duration * FPS)
+    count = round(duration * FPS) + tail_frames
     revised = video.with_name("white-captioned-body.mp4")
     with TemporaryDirectory(prefix="white-caption-") as folder:
         rail = Path(folder) / "rail.png"
@@ -145,7 +145,7 @@ def burn(video, script, words, duration, ffmpeg, *, plate_renderer=plate):
     revised.replace(video)
 
 
-def verify(video, script, words, quality, ffmpeg, *, plate_renderer=plate, transparent_gaps=False, measure=False):
+def verify(video, script, words, quality, ffmpeg, *, plate_renderer=plate, transparent_gaps=False, measure=False, mask_transparent=False):
     """Read every decoded body frame in the rail and compare the expected caption pixels."""
     duration = quality["narration_duration"]
     cues = transcript(script, words, duration)
@@ -164,12 +164,19 @@ def verify(video, script, words, quality, ffmpeg, *, plate_renderer=plate, trans
     for start, end, text in intervals(cues, count):
         if transparent_gaps and text is None:
             continue  # Clear caption rail leaves the moving picture visible.
-        expected = plate_renderer(text).convert("RGB").resize(SAMPLE, Image.Resampling.BOX)
+        expected_plate = plate_renderer(text)
+        expected = expected_plate.convert("RGB").resize(SAMPLE, Image.Resampling.BOX)
+        mask = (expected_plate.getchannel("A").resize(SAMPLE, Image.Resampling.BOX)
+                .point(lambda alpha: 255 if alpha >= 247 else 0) if mask_transparent else None)
+        if mask_transparent and not mask.getbbox():
+            raise ValueError("Editorial caption contains no verifiable opaque pixels")
         for index in range(start, end):
             actual = Image.frombytes("RGB", SAMPLE, samples[index * stride:(index + 1) * stride])
             delta = ImageChops.difference(actual, expected)
+            if mask is not None:
+                delta = Image.composite(delta, Image.new("RGB", SAMPLE), mask)
             tiles = delta.resize((26, 4), Image.Resampling.BOX)
-            if (max(ImageStat.Stat(delta).mean) > (5 if text else 3)
+            if (max(ImageStat.Stat(delta, mask).mean) > (5 if text else 3)
                     or any(high > 13 for _, high in tiles.getextrema())):
                 raise ValueError(f"Missing, substituted or mistimed burned-in White caption at frame {index}")
     elapsed = time.monotonic() - started

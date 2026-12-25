@@ -87,7 +87,7 @@ def probe_scene(story, scene, index, seconds, folder, *, used=(), recent=()):
     return {'count': len(keys), 'unknown': unknown, 'searches': results}
 
 
-def probe_all(stories, scenes, folder, *, used=(), queued=False):
+def probe_all(stories, scenes, folder, *, used=(), queued=False, skip_scenes=()):
     global _RUN
     _RUN = uuid.uuid4().hex
     from tools.white_footage import FootageMetadataNoMatch, require_concrete_subject_plan
@@ -104,7 +104,7 @@ def probe_all(stories, scenes, folder, *, used=(), queued=False):
     output = {'run': _RUN, 'scenes': [], 'searches': {}}
     for index, (story, scene) in enumerate(zip(stories, scenes)):
         clip = stock / f'clip_{index:02d}.mp4'
-        if 'locked_archive_scene' in scene or (clip.with_suffix('.json').exists() and clip.with_suffix('.review.json').exists()):
+        if index in skip_scenes or 'locked_archive_scene' in scene or (clip.with_suffix('.json').exists() and clip.with_suffix('.review.json').exists()):
             result = {'count': None, 'unknown': True, 'searches': {}}
         else:
             result = probe_scene(story, scene, index, scene['end'] - scene['start'], folder, used=used, recent=recent)

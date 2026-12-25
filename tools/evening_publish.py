@@ -251,7 +251,7 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
         raise ValueError("Missing successful editorial review")
     quality = json.loads((folder / "video_quality.json").read_text())
     from tools.tech_history_branding import BODY_LAYOUT
-    from tools import white_story
+    from tools import hot_editorial, white_story
     presentation = script.get("presentation")
     white = presentation == white_story.FORMAT
     if white and not script.get("white_story_meme"):
@@ -289,6 +289,7 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
     cuts = footage_cuts(script)
     if not isinstance(visuals, list) or len(visuals) != len(cuts):
         raise ValueError("Every narrated scene requires licensed moving video")
+    hot_editorial.require_number_cards(script, visuals)
     from tools.tech_video_review import known_subject_mismatch
     for (index, scene, covered), asset in zip(cuts, visuals):
         if asset.get("scene") != index or asset.get("kind") not in kinds:
@@ -756,7 +757,11 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
         if one_button:
             qa["exact_caption"] = True
         if fresh_hot:
+            from tools import hot_editorial
             qa["allow_outside_window"] = True
+            if hot_editorial.active(artifact["script"]):
+                # Meta requires self-disclosure for realistic synthetic narration.
+                qa["ai_disclosure"] = True
         posted = publish_reel(artifact["video"], artifact["caption"], str(folder), cover_path=artifact["cover"], **qa)
     except WindowClosedBeforePublish:
         if fresh_hot:
