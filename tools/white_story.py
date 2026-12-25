@@ -138,7 +138,7 @@ def headline_plate(headline, *, cover=False, drawn=False, footage_badge=True, ho
     else:
         card(image, "CRONISPHERE", (72, 255, 505, 330), background=BLUE, size=40)
         card(image, headline, HEADLINE_BOX, cover=cover, size=96)
-    if drawn or (not cover and footage_badge):
+    if drawn or (not cover and footage_badge and not hot_meme):
         card(image, "ANIMATED DIAGRAM" if drawn else "ILLUSTRATIVE FOOTAGE",
              FOOTAGE_BADGE_BOX, background=YELLOW, ink=INK, size=28)
     return image
@@ -309,6 +309,15 @@ def visual_credits(art, footage):
     return list(dict.fromkeys(credits))
 
 
+def labeled_stills(script, footage):
+    """Keep archive disclosures, but do not paint generic stock badges on Hot."""
+    from tools.manual_reel_still import KIND
+
+    hot_meme = script.get("one_button_hot") == HOT_MEME
+    return (record for record in footage if record.get("kind") == KIND
+            and (not hot_meme or record["stock_context"] == "Archive photo" or record.get("locked_archive")))
+
+
 def cover_image(original, script):
     title = headline_plate(script["headline_claim"]["text"], cover=True, drawn=script.get("edition") == "tech_drawn")
     return Image.alpha_composite(ImageOps.fit(original.convert("RGBA"), SIZE), title).convert("RGB")
@@ -326,10 +335,9 @@ def finish(video, folder, script, cover_photo, words, duration, ffmpeg, *, foota
     still_opening = bool(footage) and footage[0].get("kind") == manual_reel_still.KIND
     panels, art = story_panels(script, plan, still_opening=still_opening)
 
-    for record in footage:
-        if record.get("kind") == manual_reel_still.KIND:
-            timing = script["scene_timing"][record["scene"]]
-            panels.insert(1, (timing["start"], timing["end"], manual_reel_still.label(record)))
+    for record in labeled_stills(script, footage):
+        timing = script["scene_timing"][record["scene"]]
+        panels.insert(1, (timing["start"], timing["end"], manual_reel_still.label(record)))
     if script.get("rotating_photo_card") is not None:
         from tools.scheduled_photo_card import render as render_photo_card
         render_photo_card(cover_photo, script, script.get("hot_cover_photo") or footage[0]).save(folder / "reel_cover.jpg", quality=95)
@@ -417,11 +425,10 @@ def validate_presentation(video, folder, script, quality, ffmpeg):
     for start, stop, plate in panels[:-1]:
         frame = decoded_frame(video, ffmpeg, (start + stop) / 2)
         required_text_pixels(frame, plate, (64, 245, 1010, 1390))
-    for record in footage:
-        if record.get("kind") == manual_reel_still.KIND:
-            timing = script["scene_timing"][record["scene"]]
-            frame = decoded_frame(video, ffmpeg, (timing["start"] + timing["end"]) / 2)
-            required_text_pixels(frame, manual_reel_still.label(record), manual_reel_still.LABEL_BOX)
+    for record in labeled_stills(script, footage):
+        timing = script["scene_timing"][record["scene"]]
+        frame = decoded_frame(video, ffmpeg, (timing["start"] + timing["end"]) / 2)
+        required_text_pixels(frame, manual_reel_still.label(record), manual_reel_still.LABEL_BOX)
     start, stop, plate = panels[-1]
     for instant in (start + .08, (start + stop) / 2, stop - .08):
         try:

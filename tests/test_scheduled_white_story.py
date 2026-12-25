@@ -59,7 +59,7 @@ def test_white_follow_keeps_ink_on_full_screen_moving_background():
     assert image.getpixel((90, 1100))[3] == 255
 
 
-def test_illustrative_footage_badge_is_omitted_only_on_covers():
+def test_illustrative_footage_badge_is_omitted_on_covers_and_hot_meme():
     title = "Apple delays Watch features"
     box = white_story.FOOTAGE_BADGE_BOX
     opening = white_story.headline_plate(title)
@@ -68,9 +68,28 @@ def test_illustrative_footage_badge_is_omitted_only_on_covers():
     drawn_opening = white_story.headline_plate(title, drawn=True)
     assert cover.crop(box).getchannel("A").getbbox() is None
     assert opening.crop(box).getchannel("A").getbbox()
+    assert white_story.headline_plate(title, hot_meme=True).crop(box).getchannel("A").getbbox() is None
     assert drawn_cover.crop(box).tobytes() == drawn_opening.crop(box).tobytes()
     assert drawn_cover.crop(box).getchannel("A").getbbox()
     assert drawn_cover.crop(box).tobytes() != opening.crop(box).tobytes()
+
+
+def test_hot_meme_omits_stock_still_badge_but_keeps_archive_labels_and_photo_credit():
+    from tools.manual_reel_still import KIND
+
+    stock = {"kind": KIND, "stock_context": "Illustrative photo", "stock_author": "Photographer",
+             "stock_url": "https://example.com/photo", "stock_license_url": "https://example.com/license"}
+    archive = {**stock, "stock_context": "Archive photo"}
+    locked = {**stock, "locked_archive": "fixture"}
+    footage = [{"kind": "video"}, stock, archive, locked]
+    hot = {"one_button_hot": white_story.HOT_MEME}
+    assert list(white_story.labeled_stills(hot, footage)) == [archive, locked]
+    assert list(white_story.labeled_stills({}, footage)) == [stock, archive, locked]
+    art = {"credit": "Painting", "source_url": "https://example.com/art"}
+    assert white_story.visual_credits(art, [stock]) == [
+        "Painting / https://example.com/art",
+        "Photo: Photographer / https://example.com/photo / https://example.com/license",
+    ]
 
 
 def test_pixel_validation_catches_changed_title():
