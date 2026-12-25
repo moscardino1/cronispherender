@@ -350,7 +350,7 @@ def test_submit_reserves_before_either_provider_boundary(history, monkeypatch, t
     monkeypatch.setattr(evening_publish, "publish", publish)
     monkeypatch.setattr(hot, "receipt", Mock(side_effect=manual_reel.Held("same_run_receipt_unavailable")))
     args = (tmp_path, {}, "fixture", RUN)
-    if stop in (None, "late_direct_post", "crosses_old_cutoff", "before_old_window"):
+    if stop in (None, "late_direct_post", "cap", "crosses_old_cutoff", "before_old_window"):
         assert hot.submit(*args, caller_check=Mock(), fresh_hot=True)["instagram_reel_permalink"] == LINK
         assert [call.args[0] for call in provider.call_args_list] == ["container", "publish"]
         assert clock_record["state"] == "published"
@@ -370,8 +370,7 @@ def test_submit_reserves_before_either_provider_boundary(history, monkeypatch, t
         assert provider.call_count == 4
         assert len(writes) == 2
     else:
-        reasons = {"lost_clock": "send_not_confirmed", "late_direct_post": "minimum_publish_gap",
-                   "cap": "three_Reels_already_confirmed", "duplicate": "development_already_published"}
+        reasons = {"lost_clock": "send_not_confirmed", "duplicate": "development_already_published"}
         with pytest.raises(manual_reel.Held, match=reasons[stop]):
             hot.submit(*args, caller_check=Mock(), fresh_hot=True)
         assert [call.args[0] for call in provider.call_args_list] == ([] if stop == "duplicate" else ["container"])
@@ -400,7 +399,7 @@ def test_verify_only_context_does_not_use_reservations_or_provider(history, monk
 def test_runs_can_publish_repeatedly_on_same_day_without_overwriting(history, send_day):
     files, writes = history
     legacy = deepcopy(files)
-    # The run store does not impose a daily cap; the account preflight does.
+    # A fresh receipt never consumes the day; each authenticated run has its own fence.
     for index in range(2):
         run = str(100 + index)
         with fresh.run_scope(run):
@@ -434,7 +433,7 @@ def test_uncertain_run_prevents_a_second_run_even_after_day_changes(history):
     assert len(writes) == 1
 
 
-def test_fresh_account_skips_time_guards_but_retains_cap_and_dedup(monkeypatch):
+def test_fresh_account_can_disable_cap_and_time_without_disabling_dedup(monkeypatch):
     media = [{"id": str(index), "timestamp": NOW, "caption": "Some other story"} for index in range(2)]
     with pytest.raises(manual_reel.Held, match="minimum_publish_gap"):
         manual_reel.check_account(NOW, {"sources": []}, media=media)
@@ -443,9 +442,12 @@ def test_fresh_account_skips_time_guards_but_retains_cap_and_dedup(monkeypatch):
     legacy = {"date": DAY, "instagram_reel_media_id": "legacy"}
     with pytest.raises(manual_reel.Held, match="three_Reels"):
         manual_reel.check_account(NOW, {"sources": []}, media=media, durable=[legacy], enforce_time=False)
+    manual_reel.check_account(NOW, {"sources": []}, media=media, durable=[legacy],
+                              enforce_time=False, enforce_cap=False)
     monkeypatch.setattr("tools.daily_news_sources.repeated_story", lambda *_: True)
     with pytest.raises(manual_reel.Held, match="development_already_published"):
-        manual_reel.check_account(NOW, {"sources": [{}]}, media=media, enforce_time=False)
+        manual_reel.check_account(NOW, {"sources": [{}]}, media=media, durable=[legacy],
+                                  enforce_time=False, enforce_cap=False)
 
 
 def test_run_ledger_scope_isolated_and_restored(history):
@@ -571,3 +573,21 @@ def test_incomplete_run_inventory_cannot_admit_send(history, monkeypatch):
         with pytest.raises(manual_reel.Held, match="inventory_incomplete"):
             store.reserve(DAY, RUN, DIGEST, NOW)
     assert not writes
+
+
+def test_fresh_live_context_accepts_direct_reels_above_pilot_cap(monkeypatch):
+    from tools import instagram_graph
+
+    monkeypatch.setenv('IG_GRAPH_USER_ID', '500')
+    monkeypatch.setattr(hot, 'require_enabled', Mock())
+    monkeypatch.setattr(instagram_graph, '_receipt_request', Mock(return_value={'id': '500', 'username': hot.ACCOUNT}))
+    monkeypatch.setattr(evening_publish, 'ledger_for', lambda *a, **k: Mock(read=Mock(return_value=(None, None))))
+    monkeypatch.setattr('tools.tech_drawn_state.TechDrawnLedger', lambda *_: Mock(read=Mock(return_value=(None, None))))
+    monkeypatch.setattr('tools.delivery_queue.DeliveryQueue', lambda *_: Mock(read=Mock(return_value=(None, None))))
+    monkeypatch.setattr(manual_reel, 'ledger_preflight', Mock(return_value=[]))
+    monkeypatch.setattr(fresh, 'recent_run_receipts', Mock(return_value=[]))
+    media = [{'id': str(i), 'timestamp': NOW, 'media_product_type': 'REELS'} for i in range(5)]
+    monkeypatch.setattr(instagram_graph, 'recent_reel_receipts', Mock(return_value=media))
+    assert hot.account_snapshot('fixture', NOW, fresh_hot=True) == (media, [])
+    with pytest.raises(manual_reel.Held, match='three_Reels_already_confirmed'):
+        hot.account_snapshot('fixture', NOW, fresh_hot=False)

@@ -305,7 +305,7 @@ def account_snapshot(token, at, *, preflight_only=False, fresh_hot=False):
     with read_check("instagram_media_history"):
         media = instagram_graph.recent_reel_receipts(at - timedelta(days=7), include_feed=True)
         manual_reel.check_account(at, {"sources": []}, durable=receipts, media=reel_receipts(media),
-                                  enforce_time=False, enforce_cap=not (fresh_hot and preflight_only))
+                                  enforce_time=False, enforce_cap=not fresh_hot)
     return media, receipts
 
 
@@ -486,7 +486,8 @@ def submit(folder, manifest, token, run_id, *, caller_check, fresh_hot=False):
     incident_preflight(token, candidate, **options)
     if overlap(script["sources"], shared_stories(token, at, **options) + account_stories(media)):
         raise manual_reel.Held("development_already_published")
-    manual_reel.check_account(at, script, durable=durable, media=reel_receipts(media), enforce_time=False)
+    manual_reel.check_account(at, script, durable=durable, media=reel_receipts(media),
+                              enforce_time=False, enforce_cap=not fresh_hot)
     exact()
     if fresh_hot:
         manifest_sha = one_reel_pilot.manifest_digest(manifest)
@@ -511,7 +512,7 @@ def submit(folder, manifest, token, run_id, *, caller_check, fresh_hot=False):
         if overlap(script["sources"], account_stories(recent)):
             raise manual_reel.Held("development_already_published")
         manual_reel.check_account(now(), script, durable=durable, media=reel_receipts(recent),
-                                  enforce_time=False)
+                                  enforce_time=False, enforce_cap=not fresh_hot)
         exact()
         if fresh_hot:
             daily.check(day, owned=scope, intent=intent)
