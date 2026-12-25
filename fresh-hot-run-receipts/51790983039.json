@@ -1,0 +1,366 @@
+{
+  "date": "2026-12-25",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Hot News: 2026-12-25]",
+  "title": "Wired reports that Nvidia officially entered the CPU business this October with its RTX Spark N1X superchip.",
+  "narration": "Wired reports that Nvidia officially entered the CPU business this October with its RTX Spark N1X superchip. The chip combines an ARM-based Grace CPU with RTX graphics cores in one unified package. It can allocate up to 128 GB of memory to the GPU to speed up on-device AI work. Nvidia says its main purpose is on-device AI and content creation rather than gaming. Lenovo, Dell, HP, Microsoft Surface, and Asus all offer their own versions of the chip.",
+  "editorial_sources": [
+    "https://www.wired.com/story/how-to-buy-the-right-laptop-for-you/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-25T08:29:04.818810-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "feaba78bae5e10e7608cf38574f014abd094b4ed198b9aaad388bb6e2b07ab5f",
+  "visual_assets": [
+    {
+      "stock_url": "https://www.pexels.com/video/futuristic-circuit-board-with-central-processor-35977437/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "35977437",
+      "stock_video_url": "https://videos.pexels.com/video-files/35977437/15254963_960_540_24fps.mp4",
+      "stock_title": "futuristic circuit board with central processor 35977437",
+      "stock_description": "",
+      "stock_author": "Route4Design Agency",
+      "stock_author_url": "https://www.pexels.com/@route4design-agency-2152283161",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer processor",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "cb1b86303ee40a0950f18927e20bb1b6dacf8fd69970888810018c4e2d96d317",
+        "timing": {
+          "start": 0.0,
+          "end": 7.6425
+        },
+        "query": "computer processor",
+        "anchors": [
+          "processor",
+          "cpu",
+          "microchip",
+          "chip"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "ebb81d7c419b6f6208fa1366e2e1ae010bbaff4509ff5563c271b7a305ea122b",
+        "review_media_sha256": "4070e4024c659ffd3c2334310ee74346cc50c2e84c3d7fee983a7e7f57c646dd"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "scene_sha256": "ebb81d7c419b6f6208fa1366e2e1ae010bbaff4509ff5563c271b7a305ea122b",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "4070e4024c659ffd3c2334310ee74346cc50c2e84c3d7fee983a7e7f57c646dd",
+        "frames": [
+          {
+            "at_seconds": 0.917,
+            "frame_sha256": "1aac004b0f5697ae278c00deb1096ef5ba65fa180db2b70bb456a1c0ea65cca3"
+          },
+          {
+            "at_seconds": 3.821,
+            "frame_sha256": "fed4f5bd3c0a8b1a98abc586ceb080d17b61d499954a4d1348255598aeaf124f"
+          },
+          {
+            "at_seconds": 6.725,
+            "frame_sha256": "828b9cf2220e20e998c54c0956c71ebda8a01bd795555d3c76a8f112f71df048"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "35977437",
+          "matched_terms": [
+            "processor"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "chip",
+            "cpu",
+            "microchip",
+            "processor"
+          ]
+        }
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/futuristic-circuit-board-with-glowing-microchip-36382300/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "36382300",
+      "stock_video_url": "https://videos.pexels.com/video-files/36382300/15429434_960_540_30fps.mp4",
+      "stock_title": "futuristic circuit board with glowing microchip 36382300",
+      "stock_description": "",
+      "stock_author": "Nicola Narracci",
+      "stock_author_url": "https://www.pexels.com/@nicola-narracci-157460431",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer processor",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "2fa257ce651a37622ba8367cdc7eea34236cdb223fcfaef0738b5a76d0f394c7",
+        "timing": {
+          "start": 7.6425,
+          "end": 13.5975
+        },
+        "query": "computer processor",
+        "anchors": [
+          "processor",
+          "cpu",
+          "microchip",
+          "chip"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "735ab0a9fc4e4e2340b5d890a54b352f647218430e25dba44bcd87bba32016f9",
+        "review_media_sha256": "f7e6caa57bccbac944579efe87946eed14105534e3ce916d7da0920f140af13b"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "scene_sha256": "735ab0a9fc4e4e2340b5d890a54b352f647218430e25dba44bcd87bba32016f9",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "f7e6caa57bccbac944579efe87946eed14105534e3ce916d7da0920f140af13b",
+        "frames": [
+          {
+            "at_seconds": 0.715,
+            "frame_sha256": "4d1637b538132a4d96a96270461e7d38547b2711f515b4992ae6bafd43a0e84a"
+          },
+          {
+            "at_seconds": 2.978,
+            "frame_sha256": "c76bbdb0e365ec1f0bd5b802ce203d393e5e2fff7ef150c5a774ab84a89a8976"
+          },
+          {
+            "at_seconds": 5.24,
+            "frame_sha256": "6a52ec1a37068d5d19e1fb7ef3ba6c8ed301001457b0f250ddf64b658cd02f84"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "36382300",
+          "matched_terms": [
+            "microchip"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "chip",
+            "cpu",
+            "microchip",
+            "processor"
+          ]
+        }
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/graphics-card-with-indonesian-rupiah-41420300/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "41420300",
+      "stock_video_url": "https://videos.pexels.com/video-files/41420300/17759321_960_540_30fps.mp4",
+      "stock_title": "graphics card with indonesian rupiah 41420300",
+      "stock_description": "",
+      "stock_author": "Sergei Starostin",
+      "stock_author_url": "https://www.pexels.com/@sejio402",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "graphics card",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "d587078c45cdc5cfaad076cc3635a81c3646aef1e3d9f1e3353230a6e63de0d4",
+        "timing": {
+          "start": 13.5975,
+          "end": 25.4525
+        },
+        "query": "graphics card",
+        "anchors": [
+          "graphics card",
+          "gpu"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "08fe0de88fea83d98593328f1d0a05e0c3a524305709049a60f4d98b4028b6a3",
+        "review_media_sha256": "b63b013b9536cc470cc3a9ac1a0ec654b7625221b5b89b9e31b0f5151d630f71"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "scene_sha256": "08fe0de88fea83d98593328f1d0a05e0c3a524305709049a60f4d98b4028b6a3",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "b63b013b9536cc470cc3a9ac1a0ec654b7625221b5b89b9e31b0f5151d630f71",
+        "frames": [
+          {
+            "at_seconds": 1.423,
+            "frame_sha256": "e84598251f446eb417d5bfb8c61328240110985a17bdee00fbca155a1b0a7d64"
+          },
+          {
+            "at_seconds": 5.928,
+            "frame_sha256": "d2a32af8f817e27b8ce328912405608189e3ca241c99816889b39a9ebf9f3b8b"
+          },
+          {
+            "at_seconds": 10.432,
+            "frame_sha256": "7f17797e49e26653efe32f284b5926d1ba87784d30b6600a66e58852a2613dee"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "41420300",
+          "matched_terms": [
+            "graphics card"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "gpu",
+            "graphics card"
+          ]
+        }
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-electronic-chip-6755158/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "6755158",
+      "stock_video_url": "https://videos.pexels.com/video-files/6755158/6755158-sd_960_540_25fps.mp4",
+      "stock_title": "close up shot of electronic chip 6755158",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "electronic chip close up",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "a34b664a164a3fa9a71bb1a650e1b1152fe5040b263eded6e43228a0d0408a2c",
+        "timing": {
+          "start": 25.4525,
+          "end": 31.9365
+        },
+        "query": "electronic chip close up",
+        "anchors": [
+          "chip",
+          "microchip",
+          "processor",
+          "cpu",
+          "semiconductor"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "62b3cebcf72691bee51fb68f9293adf4a88dcc5d5b7c9e0f169dd1150de81b48",
+        "review_media_sha256": "65891b324ab4418fdb533ad588fdde80a1c15afb5c8d534e7df0001a52fb84d7"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "scene_sha256": "62b3cebcf72691bee51fb68f9293adf4a88dcc5d5b7c9e0f169dd1150de81b48",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "65891b324ab4418fdb533ad588fdde80a1c15afb5c8d534e7df0001a52fb84d7",
+        "frames": [
+          {
+            "at_seconds": 0.778,
+            "frame_sha256": "0b8e3a54d5745dd6e5cb77ca59c6f4f2a9e203d627899bde5360ca6ab06e805d"
+          },
+          {
+            "at_seconds": 3.242,
+            "frame_sha256": "8c6bd86f7be08400030618e73f280ac3408319456cccd1753f3ea6c345b21a1c"
+          },
+          {
+            "at_seconds": 5.706,
+            "frame_sha256": "4211471f2f278460660d5b6de632a7cc1e62f0f45c5c71f8e85d79d54d741161"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "6755158",
+          "matched_terms": [
+            "chip"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "chip",
+            "cpu",
+            "microchip",
+            "processor",
+            "semiconductor"
+          ]
+        }
+      }
+    }
+  ],
+  "one_button_run_id": "51790983039",
+  "white_meme_art": "village-school",
+  "fresh_hot_delivery": true,
+  "fresh_hot_manifest_sha256": "4880a34a6afb52b3bcfd24c2c3b6974422d44bb21719b73ec6ca88ea56113b29",
+  "nautico_music": {
+    "version": "nautico-v2",
+    "track": "Resorting",
+    "offset": 12.732,
+    "source_sha256": "eab76ad74187e389a4db2375ae3500de008023ddd1d58efdbafff4b882442dd5"
+  },
+  "review_files": {
+    "evening-briefing.mp4": "feaba78bae5e10e7608cf38574f014abd094b4ed198b9aaad388bb6e2b07ab5f",
+    "reel_cover.jpg": "15017f0d5b41c852e955d306d30aa3058ae102509d2cd957e2d42d0d37da2cef",
+    "series_end_card.png": "4ebe2f5b3453d56d41206dfb4965633e173ab405e8bdb8b378a2d97da666ec04",
+    "source_end_card.png": "4ebe2f5b3453d56d41206dfb4965633e173ab405e8bdb8b378a2d97da666ec04",
+    "script.json": "221de6bf5ad489e4f665e4845a365232a239ff761fbc907eacc7713d6637fb1b",
+    "video_quality.json": "8495f262405f9990936cd478af7349c292399e07d90e28f545283ae96519ed04",
+    "caption.txt": "770ff2d09732852a04a7be832f30388734fff1f82b19b69b7ff75edd3f449b08",
+    "cover_footage_frame.jpg": "688308d2b72088e26379d804451810e9e3e5d18899b2101cc4fa708351ea1f5c"
+  },
+  "caption_digest": "770ff2d09732852a04a7be832f30388734fff1f82b19b69b7ff75edd3f449b08",
+  "rotating_cover": {
+    "key": "2026-12-25-hot-51790983039",
+    "color": "green",
+    "cover_sha256": "15017f0d5b41c852e955d306d30aa3058ae102509d2cd957e2d42d0d37da2cef"
+  },
+  "story_claim": "0f3132da208494b270a554fa3e5a5fd63e96e0ebdf6e9d0c91f9f618a866fdf9",
+  "story_artifact": {
+    "video": "feaba78bae5e10e7608cf38574f014abd094b4ed198b9aaad388bb6e2b07ab5f",
+    "cover": "15017f0d5b41c852e955d306d30aa3058ae102509d2cd957e2d42d0d37da2cef",
+    "follow_card": "4ebe2f5b3453d56d41206dfb4965633e173ab405e8bdb8b378a2d97da666ec04",
+    "credits_card": "4ebe2f5b3453d56d41206dfb4965633e173ab405e8bdb8b378a2d97da666ec04",
+    "script": "221de6bf5ad489e4f665e4845a365232a239ff761fbc907eacc7713d6637fb1b",
+    "quality": "8495f262405f9990936cd478af7349c292399e07d90e28f545283ae96519ed04",
+    "caption": "770ff2d09732852a04a7be832f30388734fff1f82b19b69b7ff75edd3f449b08"
+  },
+  "claim_queue_id": null
+}
