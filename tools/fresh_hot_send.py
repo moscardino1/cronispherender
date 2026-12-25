@@ -8,7 +8,7 @@ import json
 import re
 
 from tools import manual_reel, one_reel_pilot, story_claims
-from tools.publishing_window import TZ, in_window, next_window
+from tools.publishing_window import TZ
 
 DIRECTORY = "/contents/fresh-hot-sends"
 LEGACY_DAY = "2026-12-24"
@@ -72,8 +72,6 @@ def day_for(at):
 def require_live(at, day=None):
     if day is not None and day != day_for(at):
         raise manual_reel.Held("fresh_hot_editorial_day_changed")
-    if not in_window(at):
-        raise manual_reel.Held("outside_publishing_window", next_window(at))
 
 
 def _date(value):

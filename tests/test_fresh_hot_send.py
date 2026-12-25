@@ -131,15 +131,15 @@ def test_confirmed_scope_does_not_block_the_next_toronto_day(history):
 
 
 
-def test_closed_window_in_signed_scope_stops_before_state_access(history, monkeypatch):
+def test_run_reservation_outside_the_window_still_requires_same_toronto_day(history):
     _, writes = history
-    store = fresh.DailySend("fixture")
-    check = Mock()
-    monkeypatch.setattr(store, "check", check)
-    with fresh.run_scope(RUN), pytest.raises(manual_reel.Held, match="outside_publishing_window"):
-        store.reserve(DAY, RUN, DIGEST, NOW.replace(hour=21))
-    check.assert_not_called()
-    assert not writes
+    with fresh.run_scope(RUN):
+        store = fresh.RunSend("fixture")
+        with pytest.raises(manual_reel.Held, match="editorial_day_changed"):
+            store.reserve(DAY, RUN, DIGEST, NOW + timedelta(days=1))
+        assert not writes
+        assert store.reserve(DAY, RUN, DIGEST, NOW.replace(hour=4))["run_id"] == RUN
+    assert len(writes) == 1
 
 
 @pytest.mark.parametrize("missing", [one_reel_pilot.STATE_PATH, fresh.LEGACY_PATH, story_claims.PATH])
@@ -232,7 +232,7 @@ def test_ordinary_clock_acquisition_owned_recheck_and_durable_confirmation(monke
     assert old["key"] == "prior-news"
 
 
-def test_fresh_exact_caption_never_allows_closed_window_to_publish(monkeypatch):
+def test_guarded_provider_window_still_stops_non_fresh_call(monkeypatch):
     monkeypatch.setenv("IG_GRAPH_ACCESS_TOKEN", "fixture")
     monkeypatch.setenv("IG_GRAPH_USER_ID", "123")
     monkeypatch.setattr("tools.prepublish_qa.check_reel", lambda *_a, **_k: {})
@@ -266,10 +266,10 @@ def test_recent_direct_reel_and_old_development_still_block_new_day(history):
                          "url": "https://example.com/dutch-glasses?new=link"}], [STORY])
 
 
-@pytest.mark.parametrize("stop", ["lost_clock", "late_direct_post", "closed_window", "closed_at_entry", "cap", "duplicate", None])
+@pytest.mark.parametrize("stop", ["lost_clock", "late_direct_post", "crosses_old_cutoff", "before_old_window", "cap", "duplicate", None])
 def test_submit_reserves_before_either_provider_boundary(history, monkeypatch, tmp_path, stop):
     files, writes = history
-    at = NOW.replace(hour=21) if stop == "closed_at_entry" else NOW
+    at = NOW.replace(hour=4) if stop == "before_old_window" else NOW
     provider = Mock()
     clock = Mock()
     clock_record = {"key": "legacy-news", "state": "published",
@@ -331,7 +331,7 @@ def test_submit_reserves_before_either_provider_boundary(history, monkeypatch, t
             recent.extend({"id": str(i), "timestamp": NOW - timedelta(hours=4),
                            "caption": "A separate Reel", "media_product_type": "REELS"}
                           for i in range(3))
-        if stop == "closed_window":
+        if stop == "crosses_old_cutoff":
             at = NOW.replace(hour=21)
             clock_record["not_before"] = (at + timedelta(minutes=20)).isoformat()
         one_button_before_provider(intent)
@@ -348,11 +348,14 @@ def test_submit_reserves_before_either_provider_boundary(history, monkeypatch, t
     monkeypatch.setattr(evening_publish, "publish", publish)
     monkeypatch.setattr(hot, "receipt", Mock(side_effect=manual_reel.Held("same_run_receipt_unavailable")))
     args = (tmp_path, {}, "fixture", RUN)
-    if stop in (None, "late_direct_post"):
+    if stop in (None, "late_direct_post", "crosses_old_cutoff", "before_old_window"):
         assert hot.submit(*args, caller_check=Mock(), fresh_hot=True)["instagram_reel_permalink"] == LINK
         assert [call.args[0] for call in provider.call_args_list] == ["container", "publish"]
         assert clock_record["state"] == "published"
-        assert clock_record["not_before"] == (NOW + timedelta(minutes=120)).isoformat()
+        assert clock_record["not_before"] == (at + timedelta(minutes=120)).isoformat()
+        if stop in {"crosses_old_cutoff", "before_old_window"}:
+            assert len(writes) == 1
+            return
         with pytest.raises(manual_reel.Held, match="run_already_consumed"):
             hot.submit(*args, caller_check=Mock(), fresh_hot=True)
         at = NOW + timedelta(minutes=5)
@@ -366,13 +369,12 @@ def test_submit_reserves_before_either_provider_boundary(history, monkeypatch, t
         assert len(writes) == 2
     else:
         reasons = {"lost_clock": "send_not_confirmed", "late_direct_post": "minimum_publish_gap",
-                   "closed_window": "outside_publishing_window", "closed_at_entry": "outside_publishing_window",
                    "cap": "three_Reels_already_confirmed", "duplicate": "development_already_published"}
         with pytest.raises(manual_reel.Held, match=reasons[stop]):
             hot.submit(*args, caller_check=Mock(), fresh_hot=True)
-        assert [call.args[0] for call in provider.call_args_list] == ([] if stop in {"duplicate", "closed_at_entry"} else ["container"])
-        assert clock_record["state"] == ("published" if stop in {"duplicate", "closed_at_entry"} else "reserved")
-        assert len(writes) == (0 if stop in {"duplicate", "closed_at_entry"} else 1)
+        assert [call.args[0] for call in provider.call_args_list] == ([] if stop == "duplicate" else ["container"])
+        assert clock_record["state"] == ("published" if stop == "duplicate" else "reserved")
+        assert len(writes) == (0 if stop == "duplicate" else 1)
 
 
 def test_verify_only_context_does_not_use_reservations_or_provider(history, monkeypatch, tmp_path):
@@ -430,19 +432,18 @@ def test_uncertain_run_prevents_a_second_run_even_after_day_changes(history):
     assert len(writes) == 1
 
 
-def test_fresh_account_skips_gap_but_retains_window_cap_and_dedup(monkeypatch):
+def test_fresh_account_skips_time_guards_but_retains_cap_and_dedup(monkeypatch):
     media = [{"id": str(index), "timestamp": NOW, "caption": "Some other story"} for index in range(2)]
     with pytest.raises(manual_reel.Held, match="minimum_publish_gap"):
         manual_reel.check_account(NOW, {"sources": []}, media=media)
-    manual_reel.check_account(NOW, {"sources": []}, media=media, enforce_gap=False)
-    with pytest.raises(manual_reel.Held, match="outside_publishing_window"):
-        manual_reel.check_account(NOW.replace(hour=23), {"sources": []}, media=media, enforce_gap=False)
+    manual_reel.check_account(NOW, {"sources": []}, media=media, enforce_time=False)
+    manual_reel.check_account(NOW.replace(hour=23), {"sources": []}, media=media, enforce_time=False)
     legacy = {"date": DAY, "instagram_reel_media_id": "legacy"}
     with pytest.raises(manual_reel.Held, match="three_Reels"):
-        manual_reel.check_account(NOW, {"sources": []}, media=media, durable=[legacy], enforce_gap=False)
+        manual_reel.check_account(NOW, {"sources": []}, media=media, durable=[legacy], enforce_time=False)
     monkeypatch.setattr("tools.daily_news_sources.repeated_story", lambda *_: True)
     with pytest.raises(manual_reel.Held, match="development_already_published"):
-        manual_reel.check_account(NOW, {"sources": [{}]}, media=media, enforce_gap=False)
+        manual_reel.check_account(NOW, {"sources": [{}]}, media=media, enforce_time=False)
 
 
 def test_run_ledger_scope_isolated_and_restored(history):

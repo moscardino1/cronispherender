@@ -568,8 +568,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
             raise ValueError("Manual News requires shared story claims on the receiver")
         receipts = manual_reel.ledger_preflight(token, day, slot, **incident_options)
         now = datetime.now(TZ)
-        manual_reel.check_account(now, saved, durable=receipts, enforce_time=fresh_hot or not one_button,
-                                  enforce_gap=not fresh_hot)
+        manual_reel.check_account(now, saved, durable=receipts, enforce_time=not one_button)
         if not one_button and (due := ready_at(token, now=now, key=f"{day}-{slot}",
                                                  candidate={"script": artifact["script"]})):
             raise manual_reel.Held("minimum_publish_gap", due)
@@ -757,7 +756,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
         if one_button:
             qa["exact_caption"] = True
         if fresh_hot:
-            qa["allow_outside_window"] = False
+            qa["allow_outside_window"] = True
         posted = publish_reel(artifact["video"], artifact["caption"], str(folder), cover_path=artifact["cover"], **qa)
     except WindowClosedBeforePublish:
         if fresh_hot:
