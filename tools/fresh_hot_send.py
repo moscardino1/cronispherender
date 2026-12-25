@@ -5,7 +5,6 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import wraps
 import json
-import os
 import re
 
 from tools import manual_reel, one_reel_pilot, story_claims
@@ -71,11 +70,9 @@ def day_for(at):
 
 
 def require_live(at, day=None):
-    if os.getenv("CRONISPHERE_FRESH_HOT_REPEATABLE") != "1":
-        raise manual_reel.Held("fresh_hot_rollout_off")
     if day is not None and day != day_for(at):
         raise manual_reel.Held("fresh_hot_editorial_day_changed")
-    if not active_run() and not in_window(at):
+    if not in_window(at):
         raise manual_reel.Held("outside_publishing_window", next_window(at))
 
 
@@ -250,6 +247,8 @@ class RunSend(DailySend):
         if not re.fullmatch(r"[0-9a-f]{40}", head):
             raise manual_reel.Held("fresh_hot_history_unverified")
         claims = self._legacy(head)
+        if self._required(one_reel_pilot.STATE_PATH, head)["run_id"] == self.run_id:
+            raise manual_reel.Held("fresh_hot_run_already_consumed")
         # A complete pinned tree avoids the Contents API's 1,000-file limit.
         tree = history_tree(self, head)
         paths = {"/contents/" + row["path"] for row in tree["tree"] if row.get("type") == "blob"}

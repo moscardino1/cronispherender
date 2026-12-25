@@ -286,8 +286,7 @@ def account_snapshot(token, at, *, preflight_only=False, fresh_hot=False):
     day = at.date().isoformat()
     with read_check("legacy_publication_history"):
         own, _ = evening_publish.ledger_for("daily_news", token, slot="hot").read(day)
-        from tools.fresh_hot_send import active_run
-        if own and (not fresh_hot or active_run() or own.get("state") != "published"):
+        if own and (not fresh_hot or not preflight_only or own.get("state") != "published"):
             raise manual_reel.Held("hot_has_existing_intent_or_receipt")
         receipts = (manual_reel.ledger_preflight(token, day, "hot", fresh_hot=True) if fresh_hot else
                     manual_reel.ledger_preflight(token, day, "hot", inspect_dispatch=inspect_legacy_dispatch))
@@ -306,7 +305,8 @@ def account_snapshot(token, at, *, preflight_only=False, fresh_hot=False):
     with read_check("instagram_media_history"):
         media = instagram_graph.recent_reel_receipts(at - timedelta(days=7), include_feed=True)
         manual_reel.check_account(at, {"sources": []}, durable=receipts, media=reel_receipts(media),
-                                  enforce_time=False, enforce_cap=not fresh_hot)
+                                  enforce_time=fresh_hot and not preflight_only,
+                                  enforce_cap=not (fresh_hot and preflight_only), enforce_gap=not fresh_hot)
     return media, receipts
 
 
@@ -487,16 +487,16 @@ def submit(folder, manifest, token, run_id, *, caller_check, fresh_hot=False):
     incident_preflight(token, candidate, **options)
     if overlap(script["sources"], shared_stories(token, at, **options) + account_stories(media)):
         raise manual_reel.Held("development_already_published")
-    manual_reel.check_account(at, script, durable=durable, media=reel_receipts(media), enforce_time=False, enforce_cap=not fresh_hot)
+    manual_reel.check_account(at, script, durable=durable, media=reel_receipts(media), enforce_time=fresh_hot, enforce_gap=not fresh_hot)
     exact()
     if fresh_hot:
         manifest_sha = one_reel_pilot.manifest_digest(manifest)
-        if due := reel_pacing.fresh_hot_ready_at(token, now=now(), day=day, candidate=candidate):
-            raise manual_reel.Held("minimum_publish_gap", due)
-        scope = daily.reserve(day, run_id, manifest_sha, now())
+        # Serialize different runs before consuming a run marker, so a losing
+        # clock race cannot leave a phantom unresolved provider attempt.
         if due := reel_pacing.fresh_hot_ready_at(token, now=now(), day=day, candidate=candidate,
                                                  manifest_sha256=manifest_sha):
             raise manual_reel.Held("minimum_publish_gap", due)
+        scope = daily.reserve(day, run_id, manifest_sha, now())
     else:
         ledger, already_taken = first_marker(token)
         if already_taken:
@@ -512,7 +512,7 @@ def submit(folder, manifest, token, run_id, *, caller_check, fresh_hot=False):
         if overlap(script["sources"], account_stories(recent)):
             raise manual_reel.Held("development_already_published")
         manual_reel.check_account(now(), script, durable=durable, media=reel_receipts(recent),
-                                  enforce_time=False, enforce_cap=not fresh_hot)
+                                  enforce_time=fresh_hot, enforce_gap=not fresh_hot)
         exact()
         if fresh_hot:
             daily.check(day, owned=scope, intent=intent)
@@ -749,7 +749,7 @@ class Worker:
     def __init__(self, run_id, *, verify_only=False):
         require_run_id(run_id)
         self.run_id = run_id
-        fresh_hot = os.getenv("GITHUB_WORKFLOW_REF") == FRESH_WORKFLOW
+        self.fresh_hot = fresh_hot = os.getenv("GITHUB_WORKFLOW_REF") == FRESH_WORKFLOW
         if fresh_hot:
             self.audience = FRESH_CHECK_AUDIENCE if verify_only else FRESH_AUDIENCE
         else:
@@ -864,10 +864,12 @@ def run(worker, *, verify_only=False):
     if verify_only:
         print("Verified Instagram account, history and pinned Nautico kit. Starting same-run export check.", flush=True)
     complete = worker.verify_export if verify_only else worker.deliver
+    if worker.fresh_hot is True:
+        return build_hot_candidate(policy, kit, complete, attempts=4)
     return build_hot_candidate(policy, kit, complete)
 
 
-def build_hot_candidate(policy, kit, complete):
+def build_hot_candidate(policy, kit, complete, *, attempts=5):
     """Select and build; the caller owns completion and any delivery authority."""
     from tools.daily_news_sources import NoEligibleSourcePair, collect_fresh_reports, shared_development_words
     from tools.evening_script import EditorialRejected
@@ -876,7 +878,6 @@ def build_hot_candidate(policy, kit, complete):
     day = policy["date"]
     known = list(policy["known"])
     attempted_urls = set()
-    attempts = 5
     for attempt in range(attempts):
         try:
             collected_at = now()

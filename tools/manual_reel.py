@@ -130,7 +130,7 @@ def ledger_preflight(token, day, slot, *, inspect_dispatch=None, fresh_hot=False
     return receipts
 
 
-def check_account(now, saved, *, durable=(), media=None, enforce_time=True, enforce_cap=True):
+def check_account(now, saved, *, durable=(), media=None, enforce_time=True, enforce_cap=True, enforce_gap=True):
     """Use actual Instagram receipts for direct posts as well as pipeline sends."""
     from tools.daily_news_sources import repeated_story
     from tools.instagram_graph import recent_reel_receipts
@@ -141,7 +141,9 @@ def check_account(now, saved, *, durable=(), media=None, enforce_time=True, enfo
     start = datetime.combine(now.date(), time.min, tzinfo=TZ)
     media = recent_reel_receipts(min(now - gap(), start - timedelta(days=2))) if media is None else media
     today = {row["id"] for row in media if row["timestamp"].astimezone(TZ).date() == now.date()}
-    today.update(row["instagram_reel_media_id"] for row in durable if row.get("instagram_reel_media_id"))
+    day = now.date().isoformat()
+    today.update(row["instagram_reel_media_id"] for row in durable
+                 if row.get("instagram_reel_media_id") and row.get("date", day) == day)
     from tools.reel_cadence import PILOT
 
     if enforce_cap and len(today) >= PILOT.cap:
@@ -151,5 +153,5 @@ def check_account(now, saved, *, durable=(), media=None, enforce_time=True, enfo
     if any(repeated_story(source, [*durable, *stories]) for source in saved["sources"]):
         raise Held("development_already_published")
     next_at = max((row["timestamp"] + gap() for row in media), default=now)
-    if enforce_time and next_at > now:
+    if enforce_time and enforce_gap and next_at > now:
         raise Held("minimum_publish_gap", next_at if in_window(next_at) else next_window(next_at))

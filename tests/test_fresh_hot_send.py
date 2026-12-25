@@ -8,7 +8,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from tools import evening_publish, fresh_hot_send as fresh, instagram_graph
+from tools import dec23_unknown_fence as incident, evening_publish, fresh_hot_send as fresh, instagram_graph
 from tools import manual_reel, one_button_hot as hot, one_reel_pilot, reel_pacing, story_claims
 from tools.publishing_window import TZ, WindowClosedBeforePublish
 
@@ -25,7 +25,7 @@ STORY = {"reports": [], "refs": ["example.com/dutch-glasses"], "title": "Dutch c
 @pytest.fixture
 def history(monkeypatch):
     monkeypatch.setenv("GITHUB_CONTENT_LOG_REPO", "moscardino1/cronispherender")
-    monkeypatch.setenv("CRONISPHERE_FRESH_HOT_REPEATABLE", "1")
+    monkeypatch.delenv("CRONISPHERE_FRESH_HOT_REPEATABLE", raising=False)
     monkeypatch.setenv("TECH_HISTORY_STATE_BRANCH", "cronisphere-history-state")
     pilot = {"state": "accepted_no_retry", "route": "fresh-hot-v1", "slot": "hot",
              "date": fresh.LEGACY_DAY, "run_id": "888", "action_run_id": "888",
@@ -89,6 +89,32 @@ def test_first_day_reserves_without_modifying_legacy_evidence(history):
         store.check(fresh.LEGACY_DAY)
 
 
+def test_signed_send_entry_without_render_switch_uses_one_marker_per_run(history, monkeypatch, tmp_path):
+    from flask import Flask
+
+    app = Flask(__name__)
+    hot.register(app, Lock(), fresh_hot=True)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(hot, "now", lambda: NOW)
+    monkeypatch.setattr(hot, "state_token", lambda: "fixture")
+    monkeypatch.setattr(hot.render_reel_preview, "authorized_action", lambda bearer, *_a, **_k: bearer == "known")
+
+    def at_export(_pack, _folder, run, day):
+        assert fresh.active_run() == run == RUN
+        assert day == DAY
+        fresh.RunSend("fixture").reserve(day, run, DIGEST, NOW)
+        raise manual_reel.Held("fixture_stops_before_provider")
+
+    monkeypatch.setattr(hot, "unpack_hot_archive", at_export)
+    client = app.test_client()
+    path = f"{hot.FRESH_ROUTE}/{RUN}/send"
+    kwargs = {"data": b"fixed archive fixture", "content_type": "application/zip",
+              "headers": {"Authorization": "Bearer known"}}
+    assert client.post(path, **kwargs).json["reason"] == "fixture_stops_before_provider"
+    assert client.post(path, **kwargs).json["reason"] == "fresh_hot_run_already_consumed"
+    assert client.post(f"{hot.FRESH_ROUTE}/888/send", **kwargs).json["reason"] == "fresh_hot_run_already_consumed"
+
+
 def test_confirmed_scope_does_not_block_the_next_toronto_day(history):
     files, writes = history
     store = fresh.DailySend("fixture")
@@ -105,16 +131,13 @@ def test_confirmed_scope_does_not_block_the_next_toronto_day(history):
 
 
 
-def test_rollout_off_and_closed_window_stop_before_state_access(history, monkeypatch):
+def test_closed_window_in_signed_scope_stops_before_state_access(history, monkeypatch):
     _, writes = history
     store = fresh.DailySend("fixture")
     check = Mock()
     monkeypatch.setattr(store, "check", check)
-    with pytest.raises(manual_reel.Held, match="outside_publishing_window"):
+    with fresh.run_scope(RUN), pytest.raises(manual_reel.Held, match="outside_publishing_window"):
         store.reserve(DAY, RUN, DIGEST, NOW.replace(hour=21))
-    monkeypatch.delenv("CRONISPHERE_FRESH_HOT_REPEATABLE")
-    with pytest.raises(manual_reel.Held, match="rollout_off"):
-        store.reserve(DAY, RUN, DIGEST, NOW)
     check.assert_not_called()
     assert not writes
 
@@ -180,15 +203,14 @@ def test_atomic_reservation_race_and_lost_response(history, monkeypatch):
 
 
 def test_ordinary_clock_acquisition_owned_recheck_and_durable_confirmation(monkeypatch):
-    old = {"state": "reserved", "key": "2026-12-23-news", "not_before": (NOW + timedelta(minutes=20)).isoformat()}
+    old = {"state": "published", "key": "prior-news", "not_before": (NOW + timedelta(minutes=20)).isoformat()}
     clock = Mock()
     clock.read.return_value = old, "blob"
     clock.write.return_value = True
     monkeypatch.setattr(reel_pacing, "PublicationClock", lambda token: clock)
     monkeypatch.setenv("CRONISPHERE_DEC23_UNKNOWN_FENCE", "1")
     candidate = {"script": {"title": "Device manufacturer launches a router"}}
-    assert reel_pacing.fresh_hot_ready_at("fixture", now=NOW, day=DAY, candidate=candidate,
-                                          manifest_sha256=DIGEST) == NOW + timedelta(minutes=20)
+    assert reel_pacing.ready_at("fixture", now=NOW) == NOW + timedelta(minutes=20)
     clock.write.assert_not_called()
     clock.read.return_value = {**old, "not_before": (NOW - timedelta(minutes=1)).isoformat()}, "blob"
     assert reel_pacing.fresh_hot_ready_at("fixture", now=NOW, day=DAY, candidate=candidate,
@@ -207,7 +229,7 @@ def test_ordinary_clock_acquisition_owned_recheck_and_durable_confirmation(monke
     ledger.read.return_value = positive, "receipt"
     evening_publish.confirm_fresh_hot_clock(ledger, DAY, "fixture", positive)
     assert clock.write.call_args.args[0]["instagram_reel_media_id"] == "123"
-    assert old["key"] == "2026-12-23-news"
+    assert old["key"] == "prior-news"
 
 
 def test_fresh_exact_caption_never_allows_closed_window_to_publish(monkeypatch):
@@ -244,10 +266,10 @@ def test_recent_direct_reel_and_old_development_still_block_new_day(history):
                          "url": "https://example.com/dutch-glasses?new=link"}], [STORY])
 
 
-@pytest.mark.parametrize("stop", ["lost_clock", "late_direct_post", "closed_window", "duplicate", None])
+@pytest.mark.parametrize("stop", ["lost_clock", "late_direct_post", "closed_window", "closed_at_entry", "cap", "duplicate", None])
 def test_submit_reserves_before_either_provider_boundary(history, monkeypatch, tmp_path, stop):
     files, writes = history
-    at = NOW
+    at = NOW.replace(hour=21) if stop == "closed_at_entry" else NOW
     provider = Mock()
     clock = Mock()
     clock_record = {"key": "legacy-news", "state": "published",
@@ -262,6 +284,8 @@ def test_submit_reserves_before_either_provider_boundary(history, monkeypatch, t
     clock.write.side_effect = write_clock
     monkeypatch.setattr(reel_pacing, "PublicationClock", lambda token: clock)
     monkeypatch.setattr(hot, "now", lambda: at)
+    real_confirm = reel_pacing.confirm
+    monkeypatch.setattr(reel_pacing, "confirm", lambda *args, **kwargs: real_confirm(*args, now=at, **kwargs))
     monkeypatch.setattr(hot, "require_enabled", Mock())
     monkeypatch.setattr(hot, "check_binding", Mock())
     monkeypatch.setattr(hot, "account_snapshot", Mock(return_value=([], [])))
@@ -271,25 +295,28 @@ def test_submit_reserves_before_either_provider_boundary(history, monkeypatch, t
     script = {"title": source["title"], "sources": [source]}
     monkeypatch.setattr(hot, "check_export", Mock(return_value={
         "script": script, "caption": "Exact caption", "quality": {"sha256": "d" * 64}}))
-    monkeypatch.setattr(hot, "shared_stories", lambda *_a, **_k: [STORY])
+    shared = [STORY]
+    monkeypatch.setattr(hot, "shared_stories", lambda *_a, **_k: shared)
     monkeypatch.setattr(one_reel_pilot, "manifest_digest", lambda _: DIGEST)
     recent = []
     monkeypatch.setattr(instagram_graph, "recent_reel_receipts", lambda *_a, **_k: recent.copy())
-    ledger_path = fresh.RunSend.receipt_path(RUN)
-    marker_path = f"/contents/fresh-hot-run-sends/{RUN}.json"
 
     def publish(_folder, day, _token, *, manual, slot, one_button_before_provider,
                 fresh_hot, fresh_hot_manifest_sha256):
         nonlocal at, clock_record
         assert (day, manual, slot, fresh_hot, fresh_hot_manifest_sha256) == (DAY, True, "hot", True, DIGEST)
-        assert files[marker_path]["run_id"] == RUN
+        run = fresh.active_run()
+        assert run in {RUN, "999"}
+        ledger_path = fresh.RunSend.receipt_path(run)
+        marker_path = f"/contents/fresh-hot-run-sends/{run}.json"
+        assert files[marker_path]["run_id"] == run
         assert clock_record["fresh_hot_manifest_sha256"] == DIGEST
-        intent = {"date": DAY, "state": "publishing", "one_button_run_id": RUN,
-                  "fresh_hot_manifest_sha256": DIGEST, "story_claim": "current", "story_artifact": {"video": "fresh"}}
+        intent = {"date": DAY, "state": "publishing", "one_button_run_id": run,
+                  "fresh_hot_manifest_sha256": DIGEST, "story_claim": run, "story_artifact": {"video": "fresh"}}
         files[ledger_path] = intent
-        files[story_claims.PATH]["claims"]["current"] = {
+        files[story_claims.PATH]["claims"][run] = {
             "state": "sending", "day": DAY, "slot": "hot", "send_id": "send",
-            "story": story_claims.development([source]), "artifact": intent["story_artifact"]}
+            "story": story_claims.development(script["sources"]), "artifact": intent["story_artifact"]}
         try:
             one_button_before_provider(intent)
         except Exception as exc:
@@ -300,38 +327,57 @@ def test_submit_reserves_before_either_provider_boundary(history, monkeypatch, t
         if stop == "late_direct_post":
             recent.append({"id": "91", "timestamp": NOW - timedelta(minutes=10),
                            "caption": "A directly posted story", "media_product_type": "REELS"})
+        if stop == "cap":
+            recent.extend({"id": str(i), "timestamp": NOW - timedelta(hours=4),
+                           "caption": "A separate Reel", "media_product_type": "REELS"}
+                          for i in range(3))
         if stop == "closed_window":
             at = NOW.replace(hour=21)
             clock_record["not_before"] = (at + timedelta(minutes=20)).isoformat()
         one_button_before_provider(intent)
         provider("publish")
-        result = {**intent, "state": "published", "instagram_reel_media_id": "123",
+        result = {**intent, "state": "published", "instagram_reel_media_id": run,
                   "instagram_reel_permalink": LINK}
         files[ledger_path] = result
         ledger = Mock(read=Mock(return_value=(files[ledger_path], "receipt")))
         evening_publish.confirm_fresh_hot_clock(ledger, day, "fixture", result)
+        files[story_claims.PATH]["claims"][run].update(state="published", media_id=run)
+        shared.append(story_claims.development(script["sources"]))
         return result
 
     monkeypatch.setattr(evening_publish, "publish", publish)
     monkeypatch.setattr(hot, "receipt", Mock(side_effect=manual_reel.Held("same_run_receipt_unavailable")))
     args = (tmp_path, {}, "fixture", RUN)
-    if stop in (None, "late_direct_post", "closed_window"):
+    if stop in (None, "late_direct_post"):
         assert hot.submit(*args, caller_check=Mock(), fresh_hot=True)["instagram_reel_permalink"] == LINK
         assert [call.args[0] for call in provider.call_args_list] == ["container", "publish"]
         assert clock_record["state"] == "published"
+        assert clock_record["not_before"] == (NOW + timedelta(minutes=120)).isoformat()
+        with pytest.raises(manual_reel.Held, match="run_already_consumed"):
+            hot.submit(*args, caller_check=Mock(), fresh_hot=True)
+        at = NOW + timedelta(minutes=5)
+        other = (tmp_path, {}, "fixture", "999")
+        another_source = {"title": "Solar panels launch", "url": "https://sample.net/solar"}
+        with pytest.raises(manual_reel.Held, match="development_already_published"):
+            hot.submit(*other, caller_check=Mock(), fresh_hot=True)
+        script.update(title=another_source["title"], sources=[another_source])
+        assert hot.submit(*other, caller_check=Mock(), fresh_hot=True)["instagram_reel_media_id"] == "999"
+        assert provider.call_count == 4
+        assert len(writes) == 2
     else:
         reasons = {"lost_clock": "send_not_confirmed", "late_direct_post": "minimum_publish_gap",
-                   "closed_window": "outside_publishing_window", "duplicate": "development_already_published"}
+                   "closed_window": "outside_publishing_window", "closed_at_entry": "outside_publishing_window",
+                   "cap": "three_Reels_already_confirmed", "duplicate": "development_already_published"}
         with pytest.raises(manual_reel.Held, match=reasons[stop]):
             hot.submit(*args, caller_check=Mock(), fresh_hot=True)
-        assert [call.args[0] for call in provider.call_args_list] == ([] if stop == "duplicate" else ["container"])
-        assert clock_record["state"] == ("published" if stop == "duplicate" else "reserved")
-    assert len(writes) == (0 if stop == "duplicate" else 1)
+        assert [call.args[0] for call in provider.call_args_list] == ([] if stop in {"duplicate", "closed_at_entry"} else ["container"])
+        assert clock_record["state"] == ("published" if stop in {"duplicate", "closed_at_entry"} else "reserved")
+        assert len(writes) == (0 if stop in {"duplicate", "closed_at_entry"} else 1)
 
 
 def test_verify_only_context_does_not_use_reservations_or_provider(history, monkeypatch, tmp_path):
     _, writes = history
-    monkeypatch.delenv("CRONISPHERE_FRESH_HOT_REPEATABLE")
+    monkeypatch.delenv("CRONISPHERE_FRESH_HOT_REPEATABLE", raising=False)
     guard = Mock(side_effect=AssertionError("verify-only used live reservation"))
     monkeypatch.setattr(hot, "check_send_entry", guard)
     monkeypatch.setattr(reel_pacing, "fresh_hot_ready_at", guard)
@@ -350,12 +396,12 @@ def test_verify_only_context_does_not_use_reservations_or_provider(history, monk
 def test_runs_can_publish_repeatedly_on_same_day_without_overwriting(history, send_day):
     files, writes = history
     legacy = deepcopy(files)
-    # More than the former three-per-day cap, including the original pilot day.
-    for index in range(6):
+    # The run store does not impose a daily cap; the account preflight does.
+    for index in range(2):
         run = str(100 + index)
         with fresh.run_scope(run):
             store = fresh.RunSend("fixture")
-            at = datetime.fromisoformat(send_day + "T23:00:00-05:00").replace(minute=index)
+            at = datetime.fromisoformat(send_day + "T12:00:00-05:00").replace(minute=index)
             marker = store.reserve(send_day, run, DIGEST, at)
             path = store.receipt_path(run)
             row = {"date": send_day, "state": "published", "one_button_run_id": run,
@@ -367,10 +413,10 @@ def test_runs_can_publish_repeatedly_on_same_day_without_overwriting(history, se
             files[path] = row
             with pytest.raises(manual_reel.Held, match="run_already_consumed"):
                 store.reserve(send_day, run, DIGEST, at)
-    assert len(writes) == 6
+    assert len(writes) == 2
     assert all(files[path] == row for path, row in legacy.items() if path != story_claims.PATH)
     assert files[story_claims.PATH]["claims"]["legacy"] == legacy[story_claims.PATH]["claims"]["legacy"]
-    assert len([path for path in files if "fresh-hot-run-receipts/" in path]) == 6
+    assert len([path for path in files if "fresh-hot-run-receipts/" in path]) == 2
 
 
 def test_uncertain_run_prevents_a_second_run_even_after_day_changes(history):
@@ -384,16 +430,19 @@ def test_uncertain_run_prevents_a_second_run_even_after_day_changes(history):
     assert len(writes) == 1
 
 
-def test_manual_scope_removes_only_frequency_limits(monkeypatch):
-    media = [{"id": str(index), "timestamp": NOW, "caption": "Some other story"} for index in range(6)]
-    manual_reel.check_account(NOW.replace(hour=23), {"sources": []}, media=media,
-                              enforce_time=False, enforce_cap=False)
+def test_fresh_account_skips_gap_but_retains_window_cap_and_dedup(monkeypatch):
+    media = [{"id": str(index), "timestamp": NOW, "caption": "Some other story"} for index in range(2)]
+    with pytest.raises(manual_reel.Held, match="minimum_publish_gap"):
+        manual_reel.check_account(NOW, {"sources": []}, media=media)
+    manual_reel.check_account(NOW, {"sources": []}, media=media, enforce_gap=False)
+    with pytest.raises(manual_reel.Held, match="outside_publishing_window"):
+        manual_reel.check_account(NOW.replace(hour=23), {"sources": []}, media=media, enforce_gap=False)
+    legacy = {"date": DAY, "instagram_reel_media_id": "legacy"}
     with pytest.raises(manual_reel.Held, match="three_Reels"):
-        manual_reel.check_account(NOW, {"sources": []}, media=media, enforce_time=False)
+        manual_reel.check_account(NOW, {"sources": []}, media=media, durable=[legacy], enforce_gap=False)
     monkeypatch.setattr("tools.daily_news_sources.repeated_story", lambda *_: True)
     with pytest.raises(manual_reel.Held, match="development_already_published"):
-        manual_reel.check_account(NOW, {"sources": [{}]}, media=media,
-                                  enforce_time=False, enforce_cap=False)
+        manual_reel.check_account(NOW, {"sources": [{}]}, media=media, enforce_gap=False)
 
 
 def test_run_ledger_scope_isolated_and_restored(history):
@@ -406,7 +455,7 @@ def test_run_ledger_scope_isolated_and_restored(history):
     assert evening_publish.ledger_for("daily_news", "fixture", slot="hot")._path(DAY) == f"/contents/hot-news/{DAY}.json"
 
 
-def test_on_demand_clock_ignores_gap_but_never_steals_unresolved_send(monkeypatch):
+def test_signed_clock_skips_gap_but_never_steals_unresolved_send(monkeypatch):
     clock = Mock()
     clock.read.return_value = {"state": "published", "key": "previous",
                               "not_before": (NOW + timedelta(hours=2)).isoformat()}, "sha"
@@ -470,6 +519,38 @@ def test_concurrent_same_run_has_one_create_winner(history, monkeypatch):
     assert sum(item is None for item in outcomes) == 1
     assert str(next(item for item in outcomes if item)) == "fresh_hot_run_already_consumed"
     assert len(writes) == 2
+
+
+@pytest.mark.parametrize("variant", ["exact", "other", "clock_changed", "intent_changed", "clock_hash_changed"])
+def test_only_exact_owner_recognized_incident_clock_can_release(monkeypatch, variant):
+    bundle = incident.fixture_bundle()
+    record = deepcopy(incident.BINDING["clock"]["record"])
+    sha = incident.BINDING["clock"]["git_blob_sha1"]
+    if variant == "other":
+        record["key"] = "other-news"
+    elif variant == "clock_changed":
+        record["reserved_at"] = NOW.isoformat()
+    elif variant == "clock_hash_changed":
+        sha = "0" * 40
+    elif variant == "intent_changed":
+        bundle["intent"]["git_blob_sha1"] = "0" * 40
+    read = Mock(return_value=(None, HEAD, bundle))
+    monkeypatch.setattr(incident, "_read_binding", read)
+    clock = Mock()
+    clock.read.return_value = (record, sha)
+    clock.write.return_value = True
+    monkeypatch.setattr(reel_pacing, "PublicationClock", lambda _: clock)
+    with fresh.run_scope(RUN):
+        if variant == "exact":
+            assert reel_pacing.fresh_hot_ready_at("fixture", now=NOW, day=DAY, candidate={},
+                                                 manifest_sha256=DIGEST) is None
+            assert clock.write.call_args.args[0]["key"] == f"{DAY}-hot-{RUN}"
+            assert clock.write.call_args.args[1] == sha
+            read.assert_called_once()
+        else:
+            with pytest.raises(RuntimeError, match="outcome is unresolved"):
+                reel_pacing.fresh_hot_ready_at("fixture", now=NOW, day=DAY, candidate={}, manifest_sha256=DIGEST)
+            clock.write.assert_not_called()
 
 
 def test_incomplete_run_inventory_cannot_admit_send(history, monkeypatch):

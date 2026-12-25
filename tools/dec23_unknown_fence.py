@@ -436,8 +436,8 @@ def durable_incident(bundle):
             "incident": incident}
 
 
-def read_current(token):
-    """Read and hash all four exact files from the non-deployed history branch."""
+def _read_binding(token):
+    """Read and hash four incident files at one immutable history head."""
     ledger = HistoryLedger(token)
     if ledger.branch != BRANCH:
         raise FenceBlocked("dec23_history_branch_unverified")
@@ -463,6 +463,23 @@ def read_current(token):
     head_after = ledger._request("GET", ref_path).json().get("object", {}).get("sha")
     if head_after != head_before:
         raise FenceBlocked("dec23_history_changed_during_read")
+    return ledger, head_before, bundle
+
+
+def permits_fresh_clock_release(token, record, blob, candidate):
+    """Recognize the owner's specific no-send disposition, not provider proof."""
+    expected = BINDING["clock"]
+    if (blob != expected["git_blob_sha1"] or record != expected["record"]
+            or OWNER_DECISION.get("disposition") != OWNER_DISPOSITION
+            or exact_attempt(candidate) or same_development(candidate)):
+        return False
+    _, _, bundle = _read_binding(token)
+    return exact_binding(bundle) and bundle["clock"]["record"] == record
+
+
+def read_current(token):
+    """Read the live incident state with its original activation checks."""
+    ledger, head_before, bundle = _read_binding(token)
     if exact_binding(bundle):
         state = "untouched"
     else:

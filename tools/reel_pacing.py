@@ -52,7 +52,7 @@ def ready_at(token, *, now=None, key=None, reserve=False, candidate=None):
 
 
 def fresh_hot_ready_at(token, *, now, day, candidate, manifest_sha256=None):
-    """Use the ordinary CAS, with an exact owner and Fresh Hot's incident policy."""
+    """Use the ordinary CAS with Fresh Hot's incident policy and no post gap."""
     import re
     from tools.evening_publish import require_incident_preflight
 
@@ -60,12 +60,12 @@ def fresh_hot_ready_at(token, *, now, day, candidate, manifest_sha256=None):
             and not re.fullmatch(r"[0-9a-f]{64}", manifest_sha256)):
         raise ValueError("Invalid Fresh Hot publication clock owner")
     require_incident_preflight(token, candidate, fresh_hot=True)
-    from tools.fresh_hot_send import active_run, episode_key
+    from tools.fresh_hot_send import episode_key
     return _ready_at(token, now=now, key=episode_key(day), reserve=manifest_sha256 is not None,
-                     fresh_owner=manifest_sha256, strict=True, on_demand=bool(active_run()))
+                     fresh_owner=manifest_sha256, strict=True, candidate=candidate, honor_published_gap=False)
 
 
-def _ready_at(token, *, now, key, reserve, fresh_owner=None, strict=False, on_demand=False):
+def _ready_at(token, *, now, key, reserve, fresh_owner=None, strict=False, candidate=None, honor_published_gap=True):
     now = now or datetime.now(TZ)
     clock = PublicationClock(token)
     for _ in range(3):
@@ -75,9 +75,13 @@ def _ready_at(token, *, now, key, reserve, fresh_owner=None, strict=False, on_de
         own_reservation = record and record["state"] == "reserved" and record["key"] == key
         if strict and own_reservation:
             raise RuntimeError("Fresh Hot clock reservation already exists")
-        if on_demand and record and record["state"] == "reserved":
-            raise RuntimeError("Another publication outcome is unresolved")
-        if not on_demand and record and not own_reservation and datetime.fromisoformat(record["not_before"]) > now:
+        if strict and record and record["state"] == "reserved":
+            from tools.dec23_unknown_fence import permits_fresh_clock_release
+
+            if not permits_fresh_clock_release(token, record, sha, candidate):
+                raise RuntimeError("Another publication outcome is unresolved")
+        if (record and not own_reservation and (honor_published_gap or record["state"] != "published")
+                and datetime.fromisoformat(record["not_before"]) > now):
             return datetime.fromisoformat(record["not_before"])
         if not reserve or own_reservation:
             return None

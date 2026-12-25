@@ -571,6 +571,34 @@ def test_hot_can_build_a_fourth_story_after_three_quality_holds(monkeypatch):
     complete.assert_called_once()
 
 
+@pytest.mark.parametrize("qualifies", [True, False])
+def test_fresh_worker_tries_at_most_four_candidates_and_never_falls_through_after_send(monkeypatch, qualifies):
+    from tools import daily_news_sources
+    from tools.evening_script import EditorialRejected
+
+    day = "2026-12-24"
+    titles = ("Intel sells division", "Sony launches camera", "Apple updates glasses", "DJI introduces drone")
+    sources = [[{"title": title, "url": f"https://example.com/{index}"}]
+               for index, title in enumerate(titles)]
+    collect = Mock(side_effect=sources)
+    monkeypatch.setattr(daily_news_sources, "collect_fresh_reports", collect)
+    worker = Mock(fresh_hot=True)
+    worker.info.return_value = {"date": day, "previous": [], "known": []}
+    worker.deliver.side_effect = [manual_reel.Held("development_already_published"), POSTED]
+    rejects = [EditorialRejected("ordinary quality hold"), EditorialRejected("ordinary quality hold")]
+    builder = Mock(side_effect=[None, *rejects, None if qualifies else EditorialRejected("last candidate rejected")])
+    monkeypatch.setattr(hot, "build", builder)
+    if qualifies:
+        assert hot.run(worker) == POSTED
+        assert worker.deliver.call_count == 2  # one pre-reservation duplicate and exactly one positive send
+    else:
+        with pytest.raises(manual_reel.Held, match="no_checked_story_after_quality_checks"):
+            hot.run(worker)
+        assert worker.deliver.call_count == 1
+    assert collect.call_count == builder.call_count == 4
+    assert collect.call_args.kwargs["excluded_urls"] == tuple(row[0]["url"] for row in sources[:3])
+
+
 def test_painting_rotation_keeps_the_same_episode_and_uses_only_cleared_paintings():
     from tools import white_story_meme
 
