@@ -1,0 +1,272 @@
+{
+  "date": "2026-12-25",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Hot News: 2026-12-25]",
+  "title": "Belgian physicist Bob Coecke adapted an electric guitar to use quantum states.",
+  "narration": "Belgian physicist Bob Coecke adapted an electric guitar so its qubit states can shape synthesizer sound, per Wired. A MIDI pickup turns his playing into digital data for a computer running Actias software. Foot pedals let him change the qubit state and trigger measurements while his hands play. The sound gradually transforms until a measurement forces one outcome. Coecke says he is working on a new Black Tish album featuring the instrument.",
+  "editorial_sources": [
+    "https://www.wired.com/story/this-is-what-a-quantum-guitar-sounds-like/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-25T09:25:21.701942-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "01258ab4b849cd6b9c4a2423d040ec118508b1e5fd18d7b01528a12a522e8448",
+  "visual_assets": [
+    {
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-a-person-playing-guitar-8513865/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "8513865",
+      "stock_video_url": "https://videos.pexels.com/video-files/8513865/8513865-sd_960_540_25fps.mp4",
+      "stock_title": "close up shot of a person playing guitar 8513865",
+      "stock_description": "",
+      "stock_author": "Big Bag Films",
+      "stock_author_url": "https://www.pexels.com/@bigbagfilms",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "person playing electric guitar",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "39556a47e827386a51c77232204c2c7a9e26b8d30fee578c0fbd38df750a680e",
+        "timing": {
+          "start": 0.0,
+          "end": 7.2675
+        },
+        "query": "person playing electric guitar",
+        "anchors": [
+          "guitar"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "c8735d6c3f620aed8383ccd3546f5862d69b4fe6c823014b4a26469270792f6a",
+        "review_media_sha256": "a6bf9f5d13a4565017b21da1eaf91c9ad31e04560dd61807fd2c6e78a07cd942"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "scene_sha256": "c8735d6c3f620aed8383ccd3546f5862d69b4fe6c823014b4a26469270792f6a",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "a6bf9f5d13a4565017b21da1eaf91c9ad31e04560dd61807fd2c6e78a07cd942",
+        "frames": [
+          {
+            "at_seconds": 0.872,
+            "frame_sha256": "05be1f3443d40fc1a10b20439d448534a75267bf972b62d9cd5f2cb705e81c92"
+          },
+          {
+            "at_seconds": 3.634,
+            "frame_sha256": "e11c70384e19857ee3560503fe3af602b4b923804d9e22088c157565d8900503"
+          },
+          {
+            "at_seconds": 6.395,
+            "frame_sha256": "2941f4c66353583119c0ff19c0852e883dcf6f20e4443c2e3fb6478b89263bd3"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "8513865",
+          "matched_terms": [
+            "guitar"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "guitar"
+          ]
+        }
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/a-tattooed-person-playing-electric-guitar-8514048/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "8514048",
+      "stock_video_url": "https://videos.pexels.com/video-files/8514048/8514048-sd_960_540_25fps.mp4",
+      "stock_title": "a tattooed person playing electric guitar 8514048",
+      "stock_description": "",
+      "stock_author": "Big Bag Films",
+      "stock_author_url": "https://www.pexels.com/@bigbagfilms",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "hands playing electric guitar",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "6a2fecd72feff01fca3c6f88a397705035506fea7dcd93962cd4b8a49e5b2914",
+        "timing": {
+          "start": 7.2675,
+          "end": 12.36
+        },
+        "query": "hands playing electric guitar",
+        "anchors": [
+          "guitar"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "74a1a56422f4f2d5ac7f6f840d6edec5208bd0c0efcf6701171450e2cac8ac9c",
+        "review_media_sha256": "81e93b80612eee2a85f035da06d0ce4a5982a4c3392a1ebdd861d6196f18ecf2"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "scene_sha256": "74a1a56422f4f2d5ac7f6f840d6edec5208bd0c0efcf6701171450e2cac8ac9c",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "81e93b80612eee2a85f035da06d0ce4a5982a4c3392a1ebdd861d6196f18ecf2",
+        "frames": [
+          {
+            "at_seconds": 0.611,
+            "frame_sha256": "326bd038df639523c6c1dc323624b1d333fca75308872571de766f8911204432"
+          },
+          {
+            "at_seconds": 2.546,
+            "frame_sha256": "a3201c467e62b6c7bf4e920b17198c64f94179e292d955f1795fcbe3db94e81a"
+          },
+          {
+            "at_seconds": 4.481,
+            "frame_sha256": "ecdd90c89a9eb0a672d9d1d2bf17694b8a9dd8044f97461624b5c46915c03e8e"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "8514048",
+          "matched_terms": [
+            "guitar"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "guitar"
+          ]
+        }
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/man-playing-electric-guitar-7804184/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "7804184",
+      "stock_video_url": "https://videos.pexels.com/video-files/7804184/7804184-hd_1080_1920_25fps.mp4",
+      "stock_title": "man playing electric guitar 7804184",
+      "stock_description": "",
+      "stock_author": "Pavel Danilyuk",
+      "stock_author_url": "https://www.pexels.com/@pavel-danilyuk",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "foot pressing guitar pedal real world",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "b842bb4dad0e86b849bf1c63ee830e66ac68fd6c15ddcacbcdac1eb6fc52d905",
+        "timing": {
+          "start": 12.36,
+          "end": 20.9275
+        },
+        "query": "foot pressing guitar pedal real world",
+        "anchors": [
+          "guitar"
+        ],
+        "broadened": true,
+        "review_scene_sha256": "662466503b2c000bd45be0ede97956a41ab8c3424800cd6ac7d3eed687f5b359",
+        "review_media_sha256": "8d3a97ffe5f43fb6b976bbea381f4e6db56b9300ab95d8c6113ddad08397da89"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "scene_sha256": "662466503b2c000bd45be0ede97956a41ab8c3424800cd6ac7d3eed687f5b359",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "8d3a97ffe5f43fb6b976bbea381f4e6db56b9300ab95d8c6113ddad08397da89",
+        "frames": [
+          {
+            "at_seconds": 1.028,
+            "frame_sha256": "871272a8aba888d55c21fd511929d58d823b543f630337db5f5e3144d08cfddd"
+          },
+          {
+            "at_seconds": 4.284,
+            "frame_sha256": "b1d745958e718933e5e037c541d75c3b571ae22c4eaa565310ceb0eaa5d917f0"
+          },
+          {
+            "at_seconds": 7.539,
+            "frame_sha256": "e3cf702da79076f9c91754e164cbb00b942a754db1f71ade7ff8455e9fcdd7f3"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "7804184",
+          "matched_terms": [
+            "guitar"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "guitar"
+          ]
+        }
+      }
+    }
+  ],
+  "one_button_run_id": "51798125388",
+  "white_meme_art": "eavesdropper",
+  "fresh_hot_delivery": true,
+  "fresh_hot_manifest_sha256": "8e2b9a94c60bd10d0c98bcbadcae2fcd947b1bfdfc735b3e35874f3c108de9a1",
+  "nautico_music": {
+    "version": "nautico-v2",
+    "track": "HIL V",
+    "offset": 14.702,
+    "source_sha256": "2a1ca3159f5894b6fbc37913e49738f01e57652d8d48b74de8ab7c2328d6109f"
+  },
+  "review_files": {
+    "evening-briefing.mp4": "01258ab4b849cd6b9c4a2423d040ec118508b1e5fd18d7b01528a12a522e8448",
+    "reel_cover.jpg": "ec2afafbc038f815bff0a3cda51c93eac9c312eb7437e373a76ea6b7e9ad2dd0",
+    "series_end_card.png": "017cae14093fb4225ea3d1ff3b04abccabecd4291b5df8615f56ebbaf1fcf8a5",
+    "source_end_card.png": "017cae14093fb4225ea3d1ff3b04abccabecd4291b5df8615f56ebbaf1fcf8a5",
+    "script.json": "1a29a4f25ce04d03090676daf28c1236736fccc65cec79fb4d41f72f2668d646",
+    "video_quality.json": "f37cbcbfdc56820cfb971584ef0263b1b1159732c56f59991107e55dd98e89c2",
+    "caption.txt": "19ccbec40585571461203ad29feed650d89c80dfc0a86ae1040c7995cddedb0c",
+    "cover_footage_frame.jpg": "b8a3627ee3994e9a80264e76a1e1dcccdadbdeb2e26c8705f78d2b08add21cfd"
+  },
+  "caption_digest": "19ccbec40585571461203ad29feed650d89c80dfc0a86ae1040c7995cddedb0c",
+  "rotating_cover": {
+    "key": "2026-12-25-hot-51798125388",
+    "color": "red",
+    "cover_sha256": "ec2afafbc038f815bff0a3cda51c93eac9c312eb7437e373a76ea6b7e9ad2dd0"
+  },
+  "story_claim": "ea20d52b08212fbee021dbf8cf0f2b24d6b7949dd7afd81f2f105394e28df4b9",
+  "story_artifact": {
+    "video": "01258ab4b849cd6b9c4a2423d040ec118508b1e5fd18d7b01528a12a522e8448",
+    "cover": "ec2afafbc038f815bff0a3cda51c93eac9c312eb7437e373a76ea6b7e9ad2dd0",
+    "follow_card": "017cae14093fb4225ea3d1ff3b04abccabecd4291b5df8615f56ebbaf1fcf8a5",
+    "credits_card": "017cae14093fb4225ea3d1ff3b04abccabecd4291b5df8615f56ebbaf1fcf8a5",
+    "script": "1a29a4f25ce04d03090676daf28c1236736fccc65cec79fb4d41f72f2668d646",
+    "quality": "f37cbcbfdc56820cfb971584ef0263b1b1159732c56f59991107e55dd98e89c2",
+    "caption": "19ccbec40585571461203ad29feed650d89c80dfc0a86ae1040c7995cddedb0c"
+  },
+  "claim_queue_id": null
+}
