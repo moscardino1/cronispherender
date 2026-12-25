@@ -1132,7 +1132,8 @@ def review_script(draft, sources, *, model=None, card_writer=False, excluded_rep
 
 def build_script(sources, day, folder, *, correction="", word_target=None, _narrative_revision=0, _revised_narration="",
                  previous_reel="", replay=False, local_cards=False, hot_clock=None, hot_excluded=(),
-                 allow_hot_sentence_shape_repair=False, hot_slot=False, slot=None):
+                 allow_hot_sentence_shape_repair=False, hot_slot=False, slot=None,
+                 _hot_narration_remaining=3):
     from tools.openrouter_client import generate_json, get_available_free_models
     from tools.reel_formats import edition_for
     edition = edition_for(sources)
@@ -1262,12 +1263,8 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
     claims = []
     short_hot_prefix = None
     narration_attempts = 2 if check_sentence_shape_repair else (3 if edition != "after_close" else 4)
-    # The one-button writer gets one extra attempt only for a broken response
-    # contract. Keep the ordinary editorial retry budget and the evidence gates.
-    extra_structure_attempt = hot_slot and hot_sentence_completion
-    default_attempts = narration_attempts
-    if extra_structure_attempt:
-        narration_attempts += 1
+    if hot_slot:
+        narration_attempts = min(narration_attempts, _hot_narration_remaining)
     for attempt in range(narration_attempts):
         # Switch only the automatically selected model, never an explicit override.
         if attempt >= 2 and available and not local_ollama_only:
@@ -1275,10 +1272,15 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
             model = next((other for other in available if other not in tried), "openrouter/free")
         excluded_models = (tuple({report["model"] for report in attempt_reports})
                            if attempt >= 2 and automatic_model else ())
-        candidate = {"narration": _revised_narration} if attempt == 0 and _revised_narration else generate_json(
-            system=(narrative_system if attempt == 0 else rewrite_system) + "\n\n" + voice_system,
-            user=narrative_user, model=model, max_tokens=1800,
-            exclude_models=excluded_models, include_model=True)
+        if attempt == 0 and _revised_narration:
+            candidate = {"narration": _revised_narration}
+        else:
+            if hot_slot:
+                _hot_narration_remaining -= 1
+            candidate = generate_json(
+                system=(narrative_system if attempt == 0 else rewrite_system) + "\n\n" + voice_system,
+                user=narrative_user, model=model, max_tokens=1800,
+                exclude_models=excluded_models, include_model=True)
         schema_issues = []
         lead_evidence = None
         malformed_items = ()
@@ -1365,12 +1367,10 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 issues.append(f"Shorten the factual opening to <={MAX_OPENING_WORDS} words and <=180 characters: " + sentences[0])
         issues.extend("Split this long sentence: " + s for s in sentences if len(s.split()) > MAX_SENTENCE_WORDS)
         tokens = copy_tokens(narration)
-        quote_issues = []
         if hot_slot and not schema_issues:
             overquoted = [(name, count) for name, count in copied_words_by_source(tokens, sources) if count > 25]
             if overquoted:
-                quote_issues = ["Direct source wording exceeds the 25-word quotation limit: " + repr(overquoted)]
-                issues.extend(quote_issues)
+                issues.append("Direct source wording exceeds the 25-word quotation limit: " + repr(overquoted))
         copied = (news_copy_diagnostics(tokens, sources) if relaxed
                   else copied_run_diagnostics(tokens, source_runs, source_tokens))
         if copied['runs']:
@@ -1418,12 +1418,10 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
         if not issues:
             break
         repair_shape = bool(attempt == 0 and malformed_items and issues == schema_issues)
-        repair_structure = bool(extra_structure_attempt and schema_issues and issues == schema_issues)
-        repair_quote = bool(extra_structure_attempt and quote_issues and issues == quote_issues)
+        repair_structure = bool(hot_slot and hot_sentence_completion and schema_issues and issues == schema_issues)
         if (short_hot_prefix is not None
                 or (hot_clock is not None and not (repair_shape or repair_structure or complete_hot))
-                or (extra_structure_attempt and attempt + 1 >= default_attempts
-                    and not (repair_structure or repair_quote))):
+                or (hot_slot and not _hot_narration_remaining)):
             raise EditorialRejected("Hot development failed grounded narration: " + " | ".join(issues))
         rewrite = {**narrative_input, "previous_narration": narration, "previous_response": candidate, "fix_all": issues}
         if single and lead_evidence:
@@ -1647,9 +1645,14 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 if edition != "after_close":
                     if hot_clock is not None:
                         raise EditorialRejected("Hot development failed review; no regeneration of the rejected story")
+                    if hot_slot and not _hot_narration_remaining:
+                        raise EditorialRejected("Hot narration budget exhausted: "
+                                                + " | ".join(map(str, review["narration_issues"])))
                     return build_script(sources, day, folder / "narration-revision",
                         correction="Rebuild the disputed sentences AND their evidence bindings: " + json.dumps(review["narration_issues"]),
-                        word_target=word_target, _narrative_revision=_narrative_revision + 1, previous_reel=previous_reel, replay=replay, local_cards=local_cards, hot_slot=hot_slot, slot=slot)
+                        word_target=word_target, _narrative_revision=_narrative_revision + 1, previous_reel=previous_reel,
+                        replay=replay, local_cards=local_cards, hot_slot=hot_slot, slot=slot,
+                        _hot_narration_remaining=_hot_narration_remaining)
                 try:
                     revised = repair_narration(narration, writing_sources, review["narration_issues"], model, relaxed=relaxed)
                 except UnchangedNarrationError:

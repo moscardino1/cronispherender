@@ -48,12 +48,36 @@ def ready_at(token, *, now=None, key=None, reserve=False, candidate=None):
         from tools.dec23_unknown_fence import require_preflight
 
         require_preflight(token, candidate=candidate)
+    return _ready_at(token, now=now, key=key, reserve=reserve)
+
+
+def fresh_hot_ready_at(token, *, now, day, candidate, manifest_sha256=None):
+    """Use the ordinary CAS, with an exact owner and Fresh Hot's incident policy."""
+    import re
+    from tools.evening_publish import require_incident_preflight
+
+    if day != now.astimezone(TZ).date().isoformat() or (manifest_sha256 is not None
+            and not re.fullmatch(r"[0-9a-f]{64}", manifest_sha256)):
+        raise ValueError("Invalid Fresh Hot publication clock owner")
+    require_incident_preflight(token, candidate, fresh_hot=True)
+    from tools.fresh_hot_send import active_run, episode_key
+    return _ready_at(token, now=now, key=episode_key(day), reserve=manifest_sha256 is not None,
+                     fresh_owner=manifest_sha256, strict=True, on_demand=bool(active_run()))
+
+
+def _ready_at(token, *, now, key, reserve, fresh_owner=None, strict=False, on_demand=False):
     now = now or datetime.now(TZ)
     clock = PublicationClock(token)
     for _ in range(3):
         record, sha = clock.read()
+        if strict and (not record or not sha):
+            raise RuntimeError("Shared publication clock unavailable")
         own_reservation = record and record["state"] == "reserved" and record["key"] == key
-        if record and not own_reservation and datetime.fromisoformat(record["not_before"]) > now:
+        if strict and own_reservation:
+            raise RuntimeError("Fresh Hot clock reservation already exists")
+        if on_demand and record and record["state"] == "reserved":
+            raise RuntimeError("Another publication outcome is unresolved")
+        if not on_demand and record and not own_reservation and datetime.fromisoformat(record["not_before"]) > now:
             return datetime.fromisoformat(record["not_before"])
         if not reserve or own_reservation:
             return None
@@ -61,21 +85,32 @@ def ready_at(token, *, now=None, key=None, reserve=False, candidate=None):
             raise ValueError("A publication reservation needs an episode identity")
         reservation = {"key": key, "state": "reserved", "reserved_at": now.isoformat(),
                        "not_before": (now + gap() + timedelta(minutes=20)).isoformat()}
+        if fresh_owner is not None:
+            reservation["fresh_hot_manifest_sha256"] = fresh_owner
         if clock.write(reservation, sha):
             return None
         # A competing lane won the compare-and-swap. Re-read its clock and queue.
     raise RuntimeError("Publication clock changed repeatedly; no publication attempted")
 
 
-def confirm(token, key, media_id, *, now=None):
+def confirm(token, key, media_id, *, now=None, fresh_owner=None):
     now = now or datetime.now(TZ)
     clock = PublicationClock(token)
     record, sha = clock.read()
     if not record or record["key"] != key:
         raise RuntimeError("Published receipt saved, but shared publication reservation changed")
+    if fresh_owner is not None:
+        if (record.get("fresh_hot_manifest_sha256") != fresh_owner
+                or record["state"] not in {"reserved", "published"}):
+            raise RuntimeError("Fresh Hot publication clock owner changed")
+        if record["state"] == "published":
+            if record.get("instagram_reel_media_id") == media_id:
+                return
+            raise RuntimeError("Fresh Hot publication clock has a different receipt")
+    owner = {"fresh_hot_manifest_sha256": fresh_owner} if fresh_owner is not None else {}
     if not clock.write({"key": key, "state": "published", "published_at": now.isoformat(),
                         "instagram_reel_media_id": media_id,
-                        "not_before": (now + gap()).isoformat()}, sha):
+                        "not_before": (now + gap()).isoformat(), **owner}, sha):
         raise RuntimeError("Published receipt saved; retain conservative publication spacing")
 
 
@@ -100,9 +135,10 @@ def reserve_forced(token, key, *, now=None, candidate=None):
     raise RuntimeError("Publication clock changed repeatedly; forced delivery waits")
 
 
-def require_reservation(token, key, *, now=None):
+def require_reservation(token, key, *, now=None, fresh_owner=None):
     current, _ = PublicationClock(token).read()
     now = now or datetime.now(TZ)
     if (not current or current["state"] != "reserved" or current["key"] != key
+            or (fresh_owner is not None and current.get("fresh_hot_manifest_sha256") != fresh_owner)
             or datetime.fromisoformat(current["not_before"]) <= now):
         raise RuntimeError("This Reel no longer owns the publication clock")

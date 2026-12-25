@@ -37,6 +37,7 @@ def private_snapshot():
 
 def barrier():
     workflow_ids = {path: index + 100 for index, path in enumerate(sorted(apply.REVIEWED_WORKFLOWS))}
+    workflow_ids.update(apply.RETIRED_WORKFLOW_IDS)
     workflow_states = {path: "disabled_manually" for path in apply.RELEVANT_WORKFLOWS}
     return {"schema": "dec23-apply-barrier-v2", "repository": apply.REPOSITORY,
             "history_ref": apply.HISTORY_BRANCH, "expected_history_head": HEAD,
@@ -247,16 +248,17 @@ def configure_mocked_barrier_reads(service, monkeypatch, document, *, active_run
                 rows.append({"id": 9999, "path": unclassified_path})
             return HttpResponse({"workflows": rows,
                                  "total_count": len(rows) + inventory_total_delta})
-        if path.startswith("/actions/workflows/"):
+        if path.startswith("/actions/workflows/") and not path.endswith("/runs"):
             identifier = int(path.rsplit("/", 1)[1])
             details_read.append(identifier)
             return HttpResponse({"id": identifier, "path": path_by_id[identifier],
                                  "state": "disabled_manually" if path_by_id[identifier]
                                  in apply.RELEVANT_WORKFLOWS else "active"})
-        if path == "/actions/runs":
+        if path.startswith("/actions/workflows/") and path.endswith("/runs"):
+            identifier = int(path.split("/")[-2])
             params = kwargs["params"]
             run = None
-            if (active_run and path_by_id[params["workflow_id"]] == unknown_path
+            if (active_run and path_by_id[identifier] == unknown_path
                     and params["status"] == active_run["status"]):
                 run = active_run
             return HttpResponse({"workflow_runs": [run] if run else [],
@@ -308,7 +310,8 @@ def test_actual_deployment_reader_checks_main_sha(monkeypatch, main_sha, blocked
 
 @pytest.mark.parametrize("workflow,status", [
     (apply.RUN_ONE_WORKFLOW, status) for status in sorted(apply.ACTIVE_RUN_STATUSES)
-] + [(".github/workflows/retry-runner-failures.yml", "waiting")])
+] + [(".github/workflows/retry-runner-failures.yml", "waiting"),
+     (".github/workflows/tech-drawn-runner-test.yml", "requested")])
 def test_active_sender_or_hidden_replay_run_blocks(monkeypatch, workflow, status):
     service = http_adapter()
     document = http_barrier_document()

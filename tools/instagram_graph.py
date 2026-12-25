@@ -200,8 +200,14 @@ def publish_story(image_path: str, output_dir: str, prepare: bool = True) -> dic
 
 def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: str | None = None, qa: str = 'footage', hot_send=None, files_send=None,
                  require_separate_cover=False, verify_cover_send=None, exact_caption=False,
-                 before_provider_send=None) -> dict:
+                 before_provider_send=None, allow_outside_window=None) -> dict:
     """Publish a vertical MP4 as an Instagram Reel."""
+    # Exact-caption callers retain their default. The authenticated Fresh Hot
+    # manual route explicitly permits an on-demand send outside the schedule.
+    if allow_outside_window is None:
+        allow_outside_window = exact_caption
+    if allow_outside_window and not exact_caption:
+        raise ValueError("Outside-window Reel publishing requires the legacy exact-caption route")
     if os.getenv("CRONISPHERE_REEL_CUTOVER") == "1" and not exact_caption:
         raise InstagramGraphError("Use the Hot News Run workflow")
     from tools.prepublish_qa import check_reel, check_drawn_reel
@@ -274,7 +280,7 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
     if qa in {"hot_white", "files_white"}:
         from tools.publishing_window import require_window
 
-        if not exact_caption:
+        if not allow_outside_window:
             require_window()
         (hot_send if qa == "hot_white" else files_send)()
     if before_provider_send:
@@ -296,7 +302,7 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
         },
     )
     if qa in {"hot_white", "files_white"}:
-        if not exact_caption:
+        if not allow_outside_window:
             require_window()
         (hot_send if qa == "hot_white" else files_send)()
     if require_separate_cover:
@@ -307,7 +313,7 @@ def publish_reel(video_path: str, caption: str, output_dir: str, *, cover_path: 
         f"{base_url}/media_publish",
         data={"creation_id": container_id, "access_token": token},
         timeout=(5, 30),
-        allow_outside_window=exact_caption,
+        allow_outside_window=allow_outside_window,
     )
     data = _json_or_error(resp)
     media_id = data.get("id")

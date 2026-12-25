@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
@@ -50,6 +51,35 @@ class HotLedger(EveningLedger):
         return "/contents/hot-news/" + date.fromisoformat(day).isoformat() + ".json"
 
 
+class FreshRunLedger(HotLedger):
+    def __init__(self, token, run_id):
+        super().__init__(token)
+        self.run_id = run_id
+
+    def read(self, day):
+        import base64
+        response = self._request("GET", self._path(day), allowed=(200, 404), params={"ref": self.branch})
+        if response.status_code == 404:
+            return None, None
+        data = response.json()
+        record = json.loads(base64.b64decode(data["content"]))
+        if (record.get("one_button_run_id") != self.run_id
+                or record.get("state") not in {"publishing", "published", "deferred"}):
+            raise RuntimeError("Invalid Fresh Hot receipt owner")
+        date.fromisoformat(record["date"])
+        return (record, data["sha"]) if record["date"] == day else (None, None)
+
+    def write(self, record, sha=None):
+        if record.get("one_button_run_id") != self.run_id:
+            raise RuntimeError("Fresh Hot receipt belongs to another run")
+        return super().write(record, sha)
+
+    def _path(self, day):
+        from tools.fresh_hot_send import RunSend
+        date.fromisoformat(day)
+        return RunSend.receipt_path(self.run_id)
+
+
 class TechBackupLedger(EveningLedger):
     @staticmethod
     def _path(day):
@@ -62,7 +92,9 @@ def ledger_for(edition, token, *, slot="news"):
     if edition not in EDITIONS:
         raise ValueError("Unknown reel edition")
     if slot_for(edition, slot) == "hot":
-        return HotLedger(token)
+        from tools.fresh_hot_send import active_run
+        run = active_run()
+        return FreshRunLedger(token, run) if run else HotLedger(token)
     if edition == "tech_backup":
         return TechBackupLedger(token)
     return TechFilesLedger(token) if edition == "tech_files" else EveningLedger(token)
@@ -329,7 +361,8 @@ def reconcile(day, token, *, edition="after_close", slot="news"):
         from tools.dec23_unknown_fence import read_only_late_receipt_preview
 
         return read_only_late_receipt_preview(token)
-    if previous["state"] == "publishing":
+    recovered = previous["state"] == "publishing"
+    if recovered:
         # Keep the known Dec 23 attempt out of the legacy caption lookup and
         # independent receipt/cover writes. A positive late receipt needs the
         # separate atomic reconciliation path before this guard can be released.
@@ -376,6 +409,8 @@ def reconcile(day, token, *, edition="after_close", slot="news"):
             raise RuntimeError("Previous publication is uncertain; blind retry blocked. Review Instagram first.")
         previous.update(state="published", instagram_reel_media_id=media_id)
         ledger.write(previous, sha)
+    if previous.get("fresh_hot_manifest_sha256") and (recovered or not previous.get("instagram_reel_permalink")):
+        confirm_fresh_hot_clock(ledger, day, token, previous)
     from tools.reel_cover_colors import confirm_automated
     confirm_automated(token, previous)
     if claimed and previous.get("story_claim"):
@@ -399,17 +434,31 @@ def finalize_claimed_receipt(ledger, day, slot, token):
     receipt, _ = ledger.read(day)
     if not receipt:
         raise story_claims.ClaimBlocked("Durable News receipt could not be read")
-    story_claims.store(token).finalize(day, slot, receipt, datetime.now(TZ))
+    options = {"fresh_hot": True} if receipt.get("fresh_hot_manifest_sha256") else {}
+    story_claims.store(token, **options).finalize(day, slot, receipt, datetime.now(TZ))
     acknowledge(token, receipt.get("claim_queue_id"), receipt["instagram_reel_media_id"])
+
+
+def confirm_fresh_hot_clock(ledger, day, token, receipt):
+    from tools.reel_pacing import confirm
+
+    saved, _ = ledger.read(day)
+    if (not saved or saved.get("state") != "published" or saved != receipt
+            or not saved.get("instagram_reel_media_id")):
+        raise RuntimeError("Fresh Hot clock confirmation needs its durable positive receipt")
+    from tools.fresh_hot_send import episode_key
+    confirm(token, episode_key(day), saved["instagram_reel_media_id"],
+            fresh_owner=saved["fresh_hot_manifest_sha256"])
 
 
 def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queue_id=None, manual=False,
             reviewed_pilot=None, signed_hot_before_provider=None, one_button_before_provider=None,
-            fresh_hot=False):
+            fresh_hot=False, fresh_hot_manifest_sha256=None):
     saved = json.loads((folder / "script.json").read_text())
     from tools.dec23_unknown_fence import enabled as fence_enabled, read_only_late_receipt_preview, same_development
 
-    if fresh_hot and not callable(one_button_before_provider):
+    if fresh_hot and (not callable(one_button_before_provider)
+                      or not re.fullmatch(r"[0-9a-f]{64}", fresh_hot_manifest_sha256 or "")):
         raise ValueError("Fresh Hot requires the authenticated same-run sender")
     incident_options = {"fresh_hot": True} if fresh_hot else {}
     if not fresh_hot and fence_enabled() and same_development({"script": saved}):
@@ -519,7 +568,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
             raise ValueError("Manual News requires shared story claims on the receiver")
         receipts = manual_reel.ledger_preflight(token, day, slot, **incident_options)
         now = datetime.now(TZ)
-        manual_reel.check_account(now, saved, durable=receipts, enforce_time=not one_button)
+        manual_reel.check_account(now, saved, durable=receipts, enforce_time=not one_button, enforce_cap=not fresh_hot)
         if not one_button and (due := ready_at(token, now=now, key=f"{day}-{slot}",
                                                  candidate={"script": artifact["script"]})):
             raise manual_reel.Held("minimum_publish_gap", due)
@@ -541,8 +590,9 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
             raise ValueError("The other News slot already covered this development")
     claim, binding, claim_options = None, None, {}
     if claimed:
+        claim_store_options = {"fresh_hot": True} if fresh_hot else {}
         claim, binding = story_claims.prepare_artifact(token, day, slot, folder, artifact["script"],
-                                                       datetime.now(TZ), queued=queued)
+                                                       datetime.now(TZ), queued=queued, **claim_store_options)
         claim_options["story_claim"] = claim
         if white:
             claim_options["hot_approval"] = queued["hot_approval"]
@@ -577,6 +627,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
                       white_meme_art=artifact["script"]["white_story_meme"]["art"])
     if fresh_hot:
         intent["fresh_hot_delivery"] = True
+        intent["fresh_hot_manifest_sha256"] = fresh_hot_manifest_sha256
     if manual:
         from tools.manual_reel_stage import binding as review_binding
         from tools.reel_pacing import require_reservation as require_pacing_reservation
@@ -603,7 +654,8 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
         from tools.reel_cover_colors import ColorHistory, FreshHotColors, reserve
         if not one_button and os.getenv("IG_VIDEO_UPLOAD_MODE", "url") == "resumable":
             raise ValueError("Rotating photo-card requires separate cover upload")
-        cover_binding = {"key": f"{day}-{slot}", "color": photo_card["color"],
+        from tools.fresh_hot_send import episode_key
+        cover_binding = {"key": episode_key(day) if fresh_hot else f"{day}-{slot}", "color": photo_card["color"],
                          "cover_sha256": artifact["quality"]["cover_sha256"]}
         cover_store = FreshHotColors(token) if fresh_hot else ColorHistory(token)
         reserve(cover_store, **cover_binding)
@@ -633,12 +685,19 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
                 hot.receiver_approval(folder, artifact, day, hot.current_time(), current)
         if story_claims.artifact_binding(folder) != binding:
             raise story_claims.ClaimBlocked("News artifact changed before provider send")
-        send_id = story_claims.store(token).begin_send(claim, day, slot, binding, datetime.now(TZ),
+        send_id = story_claims.store(token, **claim_store_options).begin_send(claim, day, slot, binding, datetime.now(TZ),
                                                        queued=queued is not None, replay=replay)
     try:
         qa = {}
         def verify_incident_fence():
             require_incident_preflight(token, candidate, **incident_options)
+            if fresh_hot:
+                if story_claims.artifact_binding(folder) != binding:
+                    raise story_claims.ClaimBlocked("Fresh Hot artifact changed before provider send")
+                row = story_claims.store(token).check(claim, day, slot, binding=binding)
+                if row["state"] != "sending" or row.get("send_id") != send_id:
+                    raise story_claims.ClaimBlocked("Fresh Hot no longer owns the provider send")
+                one_button_before_provider(intent)
 
         qa["before_provider_send"] = verify_incident_fence
         if white:
@@ -683,7 +742,7 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
                 require_reservation(cover_store, **cover_binding)
                 if signed_hot:
                     signed_hot_before_provider()
-                if one_button:
+                if one_button and not fresh_hot:
                     # Re-read the authoritative Dec 23 incident at the last
                     # provider boundary. The older queue/history rows scanned
                     # above are not this candidate and cannot supply authority.
@@ -696,8 +755,15 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
             qa.update(require_separate_cover=True, verify_cover_send=verify_cover_send)
         if one_button:
             qa["exact_caption"] = True
+        if fresh_hot:
+            qa["allow_outside_window"] = True
         posted = publish_reel(artifact["video"], artifact["caption"], str(folder), cover_path=artifact["cover"], **qa)
     except WindowClosedBeforePublish:
+        if fresh_hot:
+            # The scoped record and clock stay consumed. No retries, and
+            # deliberately retain all evidence of the stopped attempt.
+            from tools.publishing_window import next_window
+            raise manual_reel.Held("outside_publishing_window", next_window()) from None
         if cover_binding:
             from tools.reel_cover_colors import release_no_send
             release_no_send(cover_store, **cover_binding)
@@ -730,6 +796,8 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
     result = {**intent, **posted, "state": "published", "ok": True, "published": True,
               "published_at": datetime.now(TZ).isoformat()}
     sha = ledger.write(result, sha)
+    if fresh_hot:
+        confirm_fresh_hot_clock(ledger, day, token, result)
     from tools.reel_cover_colors import confirm_automated
     confirm_automated(token, result)  # Durable receipt first; reconcile can repair a lost update.
     if not one_button:

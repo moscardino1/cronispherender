@@ -236,24 +236,27 @@ def require_unique_claim(rows, key, story):
 
 
 class StoryClaims:
-    def __init__(self, backend):
+    def __init__(self, backend, *, fresh_hot=False):
         self.backend = backend
+        self.fresh_hot = fresh_hot
 
     def _apply(self, change, now, *, initialize=False):
         initial = None
         for _ in range(CAS_ATTEMPTS):
             document, blob = self.backend.read_claims()
             if document is None or not checked_rows(document):
-                if not initialize:
+                if not initialize or self.fresh_hot:
                     raise ClaimBlocked("Missing durable News claim state")
                 if initial is None:
                     initial = self.backend.legacy(now)
                 document = {"version": 1, "claims": initial}
             oldest = (now.astimezone(TZ).date() - timedelta(days=HISTORY_DAYS)).isoformat()
             rows = {key: row for key, row in checked_rows(document).items()
-                    if not (row.get("resolved", oldest) < oldest
+                    if (self.fresh_hot and row["day"] == "2026-12-24"
+                        and row["slot"] == "hot" and row["state"] == "published")
+                    or (not (row.get("resolved", oldest) < oldest
                             and row.get("state") in {"published", "rejected", "retired"})
-                    and not (row["day"] < oldest and row["state"] == "reserved")}
+                        and not (row["day"] < oldest and row["state"] == "reserved"))}
             key, updated = change(rows)
             if blob is not None and rows.get(key) == updated:
                 return key, updated
@@ -285,7 +288,7 @@ class StoryClaims:
         key = fingerprint(proposed)
 
         def change(rows):
-            if slot == "hot" and any(peer != key and row["slot"] == slot and row["day"] == day
+            if slot == "hot" and not self.fresh_hot and any(peer != key and row["slot"] == slot and row["day"] == day
                     and row["state"] not in {"retired", "rejected"}
                     and (white or row.get("white")) for peer, row in rows.items()):
                 raise ClaimBlocked("The day's Hot slot already has a different owner")
@@ -390,8 +393,8 @@ class StoryClaims:
         self._apply(change, now)
 
 
-def store(token):
-    return StoryClaims(GitHubClaims(token))
+def store(token, *, fresh_hot=False):
+    return StoryClaims(GitHubClaims(token), fresh_hot=fresh_hot)
 
 
 def verify_queue(record, now, *, sending=False):
@@ -407,12 +410,13 @@ def verify_queue(record, now, *, sending=False):
         raise ClaimBlocked("Claimed News delivery requires a live queue lease")
 
 
-def prepare_artifact(token, day, slot, folder, script, now, *, queued=None, replace=False, allow_enqueue=False):
+def prepare_artifact(token, day, slot, folder, script, now, *, queued=None, replace=False, allow_enqueue=False,
+                     fresh_hot=False):
     """Bind the bytes before queue admission or receiver dispatch."""
     from tools.delivery_queue import DeliveryQueue
     from tools.evening_publish import ledger_for
 
-    claims = store(token)
+    claims = store(token, fresh_hot=True) if fresh_hot else store(token)
     current, _ = DeliveryQueue(token).read(f"{day}-{slot}")
     binding = artifact_binding(folder)
     prior, _ = ledger_for("daily_news", token, slot=slot).read(day)

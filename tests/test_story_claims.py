@@ -584,3 +584,17 @@ def test_binding_rechecks_the_reviewed_headline_against_peer_claims():
     with pytest.raises(claims.ClaimBlocked, match="covers this development"):
         store.bind(brief, DAY, "news", OTHER, export, NOW,
                    reviewed={"title": REPORTS[0]["title"], "narration": "A conflicting development."})
+
+
+def test_fresh_hot_distinct_white_stories_share_day_but_development_stays_unique():
+    backend = MemoryClaims()
+    legacy = claims.StoryClaims(backend)
+    legacy.reserve(DAY, "news", [{"title": "A distinct seed", "url": "https://example.com/seed"}], NOW)
+    fresh = claims.StoryClaims(backend, fresh_hot=True)
+    first = fresh.reserve(DAY, "hot", REPORTS, NOW, white=True)
+    second = fresh.reserve(DAY, "hot", OTHER, NOW, white=True)
+    assert first != second
+    with pytest.raises(claims.ClaimBlocked, match="covers this development"):
+        fresh.reserve(DAY, "hot", SAME, NOW, white=True)
+    with pytest.raises(claims.ClaimBlocked, match="different owner"):
+        legacy.reserve(DAY, "hot", [{"title": "A different third story", "url": "https://example.com/third"}], NOW, white=True)

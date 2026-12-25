@@ -312,7 +312,7 @@ def test_hot_repairs_malformed_writer_output_within_same_story(cnbc, monkeypatch
     ]
     verdict = {**dict.fromkeys(("supported", "natural_spoken", "coherent", "visuals_relevant"), True),
                "issues": []}
-    returns = malformed + ([complete, packaging, verdict] if can_repair else [malformed[0]])
+    returns = [*malformed[:2], complete, packaging, verdict] if can_repair else malformed
     model = Mock(side_effect=returns)
     monkeypatch.setenv("EVENING_SCRIPT_MODEL", "test:free")
     monkeypatch.setattr("tools.openrouter_client.generate_json", model)
@@ -320,14 +320,14 @@ def test_hot_repairs_malformed_writer_output_within_same_story(cnbc, monkeypatch
     if can_repair:
         script = writer.build_script(cnbc, DAY, tmp_path, hot_slot=True)
         assert script["lead_evidence"]["subject"] == complete["lead_evidence"]["subject"]
-        assert model.call_count == 6
+        assert model.call_count == 5
     else:
-        with pytest.raises(writer.EditorialRejected, match="Lead evidence plan is missing"):
+        with pytest.raises(writer.EditorialRejected, match="Field required"):
             writer.build_script(cnbc, DAY, tmp_path, hot_slot=True)
-        assert model.call_count == 4
+        assert model.call_count == 3
 
     original = json.loads(model.call_args_list[0].kwargs["user"])
-    for call in model.call_args_list[1:4]:
+    for call in model.call_args_list[1:3]:
         repair = json.loads(call.kwargs["user"])
         assert repair["source_evidence"] == original["source_evidence"]
         assert repair["response_schema"] == original["response_schema"]
@@ -349,6 +349,20 @@ def test_hot_repairs_excess_quotation_before_packaging(cnbc, monkeypatch, tmp_pa
     assert "quotation limit" in repair["fix_all"][0]
     assert "Rewrite copied passages" in repair["revision_instruction"]
     assert model.call_count == 4
+
+
+def test_hot_review_regeneration_does_not_reset_writer_budget(cnbc, monkeypatch, tmp_path):
+    good, packaging = story_inputs(cnbc)
+    missing = dict(good)
+    missing.pop("lead_evidence")
+    review = {"supported": False, "natural_spoken": True, "coherent": True, "visuals_relevant": True,
+              "issues": ["Opening narration needs a more precise attribution"]}
+    model = Mock(side_effect=[missing, good, packaging, review, missing])
+    monkeypatch.setenv("EVENING_SCRIPT_MODEL", "test:free")
+    monkeypatch.setattr("tools.openrouter_client.generate_json", model)
+    with pytest.raises(writer.EditorialRejected, match="Lead evidence plan is missing"):
+        writer.build_script(cnbc, DAY, tmp_path, hot_slot=True)
+    assert model.call_count == 5  # Three writer calls, one packaging call and one review.
 
 
 def test_single_source_without_open_questions_needs_no_uncertainty_phrase(cnbc):

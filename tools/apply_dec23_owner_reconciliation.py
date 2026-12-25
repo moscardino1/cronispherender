@@ -41,7 +41,15 @@ REQUIRED_BARRIER_SCOPE = frozenset({
     "scheduled", "watchdog", "manual", "replay", "render_send", "render_reconcile",
 })
 ACTIVE_RUN_STATUSES = frozenset({"queued", "in_progress", "waiting", "pending", "requested"})
+# GitHub retains these IDs after their workflow files are removed. They must
+# still be paused and drained because prior runs may be replayed.
+RETIRED_WORKFLOW_IDS = {
+    ".github/workflows/tech-drawn-probe.yml": 433239673,
+    ".github/workflows/tech-drawn-runner-test.yml": 433019259,
+    ".github/workflows/temporary-render-policy-check.yml": 434658326,
+}
 RELEVANT_WORKFLOWS = frozenset({
+    *RETIRED_WORKFLOW_IDS,
     ".github/workflows/daily-hot-news.yml",
     ".github/workflows/daily-instagram-posts.yml",
     ".github/workflows/daily-tech-backup.yml",
@@ -215,6 +223,8 @@ def validate_barrier_document(document: dict, *, expected_head_oid: str,
                 "queued_replays", "active_replays", "reconcile_jobs"))
             or not isinstance(github, dict)
             or not isinstance(workflow_ids, dict) or set(workflow_ids) != set(REVIEWED_WORKFLOWS)
+            or any(workflow_ids.get(path) != identifier
+                   for path, identifier in RETIRED_WORKFLOW_IDS.items())
             or any(not isinstance(value, int) or value <= 0 for value in workflow_ids.values())
             or not isinstance(workflow_states, dict) or set(workflow_states) != set(RELEVANT_WORKFLOWS)
             or any(value != "disabled_manually" for value in workflow_states.values())
@@ -581,6 +591,9 @@ class GitHubRenderServices:
             raise ApplyBlocked("relevant_workflow_inventory_unavailable")
         if set(by_path) != set(REVIEWED_WORKFLOWS):
             raise ApplyBlocked("unclassified_or_incomplete_workflow_inventory")
+        if any(by_path[path]["id"] != identifier
+               for path, identifier in RETIRED_WORKFLOW_IDS.items()):
+            raise ApplyBlocked("relevant_workflow_identity_changed")
         relevant = [by_path[path] for path in sorted(RELEVANT_WORKFLOWS)]
         for workflow in relevant:
             try:
@@ -600,8 +613,8 @@ class GitHubRenderServices:
                 expected_runs = None
                 runs_received = 0
                 for page in range(1, 21):
-                    response = self._gh("GET", "/actions/runs", params={
-                        "workflow_id": workflow["id"], "status": status,
+                    response = self._gh("GET", f"/actions/workflows/{workflow['id']}/runs", params={
+                        "status": status,
                         "per_page": 100, "page": page})
                     try:
                         payload = response.json()
@@ -644,9 +657,11 @@ class GitHubRenderServices:
         for name, binding in fence.BINDING.items():
             response = self._gh("GET", binding["path"], params={"ref": expected_head_oid})
             try:
-                raw = base64.b64decode(response.json()["content"], validate=True)
+                # GitHub's Contents API wraps Base64 in newline-separated lines.
+                encoded = response.json()["content"].replace("\n", "").replace("\r", "")
+                raw = base64.b64decode(encoded, validate=True)
                 record = json.loads(raw)
-            except (ValueError, KeyError, TypeError, json.JSONDecodeError):
+            except (AttributeError, ValueError, KeyError, TypeError):
                 raise ApplyBlocked("live_history_blob_unreadable") from None
             blob_sha = response.json().get("sha")
             if fence.git_blob_sha1(raw) != blob_sha:

@@ -168,6 +168,16 @@ def first_marker(token):
     return ledger, response.status_code != 404
 
 
+def check_send_entry(token, at, *, fresh_hot=False):
+    if fresh_hot:
+        from tools.fresh_hot_send import RunSend, day_for, require_live
+
+        require_live(at)
+        RunSend(token).check(day_for(at))
+    elif first_marker(token)[1]:
+        raise manual_reel.Held("one_post_marker_exists")
+
+
 def overlap(sources, known):
     story = story_claims.development(sources)
     return any(story_claims.same_development(story, existing) for existing in known)
@@ -228,12 +238,17 @@ def direct_urls(caption):
     return links
 
 
-def shared_stories(token, at):
+def shared_stories(token, at, *, fresh_hot=False):
     claims = story_claims.GitHubClaims(token)
     document, _ = claims.read_claims()
     rows = story_claims.checked_rows(document) if document else claims.legacy(at)
     earliest = (at.date() - timedelta(days=story_claims.HISTORY_DAYS)).isoformat()
-    return [row["story"] for row in rows.values() if row["day"] >= earliest and row["state"] != "retired"]
+    from tools.fresh_hot_send import LEGACY_DAY
+
+    return [row["story"] for row in rows.values()
+            if row["state"] != "retired" and (row["day"] >= earliest or (
+                fresh_hot and row["day"] == LEGACY_DAY and row["slot"] == "hot"
+                and row["state"] == "published"))]
 
 
 def inspect_legacy_dispatch(record, day, lane):
@@ -271,7 +286,8 @@ def account_snapshot(token, at, *, preflight_only=False, fresh_hot=False):
     day = at.date().isoformat()
     with read_check("legacy_publication_history"):
         own, _ = evening_publish.ledger_for("daily_news", token, slot="hot").read(day)
-        if own:
+        from tools.fresh_hot_send import active_run
+        if own and (not fresh_hot or active_run() or own.get("state") != "published"):
             raise manual_reel.Held("hot_has_existing_intent_or_receipt")
         receipts = (manual_reel.ledger_preflight(token, day, "hot", fresh_hot=True) if fresh_hot else
                     manual_reel.ledger_preflight(token, day, "hot", inspect_dispatch=inspect_legacy_dispatch))
@@ -283,10 +299,14 @@ def account_snapshot(token, at, *, preflight_only=False, fresh_hot=False):
                 raise manual_reel.Held("legacy_drawn_delivery_needs_reconciliation")
             if stamp == day and (drawn or {}).get("state") == "published":
                 receipts.append(drawn)
+    if fresh_hot:
+        from tools.fresh_hot_send import recent_run_receipts
+        with read_check("fresh_hot_run_history"):
+            receipts.extend(recent_run_receipts(token, day))
     with read_check("instagram_media_history"):
         media = instagram_graph.recent_reel_receipts(at - timedelta(days=7), include_feed=True)
         manual_reel.check_account(at, {"sources": []}, durable=receipts, media=reel_receipts(media),
-                                  enforce_time=False)
+                                  enforce_time=False, enforce_cap=not fresh_hot)
     return media, receipts
 
 
@@ -303,19 +323,25 @@ def context(token, at, *, verify_only=False, fresh_hot=False):
     if not verify_only:
         require_enabled(at)
     with read_check("one_post_marker"):
-        if first_marker(token)[1]:
-            raise manual_reel.Held("one_post_marker_exists")
+        if not (fresh_hot and verify_only):
+            check_send_entry(token, at, fresh_hot=fresh_hot)
     with read_check("approved_music"):
         music_file()
     options = {"fresh_hot": True} if fresh_hot else {}
     media, receipts = account_snapshot(token, at, preflight_only=verify_only, **options)
     day = at.date().isoformat()
+    if fresh_hot and not verify_only:
+        from tools.reel_pacing import fresh_hot_ready_at
+
+        with read_check("shared_publication_clock"):
+            if due := fresh_hot_ready_at(token, now=now(), day=day, candidate={}):
+                raise manual_reel.Held("minimum_publish_gap", due)
     with read_check("cover_history"):
         color = plan(token, f"{day}-hot", **options)
         if not color:
             raise manual_reel.Held("cover_rotation_unavailable")
     with read_check("shared_story_history"):
-        known = shared_stories(token, at) + account_stories(media)
+        known = shared_stories(token, at, **options) + account_stories(media)
         # The Dec 23 attempt remains permanently excluded as a story lineage,
         # even after its delivery reservation is retired. This is local,
         # non-authoritative selection context; send eligibility is checked
@@ -328,6 +354,8 @@ def context(token, at, *, verify_only=False, fresh_hot=False):
             urls=prior_urls,
             title=prior["title"], narration=prior["narration"]))
     stories = recent_story_context(token, day, "daily_news", slot="hot")
+    if fresh_hot:
+        stories.extend(receipts)
     prior_story = {"title": prior["title"], "narration": prior["narration"],
                    "editorial_sources": [{"url": url} for url in prior_urls]}
     own_recent = sorted([*stories, *receipts], key=lambda row: row.get("published_at") or row.get("created_at", ""),
@@ -420,57 +448,78 @@ def check_export(folder, day, run_id):
     return artifact
 
 
+from tools.fresh_hot_send import scoped_submit
+
+
+@scoped_submit
 def submit(folder, manifest, token, run_id, *, caller_check, fresh_hot=False):
     from tools import evening_publish, instagram_graph
+    from tools import fresh_hot_send, reel_pacing
 
     at = now()
     require_enabled(at)
-    day = at.date().isoformat()
+    day = fresh_hot_send.day_for(at)
 
     def exact():
         caller_check()
-        require_enabled()
+        current = now()
+        require_enabled(current)
+        if fresh_hot:
+            fresh_hot_send.require_live(current, day)
         check_binding(folder, manifest, day, run_id)
 
     exact()
+    if fresh_hot:
+        daily = fresh_hot_send.RunSend(token)
+        daily.check(day)
     options = {"fresh_hot": True} if fresh_hot else {}
     media, durable = account_snapshot(token, at, **options)
     artifact = check_export(folder, day, run_id)
     script = artifact["script"]
     from tools.reel_formats import marker_for
-    incident_preflight(token, {
+    candidate = {
         "script": script,
         "marker": marker_for(day, "daily_news", slot="hot"),
         "caption_digest": sha256(artifact["caption"].strip().encode()).hexdigest(),
         "video_sha256": artifact["quality"].get("sha256"),
         "cover_sha256": artifact["quality"].get("cover_sha256"),
-    }, **options)
-    if overlap(script["sources"], shared_stories(token, at) + account_stories(media)):
+    }
+    incident_preflight(token, candidate, **options)
+    if overlap(script["sources"], shared_stories(token, at, **options) + account_stories(media)):
         raise manual_reel.Held("development_already_published")
-    manual_reel.check_account(at, script, durable=durable, media=reel_receipts(media), enforce_time=False)
+    manual_reel.check_account(at, script, durable=durable, media=reel_receipts(media), enforce_time=False, enforce_cap=not fresh_hot)
     exact()
-    ledger, already_taken = first_marker(token)
-    if already_taken:
-        raise manual_reel.Held("one_post_marker_exists")
+    if fresh_hot:
+        manifest_sha = one_reel_pilot.manifest_digest(manifest)
+        if due := reel_pacing.fresh_hot_ready_at(token, now=now(), day=day, candidate=candidate):
+            raise manual_reel.Held("minimum_publish_gap", due)
+        scope = daily.reserve(day, run_id, manifest_sha, now())
+        if due := reel_pacing.fresh_hot_ready_at(token, now=now(), day=day, candidate=candidate,
+                                                 manifest_sha256=manifest_sha):
+            raise manual_reel.Held("minimum_publish_gap", due)
+    else:
+        ledger, already_taken = first_marker(token)
+        if already_taken:
+            raise manual_reel.Held("one_post_marker_exists")
 
-    def fence():
+    def fence(intent=None):
         exact()
         # A second candidate-aware lookup is required immediately before the
         # one-post marker can be consumed at the provider checkpoint.
-        incident_preflight(token, {
-            "script": script,
-            "marker": marker_for(day, "daily_news", slot="hot"),
-            "caption_digest": sha256(artifact["caption"].strip().encode()).hexdigest(),
-            "video_sha256": artifact["quality"].get("sha256"),
-            "cover_sha256": artifact["quality"].get("cover_sha256"),
-        }, **options)
-        at = now()
-        recent = instagram_graph.recent_reel_receipts(at - timedelta(days=7), include_feed=True)
+        incident_preflight(token, candidate, **options)
+        current = now()
+        recent = instagram_graph.recent_reel_receipts(current - timedelta(days=7), include_feed=True)
         if overlap(script["sources"], account_stories(recent)):
             raise manual_reel.Held("development_already_published")
-        manual_reel.check_account(at, script, durable=durable, media=reel_receipts(recent), enforce_time=False)
+        manual_reel.check_account(now(), script, durable=durable, media=reel_receipts(recent),
+                                  enforce_time=False, enforce_cap=not fresh_hot)
         exact()
-        claim = ledger.consume({"route": "fresh-hot-v1" if fresh_hot else ROUTE_ID,
+        if fresh_hot:
+            daily.check(day, owned=scope, intent=intent)
+            reel_pacing.require_reservation(token, fresh_hot_send.episode_key(day), now=now(), fresh_owner=manifest_sha)
+            exact()
+            return
+        ledger.consume({"route": ROUTE_ID,
                                 "run_id": run_id, "slot": "hot", "date": day,
                                 "manifest_sha256": one_reel_pilot.manifest_digest(manifest)}, run_id, run_id)
         # Revalidate the exact caller and immutable export after consuming the
@@ -478,10 +527,15 @@ def submit(folder, manifest, token, run_id, *, caller_check, fresh_hot=False):
         exact()
 
     try:
+        publish_options = {**options, "fresh_hot_manifest_sha256": manifest_sha} if fresh_hot else options
         result = evening_publish.publish(folder, day, token, manual=True, slot="hot",
-                                         one_button_before_provider=fence, **options)
+                                         one_button_before_provider=fence, **publish_options)
         return confirmed(result)
-    except Exception:
+    except Exception as exc:
+        if fresh_hot and isinstance(exc, manual_reel.Held):
+            if exc.reason == "development_already_published":
+                raise manual_reel.Held("fresh_hot_reserved_story_now_duplicate") from None
+            raise
         # Read back the exact media receipt. Never submit the archive or call
         # media_publish a second time, including on an ambiguous transport failure.
         try:
@@ -513,6 +567,8 @@ def register(app, publish_lock, *, fresh_hot=False):
         if valid and audience == live_audience:
             from flask import g
             g.one_button_hot_run_id = run_id
+            if fresh_hot:
+                g.fresh_hot_run_id = run_id
         return valid
 
     def held(exc):
@@ -632,8 +688,7 @@ def register(app, publish_lock, *, fresh_hot=False):
             return jsonify({"ok": False}), 404
         try:
             require_enabled()
-            if first_marker(state_token())[1]:
-                raise manual_reel.Held("one_post_marker_exists")
+            check_send_entry(state_token(), now(), fresh_hot=fresh_hot)
             result = send_file(music_file(), as_attachment=True, conditional=False, etag=False)
             result.headers["Cache-Control"] = "private, no-store"
             return result
@@ -647,7 +702,14 @@ def register(app, publish_lock, *, fresh_hot=False):
         if not authorized(run_id):
             return jsonify({"ok": False}), 404
         try:
-            return jsonify(receipt(state_token(), run_id, now().date().isoformat()))
+            token, current = state_token(), now()
+            try:
+                result = receipt(token, run_id, current.date().isoformat())
+            except manual_reel.Held as exc:
+                if not fresh_hot or exc.reason != "same_run_receipt_unavailable":
+                    raise
+                result = receipt(token, run_id, (current.date() - timedelta(days=1)).isoformat())
+            return jsonify(result)
         except manual_reel.Held as exc:
             return held(exc)
         except Exception:
@@ -662,8 +724,7 @@ def register(app, publish_lock, *, fresh_hot=False):
         try:
             require_enabled()
             token = state_token()
-            if first_marker(token)[1]:
-                raise manual_reel.Held("one_post_marker_exists")
+            check_send_entry(token, now(), fresh_hot=fresh_hot)
             # Only live sends need Instagram's authenticated media route.
             parent = Path("output/evening_briefing")
             parent.mkdir(parents=True, exist_ok=True)

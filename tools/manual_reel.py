@@ -91,6 +91,9 @@ def ledger_preflight(token, day, slot, *, inspect_dispatch=None, fresh_hot=False
     for edition, news_slot in PEER_LANES:
         lane = slot_for(edition, news_slot)
         ledger = ledger_for(edition, token, slot=news_slot)
+        from tools.evening_publish import FreshRunLedger, HotLedger
+        if fresh_hot and isinstance(ledger, FreshRunLedger):
+            ledger = HotLedger(token)
         for stamp in (day, before):
             dispatch_checked = False
             queued, queue_sha = queue.read(f"{stamp}-{lane}")
@@ -127,7 +130,7 @@ def ledger_preflight(token, day, slot, *, inspect_dispatch=None, fresh_hot=False
     return receipts
 
 
-def check_account(now, saved, *, durable=(), media=None, enforce_time=True):
+def check_account(now, saved, *, durable=(), media=None, enforce_time=True, enforce_cap=True):
     """Use actual Instagram receipts for direct posts as well as pipeline sends."""
     from tools.daily_news_sources import repeated_story
     from tools.instagram_graph import recent_reel_receipts
@@ -141,7 +144,7 @@ def check_account(now, saved, *, durable=(), media=None, enforce_time=True):
     today.update(row["instagram_reel_media_id"] for row in durable if row.get("instagram_reel_media_id"))
     from tools.reel_cadence import PILOT
 
-    if len(today) >= PILOT.cap:
+    if enforce_cap and len(today) >= PILOT.cap:
         raise Held("three_Reels_already_confirmed")
     stories = [{"title": row["caption"].splitlines()[0], "narration": row["caption"]}
                for row in media if row.get("caption", "").strip()]
