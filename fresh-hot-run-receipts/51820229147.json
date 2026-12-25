@@ -1,0 +1,158 @@
+{
+  "date": "2026-12-25",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Hot News: 2026-12-25]",
+  "title": "King Charles warns AI could bring tremendous good or great harm.",
+  "narration": "King Charles warned that artificial intelligence could bring tremendous good or great harm in his Christmas address, per The Guardian. He delivered the broadcast from Highgrove House, his private home outside his official residences. Charles said human compassion cannot be written in computer code or embedded in a microchip. He convened two gatherings of AI company bosses, including leaders from Nvidia, Google DeepMind and OpenAI. The December meeting launched guiding principles on AI agreed by tech firms.",
+  "editorial_sources": [
+    "https://www.theguardian.com/uk-news/2026/dec/25/kings-christmas-address-warns-against-letting-white-heat-of-ai-eclipse-light-of-humanity"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-25T12:25:01.262071-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "6df13500fd0b5fc7c95a31f21166e9a180e1d5c46ffe861658bfa6911311c5ea",
+  "visual_assets": [
+    {
+      "scene": 0,
+      "kind": "credited_still",
+      "stock_url": "https://www.pexels.com/photo/woman-giving-present-to-other-woman-in-doorway-6517772/",
+      "stock_author": "RDNE Stock project",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative photo",
+      "photo": {
+        "provider": "Pexels",
+        "remote_id": "6517772",
+        "url": "https://images.pexels.com/photos/6517772/pexels-photo-6517772.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "source_url": "https://www.pexels.com/photo/woman-giving-present-to-other-woman-in-doorway-6517772/",
+        "description": "Cheerful friends exchanging gifts at the doorstep during a festive Christmas celebration.",
+        "author": "RDNE Stock project",
+        "title": "Cheerful friends exchanging gifts at the doorstep during a festive Christmas celebration.",
+        "license": "Pexels License",
+        "license_url": "https://www.pexels.com/license/",
+        "context": "Illustrative photo",
+        "changes": "Cropped; headline overlay",
+        "query": "person giving Christmas address",
+        "sha256": "85f14174d71de8e0d8e2fe435ecd8dc4fd9e1a13caeb1414100b40cf57393098"
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/person-typing-on-a-laptop-8479049/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "8479049",
+      "stock_video_url": "https://videos.pexels.com/video-files/8479049/8479049-sd_960_540_25fps.mp4",
+      "stock_title": "person typing on a laptop 8479049",
+      "stock_description": "",
+      "stock_author": "ArtHouse Studio",
+      "stock_author_url": "https://www.pexels.com/@arthousestudio",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer laptop workstation",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "a1d2f2995e88570541d4248f141fc8b1365b1975fa752483c1773e0b1584ca35",
+        "timing": {
+          "start": 25.6775,
+          "end": 30.2805
+        },
+        "query": "computer laptop workstation",
+        "anchors": [
+          "computer",
+          "laptop",
+          "server",
+          "data"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "5443703d441f013680147c6185397bf2c2a80e0dd0453523a0474307eaf25f6f",
+        "review_media_sha256": "566c4c286b1f00f9bface07acefe981d9d2c306dbd4ce8ed03be86dc003b5840"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "scene_sha256": "5443703d441f013680147c6185397bf2c2a80e0dd0453523a0474307eaf25f6f",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "566c4c286b1f00f9bface07acefe981d9d2c306dbd4ce8ed03be86dc003b5840",
+        "frames": [
+          {
+            "at_seconds": 0.552,
+            "frame_sha256": "bca631fc72ff5edc47181d5ecde7b0489a8d4d519d88f4c0e4a9152beca10384"
+          },
+          {
+            "at_seconds": 2.302,
+            "frame_sha256": "dc0ea7c876d77bf2fc74aaa0d9cb6f9bc5aae0068363a8e25fd6f561b8e0c7d5"
+          },
+          {
+            "at_seconds": 4.051,
+            "frame_sha256": "d71ccc37a3c29d6546fde226ca41428b017226a9adb0f256cd9a4c88e295e1d6"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "8479049",
+          "matched_terms": [
+            "laptop"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "computer",
+            "data",
+            "laptop",
+            "server"
+          ]
+        }
+      }
+    }
+  ],
+  "one_button_run_id": "51820229147",
+  "white_meme_art": "met_436535",
+  "fresh_hot_delivery": true,
+  "fresh_hot_manifest_sha256": "9b60638ae102d8c8ef2790e01233ba1bf87e0b1fdde363b98b9d06f6cb2704aa",
+  "nautico_music": {
+    "version": "nautico-v2",
+    "track": "Resorting",
+    "offset": 1.322,
+    "source_sha256": "eab76ad74187e389a4db2375ae3500de008023ddd1d58efdbafff4b882442dd5"
+  },
+  "review_files": {
+    "evening-briefing.mp4": "6df13500fd0b5fc7c95a31f21166e9a180e1d5c46ffe861658bfa6911311c5ea",
+    "reel_cover.jpg": "7231d6013b4bd54b5b3f938b215fb8e7f95e95da4fa23ab1c6abb3879710a6c3",
+    "series_end_card.png": "2f04d822fa0c00cb6b979def61a8f36bd62ebe14396cb34da3ce28d0c55436d0",
+    "source_end_card.png": "2f04d822fa0c00cb6b979def61a8f36bd62ebe14396cb34da3ce28d0c55436d0",
+    "script.json": "7a88a4a416335fe7213a589eb00ba10fd8d263d15838c3820e30dfc1fc884da1",
+    "video_quality.json": "45ae0950e5f0ae7cafc9468b836748217739af48a1e75349ed11f34f0f0133ef",
+    "caption.txt": "1b34e68e6c1ebeea5cfaee51369f7f8e4f57143371eb5adbd519c13ecc1998d0",
+    "cover_footage_frame.jpg": "a5dc7cbdfed24aea4b2e452170c7fd6fd568abcd44bf0ec3f75130f228bffb66"
+  },
+  "caption_digest": "1b34e68e6c1ebeea5cfaee51369f7f8e4f57143371eb5adbd519c13ecc1998d0",
+  "rotating_cover": {
+    "key": "2026-12-25-hot-51820229147",
+    "color": "yellow",
+    "cover_sha256": "7231d6013b4bd54b5b3f938b215fb8e7f95e95da4fa23ab1c6abb3879710a6c3"
+  },
+  "story_claim": "14e1232c124471459527fb95b88301d4e46593e498c8a3ba6d5118c2bca8a32c",
+  "story_artifact": {
+    "video": "6df13500fd0b5fc7c95a31f21166e9a180e1d5c46ffe861658bfa6911311c5ea",
+    "cover": "7231d6013b4bd54b5b3f938b215fb8e7f95e95da4fa23ab1c6abb3879710a6c3",
+    "follow_card": "2f04d822fa0c00cb6b979def61a8f36bd62ebe14396cb34da3ce28d0c55436d0",
+    "credits_card": "2f04d822fa0c00cb6b979def61a8f36bd62ebe14396cb34da3ce28d0c55436d0",
+    "script": "7a88a4a416335fe7213a589eb00ba10fd8d263d15838c3820e30dfc1fc884da1",
+    "quality": "45ae0950e5f0ae7cafc9468b836748217739af48a1e75349ed11f34f0f0133ef",
+    "caption": "1b34e68e6c1ebeea5cfaee51369f7f8e4f57143371eb5adbd519c13ecc1998d0"
+  },
+  "claim_queue_id": null
+}
