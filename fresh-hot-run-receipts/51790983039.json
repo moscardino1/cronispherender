@@ -1,7 +1,7 @@
 {
   "date": "2026-12-25",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Hot News: 2026-12-25]",
   "title": "Wired reports that Nvidia officially entered the CPU business this October with its RTX Spark N1X superchip.",
   "narration": "Wired reports that Nvidia officially entered the CPU business this October with its RTX Spark N1X superchip. The chip combines an ARM-based Grace CPU with RTX graphics cores in one unified package. It can allocate up to 128 GB of memory to the GPU to speed up on-device AI work. Nvidia says its main purpose is on-device AI and content creation rather than gaming. Lenovo, Dell, HP, Microsoft Surface, and Asus all offer their own versions of the chip.",
@@ -362,5 +362,10 @@
     "quality": "8495f262405f9990936cd478af7349c292399e07d90e28f545283ae96519ed04",
     "caption": "770ff2d09732852a04a7be832f30388734fff1f82b19b69b7ff75edd3f449b08"
   },
-  "claim_queue_id": null
+  "claim_queue_id": null,
+  "reel_posted": true,
+  "instagram_reel_media_id": "18128926153909343",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-25T08:31:48.074572-05:00"
 }
