@@ -1,7 +1,7 @@
 {
   "date": "2026-12-25",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Hot News: 2026-12-25]",
   "title": "King Charles warns AI could bring tremendous good or great harm.",
   "narration": "King Charles warned that artificial intelligence could bring tremendous good or great harm in his Christmas address, per The Guardian. He delivered the broadcast from Highgrove House, his private home outside his official residences. Charles said human compassion cannot be written in computer code or embedded in a microchip. He convened two gatherings of AI company bosses, including leaders from Nvidia, Google DeepMind and OpenAI. The December meeting launched guiding principles on AI agreed by tech firms.",
@@ -154,5 +154,10 @@
     "quality": "45ae0950e5f0ae7cafc9468b836748217739af48a1e75349ed11f34f0f0133ef",
     "caption": "1b34e68e6c1ebeea5cfaee51369f7f8e4f57143371eb5adbd519c13ecc1998d0"
   },
-  "claim_queue_id": null
+  "claim_queue_id": null,
+  "reel_posted": true,
+  "instagram_reel_media_id": "18124583290965075",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-25T12:28:28.009327-05:00"
 }
