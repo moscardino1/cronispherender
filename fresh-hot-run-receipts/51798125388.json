@@ -1,7 +1,7 @@
 {
   "date": "2026-12-25",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Hot News: 2026-12-25]",
   "title": "Belgian physicist Bob Coecke adapted an electric guitar to use quantum states.",
   "narration": "Belgian physicist Bob Coecke adapted an electric guitar so its qubit states can shape synthesizer sound, per Wired. A MIDI pickup turns his playing into digital data for a computer running Actias software. Foot pedals let him change the qubit state and trigger measurements while his hands play. The sound gradually transforms until a measurement forces one outcome. Coecke says he is working on a new Black Tish album featuring the instrument.",
@@ -268,5 +268,10 @@
     "quality": "f37cbcbfdc56820cfb971584ef0263b1b1159732c56f59991107e55dd98e89c2",
     "caption": "19ccbec40585571461203ad29feed650d89c80dfc0a86ae1040c7995cddedb0c"
   },
-  "claim_queue_id": null
+  "claim_queue_id": null,
+  "reel_posted": true,
+  "instagram_reel_media_id": "18112631081333450",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-25T09:28:28.250446-05:00"
 }
