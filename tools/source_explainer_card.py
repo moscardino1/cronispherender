@@ -1,4 +1,4 @@
-"""Source-bound Hot cards, for missing media or intentional editorial number beats."""
+"""Source-bound Hot cards, for missing media or intentional editorial beats."""
 from __future__ import annotations
 
 from hashlib import sha256
@@ -44,7 +44,7 @@ def prepare(script, scene, index, folder, *, intentional=False):
     image.save(path)
     record = {"scene": index, "kind": KIND, "narration": scene["narration"],
               "evidence": rows, "card_sha256": digest(path)}
-    reason = "editorial_number" if intentional else "video_and_photo_unavailable"
+    reason = "editorial_slide" if intentional else "video_and_photo_unavailable"
     print(f"WHITE_EXPLAINER_CARD scene={index} outcome=selected reason={reason}", flush=True)
     return KIND, path, record
 

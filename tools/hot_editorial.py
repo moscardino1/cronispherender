@@ -12,6 +12,8 @@ from PIL import Image, ImageDraw, ImageOps
 from tools import white_spoken
 
 VERSION = 'hot_editorial_v1'
+CURRENT = 'hot_editorial_v2'
+GRID_SAFE = (62, 330, 1018, 1520)
 FIELD = 'hot_editorial'
 INK, PAPER, LIME, YELLOW, BLUE, PINK, MINT, CREAM = (
     '#131816', '#f8f6f1', '#d9ff54', '#ffe46a', '#2736be', '#ffa8cc', '#e7f6d4', '#f4e8d3')
@@ -35,9 +37,90 @@ def active(script):
     value = script.get(FIELD)
     if value is None:
         return False
-    if value != VERSION or script.get('one_button_hot') != 'white_meme_hot_v1':
+    if value not in (VERSION, CURRENT) or script.get('one_button_hot') != 'white_meme_hot_v1':
         raise ValueError('Unknown or non-Hot editorial layout')
     return True
+
+
+def v2(script):
+    return active(script) and script[FIELD] == CURRENT
+
+
+def explainer_index(script):
+    """Choose a sourced middle beat; prioritize a design/process over a generic summary."""
+    if not v2(script):
+        return None
+    from tools.source_explainer_card import evidence_rows
+    scenes = script['scenes']
+    # A clean comparison or figure can already serve as the mandatory slide.
+    if any(wants_number_card(script, scene, i) or any(COMPARE.search(line) for line in _sentences(scene['narration']))
+           for i, scene in enumerate(scenes) if i > 0 and evidence_rows(scene, script.get('sources', []))):
+        return None
+    choices = [(i, scene) for i, scene in enumerate(scenes[1:], 1)
+               if evidence_rows(scene, script.get('sources', []))]
+    if not choices:
+        raise ValueError('Fresh Hot needs a source-bound explanatory beat after the opener')
+    mechanism = re.compile(r'\b(uses?|turns?|converts?|processes?|connects?|controls?|triggers?|changes?|lets?|switches?|runs?)\b', re.I)
+    return max(choices, key=lambda item: (item[0] < len(scenes) - 1,
+               bool(mechanism.search(item[1]['narration'])), len(_sentences(item[1]['narration'])), -item[0]))[0]
+
+
+def required_card_indices(script):
+    if not active(script):
+        return set()
+    cards = {i for i, scene in enumerate(script['scenes']) if wants_number_card(script, scene, i)}
+    if v2(script):
+        # Make a comparison source-bound, too. Visual proof covers the words and facts.
+        cards |= {i for i, scene in enumerate(script['scenes']) if i and
+                  any(COMPARE.search(line) for line in _sentences(scene['narration']))}
+        i = explainer_index(script)
+        if i is not None:
+            cards.add(i)
+    return cards
+
+
+def story_punchline(script, angle, fallback):
+    text = script['narration'].casefold()
+    if all(k in text for k in ('guitar', 'qubit', 'pedal')):
+        return 'The pedalboard has a physics degree.'
+    if angle != 'fallback':
+        return fallback
+    # Use an existing checked editorial phrase, not a fabricated claim.
+    # Prefer the non-opening process label over a subject with no payoff.
+    index = explainer_index(script)
+    ordered = ([script['scenes'][index]] if index is not None else []) + list(reversed(script['scenes'][1:]))
+    for scene in ordered:
+        label = str(scene.get('headline') or '').strip().rstrip('.!?')
+        if len(label) <= 37 and 2 <= len(label.split()) <= 6:
+            return f'“{label}” sounded like the easy part.'
+    subject = fallback.split(' has entered the group chat.',1)[0]
+    return f'{subject}: there will be a quiz.'
+
+
+def cover_title(script):
+    hook = str(script['scenes'][0].get('headline') or '').strip()
+    if 1 < len(hook.split()) <= 9 and len(hook) <= 66:
+        return hook.rstrip('.?!')
+    return script['headline_claim']['text'].rstrip('.')
+
+
+def grid_cover(photo, script):
+    """B-style front cover with headroom for the observed center 3:4 crop."""
+    from PIL import ImageEnhance
+    photo = ImageOps.exif_transpose(photo).convert('RGB')
+    canvas = ImageOps.fit(photo, SIZE, Image.Resampling.LANCZOS, centering=(.50,.52))
+    # Keep the reviewed image recognisable and make the short title read over it.
+    canvas = ImageEnhance.Color(canvas).enhance(.86).convert('RGBA')
+    shade = Image.new('RGBA',(1, SIZE[1]))
+    shade.putdata([(8,14,35,round(152 * max(0,1-y/1450)+35)) for y in range(SIZE[1])])
+    canvas.alpha_composite(shade.resize(SIZE)); d=ImageDraw.Draw(canvas)
+    chip(d,(GRID_SAFE[0],GRID_SAFE[1]),'CRONISPHERE',fill=LIME,ink=INK,size=42,role='display')
+    chip(d,(352,GRID_SAFE[1]),'HOT NEWS',size=31)
+    bottom = strips(d,cover_title(script),GRID_SAFE[1]+126,x=GRID_SAFE[0],width=GRID_SAFE[2]-GRID_SAFE[0],
+                   fill=LIME,size=153,max_rows=4)
+    if bottom > GRID_SAFE[3]:
+        raise ValueError('Fresh Hot cover title exceeds the grid-safe crop')
+    return canvas.convert('RGB')
 
 
 def number(text):
@@ -52,10 +135,8 @@ def require_number_cards(script, visuals):
     if active(script):
         from tools.source_explainer_card import KIND
         cards = {meta.get('scene') for meta in visuals if meta.get('kind') == KIND}
-        for index, scene in enumerate(script['scenes']):
-            if wants_number_card(script, scene, index) and index not in cards:
-                raise ValueError(f'Editorial number scene {index} requires its source-bound card')
-
+        if missing := required_card_indices(script) - cards:
+            raise ValueError(f'Editorial scenes {sorted(missing)} require their source-bound cards')
 
 def _sentences(text):
     return re.split(r'(?<=[.!?])\s+(?=[A-Z])', text.strip())
@@ -93,11 +174,12 @@ def roles(script, words, duration):
     if not timeline:
         raise ValueError('Editorial layout requires speech timings')
     result = []
+    explainer = explainer_index(script)
     offset = 0
     for i, (scene, timing) in enumerate(zip(script['scenes'], script['scene_timing'], strict=True)):
         for j, line in enumerate(_sentences(scene['narration'])):
             kind = ('hook' if i == j == 0 else 'number' if number(line) else 'compare' if COMPARE.search(line)
-                    else 'response' if RESPONSE.search(line) else 'takeaway' if i == len(script['scenes']) - 1 else 'context')
+                    else 'explainer' if i == explainer else 'response' if RESPONSE.search(line) else 'takeaway' if i == len(script['scenes']) - 1 else 'context')
             start = timing['start'] if j == 0 else _at(timeline, offset)
             start = max(timing['start'], min(start, timing['end']))
             result.append({'kind': kind, 'scene': i, 'text': line, 'start': round(start * fps)})
@@ -113,6 +195,9 @@ def roles(script, words, duration):
 def meme_window(beats, script, words, duration):
     fps = white_spoken.FPS
     fps_end = round(duration * fps)
+    if v2(script):
+        from tools.white_story import HOLD
+        return fps_end, fps_end + round(HOLD * fps)
     timeline = _timeline(words)
     gaming = GAMING.search(script['narration'])
     if gaming:
@@ -196,7 +281,10 @@ def plate(beat, script, publishers, record):
     title = scene.get('headline') or script['title']
     from tools import manual_reel_still, source_explainer_card
     photo_hook = kind == 'hook' and record.get('kind') == manual_reel_still.KIND
-    solid = {'number': CREAM, 'response': BLUE}.get(kind)
+    if v2(script) and (kind == 'explainer' or record.get('kind') == source_explainer_card.KIND
+                       and kind not in {'hook', 'number', 'compare'}):
+        return process_plate(scene, publishers)
+    solid = {'number': CREAM, 'response': BLUE, **({'compare': BLUE} if v2(script) else {})}.get(kind)
     if solid is None and record.get('kind') == source_explainer_card.KIND:
         solid = CREAM
     canvas = Image.new('RGBA', SIZE, solid or (7, 13, 15, 76))
@@ -224,7 +312,7 @@ def plate(beat, script, publishers, record):
         strips(d,left,858,x=52,width=465,fill=LIME,size=80,max_rows=3)
         strips(d,right,858,x=558,width=465,fill=PAPER,size=80,max_rows=3)
         chip(d,(52,1170),'ONE UNIFIED PACKAGE',size=34)
-        small(d, editorial_credit(record,publishers))
+        small(d, ('SOURCE  |  ' + ' / '.join(publishers)) if v2(script) else editorial_credit(record,publishers))
     elif kind == 'response':
         if nvidia_gaming_pivot(script) and GAMING.search(text):
             top = strips(d,'Nvidia says it is built for',331,size=124,max_rows=2)
@@ -245,6 +333,34 @@ def plate(beat, script, publishers, record):
     return canvas
 
 
+def process_plate(scene, publishers):
+    canvas = Image.new('RGBA', SIZE, CREAM)
+    d = ImageDraw.Draw(canvas)
+    brand(d, 'HOW IT WORKS')
+    title = (scene.get('headline') or 'How it works').rstrip('.!?')
+    title_end = strips(d,title,267,fill=CREAM,size=145,max_rows=2)
+    lines = _sentences(scene['narration'])
+    # Split only on an existing clause boundary, without inventing a new claim/label.
+    if len(lines) == 1:
+        top = re.split(r'(?<=, )(?=(?:and |then |while ))|(?<=;)\s+', lines[0], maxsplit=1, flags=re.I)
+        lines = top if len(top) > 1 else lines
+    if len(lines) > 2:
+        lines = [lines[0], ' '.join(lines[1:])]
+    d.line((64,title_end+38,1016,title_end+38),fill='#ac9a6f',width=3)
+    from tools.white_story import card
+    top = max(title_end+75,530)
+    region = (1394-top) // len(lines)
+    if region < 275:
+        raise ValueError('Source explainer cannot fit above the subtitle rail')
+    for i,line in enumerate(lines,1):
+        y = top+(i-1)*region
+        chip(d,(55,y),f'{i:02d}',fill=BLUE,ink=PAPER,size=46)
+        card(canvas, line, (55,y+78,1018,y+region-24), background=LIME if i==1 else PAPER,
+             ink=INK, size=74 if len(lines)>1 else 86, role='headline')
+    small(d,'SOURCE  |  ' + ' / '.join(publishers))
+    return canvas
+
+
 def meme_plate(plan):
     from tools import white_story, white_story_meme
     asset, path, digest = white_story_meme.asset_for(plan['art'], white_story.ROOT)
@@ -262,7 +378,7 @@ def meme_plate(plan):
 
 
 def follow_plate(script,publishers,record):
-    canvas = Image.new('RGBA',SIZE,(23,32,116,148))
+    canvas = Image.new('RGBA',SIZE,BLUE if v2(script) else (23,32,116,148))
     d = ImageDraw.Draw(canvas)
     brand(d,'HOT NEWS',accent=PINK)
     if nvidia_gaming_pivot(script):
@@ -272,12 +388,15 @@ def follow_plate(script,publishers,record):
         question = script.get('question') or ''
         if question.rstrip().endswith('?') and len(question.split()) <= 12:
             strips(d,question,370,size=125,max_rows=3)
+        elif v2(script):
+            top = strips(d,end_scene,344,size=134,max_rows=3)
+            strips(d,'What do you think?',max(778,top+48),size=76,max_rows=1,fill=LIME)
         else:
             top = strips(d,'What happens next?',370,size=133,max_rows=2)
             strips(d,end_scene,top+48,size=64,max_rows=2,fill=INK,ink=PAPER)
     chip(d,(52,1036),'FOLLOW',fill=PINK,ink=INK,size=78,role='display')
     chip(d,(52,1158),'@cronispherenews',fill=YELLOW,ink=INK,size=38)
-    small(d,editorial_credit(record,publishers))
+    small(d,('SOURCE  |  ' + ' / '.join(publishers)) if v2(script) else editorial_credit(record,publishers))
     return canvas
 
 
@@ -310,15 +429,19 @@ def visuals(script, plan, words, duration, publishers, footage):
     beats = roles(script,words,duration)
     meme, art = meme_plate(plan)
     m0,m1 = plan['start_frame'],plan['end_frame']
-    close = max(m1, end-round(4.0*fps))
+    last_meme = v2(script)
+    if last_meme and (m0, m1) != meme_window(beats, script, words, duration):
+        raise ValueError('Fresh Hot needs the meme as its last beat')
+    close = max(beats[-1]['start'],end-round(2.8*fps)) if last_meme else max(m1, end-round(4.0*fps))
+    question = follow_plate(script,publishers,records.get(len(script['scenes'])-1,{}))
     # Split at all boundaries. Nonoverlap makes the composition auditable.
-    cuts = sorted(set([0,end,m0,m1,close,*(b['start'] for b in beats)]))
+    cuts = sorted(set([0,end,close,*(b['start'] for b in beats),*(() if last_meme else (m0,m1))]))
     panels = []
     for a,b in zip(cuts,cuts[1:]):
         if m0 <= a < m1:
             img, kind = meme, 'meme'
         elif a >= close:
-            img, kind = follow_plate(script,publishers,records.get(len(script['scenes'])-1,{})), 'close'
+            img, kind = question, 'close'
         else:
             beat = next(p for p in beats if p['start'] <= a < p['end'])
             img, kind = plate(beat,script,publishers,records.get(beat['scene'],{})),beat['kind']
@@ -326,8 +449,7 @@ def visuals(script, plan, words, duration, publishers, footage):
             panels[-1] = (panels[-1][0],b,kind,img)
         else:
             panels.append((a,b,kind,img))
-    follow = follow_plate(script,publishers,records.get(len(script['scenes'])-1,{}))
-    return panels, follow, art
+    return panels, (meme if last_meme else question), art
 
 
 def render(video,folder,script,words,duration,ffmpeg,panels,follow,footage):
@@ -364,11 +486,15 @@ def render(video,folder,script,words,duration,ffmpeg,panels,follow,footage):
     white_spoken.burn(body,script,words,duration,ffmpeg,plate_renderer=caption_plate)
     # Reverse the last 2.5 seconds of the underlying shot for a continuous motion close.
     # Encode it independently so a caption or overlay EOF cannot shorten the tail.
-    encoder(ffmpeg,'-threads',2,'-ss',f'{(count-tail)/fps:.6f}','-i',video,'-i',close_path,
-            '-filter_complex_threads',1,'-filter_complex',
-            f'[0:v]fps={fps},tpad=stop_mode=clone:stop=2,trim=end_frame={tail},'
-            f'reverse,setsar=1,settb=1/{fps},setpts=N[tail];[tail][1:v]overlay=eof_action=repeat[v]',
-            '-map','[v]','-an',*tuning,moving)
+    if v2(script):
+        encoder(ffmpeg,'-loop',1,'-framerate',fps,'-i',close_path,'-vf','setsar=1',
+                '-frames:v',tail,'-an',*tuning,moving)
+    else:
+        encoder(ffmpeg,'-threads',2,'-ss',f'{(count-tail)/fps:.6f}','-i',video,'-i',close_path,
+                '-filter_complex_threads',1,'-filter_complex',
+                f'[0:v]fps={fps},tpad=stop_mode=clone:stop=2,trim=end_frame={tail},'
+                f'reverse,setsar=1,settb=1/{fps},setpts=N[tail];[tail][1:v]overlay=eof_action=repeat[v]',
+                '-map','[v]','-an',*tuning,moving)
     encoder(ffmpeg,'-threads',2,'-i',body,'-threads',2,'-i',moving,'-filter_complex_threads',1,
             '-filter_complex','[0:v]setpts=PTS-STARTPTS[body];[1:v]setpts=PTS-STARTPTS[tail];'
             '[body][tail]concat=n=2:v=1:a=0[v]', '-map','[v]','-map','0:a:0',
@@ -396,7 +522,7 @@ def require_complete_video(path, duration):
         raise ValueError('Editorial export does not contain the complete frame-locked body and close')
 
 
-def backdrop(subject_box=None):
+def backdrop(subject_box=None, *, modern=False):
     """Use full portrait when the source/verified focal region fits; panel otherwise."""
     if subject_box is not None:
         left, top, right, bottom = subject_box
@@ -409,6 +535,14 @@ def backdrop(subject_box=None):
             return (f"[0:v]crop=w='min(iw,ih*9/16)':h='min(ih,iw*16/9)':"
                     f"x='max(0,min(iw-ow,{focus[0]}))':y='max(0,min(ih-oh,{focus[1]}))',"
                     'scale=1080:1920,setsar=1[bg];')
+    if modern:
+        # Keep the whole verified wide subject, but replace flat top/bottom gutters
+        # with a dark wash from that same shot. The foreground remains sharp.
+        return ('[0:v]split=2[wash_src][main_src];'
+                '[wash_src]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,'
+                'boxblur=14:2,scale=1080:1920,eq=brightness=-0.22:saturation=0.68[wash];'
+                '[main_src]scale=1080:1920:force_original_aspect_ratio=decrease[main];'
+                '[wash][main]overlay=(W-w)/2:(H-h)/2,setsar=1[bg];')
     # Preserve a landscape subject in a deliberate window. For portrait footage
     # the window itself is the full frame and no matte is visible.
     return ("[0:v]scale=w=1080:h=1920:force_original_aspect_ratio=decrease,"

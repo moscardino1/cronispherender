@@ -218,6 +218,8 @@ def plan_meme(script, duration, *, words=None):
         start, end = hot_editorial.meme_window(hot_editorial.roles(script, words, duration), script, words, duration)
         if hot_editorial.nvidia_gaming_pivot(script):
             punchline = "The gaming PC has homework."
+        elif hot_editorial.v2(script):
+            punchline = hot_editorial.story_punchline(script, angle, punchline)
     if start < (3 * white_spoken.FPS if hold else 1):
         white_story_meme.fail("insufficient_body_for_opening_and_meme")
     return {"version": white_story_meme.VERSION, "angle": angle, "art": asset_id, "art_sha256": digest,
@@ -363,7 +365,7 @@ def finish(video, folder, script, cover_photo, words, duration, ffmpeg, *, foota
         hot_editorial.render(video, folder, script, words, duration, ffmpeg, editorial_panels, follow, footage)
     else:
         _finish_legacy(video, folder, script, words, duration, ffmpeg, panels, plan, follow_path, hot_meme)
-    media_credits = visual_credits(art, (*footage, script["hot_cover_photo"]) if hot_meme else footage)
+    media_credits = visual_credits(art, (*footage, script["hot_cover_photo"]) if hot_meme and "hot_cover_photo" in script else footage)
     print(f"WHITE_STORY meme={plan['angle']} art={plan['art']} punchline={plan['punchline']}", flush=True)
     return {"version": VERSION, "white_follow": {"version": FORMAT, "series": series},
             "placement": "after_narration", "narration_duration": duration, "start_seconds": duration,
@@ -434,7 +436,7 @@ def validate_presentation(video, folder, script, quality, ffmpeg):
     else:
         panels, art = story_panels(script, plan, still_opening=still_opening)
     hot_meme = script.get("one_button_hot") == HOT_MEME
-    credits = visual_credits(art, (*footage, script["hot_cover_photo"]) if hot_meme else footage)
+    credits = visual_credits(art, (*footage, script["hot_cover_photo"]) if hot_meme and "hot_cover_photo" in script else footage)
     if script.get("visual_credits") != credits or end.get("caption_credits") != credits:
         white_story_meme.fail("art_credit_does_not_match")
     if script.get("rotating_photo_card") is not None:
@@ -465,6 +467,11 @@ def validate_presentation(video, folder, script, quality, ffmpeg):
             if ImageChops.difference(Image.open(folder / name).convert("RGBA"), follow).getbbox(alpha_only=False):
                 raise ValueError("Editorial close differs from the bound layout")
         required_text_pixels(decoded_final_frame(video, ffmpeg), follow, (45, 98, 1035, 1370))
+        if hot_editorial.v2(script):
+            for instant in (plan["start_frame"] + 3, (plan["start_frame"] + plan["end_frame"]) // 2):
+                frame = decoded_frame(video, ffmpeg, instant / rate)
+                required_text_pixels(frame, follow, hot_editorial.ART_BOX)
+                required_text_pixels(frame, follow, (45, 990, 1035, 1515))
         return white_spoken.verify(video, script, words, end, ffmpeg, plate_renderer=hot_editorial.caption_plate,
                                   transparent_gaps=True, measure=True, mask_transparent=True)
     for start, stop, plate in panels[:-1]:

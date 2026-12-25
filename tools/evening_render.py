@@ -405,10 +405,10 @@ def select_white_footage(script, scenes, folder, used_clips, *, record_usage=Tru
              for i, scene in enumerate(scenes)]
     no_cut = folder / "visual_diagnostics" / "white_no_cut.json"
     from tools import hot_editorial, source_explainer_card
-    intentional = {i for i, scene in enumerate(scenes) if hot_editorial.wants_number_card(script, scene, i)}
+    intentional = hot_editorial.required_card_indices(script) if hot_editorial.active(script) else set()
     fingerprint_parts = [script["date"], script["narration"], [p[1] for p in plans], policy_digest()]
     if hot_editorial.active(script):
-        fingerprint_parts.append([hot_editorial.VERSION, sorted(intentional)])
+        fingerprint_parts.append([script[hot_editorial.FIELD], sorted(intentional)])
     fingerprint = plan_digest(fingerprint_parts)
     if no_cut.is_file():
         saved_hold = json.loads(no_cut.read_text())
@@ -431,7 +431,7 @@ def select_white_footage(script, scenes, folder, used_clips, *, record_usage=Tru
         if i in intentional:
             card = source_explainer_card.prepare(script, scene, i, folder, intentional=True)
             if card is None:
-                raise FootageMetadataNoMatch(i, reason="editorial_number_requires_exact_source_evidence")
+                raise FootageMetadataNoMatch(i, reason="editorial_slide_requires_exact_source_evidence")
             clips[i] = card
             continue
         if i == 0 and opening_still is not None:
@@ -579,7 +579,12 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
     else:
         probe_all([p[0] for p in plans], [p[1] for p in plans], folder,
                   used=used_clips, queued=bool(script.get("delivery_queue_id")))
-    if hot_meme:
+    if hot_meme and hot_editorial.v2(script) and clips[0][0] == "video":
+        from tools.tech_video_review import extract_reviewed_cover
+        _, media, proof = clips[0]
+        cover_relevance = extract_reviewed_cover(media, proof["visual_review"], cover_photo)
+        script.pop("hot_cover_photo", None)
+    elif hot_meme:
         from tools.hot_photo_opener import plan as opener_photo_plan
         from tools.manual_reel_still import KIND, select as select_photo, select_subject_photo
         used_photo_urls = {clip[2]["stock_url"] for clip in clips.values()
@@ -676,6 +681,8 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
             cover_relevance = extract_reviewed_cover(media, meta["visual_review"], cover_photo)
         if hot_editorial.active(script):
             kwargs["editorial_layout"] = True
+            if hot_editorial.v2(script):
+                kwargs["editorial_grid_layout"] = True
         _render_daily_stock_segment(clip=media, source_credit="",
                                     subject_box=subject_bounds(meta), hidden_lead_in=hidden, **kwargs)
         parts.append(destination)

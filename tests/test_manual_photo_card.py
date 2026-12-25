@@ -57,3 +57,17 @@ def test_preview_writes_exact_review_assets_once(tmp_path):
         assert not ImageChops.difference(grid, jpeg.crop(cover.GRID_CROP).resize((540,720), Image.Resampling.LANCZOS)).getbbox()
     with pytest.raises(FileExistsError):
         cover.main(opts)
+
+
+def test_editorial_manual_cover_has_the_same_checked_pipeline_layout(tmp_path):
+    from tools import hot_editorial
+    source = tmp_path / 'still.jpg'
+    Image.new('RGB', (1200, 640), '#7B5143').save(source)
+    out = tmp_path / 'draft'
+    cover.main(['--story-id', 'guitar', '--recent', '--photo', str(source), '--headline',
+                'Quantum guitar', '--credit', 'Fixture stock credit', '--editorial-grid', '--out', str(out)])
+    metadata = json.loads((out / 'cover_color.json').read_text())
+    assert metadata['credit'] == 'Fixture stock credit' and metadata['layout'] == hot_editorial.CURRENT
+    assert metadata['color'] is None
+    with Image.open(out / 'reel_cover.jpg') as jpeg, Image.open(out / 'grid_preview.png') as grid:
+        assert not ImageChops.difference(grid, jpeg.crop(cover.GRID_CROP).resize((540,720), Image.Resampling.LANCZOS)).getbbox()

@@ -1,4 +1,4 @@
-from PIL import Image
+from PIL import Image, ImageChops
 import pytest
 
 from tools import white_spoken, white_story, white_story_meme
@@ -323,6 +323,8 @@ def synthesize_fixture_words(lines, folder, ffmpeg):
     pytest.param("hot", "daily_news", False, True, True, False, False, 1, False, id="one-button-hot-scene-photo"),
     pytest.param("hot", "daily_news", False, True, True, False, False, None, True, id="fresh-hot-editorial"),
     pytest.param("hot", "daily_news", False, True, True, True, False, None, True, id="fresh-hot-editorial-photo"),
+    pytest.param("hot", "daily_news", False, True, True, False, False, None, "v2", id="fresh-hot-editorial-v2"),
+    pytest.param("hot", "daily_news", False, True, True, True, False, None, "v2", id="fresh-hot-editorial-v2-photo"),
 ])
 def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch, capfd, slot, edition, merge, manual, hot_meme, hot_still, diagnostic, photo_scene, editorial):
     from datetime import datetime
@@ -344,10 +346,17 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
     encoder(ffmpeg, "-f", "lavfi", "-i", "sine=f=440", "-t", "12.2", "-c:a", "pcm_s16le", audio)
     lines = ["OpenAI says Skydive controls computers on macOS.", "Two million users can try the desktop interface.",
              "The computer workflow starts with a command.", "Early access is limited to subscribers."]
-    if editorial:
+    v2 = editorial == "v2"
+    if editorial and not v2:
         lines[1] = "Up to 2 million users can try it."
+    elif v2:
+        lines[1] = "The keyboard lets users start the desktop workflow. The interface processes the command."
     words = [{"text": word, "start": i * 3 + .12 + j * .34, "end": i * 3 + .4 + j * .34}
              for i, line in enumerate(lines) for j, word in enumerate(line.split())]
+    if v2:
+        words = [{"text": word, "start": i * 3 + .10 + j * 2.7 / len(line.split()),
+                  "end": i * 3 + .06 + (j+1) * 2.7 / len(line.split())}
+                 for i, line in enumerate(lines) for j, word in enumerate(line.split())]
     from tools.publishing_window import TZ
     voice_fixture = manual and os.getenv("REEL_FIXTURE_VOICE") == "1"
     day = datetime.now(TZ).date().isoformat() if voice_fixture or diagnostic else "2026-12-16"
@@ -437,7 +446,10 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
         script["one_button_hot"] = white_story.HOT_MEME
     if editorial:
         from tools import hot_editorial
-        script[hot_editorial.FIELD] = hot_editorial.VERSION
+        script[hot_editorial.FIELD] = hot_editorial.CURRENT if v2 else hot_editorial.VERSION
+        if v2:
+            script["scenes"][0]["headline"] = "Laptop control"
+            script["scenes"][1]["headline"] = "Desktop keyboard controls"
     if diagnostic:
         from hashlib import sha256
         from zipfile import ZipFile
@@ -521,20 +533,27 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
         assert quality["nautico_music"] == MISSING
         meme_frames = script["white_story_meme"]["end_frame"] - script["white_story_meme"]["start_frame"]
         if editorial:
-            assert 42 <= meme_frames <= 71
+            assert (meme_frames == 75) if v2 else (42 <= meme_frames <= 71)
         else:
             assert meme_frames == 141
         with Image.open(tmp_path / "reel_cover.jpg") as cover:
             corner = cover.crop(GRID_CROP).getpixel((15, 15))
-            assert max(abs(a - b) for a, b in zip(corner, ImageColor.getrgb(PALETTE[color]))) <= 4
+            if v2:
+                from tools.hot_editorial import GRID_SAFE, LIME
+                assert GRID_CROP[1] < GRID_SAFE[1] < GRID_SAFE[3] < GRID_CROP[3]
+                lime_bar = cover.convert('RGB').getpixel((GRID_SAFE[0]+5, GRID_SAFE[1]+6))
+                assert max(abs(a - b) for a, b in zip(lime_bar, ImageColor.getrgb(LIME))) <= 10
+            else:
+                assert max(abs(a - b) for a, b in zip(corner, ImageColor.getrgb(PALETTE[color]))) <= 4
     proof = json.loads((tmp_path / "prepublish_qa.json").read_text())
     assert quality["passed"] and proof["passed"]
-    expected_assets = ["3", "4", "5", "6"][:4 - int(merge or hot_still or photo_scene is not None) - int(editorial)]
+    expected_assets = ["3", "4", "5", "6"][:4 - int(merge or hot_still or photo_scene is not None) - int(bool(editorial))]
     assert [item["asset_id"] for item in proof["footage_metadata_reviews"]] == expected_assets
     if not (merge and manual):
         assert "using" in proof["footage_metadata_reviews"][0]["matched_terms"]
     assert script["narration"] == " ".join(lines)
-    assert len(white_story.story_panels(script, script["white_story_meme"])[0]) == 3  # Headline, number, parody.
+    if not v2:
+        assert len(white_story.story_panels(script, script["white_story_meme"])[0]) == 3  # Headline, number, parody.
     if hot_meme:
         from tools.reel_credits import decoded_frame
 
@@ -555,12 +574,33 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
             assert digest(tmp_path / FILENAME) != digest(tmp_path / "cover_footage_frame.jpg")
             with pytest.raises(ValueError, match="differs from its licensed photo"):
                 verify_pixels(tmp_path / "cover_footage_frame.jpg", tmp_path / "evening-briefing.mp4", ffmpeg)
-        assert script["hot_cover_photo"]["photo"]["sha256"] == digest(tmp_path / "cover_footage_frame.jpg")
+        if v2 and not hot_still:
+            assert "hot_cover_photo" not in script
+            frame = quality["brand"]["cover_relevance"]
+            review = quality["scene_visuals"][0]["visual_review"]
+            assert frame["media_sha256"] == review["media_sha256"]
+            assert {k: frame[k] for k in ("frame_sha256", "at_seconds")} in review["frames"]
+        else:
+            assert script["hot_cover_photo"]["photo"]["sha256"] == digest(tmp_path / "cover_footage_frame.jpg")
         assert white_story.font(48, role="punchline").getname() == ("Instrument Serif", "Italic")
         tail_at = quality["source_end_card"]["start_seconds"]
         frames = [decoded_frame(tmp_path / "evening-briefing.mp4", ffmpeg, tail_at + delta).crop((0, 0, 1080, 480))
                   for delta in (.2, 1.9)]
-        assert frames[0].tobytes() != frames[1].tobytes()
+        if v2:
+            assert not any(hot_editorial.number(line) for line in lines)
+            assert hot_editorial.required_card_indices(script) == {1}
+            assert 'Desktop keyboard controls' in script["white_story_meme"]["punchline"]
+            assert ImageChops.difference(*frames).resize((1, 1)).getpixel((0, 0)) == (0, 0, 0)
+            timing = script["white_story_meme"]
+            assert timing["start_frame"] == round(30 * quality["source_end_card"]["narration_duration"])
+            from tools import scheduled_photo_card
+            cover_source = tmp_path / "cover_footage_frame.jpg"
+            cover_source.write_bytes(cover_source.read_bytes() + b"tampered")
+            visual = script.get("hot_cover_photo", quality["scene_visuals"][0])
+            with pytest.raises(ValueError, match="Rotating cover bytes"):
+                scheduled_photo_card.validate(tmp_path, script, quality, visual)
+        else:
+            assert frames[0].tobytes() != frames[1].tobytes()
     if merge and manual:
         assert quality["source_end_card"]["white_follow"]["series"] == "Hot News"
         assert f"[Hot News: {day}]" in (tmp_path / "caption.txt").read_text()
@@ -572,8 +612,25 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
         assert len(script["scene_timing"]) == 4
     logs = capfd.readouterr().out
     (tmp_path / "footage-review.log").write_text(logs)
-    assert logs.count('"accepted": true') == (3 if merge and manual or hot_still or photo_scene is not None else 4) - int(editorial)
+    assert logs.count('"accepted": true') == (3 if merge and manual or hot_still or photo_scene is not None else 4) - int(bool(editorial))
     assert '"reason": "conflicting_metadata"' in logs
     assert '"reason": "missing_desktop_subject_or_workflow"' in logs
     assert "FOOTAGE_REVIEW_ATTEMPT" not in logs
     image_api.assert_not_called()
+
+
+def test_editorial_v2_requires_exact_source_and_preserves_v1_number_only():
+    from tools import hot_editorial
+    source = {'id': 'verified', 'newsroom': 'Fixture Outlet', 'text': 'The pedal controls a circuit.'}
+    intro = {'headline': 'An unusual instrument', 'narration': 'This is a guitar.'}
+    beat = {'headline': 'The pedal circuit', 'narration': source['text'],
+            'evidence': [{'source_id': source['id'], 'quote': source['text']}]}
+    script = {'scenes': [intro, beat], 'sources': [source], 'narration': 'This is a guitar. ' + source['text'],
+              'one_button_hot': white_story.HOT_MEME, hot_editorial.FIELD: hot_editorial.CURRENT}
+    assert hot_editorial.required_card_indices(script) == {1}
+    assert 'The pedal circuit' in hot_editorial.story_punchline(script, 'fallback', 'Guitar has entered the group chat.')
+    beat['evidence'][0]['quote'] = 'A different quote.'
+    with pytest.raises(ValueError, match='source-bound explanatory beat'):
+        hot_editorial.required_card_indices(script)
+    script[hot_editorial.FIELD] = hot_editorial.VERSION
+    assert not hot_editorial.required_card_indices(script)

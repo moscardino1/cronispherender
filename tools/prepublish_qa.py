@@ -216,7 +216,20 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         # the reviewed opening visual for other lanes.
         evidence = contract["cover_relevance"]
         cover_photo = folder / "cover_footage_frame.jpg"
-        if independent_photo:
+        if independent_photo and hot_editorial.v2(script) and kinds[0] == "video":
+            if opening_photo.exists() or "hot_cover_photo" in script:
+                raise ValueError("Fresh Hot cover must be taken from the approved opening footage")
+            review = visuals[0]["visual_review"]
+            if (cover_photo.is_symlink() or not cover_photo.is_file()
+                    or evidence.get("photo_sha256") != brand.sha(cover_photo)
+                    or evidence.get("photo_sha256") != contract["cover"]["photo"]["sha256"]
+                    or evidence.get("reviewed") is not True or evidence.get("media_sha256") != review["media_sha256"]
+                    or {k: evidence.get(k) for k in ("frame_sha256", "at_seconds")} not in review["frames"]):
+                raise ValueError("Fresh Hot cover is not bound to a reviewed opening frame")
+            hashes = [meta.get("visual_review", {}).get("media_sha256") for meta in visuals if meta.get("kind") == "video"]
+            if not all(hashes) or len(hashes) != len(set(hashes)):
+                raise ValueError("White Meme requires distinct reviewed moving footage")
+        elif independent_photo:
             from tools.white_footage import WHITE_METADATA_METHOD
 
             fallback = kinds[0] == manual_reel_still.KIND
@@ -260,7 +273,7 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
         from tools.reel_runtime import require_reel_runtime
         from tools.tech_video_review import sample_sheet
         import shutil
-        if independent_photo and fallback:
+        if independent_photo and kinds[0] == manual_reel_still.KIND:
             hot_photo_opener.verify_pixels(opening_photo, video, shutil.which("ffmpeg"))
         motion = require_moving_scenes(video, timings, folder, opening_seconds=0, narration_starts_at=0)
         if white:

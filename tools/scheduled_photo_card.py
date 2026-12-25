@@ -37,7 +37,10 @@ def render(photo_path, script, first_visual):
     if first_visual.get("kind") == "credited_still":
         prefix = first_visual["stock_context"].upper()
     credit_line = prefix if script.get("manual_reel") else f"{prefix}: {credit}"
+    from tools import hot_editorial
     with Image.open(photo_path) as original:
+        if hot_editorial.v2(script):
+            return hot_editorial.grid_cover(original, script)
         return render_photo_card(original, script['headline_claim']['text'], credit_line,
                                  color=color, series=label, preserve_photo=True,
                                  hot_meme=script.get("one_button_hot") == white_story.HOT_MEME)

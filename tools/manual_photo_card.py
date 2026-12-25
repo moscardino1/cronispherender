@@ -80,11 +80,22 @@ def main(argv=None):
     parser.add_argument('--series', default='HOT NEWS')
     parser.add_argument('--center', type=float, nargs=2, default=(.5, .5))
     parser.add_argument('--out', required=True, type=Path, help='New directory for this exact review draft')
+    parser.add_argument('--editorial-grid', action='store_true',
+                        help='Use the Fresh Hot grid-safe cover layout and keep credits with the draft')
     args = parser.parse_args(argv)
     color = select_color(args.story_id, tuple(args.recent))
     with Image.open(args.photo) as photo:
-        card = render_photo_card(photo, args.headline, args.credit, color=color,
-                                 series=args.series, center=args.center)
+        if args.editorial_grid:
+            if args.series != 'HOT NEWS' or tuple(args.center) != (.5, .5):
+                parser.error('--editorial-grid uses the Hot News masthead and its fixed subject framing')
+            if not args.headline.strip() or not args.credit.strip():
+                parser.error('--editorial-grid requires a headline and a credit')
+            from tools.hot_editorial import grid_cover
+            card = grid_cover(photo, {'scenes': [{'headline': args.headline}],
+                                      'headline_claim': {'text': args.headline}})
+        else:
+            card = render_photo_card(photo, args.headline, args.credit, color=color,
+                                     series=args.series, center=args.center)
     args.out.mkdir(parents=True, exist_ok=False)
     destination = args.out / 'reel_cover.jpg'
     card.save(destination, quality=95)
@@ -92,6 +103,8 @@ def main(argv=None):
         encoded.crop(GRID_CROP).resize((540, 720), Image.Resampling.LANCZOS).save(args.out / 'grid_preview.png')
     manifest = {'version': VERSION, 'story_id': args.story_id, 'color': color, 'background': PALETTE[color],
                 'cover_sha256': sha256(destination.read_bytes()).hexdigest()}
+    if args.editorial_grid:
+        manifest.update(layout='hot_editorial_v2', credit=args.credit, color=None, background=None)
     (args.out / 'cover_color.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
 
 
