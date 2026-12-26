@@ -795,6 +795,27 @@ class Worker:
                     raise manual_reel.Held("same_run_export_check_unverified")
         return expected
 
+    def confirm_receipt(self):
+        """Read only: allow Render/Graph receipt reconciliation to finish after a send."""
+        import time
+
+        if not getattr(self, "fresh_hot", False):
+            return confirmed(self.info("/receipt"))
+        deadline = time.monotonic() + 450
+        retryable = {"same_run_receipt_unavailable", "instagram_permalink_unconfirmed",
+                     "receiver_could_not_verify_safe_delivery", "send_not_confirmed_reconcile_before_any_new_send"}
+        while True:
+            try:
+                return confirmed(self.info("/receipt"))
+            except manual_reel.Held as exc:
+                if exc.reason not in retryable:
+                    raise
+            except requests.RequestException:
+                pass  # A receipt GET can be retried; no POST is repeated.
+            if time.monotonic() >= deadline:
+                raise manual_reel.Held("send_not_confirmed_reconcile_before_any_new_send") from None
+            time.sleep(min(15, max(0, deadline - time.monotonic())))
+
     def deliver(self, folder, day):
         with TemporaryFile() as pack:
             write_archive(pack, folder, day, "hot", self.run_id, limits=hot_archive_limits(folder))
@@ -802,14 +823,14 @@ class Worker:
             try:
                 with self.request("POST", "/send", data=pack, headers={"Content-Type": "application/zip"}) as response:
                     result = outcome(response)
+                return confirmed(result)
             except (requests.RequestException, ValueError):
-                return confirmed(self.info("/receipt"))
+                return self.confirm_receipt()
             except manual_reel.Held as exc:
                 if exc.reason in {"send_not_confirmed_reconcile_before_any_new_send",
                                   "receiver_could_not_verify_safe_delivery", "instagram_permalink_unconfirmed"}:
-                    return confirmed(self.info("/receipt"))
+                    return self.confirm_receipt()
                 raise
-        return confirmed(result)
 
 
 def outcome(response):

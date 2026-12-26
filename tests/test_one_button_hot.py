@@ -895,3 +895,53 @@ def test_hot_script_outage_emits_one_private_hold_without_candidate_churn(monkey
     writer.assert_called_once()
     for unused in (visuals, render, worker.verify_export, worker.deliver, retry):
         unused.assert_not_called()
+
+
+def test_fresh_worker_receipt_lag_never_reposts(delivery, monkeypatch):
+    folder, day = delivery
+    worker = object.__new__(hot.Worker)
+    worker.run_id = RUN
+    worker.fresh_hot = True
+    worker.request = Mock(side_effect=requests.Timeout)
+    worker.info = Mock(side_effect=[manual_reel.Held('same_run_receipt_unavailable'),
+                                    manual_reel.Held('instagram_permalink_unconfirmed'), POSTED])
+    ticks = [0]
+    monkeypatch.setattr('time.monotonic', lambda: ticks[0])
+    monkeypatch.setattr('time.sleep', lambda seconds: ticks.__setitem__(0, ticks[0] + seconds))
+    assert worker.deliver(folder, day)['instagram_reel_permalink'] == LINK
+    worker.request.assert_called_once()
+    assert worker.info.call_count == 3
+    assert ticks[0] == 30
+
+
+def test_fresh_worker_receipt_timeout_is_450_seconds_and_never_reposts(delivery, monkeypatch):
+    folder, day = delivery
+    worker = object.__new__(hot.Worker)
+    worker.run_id = RUN
+    worker.fresh_hot = True
+    worker.request = Mock(side_effect=requests.Timeout)
+    worker.info = Mock(side_effect=manual_reel.Held('same_run_receipt_unavailable'))
+    ticks = [0]
+    monkeypatch.setattr('time.monotonic', lambda: ticks[0])
+    monkeypatch.setattr('time.sleep', lambda seconds: ticks.__setitem__(0, ticks[0] + seconds))
+    with pytest.raises(manual_reel.Held, match='send_not_confirmed_reconcile_before_any_new_send'):
+        worker.deliver(folder, day)
+    worker.request.assert_called_once()
+    assert ticks[0] == 450
+    assert worker.info.call_count == 31
+
+
+def test_fresh_worker_does_not_poll_on_definitive_hold(delivery):
+    folder, day = delivery
+    worker = object.__new__(hot.Worker)
+    worker.run_id = RUN
+    worker.fresh_hot = True
+    response = Mock(ok=False, json=lambda: {'reason': 'development_already_published'})
+    response.__enter__ = Mock(return_value=response)
+    response.__exit__ = Mock(return_value=False)
+    worker.request = Mock(return_value=response)
+    worker.info = Mock()
+    with pytest.raises(manual_reel.Held, match='development_already_published'):
+        worker.deliver(folder, day)
+    worker.request.assert_called_once()
+    worker.info.assert_not_called()
