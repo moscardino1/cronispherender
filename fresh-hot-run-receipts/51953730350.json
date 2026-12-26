@@ -1,7 +1,7 @@
 {
   "date": "2026-12-26",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Hot News: 2026-12-26]",
   "title": "Apple adds $79 USB-C Pencil support to first folding iPhone Duo.",
   "narration": "Wired reports that Apple added support for the $79 Apple Pencil USB-C on its first folding iPhone, the iPhone Duo. The stylus works on both the inner and outer displays, including the 7.6-inch inner screen. It lacks pressure sensitivity, magnetic charging, automatic pairing, hover, gestures, Find My and haptics. The camera bump makes the fully open phone rock while writing, and there is no dedicated stow spot. Apple reportedly scrapped plans for a shorter dedicated stylus because of technical problems.",
@@ -172,5 +172,10 @@
     "quality": "7d12d799ab6b4910103be3dd5acd212c0e814c2e82c822244b1d4912a56a4436",
     "caption": "700cf5b63d5cca1c51b6d94abcc7401a8e43c3ef9b59f935d176dfe3d2794ec5"
   },
-  "claim_queue_id": null
+  "claim_queue_id": null,
+  "reel_posted": true,
+  "instagram_reel_media_id": "17874184566659093",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-26T08:33:36.190285-05:00"
 }
