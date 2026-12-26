@@ -1,0 +1,51 @@
+{
+  "brand_name": "CRONISPHERE",
+  "handle": "@CRONISPHERE",
+  "kicker": "THE BREAKDOWN",
+  "colors": {
+    "bg_primary": "#2434bc",
+    "bg_deep": "#1b2798",
+    "grid_line": "#4c58d4",
+    "accent_lime": "#d8fc54",
+    "cream": "#f8f4f0",
+    "ink": "#101814",
+    "ink_soft": "#181c1c",
+    "alert_red": "#ff4d4d",
+    "warn_amber": "#ffb830",
+    "safe_green": "#7dff6b"
+  },
+  "fonts": {
+    "display": "'DIN Condensed', 'Avenir Next Condensed', 'Impact', sans-serif",
+    "body": "'Helvetica Neue', 'Avenir Next', Arial, sans-serif",
+    "mono": "'PT Mono', 'Menlo', 'Courier New', monospace"
+  },
+  "video": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "target_duration_sec": 42,
+    "embed_cover": true,
+    "cover_duration_sec": 0.1
+  },
+  "tts": {
+    "voice": "en-US-AndrewNeural",
+    "fallback_voice": "en-US-AndrewMultilingualNeural",
+    "rate": "+4%",
+    "pitch": "+0Hz"
+  },
+  "audio": {
+    "music_dir": "assets/music",
+    "default_track": "auto",
+    "music_volume_under_voice": 0.14,
+    "music_volume_intro_outro": 0.34,
+    "enable_sfx": true,
+    "sfx_volume": 0.22,
+    "target_lufs": -14.0
+  },
+  "llm": {
+    "default_provider": "ollama",
+    "ollama_url": "http://127.0.0.1:11434",
+    "ollama_model": "llama3.1:latest",
+    "openrouter_model": "meta-llama/llama-3.3-70b-instruct:free"
+  }
+}

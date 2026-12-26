@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 from tools.runtime_secrets import materialize_session_secrets
 from tools.manual_cover_bridge import bridge as manual_cover_bridge
 from tools.render_reel_preview import register as register_render_reel_preview
-from tools import one_button_hot, signed_hot_receiver
+from tools import one_button_hot, signed_hot_receiver, wisdom_pills
 
 load_dotenv()
 if os.environ.get("SCHEDULED_POST_TIMEZONE", "Europe/Rome") == "Europe/Rome":
@@ -38,6 +38,7 @@ youtube_daily_lock = threading.Lock()
 signed_hot_receiver.register(app, youtube_daily_lock)
 one_button_hot.register(app, youtube_daily_lock)
 one_button_hot.register(app, youtube_daily_lock, fresh_hot=True)
+wisdom_pills.register(app, youtube_daily_lock)
 youtube_daily_status = {
     "state": "idle",
     "result": None,

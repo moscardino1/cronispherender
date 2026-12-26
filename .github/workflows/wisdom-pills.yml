@@ -1,0 +1,36 @@
+name: WISDOM PILLS
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "Topic for the Reel"
+        required: true
+        type: string
+concurrency:
+  group: cronisphere-one-reel
+  cancel-in-progress: false
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.actor_id == '9267948'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    environment: cronisphere-one-button-hot
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '23'
+      - run: python -m pip install requests numpy Pillow edge-tts
+      - name: Build and publish Wisdom Pill
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          WISDOM_PILLS_TOPIC: ${{ inputs.topic }}
+        run: python -m tools.wisdom_pills_action

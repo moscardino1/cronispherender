@@ -1,0 +1,182 @@
+"""100% free, zero-API-key research stage: Wikipedia API + Google News RSS + Hacker News Algolia."""
+
+from __future__ import annotations
+
+import html
+import re
+import urllib.parse
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+from typing import Any
+
+import requests
+
+USER_AGENT = "CronisphereReelPipeline/1.0 (local traceable research script)"
+TIMEOUT = 12
+
+
+def _clean_text(raw: str, max_len: int = 420) -> str:
+    txt = html.unescape(re.sub(r"<[^>]+>", " ", raw or ""))
+    txt = re.sub(r"\s+", " ", txt).strip()
+    return txt[:max_len]
+
+
+def _fetch_wikipedia(topic: str, limit: int = 3) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    meta: dict[str, Any] = {"provider": "wikipedia", "status": "ok", "results": 0}
+    items: list[dict[str, Any]] = []
+    try:
+        search_url = "https://en.wikipedia.org/w/api.php"
+        params = {
+            "action": "query",
+            "list": "search",
+            "srsearch": topic,
+            "srlimit": limit,
+            "format": "json",
+        }
+        r = requests.get(search_url, params=params, headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT)
+        meta["http_status"] = r.status_code
+        r.raise_for_status()
+        hits = r.json().get("query", {}).get("search", [])
+        titles = [h["title"] for h in hits if "title" in h]
+
+        extracts: dict[str, dict[str, str]] = {}
+        if titles:
+            ext_params = {
+                "action": "query",
+                "prop": "extracts|info",
+                "exintro": 1,
+                "explaintext": 1,
+                "exchars": 700,
+                "inprop": "url",
+                "titles": "|".join(titles),
+                "format": "json",
+            }
+            er = requests.get(search_url, params=ext_params, headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT)
+            er.raise_for_status()
+            pages = er.json().get("query", {}).get("pages", {})
+            for page in pages.values():
+                t = page.get("title", "")
+                extracts[t] = {
+                    "extract": _clean_text(page.get("extract", ""), 680),
+                    "url": page.get("fullurl", f"https://en.wikipedia.org/wiki/{urllib.parse.quote(t.replace(' ', '_'))}"),
+                }
+
+        for h in hits:
+            title = h.get("title", "")
+            info = extracts.get(title, {})
+            snippet = info.get("extract") or _clean_text(h.get("snippet", ""), 420)
+            items.append({
+                "provider": "wikipedia",
+                "title": title,
+                "url": info.get("url", ""),
+                "snippet": snippet,
+                "published_at": h.get("timestamp", "")[:10],
+            })
+        meta["results"] = len(items)
+    except Exception as exc:
+        meta["status"] = "error"
+        meta["error"] = str(exc)
+    return items, meta
+
+
+def _fetch_google_news_rss(topic: str, limit: int = 4) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    meta: dict[str, Any] = {"provider": "google_news_rss", "status": "ok", "results": 0}
+    items: list[dict[str, Any]] = []
+    try:
+        q = urllib.parse.quote_plus(topic)
+        url = f"https://news.google.com/rss/search?q={q}&hl=en-US&gl=US&ceid=US:en"
+        r = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT)
+        meta["http_status"] = r.status_code
+        r.raise_for_status()
+        root = ET.fromstring(r.content)
+        for node in root.findall(".//item")[:limit]:
+            title = _clean_text(node.findtext("title", ""), 180)
+            link = (node.findtext("link") or "").strip()
+            pub = (node.findtext("pubDate") or "").strip()
+            desc = _clean_text(node.findtext("description", ""), 320)
+            source_el = node.find("source")
+            pub_name = source_el.text.strip() if source_el is not None and source_el.text else "News"
+            items.append({
+                "provider": f"news:{pub_name}",
+                "title": title,
+                "url": link,
+                "snippet": desc if desc and desc != title else title,
+                "published_at": pub[:16],
+            })
+        meta["results"] = len(items)
+    except Exception as exc:
+        meta["status"] = "error"
+        meta["error"] = str(exc)
+    return items, meta
+
+
+def _fetch_hacker_news(topic: str, limit: int = 4) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    meta: dict[str, Any] = {"provider": "hacker_news_algolia", "status": "ok", "results": 0}
+    items: list[dict[str, Any]] = []
+    try:
+        url = "https://hn.algolia.com/api/v1/search"
+        params = {"query": topic, "tags": "story", "hitsPerPage": limit}
+        r = requests.get(url, params=params, headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT)
+        meta["http_status"] = r.status_code
+        r.raise_for_status()
+        for hit in r.json().get("hits", []):
+            title = _clean_text(hit.get("title", ""), 180)
+            link = hit.get("url") or f"https://news.ycombinator.com/item?id={hit.get('objectID','')}"
+            pts = hit.get("points", 0)
+            comments = hit.get("num_comments", 0)
+            created = str(hit.get("created_at", ""))[:10]
+            story_txt = _clean_text(hit.get("story_text") or "", 260)
+            snippet = story_txt or f"Tech community discussion ({pts} points, {comments} comments) on {created}."
+            items.append({
+                "provider": "hacker_news",
+                "title": title,
+                "url": link,
+                "snippet": snippet,
+                "published_at": created,
+            })
+        meta["results"] = len(items)
+    except Exception as exc:
+        meta["status"] = "error"
+        meta["error"] = str(exc)
+    return items, meta
+
+
+def research_topic(topic: str, max_sources: int = 9) -> dict[str, Any]:
+    """Fetch grounded sources from Wikipedia, Google News RSS, and Hacker News."""
+    fetched_at = datetime.now(timezone.utc).isoformat()
+    all_items: list[dict[str, Any]] = []
+    providers: list[dict[str, Any]] = []
+
+    wiki_items, wiki_meta = _fetch_wikipedia(topic, limit=3)
+    providers.append(wiki_meta)
+    all_items.extend(wiki_items)
+
+    news_items, news_meta = _fetch_google_news_rss(topic, limit=4)
+    providers.append(news_meta)
+    all_items.extend(news_items)
+
+    hn_items, hn_meta = _fetch_hacker_news(topic, limit=3)
+    providers.append(hn_meta)
+    all_items.extend(hn_items)
+
+    # Deduplicate by normalized title and assign stable IDs S1, S2, ...
+    seen: set[str] = set()
+    sources: list[dict[str, Any]] = []
+    for item in all_items:
+        key = re.sub(r"\W+", "", item.get("title", "").lower())[:60]
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        item["id"] = f"S{len(sources) + 1}"
+        item["fetched_at"] = fetched_at
+        sources.append(item)
+        if len(sources) >= max_sources:
+            break
+
+    return {
+        "topic": topic,
+        "fetched_at": fetched_at,
+        "providers": providers,
+        "source_count": len(sources),
+        "sources": sources,
+    }
