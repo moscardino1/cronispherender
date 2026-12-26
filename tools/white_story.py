@@ -368,8 +368,10 @@ def finish(video, folder, script, cover_photo, words, duration, ffmpeg, *, foota
     media_credits = visual_credits(art, (*footage, script["hot_cover_photo"]) if hot_meme and "hot_cover_photo" in script else footage)
     print(f"WHITE_STORY meme={plan['angle']} art={plan['art']} punchline={plan['punchline']}", flush=True)
     return {"version": VERSION, "white_follow": {"version": FORMAT, "series": series},
+            **({"ending": hot_editorial.ENDING} if hot_editorial.new_ending(script) else {}),
             "placement": "after_narration", "narration_duration": duration, "start_seconds": duration,
-            "duration_seconds": HOLD, "video_sha256": brand.sha(video), "card_sha256": brand.sha(follow_path),
+            "duration_seconds": hot_editorial.ENDING_SECONDS * 2 if hot_editorial.new_ending(script) else HOLD,
+            "video_sha256": brand.sha(video), "card_sha256": brand.sha(follow_path),
             "font_size": 25, "sources": credits, "entries": credits, "caption_credits": media_credits}
 
 
@@ -423,6 +425,10 @@ def validate_presentation(video, folder, script, quality, ffmpeg):
     duration = end["narration_duration"]
     if end.get("white_follow") != {"version": FORMAT, "series": series} or end["sources"] != source_lines:
         raise ValueError("White Story follow card has the wrong lane or sources")
+    if (end.get("ending") != (hot_editorial.ENDING if hot_editorial.new_ending(script) else None)
+            or end.get("duration_seconds") != (hot_editorial.ENDING_SECONDS * 2
+                                                 if hot_editorial.new_ending(script) else HOLD)):
+        raise ValueError("White Story ending timing differs from the saved script")
     editorial = hot_editorial.active(script)
     words = quality["white_words"]
     plan = plan_meme(script, duration, words=words)
@@ -447,7 +453,7 @@ def validate_presentation(video, folder, script, quality, ffmpeg):
         with Image.open(folder / "reel_cover.jpg") as cover:
             required_text_pixels(cover, headline_plate(script["headline_claim"]["text"], cover=True, drawn=drawn), HEADLINE_BOX)
     if editorial:
-        hot_editorial.require_complete_video(video, duration)
+        hot_editorial.require_complete_video(video, duration, script)
         rate = white_spoken.FPS
         for start, stop, kind, img in panels:
             times = ((start+stop)/2,) if kind != "meme" else (start+3,(start+stop)/2,stop-3)
@@ -470,8 +476,10 @@ def validate_presentation(video, folder, script, quality, ffmpeg):
         if hot_editorial.v2(script):
             for instant in (plan["start_frame"] + 3, (plan["start_frame"] + plan["end_frame"]) // 2):
                 frame = decoded_frame(video, ffmpeg, instant / rate)
-                required_text_pixels(frame, follow, hot_editorial.ART_BOX)
-                required_text_pixels(frame, follow, (45, 990, 1035, 1515))
+                expected = (hot_editorial.meme_plate(plan, on_screen_credit=False)[0]
+                            if hot_editorial.new_ending(script) else follow)
+                required_text_pixels(frame, expected, hot_editorial.ART_BOX)
+                required_text_pixels(frame, expected, (45, 990, 1035, 1515))
         return white_spoken.verify(video, script, words, end, ffmpeg, plate_renderer=hot_editorial.caption_plate,
                                   transparent_gaps=True, measure=True, mask_transparent=True)
     for start, stop, plate in panels[:-1]:

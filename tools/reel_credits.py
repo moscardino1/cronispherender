@@ -340,13 +340,15 @@ def require_end_card(video: Path, report: dict, *, allow_white=False) -> None:
     white = report.get("white_follow") if isinstance(report, dict) else None
     if white is not None:
         from tools.white_story import FORMAT, HISTORY_SERIES
+        from tools.hot_editorial import ENDING, ENDING_SECONDS
         valid = isinstance(white, dict) and (
             white.get("version") == WHITE_FOLLOW_VERSION and white.get("series") in {"Daily Brief", "Tech Files"}
             or white.get("version") == FORMAT and white.get("series") in {
                 "Hot News", "Daily Brief", "Tech Files", "After the Close", "Tech, Drawn",
             } | HISTORY_SERIES)
         if (not allow_white or not valid
-                or report.get("duration_seconds") != WHITE_FOLLOW_SECONDS
+                or (report.get("duration_seconds"), report.get("ending")) not in {
+                    (WHITE_FOLLOW_SECONDS, None), (ENDING_SECONDS * 2, ENDING)}
                 or any(report.get(key) for key in ("series_card", "outro", "opening_cover", "style"))):
             raise ValueError("Invalid full-screen White follow timing or layout")
     if (not isinstance(report, dict) or report.get("version") != VERSION

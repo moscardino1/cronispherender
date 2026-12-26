@@ -155,7 +155,10 @@ def verify_music(folder, artifact):
     with ZipFile(music_file()) as kit:
         windows = json.loads(kit.read("nautico.json"))["tracks"]
         window = windows[pick["track"]]
+    from tools import hot_editorial
     duration = artifact["quality"]["source_end_card"]["narration_duration"]
+    if hot_editorial.new_ending(artifact["script"]):
+        duration += hot_editorial.ENDING_SECONDS * 2
     if (pick["source_sha256"] != window["sha256"] or pick["offset"] < window["start"]
             or pick["offset"] + duration > window["end"] + .001):
         raise manual_reel.Held("nautico_pick_differs_from_approved_kit")
@@ -871,6 +874,8 @@ def build(folder, sources, context, kit):
                          if os.getenv("GITHUB_WORKFLOW_REF") == FRESH_WORKFLOW else ""):
         script[hot_editorial.FIELD] = style
         hot_editorial.active(script)
+        if style == hot_editorial.CURRENT:
+            script["fresh_hot_ending"] = hot_editorial.ENDING
     opening_still = None
     try:
         script = prepare_white_opening(script, folder, slot="hot")

@@ -13,6 +13,8 @@ from tools import white_spoken
 
 VERSION = 'hot_editorial_v1'
 CURRENT = 'hot_editorial_v2'
+ENDING = 'voice_meme_question_v1'
+ENDING_SECONDS = 3
 GRID_SAFE = (62, 330, 1018, 1520)
 FIELD = 'hot_editorial'
 INK, PAPER, LIME, YELLOW, BLUE, PINK, MINT, CREAM = (
@@ -44,6 +46,15 @@ def active(script):
 
 def v2(script):
     return active(script) and script[FIELD] == CURRENT
+
+
+def new_ending(script):
+    value = script.get('fresh_hot_ending')
+    if value is None:
+        return False
+    if value != ENDING or not v2(script):
+        raise ValueError('Unknown or non-Fresh Hot ending')
+    return True
 
 
 def explainer_index(script):
@@ -196,6 +207,8 @@ def meme_window(beats, script, words, duration):
     fps = white_spoken.FPS
     fps_end = round(duration * fps)
     if v2(script):
+        if new_ending(script):
+            return fps_end, fps_end + round(ENDING_SECONDS * fps)
         from tools.white_story import HOLD
         return fps_end, fps_end + round(HOLD * fps)
     timeline = _timeline(words)
@@ -361,7 +374,7 @@ def process_plate(scene, publishers):
     return canvas
 
 
-def meme_plate(plan):
+def meme_plate(plan, *, on_screen_credit=True):
     from tools import white_story, white_story_meme
     asset, path, digest = white_story_meme.asset_for(plan['art'], white_story.ROOT)
     if digest != plan['art_sha256'] or asset['focal_point'] != plan['focal_point']:
@@ -373,7 +386,8 @@ def meme_plate(plan):
         x,y,r,b = ART_BOX
         canvas.paste(ImageOps.fit(art.convert('RGB'),(r-x,b-y),centering=tuple(asset['focal_point'])),(x,y))
     strips(d,plan['punchline'],1012,fill=PINK,size=128,max_rows=3)
-    small(d,asset['credit'])
+    if on_screen_credit:
+        small(d,asset['credit'])
     return canvas, asset
 
 
@@ -432,7 +446,7 @@ def visuals(script, plan, words, duration, publishers, footage):
     last_meme = v2(script)
     if last_meme and (m0, m1) != meme_window(beats, script, words, duration):
         raise ValueError('Fresh Hot needs the meme as its last beat')
-    close = max(beats[-1]['start'],end-round(2.8*fps)) if last_meme else max(m1, end-round(4.0*fps))
+    close = (end if new_ending(script) else max(beats[-1]['start'],end-round(2.8*fps))) if last_meme else max(m1, end-round(4.0*fps))
     question = follow_plate(script,publishers,records.get(len(script['scenes'])-1,{}))
     # Split at all boundaries. Nonoverlap makes the composition auditable.
     cuts = sorted(set([0,end,close,*(b['start'] for b in beats),*(() if last_meme else (m0,m1))]))
@@ -449,7 +463,7 @@ def visuals(script, plan, words, duration, publishers, footage):
             panels[-1] = (panels[-1][0],b,kind,img)
         else:
             panels.append((a,b,kind,img))
-    return panels, (meme if last_meme else question), art
+    return panels, (question if new_ending(script) else meme if last_meme else question), art
 
 
 def render(video,folder,script,words,duration,ffmpeg,panels,follow,footage):
@@ -458,7 +472,8 @@ def render(video,folder,script,words,duration,ffmpeg,panels,follow,footage):
     from tools.manual_reel_still import label
     fps = white_spoken.FPS
     count = round(duration*fps)
-    tail = round(HOLD*fps)
+    fresh_end = new_ending(script)
+    tail = round((ENDING_SECONDS if fresh_end else HOLD)*fps)
     if count <= tail:
         raise ValueError('Editorial video has no body for closing motion')
     args = ['-threads',2,'-reinit_filter:v',0,'-i',video]
@@ -487,38 +502,58 @@ def render(video,folder,script,words,duration,ffmpeg,panels,follow,footage):
     # Reverse the last 2.5 seconds of the underlying shot for a continuous motion close.
     # Encode it independently so a caption or overlay EOF cannot shorten the tail.
     if v2(script):
-        encoder(ffmpeg,'-loop',1,'-framerate',fps,'-i',close_path,'-vf','setsar=1',
-                '-frames:v',tail,'-an',*tuning,moving)
+        if fresh_end:
+            meme, _ = meme_plate(script['white_story_meme'], on_screen_credit=False)
+            meme_path = folder / 'editorial-meme-layer.png'
+            meme.save(meme_path)
+            encoder(ffmpeg,'-loop',1,'-framerate',fps,'-i',meme_path,'-vf','setsar=1',
+                    '-frames:v',tail,'-an',*tuning,moving)
+            question_path = folder / 'editorial-question.mp4'
+            encoder(ffmpeg,'-loop',1,'-framerate',fps,'-i',close_path,'-vf','setsar=1',
+                    '-frames:v',tail,'-an',*tuning,question_path)
+        else:
+            encoder(ffmpeg,'-loop',1,'-framerate',fps,'-i',close_path,'-vf','setsar=1',
+                    '-frames:v',tail,'-an',*tuning,moving)
     else:
         encoder(ffmpeg,'-threads',2,'-ss',f'{(count-tail)/fps:.6f}','-i',video,'-i',close_path,
                 '-filter_complex_threads',1,'-filter_complex',
                 f'[0:v]fps={fps},tpad=stop_mode=clone:stop=2,trim=end_frame={tail},'
                 f'reverse,setsar=1,settb=1/{fps},setpts=N[tail];[tail][1:v]overlay=eof_action=repeat[v]',
                 '-map','[v]','-an',*tuning,moving)
-    encoder(ffmpeg,'-threads',2,'-i',body,'-threads',2,'-i',moving,'-filter_complex_threads',1,
-            '-filter_complex','[0:v]setpts=PTS-STARTPTS[body];[1:v]setpts=PTS-STARTPTS[tail];'
-            '[body][tail]concat=n=2:v=1:a=0[v]', '-map','[v]','-map','0:a:0',
-            '-af',f'apad=whole_dur={(count+tail)/fps}', '-t',(count+tail)/fps,
+    inputs = ['-threads',2,'-i',body,'-threads',2,'-i',moving]
+    if fresh_end:
+        inputs += ['-threads',2,'-i',question_path]
+    concat = (f'[0:v]settb=1/{fps},setpts=N[body];[1:v]settb=1/{fps},setpts=N[meme];'
+              f'[2:v]settb=1/{fps},setpts=N[question];[body][meme][question]concat=n=3:v=1:a=0[v]'
+              if fresh_end else '[0:v]setpts=PTS-STARTPTS[body];[1:v]setpts=PTS-STARTPTS[tail];'
+              '[body][tail]concat=n=2:v=1:a=0[v]')
+    total = (count + tail * (2 if fresh_end else 1))/fps
+    encoder(ffmpeg,*inputs,'-filter_complex_threads',1,
+            '-filter_complex',concat, '-map','[v]','-map','0:a:0',
+            '-af',f'apad=whole_dur={total}', '-t',total,
             *tuning,'-c:a','aac','-movflags','+faststart',output)
-    require_complete_video(output, duration)
+    require_complete_video(output, duration, script)
     output.replace(video)
     body.unlink()
     moving.unlink()
+    if fresh_end:
+        question_path.unlink()
 
 
-def require_complete_video(path, duration):
+def require_complete_video(path, duration, script=None):
     from tools.white_story import HOLD
     ffprobe = shutil.which('ffprobe')
     if ffprobe is None:
         raise RuntimeError('Editorial export requires ffprobe for its frame-count check')
     result = subprocess.run([ffprobe,'-v','error','-select_streams','v:0','-show_entries',
-                             'stream=nb_frames,avg_frame_rate','-of','json',str(path)],
+                             'stream=nb_frames,r_frame_rate,duration','-of','json',str(path)],
                             check=True, capture_output=True, timeout=15)
     streams = json.loads(result.stdout)['streams']
     fps = white_spoken.FPS
-    target = round(duration*fps) + round(HOLD*fps)
+    target = round(duration*fps) + (2*round(ENDING_SECONDS*fps) if script and new_ending(script) else round(HOLD*fps))
     if (len(streams) != 1 or streams[0].get('nb_frames') != str(target)
-            or streams[0].get('avg_frame_rate') != f'{fps}/1'):
+            or streams[0].get('r_frame_rate') != f'{fps}/1'
+            or abs(float(streams[0].get('duration', 0)) - target/fps) > 1/fps + .001):
         raise ValueError('Editorial export does not contain the complete frame-locked body and close')
 
 

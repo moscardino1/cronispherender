@@ -290,7 +290,7 @@ def verify_media(path: Path, ffmpeg: str, ffprobe: str, *, end_card=None, allow_
     intro_seconds = 0.0
     series_card = end_card.get("series_card") if end_card else None
     if end_card and end_card.get("placement") == "after_narration":
-        from tools.reel_credits import require_end_card, HOLD_SECONDS, WHITE_FOLLOW_SECONDS
+        from tools.reel_credits import require_end_card, HOLD_SECONDS
         from tools.brand import CURRENT_THING
         require_end_card(path, end_card, allow_white=allow_white)
         content_duration = float(end_card["narration_duration"])
@@ -303,7 +303,7 @@ def verify_media(path: Path, ffmpeg: str, ffprobe: str, *, end_card=None, allow_
             from tools.tech_history_branding import require_series_outro, OUTRO_SECONDS
             require_series_outro(end_card["outro"], start=body_end + HOLD_SECONDS)
             outro_seconds = OUTRO_SECONDS
-        card_seconds = WHITE_FOLLOW_SECONDS if end_card.get("white_follow") else HOLD_SECONDS
+        card_seconds = end_card["duration_seconds"] if end_card.get("white_follow") else HOLD_SECONDS
         credits_start = body_end
         if series_card:
             from tools.tech_history_branding import require_series_outro, OUTRO_SECONDS, opening_frame_time

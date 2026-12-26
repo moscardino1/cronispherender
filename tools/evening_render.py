@@ -727,7 +727,9 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
         if script.get("manual_reel"):
             from tools.nautico_music import MISSING, apply
 
-            script["nautico_music"] = apply(video, duration, ffmpeg, ffprobe, kit=music_kit, last_track=last_track)
+            tail = (hot_editorial.ENDING_SECONDS * 2 if hot_editorial.new_ending(script) else 0)
+            script["nautico_music"] = apply(video, duration, ffmpeg, ffprobe, kit=music_kit,
+                                            last_track=last_track, tail_seconds=tail)
             if script["nautico_music"] == MISSING:
                 print(MISSING, flush=True)
             end_card["video_sha256"] = digest(video)

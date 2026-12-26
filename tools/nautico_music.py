@@ -46,7 +46,7 @@ def limiter_filters(ffmpeg):
             + ',atrim=start_sample=239,asetpts=PTS-STARTPTS')
 
 
-def apply(video, seconds, ffmpeg, ffprobe, *, kit=None, last_track=None):
+def apply(video, seconds, ffmpeg, ffprobe, *, kit=None, last_track=None, tail_seconds=0):
     """Copy the video stream and preserve the existing dry voice's timing."""
     if kit is None:
         return MISSING
@@ -65,21 +65,22 @@ def apply(video, seconds, ffmpeg, ffprobe, *, kit=None, last_track=None):
             if (not 0 <= track["start"] < track["end"] <= available
                     or sha256(path.read_bytes()).hexdigest() != track["sha256"]):
                 raise ValueError("Nautico excerpt does not match its approved window or digest")
-        pick = choose(windows, seconds, last_track)
+        bed_seconds = seconds + tail_seconds
+        pick = choose(windows, bed_seconds, last_track)
         if pick is None:
             return MISSING
         # Measure normalized dry speech and the selected excerpt independently.
-        # The bed ends with the narration, leaving the existing silent follow card.
+        # Fresh Hot carries the same bed through its silent meme and question cards.
         music = folder / (pick["track"] + ".wav")
         dry_level = mean_level(ffmpeg, video, seconds)
-        bed_level = mean_level(ffmpeg, music, seconds, offset=pick["offset"])
+        bed_level = mean_level(ffmpeg, music, bed_seconds, offset=pick["offset"])
         if not math.isfinite(dry_level) or not math.isfinite(bed_level):
             return MISSING
         gain = dry_level - bed_level - 18
         output = folder / "mixed.mp4"
-        fade = min(.2, seconds / 2)
-        filters = (f"[1:a]atrim=duration={seconds:.8f},asetpts=PTS-STARTPTS,volume={gain:.4f}dB,"
-                   f"afade=t=out:st={seconds - fade:.8f}:d={fade:.8f}[bed];"
+        fade = min(.2, bed_seconds / 2)
+        filters = (f"[1:a]atrim=duration={bed_seconds:.8f},asetpts=PTS-STARTPTS,volume={gain:.4f}dB,"
+                   f"afade=t=out:st={bed_seconds - fade:.8f}:d={fade:.8f}[bed];"
                    "[0:a][bed]amix=inputs=2:duration=first:normalize=0,"
                    f"{limiter_filters(ffmpeg)}[mixed]")
         subprocess.run([ffmpeg, "-v", "error", "-y", "-i", video, "-ss", str(pick["offset"]), "-i", music,

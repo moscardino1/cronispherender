@@ -215,6 +215,47 @@ def test_nautico_test_tones_preserve_every_video_packet_and_end_time(tmp_path, m
     assert -30 < float(stats["input_tp"]) < -1
 
 
+def test_nautico_continues_through_silent_ending(tmp_path):
+    from hashlib import sha256
+    from io import BytesIO
+    import json
+    import re
+    import shutil
+    import subprocess
+    from zipfile import ZipFile
+
+    from tools import nautico_music as music
+
+    ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
+    if not ffmpeg or not ffprobe:
+        pytest.skip("FFmpeg is required")
+    video, tone = tmp_path / "dry.mp4", tmp_path / "excerpt.wav"
+    subprocess.run([ffmpeg, "-v", "error", "-f", "lavfi", "-i", "color=s=180x320:r=30:d=5.5",
+                    "-f", "lavfi", "-i", "sine=f=440:d=3,apad=whole_dur=5.5", "-t", "5.5",
+                    "-c:v", "libx264", "-c:a", "aac", video], capture_output=True, check=True)
+    subprocess.run([ffmpeg, "-v", "error", "-f", "lavfi", "-i", "sine=f=880", "-t", "12", tone],
+                   capture_output=True, check=True)
+    track = tone.read_bytes()
+    windows = {name: {"start": 0, "end": 11.5, "sha256": sha256(track).hexdigest()} for name in music.TRACKS}
+    kit = BytesIO()
+    with ZipFile(kit, "w") as archive:
+        for name in music.TRACKS:
+            archive.writestr(f"{name}.wav", track)
+        archive.writestr(music.MANIFEST, json.dumps({"version": music.VERSION, "tracks": windows}))
+    def bed_level(start):
+        result = subprocess.run([ffmpeg, "-hide_banner", "-ss", str(start), "-i", video, "-t", "0.8",
+                                 "-af", "bandpass=f=880:width_type=h:width=100,volumedetect",
+                                 "-f", "null", "-"], capture_output=True, check=True, text=True)
+        return float(re.findall(r"mean_volume: (-?[\d.]+) dB", result.stderr)[-1])
+
+    before_voice_bed = bed_level(1)
+    before_tail = music.mean_level(ffmpeg, video, .8, offset=3.5)
+    assert music.valid_pick(music.apply(video, 3, ffmpeg, ffprobe, kit=kit.getvalue(), tail_seconds=2.5))
+    assert bed_level(1) > before_voice_bed + 3
+    assert before_tail < -80
+    assert music.mean_level(ffmpeg, video, .8, offset=3.5) > -60
+
+
 def test_approved_preview_restores_exact_private_archive(tmp_path, monkeypatch):
     from io import BytesIO
     import json

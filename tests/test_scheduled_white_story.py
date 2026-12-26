@@ -325,6 +325,7 @@ def synthesize_fixture_words(lines, folder, ffmpeg):
     pytest.param("hot", "daily_news", False, True, True, True, False, None, True, id="fresh-hot-editorial-photo"),
     pytest.param("hot", "daily_news", False, True, True, False, False, None, "v2", id="fresh-hot-editorial-v2"),
     pytest.param("hot", "daily_news", False, True, True, True, False, None, "v2", id="fresh-hot-editorial-v2-photo"),
+    pytest.param("hot", "daily_news", False, True, True, False, False, None, "v2-new", id="fresh-hot-new-ending"),
 ])
 def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch, capfd, slot, edition, merge, manual, hot_meme, hot_still, diagnostic, photo_scene, editorial):
     from datetime import datetime
@@ -346,7 +347,8 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
     encoder(ffmpeg, "-f", "lavfi", "-i", "sine=f=440", "-t", "12.2", "-c:a", "pcm_s16le", audio)
     lines = ["OpenAI says Skydive controls computers on macOS.", "Two million users can try the desktop interface.",
              "The computer workflow starts with a command.", "Early access is limited to subscribers."]
-    v2 = editorial == "v2"
+    v2 = editorial in ("v2", "v2-new")
+    new_ending = editorial == "v2-new"
     if editorial and not v2:
         lines[1] = "Up to 2 million users can try it."
     elif v2:
@@ -450,6 +452,8 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
         if v2:
             script["scenes"][0]["headline"] = "Laptop control"
             script["scenes"][1]["headline"] = "Desktop keyboard controls"
+            if new_ending:
+                script["fresh_hot_ending"] = hot_editorial.ENDING
     if diagnostic:
         from hashlib import sha256
         from zipfile import ZipFile
@@ -533,7 +537,7 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
         assert quality["nautico_music"] == MISSING
         meme_frames = script["white_story_meme"]["end_frame"] - script["white_story_meme"]["start_frame"]
         if editorial:
-            assert (meme_frames == 75) if v2 else (42 <= meme_frames <= 71)
+            assert (meme_frames == (90 if new_ending else 75)) if v2 else (42 <= meme_frames <= 71)
         else:
             assert meme_frames == 141
         with Image.open(tmp_path / "reel_cover.jpg") as cover:
@@ -564,7 +568,7 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
             ["video", "credited_still", "video", "video"] if photo_scene is not None else ["video"] * 4)
         if editorial:
             from tools import hot_editorial
-            hot_editorial.require_complete_video(tmp_path / "evening-briefing.mp4", quality["source_end_card"]["narration_duration"])
+            hot_editorial.require_complete_video(tmp_path / "evening-briefing.mp4", quality["source_end_card"]["narration_duration"], script)
             assert proof["white_caption_verification"]["frames_checked"] == round(30 * quality["source_end_card"]["narration_duration"])
             assert (tmp_path / "source_explainer_1.png").is_file()
             with pytest.raises(ValueError, match="source-bound card"):
@@ -593,6 +597,9 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
             assert ImageChops.difference(*frames).resize((1, 1)).getpixel((0, 0)) == (0, 0, 0)
             timing = script["white_story_meme"]
             assert timing["start_frame"] == round(30 * quality["source_end_card"]["narration_duration"])
+            if new_ending:
+                assert quality["source_end_card"]["duration_seconds"] == 6
+                assert timing["end_frame"] - timing["start_frame"] == 90
             from tools import scheduled_photo_card
             cover_source = tmp_path / "cover_footage_frame.jpg"
             cover_source.write_bytes(cover_source.read_bytes() + b"tampered")
