@@ -1,0 +1,176 @@
+{
+  "date": "2026-12-26",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Hot News: 2026-12-26]",
+  "title": "Apple adds $79 USB-C Pencil support to first folding iPhone Duo.",
+  "narration": "Wired reports that Apple added support for the $79 Apple Pencil USB-C on its first folding iPhone, the iPhone Duo. The stylus works on both the inner and outer displays, including the 7.6-inch inner screen. It lacks pressure sensitivity, magnetic charging, automatic pairing, hover, gestures, Find My and haptics. The camera bump makes the fully open phone rock while writing, and there is no dedicated stow spot. Apple reportedly scrapped plans for a shorter dedicated stylus because of technical problems.",
+  "editorial_sources": [
+    "https://www.wired.com/story/do-you-need-the-apple-pencil-for-your-iphone-duo/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-26T08:30:47.902754-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "0e810ab515a2982d9bccd2e39c7519a9cbfe18c486f976231394b1d12bd7340b",
+  "visual_assets": [
+    {
+      "scene": 0,
+      "kind": "credited_still",
+      "stock_url": "https://www.pexels.com/photo/usb-c-cable-on-white-surface-3921711/",
+      "stock_author": "ready made",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative photo",
+      "photo": {
+        "provider": "Pexels",
+        "remote_id": "3921711",
+        "url": "https://images.pexels.com/photos/3921711/pexels-photo-3921711.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "source_url": "https://www.pexels.com/photo/usb-c-cable-on-white-surface-3921711/",
+        "description": "Minimalist black and white photograph of a USB-C cable on a marble background.",
+        "author": "ready made",
+        "title": "Minimalist black and white photograph of a USB-C cable on a marble background.",
+        "license": "Pexels License",
+        "license_url": "https://www.pexels.com/license/",
+        "context": "Illustrative photo",
+        "changes": "Cropped; headline overlay",
+        "query": "Apple Pencil USB-C",
+        "sha256": "20c433c523070c8b7318b22bf1d96bcc60012850ff0f7517940c5c8e1e537ca6"
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/man-using-a-drawing-tablet-7989862/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "7989862",
+      "stock_video_url": "https://videos.pexels.com/video-files/7989862/7989862-sd_960_540_25fps.mp4",
+      "stock_title": "man using a drawing tablet 7989862",
+      "stock_description": "",
+      "stock_author": "Mikhail Nilov",
+      "stock_author_url": "https://www.pexels.com/@mikhail-nilov",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "drawing tablet in use",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "a48fda4c8e6ef13a485cb809b884128358a3a85bca3fcda12a613eb4bacb3242",
+        "timing": {
+          "start": 8.1675,
+          "end": 14.084999999999999
+        },
+        "query": "drawing tablet in use",
+        "anchors": [
+          "drawing tablet"
+        ],
+        "broadened": true,
+        "review_scene_sha256": "13acef36a7042c7eebe211673e3878c2c26c086463daf2885268f3625980e82b",
+        "review_media_sha256": "b0858c281f8eecc585a53d07be2566d76e8fcb997f7c509b801c41118cac8c08"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "scene_sha256": "13acef36a7042c7eebe211673e3878c2c26c086463daf2885268f3625980e82b",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "b0858c281f8eecc585a53d07be2566d76e8fcb997f7c509b801c41118cac8c08",
+        "frames": [
+          {
+            "at_seconds": 0.71,
+            "frame_sha256": "61770cbdf4bb2893fcc066440b73079f5310244c99aa5d11b0517945d827a075"
+          },
+          {
+            "at_seconds": 2.959,
+            "frame_sha256": "e3109f763237ef9cba04ada4cb80c4295e262c9d531b66f0fdfc3246f0ca9d15"
+          },
+          {
+            "at_seconds": 5.207,
+            "frame_sha256": "a507a69b1b57298eae29eb9f33246dc3b209a1a099b0bc25a7bf5d3a3a11d27c"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "7989862",
+          "matched_terms": [
+            "drawing tablet"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "drawing tablet"
+          ]
+        }
+      }
+    },
+    {
+      "scene": 3,
+      "kind": "credited_still",
+      "stock_url": "https://www.pexels.com/photo/digital-artist-using-graphic-tablet-with-stylus-29940157/",
+      "stock_author": "Jakub Zerdzicki",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative photo",
+      "photo": {
+        "provider": "Pexels",
+        "remote_id": "29940157",
+        "url": "https://images.pexels.com/photos/29940157/pexels-photo-29940157.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "source_url": "https://www.pexels.com/photo/digital-artist-using-graphic-tablet-with-stylus-29940157/",
+        "description": "Close-up of a hand using a stylus on a digital tablet in an office setting.",
+        "author": "Jakub Zerdzicki",
+        "title": "Close-up of a hand using a stylus on a digital tablet in an office setting.",
+        "license": "Pexels License",
+        "license_url": "https://www.pexels.com/license/",
+        "context": "Illustrative photo",
+        "changes": "Cropped; headline overlay",
+        "query": "drawing tablet pen",
+        "sha256": "ad7fc4e06441b6b33c4de3b04e5f49e1691e777749fef7788f055d59def4759c"
+      }
+    }
+  ],
+  "one_button_run_id": "51953730350",
+  "white_meme_art": "met_438817",
+  "fresh_hot_delivery": true,
+  "fresh_hot_manifest_sha256": "63587b751fec9896aa4f0cd100a33d07ffc6727bb4aff7b4bbce0ff0fb24ae31",
+  "nautico_music": {
+    "version": "nautico-v2",
+    "track": "HIL V",
+    "offset": 7.655,
+    "source_sha256": "2a1ca3159f5894b6fbc37913e49738f01e57652d8d48b74de8ab7c2328d6109f"
+  },
+  "review_files": {
+    "evening-briefing.mp4": "0e810ab515a2982d9bccd2e39c7519a9cbfe18c486f976231394b1d12bd7340b",
+    "reel_cover.jpg": "bce0902160518c59c1916cd221bc7cb64c5161da12e48ab5c1d975bc33b95ff3",
+    "series_end_card.png": "19037beb78eccc526ee07abe02d5b27b811caf0691492f399c8b00fd39e1abf8",
+    "source_end_card.png": "19037beb78eccc526ee07abe02d5b27b811caf0691492f399c8b00fd39e1abf8",
+    "script.json": "4daad60cec879eacd7e002f5bf27f3e655da78e5cb9c029f4ee12b0d5a214ac0",
+    "video_quality.json": "7d12d799ab6b4910103be3dd5acd212c0e814c2e82c822244b1d4912a56a4436",
+    "caption.txt": "700cf5b63d5cca1c51b6d94abcc7401a8e43c3ef9b59f935d176dfe3d2794ec5",
+    "cover_footage_frame.jpg": "43eacea785411015150af994683c9d7902fc31b2618e1377500618d336824567"
+  },
+  "caption_digest": "700cf5b63d5cca1c51b6d94abcc7401a8e43c3ef9b59f935d176dfe3d2794ec5",
+  "rotating_cover": {
+    "key": "2026-12-26-hot-51953730350",
+    "color": "pink",
+    "cover_sha256": "bce0902160518c59c1916cd221bc7cb64c5161da12e48ab5c1d975bc33b95ff3"
+  },
+  "story_claim": "50d1ecd203b2229f5126486782a5493504181491683fd5321e6e5ef82ffea7b8",
+  "story_artifact": {
+    "video": "0e810ab515a2982d9bccd2e39c7519a9cbfe18c486f976231394b1d12bd7340b",
+    "cover": "bce0902160518c59c1916cd221bc7cb64c5161da12e48ab5c1d975bc33b95ff3",
+    "follow_card": "19037beb78eccc526ee07abe02d5b27b811caf0691492f399c8b00fd39e1abf8",
+    "credits_card": "19037beb78eccc526ee07abe02d5b27b811caf0691492f399c8b00fd39e1abf8",
+    "script": "4daad60cec879eacd7e002f5bf27f3e655da78e5cb9c029f4ee12b0d5a214ac0",
+    "quality": "7d12d799ab6b4910103be3dd5acd212c0e814c2e82c822244b1d4912a56a4436",
+    "caption": "700cf5b63d5cca1c51b6d94abcc7401a8e43c3ef9b59f935d176dfe3d2794ec5"
+  },
+  "claim_queue_id": null
+}
