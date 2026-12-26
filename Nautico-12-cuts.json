@@ -1,0 +1,21 @@
+{
+  "version": "nautico-single-v1",
+  "file": "Nautico-12-cuts.m4a",
+  "sha256": "28763b1db5447601ec9776740d3712adc04e49338e6a5d6bbd275bdac896d982",
+  "sample_rate": 48000,
+  "duration_seconds": 665.75,
+  "tracks": [
+    {"name": "HIL V", "start": 0, "end": 52},
+    {"name": "Resorting", "start": 52.25, "end": 116.25},
+    {"name": "mgltng", "start": 116.5, "end": 176.5},
+    {"name": "CN Tower", "start": 176.75, "end": 222.75},
+    {"name": "JIRA", "start": 223, "end": 269},
+    {"name": "MIAMI XMAS", "start": 269.25, "end": 323.25},
+    {"name": "NAUSEA", "start": 323.5, "end": 383.5},
+    {"name": "neve al sole", "start": 383.75, "end": 418.75},
+    {"name": "Pitch it", "start": 419, "end": 483},
+    {"name": "RomeDritta", "start": 483.25, "end": 547.25},
+    {"name": "SAFE WORLD", "start": 547.5, "end": 611.5},
+    {"name": "Tickets", "start": 611.75, "end": 665.75}
+  ]
+}

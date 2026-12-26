@@ -231,7 +231,7 @@ def test_nautico_continues_through_silent_ending(tmp_path):
         pytest.skip("FFmpeg is required")
     video, tone = tmp_path / "dry.mp4", tmp_path / "excerpt.wav"
     subprocess.run([ffmpeg, "-v", "error", "-f", "lavfi", "-i", "color=s=180x320:r=30:d=5.5",
-                    "-f", "lavfi", "-i", "sine=f=440:d=3,apad=whole_dur=5.5", "-t", "5.5",
+                    "-f", "lavfi", "-i", "sine=f=440:d=3.3,apad=whole_dur=5.5", "-t", "5.5",
                     "-c:v", "libx264", "-c:a", "aac", video], capture_output=True, check=True)
     subprocess.run([ffmpeg, "-v", "error", "-f", "lavfi", "-i", "sine=f=880", "-t", "12", tone],
                    capture_output=True, check=True)
@@ -242,18 +242,49 @@ def test_nautico_continues_through_silent_ending(tmp_path):
         for name in music.TRACKS:
             archive.writestr(f"{name}.wav", track)
         archive.writestr(music.MANIFEST, json.dumps({"version": music.VERSION, "tracks": windows}))
-    def bed_level(start):
-        result = subprocess.run([ffmpeg, "-hide_banner", "-ss", str(start), "-i", video, "-t", "0.8",
-                                 "-af", "bandpass=f=880:width_type=h:width=100,volumedetect",
+    def band_level(start, frequency, length="0.8"):
+        result = subprocess.run([ffmpeg, "-hide_banner", "-ss", str(start), "-i", video, "-t", length,
+                                 "-af", f"bandpass=f={frequency}:width_type=h:width=100,volumedetect",
                                  "-f", "null", "-"], capture_output=True, check=True, text=True)
         return float(re.findall(r"mean_volume: (-?[\d.]+) dB", result.stderr)[-1])
 
-    before_voice_bed = bed_level(1)
+    before_voice_bed = band_level(1, 880)
+    before_spill = band_level(3.05, 440, "0.2")
     before_tail = music.mean_level(ffmpeg, video, .8, offset=3.5)
-    assert music.valid_pick(music.apply(video, 3, ffmpeg, ffprobe, kit=kit.getvalue(), tail_seconds=2.5))
-    assert bed_level(1) > before_voice_bed + 3
+    assert music.valid_pick(music.apply(video, 3, ffmpeg, ffprobe, kit=kit.getvalue(),
+                                       tail_seconds=2.5, voice_end_seconds=3))
+    assert band_level(1, 880) > before_voice_bed + 3
+    assert band_level(3.05, 440, "0.2") < before_spill - 20
     assert before_tail < -80
     assert music.mean_level(ffmpeg, video, .8, offset=3.5) > -60
+
+
+def test_nautico_single_file_uses_one_metadata_bounded_cut(tmp_path):
+    import shutil
+    import subprocess
+
+    from tools import nautico_music as music
+
+    ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
+    if not ffmpeg or not ffprobe:
+        pytest.skip("FFmpeg is required")
+    source = music.single_source()
+    config = music.single_manifest()
+    assert source.stat().st_size < 16_000_000
+    assert len(config["tracks"]) == 12
+    assert config["tracks"][0] == {"name": "HIL V", "start": 0, "end": 52}
+    assert config["tracks"][-1] == {"name": "Tickets", "start": 611.75, "end": 665.75}
+    video = tmp_path / "dry.mp4"
+    subprocess.run([ffmpeg, "-v", "error", "-f", "lavfi", "-i", "color=s=180x320:r=30:d=5.5",
+                    "-f", "lavfi", "-i", "sine=f=440:d=3.3,apad=whole_dur=5.5", "-t", "5.5",
+                    "-c:v", "libx264", "-c:a", "aac", video], capture_output=True, check=True)
+    pick = music.apply(video, 3, ffmpeg, ffprobe, kit=source.read_bytes(), tail_seconds=2.5,
+                       voice_end_seconds=3, single_file=True)
+    assert music.valid_pick(pick) and pick["version"] == music.SINGLE_VERSION
+    window = next(row for row in config["tracks"] if row["name"] == pick["track"])
+    assert window["start"] <= pick["offset"] and pick["offset"] + 5.5 <= window["end"] + .001
+    assert pick["source_sha256"] == config["sha256"]
+    assert music.mean_level(ffmpeg, video, .8, offset=3.5) > -70
 
 
 def test_approved_preview_restores_exact_private_archive(tmp_path, monkeypatch):

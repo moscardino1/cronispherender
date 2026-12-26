@@ -528,9 +528,11 @@ def render(video,folder,script,words,duration,ffmpeg,panels,follow,footage):
               if fresh_end else '[0:v]setpts=PTS-STARTPTS[body];[1:v]setpts=PTS-STARTPTS[tail];'
               '[body][tail]concat=n=2:v=1:a=0[v]')
     total = (count + tail * (2 if fresh_end else 1))/fps
+    voice = (f'atrim=end={count/fps:.8f},asetpts=PTS-STARTPTS,'
+             f'apad=whole_dur={total}' if fresh_end else f'apad=whole_dur={total}')
     encoder(ffmpeg,*inputs,'-filter_complex_threads',1,
             '-filter_complex',concat, '-map','[v]','-map','0:a:0',
-            '-af',f'apad=whole_dur={total}', '-t',total,
+            '-af',voice, '-t',total,
             *tuning,'-c:a','aac','-movflags','+faststart',output)
     require_complete_video(output, duration, script)
     output.replace(video)

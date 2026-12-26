@@ -725,11 +725,14 @@ def render(script, folder, *, pilot=False, recent_assets=(), local_cards=False, 
         end_card = white_story.finish(video, folder, script, cover_photo, words, duration, ffmpeg,
                                       footage=scene_assets)
         if script.get("manual_reel"):
-            from tools.nautico_music import MISSING, apply
+            from tools.nautico_music import MISSING, SINGLE_VERSION, apply
 
             tail = (hot_editorial.ENDING_SECONDS * 2 if hot_editorial.new_ending(script) else 0)
             script["nautico_music"] = apply(video, duration, ffmpeg, ffprobe, kit=music_kit,
-                                            last_track=last_track, tail_seconds=tail)
+                                            last_track=last_track, tail_seconds=tail,
+                                            voice_end_seconds=round(duration * white_spoken.FPS) / white_spoken.FPS
+                                            if tail else None,
+                                            single_file=script.get("fresh_hot_music") == SINGLE_VERSION)
             if script["nautico_music"] == MISSING:
                 print(MISSING, flush=True)
             end_card["video_sha256"] = digest(video)

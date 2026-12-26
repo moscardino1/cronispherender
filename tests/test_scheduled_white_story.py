@@ -454,6 +454,8 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
             script["scenes"][1]["headline"] = "Desktop keyboard controls"
             if new_ending:
                 script["fresh_hot_ending"] = hot_editorial.ENDING
+                from tools import nautico_music
+                script["fresh_hot_music"] = nautico_music.SINGLE_VERSION
     if diagnostic:
         from hashlib import sha256
         from zipfile import ZipFile
@@ -526,7 +528,8 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
         assert hot_export_diagnostic.run(snapshot, ident)["export_passed"] is True
         assert len(inspected) == 1 and not inspected[0].exists()
         return
-    quality = evening_render.render(script, tmp_path)
+    quality = evening_render.render(
+        script, tmp_path, music_kit=nautico_music.single_source().read_bytes() if new_ending else None)
     if manual:
         from tools.manual_photo_card import GRID_CROP, PALETTE
         from tools.manual_reel import require_format
@@ -534,7 +537,10 @@ def test_complete_white_render_uses_only_cleared_metadata(tmp_path, monkeypatch,
         from PIL import ImageColor
 
         require_format({"script": script, "quality": quality})
-        assert quality["nautico_music"] == MISSING
+        if new_ending:
+            assert quality["nautico_music"]["version"] == nautico_music.SINGLE_VERSION
+        else:
+            assert quality["nautico_music"] == MISSING
         meme_frames = script["white_story_meme"]["end_frame"] - script["white_story_meme"]["start_frame"]
         if editorial:
             assert (meme_frames == (90 if new_ending else 75)) if v2 else (42 <= meme_frames <= 71)

@@ -198,7 +198,8 @@ def plan_meme(script, duration, *, words=None):
             asset, _, digest = white_story_meme.asset_for(asset_id, ROOT)
         except MemeMissing:
             unavailable = {*script.get("previous_meme_art", ()), asset_id}
-            alternatives = white_story_meme.PAINTING_ROTATION if hot_meme else white_story_meme.DECK["fallback"][1]
+            alternatives = (white_story_meme.PAINTING_ROTATION if script.get("hot_meme_picker") == white_story_meme.HOT_PICKER
+                            else white_story_meme.LEGACY_PAINTING_ROTATION) if hot_meme else white_story_meme.DECK["fallback"][1]
             asset_id = next((name for name in alternatives if name not in unavailable), None)
             if asset_id is None:
                 white_story_meme.fail("no_unused_paintings")

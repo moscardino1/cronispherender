@@ -115,6 +115,56 @@ def test_signed_send_entry_without_render_switch_uses_one_marker_per_run(history
     assert client.post(f"{hot.FRESH_ROUTE}/888/send", **kwargs).json["reason"] == "fresh_hot_run_already_consumed"
 
 
+def test_fresh_receipt_get_reads_the_authenticated_run_not_the_day(history, monkeypatch):
+    from flask import Flask
+
+    files, _ = history
+    files[f"/contents/hot-news/{DAY}.json"] = {
+        "date": DAY, "state": "published", "one_button_run_id": "other",
+        "instagram_reel_media_id": "other", "instagram_reel_permalink": LINK,
+    }
+    files[fresh.RunSend.receipt_path(RUN)] = {
+        "date": DAY, "state": "published", "one_button_run_id": RUN,
+        "instagram_reel_media_id": "301", "instagram_reel_permalink": LINK,
+    }
+    def read_receipt(self, method, path, **kwargs):
+        assert method == "GET" and kwargs["params"]["ref"] == self.branch
+        if path not in files:
+            return Mock(status_code=404)
+        content = base64.b64encode(json.dumps(files[path]).encode()).decode()
+        return Mock(status_code=200, json=Mock(return_value={"content": content, "sha": "b" * 40}))
+
+    monkeypatch.setattr(evening_publish.FreshRunLedger, "_request", read_receipt)
+    app = Flask(__name__)
+    hot.register(app, Lock(), fresh_hot=True)
+    monkeypatch.setattr(hot, "now", lambda: NOW)
+    monkeypatch.setattr(hot, "state_token", lambda: "fixture")
+    monkeypatch.setattr(hot.render_reel_preview, "authorized_action", lambda bearer, *_a, **_k: bearer == "known")
+    response = app.test_client().get(f"{hot.FRESH_ROUTE}/{RUN}/receipt",
+                                     headers={"Authorization": "Bearer known"})
+    assert response.status_code == 200
+    assert response.json["instagram_reel_media_id"] == "301"
+    del files[fresh.RunSend.receipt_path(RUN)]
+    missing = app.test_client().get(f"{hot.FRESH_ROUTE}/{RUN}/receipt",
+                                    headers={"Authorization": "Bearer known"})
+    assert missing.json["reason"] == "same_run_receipt_unavailable"
+
+
+def test_fresh_music_route_serves_the_manifest_pinned_single_file(monkeypatch):
+    from flask import Flask
+    from tools import nautico_music
+    from hashlib import sha256
+
+    app = Flask(__name__)
+    hot.register(app, Lock(), fresh_hot=True)
+    monkeypatch.setattr(hot.render_reel_preview, "authorized_action", lambda bearer, *_a, **_k: bearer == "known")
+    response = app.test_client().get(f"{hot.FRESH_ROUTE}/{RUN}/no-send/music",
+                                     headers={"Authorization": "Bearer known"})
+    assert response.status_code == 200
+    assert sha256(response.data).hexdigest() == nautico_music.single_manifest()["sha256"]
+    assert response.headers["Cache-Control"] == "private, no-store"
+
+
 def test_confirmed_scope_does_not_block_the_next_toronto_day(history):
     files, writes = history
     store = fresh.DailySend("fixture")

@@ -602,7 +602,8 @@ def test_fresh_worker_tries_at_most_four_candidates_and_never_falls_through_afte
 def test_painting_rotation_keeps_the_same_episode_and_uses_only_cleared_paintings():
     from tools import white_story_meme
 
-    script = {"date": "2026-12-23", "headline_claim": {"text": "Apple unveils photonic sensors"}}
+    script = {"date": "2026-12-23", "headline_claim": {"text": "Apple unveils photonic sensors"},
+              "hot_meme_picker": white_story_meme.HOT_PICKER}
     seen = []
     for _ in range(5):
         script["previous_meme_art"] = seen
@@ -619,13 +620,61 @@ def test_fresh_meme_prefers_visible_story_angle_then_unused_fallback():
     from tools import white_story_meme as meme
 
     assert set(meme.PAINTING_ROTATION) == set(meme.PAINTING_TAGS)
-    script = {"date": "2026-12-26", "headline_claim": {"text": "Meta faces a privacy investigation"}}
+    script = {"date": "2026-12-26", "headline_claim": {"text": "Meta faces a privacy investigation"},
+              "hot_meme_picker": meme.HOT_PICKER}
     art, _ = meme.hot_selection(script, "privacy", "THE WALLS WANT A LOGIN.")
     assert meme.PAINTING_TAGS[art] & meme.ANGLE_TAGS["privacy"]
     script["previous_meme_art"] = [name for name in meme.PAINTING_ROTATION
                                    if meme.PAINTING_TAGS[name] & meme.ANGLE_TAGS["privacy"]]
     fallback, _ = meme.hot_selection(script, "privacy", "THE WALLS WANT A LOGIN.")
     assert fallback not in script["previous_meme_art"]
+
+
+def test_older_hot_export_keeps_its_unversioned_painting_choice():
+    from tools import white_story_meme as meme
+
+    script = {"date": "2026-12-26", "headline_claim": {"text": "Meta faces a privacy investigation"}}
+    old = meme.hot_selection(script, "privacy", "THE WALLS WANT A LOGIN.")
+    assert old[0] in meme.LEGACY_PAINTING_ROTATION
+    tagged = meme.hot_selection({**script, "hot_meme_picker": meme.HOT_PICKER},
+                                "privacy", "THE WALLS WANT A LOGIN.")
+    assert tagged[0] in meme.PAINTING_ROTATION
+    assert meme.hot_selection({**script, "white_story_meme": {"art": tagged[0]}},
+                              "privacy", "THE WALLS WANT A LOGIN.") == tagged
+    assert meme.hot_selection({**script, "white_story_meme": {"art": old[0]}},
+                              "privacy", "THE WALLS WANT A LOGIN.") == old
+
+
+def test_saved_unversioned_hot_meme_plan_stays_stable_across_picker_versions():
+    from tools import white_story_meme as meme
+
+    script = {"date": "2026-12-26", "edition": "daily_news", "slot": "hot",
+              "one_button_hot": white_story.HOT_MEME,
+              "headline_claim": {"text": "Meta faces a privacy investigation"},
+              "scenes": [{"narration": "Meta faces a privacy investigation."}]}
+    legacy = white_story.plan_meme(script, 20)
+    assert white_story.plan_meme({**script, "white_story_meme": legacy}, 20) == legacy
+    tagged = white_story.plan_meme({**script, "hot_meme_picker": meme.HOT_PICKER}, 20)
+    assert white_story.plan_meme({**script, "white_story_meme": tagged}, 20) == tagged
+
+
+def test_fresh_single_music_receipt_uses_frame_rounded_full_reel_window(monkeypatch):
+    from tools import hot_editorial, nautico_music
+
+    config = nautico_music.single_manifest()
+    pick = {"version": nautico_music.SINGLE_VERSION, "track": "HIL V", "offset": 33.766667,
+            "source_sha256": config["sha256"]}
+    script = {"one_button_hot": white_story.HOT_MEME, hot_editorial.FIELD: hot_editorial.CURRENT,
+              "fresh_hot_ending": hot_editorial.ENDING, "fresh_hot_music": nautico_music.SINGLE_VERSION,
+              "nautico_music": pick}
+    artifact = {"script": script, "quality": {"source_end_card": {"narration_duration": 12.249}}}
+    checked = Mock()
+    monkeypatch.setattr(hot.render_reel_preview.RenderReels, "verify_music", checked)
+    hot.verify_music(None, artifact)
+    checked.assert_called_once_with(None, artifact)
+    pick["offset"] = 33.79
+    with pytest.raises(manual_reel.Held, match="nautico_pick_differs_from_approved_kit"):
+        hot.verify_music(None, artifact)
 
 
 def test_pilot_and_staged_cadence_at_target_boundaries():

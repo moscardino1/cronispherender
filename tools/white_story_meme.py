@@ -110,6 +110,8 @@ ANGLE_TAGS = {
     "fallback": set(),
 }
 PAINTING_ROTATION = (*LEGACY_ART, *HOT_PAINTINGS)
+LEGACY_PAINTING_ROTATION = (*LEGACY_ART, "met_438817", "met_436535", "met_435868", "met_435882")
+HOT_PICKER = "tagged_paintings_v1"
 
 
 class MemeMissing(ValueError):
@@ -159,17 +161,36 @@ def hot_selection(script, angle, punchline):
     """Keep the reviewed subject in the joke and avoid already used artwork."""
     from tools.daily_news_sources import headline_words
 
+    picker = script.get("hot_meme_picker")
+    if picker not in (None, HOT_PICKER):
+        fail("unknown_hot_meme_picker")
     excluded = set(script.get("previous_meme_art", ()))
-    unused = [art for art in PAINTING_ROTATION if art not in excluded]
-    tags = ANGLE_TAGS.get(angle, set())
-    scores = {art: len(tags & PAINTING_TAGS[art]) for art in unused}
-    best = max(scores.values(), default=0)
-    candidates = [art for art in unused if scores[art] == best] if best else unused
-    if not candidates:
-        fail("no_unused_paintings")
+    def candidates_for(rotation, tagged):
+        unused = [art for art in rotation if art not in excluded]
+        if not tagged:
+            return unused
+        tags = ANGLE_TAGS.get(angle, set())
+        scores = {art: len(tags & PAINTING_TAGS[art]) for art in unused}
+        best = max(scores.values(), default=0)
+        return [art for art in unused if scores[art] == best] if best else unused
+
+    def pick(candidates):
+        if not candidates:
+            fail("no_unused_paintings")
+        seed = hashlib.sha256(f"{script['date']}|{headline}".encode()).digest()
+        return candidates[int.from_bytes(seed[:8], "big") % len(candidates)]
+
     headline = script["headline_claim"]["text"]
-    seed = hashlib.sha256(f"{script['date']}|{headline}".encode()).digest()
-    selected_art = candidates[int.from_bytes(seed[:8], "big") % len(candidates)]
+    selected_art = pick(candidates_for(PAINTING_ROTATION, True)) if picker == HOT_PICKER else pick(
+        candidates_for(LEGACY_PAINTING_ROTATION, False))
+    # Exports made during the unversioned tagged-picker release already bind
+    # their painting. Accept that deterministic choice without changing old art.
+    if picker is None and isinstance(script.get("white_story_meme"), dict):
+        bound = script["white_story_meme"]
+        if bound.get("art") != selected_art:
+            tagged_art = pick(candidates_for(PAINTING_ROTATION, True))
+            if bound.get("art") == tagged_art:
+                selected_art = tagged_art
     actor = ACTOR.search(headline)
     words = set(headline_words({"title": headline}))
     tokens = [token for token in re.findall(r"[A-Za-z][A-Za-z0-9-]*", headline)

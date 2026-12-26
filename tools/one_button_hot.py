@@ -16,7 +16,7 @@ from zipfile import BadZipFile, ZipFile
 
 import requests
 
-from tools import hot_photo_opener, manual_reel, one_reel_pilot, render_reel_preview, story_claims
+from tools import hot_photo_opener, manual_reel, nautico_music, one_reel_pilot, render_reel_preview, story_claims, white_story_meme
 from tools.manual_reel_stage import binding, require_run_id, write_archive
 from tools.publishing_window import TZ
 from tools.reel_cadence import PILOT
@@ -136,7 +136,12 @@ def populate_default_music_cache(path):
             raise manual_reel.Held("approved_nautico_release_fetch_failed") from None
 
 
-def music_file():
+def music_file(*, fresh_hot=False):
+    if fresh_hot:
+        try:
+            return nautico_music.single_source()
+        except (OSError, ValueError):
+            raise manual_reel.Held("fresh_hot_single_music_unavailable") from None
     mount = os.getenv("CRONISPHERE_NAUTICO_KIT_PATH")
     path = Path(mount) if mount else EPHEMERAL_KIT
     if not path.is_absolute() or path.is_symlink() or path.resolve().is_relative_to(Path("output").resolve()):
@@ -152,14 +157,26 @@ def music_file():
 
 def verify_music(folder, artifact):
     pick = artifact["script"]["nautico_music"]
-    with ZipFile(music_file()) as kit:
-        windows = json.loads(kit.read("nautico.json"))["tracks"]
+    single = artifact["script"].get("fresh_hot_music") == nautico_music.SINGLE_VERSION
+    if single:
+        config = nautico_music.single_manifest()
+        music_file(fresh_hot=True)
+        windows = {row["name"]: row for row in config["tracks"]}
+        if pick.get("version") != nautico_music.SINGLE_VERSION or pick.get("track") not in windows:
+            raise manual_reel.Held("nautico_pick_differs_from_approved_kit")
         window = windows[pick["track"]]
+        source_sha = config["sha256"]
+    else:
+        with ZipFile(music_file()) as kit:
+            windows = json.loads(kit.read("nautico.json"))["tracks"]
+            window = windows[pick["track"]]
+        source_sha = window["sha256"]
     from tools import hot_editorial
     duration = artifact["quality"]["source_end_card"]["narration_duration"]
     if hot_editorial.new_ending(artifact["script"]):
-        duration += hot_editorial.ENDING_SECONDS * 2
-    if (pick["source_sha256"] != window["sha256"] or pick["offset"] < window["start"]
+        from tools.white_spoken import FPS
+        duration = round(duration * FPS) / FPS + hot_editorial.ENDING_SECONDS * 2
+    if (pick["source_sha256"] != source_sha or pick["offset"] < window["start"]
             or pick["offset"] + duration > window["end"] + .001):
         raise manual_reel.Held("nautico_pick_differs_from_approved_kit")
     render_reel_preview.RenderReels.verify_music(folder, artifact)
@@ -328,7 +345,7 @@ def context(token, at, *, verify_only=False, fresh_hot=False):
         if not (fresh_hot and verify_only):
             check_send_entry(token, at, fresh_hot=fresh_hot)
     with read_check("approved_music"):
-        music_file()
+        music_file(fresh_hot=fresh_hot)
     options = {"fresh_hot": True} if fresh_hot else {}
     media, receipts = account_snapshot(token, at, preflight_only=verify_only, **options)
     day = at.date().isoformat()
@@ -371,15 +388,18 @@ def context(token, at, *, verify_only=False, fresh_hot=False):
                                          if row.get("date") == day and row.get("white_meme_art")})}
 
 
-def receipt(token, run_id, day):
+def receipt(token, run_id, day, *, fresh_hot=False):
     from tools.evening_publish import ledger_for, reconcile
+    from tools.fresh_hot_send import run_scope
+    from contextlib import nullcontext
 
-    row, _ = ledger_for("daily_news", token, slot="hot").read(day)
-    if not row or row.get("one_button_run_id") != run_id:
-        raise manual_reel.Held("same_run_receipt_unavailable")
-    if row["state"] == "published" and row.get("instagram_reel_permalink"):
-        return confirmed(row)
-    return confirmed(reconcile(day, token, edition="daily_news", slot="hot") or {})
+    with run_scope(run_id) if fresh_hot else nullcontext():
+        row, _ = ledger_for("daily_news", token, slot="hot").read(day)
+        if not row or row.get("one_button_run_id") != run_id:
+            raise manual_reel.Held("same_run_receipt_unavailable")
+        if row["state"] == "published" and row.get("instagram_reel_permalink"):
+            return confirmed(row)
+        return confirmed(reconcile(day, token, edition="daily_news", slot="hot") or {})
 
 
 def confirmed(row):
@@ -543,7 +563,7 @@ def submit(folder, manifest, token, run_id, *, caller_check, fresh_hot=False):
         # Read back the exact media receipt. Never submit the archive or call
         # media_publish a second time, including on an ambiguous transport failure.
         try:
-            return receipt(token, run_id, day)
+            return receipt(token, run_id, day, **({"fresh_hot": True} if fresh_hot else {}))
         except Exception:
             raise manual_reel.Held("send_not_confirmed_reconcile_before_any_new_send") from None
 
@@ -626,7 +646,7 @@ def register(app, publish_lock, *, fresh_hot=False):
         if not authorized(run_id, audience=check_audience):
             return jsonify({"ok": False}), 404
         try:
-            response = send_file(music_file(), conditional=False, etag=False)
+            response = send_file(music_file(fresh_hot=fresh_hot), conditional=False, etag=False)
             response.headers["Cache-Control"] = "private, no-store"
             return response
         except manual_reel.Held as exc:
@@ -693,7 +713,7 @@ def register(app, publish_lock, *, fresh_hot=False):
         try:
             require_enabled()
             check_send_entry(state_token(), now(), fresh_hot=fresh_hot)
-            result = send_file(music_file(), as_attachment=True, conditional=False, etag=False)
+            result = send_file(music_file(fresh_hot=fresh_hot), as_attachment=True, conditional=False, etag=False)
             result.headers["Cache-Control"] = "private, no-store"
             return result
         except manual_reel.Held as exc:
@@ -708,11 +728,12 @@ def register(app, publish_lock, *, fresh_hot=False):
         try:
             token, current = state_token(), now()
             try:
-                result = receipt(token, run_id, current.date().isoformat())
+                result = receipt(token, run_id, current.date().isoformat(),
+                                 **({"fresh_hot": True} if fresh_hot else {}))
             except manual_reel.Held as exc:
                 if not fresh_hot or exc.reason != "same_run_receipt_unavailable":
                     raise
-                result = receipt(token, run_id, (current.date() - timedelta(days=1)).isoformat())
+                result = receipt(token, run_id, (current.date() - timedelta(days=1)).isoformat(), fresh_hot=True)
             return jsonify(result)
         except manual_reel.Held as exc:
             return held(exc)
@@ -868,7 +889,8 @@ def build(folder, sources, context, kit):
     script.update(slot="hot", manual_reel=manual_reel.VERSION, one_button_hot=white_story.HOT_MEME,
                   presentation=white_story.FORMAT, rotating_photo_card=context["cover"],
                   white_story_meme_hold=white_story.EXTENDED_MEME_HOLD, delivery_queue_id=day + "-hot",
-                  previous_meme_art=context["previous_meme_art"])
+                  previous_meme_art=context["previous_meme_art"],
+                  hot_meme_picker=white_story_meme.HOT_PICKER)
     from tools import hot_editorial
     if style := os.getenv("CRONISPHERE_HOT_EDITORIAL_STYLE", hot_editorial.CURRENT
                          if os.getenv("GITHUB_WORKFLOW_REF") == FRESH_WORKFLOW else ""):
@@ -876,6 +898,8 @@ def build(folder, sources, context, kit):
         hot_editorial.active(script)
         if style == hot_editorial.CURRENT:
             script["fresh_hot_ending"] = hot_editorial.ENDING
+    if os.getenv("GITHUB_WORKFLOW_REF") == FRESH_WORKFLOW:
+        script["fresh_hot_music"] = nautico_music.SINGLE_VERSION
     opening_still = None
     try:
         script = prepare_white_opening(script, folder, slot="hot")
