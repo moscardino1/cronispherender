@@ -63,6 +63,51 @@ HOT_PAINTINGS = {
                    "ccf5e07edd67646a30c29fd64524c459861651c04c2c75a08c00728dc51fc074"),
     "met_435882": ("Paul Cézanne, Still Life with Apples and a Pot of Primroses (ca. 1890)",
                    "5f69eef713a169e948e0063fc25bae275559da428eaa052df0a33feff589af46"),
+    "met_925118": ("Johann Georg Platzer, Amusement at the Court (ca. 1738)",
+                   "8a7881c95718bd4c2f686efd22cf75da594584a1fb9bcf4fe886fdb1f6450c60"),
+    "met_435997": ("Pierre-Auguste Cot, The Storm (1880)",
+                   "8c4cf9bda3f68bc9c7c82f7353d35d48fa84a181f65967cb5ca50fc86f55d64f"),
+    "met_11050": ("Martin Johnson Heade, Approaching Thunder Storm (1859)",
+                  "465e0d24d5bd0c32f8092c79f59e65e5b996d625dcf4e6961b9c7e84f625c9e7"),
+    "met_439333": ("Julius von Leypold, Wanderer in the Storm (1835)",
+                   "c2d82d3ecb5cb0a2774dd30e88aae631cdba010c0e8f55e6baa84f4a1ea5b280"),
+    "met_438129": ("Giovanni Battista Tiepolo, The Meeting of Antony and Cleopatra (ca. 1745–47)",
+                   "48052dc7bddb109bf145c2c939aaba6f4787ed20ed3858e192f7aa96613c9025"),
+    "met_437525": ("Peter Paul Rubens, The Feast of Acheloüs (ca. 1615)",
+                   "67bc78e7390b88da0f1e7cb33a480248295d5aaf340bc09040f5d4d774a5bd5f"),
+    "met_436838": ("Georges de La Tour, The Fortune-Teller (probably 1630s)",
+                   "304888a404068aeb9916d9a05bf26a5fdb6844c7b4c0a2f09b4573da1b4bc77f"),
+}
+# Tags describe the visible mood/action in each cleared work. Angle tags below
+# describe the kind of joke the story is making, not the story's subject words.
+PAINTING_TAGS = {
+    "met_438817": {"performance", "group", "instruction"},
+    "met_436535": {"nature", "isolation"},
+    "met_435868": {"strategy", "stakes", "game"},
+    "met_435882": {"objects", "abundance", "still_life"},
+    "met_925118": {"celebration", "crowd", "performance"},
+    "met_435997": {"storm", "flight", "romance"},
+    "met_11050": {"storm", "nature", "threat"},
+    "met_439333": {"isolation", "storm", "nature"},
+    "met_438129": {"meeting", "power", "crowd"},
+    "met_437525": {"celebration", "feast", "abundance"},
+    "met_436838": {"deception", "distraction", "crowd"},
+    "eavesdropper": {"spying", "privacy", "suspicion"},
+    "village-school": {"authority", "discipline", "confusion"},
+}
+ANGLE_TAGS = {
+    "privacy": {"spying", "privacy", "suspicion"},
+    "empire": {"power", "meeting", "crowd"},
+    "cope": {"storm", "flight", "threat", "confusion"},
+    "detention": {"discipline", "instruction", "authority"},
+    "layoffs": {"isolation", "flight", "threat"},
+    "chips_export": {"stakes", "strategy", "deception"},
+    "regulator": {"authority", "meeting", "discipline"},
+    "safety": {"threat", "storm", "suspicion"},
+    "money": {"abundance", "stakes", "game", "deception"},
+    "founder": {"performance", "power", "celebration"},
+    "agent_launch": {"instruction", "strategy", "distraction"},
+    "fallback": set(),
 }
 PAINTING_ROTATION = (*LEGACY_ART, *HOT_PAINTINGS)
 
@@ -115,7 +160,11 @@ def hot_selection(script, angle, punchline):
     from tools.daily_news_sources import headline_words
 
     excluded = set(script.get("previous_meme_art", ()))
-    candidates = [art for art in PAINTING_ROTATION if art not in excluded]
+    unused = [art for art in PAINTING_ROTATION if art not in excluded]
+    tags = ANGLE_TAGS.get(angle, set())
+    scores = {art: len(tags & PAINTING_TAGS[art]) for art in unused}
+    best = max(scores.values(), default=0)
+    candidates = [art for art in unused if scores[art] == best] if best else unused
     if not candidates:
         fail("no_unused_paintings")
     headline = script["headline_claim"]["text"]

@@ -615,6 +615,19 @@ def test_painting_rotation_keeps_the_same_episode_and_uses_only_cleared_painting
         seen.append(art)
 
 
+def test_fresh_meme_prefers_visible_story_angle_then_unused_fallback():
+    from tools import white_story_meme as meme
+
+    assert set(meme.PAINTING_ROTATION) == set(meme.PAINTING_TAGS)
+    script = {"date": "2026-12-26", "headline_claim": {"text": "Meta faces a privacy investigation"}}
+    art, _ = meme.hot_selection(script, "privacy", "THE WALLS WANT A LOGIN.")
+    assert meme.PAINTING_TAGS[art] & meme.ANGLE_TAGS["privacy"]
+    script["previous_meme_art"] = [name for name in meme.PAINTING_ROTATION
+                                   if meme.PAINTING_TAGS[name] & meme.ANGLE_TAGS["privacy"]]
+    fallback, _ = meme.hot_selection(script, "privacy", "THE WALLS WANT A LOGIN.")
+    assert fallback not in script["previous_meme_art"]
+
+
 def test_pilot_and_staged_cadence_at_target_boundaries():
     day = "2026-12-23"
     at = lambda clock: local(day, clock)

@@ -11,6 +11,7 @@ venv/
 cronisphere.log
 output/
 local_output/
+WISDOMPILLS/runs/
 data/openrouter_rate_limits.json
 data/image_history.json
 data/scheduled_story_claims.json

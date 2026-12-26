@@ -364,7 +364,8 @@ def context(token, at, *, verify_only=False, fresh_hot=False):
                           "editorial_sources": row.get("editorial_sources", [])} for row in stories]],
             "last_track": next((row["nautico_music"]["track"] for row in own_recent
                                 if isinstance(row.get("nautico_music"), dict)), None),
-            "previous_meme_art": sorted({row["white_meme_art"] for row in receipts if row.get("white_meme_art")})}
+            "previous_meme_art": sorted({row["white_meme_art"] for row in receipts
+                                         if row.get("date") == day and row.get("white_meme_art")})}
 
 
 def receipt(token, run_id, day):
