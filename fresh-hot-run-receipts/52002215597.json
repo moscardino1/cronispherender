@@ -1,7 +1,7 @@
 {
   "date": "2026-12-26",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Hot News: 2026-12-26]",
   "title": "Recent iPhones and Android phones can connect to satellites without cell service.",
   "narration": "Engadget reports that recent iPhones and some Android phones contain a dedicated radio that connects to a low-Earth satellite without a cellular signal. This lets you contact emergency services, send messages or update your location in remote areas without cell or Wi-Fi coverage. Apple's service works in 21 countries, while Google's Pixel Satellite SOS reaches 34 countries. You must be outdoors with a clear view of the sky, and cloud cover may affect the connection. Because bandwidth is limited, you cannot make calls or share images through the feature.",
@@ -200,5 +200,10 @@
     "quality": "55919f62ef8decbde8cd1c7a3c72fbeb1df3c9af984f6b2a63b2b3cf3478b372",
     "caption": "26a8732ca347032b7fe0f9fa7117a95b36714e62396cc77b20a7f37608a0120f"
   },
-  "claim_queue_id": null
+  "claim_queue_id": null,
+  "reel_posted": true,
+  "instagram_reel_media_id": "18018270932763452",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-26T15:24:56.521428-05:00"
 }
