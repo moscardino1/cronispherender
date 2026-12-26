@@ -1,0 +1,204 @@
+{
+  "date": "2026-12-26",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Hot News: 2026-12-26]",
+  "title": "Recent iPhones and Android phones can connect to satellites without cell service.",
+  "narration": "Engadget reports that recent iPhones and some Android phones contain a dedicated radio that connects to a low-Earth satellite without a cellular signal. This lets you contact emergency services, send messages or update your location in remote areas without cell or Wi-Fi coverage. Apple's service works in 21 countries, while Google's Pixel Satellite SOS reaches 34 countries. You must be outdoors with a clear view of the sky, and cloud cover may affect the connection. Because bandwidth is limited, you cannot make calls or share images through the feature.",
+  "editorial_sources": [
+    "https://www.engadget.com/2352641/how-to-turn-smartphone-into-satellite-phone/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-26T15:21:30.928961-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "b9ca6e4bfd1c78d9ec27d87bf4aa4909bda534f81f389958e333be8aba24ff9a",
+  "visual_assets": [
+    {
+      "stock_url": "https://www.pexels.com/video/vintage-car-dashboard-with-classic-radio-36474528/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "36474528",
+      "stock_video_url": "https://videos.pexels.com/video-files/36474528/15466552_1080_1920_30fps.mp4",
+      "stock_title": "vintage car dashboard with classic radio 36474528",
+      "stock_description": "",
+      "stock_author": "Asiye Bet\u00fcl Dokuyucu",
+      "stock_author_url": "https://www.pexels.com/@asiye-betul-dokuyucu-2150255763",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "recent iPhones contain dedicated radio close up",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "b131b000bb2fa85001f1fb34c65b3f6ab5354219d21d90713da4805c3ea92f92",
+        "timing": {
+          "start": 0.0,
+          "end": 8.567499999999999
+        },
+        "query": "recent iPhones contain dedicated radio close up",
+        "anchors": [
+          "radio"
+        ],
+        "broadened": true,
+        "review_scene_sha256": "c0e028e6a2b24102b7e4b94553b62d072f232577a7274a5bc133b762d511f62f",
+        "review_media_sha256": "d04068cdb13941caa52c90b7acfea6fb4211b8d3946d13d4b2a5fcd1dc882281"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "scene_sha256": "c0e028e6a2b24102b7e4b94553b62d072f232577a7274a5bc133b762d511f62f",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "d04068cdb13941caa52c90b7acfea6fb4211b8d3946d13d4b2a5fcd1dc882281",
+        "frames": [
+          {
+            "at_seconds": 1.028,
+            "frame_sha256": "a8a86efe31d513f2e765105e7148e109e245c1cd5939f113f2a3c637a2a6c3c2"
+          },
+          {
+            "at_seconds": 4.284,
+            "frame_sha256": "7ce0645b7d1047ec9fe9ef92a1f3cd24e198c9c26363a2d6a29940400ca97ca0"
+          },
+          {
+            "at_seconds": 7.539,
+            "frame_sha256": "d90ca6a4b1c772b769f2f73df855f247e2acdbca0b25695cdb3eb3e5ad4cd65c"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "36474528",
+          "matched_terms": [
+            "radio"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "radio"
+          ]
+        }
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/person-using-smartphone-6115068/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "6115068",
+      "stock_video_url": "https://videos.pexels.com/video-files/6115068/6115068-sd_960_506_25fps.mp4",
+      "stock_title": "person using smartphone 6115068",
+      "stock_description": "",
+      "stock_author": "cottonbro studio",
+      "stock_author_url": "https://www.pexels.com/@cottonbro",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone store",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "1a323ab3dd7ac8c0cb3f2da58b8e7ba98941e45320a12ff505064ebdeb999d06",
+        "timing": {
+          "start": 16.86,
+          "end": 28.3525
+        },
+        "query": "smartphone store",
+        "anchors": [
+          "phone",
+          "smartphone",
+          "store"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "723c3b20772d335e7c4ffe43382301af6bbd2df9866ffb440add7d81961fcb27",
+        "review_media_sha256": "1a9dfb937137053064d43d4ddeddaad636cbe0595166ba53b7fdc4e3d5632522"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "scene_sha256": "723c3b20772d335e7c4ffe43382301af6bbd2df9866ffb440add7d81961fcb27",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "1a9dfb937137053064d43d4ddeddaad636cbe0595166ba53b7fdc4e3d5632522",
+        "frames": [
+          {
+            "at_seconds": 1.379,
+            "frame_sha256": "37fef755f18d7b02a3aacb3a24b1c31960f0aa9b6080a0c5c02abb82a4cb5dec"
+          },
+          {
+            "at_seconds": 5.746,
+            "frame_sha256": "5f41b47887d1f980e25450c1874b70bd7b9bb4474cb01af2e222a7e72dfb8090"
+          },
+          {
+            "at_seconds": 10.113,
+            "frame_sha256": "b0b04155afd77f8bf7b931e26294abdb02b2d1aeb6ef4a55988183ed58c8db1c"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "6115068",
+          "matched_terms": [
+            "smartphone"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "phone",
+            "smartphone",
+            "store"
+          ]
+        }
+      }
+    }
+  ],
+  "one_button_run_id": "52002215597",
+  "white_meme_art": "met_436838",
+  "fresh_hot_delivery": true,
+  "fresh_hot_manifest_sha256": "d4a2cdcbd9881771b134e41dd8664dc54e7ae441b775f11164b0c738e4c617a5",
+  "nautico_music": {
+    "version": "nautico-single-v1",
+    "track": "Tickets",
+    "offset": 612.463,
+    "source_sha256": "28763b1db5447601ec9776740d3712adc04e49338e6a5d6bbd275bdac896d982"
+  },
+  "review_files": {
+    "evening-briefing.mp4": "b9ca6e4bfd1c78d9ec27d87bf4aa4909bda534f81f389958e333be8aba24ff9a",
+    "reel_cover.jpg": "fe95f54e2c1c50596721ea99ada813ac6223c3e7e1577b084be05459a0e96620",
+    "series_end_card.png": "6dec64533dfde08f146b0cb4e7b6b1aad06bbd842d87559fdc3a3d34ac09b133",
+    "source_end_card.png": "6dec64533dfde08f146b0cb4e7b6b1aad06bbd842d87559fdc3a3d34ac09b133",
+    "script.json": "eaa0694b3e83281d771de76346971d1aa646b8f9c0ba3c58743dcb80c8c776db",
+    "video_quality.json": "55919f62ef8decbde8cd1c7a3c72fbeb1df3c9af984f6b2a63b2b3cf3478b372",
+    "caption.txt": "26a8732ca347032b7fe0f9fa7117a95b36714e62396cc77b20a7f37608a0120f",
+    "cover_footage_frame.jpg": "ae1373097b26e46ea259c8b59aa449db861a3b46007f1e55fda3540c37fae8f4"
+  },
+  "caption_digest": "26a8732ca347032b7fe0f9fa7117a95b36714e62396cc77b20a7f37608a0120f",
+  "rotating_cover": {
+    "key": "2026-12-26-hot-52002215597",
+    "color": "white",
+    "cover_sha256": "fe95f54e2c1c50596721ea99ada813ac6223c3e7e1577b084be05459a0e96620"
+  },
+  "story_claim": "e139ea1f96234d98ac8d86397ea36b7fa0d5fca425c6f7c1cae26ba765eeb352",
+  "story_artifact": {
+    "video": "b9ca6e4bfd1c78d9ec27d87bf4aa4909bda534f81f389958e333be8aba24ff9a",
+    "cover": "fe95f54e2c1c50596721ea99ada813ac6223c3e7e1577b084be05459a0e96620",
+    "follow_card": "6dec64533dfde08f146b0cb4e7b6b1aad06bbd842d87559fdc3a3d34ac09b133",
+    "credits_card": "6dec64533dfde08f146b0cb4e7b6b1aad06bbd842d87559fdc3a3d34ac09b133",
+    "script": "eaa0694b3e83281d771de76346971d1aa646b8f9c0ba3c58743dcb80c8c776db",
+    "quality": "55919f62ef8decbde8cd1c7a3c72fbeb1df3c9af984f6b2a63b2b3cf3478b372",
+    "caption": "26a8732ca347032b7fe0f9fa7117a95b36714e62396cc77b20a7f37608a0120f"
+  },
+  "claim_queue_id": null
+}
