@@ -616,6 +616,29 @@ def test_painting_rotation_keeps_the_same_episode_and_uses_only_cleared_painting
         seen.append(art)
 
 
+def test_fresh_hot_build_marks_yesterday_sources_and_tells_writer_the_date(monkeypatch, tmp_path):
+    from tools import evening_render, evening_script, hot_editorial, nautico_music, white_opening_preflight
+
+    day = "2026-12-27"
+    reports = [{"published_at": "2026-12-26T12:00:00-05:00", "title": "A new AI chip",
+                "url": "https://example.com/chip"}]
+    writer = Mock(return_value={"date": day, "edition": "daily_news"})
+    render = Mock()
+    monkeypatch.setenv("GITHUB_WORKFLOW_REF", hot.FRESH_WORKFLOW)
+    monkeypatch.setattr(evening_script, "build_script", writer)
+    monkeypatch.setattr(white_opening_preflight, "prepare_white_opening", lambda script, *_a, **_k: script)
+    monkeypatch.setattr(evening_render, "render", render)
+    monkeypatch.setattr(evening_publish, "validate_artifact", Mock(return_value={"script": {}, "quality": {}}))
+    monkeypatch.setattr(manual_reel, "require_format", Mock())
+    context = {"date": day, "cover": {"color": "pink"}, "previous_meme_art": [], "last_track": None}
+    hot.build(tmp_path, reports, context, b"music")
+    script = render.call_args.args[0]
+    assert script["fresh_hot_source_window"] == manual_reel.YESTERDAY_FALLBACK
+    assert script["fresh_hot_ending"] == hot_editorial.ENDING
+    assert script["fresh_hot_music"] == nautico_music.SINGLE_VERSION
+    assert "published yesterday" in writer.call_args.kwargs["correction"]
+
+
 def test_fresh_meme_prefers_visible_story_angle_then_unused_fallback():
     from tools import white_story_meme as meme
 

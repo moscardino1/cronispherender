@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -372,6 +372,31 @@ def test_voice_only_white_story_can_preview_but_cannot_publish():
     manual.require_format(artifact)
     with pytest.raises(manual.Held, match="MUSIC_NOT_APPLIED"):
         manual.require_format(artifact, publish=True)
+
+
+def test_fresh_hot_yesterday_export_requires_yesterday_sources():
+    from tools import white_story, white_spoken
+    from tools.reel_cover_colors import VERSION as COVER_VERSION
+
+    yesterday = (date.fromisoformat(DAY) - timedelta(days=1)).isoformat()
+    script = {
+        "date": DAY, "edition": "daily_news", "slot": "hot", "one_button_hot": white_story.HOT_MEME,
+        "manual_reel": manual.VERSION, "presentation": white_story.FORMAT,
+        "white_spoken": white_spoken.VERSION, "white_story_meme_hold": white_story.EXTENDED_MEME_HOLD,
+        "rotating_photo_card": {"version": COVER_VERSION, "color": "pink"},
+        "nautico_music": "MUSIC_NOT_APPLIED", "narration": "A report describes the update.",
+        "fresh_hot_source_window": manual.YESTERDAY_FALLBACK,
+        "sources": [{"published_at": yesterday + "T14:00:00-05:00"}],
+    }
+    artifact = {"script": script, "quality": {"nautico_music": "MUSIC_NOT_APPLIED"}}
+    manual.require_format(artifact)
+    del script["fresh_hot_source_window"]
+    with pytest.raises(manual.Held, match="no_reporting_from_today"):
+        manual.require_format(artifact)
+    script["fresh_hot_source_window"] = manual.YESTERDAY_FALLBACK
+    script["sources"][0]["published_at"] = DAY + "T14:00:00-05:00"
+    with pytest.raises(manual.Held, match="fresh_hot_previous_day_sources_unverified"):
+        manual.require_format(artifact)
 
 
 def test_preview_rollout_cannot_enable_new_publishing(action):

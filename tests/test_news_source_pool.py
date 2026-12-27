@@ -31,6 +31,7 @@ def test_feed_config_hosts_and_news_only_scope():
 
 
 def test_daily_news_topic_filter_keeps_gaming_but_rejects_sports_only_games():
+    configured = feeds()
     assert news.TOPICS.search("Nintendo announces a new video game")
     assert news.TOPICS.search("Gaming hardware gets a new GPU")
     assert not news.TOPICS.search("How to watch the 2026 NFL Christmas games")
@@ -159,6 +160,31 @@ def test_automatic_daily_news_collection_accepts_one_fresh_full_report(monkeypat
     assert selected[0]["automatic_single_source"] is True
     assert selected[0]["edition"] == "daily_news"
     assert selected[0]["author"] and len(selected[0]["text"]) >= 800
+
+
+def test_fresh_hot_prefers_today_then_uses_attributed_yesterday_report(monkeypatch):
+    from tools import manual_reel
+
+    yesterday = entry("arstechnica.com", age=30)
+    today = entry("www.theverge.com", age=2, title="Google unveils an AI security update")
+    validator = lambda pair: manual_reel.has_today_reporting(pair, DAY)
+    fallback = lambda pair: manual_reel.previous_day_reporting(pair, DAY)
+    fake_sources(monkeypatch, {"arstechnica.com": [yesterday], "www.theverge.com": [today]})
+    current = news.collect_fresh_reports(DAY, "daily_news", now=NOW, heat=[], allow_single_source=True,
+                                         pair_validator=validator, fallback_pair_validator=fallback)
+    assert current[0]["title"] == today["title"]
+    fake_sources(monkeypatch, {"arstechnica.com": [yesterday]})
+    selected = news.collect_fresh_reports(DAY, "daily_news", now=NOW, heat=[], allow_single_source=True,
+                                          pair_validator=validator, fallback_pair_validator=fallback)
+    assert selected[0]["title"] == yesterday["title"]
+    assert manual_reel.previous_day_reporting(selected, DAY)
+    assert evening_sources.validate_source(selected[0], DAY, now=NOW, allow_previous_day=True)
+    with pytest.raises(ValueError, match="stale"):
+        evening_sources.validate_source(selected[0], DAY, now=NOW)
+    fake_sources(monkeypatch, {"arstechnica.com": [entry("arstechnica.com", age=49)]})
+    with pytest.raises(news.NoEligibleSourcePair):
+        news.collect_fresh_reports(DAY, "daily_news", now=NOW, heat=[], allow_single_source=True,
+                                   pair_validator=validator, fallback_pair_validator=fallback)
 
 
 @pytest.mark.parametrize("age,sponsored,short_body", [(30, None, False), (2, "true", False), (2, None, True)])

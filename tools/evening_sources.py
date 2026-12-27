@@ -71,10 +71,10 @@ def article_body(raw):
     raise ValueError("No complete article body; do not use a snippet")
 
 
-def validate_source(source, day, *, now=None, manual=False):
+def validate_source(source, day, *, now=None, manual=False, allow_previous_day=False):
     if source.get("edition") in {"daily_news", "tech_files", "tech_backup"}:
         from tools.daily_news_sources import validate_report
-        return validate_report(source, day, now=now)
+        return validate_report(source, day, now=now, allow_previous_day=allow_previous_day)
     now = now or datetime.now(timezone.utc)
     stamp = datetime.fromisoformat(source["published_at"])
     target = date.fromisoformat(day)

@@ -231,6 +231,7 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
             and isinstance(queued.get('script'), dict)
             and queued['script'].get('sources') == sources and not pilot):
         queued = None
+    from tools import manual_reel
     for source in sources:
         if replay:
             from tools.reel_replay import validate_replay_source
@@ -240,6 +241,9 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
                 validate_queued_source(source, day, queued)
             else:
                 source_options = {"manual": True} if script.get("manual_reel") else {}
+                if (script.get("fresh_hot_source_window") == manual_reel.YESTERDAY_FALLBACK
+                        and script.get("one_button_hot") == "white_meme_hot_v1" and slot == "hot"):
+                    source_options["allow_previous_day"] = True
                 validate_source(source, day, **source_options)
     validated = validate_draft(script, sources, day, slot=slot)
     if edition is not None and validated["edition"] != edition:

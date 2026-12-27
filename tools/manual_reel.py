@@ -8,6 +8,7 @@ from tools.publishing_window import TZ, in_window, next_window, slot_for
 from tools.us_equity_close import session_close
 
 VERSION = "manual-white-reel-v1"
+YESTERDAY_FALLBACK = "fresh_hot_yesterday_v1"
 PUBLISH_ENABLED = False  # Preview rollout. Legacy jobs still own production.
 HEADER = "X-Cronisphere-Manual-Reel"
 AUTH = "X-Cronisphere-Manual-Reel-Secret"
@@ -54,6 +55,15 @@ def has_today_reporting(sources, day):
                for source in sources)
 
 
+def previous_day_reporting(sources, day):
+    yesterday = date.fromisoformat(day) - timedelta(days=1)
+    try:
+        return bool(sources) and all(datetime.fromisoformat(source["published_at"]).astimezone(TZ).date() == yesterday
+                                     for source in sources)
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
 def require_format(artifact, *, publish=False):
     from tools import white_spoken, white_story
     from tools.nautico_music import MISSING, valid_pick
@@ -64,7 +74,16 @@ def require_format(artifact, *, publish=False):
             or script.get("white_spoken") != white_spoken.VERSION or not planned(script)
             or script.get("white_story_meme_hold") != white_story.EXTENDED_MEME_HOLD):
         raise ValueError("Export lacks the current manual White Story contract. Start an explicit fresh build.")
-    if script["edition"] != "tech_files" and not has_today_reporting(script["sources"], script["date"]):
+    fallback = script.get("fresh_hot_source_window")
+    if fallback not in (None, YESTERDAY_FALLBACK):
+        raise ValueError("Unknown Fresh Hot source window")
+    if fallback:
+        from tools.white_story import HOT_MEME
+        if (script.get("one_button_hot") != HOT_MEME or script.get("slot") != "hot"
+                or script.get("edition") != "daily_news"
+                or not previous_day_reporting(script["sources"], script["date"])):
+            raise Held("fresh_hot_previous_day_sources_unverified")
+    elif script["edition"] != "tech_files" and not has_today_reporting(script["sources"], script["date"]):
         raise Held("no_reporting_from_today")
     if script["edition"] == "daily_news" and not use_after_close(datetime.now(TZ)) and re.search(
             r"\b(?:today['’]s (?:market |trading )?close|(?:markets?|stocks?|shares|wall street) closed today)\b",

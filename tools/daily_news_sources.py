@@ -34,14 +34,15 @@ def max_age_hours(edition, day):
     return 48 if edition in {'tech_files', 'tech_backup'} or target.weekday() >= 5 else 24
 
 
-def validate_report(source, day, *, now=None):
+def validate_report(source, day, *, now=None, allow_previous_day=False):
     now = now or datetime.now(timezone.utc)
     target = date.fromisoformat(day)
     edition = source.get("edition")
     if edition not in {"daily_news", "tech_files", "tech_backup"}:
         raise IneligibleReport("Unsupported current-report edition")
     stamp = datetime.fromisoformat(source["published_at"])
-    hours = 48 if edition in {"tech_files", "tech_backup"} or target.weekday() >= 5 else 24
+    hours = 48 if (edition in {"tech_files", "tech_backup"} or target.weekday() >= 5
+                   or (allow_previous_day and edition == "daily_news")) else 24
     if edition == 'daily_news' and source.get('breaking_window') is True:
         hours = 48
     forced = source.get("forced") is True
@@ -51,6 +52,9 @@ def validate_report(source, day, *, now=None):
         raise IneligibleReport("Current report is stale or from the future")
     if target != now.astimezone(TZ).date() or stamp.astimezone(TZ).date() > target:
         raise IneligibleReport("Current reports require today's publication date")
+    if (allow_previous_day and stamp.astimezone(TZ).date() not in
+            {target, target - timedelta(days=1)}):
+        raise IneligibleReport("Report is not from today or the allowed previous day")
     feeds = json.loads(CONFIG.read_text())["feeds"]
     approved = next((f for f in feeds if f["newsroom"] == source.get("newsroom")
                      and f["host"] == urlparse(source["url"]).hostname), None)
@@ -202,7 +206,8 @@ def collect_explicit_reports(urls, day, *, now=None, previous_reel="", excluded_
 
 
 def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_urls=(), recent_stories=(), heat=None,
-                          pair_validator=None, allow_single_source=False, prefer_corroborated=False, rng=None):
+                          pair_validator=None, fallback_pair_validator=None, allow_single_source=False,
+                          prefer_corroborated=False, rng=None):
     now = now or datetime.now(timezone.utc)
     excluded_urls = set(excluded_urls)
     config = json.loads(CONFIG.read_text())
@@ -246,7 +251,7 @@ def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_
                     print(f"Story cooldown: skipping previously covered development: {source['title']}", flush=True)
             except (ValueError, TypeError, KeyError, requests.RequestException) as exc:
                 diagnostics.append(feed["newsroom"] + ": " + type(exc).__name__)
-    if edition == 'daily_news' and date.fromisoformat(day).weekday() < 5:
+    if edition == 'daily_news' and date.fromisoformat(day).weekday() < 5 and fallback_pair_validator is None:
         owners = {'Engadget': 'yahoo', 'TechCrunch': 'regent'}
         retained = []
         for item in catalog:
@@ -275,7 +280,8 @@ def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_
                 body = article_body(raw)
                 if not source["author"] and feed.get("author_from_page"):
                     source["author"] = article_author(raw)
-                candidates.append(validate_report({**source, "text": body}, day, now=now))
+                candidates.append(validate_report({**source, "text": body}, day, now=now,
+                                                  allow_previous_day=fallback_pair_validator is not None))
             except (ValueError, TypeError, KeyError, requests.RequestException) as exc:
                 diagnostics.append(feed["newsroom"] + ": " + type(exc).__name__)
     if scout_results is not None:
@@ -283,11 +289,27 @@ def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_
             heat = scout_results.get_nowait()
         except Empty:
             heat = []
-    return select_reports(candidates, previous_reel=previous_reel, excluded_urls=excluded_urls,
-                          diagnostics=diagnostics, recent_stories=recent_stories, now=now, heat=heat,
-                          pair_validator=pair_validator, allow_single_source=allow_single_source,
-                          randomize_developments=(allow_single_source and not prefer_corroborated
-                                                  and day == "2026-12-24"), rng=rng)
+    options = dict(previous_reel=previous_reel, excluded_urls=excluded_urls,
+                   diagnostics=diagnostics, recent_stories=recent_stories, now=now, heat=heat,
+                   allow_single_source=allow_single_source,
+                   randomize_developments=(allow_single_source and not prefer_corroborated
+                                           and day == "2026-12-24"), rng=rng)
+    if fallback_pair_validator is not None:
+        today = date.fromisoformat(day)
+        counts = {stamp: sum(datetime.fromisoformat(source["published_at"]).astimezone(TZ).date() == stamp
+                             for source in candidates)
+                  for stamp in (today, today - timedelta(days=1))}
+        print(f"Fresh Hot source pool: today={counts[today]} yesterday={counts[today - timedelta(days=1)]} "
+              f"report_failures={len(diagnostics)}", flush=True)
+    try:
+        return select_reports(candidates, pair_validator=pair_validator, **options)
+    except NoEligibleSourcePair:
+        if fallback_pair_validator is None:
+            raise
+    print(f"Selection: no eligible Toronto-today report; checking {day} previous-day fallback", flush=True)
+    selected = select_reports(candidates, pair_validator=fallback_pair_validator, **options)
+    print("Selection: previous-day report=" + " / ".join(source["title"] for source in selected), flush=True)
+    return selected
 
 
 def ignored_words():

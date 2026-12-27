@@ -872,6 +872,7 @@ def build(folder, sources, context, kit):
     from tools.openrouter_client import ReviewUnavailable
 
     day = context["date"]
+    yesterday = manual_reel.previous_day_reporting(sources, day)
     writer = partial(evening_script.build_script, slot="hot", hot_slot=True, word_target=72, correction=(
         "Use both newsrooms and explain the single event they corroborate. Open with a factual sentence "
         "of at most 18 words about who did what. Put the practical consequence in the next sentence. "
@@ -881,7 +882,9 @@ def build(folder, sources, context, kit):
         "Leave old prices, price differences and internal cost estimates out of the Reel. For a traded market price, "
         "cite the date or time appearing alongside that figure in the exact evidence quote, or omit the figure. "
         "Publication metadata and the editorial date cannot supply a missing date inside evidence. "
-        "Apply that rule to headlines and captions too. Keep technical qualifications."))
+        "Apply that rule to headlines and captions too. Keep technical qualifications."
+        + (" These reports were published yesterday in Toronto. Say so when timing matters; do not say the event "
+           "happened today, just now, or is breaking." if yesterday else "")))
     try:
         script = writer(sources, day, folder / "writing")
     except ReviewUnavailable as exc:
@@ -891,6 +894,8 @@ def build(folder, sources, context, kit):
                   white_story_meme_hold=white_story.EXTENDED_MEME_HOLD, delivery_queue_id=day + "-hot",
                   previous_meme_art=context["previous_meme_art"],
                   hot_meme_picker=white_story_meme.HOT_PICKER)
+    if yesterday:
+        script["fresh_hot_source_window"] = manual_reel.YESTERDAY_FALLBACK
     from tools import hot_editorial
     if style := os.getenv("CRONISPHERE_HOT_EDITORIAL_STYLE", hot_editorial.CURRENT
                          if os.getenv("GITHUB_WORKFLOW_REF") == FRESH_WORKFLOW else ""):
@@ -940,6 +945,9 @@ def build_hot_candidate(policy, kit, complete, *, attempts=5):
             sources = collect_fresh_reports(day, "daily_news", recent_stories=policy["previous"],
                 excluded_urls=tuple(sorted(attempted_urls)), now=collected_at,
                 pair_validator=lambda pair: manual_reel.has_today_reporting(pair, day)
+                and not overlap(pair, known)
+                and (len(pair) == 1 or len(shared_development_words(*pair)) >= 3),
+                fallback_pair_validator=lambda pair: manual_reel.previous_day_reporting(pair, day)
                 and not overlap(pair, known)
                 and (len(pair) == 1 or len(shared_development_words(*pair)) >= 3),
                 allow_single_source=True, prefer_corroborated=True)
