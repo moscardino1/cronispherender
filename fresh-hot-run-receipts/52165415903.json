@@ -1,0 +1,154 @@
+{
+  "date": "2026-12-27",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Hot News: 2026-12-27]",
+  "title": "Samsung One UI adds swipe-down notification gesture on Galaxy phones.",
+  "narration": "Engadget reports that Samsung's One UI includes a gesture that opens the notification panel when you swipe down from anywhere on the screen. This means you can pull down notifications without reaching the top of the phone. Open Settings, tap Home Screen, and enable Swipe Down for Notification Panel. The gesture works from the home screen or app drawer, but not while you are inside an app. Inside an app, you still swipe down from the status bar instead.",
+  "editorial_sources": [
+    "https://www.engadget.com/2354114/how-change-home-screen-notification-gesture-galaxy-phone/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-27T15:23:13.458279-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "58045f6891ffffc736982be96f69c767e2502942cc0918a8d2538a06e3b5022d",
+  "visual_assets": [
+    {
+      "scene": 0,
+      "kind": "credited_still",
+      "stock_url": "https://www.pexels.com/photo/person-holding-black-iphone-7-5077054/",
+      "stock_author": "cottonbro studio",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative photo",
+      "photo": {
+        "provider": "Pexels",
+        "remote_id": "5077054",
+        "url": "https://images.pexels.com/photos/5077054/pexels-photo-5077054.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "source_url": "https://www.pexels.com/photo/person-holding-black-iphone-7-5077054/",
+        "description": "Close-up of hands using a smartphone for digital notification setup.",
+        "author": "cottonbro studio",
+        "title": "Close-up of hands using a smartphone for digital notification setup.",
+        "license": "Pexels License",
+        "license_url": "https://www.pexels.com/license/",
+        "context": "Illustrative photo",
+        "changes": "Cropped; headline overlay",
+        "query": "notification panel swipe down",
+        "sha256": "ef97ce34b9f214c4d9f6bbf6433cf9245de172a2b785e76035bd53cabe556fc6"
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/close-up-on-man-scrolling-pictures-on-phone-10374917/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "10374917",
+      "stock_video_url": "https://videos.pexels.com/video-files/10374917/10374917-sd_960_540_24fps.mp4",
+      "stock_title": "close up on man scrolling pictures on phone 10374917",
+      "stock_description": "",
+      "stock_author": "RDNE Stock project",
+      "stock_author_url": "https://www.pexels.com/@rdne",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "smartphone screen",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "85f833e376ae634a8c1af825a61daaceabc1cb72910dc28e968487a7b0498b68",
+        "timing": {
+          "start": 7.705,
+          "end": 11.897499999999999
+        },
+        "query": "smartphone screen",
+        "anchors": [
+          "smartphone",
+          "phone"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "289f751bd6859a58c8f207ca8e8cfacf0b4dd4455a425d82ac81fb87d806e0de",
+        "review_media_sha256": "8a063b87024229a682a2bd20c75adea1f5263cb89be8cd0a07ea0cccb6fe1540"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "scene_sha256": "289f751bd6859a58c8f207ca8e8cfacf0b4dd4455a425d82ac81fb87d806e0de",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "8a063b87024229a682a2bd20c75adea1f5263cb89be8cd0a07ea0cccb6fe1540",
+        "frames": [
+          {
+            "at_seconds": 0.503,
+            "frame_sha256": "eb6a6d7d1ad600f66b75bba44753ebb73cf410b87c7d2c049d3b84ac3086ba02"
+          },
+          {
+            "at_seconds": 2.096,
+            "frame_sha256": "d2ec85a487732db85197c47c32ed44386da54e94753c7996bb82fb30d9d90eac"
+          },
+          {
+            "at_seconds": 3.689,
+            "frame_sha256": "20a8eb5eb5ee72c3d0b157f9c0e93a1f0dbfa88ab41269163d5de06c8088ebac"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "10374917",
+          "matched_terms": [
+            "phone"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "phone",
+            "smartphone"
+          ]
+        }
+      }
+    }
+  ],
+  "one_button_run_id": "52165415903",
+  "white_meme_art": "met_438817",
+  "fresh_hot_delivery": true,
+  "fresh_hot_manifest_sha256": "617cc09f7f6aeb898721b89a29c7a4265669a4c073e7ee94bd1d8ed360f87fa5",
+  "nautico_music": {
+    "version": "nautico-single-v1",
+    "track": "neve al sole",
+    "offset": 383.894,
+    "source_sha256": "28763b1db5447601ec9776740d3712adc04e49338e6a5d6bbd275bdac896d982"
+  },
+  "review_files": {
+    "evening-briefing.mp4": "58045f6891ffffc736982be96f69c767e2502942cc0918a8d2538a06e3b5022d",
+    "reel_cover.jpg": "ee9413181d3d435e708971b6bb20062e90d944e809b45a3287cc4f383afee00a",
+    "series_end_card.png": "731b79f1968c93428790250b27dcb34f40bd8853ae89693821729d3999817ed5",
+    "source_end_card.png": "731b79f1968c93428790250b27dcb34f40bd8853ae89693821729d3999817ed5",
+    "script.json": "c7c56cd585bd2ce4ad98365771a31a532ed93b06e9cc56ae289597674dcad851",
+    "video_quality.json": "d25f28296d38a0d4caf728336e1877612a7764866b7bd3a58ecfb65355d78292",
+    "caption.txt": "ec8afc7ba8c904360310b1fad7092e1b19e283f410ad9c645032c66e192abbde",
+    "cover_footage_frame.jpg": "8e1d3502d96ed0ae1e824872e9a9f1efda6191db5eff158ba9bc7c6e89d68e3a"
+  },
+  "caption_digest": "ec8afc7ba8c904360310b1fad7092e1b19e283f410ad9c645032c66e192abbde",
+  "rotating_cover": {
+    "key": "2026-12-27-hot-52165415903",
+    "color": "pink",
+    "cover_sha256": "ee9413181d3d435e708971b6bb20062e90d944e809b45a3287cc4f383afee00a"
+  },
+  "story_claim": "961fa7bbbde939e0d36a06bf03da20bac863a38e0983d6dd0bb175932f042d24",
+  "story_artifact": {
+    "video": "58045f6891ffffc736982be96f69c767e2502942cc0918a8d2538a06e3b5022d",
+    "cover": "ee9413181d3d435e708971b6bb20062e90d944e809b45a3287cc4f383afee00a",
+    "follow_card": "731b79f1968c93428790250b27dcb34f40bd8853ae89693821729d3999817ed5",
+    "credits_card": "731b79f1968c93428790250b27dcb34f40bd8853ae89693821729d3999817ed5",
+    "script": "c7c56cd585bd2ce4ad98365771a31a532ed93b06e9cc56ae289597674dcad851",
+    "quality": "d25f28296d38a0d4caf728336e1877612a7764866b7bd3a58ecfb65355d78292",
+    "caption": "ec8afc7ba8c904360310b1fad7092e1b19e283f410ad9c645032c66e192abbde"
+  },
+  "claim_queue_id": null
+}
