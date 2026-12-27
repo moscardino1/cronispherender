@@ -1,7 +1,7 @@
 {
   "date": "2026-12-27",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Hot News: 2026-12-27]",
   "title": "Samsung One UI adds swipe-down notification gesture on Galaxy phones.",
   "narration": "Engadget reports that Samsung's One UI includes a gesture that opens the notification panel when you swipe down from anywhere on the screen. This means you can pull down notifications without reaching the top of the phone. Open Settings, tap Home Screen, and enable Swipe Down for Notification Panel. The gesture works from the home screen or app drawer, but not while you are inside an app. Inside an app, you still swipe down from the status bar instead.",
@@ -150,5 +150,10 @@
     "quality": "d25f28296d38a0d4caf728336e1877612a7764866b7bd3a58ecfb65355d78292",
     "caption": "ec8afc7ba8c904360310b1fad7092e1b19e283f410ad9c645032c66e192abbde"
   },
-  "claim_queue_id": null
+  "claim_queue_id": null,
+  "reel_posted": true,
+  "instagram_reel_media_id": "18094359266273365",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-27T15:26:00.415515-05:00"
 }
