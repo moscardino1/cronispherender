@@ -1,7 +1,7 @@
 {
   "date": "2026-12-27",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Hot News: 2026-12-27]",
   "title": "Power over Ethernet sends data and electricity through one cable.",
   "narration": "Engadget reports that Power over Ethernet lets one cable carry both data and electricity to compatible devices. That means a security camera or Wi-Fi access point can run without a separate power adapter or nearby outlet. Standard PoE supplies up to 15.4 watts per port, while PoE+ supplies up to 30 watts. Cable losses reduce the power reaching a device, and a switch's total power budget limits how many devices can run at once. Users still need a compatible PoE switch or injector, and each device must support the appropriate standard.",
@@ -172,5 +172,10 @@
     "quality": "443690482f9e5b0930bd604b9cd2e516f4477907eb532c914cbebf9b82e4f618",
     "caption": "b5bb7a799e7b6ae214f8c90da23a051652f97dd398ff75763b957715af0d4aca"
   },
-  "claim_queue_id": null
+  "claim_queue_id": null,
+  "reel_posted": true,
+  "instagram_reel_media_id": "18209649502333051",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-27T09:00:46.206893-05:00"
 }
