@@ -1,0 +1,176 @@
+{
+  "date": "2026-12-27",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Hot News: 2026-12-27]",
+  "title": "Power over Ethernet sends data and electricity through one cable.",
+  "narration": "Engadget reports that Power over Ethernet lets one cable carry both data and electricity to compatible devices. That means a security camera or Wi-Fi access point can run without a separate power adapter or nearby outlet. Standard PoE supplies up to 15.4 watts per port, while PoE+ supplies up to 30 watts. Cable losses reduce the power reaching a device, and a switch's total power budget limits how many devices can run at once. Users still need a compatible PoE switch or injector, and each device must support the appropriate standard.",
+  "editorial_sources": [
+    "https://www.engadget.com/2352438/devices-you-can-power-with-ethernet/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-27T08:57:55.393693-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "ec1e0c730f31e614bd17202aca5cadb9ebc77152d0b1552d6855a267725c3d66",
+  "visual_assets": [
+    {
+      "stock_url": "https://www.pexels.com/video/a-close-up-video-of-cable-wires-connected-on-a-motherboard-7140937/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "7140937",
+      "stock_video_url": "https://videos.pexels.com/video-files/7140937/7140937-sd_960_540_24fps.mp4",
+      "stock_title": "a close up video of cable wires connected on a motherboard 7140937",
+      "stock_description": "",
+      "stock_author": "MrColo",
+      "stock_author_url": "https://www.pexels.com/@mrcolo-12653218",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "Ethernet cable plugged into device",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "5d35c351ea1a26722f879a9eead43f60d66896ab123ef8230172a097a312ff8f",
+        "timing": {
+          "start": 0.0,
+          "end": 7.2425
+        },
+        "query": "Ethernet cable plugged into device",
+        "anchors": [
+          "cable"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "b8410f19f5651d4b5819ba989bd64f6dda75c4ae09204353400c6341ef8df1f9",
+        "review_media_sha256": "83ab6141aeca320ed89ed240d0a90f050326df890b3531a4da512d9344358f74"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "scene_sha256": "b8410f19f5651d4b5819ba989bd64f6dda75c4ae09204353400c6341ef8df1f9",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "83ab6141aeca320ed89ed240d0a90f050326df890b3531a4da512d9344358f74",
+        "frames": [
+          {
+            "at_seconds": 0.869,
+            "frame_sha256": "18db50afb5691e496b8ff0f90354b0f3dbd4184164203a483ace7535b2bd6a97"
+          },
+          {
+            "at_seconds": 3.621,
+            "frame_sha256": "d7c094e2fdead16373fb044f4dd6ea1412afb0bb3e978658be0fea7cfac92e97"
+          },
+          {
+            "at_seconds": 6.373,
+            "frame_sha256": "e86712ff74f3e7ca8bd0f3fe4f0d3b16d2a70b3bfede78900f9fca796a635a09"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "7140937",
+          "matched_terms": [
+            "cable"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "cable"
+          ]
+        }
+      }
+    },
+    {
+      "scene": 2,
+      "kind": "credited_still",
+      "stock_url": "https://www.pexels.com/photo/cables-connected-to-ethernet-ports-2881232/",
+      "stock_author": "Brett Sayles",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative photo",
+      "photo": {
+        "provider": "Pexels",
+        "remote_id": "2881232",
+        "url": "https://images.pexels.com/photos/2881232/pexels-photo-2881232.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "source_url": "https://www.pexels.com/photo/cables-connected-to-ethernet-ports-2881232/",
+        "description": "Detailed view of blue ethernet cables connected to a network switch in a data center.",
+        "author": "Brett Sayles",
+        "title": "Detailed view of blue ethernet cables connected to a network switch in a data center.",
+        "license": "Pexels License",
+        "license_url": "https://www.pexels.com/license/",
+        "context": "Illustrative photo",
+        "changes": "Cropped; headline overlay",
+        "query": "network switch with cables",
+        "sha256": "6cace2e570417653f750b108229869d7ec8aa5530593af158197cb27f09a7341"
+      }
+    },
+    {
+      "scene": 3,
+      "kind": "credited_still",
+      "stock_url": "https://www.pexels.com/photo/ethernet-switch-with-connected-cables-on-wooden-surface-32698413/",
+      "stock_author": "Pascal \ud83d\udcf7",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative photo",
+      "photo": {
+        "provider": "Pexels",
+        "remote_id": "32698413",
+        "url": "https://images.pexels.com/photos/32698413/pexels-photo-32698413.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "source_url": "https://www.pexels.com/photo/ethernet-switch-with-connected-cables-on-wooden-surface-32698413/",
+        "description": "Close-up of a TP-Link Ethernet switch with yellow, red, and white cables connected.",
+        "author": "Pascal \ud83d\udcf7",
+        "title": "Close-up of a TP-Link Ethernet switch with yellow, red, and white cables connected.",
+        "license": "Pexels License",
+        "license_url": "https://www.pexels.com/license/",
+        "context": "Illustrative photo",
+        "changes": "Cropped; headline overlay",
+        "query": "compatible PoE switch",
+        "sha256": "738df8d31e4acffa569f54d1180570e8f9efb3757bb756529d942bdb212141b0"
+      }
+    }
+  ],
+  "one_button_run_id": "52118075348",
+  "white_meme_art": "met_925118",
+  "fresh_hot_delivery": true,
+  "fresh_hot_manifest_sha256": "4fa5f7f7a7b68f586f66cfc358812d35312ba647aa3da0b555d3f0268f49d7fd",
+  "nautico_music": {
+    "version": "nautico-single-v1",
+    "track": "MIAMI XMAS",
+    "offset": 276.741,
+    "source_sha256": "28763b1db5447601ec9776740d3712adc04e49338e6a5d6bbd275bdac896d982"
+  },
+  "review_files": {
+    "evening-briefing.mp4": "ec1e0c730f31e614bd17202aca5cadb9ebc77152d0b1552d6855a267725c3d66",
+    "reel_cover.jpg": "8344500d3029346f9d743f81c8f19f87f57893d177d2e3d4ca71bdf1f67504c4",
+    "series_end_card.png": "a209744ceaef2f979538ec0a355d9f9e9e864d9658e19169db14c2e067e3dd10",
+    "source_end_card.png": "a209744ceaef2f979538ec0a355d9f9e9e864d9658e19169db14c2e067e3dd10",
+    "script.json": "ac502cc98393948a0d2566f261195aac84cf82a4c6aaa7938622c10ac9d6cfd4",
+    "video_quality.json": "443690482f9e5b0930bd604b9cd2e516f4477907eb532c914cbebf9b82e4f618",
+    "caption.txt": "b5bb7a799e7b6ae214f8c90da23a051652f97dd398ff75763b957715af0d4aca",
+    "cover_footage_frame.jpg": "397adb5e04a66943f386ba7f2e8d7ca2cfa6daf24435ceae34bced7184979f33"
+  },
+  "caption_digest": "b5bb7a799e7b6ae214f8c90da23a051652f97dd398ff75763b957715af0d4aca",
+  "rotating_cover": {
+    "key": "2026-12-27-hot-52118075348",
+    "color": "black",
+    "cover_sha256": "8344500d3029346f9d743f81c8f19f87f57893d177d2e3d4ca71bdf1f67504c4"
+  },
+  "story_claim": "c120088448033a0343d6155a707849036fc145bbbe4b594503d93a54d499e351",
+  "story_artifact": {
+    "video": "ec1e0c730f31e614bd17202aca5cadb9ebc77152d0b1552d6855a267725c3d66",
+    "cover": "8344500d3029346f9d743f81c8f19f87f57893d177d2e3d4ca71bdf1f67504c4",
+    "follow_card": "a209744ceaef2f979538ec0a355d9f9e9e864d9658e19169db14c2e067e3dd10",
+    "credits_card": "a209744ceaef2f979538ec0a355d9f9e9e864d9658e19169db14c2e067e3dd10",
+    "script": "ac502cc98393948a0d2566f261195aac84cf82a4c6aaa7938622c10ac9d6cfd4",
+    "quality": "443690482f9e5b0930bd604b9cd2e516f4477907eb532c914cbebf9b82e4f618",
+    "caption": "b5bb7a799e7b6ae214f8c90da23a051652f97dd398ff75763b957715af0d4aca"
+  },
+  "claim_queue_id": null
+}
