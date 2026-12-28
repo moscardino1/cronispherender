@@ -1,0 +1,135 @@
+{
+  "date": "2026-12-28",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Hot News: 2026-12-28]",
+  "title": "President Trump will not sign the chip export bill but will not veto it, so it can become law.",
+  "narration": "President Trump will not sign the chip export bill but will not veto it, so it can become law. The law bans sales of Nvidia's most advanced Blackwell chips to China. Companies must verify chip locations before exporting them. Congress passed the measure unanimously last week. Trump previously said he would reluctantly sign it. He now calls it misguided and warns it could seriously damage U.S.-China relations. China's commerce ministry criticized the law and threatened retaliatory action.",
+  "editorial_sources": [
+    "https://www.theverge.com/ai-artificial-intelligence/1062867/trump-export-controls-modernization-act",
+    "https://www.theguardian.com/us-news/2026/dec/27/trump-chip-export-sales-china-legislation"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-28T10:44:28.094528-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "2db94bab749c590429b184aae2ca1593580ae438e6ba86a36d0848fc3b149cac",
+  "visual_assets": [
+    {
+      "stock_url": "https://www.pexels.com/video/close-up-shot-of-electronic-chip-6755158/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "6755158",
+      "stock_video_url": "https://videos.pexels.com/video-files/6755158/6755158-sd_960_540_25fps.mp4",
+      "stock_title": "close up shot of electronic chip 6755158",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "semiconductor chip circuit",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "5d92a2fb45c31c9add8eee83410e92d06055690cb82c0377806687833ca270c5",
+        "timing": {
+          "start": 0.0,
+          "end": 5.555
+        },
+        "query": "semiconductor chip circuit",
+        "anchors": [
+          "chip",
+          "circuit",
+          "computer",
+          "semiconductor"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "378d036b1c9356cf6df27fed88c723f310557f4a1ad2a4cfac5f85bcaa627303",
+        "review_media_sha256": "65891b324ab4418fdb533ad588fdde80a1c15afb5c8d534e7df0001a52fb84d7"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "scene_sha256": "378d036b1c9356cf6df27fed88c723f310557f4a1ad2a4cfac5f85bcaa627303",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "65891b324ab4418fdb533ad588fdde80a1c15afb5c8d534e7df0001a52fb84d7",
+        "frames": [
+          {
+            "at_seconds": 0.667,
+            "frame_sha256": "1591af674b9bac8fd5e9337b4a3f5746a0db89e698720fc9a16f17a1d408ea47"
+          },
+          {
+            "at_seconds": 2.777,
+            "frame_sha256": "d4757f54f867263009b249947e3cd19cac61777fb2291622c6e5a523209803fa"
+          },
+          {
+            "at_seconds": 4.888,
+            "frame_sha256": "888b10d3963e90cf3d4369b94d96c3e9cc0d6c673db5de423641c6025647803c"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "6755158",
+          "matched_terms": [
+            "chip"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "chip",
+            "circuit",
+            "computer",
+            "semiconductor"
+          ]
+        }
+      }
+    }
+  ],
+  "one_button_run_id": "52327606650",
+  "white_meme_art": "met_435868",
+  "fresh_hot_delivery": true,
+  "fresh_hot_manifest_sha256": "2dd83b4df2091a2b5f59cef3891328dec2afbfcb63f680d58e58280ebdacfeb8",
+  "nautico_music": {
+    "version": "nautico-single-v1",
+    "track": "Pitch it",
+    "offset": 441.232,
+    "source_sha256": "28763b1db5447601ec9776740d3712adc04e49338e6a5d6bbd275bdac896d982"
+  },
+  "review_files": {
+    "evening-briefing.mp4": "2db94bab749c590429b184aae2ca1593580ae438e6ba86a36d0848fc3b149cac",
+    "reel_cover.jpg": "ad32c8b6b6c8818f4e28393af20d54b24c6f2d3eabaade09c4cafd9e58d54668",
+    "series_end_card.png": "0875cb3481ae5c82df32cfc53573c2d389fbf508e017b6fdd99a7c130dc1b2f5",
+    "source_end_card.png": "0875cb3481ae5c82df32cfc53573c2d389fbf508e017b6fdd99a7c130dc1b2f5",
+    "script.json": "521136a456a693fa01b7fc9f90fde4cd8ef35ed3618a87a8bfa135fd58c463df",
+    "video_quality.json": "961783524abd260301780c88796f85b9f8b4320cebb1df0bec78b7b6bb3f0839",
+    "caption.txt": "eed23817d94552dcb2be02ee1171617767c9547945334e99517ab5b513258192",
+    "cover_footage_frame.jpg": "efcd5f976b0163712171054aa291239ee8b9680a6e0dc16694b6b5b65bbe2891"
+  },
+  "caption_digest": "eed23817d94552dcb2be02ee1171617767c9547945334e99517ab5b513258192",
+  "rotating_cover": {
+    "key": "2026-12-28-hot-52327606650",
+    "color": "green",
+    "cover_sha256": "ad32c8b6b6c8818f4e28393af20d54b24c6f2d3eabaade09c4cafd9e58d54668"
+  },
+  "story_claim": "4f87e9c4adbfd75bce9e970fe9a95973785289476ca9f5863e2a6ebcf10ee9f0",
+  "story_artifact": {
+    "video": "2db94bab749c590429b184aae2ca1593580ae438e6ba86a36d0848fc3b149cac",
+    "cover": "ad32c8b6b6c8818f4e28393af20d54b24c6f2d3eabaade09c4cafd9e58d54668",
+    "follow_card": "0875cb3481ae5c82df32cfc53573c2d389fbf508e017b6fdd99a7c130dc1b2f5",
+    "credits_card": "0875cb3481ae5c82df32cfc53573c2d389fbf508e017b6fdd99a7c130dc1b2f5",
+    "script": "521136a456a693fa01b7fc9f90fde4cd8ef35ed3618a87a8bfa135fd58c463df",
+    "quality": "961783524abd260301780c88796f85b9f8b4320cebb1df0bec78b7b6bb3f0839",
+    "caption": "eed23817d94552dcb2be02ee1171617767c9547945334e99517ab5b513258192"
+  },
+  "claim_queue_id": null
+}
