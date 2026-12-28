@@ -1,7 +1,7 @@
 {
   "date": "2026-12-28",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Hot News: 2026-12-28]",
   "title": "President Trump will not sign the chip export bill but will not veto it, so it can become law.",
   "narration": "President Trump will not sign the chip export bill but will not veto it, so it can become law. The law bans sales of Nvidia's most advanced Blackwell chips to China. Companies must verify chip locations before exporting them. Congress passed the measure unanimously last week. Trump previously said he would reluctantly sign it. He now calls it misguided and warns it could seriously damage U.S.-China relations. China's commerce ministry criticized the law and threatened retaliatory action.",
@@ -131,5 +131,10 @@
     "quality": "961783524abd260301780c88796f85b9f8b4320cebb1df0bec78b7b6bb3f0839",
     "caption": "eed23817d94552dcb2be02ee1171617767c9547945334e99517ab5b513258192"
   },
-  "claim_queue_id": null
+  "claim_queue_id": null,
+  "reel_posted": true,
+  "instagram_reel_media_id": "18141157957729234",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-28T10:47:14.336245-05:00"
 }
