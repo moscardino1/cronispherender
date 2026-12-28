@@ -934,6 +934,7 @@ def build_hot_candidate(policy, kit, complete, *, attempts=5):
     """Select and build; the caller owns completion and any delivery authority."""
     from tools.daily_news_sources import NoEligibleSourcePair, collect_fresh_reports, shared_development_words
     from tools.evening_script import EditorialRejected
+    from tools.prepublish_qa import QARejected
     from tools.white_footage import FootageMetadataNoMatch
 
     day = policy["date"]
@@ -961,7 +962,7 @@ def build_hot_candidate(policy, kit, complete, *, attempts=5):
                 folder = Path(out)
                 build(folder, sources, policy, kit)
                 return complete(folder, day)
-        except (EditorialRejected, FootageMetadataNoMatch) as exc:
+        except (EditorialRejected, FootageMetadataNoMatch, QARejected) as exc:
             detail = " ".join(str(exc).split())[:500]
             if isinstance(exc, FootageMetadataNoMatch):
                 detail = f"scene={exc.scene} reason={exc.reason}"
