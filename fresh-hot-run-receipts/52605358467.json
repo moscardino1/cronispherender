@@ -1,7 +1,7 @@
 {
   "date": "2026-12-29",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Hot News: 2026-12-29]",
   "title": "Anthropic removed hidden Umber Finch module from Claude Desktop app.",
   "narration": "Anthropic removed a hidden Umber Finch module from its Claude Desktop app after backlash called it spyware. Developer Wild Variable found the module ran 153 system queries and produced a report with 136 data fields. The data included hardware details, security software status, unique machine IDs, Windows license status, and counts of keyboard and mouse activity inside the app. The company states the test did not read chats, documents, or anything typed, and that it is deleting the collected data. Users can remove inactive code by updating to the latest Claude Desktop app version.",
@@ -194,5 +194,10 @@
     "quality": "00ba4b02a6cfe3972ea47e2a4dea11300198a3964e89dfaa6e8b3458276ee4d1",
     "caption": "a5cbb68201cc135ee7bc137e5d6ecb56aaa71fe40faec7ffd590a9ad08a1d1f4"
   },
-  "claim_queue_id": null
+  "claim_queue_id": null,
+  "reel_posted": true,
+  "instagram_reel_media_id": "18044758253899354",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-29T15:31:02.342843-05:00"
 }
