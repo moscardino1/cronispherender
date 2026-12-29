@@ -1,7 +1,7 @@
 {
   "date": "2026-12-29",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Hot News: 2026-12-29]",
   "title": "Sony may have trained AI on PlayStation user data since September.",
   "narration": "Sony may have used personal data from PlayStation accounts to train AI models since September, according to The Verge. The Verge reports Sony emailed users on December 26th about a privacy policy change effective September 29th, 2026. The policy lets Sony use names, usernames, passwords, email addresses, physical addresses, dates of birth and billing information to develop and train artificial intelligence and machine learning models. Sony has not provided a clear way for users to keep their personal information out of AI training datasets. The Verge asked Sony whether users can opt out and said it will update if it hears back.",
@@ -124,5 +124,10 @@
     "quality": "b289e8ff558250dc626a06a605777457978a407ba404c58adf397d26a78cd90c",
     "caption": "0d087ce89ff12be93a3e9dd3fd477218eb6ac8f34a2fce4db3cfa27feadf1542"
   },
-  "claim_queue_id": null
+  "claim_queue_id": null,
+  "reel_posted": true,
+  "instagram_reel_media_id": "18124769900083283",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-29T17:05:14.216786-05:00"
 }
