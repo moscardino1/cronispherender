@@ -1,0 +1,198 @@
+{
+  "date": "2026-12-29",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Hot News: 2026-12-29]",
+  "title": "Anthropic removed hidden Umber Finch module from Claude Desktop app.",
+  "narration": "Anthropic removed a hidden Umber Finch module from its Claude Desktop app after backlash called it spyware. Developer Wild Variable found the module ran 153 system queries and produced a report with 136 data fields. The data included hardware details, security software status, unique machine IDs, Windows license status, and counts of keyboard and mouse activity inside the app. The company states the test did not read chats, documents, or anything typed, and that it is deleting the collected data. Users can remove inactive code by updating to the latest Claude Desktop app version.",
+  "editorial_sources": [
+    "https://www.theverge.com/ai-artificial-intelligence/1063167/anthropic-claude-umber-finch-module-device-scanner",
+    "https://www.engadget.com/2358950/anthropic-removes-device-fingerprinting-code-from-claude-apps/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-29T15:28:02.331409-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "88a1a42b7e11ddd8f4eee6ab4b9917c3b27da87791577ade1d7687e4b820cf9d",
+  "visual_assets": [
+    {
+      "scene": 0,
+      "kind": "credited_still",
+      "stock_url": "https://www.pexels.com/photo/modern-workspace-with-computer-and-keyboard-28297696/",
+      "stock_author": "Alan Quirv\u00e1n",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative photo",
+      "photo": {
+        "provider": "Pexels",
+        "remote_id": "28297696",
+        "url": "https://images.pexels.com/photos/28297696/pexels-photo-28297696.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "source_url": "https://www.pexels.com/photo/modern-workspace-with-computer-and-keyboard-28297696/",
+        "description": "A sleek and modern workspace featuring a desktop computer, keyboard, and speaker.",
+        "author": "Alan Quirv\u00e1n",
+        "title": "A sleek and modern workspace featuring a desktop computer, keyboard, and speaker.",
+        "license": "Pexels License",
+        "license_url": "https://www.pexels.com/license/",
+        "context": "Illustrative photo",
+        "changes": "Cropped; headline overlay",
+        "query": "desktop",
+        "sha256": "e2164a32e2eddf08a312df4eb5067bf98cba8db5cc511cf50a55940a310fcb73"
+      }
+    },
+    {
+      "scene": 1,
+      "kind": "credited_still",
+      "stock_url": "https://www.pexels.com/photo/a-person-wearing-white-long-sleeves-holding-a-piece-of-paper-on-a-wooden-table-9034223/",
+      "stock_author": "RDNE Stock project",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative photo",
+      "photo": {
+        "provider": "Pexels",
+        "remote_id": "9034223",
+        "url": "https://images.pexels.com/photos/9034223/pexels-photo-9034223.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "source_url": "https://www.pexels.com/photo/a-person-wearing-white-long-sleeves-holding-a-piece-of-paper-on-a-wooden-table-9034223/",
+        "description": "Close-up of hands reviewing business report with colorful charts and graphs on a wooden desk.",
+        "author": "RDNE Stock project",
+        "title": "Close-up of hands reviewing business report with colorful charts and graphs on a wooden desk.",
+        "license": "Pexels License",
+        "license_url": "https://www.pexels.com/license/",
+        "context": "Illustrative photo",
+        "changes": "Cropped; headline overlay",
+        "query": "report",
+        "sha256": "9ba1f3b00f92d1218d9fdbb54d3674c4f28ac345c63751860c91fa035f7d0069"
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/woman-using-a-laptop-8523640/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "8523640",
+      "stock_video_url": "https://videos.pexels.com/video-files/8523640/8523640-sd_960_540_25fps.mp4",
+      "stock_title": "woman using a laptop 8523640",
+      "stock_description": "",
+      "stock_author": "olia danilevich",
+      "stock_author_url": "https://www.pexels.com/@olia-danilevich",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "MacBook laptop screen in use",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "afafd6ddc82255b8373899e4aec8a5589a17744e98f3f2d2896dad0f28af1c41",
+        "timing": {
+          "start": 32.265,
+          "end": 37.2405
+        },
+        "query": "MacBook laptop screen in use",
+        "anchors": [
+          "computer",
+          "desktop",
+          "keyboard",
+          "laptop",
+          "monitor",
+          "screen",
+          "workstation"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "01f94765438e72d53ce24587fe85f139475b805c60c444e2306c8d087e77bfbf",
+        "review_media_sha256": "cadb4e3b25321ed7f32787c333ac8af4ab58a2dbc8cb833ad54db6c1a4143bff"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "scene_sha256": "01f94765438e72d53ce24587fe85f139475b805c60c444e2306c8d087e77bfbf",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "cadb4e3b25321ed7f32787c333ac8af4ab58a2dbc8cb833ad54db6c1a4143bff",
+        "frames": [
+          {
+            "at_seconds": 0.597,
+            "frame_sha256": "6c12bbc8a356266e5b2e3c937a8d74325175d5b66333ba65d027d0d4403d9698"
+          },
+          {
+            "at_seconds": 2.488,
+            "frame_sha256": "c4447d708824d8a11cf7fcc9ce3f8e5bf1c230f3fa148c550aa13561926ee142"
+          },
+          {
+            "at_seconds": 4.378,
+            "frame_sha256": "8518d3cd4a779d724d0cd8401ee31337503f6ece7edf482b0dd00588299a4041"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "8523640",
+          "matched_terms": [
+            "laptop",
+            "using"
+          ],
+          "rejected_terms_checked": [
+            "aircraft",
+            "airplane",
+            "aviation",
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "parachute",
+            "plane",
+            "skydive",
+            "skydiving",
+            "still photographs",
+            "synthetic_or_still",
+            "tarmac",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "computer",
+            "desktop",
+            "keyboard",
+            "laptop",
+            "monitor",
+            "screen",
+            "workstation"
+          ]
+        }
+      }
+    }
+  ],
+  "one_button_run_id": "52605358467",
+  "white_meme_art": "met_436838",
+  "fresh_hot_delivery": true,
+  "fresh_hot_manifest_sha256": "41fa2bd2c78b41af288cfadf508ede6c29dba248cb47f15f68cd1c873cf9fe09",
+  "nautico_music": {
+    "version": "nautico-single-v1",
+    "track": "Tickets",
+    "offset": 614.207,
+    "source_sha256": "28763b1db5447601ec9776740d3712adc04e49338e6a5d6bbd275bdac896d982"
+  },
+  "review_files": {
+    "evening-briefing.mp4": "88a1a42b7e11ddd8f4eee6ab4b9917c3b27da87791577ade1d7687e4b820cf9d",
+    "reel_cover.jpg": "727499e17fd1308f2b345c92ad0170fa09c40aabf3e857fc09eb813676d1b42b",
+    "series_end_card.png": "cc65c9471120500ea9168b4a74c07ddb9234651d0b49b9c51b5284f568c62247",
+    "source_end_card.png": "cc65c9471120500ea9168b4a74c07ddb9234651d0b49b9c51b5284f568c62247",
+    "script.json": "ec0a858226948df936826ebe2204eae23a7853164ab74bb0fbc9087b33856f24",
+    "video_quality.json": "00ba4b02a6cfe3972ea47e2a4dea11300198a3964e89dfaa6e8b3458276ee4d1",
+    "caption.txt": "a5cbb68201cc135ee7bc137e5d6ecb56aaa71fe40faec7ffd590a9ad08a1d1f4",
+    "cover_footage_frame.jpg": "8ed5c07c9d4c3b1799fb255c542b68ccd38d6ed2f0c08b53b6577c246df5970d"
+  },
+  "caption_digest": "a5cbb68201cc135ee7bc137e5d6ecb56aaa71fe40faec7ffd590a9ad08a1d1f4",
+  "rotating_cover": {
+    "key": "2026-12-29-hot-52605358467",
+    "color": "yellow",
+    "cover_sha256": "727499e17fd1308f2b345c92ad0170fa09c40aabf3e857fc09eb813676d1b42b"
+  },
+  "story_claim": "3346dd8f36458d5a76f7d6c318096b62972e66e3d0e1a18981cb90c50ebd82f5",
+  "story_artifact": {
+    "video": "88a1a42b7e11ddd8f4eee6ab4b9917c3b27da87791577ade1d7687e4b820cf9d",
+    "cover": "727499e17fd1308f2b345c92ad0170fa09c40aabf3e857fc09eb813676d1b42b",
+    "follow_card": "cc65c9471120500ea9168b4a74c07ddb9234651d0b49b9c51b5284f568c62247",
+    "credits_card": "cc65c9471120500ea9168b4a74c07ddb9234651d0b49b9c51b5284f568c62247",
+    "script": "ec0a858226948df936826ebe2204eae23a7853164ab74bb0fbc9087b33856f24",
+    "quality": "00ba4b02a6cfe3972ea47e2a4dea11300198a3964e89dfaa6e8b3458276ee4d1",
+    "caption": "a5cbb68201cc135ee7bc137e5d6ecb56aaa71fe40faec7ffd590a9ad08a1d1f4"
+  },
+  "claim_queue_id": null
+}
