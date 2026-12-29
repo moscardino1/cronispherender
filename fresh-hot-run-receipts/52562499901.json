@@ -1,7 +1,7 @@
 {
   "date": "2026-12-29",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Hot News: 2026-12-29]",
   "title": "Google says hacker stole code from two Gemini AI models.",
   "narration": "Google says an attacker stole code from its Gemini 4 Hydrogen and Carbon models. The hacker exploited a vulnerability involving an employee credential to enter a cloud testing environment. Google blocked access after the attacker obtained some part of the code. The company found no signs of model tampering, insider involvement, or access to customer, user, or training data. Google is working with law enforcement to investigate and identify the attacker.",
@@ -155,5 +155,10 @@
     "quality": "37b475c78386bec35264aaf77bf14ffefe703ea3a4e4c9db37f51aa1fbff092d",
     "caption": "cd44ce957a6515c05764037ec7e60b0e21717c2674560fb00feeb6f6ec2f3d56"
   },
-  "claim_queue_id": null
+  "claim_queue_id": null,
+  "reel_posted": true,
+  "instagram_reel_media_id": "17987365041131945",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-29T11:33:06.217985-05:00"
 }
