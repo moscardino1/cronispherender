@@ -1,0 +1,159 @@
+{
+  "date": "2026-12-29",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Hot News: 2026-12-29]",
+  "title": "Google says hacker stole code from two Gemini AI models.",
+  "narration": "Google says an attacker stole code from its Gemini 4 Hydrogen and Carbon models. The hacker exploited a vulnerability involving an employee credential to enter a cloud testing environment. Google blocked access after the attacker obtained some part of the code. The company found no signs of model tampering, insider involvement, or access to customer, user, or training data. Google is working with law enforcement to investigate and identify the attacker.",
+  "editorial_sources": [
+    "https://www.engadget.com/2358887/google-says-a-hacker-stole-code-from-two-of-its-gemini-ai-models/",
+    "https://www.cnbc.com/2026/12/29/google-says-attacker-stole-code-of-gemini-ai-models-in-cyber-breach.html"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-29T11:29:44.383091-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "cb171a7a1f7849f7c0b1c6d9a07861e13b3120297e46bd011450281faee97624",
+  "visual_assets": [
+    {
+      "scene": 0,
+      "kind": "credited_still",
+      "stock_url": "https://www.pexels.com/photo/hacker-in-hoodie-working-on-cybersecurity-code-34258666/",
+      "stock_author": "Julio Lopez",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative photo",
+      "photo": {
+        "provider": "Pexels",
+        "remote_id": "34258666",
+        "url": "https://images.pexels.com/photos/34258666/pexels-photo-34258666.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "source_url": "https://www.pexels.com/photo/hacker-in-hoodie-working-on-cybersecurity-code-34258666/",
+        "description": "Person wearing a hoodie typing code on a computer screen with green text, depicting hacking scene.",
+        "author": "Julio Lopez",
+        "title": "Person wearing a hoodie typing code on a computer screen with green text, depicting hacking scene.",
+        "license": "Pexels License",
+        "license_url": "https://www.pexels.com/license/",
+        "context": "Illustrative photo",
+        "changes": "Cropped; headline overlay",
+        "query": "attacker stole code",
+        "sha256": "edae8c845b52b1187f2155ba6a935cf34a4d87fec93887c12db8f961a88d1ae2"
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/person-typing-on-a-laptop-8479049/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "8479049",
+      "stock_video_url": "https://videos.pexels.com/video-files/8479049/8479049-sd_960_540_25fps.mp4",
+      "stock_title": "person typing on a laptop 8479049",
+      "stock_description": "",
+      "stock_author": "ArtHouse Studio",
+      "stock_author_url": "https://www.pexels.com/@arthousestudio",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer laptop workstation",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "ef3f1ba697cd4f911922c5b693b168a50ddf2b5abc7504b311c757f91bbd2b1e",
+        "timing": {
+          "start": 23.04,
+          "end": 27.8565
+        },
+        "query": "computer laptop workstation",
+        "anchors": [
+          "computer",
+          "laptop",
+          "server",
+          "data"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "1eae9cb7aef5113962eba8595b70091ba51a077e64c8d4a4fe15146027f03a15",
+        "review_media_sha256": "566c4c286b1f00f9bface07acefe981d9d2c306dbd4ce8ed03be86dc003b5840"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "scene_sha256": "1eae9cb7aef5113962eba8595b70091ba51a077e64c8d4a4fe15146027f03a15",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "566c4c286b1f00f9bface07acefe981d9d2c306dbd4ce8ed03be86dc003b5840",
+        "frames": [
+          {
+            "at_seconds": 0.578,
+            "frame_sha256": "bca631fc72ff5edc47181d5ecde7b0489a8d4d519d88f4c0e4a9152beca10384"
+          },
+          {
+            "at_seconds": 2.408,
+            "frame_sha256": "f67fb2071ce9be41be2c0f6e2b273376f60c7d5ffa5ed2a37808007fd7d5704d"
+          },
+          {
+            "at_seconds": 4.239,
+            "frame_sha256": "bf632928928a7c951165262f3bf9e270da4f1c960ef23784fe831a6467131ef4"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "8479049",
+          "matched_terms": [
+            "laptop"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "computer",
+            "data",
+            "laptop",
+            "server"
+          ]
+        }
+      }
+    }
+  ],
+  "one_button_run_id": "52562499901",
+  "white_meme_art": "village-school",
+  "fresh_hot_delivery": true,
+  "fresh_hot_manifest_sha256": "ad807b33241e0687ddc34a35cd04da7ea634c5c42048ba2870082e62fb6750d3",
+  "nautico_music": {
+    "version": "nautico-single-v1",
+    "track": "HIL V",
+    "offset": 1.876,
+    "source_sha256": "28763b1db5447601ec9776740d3712adc04e49338e6a5d6bbd275bdac896d982"
+  },
+  "review_files": {
+    "evening-briefing.mp4": "cb171a7a1f7849f7c0b1c6d9a07861e13b3120297e46bd011450281faee97624",
+    "reel_cover.jpg": "552f03d6217e559533948ad81c3b8e12ffc4c1c100dff8021c69bc5ca35c857b",
+    "series_end_card.png": "9edf9b9f05c475f9c83a9488797bca36c0ae6ffbb2a3ea826bd5c442fac92c18",
+    "source_end_card.png": "9edf9b9f05c475f9c83a9488797bca36c0ae6ffbb2a3ea826bd5c442fac92c18",
+    "script.json": "b0afce8ea133ccb1a95a393da03a0123487dbaa4b10fde150d1cdbcac07d5f37",
+    "video_quality.json": "37b475c78386bec35264aaf77bf14ffefe703ea3a4e4c9db37f51aa1fbff092d",
+    "caption.txt": "cd44ce957a6515c05764037ec7e60b0e21717c2674560fb00feeb6f6ec2f3d56",
+    "cover_footage_frame.jpg": "2defaf7c8689f8a5d5683bcbf32f5379a9da9f60420099c3806766e3c6dfde23"
+  },
+  "caption_digest": "cd44ce957a6515c05764037ec7e60b0e21717c2674560fb00feeb6f6ec2f3d56",
+  "rotating_cover": {
+    "key": "2026-12-29-hot-52562499901",
+    "color": "red",
+    "cover_sha256": "552f03d6217e559533948ad81c3b8e12ffc4c1c100dff8021c69bc5ca35c857b"
+  },
+  "story_claim": "e426e8fc140269e8cf3a8d544cd41e0762a259d0a799a87774e0d95d20893a7d",
+  "story_artifact": {
+    "video": "cb171a7a1f7849f7c0b1c6d9a07861e13b3120297e46bd011450281faee97624",
+    "cover": "552f03d6217e559533948ad81c3b8e12ffc4c1c100dff8021c69bc5ca35c857b",
+    "follow_card": "9edf9b9f05c475f9c83a9488797bca36c0ae6ffbb2a3ea826bd5c442fac92c18",
+    "credits_card": "9edf9b9f05c475f9c83a9488797bca36c0ae6ffbb2a3ea826bd5c442fac92c18",
+    "script": "b0afce8ea133ccb1a95a393da03a0123487dbaa4b10fde150d1cdbcac07d5f37",
+    "quality": "37b475c78386bec35264aaf77bf14ffefe703ea3a4e4c9db37f51aa1fbff092d",
+    "caption": "cd44ce957a6515c05764037ec7e60b0e21717c2674560fb00feeb6f6ec2f3d56"
+  },
+  "claim_queue_id": null
+}
