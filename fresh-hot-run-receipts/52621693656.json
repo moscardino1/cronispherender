@@ -1,0 +1,128 @@
+{
+  "date": "2026-12-29",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Hot News: 2026-12-29]",
+  "title": "Sony may have trained AI on PlayStation user data since September.",
+  "narration": "Sony may have used personal data from PlayStation accounts to train AI models since September, according to The Verge. The Verge reports Sony emailed users on December 26th about a privacy policy change effective September 29th, 2026. The policy lets Sony use names, usernames, passwords, email addresses, physical addresses, dates of birth and billing information to develop and train artificial intelligence and machine learning models. Sony has not provided a clear way for users to keep their personal information out of AI training datasets. The Verge asked Sony whether users can opt out and said it will update if it hears back.",
+  "editorial_sources": [
+    "https://www.theverge.com/games/1063188/sony-playstation-policy-update-ai-training"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-29T17:02:14.335728-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "a8cd51dd48d239c8f3c18066fef5830f4d66e8af6372bd32a602c70bbd410374",
+  "visual_assets": [
+    {
+      "stock_url": "https://www.pexels.com/video/close-up-of-old-train-tank-cars-11662310/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "11662310",
+      "stock_video_url": "https://videos.pexels.com/video-files/11662310/11662310-sd_960_540_30fps.mp4",
+      "stock_title": "close up of old train tank cars 11662310",
+      "stock_description": "",
+      "stock_author": "Matthias Groeneveld",
+      "stock_author_url": "https://www.pexels.com/@matthiasgroeneveld",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "train close up",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "4e8e60c3c72aa82a1022b0eba996593fa68f7e32b32f4872ebd2ba534f43a2c9",
+        "timing": {
+          "start": 0.0,
+          "end": 7.0175
+        },
+        "query": "train close up",
+        "anchors": [
+          "train"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "33bf77723c7bedc37204c71b15d5be3d54b74145efedd9b111be0f7c62e6fee7",
+        "review_media_sha256": "e518e95254c764c52b2526d1c167627bc62ee04812265bbc50338770d96d1db7"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "scene_sha256": "33bf77723c7bedc37204c71b15d5be3d54b74145efedd9b111be0f7c62e6fee7",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "e518e95254c764c52b2526d1c167627bc62ee04812265bbc50338770d96d1db7",
+        "frames": [
+          {
+            "at_seconds": 0.842,
+            "frame_sha256": "8bb70d0ef0bdc8f65c364b1609514cc0c0f47a4ff198b1ea80b7b11b57cc3fbb"
+          },
+          {
+            "at_seconds": 3.509,
+            "frame_sha256": "bb3a63cfb3681f65640d45ba00e4af102ea365a24059fad90502e1f688210ac1"
+          },
+          {
+            "at_seconds": 6.175,
+            "frame_sha256": "7318c536942adbd74c32c98a77c33e1b23a8ee33a081b9716c2033bb919a0960"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "11662310",
+          "matched_terms": [
+            "train"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "train"
+          ]
+        }
+      }
+    }
+  ],
+  "one_button_run_id": "52621693656",
+  "white_meme_art": "eavesdropper",
+  "fresh_hot_delivery": true,
+  "fresh_hot_manifest_sha256": "7652fbd8c135e6660c115f9ca4e8ffd294587f75d0b4e0426a9f8ba7be6bad56",
+  "nautico_music": {
+    "version": "nautico-single-v1",
+    "track": "mgltng",
+    "offset": 123.547,
+    "source_sha256": "28763b1db5447601ec9776740d3712adc04e49338e6a5d6bbd275bdac896d982"
+  },
+  "review_files": {
+    "evening-briefing.mp4": "a8cd51dd48d239c8f3c18066fef5830f4d66e8af6372bd32a602c70bbd410374",
+    "reel_cover.jpg": "8c2e9b46bc0f5fb26788c35f86be99725325eb96c2e3dd92df8e82401c91535c",
+    "series_end_card.png": "24fbd993d044562a9548621014dfb94dfd9a5136f2cf9dd783721711c01e01d4",
+    "source_end_card.png": "24fbd993d044562a9548621014dfb94dfd9a5136f2cf9dd783721711c01e01d4",
+    "script.json": "af6f7bf1f83698d773d9c4b67a629a6b704c943989937f30916130d509dd723f",
+    "video_quality.json": "b289e8ff558250dc626a06a605777457978a407ba404c58adf397d26a78cd90c",
+    "caption.txt": "0d087ce89ff12be93a3e9dd3fd477218eb6ac8f34a2fce4db3cfa27feadf1542",
+    "cover_footage_frame.jpg": "c7ba7a3590383bd5ceedf9952f9589bfbaf8165bffb8ce80a8065b42a67eb97d"
+  },
+  "caption_digest": "0d087ce89ff12be93a3e9dd3fd477218eb6ac8f34a2fce4db3cfa27feadf1542",
+  "rotating_cover": {
+    "key": "2026-12-29-hot-52621693656",
+    "color": "green",
+    "cover_sha256": "8c2e9b46bc0f5fb26788c35f86be99725325eb96c2e3dd92df8e82401c91535c"
+  },
+  "story_claim": "a95ee94a7c6ff2919ddfd3d9f8561fef9edcba20528f7628adf4c4ed2ced5988",
+  "story_artifact": {
+    "video": "a8cd51dd48d239c8f3c18066fef5830f4d66e8af6372bd32a602c70bbd410374",
+    "cover": "8c2e9b46bc0f5fb26788c35f86be99725325eb96c2e3dd92df8e82401c91535c",
+    "follow_card": "24fbd993d044562a9548621014dfb94dfd9a5136f2cf9dd783721711c01e01d4",
+    "credits_card": "24fbd993d044562a9548621014dfb94dfd9a5136f2cf9dd783721711c01e01d4",
+    "script": "af6f7bf1f83698d773d9c4b67a629a6b704c943989937f30916130d509dd723f",
+    "quality": "b289e8ff558250dc626a06a605777457978a407ba404c58adf397d26a78cd90c",
+    "caption": "0d087ce89ff12be93a3e9dd3fd477218eb6ac8f34a2fce4db3cfa27feadf1542"
+  },
+  "claim_queue_id": null
+}
