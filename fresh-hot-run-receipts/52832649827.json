@@ -1,7 +1,7 @@
 {
   "date": "2026-12-30",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Hot News: 2026-12-30]",
   "title": "Engadget reports that SpaceX used Anthropic's AI models to improve its Grok chatbot for more than a year.",
   "narration": "Engadget reports that SpaceX used Anthropic's AI models to improve its Grok chatbot for more than a year. The practice, called distillation, means using one model's outputs to train another model. SpaceX halted projects involving hundreds of workers after Anthropic learned about the effort. Some employees had uploaded Claude answers directly into Grok, and Anthropic secured the right to audit SpaceX's model use.",
@@ -232,5 +232,10 @@
     "quality": "c946d21899eec179bf18a6d6b5458e3f9ede49065a70386eae50c0fcbacd6575",
     "caption": "a4e2cdbf83bae1d5a96c38872b249738194b263debc8db708b8097af9c1d8db1"
   },
-  "claim_queue_id": null
+  "claim_queue_id": null,
+  "reel_posted": true,
+  "instagram_reel_media_id": "18122125040114054",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-30T15:36:14.304371-05:00"
 }
