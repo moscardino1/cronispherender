@@ -1,7 +1,7 @@
 {
   "date": "2026-12-30",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "published",
   "marker": "[Hot News: 2026-12-30]",
   "title": "Wired tests more than a dozen vacuums for pet hair.",
   "narration": "Wired reports that pet fur is tough to clean up. Short, coarse hair embeds in fabrics and carpet, while long, fluffy hair flies into hard-to-reach corners. A Wired reviewer tested more than a dozen corded, cordless, handheld, robotic, and vacuum-mop models. The Dyson Gen5Detect uses a Digital Motorbar head with 56 detangling vanes to keep hair from getting stuck. Its Fluffy Optic head shines an angled green blade of light that reveals invisible pet hair and dust on hard floors. The report does not state whether the screen\u2019s particle tracking actually improves cleaning results.",
@@ -196,5 +196,10 @@
     "quality": "32a43ae8b4baac42e91887d65aefa7efd02bb9a1ef326032472ff44c20ce5c4f",
     "caption": "6810b33654fd01fe13bb34b9d552de4e93425f14569633dee475388242c82f08"
   },
-  "claim_queue_id": null
+  "claim_queue_id": null,
+  "reel_posted": true,
+  "instagram_reel_media_id": "18124873636785440",
+  "ok": true,
+  "published": true,
+  "published_at": "2026-12-30T07:08:13.744561-05:00"
 }
