@@ -1,0 +1,236 @@
+{
+  "date": "2026-12-30",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Hot News: 2026-12-30]",
+  "title": "Engadget reports that SpaceX used Anthropic's AI models to improve its Grok chatbot for more than a year.",
+  "narration": "Engadget reports that SpaceX used Anthropic's AI models to improve its Grok chatbot for more than a year. The practice, called distillation, means using one model's outputs to train another model. SpaceX halted projects involving hundreds of workers after Anthropic learned about the effort. Some employees had uploaded Claude answers directly into Grok, and Anthropic secured the right to audit SpaceX's model use.",
+  "editorial_sources": [
+    "https://www.engadget.com/2360256/spacex-reportedly-used-anthropics-ai-models-to-train-grok/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-30T15:32:16.680202-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "f392e992d8fabe97fd5fde014256d033719709cea9945afb7861697fbed44ce6",
+  "visual_assets": [
+    {
+      "scene": 0,
+      "kind": "credited_still",
+      "stock_url": "https://www.pexels.com/photo/a-person-wearing-white-long-sleeves-holding-a-piece-of-paper-on-a-wooden-table-9034223/",
+      "stock_author": "RDNE Stock project",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative photo",
+      "photo": {
+        "provider": "Pexels",
+        "remote_id": "9034223",
+        "url": "https://images.pexels.com/photos/9034223/pexels-photo-9034223.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "source_url": "https://www.pexels.com/photo/a-person-wearing-white-long-sleeves-holding-a-piece-of-paper-on-a-wooden-table-9034223/",
+        "description": "Close-up of hands reviewing business report with colorful charts and graphs on a wooden desk.",
+        "author": "RDNE Stock project",
+        "title": "Close-up of hands reviewing business report with colorful charts and graphs on a wooden desk.",
+        "license": "Pexels License",
+        "license_url": "https://www.pexels.com/license/",
+        "context": "Illustrative photo",
+        "changes": "Cropped; headline overlay",
+        "query": "report",
+        "sha256": "9ba1f3b00f92d1218d9fdbb54d3674c4f28ac345c63751860c91fa035f7d0069"
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/person-typing-on-a-laptop-8479049/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "8479049",
+      "stock_video_url": "https://videos.pexels.com/video-files/8479049/8479049-sd_960_540_25fps.mp4",
+      "stock_title": "person typing on a laptop 8479049",
+      "stock_description": "",
+      "stock_author": "ArtHouse Studio",
+      "stock_author_url": "https://www.pexels.com/@arthousestudio",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer laptop workstation",
+      "query_provenance": {
+        "version": 1,
+        "scene": 2,
+        "scene_sha256": "5a851394584b40626bffc1d1da478e3a6d59df71116e8c06464a43eb02f7824f",
+        "timing": {
+          "start": 12.020000000000001,
+          "end": 17.575
+        },
+        "query": "computer laptop workstation",
+        "anchors": [
+          "computer",
+          "laptop",
+          "server",
+          "data"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "67555223f96a8a0c5f706fc1aa2137ce5856af8bb735982a834546285967b774",
+        "review_media_sha256": "566c4c286b1f00f9bface07acefe981d9d2c306dbd4ce8ed03be86dc003b5840"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 2,
+        "scene_sha256": "67555223f96a8a0c5f706fc1aa2137ce5856af8bb735982a834546285967b774",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "566c4c286b1f00f9bface07acefe981d9d2c306dbd4ce8ed03be86dc003b5840",
+        "frames": [
+          {
+            "at_seconds": 0.667,
+            "frame_sha256": "0716cc709716f57e7b3ea85d91d4bb599bdb257843fd9a336d88caae496d137b"
+          },
+          {
+            "at_seconds": 2.777,
+            "frame_sha256": "83d812e2864ed860514b1987ee1a2bd44224abbca573933aa1c5cbaef3e459eb"
+          },
+          {
+            "at_seconds": 4.888,
+            "frame_sha256": "0b24ddbc99a0d7e021d9da9080fed05326cd8904ddb8350eaff468f49727bb66"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "8479049",
+          "matched_terms": [
+            "laptop"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "computer",
+            "data",
+            "laptop",
+            "server"
+          ]
+        }
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/typing-code-on-laptop-in-modern-workspace-33841807/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "33841807",
+      "stock_video_url": "https://videos.pexels.com/video-files/33841807/14361583_960_540_30fps.mp4",
+      "stock_title": "typing code on laptop in modern workspace 33841807",
+      "stock_description": "",
+      "stock_author": "Emanuel Pedro",
+      "stock_author_url": "https://www.pexels.com/@emanuel-pedro-1266938328",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "computer laptop workstation",
+      "query_provenance": {
+        "version": 1,
+        "scene": 3,
+        "scene_sha256": "0f81dfcfd2154a6319d15dd504cfb65eb87c1818ad16cbb9048b14b6db38234b",
+        "timing": {
+          "start": 17.575,
+          "end": 24.9665
+        },
+        "query": "computer laptop workstation",
+        "anchors": [
+          "computer",
+          "laptop",
+          "server",
+          "data"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "2082108c3e2dfa1926dc77ac442900434243aad27ff88c14f5e7b1cdea464f95",
+        "review_media_sha256": "d4ab02031ef9864643f86462954c464a41e5421d59f51f905ed68d1995b65202"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 3,
+        "scene_sha256": "2082108c3e2dfa1926dc77ac442900434243aad27ff88c14f5e7b1cdea464f95",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "d4ab02031ef9864643f86462954c464a41e5421d59f51f905ed68d1995b65202",
+        "frames": [
+          {
+            "at_seconds": 0.887,
+            "frame_sha256": "8e5e6a4a153706e0aa89999a035e8e4e1a5068d26e5184cc076b9ba26f177f0e"
+          },
+          {
+            "at_seconds": 3.696,
+            "frame_sha256": "1dd5b2194cd2fee3a916eb48bf7398b1e5397cea00a8372a4d2902bfd4f6b290"
+          },
+          {
+            "at_seconds": 6.505,
+            "frame_sha256": "df912d937e0cbc6757273a1e39204dc04a0e38d3abde3ac79fcb953ae94c0426"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "33841807",
+          "matched_terms": [
+            "laptop"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "computer",
+            "data",
+            "laptop",
+            "server"
+          ]
+        }
+      }
+    }
+  ],
+  "one_button_run_id": "52832649827",
+  "white_meme_art": "met_435868",
+  "fresh_hot_delivery": true,
+  "fresh_hot_manifest_sha256": "9b30efa62b0740d5040321944253f302838409a3eae6aee387d96f216e94c69e",
+  "nautico_music": {
+    "version": "nautico-single-v1",
+    "track": "RomeDritta",
+    "offset": 489.538,
+    "source_sha256": "28763b1db5447601ec9776740d3712adc04e49338e6a5d6bbd275bdac896d982"
+  },
+  "review_files": {
+    "evening-briefing.mp4": "f392e992d8fabe97fd5fde014256d033719709cea9945afb7861697fbed44ce6",
+    "reel_cover.jpg": "8d501e601cadae07b9fa1a3edfe707d3d8cda07ae47e157de6ca270a3372b3a4",
+    "series_end_card.png": "0b57b0029491427b64e39332cb078f1c5c4d86a9e0d5534562367d240580b05f",
+    "source_end_card.png": "0b57b0029491427b64e39332cb078f1c5c4d86a9e0d5534562367d240580b05f",
+    "script.json": "433207ff1bd2b15244668c795f079ee4c3edf09ba4612af04a5e95625d4b49d9",
+    "video_quality.json": "c946d21899eec179bf18a6d6b5458e3f9ede49065a70386eae50c0fcbacd6575",
+    "caption.txt": "a4e2cdbf83bae1d5a96c38872b249738194b263debc8db708b8097af9c1d8db1",
+    "cover_footage_frame.jpg": "2b57d0d05b371bb7495a9602a47cb27d722f3ae9d30405dff18e8e4c120c1567"
+  },
+  "caption_digest": "a4e2cdbf83bae1d5a96c38872b249738194b263debc8db708b8097af9c1d8db1",
+  "rotating_cover": {
+    "key": "2026-12-30-hot-52832649827",
+    "color": "yellow",
+    "cover_sha256": "8d501e601cadae07b9fa1a3edfe707d3d8cda07ae47e157de6ca270a3372b3a4"
+  },
+  "story_claim": "149269ce32eb0b5af80456e5231a997129d390565e5acfee45cebf8c0b2a5783",
+  "story_artifact": {
+    "video": "f392e992d8fabe97fd5fde014256d033719709cea9945afb7861697fbed44ce6",
+    "cover": "8d501e601cadae07b9fa1a3edfe707d3d8cda07ae47e157de6ca270a3372b3a4",
+    "follow_card": "0b57b0029491427b64e39332cb078f1c5c4d86a9e0d5534562367d240580b05f",
+    "credits_card": "0b57b0029491427b64e39332cb078f1c5c4d86a9e0d5534562367d240580b05f",
+    "script": "433207ff1bd2b15244668c795f079ee4c3edf09ba4612af04a5e95625d4b49d9",
+    "quality": "c946d21899eec179bf18a6d6b5458e3f9ede49065a70386eae50c0fcbacd6575",
+    "caption": "a4e2cdbf83bae1d5a96c38872b249738194b263debc8db708b8097af9c1d8db1"
+  },
+  "claim_queue_id": null
+}
