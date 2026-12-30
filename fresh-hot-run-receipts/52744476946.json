@@ -1,0 +1,200 @@
+{
+  "date": "2026-12-30",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Hot News: 2026-12-30]",
+  "title": "Wired tests more than a dozen vacuums for pet hair.",
+  "narration": "Wired reports that pet fur is tough to clean up. Short, coarse hair embeds in fabrics and carpet, while long, fluffy hair flies into hard-to-reach corners. A Wired reviewer tested more than a dozen corded, cordless, handheld, robotic, and vacuum-mop models. The Dyson Gen5Detect uses a Digital Motorbar head with 56 detangling vanes to keep hair from getting stuck. Its Fluffy Optic head shines an angled green blade of light that reveals invisible pet hair and dust on hard floors. The report does not state whether the screen\u2019s particle tracking actually improves cleaning results.",
+  "editorial_sources": [
+    "https://www.wired.com/story/best-pet-hair-vacuums/"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2026-12-30T07:04:53.939071-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "e8c7def31f3d51b52ec7d57fe0c1b3343bb72349ecd540c38bb76912520ac429",
+  "visual_assets": [
+    {
+      "stock_url": "https://www.pexels.com/video/close-up-of-white-textured-fabric-material-30104901/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "30104901",
+      "stock_video_url": "https://videos.pexels.com/video-files/30104901/12911902_960_540_30fps.mp4",
+      "stock_title": "close up of white textured fabric material 30104901",
+      "stock_description": "",
+      "stock_author": "Nova lv",
+      "stock_author_url": "https://www.pexels.com/@nova-lv-155338973",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "fabric close up",
+      "query_provenance": {
+        "version": 1,
+        "scene": 0,
+        "scene_sha256": "cd4197a68412e28b5b34090aabef7dfef3a39afe9cd3602847920df33cdb148e",
+        "timing": {
+          "start": 0.0,
+          "end": 9.8775
+        },
+        "query": "fabric close up",
+        "anchors": [
+          "fabric"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "34aee68a9a74651171731b2ddc7bdbeaa8ee3228be2aabbce042a29d721d7c7d",
+        "review_media_sha256": "cc111fde96ce1e20e02240bf87ff7fd8f39a29f11ab155f4e04b916d5f71bdd5"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 0,
+        "scene_sha256": "34aee68a9a74651171731b2ddc7bdbeaa8ee3228be2aabbce042a29d721d7c7d",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "cc111fde96ce1e20e02240bf87ff7fd8f39a29f11ab155f4e04b916d5f71bdd5",
+        "frames": [
+          {
+            "at_seconds": 1.185,
+            "frame_sha256": "f96a39c8980555729bca8d60d406ac7c428f98116c3ef10cb3f7ec5bc79c65c9"
+          },
+          {
+            "at_seconds": 4.939,
+            "frame_sha256": "f1bcdcc2e2584e3d0222c3035c2e70036984ad7bae90bd3af632198cab180b5b"
+          },
+          {
+            "at_seconds": 8.692,
+            "frame_sha256": "0e25d3b38668c70f8d5770314b2be8f31ce33e59565133519879bc11c63a900b"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "30104901",
+          "matched_terms": [
+            "fabric"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "fabric"
+          ]
+        }
+      }
+    },
+    {
+      "stock_url": "https://www.pexels.com/video/a-person-using-a-vacuum-6195185/",
+      "stock_provider": "pexels",
+      "stock_remote_id": "6195185",
+      "stock_video_url": "https://videos.pexels.com/video-files/6195185/6195185-sd_960_540_25fps.mp4",
+      "stock_title": "a person using a vacuum 6195185",
+      "stock_description": "",
+      "stock_author": "Tima Miroshnichenko",
+      "stock_author_url": "https://www.pexels.com/@tima-miroshnichenko",
+      "stock_license": "Pexels License",
+      "stock_license_url": "https://www.pexels.com/license/",
+      "stock_context": "Illustrative footage",
+      "stock_capture_date": "",
+      "stock_query": "person testing vacuum cleaner",
+      "query_provenance": {
+        "version": 1,
+        "scene": 1,
+        "scene_sha256": "50e9316137b787892a84ccda8bbbe173c4624643cdb073c18da6b588c0e984a5",
+        "timing": {
+          "start": 9.8775,
+          "end": 16.855
+        },
+        "query": "person testing vacuum cleaner",
+        "anchors": [
+          "vacuum"
+        ],
+        "broadened": false,
+        "review_scene_sha256": "cdf43c4cb750ba2974c2d451243cc96351c70096f6b798fc21dc78c785ca8826",
+        "review_media_sha256": "b00c9a34a37ab4d1caf01a92b54bba16f7e8361577f22a5ca5be0230c0f282ca"
+      },
+      "visual_review": {
+        "stage": "source",
+        "scene": 1,
+        "scene_sha256": "cdf43c4cb750ba2974c2d451243cc96351c70096f6b798fc21dc78c785ca8826",
+        "policy_sha256": "2f640109193b950ef3e1a2f56b6cd948a80bae2f132f0cbe358dd8c6eeaa33a7",
+        "media_sha256": "b00c9a34a37ab4d1caf01a92b54bba16f7e8361577f22a5ca5be0230c0f282ca",
+        "frames": [
+          {
+            "at_seconds": 0.837,
+            "frame_sha256": "6b73df5a2d144ef3a235275ed219c7d11e0f8d8d8ce95ef5f63a79e861c5da80"
+          },
+          {
+            "at_seconds": 3.489,
+            "frame_sha256": "75efd9f298f33a6f06e097e54c9bb4fd0cc11cc169d49975db851ca8dac2b2f2"
+          },
+          {
+            "at_seconds": 6.14,
+            "frame_sha256": "404c02d3c11e847f354ae335e813ae592909f10ffde7b33c4bba02075023a311"
+          }
+        ],
+        "metadata_evidence": {
+          "method": "cleared_subject_metadata_v6",
+          "provider": "pexels",
+          "asset_id": "6195185",
+          "matched_terms": [
+            "vacuum"
+          ],
+          "rejected_terms_checked": [
+            "generated or animated scenes",
+            "known_subject_mismatch",
+            "still photographs",
+            "synthetic_or_still",
+            "unrelated stock",
+            "unsafe_stock"
+          ],
+          "rejected_terms": [],
+          "required_subjects": [
+            "vacuum"
+          ]
+        }
+      }
+    }
+  ],
+  "one_button_run_id": "52744476946",
+  "white_meme_art": "met_436838",
+  "fresh_hot_delivery": true,
+  "fresh_hot_manifest_sha256": "2f8739a5aace327a59d6a9a72bf7852ae4962f096e3b1b6bdb3ae50f5286129b",
+  "nautico_music": {
+    "version": "nautico-single-v1",
+    "track": "CN Tower",
+    "offset": 178.651,
+    "source_sha256": "28763b1db5447601ec9776740d3712adc04e49338e6a5d6bbd275bdac896d982"
+  },
+  "review_files": {
+    "evening-briefing.mp4": "e8c7def31f3d51b52ec7d57fe0c1b3343bb72349ecd540c38bb76912520ac429",
+    "reel_cover.jpg": "571e2fed21330497616e09298029ab6f79b623840b08e8d90b1803eb3df38cac",
+    "series_end_card.png": "e7238ad550ffb2ec4e387944256f4944d1f3152cd2b0a3fce8cb96cefe928c7a",
+    "source_end_card.png": "e7238ad550ffb2ec4e387944256f4944d1f3152cd2b0a3fce8cb96cefe928c7a",
+    "script.json": "deb23f0944b83bc4eea30f195cc96c870dc5573746a2cc45c4f46361ff90fddd",
+    "video_quality.json": "32a43ae8b4baac42e91887d65aefa7efd02bb9a1ef326032472ff44c20ce5c4f",
+    "caption.txt": "6810b33654fd01fe13bb34b9d552de4e93425f14569633dee475388242c82f08",
+    "cover_footage_frame.jpg": "91972468e017e81754e4e4d73a4007a0237e82bf304a72035f8f48d3ddd0b0a4"
+  },
+  "caption_digest": "6810b33654fd01fe13bb34b9d552de4e93425f14569633dee475388242c82f08",
+  "rotating_cover": {
+    "key": "2026-12-30-hot-52744476946",
+    "color": "black",
+    "cover_sha256": "571e2fed21330497616e09298029ab6f79b623840b08e8d90b1803eb3df38cac"
+  },
+  "story_claim": "747657764856018b4317d1ca5fc2cd3f982a4f72ff43d914b8b9d3953f0cc1d4",
+  "story_artifact": {
+    "video": "e8c7def31f3d51b52ec7d57fe0c1b3343bb72349ecd540c38bb76912520ac429",
+    "cover": "571e2fed21330497616e09298029ab6f79b623840b08e8d90b1803eb3df38cac",
+    "follow_card": "e7238ad550ffb2ec4e387944256f4944d1f3152cd2b0a3fce8cb96cefe928c7a",
+    "credits_card": "e7238ad550ffb2ec4e387944256f4944d1f3152cd2b0a3fce8cb96cefe928c7a",
+    "script": "deb23f0944b83bc4eea30f195cc96c870dc5573746a2cc45c4f46361ff90fddd",
+    "quality": "32a43ae8b4baac42e91887d65aefa7efd02bb9a1ef326032472ff44c20ce5c4f",
+    "caption": "6810b33654fd01fe13bb34b9d552de4e93425f14569633dee475388242c82f08"
+  },
+  "claim_queue_id": null
+}
