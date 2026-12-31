@@ -49,9 +49,15 @@ def plan(script):
 
 def prepare(script, folder):
     from tools.manual_reel_still import select_subject_photo, validate
-    from tools.white_opening_preflight import OpeningVisualUnfilmable
+    from tools.white_opening_preflight import OpeningVisualUnfilmable, evidence_opening_candidates
 
     subject = plan(script)
+    if not subject and script.get('scenes'):
+        scene = script['scenes'][0]
+        for updated in evidence_opening_candidates(script, scene):
+            candidate = {**script, 'scenes': [{**scene, **updated}, *script['scenes'][1:]]}
+            if subject := plan(candidate):
+                break
     if not subject:
         print("WHITE_PHOTO_FALLBACK scene=0 outcome=unavailable reason=no_grounded_concrete_subject", flush=True)
         raise OpeningVisualUnfilmable()

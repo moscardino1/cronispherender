@@ -154,6 +154,7 @@ def test_forced_selection_still_applies_pair_and_repetition_rules(monkeypatch, s
 
 @pytest.mark.parametrize("single_source,urls", [(False, URLS[:2]), (True, URLS[:1])])
 def test_fresh_hot_forced_urls_publish_only_the_chosen_story(monkeypatch, single_source, urls):
+    monkeypatch.setattr(hot, "filmable_story_subject", Mock(return_value=True))
     published = (NOW - timedelta(hours=2)).isoformat()
     fake_pages(monkeypatch, {url: page(published=published) for url in urls})
     monkeypatch.setattr(hot, "now", lambda: NOW)
@@ -209,6 +210,7 @@ def test_fresh_hot_bad_forced_story_holds_without_automatic_fallback(monkeypatch
 
 
 def test_fresh_hot_empty_forced_urls_keeps_automatic_selection(monkeypatch):
+    monkeypatch.setattr(hot, "filmable_story_subject", Mock(return_value=True))
     monkeypatch.setenv("CRONISPHERE_FORCED_STORY_URLS", "")
     monkeypatch.setenv("CRONISPHERE_FORCED_SINGLE_SOURCE", "false")
     automatic = Mock(return_value=[{"title": "A router launch", "url": URLS[0]}])

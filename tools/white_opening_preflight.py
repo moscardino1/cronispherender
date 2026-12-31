@@ -6,9 +6,9 @@ from uuid import uuid4
 
 from tools.tech_video_editor import digest
 from tools.visual_subject_plan import SubjectPlan
-from tools.white_footage import (DESKTOP_NOUNS, SHORT_VIDEO_CONTEXT, SHORT_VIDEO_SUBJECT, USE, _contains,
+from tools.white_footage import (CONCEPTS, INDUSTRIES, DESKTOP_NOUNS, SHORT_VIDEO_CONTEXT, SHORT_VIDEO_SUBJECT, USE, _contains,
     WEAK_STOCK_NOUNS, WHITE_METADATA_METHOD, FootageMetadataNoMatch, _required_subjects, _words,
-    concrete_subject_plan)
+    concrete_subject_plan, grounded_category_queries)
 
 SCROLL_QUERY = "smartphone scrolling short videos"
 SCROLL_RELATIONSHIP = "illustrative short video scrolling"
@@ -50,6 +50,15 @@ def valid_white_opening(script):
     compiled = concrete_subject_plan(visual, method=WHITE_METADATA_METHOD)
     if not compiled:
         return False
+    subject_plan = scene.get("visual_subject_plan") or {}
+    if subject_plan.get("relationship") == "grounded category":
+        noun = _words(subject_plan.get("subject", ""))
+        reference = opening_reference(script, scene)
+        query = scene.get("visual_query", "")
+        return bool(noun and _contains(_words(scene["narration"]), noun)
+                    and _contains(_words(reference), noun)
+                    and any(pattern.search(noun) and query in alternatives
+                            for pattern, alternatives, _ in (*CONCEPTS, *INDUSTRIES)))
     if visual.get("metadata_subject") == SHORT_VIDEO_SUBJECT:
         return any(SHORT_VIDEO_CONTEXT.search(_words(query)) for query, _ in compiled)
     reference = scene["narration"] + " " + opening_reference(script, scene)
@@ -74,16 +83,26 @@ def require_white_opening(script):
         raise OpeningVisualUnfilmable()
 
 
-def evidence_opening(script, scene):
-    """Find a physical alternative in the spoken opening and its exact citations."""
+def evidence_opening_candidates(script, scene):
+    """Yield literal subjects, then one evidence-bound stock category."""
     from tools.manual_reel_still import evidence_subject_queries
 
     reference = opening_reference(script, scene)
     cited_scene = {**scene, "evidence": [{"quote": reference}]}
     for noun, _ in evidence_subject_queries(cited_scene):
         query = noun if len(noun.split()) >= 2 else f"{noun} close up"
-        updated = {"visual_query": query, "visual_subject_plan": asdict(
+        yield {"visual_query": query, "visual_subject_plan": asdict(
             SubjectPlan(noun, scene["narration"], "literal", reference))}
+    for noun, query in grounded_category_queries(scene, reference):
+        yield {"visual_query": query, "visual_subject_plan": asdict(
+            SubjectPlan(noun, scene["narration"], "grounded category", reference))}
+
+
+def evidence_opening(script, scene, *, before_try=None):
+    """Find a valid physical alternative without repeating persisted queries."""
+    for updated in evidence_opening_candidates(script, scene):
+        if before_try is not None and not before_try(updated["visual_query"]):
+            continue
         candidate = {**script, "scenes": [{**scene, **updated}, *script["scenes"][1:]]}
         if valid_white_opening(candidate):
             return updated
@@ -91,7 +110,7 @@ def evidence_opening(script, scene):
 
 
 def prepare_white_opening(script, folder, *, slot, queued=False):
-    """Spend at most one persisted visual-only attempt for this story and slot."""
+    """Try at most three distinct persisted visual queries for this story and slot."""
     if valid_white_opening(script):
         return script
     if queued or not script.get("scenes"):
@@ -105,32 +124,60 @@ def prepare_white_opening(script, folder, *, slot, queued=False):
     marker.parent.mkdir(parents=True, exist_ok=True)
     try:
         with marker.open("x", encoding="utf-8") as stream:
-            json.dump({"fingerprint": fingerprint, "state": "attempted"}, stream)
+            json.dump({"fingerprint": fingerprint, "state": "attempted", "version": 2,
+                       "attempted_queries": []}, stream)
     except FileExistsError:
-        saved_attempt = True
         try:
             saved = json.loads(marker.read_text())
         except (OSError, ValueError):
             raise OpeningVisualUnfilmable() from None
-        if (not isinstance(saved, dict) or saved.get("fingerprint") != fingerprint or saved.get("state") != "replanned"
-                or not isinstance(saved.get("opening"), dict) or set(saved["opening"]) != VISUAL_FIELDS):
+        if not isinstance(saved, dict) or saved.get("fingerprint") != fingerprint:
             raise OpeningVisualUnfilmable()
-        updated = saved["opening"]
+        if saved.get("state") == "replanned":
+            if not isinstance(saved.get("opening"), dict) or set(saved["opening"]) != VISUAL_FIELDS:
+                raise OpeningVisualUnfilmable()
+            candidate = {**script, "scenes": [{**scene, **saved["opening"]}, *script["scenes"][1:]]}
+            require_white_opening(candidate)
+            return candidate
+        if (saved.get("state") != "attempted" or saved.get("version") != 2
+                or not isinstance(saved.get("attempted_queries"), list)):
+            raise OpeningVisualUnfilmable()
     else:
-        saved_attempt = False
-        subject = scroll_subject_plan(script, scene)
-        updated = {"visual_query": SCROLL_QUERY, "visual_subject_plan": subject} if subject else None
-        if updated is None and script.get("one_button_hot"):
-            updated = evidence_opening(script, scene)
-        if updated is None:
-            raise OpeningVisualUnfilmable()
-    candidate = {**script, "scenes": [{**scene, **updated}, *script["scenes"][1:]]}
-    require_white_opening(candidate)
-    if not saved_attempt:
+        saved = {"fingerprint": fingerprint, "state": "attempted", "version": 2,
+                 "attempted_queries": []}
+
+    def record_query(query):
+        attempted = saved["attempted_queries"]
+        if query in attempted or len(attempted) >= 3:
+            return False
+        attempted.append(query)
         temporary = marker.with_suffix(f".{uuid4().hex}.tmp")
         try:
-            temporary.write_text(json.dumps({"fingerprint": fingerprint, "state": "replanned", "opening": updated}))
+            temporary.write_text(json.dumps(saved))
             temporary.replace(marker)
         finally:
             temporary.unlink(missing_ok=True)
+        return True
+
+    if not script.get("one_button_hot") and saved["attempted_queries"]:
+        raise OpeningVisualUnfilmable()
+    subject = scroll_subject_plan(script, scene)
+    if subject is None and not script.get("one_button_hot"):
+        record_query(SCROLL_QUERY)
+    updated = {"visual_query": SCROLL_QUERY, "visual_subject_plan": subject} if subject else None
+    if updated and (not record_query(updated["visual_query"]) or not valid_white_opening(
+            {**script, "scenes": [{**scene, **updated}, *script["scenes"][1:]]})):
+        updated = None
+    if updated is None and script.get("one_button_hot"):
+        updated = evidence_opening(script, scene, before_try=record_query)
+    if updated is None:
+        raise OpeningVisualUnfilmable()
+    candidate = {**script, "scenes": [{**scene, **updated}, *script["scenes"][1:]]}
+    require_white_opening(candidate)
+    temporary = marker.with_suffix(f".{uuid4().hex}.tmp")
+    try:
+        temporary.write_text(json.dumps({**saved, "state": "replanned", "opening": updated}))
+        temporary.replace(marker)
+    finally:
+        temporary.unlink(missing_ok=True)
     return candidate

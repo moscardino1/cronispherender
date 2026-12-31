@@ -593,6 +593,29 @@ def test_hot_can_build_a_fourth_story_after_three_quality_holds(monkeypatch):
     complete.assert_called_once()
 
 
+def test_unfilmable_source_precheck_skips_without_spending_quality_attempt(monkeypatch, capsys):
+    from tools import daily_news_sources
+
+    day = '2026-12-31'
+    unfilmable = [{'title': 'Regulation adjusts terms', 'text': 'Regulation adjusts terms. ' * 50,
+                   'url': 'https://www.wired.com/abstract'}]
+    filmable = [{'title': 'DJI launches a drone', 'text': 'DJI launches a drone. ' * 50,
+                 'url': 'https://www.theverge.com/drone'}]
+    collect = Mock(side_effect=[unfilmable, filmable])
+    builder = Mock()
+    complete = Mock(return_value=POSTED)
+    monkeypatch.setattr(daily_news_sources, 'collect_fresh_reports', collect)
+    monkeypatch.setattr(hot, 'build', builder)
+
+    assert hot.build_hot_candidate({'date': day, 'known': [], 'previous': []}, b'kit', complete,
+                                   attempts=1) == POSTED
+    builder.assert_called_once()
+    assert builder.call_args.args[1] == filmable
+    assert collect.call_count == 2
+    assert collect.call_args.kwargs['excluded_urls'] == (unfilmable[0]['url'],)
+    assert 'Hot candidate 1 skipped: no_filmable_subject' in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("qualifies", [True, False])
 def test_fresh_worker_tries_at_most_four_candidates_and_never_falls_through_after_send(monkeypatch, qualifies):
     from tools import daily_news_sources

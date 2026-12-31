@@ -29,7 +29,7 @@ def reports(edition="daily_news", topic="nano-banana"):
 def draft(sources, query="single element"):
     return {"date": DAY, "edition": sources[0]["edition"], "version": worker.VERSION,
             "sources": sources, "title": sources[0]["title"], "narration": "The report.",
-            "scenes": [{"visual_query": query}], "fact_review": dict.fromkeys(
+            "scenes": [{"visual_query": query, "narration": "The report."}], "fact_review": dict.fromkeys(
                 ("supported", "natural_spoken", "coherent", "visuals_relevant"), True)}
 
 
@@ -48,11 +48,13 @@ def runner(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(worker, "datetime", Mock(now=Mock(return_value=NOW)))
     monkeypatch.setattr(worker, "recent_story_context", Mock(return_value=[]))
+    monkeypatch.setattr(worker, "wait_for_deployment", Mock())
     monkeypatch.setattr(worker, "published_peer_context", Mock(return_value=("", [])))
     monkeypatch.setattr(evening_sources, "validate_source", Mock())
     monkeypatch.setattr("tools.evening_script.validate_draft", lambda script, *args: script)
     ledger = Mock(read=Mock(return_value=(None, None)), recent_assets=Mock(return_value=[]))
     monkeypatch.setattr(evening_publish, "ledger_for", Mock(return_value=ledger))
+    monkeypatch.setattr("tools.reel_cover_colors.plan", Mock(return_value=None))
     monkeypatch.setattr(delivery_queue, "DeliveryQueue", Mock(return_value=ledger))
     monkeypatch.setattr(delivery_queue, "request", Mock(return_value=None))
     monkeypatch.setattr(reel_checkpoint, "restore", Mock())
@@ -106,6 +108,8 @@ def test_white_opening_preflight_is_only_for_new_white_renders(runner, tmp_path,
                                                "script": deepcopy(script)}
     if mode != "fresh":
         worker.dump(folder / "script.json", script)
+    if mode != "fresh":
+        monkeypatch.setattr(worker, "resume_script", Mock(return_value=script))
     if mode == "export":
         (folder / "video_quality.json").write_text("{}")
         validate = Mock(side_effect=[{}, RuntimeError("approved export reused")])
@@ -219,6 +223,25 @@ def test_opening_attempt_survives_checkpoint_and_blocks_before_render(tmp_path, 
     stock.assert_not_called()
 
 
+def test_hot_opening_records_three_distinct_queries_and_never_repeats_on_resume(tmp_path, monkeypatch):
+    from tools import white_opening_preflight as opening
+
+    script = draft(reports('daily_news'), 'Unfilmable abstract opening')
+    script['one_button_hot'] = True
+    script['scenes'][0]['narration'] = script['narration']
+    queries = [{'visual_query': f'query {index}', 'visual_subject_plan': {'subject': f'subject {index}'}}
+               for index in range(1, 5)]
+    monkeypatch.setattr(opening, 'evidence_opening_candidates', lambda *_: queries)
+    monkeypatch.setattr(opening, 'valid_white_opening', lambda *_: False)
+    with pytest.raises(opening.OpeningVisualUnfilmable):
+        opening.prepare_white_opening(script, tmp_path, slot='hot')
+    marker, = (tmp_path / 'visual_diagnostics').glob('white-opening-*.json')
+    assert json.loads(marker.read_text())['attempted_queries'] == ['query 1', 'query 2', 'query 3']
+    with pytest.raises(opening.OpeningVisualUnfilmable):
+        opening.prepare_white_opening(script, tmp_path, slot='hot')
+    assert json.loads(marker.read_text())['attempted_queries'] == ['query 1', 'query 2', 'query 3']
+
+
 def test_abstract_replan_does_not_retry_or_use_a_later_beats_subject(tmp_path, monkeypatch):
     from tools import white_opening_preflight as opening
 
@@ -247,6 +270,7 @@ def test_exhausted_story_is_recorded_for_each_supported_edition(runner, tmp_path
     monkeypatch.setenv("REEL_EDITION", edition)
     sources = reports(edition)
     folder = retain(tmp_path, sources)
+    monkeypatch.setattr(worker, "resume_script", Mock(return_value=draft(sources)))
     with pytest.raises(VisualPlanRejected, match="within the search budget"):
         worker.main()
     assert rejected_stories(folder, DAY) == [{"reason": "visual: " + NO_CLIP,
@@ -264,8 +288,11 @@ def test_pinned_stories_are_not_visually_rejected(runner, tmp_path, monkeypatch,
     sources = reports()
     folder = retain(tmp_path, sources)
     script = draft(sources)
+    if mode != "forced":
+        monkeypatch.setattr(worker, "resume_script", Mock(return_value=script))
     if mode == "forced":
         monkeypatch.setenv("NEWS_SOURCE_URLS", " ".join(item["url"] for item in sources))
+        monkeypatch.setattr(worker, "prepare_white_story_opening", Mock(return_value=(script, None)))
         monkeypatch.setattr(news, "parse_source_urls", Mock(return_value=[item["url"] for item in sources]))
         monkeypatch.setattr(news, "collect_explicit_reports", Mock(return_value=sources))
     elif mode == "replay":

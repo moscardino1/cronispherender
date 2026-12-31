@@ -956,7 +956,9 @@ def build_hot_candidate(policy, kit, complete, *, attempts=5, forced_urls=None, 
     attempted_urls = set()
     if forced_urls:
         attempts = 1
-    for attempt in range(attempts):
+    quality_attempt = 0
+    selected = 0
+    while quality_attempt < attempts:
         try:
             collected_at = now()
             if forced_urls:
@@ -979,7 +981,7 @@ def build_hot_candidate(policy, kit, complete, *, attempts=5, forced_urls=None, 
                     allow_single_source=True, prefer_corroborated=True)
         except NoEligibleSourcePair as exc:
             reason = str(exc) if forced_urls else (
-                "no_alternative_eligible_story" if attempt else "no_fresh_eligible_story")
+                "no_alternative_eligible_story" if selected else "no_fresh_eligible_story")
             raise manual_reel.Held(reason) from None
         except (ValueError, RuntimeError) as exc:
             if not forced_urls:
@@ -987,6 +989,13 @@ def build_hot_candidate(policy, kit, complete, *, attempts=5, forced_urls=None, 
             raise manual_reel.Held(str(exc)) from None
         known.append(story_claims.development(sources))
         attempted_urls.update(source["url"] for source in sources)
+        selected += 1
+        if not filmable_story_subject(sources):
+            print(f"Hot candidate {selected} skipped: no_filmable_subject", flush=True)
+            if forced_urls:
+                raise manual_reel.Held("no_filmable_subject")
+            continue
+        quality_attempt += 1
         try:
             with TemporaryDirectory(prefix="cronisphere-one-button-") as out:
                 folder = Path(out)
@@ -996,16 +1005,34 @@ def build_hot_candidate(policy, kit, complete, *, attempts=5, forced_urls=None, 
             detail = " ".join(str(exc).split())[:500]
             if isinstance(exc, FootageMetadataNoMatch):
                 detail = f"scene={exc.scene} reason={exc.reason}"
-            print(f"Hot candidate {attempt + 1} held: {type(exc).__name__} detail={detail}", flush=True)
-            if attempt + 1 == attempts:
+            print(f"Hot candidate {selected} held: {type(exc).__name__} detail={detail}", flush=True)
+            if quality_attempt == attempts:
                 raise manual_reel.Held("no_checked_story_after_quality_checks") from exc
         except manual_reel.Held as exc:
-            if attempt + 1 == attempts or exc.reason != "development_already_published":
+            if quality_attempt == attempts or exc.reason != "development_already_published":
                 raise
         except Exception as exc:
             detail = " ".join(str(exc).split())[:500]
-            print(f"Hot candidate {attempt + 1} crashed: {type(exc).__name__} detail={detail}", flush=True)
+            print(f"Hot candidate {selected} crashed: {type(exc).__name__} detail={detail}", flush=True)
             raise
+
+
+def filmable_story_subject(sources):
+    """Cheap source-only check before spending a script generation."""
+    from tools.manual_reel_still import evidence_subject_queries
+    from tools.white_footage import WHITE_METADATA_METHOD, concrete_subject_plan, grounded_category_queries
+
+    if not all(source.get("text") for source in sources):
+        return True  # Incomplete mocked sources still reach the existing hard validation.
+    title = " ".join(source.get("title", "") for source in sources)
+    evidence = " ".join(source["text"][:400] for source in sources)
+    scene = {"narration": title, "visual_query": title, "evidence": [{"quote": evidence}]}
+    if concrete_subject_plan(scene, method=WHITE_METADATA_METHOD):
+        return True
+    queries = evidence_subject_queries(scene)
+    queries.extend((query, (noun,)) for noun, query in grounded_category_queries(scene, evidence))
+    return any(concrete_subject_plan({**scene, "visual_query": query, "visual_queries": [(query, anchors)]},
+                                     method=WHITE_METADATA_METHOD) for query, anchors in queries)
 
 
 def main():

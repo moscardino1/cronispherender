@@ -66,6 +66,59 @@ def test_hot_can_swap_an_abstract_opener_for_a_cited_physical_subject(tmp_path):
     assert prepare_white_opening(story, tmp_path, slot="hot") == repaired
 
 
+def test_hot_opening_uses_evidence_bound_category_when_literal_noun_is_not_stock(tmp_path):
+    from tools.white_opening_preflight import prepare_white_opening
+
+    line = 'The company released a language model.'
+    story = {'one_button_hot': True, 'date': '2026-12-31', 'title': line, 'narration': line,
+             'sources': [{'id': 's0', 'text': line}],
+             'scenes': [{'narration': line, 'visual_query': 'model release',
+                         'evidence': [{'source_id': 's0', 'quote': line}]}]}
+    opened = prepare_white_opening(story, tmp_path, slot='hot')
+    assert opened['scenes'][0]['visual_query'] == 'computer software code'
+    assert opened['scenes'][0]['visual_subject_plan']['subject'] == 'language model'
+    assert opened['scenes'][0]['visual_subject_plan']['relationship'] == 'grounded category'
+    require_white_opening(opened)
+
+
+def test_hot_evidence_opening_tries_each_grounded_literal_subject(monkeypatch):
+    from tools import white_opening_preflight as opening
+
+    line = 'The company shipped a drone, camera and router.'
+    scene = {'narration': line, 'visual_query': 'abstract shipment',
+             'evidence': [{'source_id': 's0', 'quote': line}]}
+    script = {'sources': [{'id': 's0', 'text': line}], 'scenes': [scene]}
+    literal = [item for item in opening.evidence_opening_candidates(script, scene)
+               if item['visual_subject_plan']['relationship'] == 'literal']
+    assert len(literal) >= 3
+    attempted = []
+    monkeypatch.setattr(opening, 'valid_white_opening',
+                        lambda candidate: candidate['scenes'][0]['visual_query'] == literal[2]['visual_query'])
+    chosen = opening.evidence_opening(script, scene, before_try=lambda query: attempted.append(query) or True)
+    assert chosen == literal[2]
+    assert attempted == [item['visual_query'] for item in literal[:3]]
+
+
+def test_hot_photo_retries_grounded_subjects_when_initial_plan_is_empty(monkeypatch, tmp_path):
+    from tools import manual_reel_still
+
+    story = script()
+    photo = tmp_path / 'source.jpg'
+    photo.write_bytes(b'licensed fixture photo')
+    record = {'photo': {'provider': 'Pexels', 'query': 'AI pendant'}}
+    subject = (Mock(), {'visual_query': 'AI pendant'})
+    planning = Mock(side_effect=[None, subject])
+    monkeypatch.setattr(hot_photo_opener, 'plan', planning)
+    monkeypatch.setattr('tools.white_opening_preflight.evidence_opening_candidates',
+                        lambda *_: [{'visual_query': 'AI pendant', 'visual_subject_plan': {'subject': 'AI pendant'}}])
+    monkeypatch.setattr(manual_reel_still, 'select_subject_photo', Mock(return_value=(subject[0], photo, record)))
+    monkeypatch.setattr(manual_reel_still, 'validate', Mock())
+    _, saved, _ = hot_photo_opener.prepare(story, tmp_path)
+    assert saved.read_bytes() == photo.read_bytes()
+    assert planning.call_count == 2
+    assert planning.call_args.args[0]['scenes'][0]['visual_query'] == 'AI pendant'
+
+
 def test_photo_opener_accepts_concrete_subject_grounded_by_the_scene(monkeypatch):
     from types import SimpleNamespace
     from tools import white_opening_preflight

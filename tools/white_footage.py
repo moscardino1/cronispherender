@@ -190,6 +190,22 @@ STOCK_NOUNS = VISIBLE_WORDS | set(DESKTOP_NOUNS) | {
     "stock exchange", "stock market", "trading floor", "web browser", "wifi router", "wi fi router",
 }
 STOCK_NOUNS.update(term for _, _, nouns in (*CONCEPTS, *INDUSTRIES) for term in nouns)
+
+
+def grounded_category_queries(scene, evidence):
+    """One stock category only when its literal cue appears in speech and evidence."""
+    spoken = str(scene.get("narration", ""))
+    cited = _words(evidence)
+    entities = {"ai", "nvidia", "amd", "intel", "tsmc", "broadcom", "qualcomm", "apple", "samsung",
+                "xiaomi", "huawei", "motorola", "openai", "anthropic", "deepmind", "google", "mistral"}
+    for pattern, alternatives, _ in (*CONCEPTS, *INDUSTRIES):
+        for match in pattern.finditer(spoken):
+            noun = _words(match.group())
+            if noun and noun not in STOCK_NOUNS | entities and _contains(cited, noun):
+                return [(noun, alternatives[0])]
+    return []
+
+
 ENTITY_ACTION = re.compile(r"\b(?:raised|raises|launched|launches|surged|surges|fell|falls|reported|announced|released)\b", re.I)
 
 
