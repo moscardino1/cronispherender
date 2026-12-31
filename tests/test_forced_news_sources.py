@@ -9,7 +9,7 @@ import requests
 import yaml
 
 from tests.test_news_source_pool import DAY, NOW, entry, fake_sources
-from tools import daily_news_sources as news, delivery_queue, evening_publish, evening_sources
+from tools import daily_news_sources as news, delivery_queue, evening_publish, evening_sources, one_button_hot as hot
 from tools import hot_story_scout, reel_checkpoint, reel_editorial_retry, reel_pacing, white_story
 from tools import run_evening_briefing_job as job
 
@@ -150,6 +150,91 @@ def test_forced_selection_still_applies_pair_and_repetition_rules(monkeypatch, s
     fake_pages(monkeypatch, {URLS[0]: page(published=published), second: page(title=title, published=published)})
     with pytest.raises(RuntimeError, match=reason):
         news.collect_explicit_reports([URLS[0], second], DAY, now=NOW, **options)
+
+
+@pytest.mark.parametrize("single_source,urls", [(False, URLS[:2]), (True, URLS[:1])])
+def test_fresh_hot_forced_urls_publish_only_the_chosen_story(monkeypatch, single_source, urls):
+    published = (NOW - timedelta(hours=2)).isoformat()
+    fake_pages(monkeypatch, {url: page(published=published) for url in urls})
+    monkeypatch.setattr(hot, "now", lambda: NOW)
+    monkeypatch.setenv("CRONISPHERE_FORCED_STORY_URLS", "\n".join(urls))
+    monkeypatch.setenv("CRONISPHERE_FORCED_SINGLE_SOURCE", str(single_source).lower())
+    automatic = Mock(side_effect=AssertionError("forced run cannot select automatically"))
+    monkeypatch.setattr(news, "collect_fresh_reports", automatic)
+    built = []
+    monkeypatch.setattr(hot, "build", lambda folder, sources, context, kit:
+                        built.append((sources, context, kit)))
+    worker = Mock(fresh_hot=True)
+    worker.info.return_value = {"date": DAY, "known": [], "previous": []}
+    worker.music.return_value = b"kit"
+    receipt = {"instagram_reel_permalink": "https://www.instagram.com/reel/fixture/"}
+    worker.deliver.return_value = receipt
+
+    assert hot.run(worker) == receipt
+    assert len(built) == 1
+    assert [source["url"] for source in built[0][0]] == urls
+    assert built[0][1]["forced_urls"] == urls
+    assert all(source.get("single_source") is True for source in built[0][0]) is single_source
+    worker.deliver.assert_called_once()
+    automatic.assert_not_called()
+
+
+@pytest.mark.parametrize("kind,expected", [
+    ("unapproved", "Unapproved newsroom host"),
+    ("duplicate", "two independent"),
+    ("stale", "stale"),
+])
+def test_fresh_hot_bad_forced_story_holds_without_automatic_fallback(monkeypatch, kind, expected):
+    from tools import manual_reel
+
+    published = (NOW - timedelta(hours=49 if kind == "stale" else 2)).isoformat()
+    fake_pages(monkeypatch, {url: page(published=published) for url in URLS[:2]})
+    monkeypatch.setattr(hot, "now", lambda: NOW)
+    monkeypatch.setenv("CRONISPHERE_FORCED_STORY_URLS", "\n".join(URLS[:2]))
+    monkeypatch.setenv("CRONISPHERE_FORCED_SINGLE_SOURCE", "false")
+    automatic = Mock(side_effect=AssertionError("forced run cannot select automatically"))
+    monkeypatch.setattr(news, "collect_fresh_reports", automatic)
+    builder = Mock()
+    monkeypatch.setattr(hot, "build", builder)
+    worker = Mock(fresh_hot=True)
+    worker.info.return_value = {"date": DAY, "known": [],
+                                "previous": [{"title": HEADLINE}] if kind == "duplicate" else []}
+    if kind == "unapproved":
+        monkeypatch.setenv("CRONISPHERE_FORCED_STORY_URLS", URLS[0] + "\nhttps://example.test/story")
+    with pytest.raises(manual_reel.Held, match=expected):
+        hot.run(worker)
+    builder.assert_not_called()
+    worker.deliver.assert_not_called()
+    automatic.assert_not_called()
+
+
+def test_fresh_hot_empty_forced_urls_keeps_automatic_selection(monkeypatch):
+    monkeypatch.setenv("CRONISPHERE_FORCED_STORY_URLS", "")
+    monkeypatch.setenv("CRONISPHERE_FORCED_SINGLE_SOURCE", "false")
+    automatic = Mock(return_value=[{"title": "A router launch", "url": URLS[0]}])
+    explicit = Mock(side_effect=AssertionError("empty input must not force a story"))
+    monkeypatch.setattr(news, "collect_fresh_reports", automatic)
+    monkeypatch.setattr(news, "collect_explicit_reports", explicit)
+    monkeypatch.setattr(hot, "build", Mock())
+    worker = Mock(fresh_hot=True)
+    worker.info.return_value = {"date": DAY, "known": [], "previous": []}
+    worker.deliver.return_value = {"instagram_reel_permalink": "https://www.instagram.com/reel/fixture/"}
+    assert hot.run(worker) == worker.deliver.return_value
+    automatic.assert_called_once()
+    explicit.assert_not_called()
+
+
+def test_fresh_hot_workflow_exposes_forced_story_inputs():
+    workflow = yaml.load((news.ROOT / ".github/workflows/fresh-hot-reel.yml").read_text(), Loader=yaml.BaseLoader)
+    inputs = workflow["on"]["workflow_dispatch"]["inputs"]
+    assert inputs["source_urls"] == {
+        "description": "2 to 4 article URLs from approved newsrooms, one per line or comma separated. Empty means automatic selection.",
+        "type": "string", "default": ""}
+    assert inputs["single_source"] == {
+        "description": "CNBC only, 1 to 3 URLs", "type": "boolean", "default": "false"}
+    step = workflow["jobs"]["hot"]["steps"][-1]
+    assert step["env"]["CRONISPHERE_FORCED_STORY_URLS"] == "${{ inputs.source_urls }}"
+    assert step["env"]["CRONISPHERE_FORCED_SINGLE_SOURCE"] == "${{ inputs.single_source }}"
 
 
 @pytest.mark.parametrize("count", [3, 4])

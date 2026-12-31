@@ -7,6 +7,14 @@ on:
         description: "Check the Reel on Render without sending"
         type: boolean
         default: false
+      source_urls:
+        description: "2 to 4 article URLs from approved newsrooms, one per line or comma separated. Empty means automatic selection."
+        type: string
+        default: ""
+      single_source:
+        description: "CNBC only, 1 to 3 URLs"
+        type: boolean
+        default: false
 
 concurrency:
   group: cronisphere-one-reel
@@ -40,6 +48,8 @@ jobs:
         env:
           ACTIONS_PROVIDER_FAST_FAIL: "1"
           CRONISPHERE_ONE_BUTTON_VERIFY_ONLY: ${{ inputs.verify_only }}
+          CRONISPHERE_FORCED_STORY_URLS: ${{ inputs.source_urls }}
+          CRONISPHERE_FORCED_SINGLE_SOURCE: ${{ inputs.single_source }}
           REEL_PREVIEW_RENDER_URL: https://cronisphere-news-bot.onrender.com
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}

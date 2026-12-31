@@ -894,6 +894,8 @@ def build(folder, sources, context, kit):
                   white_story_meme_hold=white_story.EXTENDED_MEME_HOLD, delivery_queue_id=day + "-hot",
                   previous_meme_art=context["previous_meme_art"],
                   hot_meme_picker=white_story_meme.HOT_PICKER)
+    if context.get("forced_urls"):
+        script.update(fresh_hot_forced=True, forced_urls=list(context["forced_urls"]))
     if yesterday:
         script["fresh_hot_source_window"] = manual_reel.YESTERDAY_FALLBACK
     from tools import hot_editorial
@@ -917,6 +919,14 @@ def build(folder, sources, context, kit):
 
 
 def run(worker, *, verify_only=False):
+    from tools.daily_news_sources import parse_source_urls
+
+    raw_urls = os.getenv("CRONISPHERE_FORCED_STORY_URLS", "").strip()
+    single_source = os.getenv("CRONISPHERE_FORCED_SINGLE_SOURCE", "").lower() == "true"
+    try:
+        forced_urls = parse_source_urls(raw_urls, single_source=single_source) if raw_urls else None
+    except ValueError as exc:
+        raise manual_reel.Held(str(exc)) from None
     policy = worker.info("/no-send" if verify_only else "/context")
     if verify_only and (policy.get("account") != ACCOUNT or policy.get("send_attempted") is not False
                         or not policy.get("commit") or policy["commit"] != os.getenv("GITHUB_SHA")):
@@ -925,14 +935,18 @@ def run(worker, *, verify_only=False):
     if verify_only:
         print("Verified Instagram account, history and pinned Nautico kit. Starting same-run export check.", flush=True)
     complete = worker.verify_export if verify_only else worker.deliver
+    if forced_urls:
+        return build_hot_candidate({**policy, "forced_urls": forced_urls}, kit, complete,
+                                   attempts=1, forced_urls=forced_urls, single_source=single_source)
     if worker.fresh_hot is True:
         return build_hot_candidate(policy, kit, complete, attempts=4)
     return build_hot_candidate(policy, kit, complete)
 
 
-def build_hot_candidate(policy, kit, complete, *, attempts=5):
+def build_hot_candidate(policy, kit, complete, *, attempts=5, forced_urls=None, single_source=False):
     """Select and build; the caller owns completion and any delivery authority."""
-    from tools.daily_news_sources import NoEligibleSourcePair, collect_fresh_reports, shared_development_words
+    from tools.daily_news_sources import (NoEligibleSourcePair, collect_explicit_reports, collect_fresh_reports,
+                                          shared_development_words, validate_report)
     from tools.evening_script import EditorialRejected
     from tools.prepublish_qa import QARejected
     from tools.white_footage import FootageMetadataNoMatch
@@ -940,21 +954,37 @@ def build_hot_candidate(policy, kit, complete, *, attempts=5):
     day = policy["date"]
     known = list(policy["known"])
     attempted_urls = set()
+    if forced_urls:
+        attempts = 1
     for attempt in range(attempts):
         try:
             collected_at = now()
-            sources = collect_fresh_reports(day, "daily_news", recent_stories=policy["previous"],
-                excluded_urls=tuple(sorted(attempted_urls)), now=collected_at,
-                pair_validator=lambda pair: manual_reel.has_today_reporting(pair, day)
-                and not overlap(pair, known)
-                and (len(pair) == 1 or len(shared_development_words(*pair)) >= 3),
-                fallback_pair_validator=lambda pair: manual_reel.previous_day_reporting(pair, day)
-                and not overlap(pair, known)
-                and (len(pair) == 1 or len(shared_development_words(*pair)) >= 3),
-                allow_single_source=True, prefer_corroborated=True)
-        except NoEligibleSourcePair:
-            reason = "no_alternative_eligible_story" if attempt else "no_fresh_eligible_story"
+            if forced_urls:
+                sources = collect_explicit_reports(forced_urls, day, now=collected_at,
+                    previous_reel=policy.get("previous_reel", ""), excluded_urls=tuple(sorted(attempted_urls)),
+                    recent_stories=policy["previous"], single_source=single_source)
+                for source in sources:
+                    validate_report(source, day, now=collected_at, allow_previous_day=True)
+                if overlap(sources, known):
+                    raise manual_reel.Held("development_already_published")
+            else:
+                sources = collect_fresh_reports(day, "daily_news", recent_stories=policy["previous"],
+                    excluded_urls=tuple(sorted(attempted_urls)), now=collected_at,
+                    pair_validator=lambda pair: manual_reel.has_today_reporting(pair, day)
+                    and not overlap(pair, known)
+                    and (len(pair) == 1 or len(shared_development_words(*pair)) >= 3),
+                    fallback_pair_validator=lambda pair: manual_reel.previous_day_reporting(pair, day)
+                    and not overlap(pair, known)
+                    and (len(pair) == 1 or len(shared_development_words(*pair)) >= 3),
+                    allow_single_source=True, prefer_corroborated=True)
+        except NoEligibleSourcePair as exc:
+            reason = str(exc) if forced_urls else (
+                "no_alternative_eligible_story" if attempt else "no_fresh_eligible_story")
             raise manual_reel.Held(reason) from None
+        except (ValueError, RuntimeError) as exc:
+            if not forced_urls:
+                raise
+            raise manual_reel.Held(str(exc)) from None
         known.append(story_claims.development(sources))
         attempted_urls.update(source["url"] for source in sources)
         try:

@@ -639,6 +639,27 @@ def test_fresh_hot_build_marks_yesterday_sources_and_tells_writer_the_date(monke
     assert "published yesterday" in writer.call_args.kwargs["correction"]
 
 
+def test_forced_hot_build_records_the_chosen_urls_in_script(monkeypatch, tmp_path):
+    from tools import evening_render, evening_script, white_opening_preflight
+
+    urls = ["https://www.cnbc.com/story", "https://www.theguardian.com/story"]
+    reports = [{"url": url, "published_at": "2026-12-30T12:00:00-05:00"} for url in urls]
+    writer = Mock(return_value={"date": "2026-12-30", "edition": "daily_news"})
+    render = Mock()
+    monkeypatch.setattr(evening_script, "build_script", writer)
+    monkeypatch.setattr(white_opening_preflight, "prepare_white_opening", lambda script, *_a, **_k: script)
+    monkeypatch.setattr(evening_render, "render", render)
+    monkeypatch.setattr(evening_publish, "validate_artifact", Mock(return_value={"script": {}, "quality": {}}))
+    monkeypatch.setattr(manual_reel, "require_format", Mock())
+    context = {"date": "2026-12-30", "cover": {"color": "pink"}, "previous_meme_art": [],
+               "last_track": None, "forced_urls": urls}
+    hot.build(tmp_path, reports, context, b"music")
+    script = render.call_args.args[0]
+    assert script["fresh_hot_forced"] is True
+    assert script["forced_urls"] == urls
+    assert "fresh_hot_source_window" not in script
+
+
 def test_fresh_meme_prefers_visible_story_angle_then_unused_fallback():
     from tools import white_story_meme as meme
 
