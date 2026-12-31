@@ -19,6 +19,16 @@ CONFIG = ROOT / "editorial/daily_news.json"
 SINGLE_SOURCE_HOSTS = {"www.cnbc.com"}
 FORCED_MAX_AGE_HOURS = 48
 TOPICS = re.compile(r"\b(?:ai|artificial intelligence|chips?|semiconductors?|nvidia|openai|anthropic|privacy|security|data|computing|software|crypto|bitcoin|ethereum|ether|solana|xrp|stablecoin|defi|token|blockchain|exchange|finance|payments?|technology|robots?|robotaxis|cloud|storage|drives?|ssd|ethernet|cables?|routers?|phones?|smartphones?|devices?|smart glasses|smart tv|google|apple|microsoft|tiktok|gaming|video games?|nintendo|playstation|xbox|cameras?|batter(?:y|ies)|wearables?|science|quantum|space|internet|laptops?|computers?|displays?)\b", re.I)
+BUYING_GUIDE_PATH = re.compile(r"(?:^|/)(?:best-[^/]+|gallery)(?:/|$)", re.I)
+BUYING_GUIDE_TITLE = re.compile(
+    r"\b(?:best|top)\s+\d*\s*\w+\s+(?:for|of)\b|\b(?:we tested|buying guide|gift guide|deal of the day|prime day|black friday|cyber monday|hands-on review)\b", re.I)
+NEWS_EVENT = re.compile(
+    r"\b(?:launch(?:es|ed)?|unveil(?:s|ed)?|release(?:s|d)?|lawsuit|sues?|outage|breach|vulnerabilit\w*|security issue|security flaw|price (?:change|cut|drop|rise|increase)|raises? prices?|cuts? prices?|changes? (?:\w+ ){0,3}prices?)\b", re.I)
+
+
+def buying_guide_entry(title, url):
+    return bool((BUYING_GUIDE_PATH.search(urlparse(url).path) or BUYING_GUIDE_TITLE.search(title))
+                and not NEWS_EVENT.search(title))
 
 
 class IneligibleReport(ValueError):
@@ -242,7 +252,13 @@ def collect_fresh_reports(day, edition, *, now=None, previous_reel="", excluded_
                 hours = 48 if edition == "daily_news" else max_age_hours(edition, day)
                 if stamp.tzinfo is None or not timedelta(0) <= now - stamp <= timedelta(hours=hours):
                     continue
-                if not TOPICS.search(entry.get("title", "")) or urlparse(entry.get("link", "")).hostname != feed["host"]:
+                if urlparse(entry.get("link", "")).hostname != feed["host"]:
+                    continue
+                if edition == "daily_news" and config.get("exclude_buying_guides") and buying_guide_entry(
+                        entry.get("title", ""), entry.get("link", "")):
+                    print(f"Buying guide: skipping product roundup: {plain(entry['title'])}", flush=True)
+                    continue
+                if not TOPICS.search(entry.get("title", "")):
                     continue
                 source = {"title": plain(entry["title"]), "url": entry["link"], "newsroom": feed["newsroom"],
                           "publisher": feed["newsroom"], "author": plain(entry.get("author", "")),

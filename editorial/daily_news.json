@@ -64,6 +64,7 @@
     }
   ],
   "news_max_age_hours": 24,
+  "exclude_buying_guides": true,
   "explainer_max_age_hours": 48,
   "max_articles_per_feed": 5,
   "weekend_news_max_age_hours": 48

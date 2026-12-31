@@ -103,6 +103,32 @@ def test_crypto_topic_vocabulary_matches_new_headlines():
         assert news.TOPICS.search(f'{word} protocol announces an update')
 
 
+def test_buying_guide_feed_entry_is_skipped_before_article_fetch(monkeypatch, capsys):
+    guide = entry('www.wired.com', ident='best-vacuum-for-pet-hair', title='Best vacuum for pet hair')
+    report = entry('arstechnica.com', title='Apple launches a new AI device')
+    calls = fake_sources(monkeypatch, {'www.wired.com': [guide], 'arstechnica.com': [report]})
+    selected = news.collect_fresh_reports(DAY, 'daily_news', now=NOW, heat=[], allow_single_source=True)
+    assert selected[0]['url'] == report['url']
+    assert guide['url'] not in calls
+    assert 'Buying guide: skipping product roundup: Best vacuum for pet hair' in capsys.readouterr().out
+
+
+def test_buying_guide_filter_keeps_non_roundup_news():
+    assert not news.buying_guide_entry('Apple launches a phone with new privacy controls',
+                                      'https://www.wired.com/story/apple-phone')
+    assert news.buying_guide_entry('We tested the best smartphones for travel',
+                                   'https://www.wired.com/gallery/phones')
+
+
+def test_buying_guide_filter_preserves_real_news_edge_cases():
+    for title in ('Hands-on review: Apple launches a new phone',
+                  'Prime Day deal: a security flaw forces a laptop recall',
+                  'Black Friday deal changes phone prices',
+                  'Buying guide publisher faces a lawsuit after data breach',
+                  'Gift guide site reports a major outage'):
+        assert not news.buying_guide_entry(title, 'https://www.wired.com/gallery/phones')
+
+
 def test_attributed_full_wired_report_passes_but_author_and_body_remain_required():
     item = source()
     assert news.validate_report(item, DAY, now=NOW) == item
