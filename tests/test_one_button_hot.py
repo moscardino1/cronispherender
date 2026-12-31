@@ -90,6 +90,28 @@ def test_fresh_candidate_keeps_the_old_story_ban(monkeypatch):
         evening_publish.require_incident_preflight("fixture", previous, fresh_hot=True)
 
 
+def test_fresh_hot_rejects_stock_without_its_grounded_subject():
+    from tools.white_footage import WHITE_METADATA_METHOD, metadata_decision
+    from tests.test_footage_provider_handling import candidate
+
+    scene = {"narration": "The company launched a camera drone.",
+             "visual_query": "camera drone close up", "visual_queries": [("drone close up", ("drone",))],
+             "metadata_method": WHITE_METADATA_METHOD}
+    clip = {**candidate("pexels", 31), "title": "phone close up 31",
+            "source_url": "https://www.pexels.com/video/phone-close-up-31/"}
+    proof, reason = metadata_decision(scene, clip, method=WHITE_METADATA_METHOD)
+    assert reason == "missing_required_subject"
+    assert "drone" in proof["required_subjects"] and not proof["matched_terms"]
+
+
+def test_fresh_hot_rejects_tech_drawn_edition_at_artifact_slot_gate():
+    from tools.publishing_window import slot_for
+
+    with pytest.raises(ValueError, match="Invalid slot for this reel edition"):
+        slot_for("tech_drawn", "hot")
+    assert slot_for("daily_news", "hot") == "hot"
+
+
 def test_fresh_cover_reserves_new_path_and_copies_only_confirmed_colors(monkeypatch):
     from tools import reel_cover_colors as colors
 
