@@ -11,6 +11,7 @@ TARGET_WORDS = 125
 MAX_WORDS = 180
 WORD_BUDGETS = {"origins": {"min": 90, "target": 145, "max": 200}}
 MAX_OPENING_WORDS = 24
+MAX_OPENING_CHARACTERS = 180
 MAX_SENTENCE_WORDS = 36
 MAX_NUMERICAL_FACTS = 4
 def require_reel_runtime(duration, narration_duration, *, minimum_narration=3.0, opening_seconds=0.0, series=None):

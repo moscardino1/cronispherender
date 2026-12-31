@@ -12,7 +12,7 @@ from tools.post_contract import CAPTION_FALLBACK_EDITIONS, omits_caption_why
 from tools.spoken_text import complete_sentences
 from tools.visual_subject_plan import VisualPlanError
 from tools.video_briefing import numbers, normalized
-from tools.reel_runtime import (TARGET_WORDS, MAX_WORDS, MAX_OPENING_WORDS,
+from tools.reel_runtime import (TARGET_WORDS, MAX_WORDS, MAX_OPENING_WORDS, MAX_OPENING_CHARACTERS,
                                 MAX_SENTENCE_WORDS, MAX_NUMERICAL_FACTS)
 
 PROMPT = Path(__file__).resolve().parents[1] / "editorial/prompts/evening_briefing.md"
@@ -323,6 +323,117 @@ def compact_grounded_numbers(claims, sources):
         return claims
     return selected
 
+
+def repair_narration_limits(narration, sources, *, claims=None, model=None):
+    """One bounded edit of supported sentence shape, secondary figures and copied wording.
+
+    Edits retain each sentence's evidence references. If a safe edit is not
+    available, the ordinary writer repair and hard checks remain responsible.
+    """
+    from difflib import SequenceMatcher
+
+    original_claims = claims is not None
+    items = [dict(claim) for claim in claims] if original_claims else [
+        {"text": sentence, "evidence": []} for sentence in complete_sentences(narration)]
+    if not items:
+        return narration, claims
+
+    def record(kind, before):
+        after = " ".join(item["text"] for item in items)
+        if after != before:
+            print(f"HOT_NARRATION_REPAIR kind={kind} before_words={len(before.split())} "
+                  f"after_words={len(after.split())}", flush=True)
+
+    if spoken_opening_warning(items[0]["text"]):
+        before = " ".join(item["text"] for item in items)
+        opening = items[0]["text"]
+        boundaries = [match.start() for match in re.finditer(r"[,;:]|\s+(?:and|but|while|because)\s+", opening, re.I)
+                      if 6 <= len(opening[:match.start()].split()) <= MAX_OPENING_WORDS
+                      and len(opening[:match.start()]) <= MAX_OPENING_CHARACTERS
+                      and len(opening[match.start():].split()) >= 3]
+        if boundaries:
+            split = max(boundaries, key=lambda position: len(opening[:position].split()))
+        else:
+            words = list(re.finditer(r"\S+", opening))
+            split = 0  # A cut inside a clause could change the claim.
+        if split:
+            first = opening[:split].strip().rstrip(",;:").rstrip() + "."
+            second = opening[split:].strip().lstrip(",;:").lstrip()
+            second = second[:1].upper() + second[1:]
+            if (second and len(first.split()) <= MAX_OPENING_WORDS and len(first) <= MAX_OPENING_CHARACTERS
+                    and numbers(first + " " + second) == numbers(opening)):
+                items[0]["text"] = first
+                items.insert(1, {**items[0], "text": second})
+                record("opening", before)
+
+    before = " ".join(item["text"] for item in items)
+    if len(numbers(before)) > MAX_NUMERICAL_FACTS and original_claims:
+        compacted = compact_grounded_numbers(items, sources)
+        if len(compacted) < len(items) and len(numbers(" ".join(c["text"] for c in compacted))) <= MAX_NUMERICAL_FACTS:
+            items = compacted
+            record("figures", before)
+
+    before = " ".join(item["text"] for item in items)
+    if any(count > 25 for _, count in copied_words_by_source(copy_tokens(before), sources)):
+        best = None
+        for index, item in enumerate(items):
+            spans = list(re.finditer(r"\w+(?:['.&-]\w+)*", item["text"]))
+            spoken = [span.group().lower().replace("’", "'") for span in spans]
+            for source in sources:
+                match = SequenceMatcher(None, spoken, copy_tokens(source.get("text", "")), autojunk=False).find_longest_match()
+                if match.size >= 8 and (best is None or match.size > best[0]):
+                    best = (match.size, index, spans[match.a].start(), spans[match.a + match.size - 1].end())
+        if best:
+            _, index, start, end = best
+            copied = items[index]["text"][start:end]
+            replacement = None
+            if model:
+                from tools.openrouter_client import generate_json
+                try:
+                    result = generate_json(system=(
+                        "Paraphrase only this copied passage in original wording. Preserve its exact facts, "
+                        "numbers, qualifications and attribution. Return JSON {\"paraphrase\":\"...\"}."),
+                        user=json.dumps({"copied_passage": copied, "sources": sources}), model=model, max_tokens=250)
+                    candidate = str(result.get("paraphrase", "")).strip()
+                    if (candidate and numbers(candidate) <= numbers(copied)
+                            and all(count <= 25 for _, count in copied_words_by_source(copy_tokens(candidate), sources))):
+                        replacement = candidate
+                except (ValueError, TypeError, KeyError):
+                    pass
+            if replacement is None:
+                # Delete only a secondary clause without unique figures. The
+                # surrounding sentence and evidence stay intact.
+                clause_start = max(items[index]["text"].rfind(",", 0, start),
+                                   items[index]["text"].rfind(";", 0, start))
+                clause_end = min((end_at for end_at in (
+                    items[index]["text"].find(",", end), items[index]["text"].find(";", end)) if end_at >= 0),
+                    default=-1)
+                if (clause_start >= 0 and clause_end >= 0
+                        and not numbers(items[index]["text"][clause_start:clause_end])):
+                    replacement = ""
+                    start = clause_start
+                    end = clause_end
+                else:
+                    # The longest match may include the fact-bearing opening
+                    # before a redundant copied clause. Inspect each bounded
+                    # clause independently and preserve the opening's figure.
+                    for clause in re.finditer(r",([^,;]+)(?=[,;])", items[index]["text"]):
+                        body = clause.group(1)
+                        if (not numbers(body) and any(count > 25 for _, count in
+                                copied_words_by_source(copy_tokens(body), sources))):
+                            start, end, replacement = clause.start(), clause.end(), ""
+                            break
+            if replacement is not None:
+                revised = (items[index]["text"][:start] + replacement + items[index]["text"][end:]).strip()
+                if revised and numbers(revised) <= numbers(items[index]["text"]):
+                    items[index]["text"] = revised
+                    record("quotation", before)
+
+    repaired = " ".join(item["text"] for item in items)
+    if numbers(repaired) - numbers(" ".join(source.get("text", "") for source in sources)):
+        return narration, claims
+    return repaired, items if original_claims else None
+
 def copy_tokens(text):
     """Count actual words; compounds, contractions and decimals stay intact."""
     return re.findall(r"\w+(?:['.&-]\w+)*", text.lower().replace("’", "'"))
@@ -399,8 +510,8 @@ def relaxed_news_narration(edition, slot):
 
 def spoken_opening_warning(sentence):
     words, characters = len(sentence.split()), len(sentence)
-    if words > MAX_OPENING_WORDS or characters > 180:
-        return (f'Factual opener exceeds preferred {MAX_OPENING_WORDS} words / 180 characters '
+    if words > MAX_OPENING_WORDS or characters > MAX_OPENING_CHARACTERS:
+        return (f'Factual opener exceeds preferred {MAX_OPENING_WORDS} words / {MAX_OPENING_CHARACTERS} characters '
                 f'({words} words / {characters} characters)')
     return None
 
@@ -1333,77 +1444,93 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                 (folder / f"expanded_{attempt}.json").write_text(json.dumps({"narration": narration}, indent=2))
             except (ValueError, TypeError, KeyError):
                 pass
-        if malformed_items:
-            # Diagnose item lengths without letting a missing stop join two
-            # separate model items into an artificial overlong sentence.
-            sentences = [sentence for claim in claims
-                         for sentence in (complete_sentences(claim["text"]) or [claim["text"]])]
-        else:
-            sentences = complete_sentences(narration)
-        issues, warnings = list(schema_issues), []
-        if single and not schema_issues and sources[0]["newsroom"] not in narration:
-            issues.append(f"Name {sources[0]['newsroom']} in the first or second spoken sentence.")
-        if single and len(sentences) >= 4:
-            try:
-                lead_scenes = narration_scenes(narration)
-                if claims:
-                    catalog = {source["id"]: {item["id"]: item["quote"] for item in evidence_catalog(source)}
-                               for source in sources}
-                    for scene in lead_scenes:
-                        scene["evidence"] = [
-                            {"source_id": ref["source_id"], "quote": catalog[ref["source_id"]][str(ref["evidence_id"])]}
-                            for claim in claims if claim["text"] in scene["narration"] for ref in claim["evidence"]]
-                require_single_source_coverage(lead_scenes, narrative_input["must_cover"], lead_evidence)
-            except ValueError as exc:
-                issues.append(str(exc))
-        if replay and has_immediate_time_wording(narration):
-            issues.append("Use the original editorial date; this archived catch-up must not claim to be today's news")
-        if not schema_issues and (not sentences or " ".join(sentences) != narration):
-            issues.append("Use complete sentences, with no cut-off ending")
-        if sentences and (warning := spoken_opening_warning(sentences[0])):
-            if relaxed:
-                warnings.append(warning)
+        # Assess the generated draft before editing it. A single deterministic
+        # pass is allowed only when every hard issue is one of these limits.
+        for limit_pass in range(2):
+            if malformed_items:
+                # Diagnose item lengths without letting a missing stop join two
+                # separate model items into an artificial overlong sentence.
+                sentences = [sentence for claim in claims
+                             for sentence in (complete_sentences(claim["text"]) or [claim["text"]])]
             else:
-                issues.append(f"Shorten the factual opening to <={MAX_OPENING_WORDS} words and <=180 characters: " + sentences[0])
-        issues.extend("Split this long sentence: " + s for s in sentences if len(s.split()) > MAX_SENTENCE_WORDS)
-        tokens = copy_tokens(narration)
-        if hot_slot and not schema_issues:
-            overquoted = [(name, count) for name, count in copied_words_by_source(tokens, sources) if count > 25]
-            if overquoted:
-                issues.append("Direct source wording exceeds the 25-word quotation limit: " + repr(overquoted))
-        copied = (news_copy_diagnostics(tokens, sources) if relaxed
-                  else copied_run_diagnostics(tokens, source_runs, source_tokens))
-        if copied['runs']:
-            warnings.append("Source wording overlap is advisory; validation still enforces the 25-word quotation limit.")
-        if previous_reel:
-            previous = copy_tokens(previous_reel)
-            old_runs = {tuple(previous[i:i+3]) for i in range(len(previous)-2)}
-            new_runs = {tuple(tokens[i:i+3]) for i in range(len(tokens)-2)}
-            if new_runs and len(old_runs & new_runs) / len(new_runs) > .4:
-                issues.append("This repeats the earlier daily reel. Explain a different supported detail, not a cosmetic rewrite.")
-        if re.search(r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred)(?:[\s\-‑]+(?:point|tenths?|hundredths?|of|a|one|two|three|four|five|six|seven|eight|nine))*[\s\-‑]+(?:percent|million|billion|dollars|cents)\b", narration, re.I):
-            issues.append("Use exact source digits for financial quantities so they can be verified; do not spell out or round numerical facts")
-        unsupported = numbers(narration) - numbers(" ".join(s["text"] for s in sources))
-        if unsupported:
-            issues.append("Remove unsupported or rounded numerical values: " + repr(sorted(unsupported)))
-        numerical_facts = numbers(re.sub(r"\bS&P\s*500\b|\b\d+-year\b", "", narration, flags=re.I))
-        if len(numerical_facts) > MAX_NUMERICAL_FACTS:
-            if edition == "tech_files":
-                warnings.append(f"{len(numerical_facts)} supported figures exceed the preferred {MAX_NUMERICAL_FACTS}")
-            else:
-                issues.append(f"There are {len(numerical_facts)} numerical facts; maximum {MAX_NUMERICAL_FACTS}. "
-                              "Omit the other figures rather than spelling them out. Explain the mechanism in plain language instead of listing performances.")
-        complete_hot = short_hot and not issues
-        if complete_hot:
-            issues.append("Hot narration needs one additional evidence-bound sentence")
-        # Style targets are useful diagnostics, not reasons to regenerate a
-        # coherent, source-supported draft within the tolerated bounds.
-        if len(narration.split()) > 135:
-            warnings.append("Above preferred draft length; measured audio must still fit the runtime budget")
-        if any(len(sentence.split()) > 28 for sentence in sentences[1:]):
-            warnings.append("Longer explanatory sentence; check natural spoken delivery")
-        if len(numerical_facts) > 2:
-            warnings.append("More than two figures; retain only numbers useful to the same story")
+                sentences = complete_sentences(narration)
+            issues, warnings = list(schema_issues), []
+            if single and not schema_issues and sources[0]["newsroom"] not in narration:
+                issues.append(f"Name {sources[0]['newsroom']} in the first or second spoken sentence.")
+            if single and len(sentences) >= 4:
+                try:
+                    lead_scenes = narration_scenes(narration)
+                    if claims:
+                        catalog = {source["id"]: {item["id"]: item["quote"] for item in evidence_catalog(source)}
+                                   for source in sources}
+                        for scene in lead_scenes:
+                            scene["evidence"] = [
+                                {"source_id": ref["source_id"], "quote": catalog[ref["source_id"]][str(ref["evidence_id"])]}
+                                for claim in claims if claim["text"] in scene["narration"] for ref in claim["evidence"]]
+                    require_single_source_coverage(lead_scenes, narrative_input["must_cover"], lead_evidence)
+                except ValueError as exc:
+                    issues.append(str(exc))
+            if replay and has_immediate_time_wording(narration):
+                issues.append("Use the original editorial date; this archived catch-up must not claim to be today's news")
+            if not schema_issues and (not sentences or " ".join(sentences) != narration):
+                issues.append("Use complete sentences, with no cut-off ending")
+            if sentences and (warning := spoken_opening_warning(sentences[0])):
+                if relaxed:
+                    warnings.append(warning)
+                else:
+                    issues.append(f"Shorten the factual opening to <={MAX_OPENING_WORDS} words and <=180 characters: " + sentences[0])
+            issues.extend("Split this long sentence: " + s for s in sentences if len(s.split()) > MAX_SENTENCE_WORDS)
+            tokens = copy_tokens(narration)
+            if hot_slot and not schema_issues:
+                overquoted = [(name, count) for name, count in copied_words_by_source(tokens, sources) if count > 25]
+                if overquoted:
+                    issues.append("Direct source wording exceeds the 25-word quotation limit: " + repr(overquoted))
+            copied = (news_copy_diagnostics(tokens, sources) if relaxed
+                      else copied_run_diagnostics(tokens, source_runs, source_tokens))
+            if copied['runs']:
+                warnings.append("Source wording overlap is advisory; validation still enforces the 25-word quotation limit.")
+            if previous_reel:
+                previous = copy_tokens(previous_reel)
+                old_runs = {tuple(previous[i:i+3]) for i in range(len(previous)-2)}
+                new_runs = {tuple(tokens[i:i+3]) for i in range(len(tokens)-2)}
+                if new_runs and len(old_runs & new_runs) / len(new_runs) > .4:
+                    issues.append("This repeats the earlier daily reel. Explain a different supported detail, not a cosmetic rewrite.")
+            if re.search(r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred)(?:[\s\-‑]+(?:point|tenths?|hundredths?|of|a|one|two|three|four|five|six|seven|eight|nine))*[\s\-‑]+(?:percent|million|billion|dollars|cents)\b", narration, re.I):
+                issues.append("Use exact source digits for financial quantities so they can be verified; do not spell out or round numerical facts")
+            unsupported = numbers(narration) - numbers(" ".join(s["text"] for s in sources))
+            if unsupported:
+                issues.append("Remove unsupported or rounded numerical values: " + repr(sorted(unsupported)))
+            numerical_facts = numbers(re.sub(r"\bS&P\s*500\b|\b\d+-year\b", "", narration, flags=re.I))
+            if len(numerical_facts) > MAX_NUMERICAL_FACTS:
+                if edition == "tech_files":
+                    warnings.append(f"{len(numerical_facts)} supported figures exceed the preferred {MAX_NUMERICAL_FACTS}")
+                else:
+                    issues.append(f"There are {len(numerical_facts)} numerical facts; maximum {MAX_NUMERICAL_FACTS}. "
+                                  "Omit the other figures rather than spelling them out. Explain the mechanism in plain language instead of listing performances.")
+            complete_hot = short_hot and not issues
+            if complete_hot:
+                issues.append("Hot narration needs one additional evidence-bound sentence")
+            # Style targets are useful diagnostics, not reasons to regenerate a
+            # coherent, source-supported draft within the tolerated bounds.
+            if len(narration.split()) > 135:
+                warnings.append("Above preferred draft length; measured audio must still fit the runtime budget")
+            if any(len(sentence.split()) > 28 for sentence in sentences[1:]):
+                warnings.append("Longer explanatory sentence; check natural spoken delivery")
+            if len(numerical_facts) > 2:
+                warnings.append("More than two figures; retain only numbers useful to the same story")
+            repairable = (
+                "Shorten the factual opening", "There are ",
+                "Direct source wording exceeds the 25-word quotation limit")
+            opening_shape_issue = "Split this long sentence: " + (sentences[0] if sentences else "")
+            if (limit_pass or attempt != 0 or not hot_slot or not issues
+                    or any(not (issue.startswith(repairable) or issue == opening_shape_issue)
+                           for issue in issues)):
+                break
+            repaired, repaired_claims = repair_narration_limits(
+                narration, sources, claims=claims, model=model)
+            if repaired == narration:
+                break
+            narration, claims = repaired, repaired_claims
         report = {"attempt": attempt + 1, "mode": "write" if attempt == 0 else "rewrite",
                   "model": candidate.get("_review_model", model) if isinstance(candidate, dict) else model,
                   "requested_model": model, "model_is_requested": not (isinstance(candidate, dict) and candidate.get("_review_model")),

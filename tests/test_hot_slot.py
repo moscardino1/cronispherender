@@ -16,11 +16,71 @@ from tools import run_evening_briefing_job as job
 from tools.daily_news_sources import repeated_story
 from tools.publishing_window import TZ, slot_for, slot_time
 from tools.reel_delivery_policy import stale_news
+from tools.evening_script import repair_narration_limits, spoken_opening_warning, copied_words_by_source, copy_tokens
+from tools.video_briefing import numbers
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW_ET = NOW.astimezone(TZ)
 HOT = f"{DAY}-hot"
 NEWS = f"{DAY}-news"
+
+
+def _limit_sources_and_claims():
+    copied = " ".join(f"reportedword{chr(97 + i // 26)}{chr(97 + i % 26)}" for i in range(30))
+    opening = ("Company A said its 1 new chip reached developers this week, while engineers "
+               "at the company described the design, the testing process, the release schedule, "
+               "the software support, and the customers waiting for access.")
+    claims = [
+        {"text": opening, "evidence": [{"source_id": "a", "evidence_id": "a1"}]},
+        {"text": "It costs 2 dollars to test.", "evidence": [{"source_id": "a", "evidence_id": "a2"}]},
+        {"text": "Engineers used 3 sites.", "evidence": [{"source_id": "a", "evidence_id": "a3"}]},
+        {"text": "The trial had 4 stages.", "evidence": [{"source_id": "b", "evidence_id": "b1"}]},
+        {"text": f"Partners expected 5 units, {copied}, and prepared a launch.",
+         "evidence": [{"source_id": "b", "evidence_id": "b2"}]},
+    ]
+    sources = [
+        {"id": "a", "newsroom": "Alpha", "text": "A chip release with 1 launch, 2 dollars in testing, and 3 sites."},
+        {"id": "b", "newsroom": "Beta", "text": f"The trial had 4 stages. Partners expected 5 units, {copied}, and prepared a launch."},
+    ]
+    return sources, claims
+
+
+def test_hot_limit_repair_splits_opening_at_clause_without_losing_facts():
+    sources, claims = _limit_sources_and_claims()
+    text, edited = repair_narration_limits(" ".join(c["text"] for c in claims[:1]), sources, claims=claims[:1])
+    assert not spoken_opening_warning(edited[0]["text"])
+    assert len(edited) == 2
+    assert edited[0]["evidence"] == edited[1]["evidence"]
+    assert numbers(text) == numbers(claims[0]["text"])
+
+
+def test_hot_limit_repair_trims_secondary_figures_with_claims():
+    sources, claims = _limit_sources_and_claims()
+    claims[-1]["text"] = "Partners expected 5 units."
+    text, edited = repair_narration_limits(" ".join(c["text"] for c in claims), sources, claims=claims)
+    assert len(numbers(text)) <= 4
+    assert "1" in numbers(text) and "5" in numbers(text)
+    assert len(edited) >= 4
+
+
+def test_hot_limit_repair_deletes_redundant_copied_clause_without_model():
+    sources, claims = _limit_sources_and_claims()
+    claim = claims[-1]
+    text, _ = repair_narration_limits(claim["text"], sources, claims=[claim])
+    assert text != claim["text"]
+    assert all(count <= 25 for _, count in copied_words_by_source(copy_tokens(text), sources))
+    assert "5" in numbers(text)
+
+
+def test_hot_limit_repair_combines_three_edits_and_never_invents_number(capsys):
+    sources, claims = _limit_sources_and_claims()
+    original = " ".join(c["text"] for c in claims)
+    text, edited = repair_narration_limits(original, sources, claims=claims)
+    assert not spoken_opening_warning(edited[0]["text"])
+    assert len(numbers(text)) <= 4
+    assert all(count <= 25 for _, count in copied_words_by_source(copy_tokens(text), sources))
+    assert numbers(text) <= numbers(" ".join(s["text"] for s in sources))
+    assert "before_words=" in capsys.readouterr().out
 
 
 def test_schedule_and_workflow_add_hot_with_no_existing_time_changes():
