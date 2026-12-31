@@ -27,6 +27,10 @@ def main():
     folder = runs[0]
     if any(not (folder / name).is_file() for name in FILES):
         raise RuntimeError('Reel export is incomplete')
+    if os.getenv('WISDOM_PILLS_VERIFY_ONLY', '').lower() == 'true':
+        with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+            output.write(f'folder={folder}\n')
+        return
     archive = Path('/tmp/wisdom-pills-upload.zip')
     with ZipFile(archive, 'w', compression=ZIP_DEFLATED) as bundle:
         for name in FILES:

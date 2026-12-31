@@ -6,6 +6,10 @@ on:
         description: "Topic for the Reel"
         required: true
         type: string
+      verify_only:
+        description: "Build and save a private preview without publishing"
+        type: boolean
+        default: false
 concurrency:
   group: cronisphere-one-reel
   cancel-in-progress: false
@@ -37,7 +41,24 @@ jobs:
           command -v google-chrome
       - run: python -m pip install requests numpy Pillow edge-tts
       - name: Build and publish Wisdom Pill
+        id: build
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           WISDOM_PILLS_TOPIC: ${{ inputs.topic }}
+          WISDOM_PILLS_VERIFY_ONLY: ${{ inputs.verify_only }}
         run: python -m tools.wisdom_pills_action
+      - name: Upload private Wisdom Pills preview
+        if: inputs.verify_only
+        uses: actions/upload-artifact@v4
+        with:
+          name: wisdom-pills-preview-${{ github.run_id }}
+          path: |
+            ${{ steps.build.outputs.folder }}/01_research.json
+            ${{ steps.build.outputs.folder }}/02_script.json
+            ${{ steps.build.outputs.folder }}/caption.txt
+            ${{ steps.build.outputs.folder }}/cover.png
+            ${{ steps.build.outputs.folder }}/manifest.json
+          if-no-files-found: error
+      - name: Confirm private Wisdom Pills preview
+        if: inputs.verify_only
+        run: echo 'VERIFIED Wisdom Pill built, not sent'
