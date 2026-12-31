@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 from html import escape
 import json
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock
 from urllib.parse import urlparse
 
 import pytest
@@ -35,8 +35,72 @@ def test_daily_news_topic_filter_keeps_gaming_but_rejects_sports_only_games():
     assert news.TOPICS.search("Nintendo announces a new video game")
     assert news.TOPICS.search("Gaming hardware gets a new GPU")
     assert not news.TOPICS.search("How to watch the 2026 NFL Christmas games")
-    assert {f['newsroom'] for f in configured if f.get('editions') == ['daily_news']} == {'Wired', 'The Guardian', 'CNBC'}
-    assert all('editions' not in f for f in configured if f['newsroom'] not in {'Wired', 'The Guardian', 'CNBC'})
+    news_only = {'Wired', 'The Guardian', 'CNBC', 'The Block', 'Decrypt', 'Cointelegraph'}
+    assert {f['newsroom'] for f in configured if f.get('editions') == ['daily_news']} == news_only
+    assert all('editions' not in f for f in configured if f['newsroom'] not in news_only)
+
+
+def test_crypto_feed_config_is_daily_news_only_and_excludes_coindesk():
+    expected = {
+        'The Block': ('https://www.theblock.co/rss.xml', 'www.theblock.co'),
+        'Decrypt': ('https://decrypt.co/feed', 'decrypt.co'),
+        'Cointelegraph': ('https://cointelegraph.com/rss', 'cointelegraph.com'),
+    }
+    configured = {feed['newsroom']: feed for feed in feeds()}
+    for newsroom, (url, host) in expected.items():
+        assert configured[newsroom] == {'url': url, 'newsroom': newsroom, 'host': host,
+                                        'editions': ['daily_news']}
+        assert news.APPROVED_HOSTS()[host] == newsroom
+    assert 'CoinDesk' not in configured
+    assert 'www.coindesk.com' not in news.APPROVED_HOSTS()
+    assert news.SINGLE_SOURCE_HOSTS == {'www.cnbc.com'}
+
+
+def test_crypto_hosts_can_be_fetched_but_coindesk_cannot(monkeypatch):
+    response = MagicMock(is_redirect=False)
+    response.__enter__.return_value = response
+    response.iter_content.return_value = [b'<article>fixture</article>']
+    request = Mock(return_value=response)
+    monkeypatch.setattr(evening_sources.requests, 'get', request)
+    for host in ('www.theblock.co', 'decrypt.co', 'cointelegraph.com'):
+        url = f'https://{host}/article'
+        assert evening_sources.read_public(url) == b'<article>fixture</article>'
+        assert request.call_args.args == (url,)
+    request.reset_mock()
+    with pytest.raises(ValueError, match='Unapproved source URL'):
+        evening_sources.read_public('https://www.coindesk.com/article')
+    request.assert_not_called()
+
+
+@pytest.mark.parametrize('selector', ['story-body', 'post-content', 'ct-prose'])
+def test_crypto_article_body_selectors_require_full_paragraphs(selector):
+    body = 'A sourced account of an Ethereum exchange update. ' * 25
+    full = f'<div class="{selector}"><p>{body}</p></div>'.encode()
+    assert evening_sources.article_body(full) == body.strip()
+    teaser = f'<div class="{selector}"><p>Short teaser.</p></div>'.encode()
+    with pytest.raises(ValueError, match='No complete article body'):
+        evening_sources.article_body(teaser)
+
+
+def test_crypto_time_datetime_fallback_requires_timezone():
+    page = ('<meta property="article:published_time" content="2026-12-30T20:56:52">'
+            '<script type="application/ld+json">'
+            '{"@type":"NewsArticle","datePublished":"2026-12-30T20:56:52"}</script>'
+            '<time datetime="2026-12-30T20:56:52Z">Dec 30</time>')
+    assert news.article_published_at(page.encode()) == '2026-12-30T20:56:52+00:00'
+    with pytest.raises(ValueError, match='timezone-aware'):
+        news.article_published_at(page.replace('20:56:52Z', '20:56:52').encode())
+
+
+def test_crypto_byline_prefix_strips_newsroom_only():
+    assert news.article_author(b'<meta name="author" content="Decrypt / Jose Antonio Lanz">') == 'Jose Antonio Lanz'
+    assert news.article_author(b'<meta name="author" content="Alice / Bob">') == 'Alice / Bob'
+    assert news.article_author(b'<article><p>No byline</p></article>') == ''
+
+
+def test_crypto_topic_vocabulary_matches_new_headlines():
+    for word in ('ethereum', 'ether', 'solana', 'xrp', 'stablecoin', 'defi', 'token', 'blockchain', 'exchange'):
+        assert news.TOPICS.search(f'{word} protocol announces an update')
 
 
 def test_attributed_full_wired_report_passes_but_author_and_body_remain_required():

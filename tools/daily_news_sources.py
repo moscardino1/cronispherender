@@ -18,7 +18,7 @@ from tools.evening_sources import ROOT, TZ, article_body, article_metadata, plai
 CONFIG = ROOT / "editorial/daily_news.json"
 SINGLE_SOURCE_HOSTS = {"www.cnbc.com"}
 FORCED_MAX_AGE_HOURS = 48
-TOPICS = re.compile(r"\b(?:ai|artificial intelligence|chips?|semiconductors?|nvidia|openai|anthropic|privacy|security|data|computing|software|crypto|bitcoin|finance|payments?|technology|robots?|robotaxis|cloud|storage|drives?|ssd|ethernet|cables?|routers?|phones?|smartphones?|devices?|smart glasses|smart tv|google|apple|microsoft|tiktok|gaming|video games?|nintendo|playstation|xbox|cameras?|batter(?:y|ies)|wearables?|science|quantum|space|internet|laptops?|computers?|displays?)\b", re.I)
+TOPICS = re.compile(r"\b(?:ai|artificial intelligence|chips?|semiconductors?|nvidia|openai|anthropic|privacy|security|data|computing|software|crypto|bitcoin|ethereum|ether|solana|xrp|stablecoin|defi|token|blockchain|exchange|finance|payments?|technology|robots?|robotaxis|cloud|storage|drives?|ssd|ethernet|cables?|routers?|phones?|smartphones?|devices?|smart glasses|smart tv|google|apple|microsoft|tiktok|gaming|video games?|nintendo|playstation|xbox|cameras?|batter(?:y|ies)|wearables?|science|quantum|space|internet|laptops?|computers?|displays?)\b", re.I)
 
 
 class IneligibleReport(ValueError):
@@ -75,10 +75,14 @@ def _stamp(entry):
 
 def article_author(raw):
     soup = BeautifulSoup(raw, "html.parser")
+    def clean(name):
+        prefix, separator, author = name.partition(" / ")
+        return author if separator and prefix in APPROVED_HOSTS().values() else name
+
     for meta in soup.select('meta[name="author"][content]'):
         name = plain(meta["content"])
         if name:
-            return name
+            return clean(name)
     for node in soup.select('script[type="application/ld+json"]'):
         try:
             for article in article_metadata(json.loads(node.get_text())):
@@ -91,7 +95,7 @@ def article_author(raw):
                     if isinstance(name, str) and (name := plain(name)):
                         names.append(name)
                 if names:
-                    return ", ".join(names)
+                    return ", ".join(clean(name) for name in names)
         except (ValueError, TypeError, RecursionError):
             continue
     return ""
@@ -134,30 +138,29 @@ def parse_source_urls(raw, *, single_source=False):
 
 def article_published_at(raw):
     soup = BeautifulSoup(raw, "html.parser")
-    value = ""
+    values = []
     for selector in ('meta[property="article:published_time"]', 'meta[name="article:published_time"]',
                      'meta[itemprop="datePublished"]'):
         node = soup.select_one(selector + "[content]")
         if node and node["content"].strip():
-            value = node["content"].strip()
-            break
-    if not value:
-        for node in soup.select('script[type="application/ld+json"]'):
-            try:
-                value = next((item["datePublished"] for item in article_metadata(json.loads(node.get_text()))
-                              if item.get("datePublished")), "")
-            except (ValueError, TypeError, RecursionError):
-                continue
-            if value:
-                break
+            values.append(node["content"].strip())
+    for node in soup.select('script[type="application/ld+json"]'):
+        try:
+            values.extend(item["datePublished"] for item in article_metadata(json.loads(node.get_text()))
+                          if item.get("datePublished"))
+        except (ValueError, TypeError, RecursionError):
+            continue
+    if node := soup.select_one("time[datetime]"):
+        values.append(node["datetime"].strip())
     message = "Article has no timezone-aware publication time"
-    try:
-        stamp = datetime.fromisoformat(value.replace("Z", "+00:00")) if isinstance(value, str) else None
-    except ValueError as exc:
-        raise ValueError(message) from exc
-    if stamp is None or stamp.utcoffset() is None:
-        raise ValueError(message)
-    return stamp.isoformat()
+    for value in values:
+        try:
+            stamp = datetime.fromisoformat(value.replace("Z", "+00:00")) if isinstance(value, str) else None
+        except ValueError:
+            continue
+        if stamp is not None and stamp.utcoffset() is not None:
+            return stamp.isoformat()
+    raise ValueError(message)
 
 
 def article_title(raw):

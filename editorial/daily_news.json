@@ -43,6 +43,24 @@
       "host": "www.cnbc.com",
       "editions": ["daily_news"],
       "author_from_page": true
+    },
+    {
+      "url": "https://www.theblock.co/rss.xml",
+      "newsroom": "The Block",
+      "host": "www.theblock.co",
+      "editions": ["daily_news"]
+    },
+    {
+      "url": "https://decrypt.co/feed",
+      "newsroom": "Decrypt",
+      "host": "decrypt.co",
+      "editions": ["daily_news"]
+    },
+    {
+      "url": "https://cointelegraph.com/rss",
+      "newsroom": "Cointelegraph",
+      "host": "cointelegraph.com",
+      "editions": ["daily_news"]
     }
   ],
   "news_max_age_hours": 24,
