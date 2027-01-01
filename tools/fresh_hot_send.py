@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import wraps
 import json
+import os
 import re
 
 from tools import manual_reel, one_reel_pilot, story_claims
@@ -221,8 +222,25 @@ class DailySend(story_claims.GitHubClaims):
         return row
 
 
+def unreached_attempt(marker, receipt, claims):
+    """True when a run reserved a send but never reached the provider.
+
+    evening_publish.publish moves a story claim from reserved to sending through
+    story_claims.begin_send immediately before instagram_graph.publish_reel. A run
+    that reserved its marker and left no receipt, with no claim for that day and
+    slot in sending or published, therefore never authorised a provider call.
+    """
+    if not marker or receipt:
+        return False
+    day, slot = marker.get("date"), marker.get("slot")
+    return not any(row.get("day") == day and row.get("slot") == slot
+                   and row.get("state") in {"sending", "published"}
+                   for row in (claims or {}).values())
+
+
 class RunSend(DailySend):
     """Create once per authenticated run; successful runs do not consume a day."""
+
     def __init__(self, token):
         super().__init__(token)
         self.run_id = active_run()
@@ -285,6 +303,11 @@ class RunSend(DailySend):
                     raise manual_reel.Held("fresh_hot_run_already_consumed")
                 if owned is not None and (marker != owned or row != intent):
                     raise manual_reel.Held("fresh_hot_reservation_or_intent_changed")
+            elif unreached_attempt(marker, row, claims):
+                # The run reserved its send and then stopped before the provider
+                # was authorised. Nothing can have been sent, so it is spent
+                # rather than unresolved and must not block the next run.
+                continue
             elif (not marker or not row or row.get("state") != "published"
                   or not row.get("instagram_reel_media_id") or row.get("one_button_run_id") != run
                   or row.get("date") != marker["date"]
@@ -316,6 +339,35 @@ class RunSend(DailySend):
             if exc.reason == "fresh_hot_day_already_consumed":
                 raise manual_reel.Held("fresh_hot_run_already_consumed") from None
             raise
+
+
+def clock_record_unreached(token, record):
+    """True when a reserved publication clock belongs to an attempt that never reached the provider.
+
+    The clock reservation is written before the publish intent and the claim moves to
+    sending only at the provider checkpoint, so a reserved clock whose run has a marker,
+    no receipt and no sending or published claim can be released safely.
+    """
+    match = re.fullmatch(r"(\d{4}-\d{2}-\d{2})-hot-(\d+)", str(record.get("key") or ""))
+    if record.get("state") != "reserved" or not match or not os.getenv("GITHUB_CONTENT_LOG_REPO"):
+        return False
+    run = match.group(2)
+    try:
+        store = story_claims.GitHubClaims(token)
+        head = store._request("GET", f"/git/ref/heads/{store.branch}").json()["object"]["sha"]
+        if not re.fullmatch(r"[0-9a-f]{40}", head):
+            return False
+        marker, marker_sha = store._read_blob(f"/contents/fresh-hot-run-sends/{run}.json", head)
+        if not marker_sha or not isinstance(marker, dict) or marker.get("run_id") != run:
+            return False
+        _, receipt_sha = store._read_blob(RunSend.receipt_path(run), head)
+        if receipt_sha:
+            return False
+        document, _ = store._read_blob(story_claims.PATH, head)
+        claims = story_claims.checked_rows(document) if document else {}
+    except Exception:
+        return False
+    return DailySend._valid_marker(marker, marker.get("date")) and unreached_attempt(marker, None, claims)
 
 
 def recent_run_receipts(token, day):

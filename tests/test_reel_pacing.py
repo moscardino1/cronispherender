@@ -85,3 +85,25 @@ def test_outside_window_never_reserves_a_publication(clock, tmp_path):
     with patch("tools.delivery_queue.DeliveryQueue", return_value=queue):
         assert defer(tmp_path, "origins", "2026-11-17", "token", now=NOW.replace(hour=22), reserve=True)["queued"]
     assert clock.record is None
+
+
+def test_unreached_clock_record_does_not_block_or_delay_the_next_run(clock, monkeypatch):
+    clock.record = {"key": "2026-11-17-hot-777", "state": "reserved",
+                    "reserved_at": NOW.isoformat(),
+                    "not_before": (NOW + timedelta(hours=2)).isoformat()}
+    clock.revision = 1
+    monkeypatch.setattr(pacing, "_clock_record_unreached", lambda token, record: True)
+    assert pacing._ready_at("token", now=NOW, key="2026-11-17-hot-999", reserve=True,
+                            fresh_owner="e" * 64, strict=True, candidate={}) is None
+    assert clock.record["key"] == "2026-11-17-hot-999"
+
+
+def test_reserved_clock_record_from_a_sending_attempt_still_blocks(clock, monkeypatch):
+    clock.record = {"key": "2026-11-17-hot-777", "state": "reserved",
+                    "reserved_at": NOW.isoformat(),
+                    "not_before": (NOW + timedelta(hours=2)).isoformat()}
+    clock.revision = 1
+    monkeypatch.setattr(pacing, "_clock_record_unreached", lambda token, record: False)
+    with pytest.raises(RuntimeError, match="outcome is unresolved"):
+        pacing._ready_at("token", now=NOW, key="2026-11-17-hot-999", reserve=True,
+                         fresh_owner="e" * 64, strict=True, candidate={})

@@ -69,6 +69,7 @@ def history(monkeypatch):
         return response([{"name": name, "type": "file"} for name in names] if names else {}, 200 if names else 404)
 
     monkeypatch.setattr(fresh.DailySend, "_request", lambda self, *a, **kw: request(*a, **kw))
+    monkeypatch.setattr(story_claims.GitHubClaims, "_request", lambda self, *a, **kw: request(*a, **kw))
     return files, writes
 
 
@@ -472,15 +473,62 @@ def test_runs_can_publish_repeatedly_on_same_day_without_overwriting(history, se
     assert len([path for path in files if "fresh-hot-run-receipts/" in path]) == 2
 
 
-def test_uncertain_run_prevents_a_second_run_even_after_day_changes(history):
+def test_run_that_never_reached_the_provider_admits_a_second_run(history):
     files, writes = history
     with fresh.run_scope(RUN):
         fresh.RunSend("fixture").reserve(DAY, RUN, DIGEST, NOW)
+    # A claim still reserved was never authorised for the provider, so the attempt is spent.
+    files[story_claims.PATH]["claims"][RUN] = {"day": DAY, "slot": "hot", "state": "reserved", "story": STORY}
+    with fresh.run_scope("999"):
+        marker = fresh.RunSend("fixture").reserve(DAY, "999", DIGEST, NOW)
+    assert marker["run_id"] == "999"
+    assert len(writes) == 2
+
+
+def test_run_still_sending_prevents_a_second_run_even_after_day_changes(history):
+    files, writes = history
+    with fresh.run_scope(RUN):
+        fresh.RunSend("fixture").reserve(DAY, RUN, DIGEST, NOW)
+    files[story_claims.PATH]["claims"][RUN] = {
+        "day": DAY, "slot": "hot", "state": "sending", "story": STORY,
+        "artifact": {"video": RUN}, "send_id": RUN}
     with fresh.run_scope("999"):
         for at in (NOW, NOW + timedelta(days=1)):
             with pytest.raises(manual_reel.Held, match="prior_attempt_unresolved"):
                 fresh.RunSend("fixture").reserve(fresh.day_for(at), "999", DIGEST, at)
     assert len(writes) == 1
+
+
+def test_unreached_attempt_needs_no_sending_or_published_claim():
+    marker = {"date": DAY, "slot": "hot", "run_id": RUN}
+    assert fresh.unreached_attempt(marker, None, {}) is True
+    assert fresh.unreached_attempt(marker, None, {"a": {"day": DAY, "slot": "hot", "state": "reserved"}}) is True
+    assert fresh.unreached_attempt(marker, None, {"a": {"day": DAY, "slot": "hot", "state": "sending"}}) is False
+    assert fresh.unreached_attempt(marker, None, {"a": {"day": DAY, "slot": "hot", "state": "published"}}) is False
+    assert fresh.unreached_attempt(
+        marker, None, {"a": {"day": fresh.LEGACY_DAY, "slot": "hot", "state": "sending"}}) is True
+    assert fresh.unreached_attempt(marker, {"state": "published"}, {}) is False
+    assert fresh.unreached_attempt(None, None, {}) is False
+
+
+def test_clock_release_requires_readable_history(monkeypatch):
+    monkeypatch.delenv("GITHUB_CONTENT_LOG_REPO", raising=False)
+    assert fresh.clock_record_unreached("fixture", {"key": f"{DAY}-hot-{RUN}", "state": "reserved"}) is False
+    assert fresh.clock_record_unreached("fixture", {"key": "unrelated", "state": "reserved"}) is False
+
+
+def test_clock_record_releases_only_an_attempt_that_never_sent(history):
+    files, _ = history
+    key = f"{DAY}-hot-{RUN}"
+    with fresh.run_scope(RUN):
+        fresh.RunSend("fixture").reserve(DAY, RUN, DIGEST, NOW)
+    files[story_claims.PATH]["claims"][RUN] = {"day": DAY, "slot": "hot", "state": "reserved", "story": STORY}
+    assert fresh.clock_record_unreached("fixture", {"key": key, "state": "reserved"}) is True
+    files[story_claims.PATH]["claims"][RUN].update(state="sending", send_id=RUN, artifact={"video": RUN})
+    assert fresh.clock_record_unreached("fixture", {"key": key, "state": "reserved"}) is False
+    files[fresh.RunSend.receipt_path(RUN)] = {"date": DAY, "state": "published", "one_button_run_id": RUN}
+    files[story_claims.PATH]["claims"][RUN]["state"] = "reserved"
+    assert fresh.clock_record_unreached("fixture", {"key": key, "state": "reserved"}) is False
 
 
 def test_fresh_account_can_disable_cap_and_time_without_disabling_dedup(monkeypatch):

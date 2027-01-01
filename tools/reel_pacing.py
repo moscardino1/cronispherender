@@ -65,6 +65,13 @@ def fresh_hot_ready_at(token, *, now, day, candidate, manifest_sha256=None):
                      fresh_owner=manifest_sha256, strict=True, candidate=candidate, honor_published_gap=False)
 
 
+def _clock_record_unreached(token, record):
+    """Ask Fresh Hot whether a reserved clock belongs to an attempt that never sent."""
+    from tools.fresh_hot_send import clock_record_unreached
+
+    return clock_record_unreached(token, record)
+
+
 def _ready_at(token, *, now, key, reserve, fresh_owner=None, strict=False, candidate=None, honor_published_gap=True):
     now = now or datetime.now(TZ)
     clock = PublicationClock(token)
@@ -75,13 +82,15 @@ def _ready_at(token, *, now, key, reserve, fresh_owner=None, strict=False, candi
         own_reservation = record and record["state"] == "reserved" and record["key"] == key
         if strict and own_reservation:
             raise RuntimeError("Fresh Hot clock reservation already exists")
-        if strict and record and record["state"] == "reserved":
+        unreached = bool(record and strict and record["state"] == "reserved" and not own_reservation
+                         and _clock_record_unreached(token, record))
+        if strict and record and record["state"] == "reserved" and not unreached:
             from tools.dec23_unknown_fence import permits_fresh_clock_release
 
             if not permits_fresh_clock_release(token, record, sha, candidate):
                 raise RuntimeError("Another publication outcome is unresolved")
         if (record and not own_reservation and (honor_published_gap or record["state"] != "published")
-                and datetime.fromisoformat(record["not_before"]) > now):
+                and datetime.fromisoformat(record["not_before"]) > now and not unreached):
             return datetime.fromisoformat(record["not_before"])
         if not reserve or own_reservation:
             return None
