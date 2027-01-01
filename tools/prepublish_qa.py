@@ -111,6 +111,31 @@ def check_reel(folder, *, quality=None, script=None, video_path=None, caption=No
                 raise ValueError("Caption does not match reviewed script")
         else:
             require_caption(caption_text, publishers=publishers)
+        if script.get("fresh_hot_engine") == "v3":
+            from tools.fresh_hot_v3 import GRAPHIC_KIND, validate_export
+            from tools.manual_reel_still import KIND as STILL_KIND
+
+            artifact = validate_export(folder, script=script, quality=quality)
+            visuals = quality["scene_visuals"]
+            source_ids = {str(row["id"]) for row in script["sources"]}
+            for visual in visuals:
+                kind, ids = visual.get("kind"), visual.get("source_ids")
+                if kind == GRAPHIC_KIND and (not ids or not set(ids) <= source_ids):
+                    raise ValueError("Fresh Hot v3 graphic lacks reviewed source attribution")
+                if kind not in {GRAPHIC_KIND, STILL_KIND}:
+                    raise ValueError("Fresh Hot v3 scene lacks reviewed graphic or licensed still")
+            if video_path is not None and brand.sha(video_path) != quality["sha256"]:
+                raise ValueError("Outgoing video differs from the QA-checked render")
+            if caption is not None and caption != artifact["caption"]:
+                raise ValueError("Outgoing caption differs from the QA-checked caption")
+            if cover_path is not None and brand.sha(cover_path) != quality["cover_sha256"]:
+                raise ValueError("Outgoing cover differs from the QA-checked cover")
+            motion = json.loads((folder / "prepublish_qa.json").read_text())["moving_scenes"]
+            result = {"passed": True, "brand": white_story.FORMAT, "kind": "reel",
+                      "video_sha256": quality["sha256"], "moving_scenes": motion,
+                      "trace_attribution": [row["trace_attribution"] for row in visuals]}
+            (folder / "prepublish_qa.json").write_text(json.dumps(result, indent=2))
+            return result
         visuals = quality.get("scene_visuals") or quality["source_end_card"]["scene_visuals"]
         if layout:
             brand_current.validate_layout(layout, visuals=visuals, photo_proof=contract["cover_relevance"])

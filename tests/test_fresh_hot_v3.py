@@ -89,3 +89,52 @@ def test_v3_archive_carries_html_audio_cover_and_warnings_to_receiver(tmp_path):
         manifest = one_button_hot.unpack_hot_archive(pack, target, "123", day)
     assert set(ARCHIVE_LIMITS) <= set(manifest["files"])
     assert all((target / name).read_bytes() == b"fixture" for name in ARCHIVE_LIMITS)
+
+
+def test_v3_visuals_require_reviewed_source_ids():
+    from tools.fresh_hot_v3 import scene_visuals
+
+    script = {"sources": [{"id": "S1", "newsroom": "Reuters"}],
+              "scenes": [{"evidence": [{"source_id": "S1"}]}]}
+    assert scene_visuals(script)[0]["trace_attribution"] == "TRACE · Reuters"
+    script["scenes"][0]["evidence"][0]["source_id"] = "unknown"
+    with pytest.raises(ValueError, match="unknown source"):
+        scene_visuals(script)
+
+
+def test_v3_uncited_scene_uses_one_licensed_credited_still(monkeypatch, tmp_path):
+    from tools.fresh_hot_v3 import scene_visuals
+    from tools import manual_reel_still
+
+    photo = tmp_path / "hot_opener_photo.jpg"
+    photo.write_bytes(b"licensed photo fixture")
+    check = Mock()
+    monkeypatch.setattr(manual_reel_still, "validate", check)
+    script = {"sources": [{"id": "S1", "newsroom": "Reuters"}],
+              "hot_cover_photo": {"stock_author": "Photo Author", "stock_url": "https://example.test/photo"},
+              "v3_credited_still_scene": 1,
+              "scenes": [{"evidence": [{"source_id": "S1"}]}, {"evidence": []}]}
+    visuals = scene_visuals(script, photo_path=photo)
+    assert visuals[1]["kind"] == manual_reel_still.KIND
+    assert visuals[1]["stock_url"] == "https://example.test/photo"
+    assert visuals[1]["trace_attribution"] == "TRACE · PHOTO: Photo Author"
+    check.assert_called_once()
+    with pytest.raises(ValueError, match="no source or licensed still"):
+        scene_visuals(script)
+
+
+def test_v3_uncited_scene_displays_the_credited_photo_once(tmp_path):
+    from PIL import Image
+
+    photo = tmp_path / "licensed.jpg"
+    Image.new("RGB", (24, 24), "blue").save(photo)
+    script = {"title": "A sourced update", "sources": [{"id": "S1", "newsroom": "Reuters"}],
+              "hot_cover_photo": {"stock_author": "Photo Author"}, "v3_credited_still_scene": 1,
+              "scenes": [{"headline": "Opening", "narration": "The update arrived.",
+                          "evidence": [{"source_id": "S1"}]},
+                         {"headline": "Photo", "narration": "A photo shows the subject.", "evidence": []}],
+              "scene_timing": [{"start": 0.0, "end": 2.0}, {"start": 2.0, "end": 4.0}]}
+    html, report = build_fresh_hot_html(script=script, words=[], duration=4.0, photo_path=photo)
+    assert report["visuals"] == ["breaking_hero", "breaking_hero", "animated_close"]
+    assert html.count("data:image/jpeg;base64,") == 1
+    assert "TRACE · PHOTO: Photo Author" in html

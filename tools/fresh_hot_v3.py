@@ -17,6 +17,33 @@ TAIL_SECONDS = 3.5
 FPS = 30
 ARCHIVE_LIMITS = {"fresh_hot_v3.html": 16_000_000, "audio_mix.wav": 24_000_000,
                   "cover.png": 5_000_000, "soft_warnings.json": 64_000}
+GRAPHIC_KIND = "v3_sourced_graphic"
+
+
+def scene_visuals(script, *, photo_path=None):
+    """Bind each graphic to reviewed sources, or one actual licensed still."""
+    from tools.manual_reel_still import KIND as STILL_KIND, validate as validate_still
+
+    sources = {str(row["id"]): row for row in script.get("sources", [])}
+    fallback = script.get("v3_credited_still_scene")
+    visuals = []
+    for i, scene in enumerate(script.get("scenes", [])):
+        ids = list(dict.fromkeys(str(ref["source_id"]) for ref in scene.get("evidence", [])
+                                 if ref.get("source_id")))
+        if any(sid not in sources for sid in ids):
+            raise ValueError(f"Fresh Hot v3 scene {i} cites an unknown source")
+        if ids:
+            trace = "TRACE · " + " / ".join(dict.fromkeys(sources[sid]["newsroom"] for sid in ids))
+            visuals.append({"scene": i, "kind": GRAPHIC_KIND, "source_ids": ids,
+                            "trace_attribution": trace})
+            continue
+        if fallback != i or photo_path is None:
+            raise ValueError(f"Fresh Hot v3 scene {i} has no source or licensed still")
+        record = {**script["hot_cover_photo"], "scene": i, "kind": STILL_KIND}
+        validate_still(scene, record, i, path=photo_path)
+        trace = "TRACE · PHOTO: " + record["stock_author"]
+        visuals.append({**record, "source_ids": [], "trace_attribution": trace})
+    return visuals
 
 
 def _sha(path):
@@ -68,6 +95,13 @@ def render(script, folder, *, music_kit, last_track, opening_still=None):
     photo_path = opening_still[1] if opening_still is not None else None
     if opening_still is not None:
         script["hot_cover_photo"] = opening_still[2]
+    missing = [i for i, scene in enumerate(script["scenes"])
+               if not any(ref.get("source_id") for ref in scene.get("evidence", []))]
+    if missing:
+        if len(missing) != 1 or photo_path is None:
+            raise ValueError("Fresh Hot v3 needs one distinct licensed still for an uncited scene")
+        script["v3_credited_still_scene"] = missing[0]
+    visuals = scene_visuals(script, photo_path=photo_path)
     evening_render.dump(folder / "speech_timing.json", words)
 
     # Use the existing Nautico mixer on the same narration, then extract its
@@ -141,9 +175,7 @@ def render(script, folder, *, music_kit, last_track, opening_still=None):
                    render_run_id=os.getenv("GITHUB_RUN_ID", ""),
                    fresh_hot_engine=ENGINE, v3_html_sha256=_sha(html_path),
                    v3_cover_png_sha256=_sha(cover_png), v3_audio_sha256=_sha(wav),
-                   scene_visuals=[{"scene": i, "kind": "v3_sourced_graphic",
-                                   "source_ids": [ref["source_id"] for ref in scene.get("evidence", [])]}
-                                  for i, scene in enumerate(script["scenes"])],
+                   scene_visuals=visuals,
                    brand={"cover": {"sha256": _sha(cover)},
                           "cover_relevance": {"photo_sha256": _sha(cover_photo)} if photo_path else
                                              {"vector_hero": True}})
@@ -219,10 +251,8 @@ def validate_export(folder, *, script=None, quality=None):
         raise ValueError("Fresh Hot v3 end-card credits omit a reviewed source")
     if len(quality.get("scene_visuals", [])) != len(script["scenes"]):
         raise ValueError("Fresh Hot v3 scene count changed")
-    for i, (scene, visual) in enumerate(zip(script["scenes"], quality["scene_visuals"], strict=True)):
-        ids = [ref["source_id"] for ref in scene.get("evidence", [])]
-        if visual != {"scene": i, "kind": "v3_sourced_graphic", "source_ids": ids}:
-            raise ValueError("Fresh Hot v3 visual is not bound to its cited scene")
+    if quality["scene_visuals"] != scene_visuals(script, photo_path=photo if photo.is_file() else None):
+        raise ValueError("Fresh Hot v3 visual is not bound to its cited scene or licensed still")
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
     video = folder / "evening-briefing.mp4"
     if _frames(video, ffprobe) != math.ceil((quality["source_end_card"]["narration_duration"] + TAIL_SECONDS) * FPS):

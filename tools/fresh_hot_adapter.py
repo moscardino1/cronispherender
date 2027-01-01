@@ -294,6 +294,9 @@ def build_fresh_hot_html(
 
     if not raw_scenes:
         raise ValueError("Fresh Hot script requires at least one scene")
+    source_names = {str(source["id"]): str(source["newsroom"])
+                    for source in sources if source.get("id") and source.get("newsroom")}
+    still_scene = script.get("v3_credited_still_scene")
 
     # Derive visuals from the reviewed narration and evidence. Ignore any
     # unreviewed visual overrides carried through from a writer response.
@@ -306,6 +309,8 @@ def build_fresh_hot_html(
     for i, sc in enumerate(raw_scenes):
         override: dict[str, Any] = {}
         if i == 0:
+            vt = "breaking_hero"
+        elif i == still_scene:
             vt = "breaking_hero"
         elif override.get("visual_type"):
             vt = str(override["visual_type"]).lower()
@@ -329,7 +334,7 @@ def build_fresh_hot_html(
 
         spec = override.get("visual_spec") or _build_visual_spec(
             vt, sc, script, sources,
-            photo_uri=photo_uri if i == 0 else None,
+            photo_uri=photo_uri if i == (still_scene if still_scene is not None else 0) else None,
         )
         t_row = timings[i] if i < len(timings) else {"start": i * 6.0, "end": (i + 1) * 6.0}
         scene_words = [
@@ -342,6 +347,11 @@ def build_fresh_hot_html(
             for ref in (sc.get("evidence") or [])
             if ref.get("source_id")
         ] or ([str(sources[0]["id"])] if sources and "id" in sources[0] else [])
+        if still_scene == i:
+            s_ids = []
+            trace = "TRACE · PHOTO: " + str(script.get("hot_cover_photo", {}).get("stock_author") or "CREDITED PHOTO")
+        else:
+            trace = "TRACE · " + " / ".join(dict.fromkeys(source_names.get(sid, "UNKNOWN") for sid in s_ids))
 
         out_scenes.append({
             "id": i + 1,
@@ -352,7 +362,7 @@ def build_fresh_hot_html(
             "narration": str(sc.get("narration") or ""),
             "highlight_keywords": _extract_keywords(str(sc.get("narration") or ""), 3),
             "stamp_word": _short(sc.get("headline") or "", 16).upper() if i > 0 else "",
-            "bottom_pill": _short(sc.get("headline") or script.get("title") or "", 44),
+            "bottom_pill": _short(trace, 44),
             "bottom_tone": "alert" if i == 0 else ("safe" if vt == "split_vs" else "neutral"),
             "visual_spec": spec,
             "source_ids": list(dict.fromkeys(s_ids))[:2],
