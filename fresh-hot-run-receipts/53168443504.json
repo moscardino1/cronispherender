@@ -1,0 +1,56 @@
+{
+  "date": "2027-01-01",
+  "edition": "daily_news",
+  "state": "publishing",
+  "marker": "[Hot News: 2027-01-01]",
+  "title": "New York's RAISE Act takes effect on January 1.",
+  "narration": "New York's RAISE Act takes effect on January 1. And requires major AI developers to report critical safety incidents to state regulators within 72 hours. Companies that miss the deadline face fines up to $3 million after a first violation. The law applies to developers with annual revenue of $500 million or more. Anthropic, Google, Meta, Microsoft, OpenAI and SpaceX Super Intelligence have registered as large frontier developers under the law. New York's center at SUNY Binghamton will review company safeguards but will not explicitly audit companies. Whether the shorter deadline changes how labs monitor incidents remains to be seen.",
+  "editorial_sources": [
+    "https://www.zdnet.com/innovation/new-york-state-ai-regulation-raise-act-goes-into-effect/",
+    "https://www.cnbc.com/2027/01/01/new-york-raise-act-ai-safety-incident-reporting.html"
+  ],
+  "pilot": false,
+  "replay": false,
+  "created_at": "2027-01-01T11:57:24.203465-05:00",
+  "replay_source_run": null,
+  "creative_experiment": null,
+  "video_sha256": "c581fc8ab3ac03a1bb2a1ce4b44fd91b7431d698287999587bdcec6fd2d3c47f",
+  "visual_assets": [],
+  "one_button_run_id": "53168443504",
+  "white_meme_art": "met_435868",
+  "fresh_hot_delivery": true,
+  "fresh_hot_manifest_sha256": "ef879811494f59aeb4459718f82ffc5ec4f5f20d889ddabe68bea072b541a257",
+  "nautico_music": {
+    "version": "nautico-single-v1",
+    "track": "NAUSEA",
+    "offset": 330.603,
+    "source_sha256": "28763b1db5447601ec9776740d3712adc04e49338e6a5d6bbd275bdac896d982"
+  },
+  "review_files": {
+    "evening-briefing.mp4": "c581fc8ab3ac03a1bb2a1ce4b44fd91b7431d698287999587bdcec6fd2d3c47f",
+    "reel_cover.jpg": "b205736be4461a3f6ea5678dc3587467b9ba0e0f321aac481d7dad3f834374ea",
+    "series_end_card.png": "3c3ea7a5128d7d96bfc41a32baa36a5c9366faaf1d5ed332ebc310566f95be18",
+    "source_end_card.png": "3c3ea7a5128d7d96bfc41a32baa36a5c9366faaf1d5ed332ebc310566f95be18",
+    "script.json": "a2df32cdf11152179178aeadae18833265fcdfcb7b789614d73d1fa3fbfa5b4d",
+    "video_quality.json": "97cab9c574e8be16f3675e90a131d385bee385ff4b8402bb3692f2c89634a87d",
+    "caption.txt": "50eb80e0b9639647230bdb9e9602e262cdbd5855f2c61267f9cb1bb427d4d2f4",
+    "cover_footage_frame.jpg": "e5f6b88ac9de12cb5692571c143bae508d81561d083d9eec4ef6e61fd8821f2c"
+  },
+  "caption_digest": "50eb80e0b9639647230bdb9e9602e262cdbd5855f2c61267f9cb1bb427d4d2f4",
+  "rotating_cover": {
+    "key": "2027-01-01-hot-53168443504",
+    "color": "white",
+    "cover_sha256": "b205736be4461a3f6ea5678dc3587467b9ba0e0f321aac481d7dad3f834374ea"
+  },
+  "story_claim": "c543ce245a2458ccf57d6d9d40e13cc12556f9b9ed220da7d43b93e3900212bb",
+  "story_artifact": {
+    "video": "c581fc8ab3ac03a1bb2a1ce4b44fd91b7431d698287999587bdcec6fd2d3c47f",
+    "cover": "b205736be4461a3f6ea5678dc3587467b9ba0e0f321aac481d7dad3f834374ea",
+    "follow_card": "3c3ea7a5128d7d96bfc41a32baa36a5c9366faaf1d5ed332ebc310566f95be18",
+    "credits_card": "3c3ea7a5128d7d96bfc41a32baa36a5c9366faaf1d5ed332ebc310566f95be18",
+    "script": "a2df32cdf11152179178aeadae18833265fcdfcb7b789614d73d1fa3fbfa5b4d",
+    "quality": "97cab9c574e8be16f3675e90a131d385bee385ff4b8402bb3692f2c89634a87d",
+    "caption": "50eb80e0b9639647230bdb9e9602e262cdbd5855f2c61267f9cb1bb427d4d2f4"
+  },
+  "claim_queue_id": null
+}
