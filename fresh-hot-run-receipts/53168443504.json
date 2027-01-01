@@ -1,7 +1,7 @@
 {
   "date": "2027-01-01",
   "edition": "daily_news",
-  "state": "publishing",
+  "state": "not_published",
   "marker": "[Hot News: 2027-01-01]",
   "title": "New York's RAISE Act takes effect on January 1.",
   "narration": "New York's RAISE Act takes effect on January 1. And requires major AI developers to report critical safety incidents to state regulators within 72 hours. Companies that miss the deadline face fines up to $3 million after a first violation. The law applies to developers with annual revenue of $500 million or more. Anthropic, Google, Meta, Microsoft, OpenAI and SpaceX Super Intelligence have registered as large frontier developers under the law. New York's center at SUNY Binghamton will review company safeguards but will not explicitly audit companies. Whether the shorter deadline changes how labs monitor incidents remains to be seen.",
@@ -52,5 +52,8 @@
     "quality": "97cab9c574e8be16f3675e90a131d385bee385ff4b8402bb3692f2c89634a87d",
     "caption": "50eb80e0b9639647230bdb9e9602e262cdbd5855f2c61267f9cb1bb427d4d2f4"
   },
-  "claim_queue_id": null
+  "claim_queue_id": null,
+  "qa_reason_source": "owner_supplied_Render_log_2027-01-01T11:57:26-05:00",
+  "qa_reason": "A narrated scene lacks reviewed moving footage or permitted still provenance",
+  "resolved_at": "2027-01-01T15:23:42.451647-05:00"
 }
