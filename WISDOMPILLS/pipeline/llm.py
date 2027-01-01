@@ -59,6 +59,8 @@ def call_llm(
                     {"role": "user", "content": prompt},
                 ],
                 "temperature": temperature,
+                "frequency_penalty": 0.3,
+                "presence_penalty": 0.3,
                 "response_format": {"type": "json_object"},
             },
             timeout=timeout,

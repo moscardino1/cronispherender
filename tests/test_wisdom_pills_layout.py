@@ -15,8 +15,17 @@ RESEARCH = {"sources": [{"id": "S1", "provider": "fixture", "title": "Cache arch
 
 def _plan(arc="step_flow", *, legacy=False):
     roles = script_gen.STORY_ARCS[arc]
-    scenes = [{"role": role, "narration": "A request reads the cache before the model returns a response.",
-               "source_ids": ["S1"], "bottom_pill": "Cache speeds repeated work"} for role in roles]
+    narrations = [
+        "A request reaches the cache before the model starts its expensive response generation process.",
+        "Stored responses let repeated prompts return quickly when the matching key already exists.",
+        "A cache lookup compares the request key with entries stored from earlier model calls.",
+        "When the key is missing, the system sends the request into the model pipeline.",
+        "The finished response can be saved for later requests with the same key.",
+        "That tradeoff matters because cached answers can become stale as underlying information changes.",
+    ]
+    scenes = [{"role": role, "narration": narrations[index],
+               "source_ids": ["S1"], "bottom_pill": "Cache speeds repeated work"}
+              for index, role in enumerate(roles)]
     if not legacy:
         for scene in scenes:
             scene["visual_type"] = "cutaway_stack"

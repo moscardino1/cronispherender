@@ -97,7 +97,8 @@ Rules:
 6. Use AT LEAST 5 DIFFERENT "visual_type" values across the 6 scenes. NEVER put the same visual_type on two consecutive scenes!
 7. Populate concise, topic-specific "visual_spec" fields for every scene (real names like "KV CACHE", "OAUTH TOKEN", "SYN/ACK", NEVER generic "NODE A" or "B1").
 8. Use "theme": "cream" on EXACTLY 1 high-impact scene (never scene 1) and "ink" on 1–2 technical/alert scenes for editorial contrast. Rest: "cobalt" or "deep".
-9. Return ONLY valid JSON matching the requested schema."""
+9. Never repeat a closing clause across scenes.
+10. Return ONLY valid JSON matching the requested schema."""
 
 
 def _build_user_prompt(topic: str, research: dict[str, Any]) -> str:
@@ -495,7 +496,86 @@ def _choose_non_repeating_visual(
     return VISUAL_TYPES[idx % len(VISUAL_TYPES)]
 
 
-def _sanitize_plan(plan: dict[str, Any], valid_source_ids: set[str], topic: str) -> tuple[dict[str, Any], dict[str, Any]]:
+_REPAIR_STOPWORDS = {
+    "about", "after", "again", "also", "before", "because", "between", "could", "every",
+    "from", "have", "into", "more", "their", "there", "these", "those", "through",
+    "under", "using", "where", "which", "while", "would",
+}
+
+
+def _content_words(text: str) -> set[str]:
+    return {word for word in re.findall(r"[a-z0-9]+", text.casefold())
+            if len(word) >= 5 and word not in _REPAIR_STOPWORDS}
+
+
+def _uncited_source_terms(sources: list[dict[str, Any]], topic: str) -> dict[str, set[str]]:
+    topic_words = _content_words(topic)
+    per_source = {str(source.get("id", "")): _content_words(
+        f"{source.get('title', '')} {source.get('snippet', '')}") - topic_words for source in sources}
+    counts = {word: sum(word in words for words in per_source.values())
+              for words in per_source.values() for word in words}
+    return {sid: {word for word in words if counts[word] == 1}
+            for sid, words in per_source.items()}
+
+
+def _repair_narration(scenes: list[dict[str, Any]], sources: list[dict[str, Any]], topic: str) -> list[dict[str, Any]]:
+    source_terms = _uncited_source_terms(sources, topic)
+    for index, scene in enumerate(scenes, 1):
+        cited = scene.get("source_ids") or []
+        if isinstance(cited, str):
+            cited = [cited]
+        unsupported = set().union(*(terms for sid, terms in source_terms.items() if sid not in cited))
+        narration = re.sub(r"\s+", " ", str(scene.get("narration", ""))).strip()
+        kept = []
+        for sentence in re.split(r"(?<=[.!?])\s+", narration):
+            if _content_words(sentence) & unsupported:
+                print(f"SCRIPT_REPAIR scene={scene.get('id', index)} removed={sentence!r} reason=uncited_source", flush=True)
+            else:
+                kept.append(sentence)
+        scene["narration"] = " ".join(kept).strip()
+
+    # The same closing phrase in multiple narrations is an LLM artifact, not a fact.
+    while True:
+        endings = [re.findall(r"[\w'-]+", str(scene.get("narration", "")).casefold()) for scene in scenes]
+        candidates: dict[tuple[str, ...], int] = {}
+        for words in endings:
+            for length in range(3, len(words) + 1):
+                suffix = tuple(words[-length:])
+                candidates[suffix] = candidates.get(suffix, 0) + 1
+        repeated = [suffix for suffix, count in candidates.items() if count >= 2]
+        if not repeated:
+            break
+        suffix = max(repeated, key=lambda item: (len(item), item))
+        for index, (scene, words) in enumerate(zip(scenes, endings), 1):
+            if tuple(words[-len(suffix):]) != suffix:
+                continue
+            text = str(scene["narration"])
+            matches = list(re.finditer(r"[\w'-]+", text))
+            cut = matches[-len(suffix)].start()
+            removed = text[cut:].strip().rstrip(".!? ")
+            prefix = text[:cut].rstrip(" ,;:—-.!?")
+            scene["narration"] = prefix + "." if prefix else ""
+            print(f"SCRIPT_REPAIR scene={scene.get('id', index)} removed={removed!r} reason=repeated_ending", flush=True)
+
+    retained = []
+    cursor = 0.0
+    for index, scene in enumerate(scenes, 1):
+        words = len(str(scene.get("narration", "")).split())
+        if words < 10:
+            print(f"SCRIPT_REPAIR scene={scene.get('id', index)} removed=scene reason=under_10_words", flush=True)
+            continue
+        if "start_sec" in scene and "end_sec" in scene:
+            duration = max(0.0, float(scene["end_sec"]) - float(scene["start_sec"]))
+            scene["start_sec"], scene["end_sec"] = round(cursor, 3), round(cursor + duration, 3)
+            cursor += duration
+        retained.append(scene)
+    if not retained:
+        raise ValueError("No sufficiently cited Wisdom Pills narration remains")
+    return retained
+
+
+def _sanitize_plan(plan: dict[str, Any], valid_source_ids: set[str], topic: str,
+                   sources: list[dict[str, Any]] | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
     audit: dict[str, Any] = {
         "total_scenes": 0,
         "cited_scenes": 0,
@@ -511,6 +591,7 @@ def _sanitize_plan(plan: dict[str, Any], valid_source_ids: set[str], topic: str)
     scenes = plan.get("scenes") or []
     if not isinstance(scenes, list) or len(scenes) == 0:
         raise ValueError("LLM returned no scenes.")
+    scenes = _repair_narration(scenes, sources or [], topic)
 
     allowed_archetypes = {"crypto_vault", "neural_stack", "network_architecture", "system_cutaway"}
     if plan.get("archetype") not in allowed_archetypes:
@@ -706,7 +787,7 @@ def generate_script(
     else:
         raise RuntimeError(f"Failed to parse valid JSON from {provider}: {last_err}")
 
-    plan, audit = _sanitize_plan(parsed, valid_ids, topic)
+    plan, audit = _sanitize_plan(parsed, valid_ids, topic, research.get("sources", []))
     full_narration = " ".join(sc["narration"] for sc in plan["scenes"]).strip()
 
     return {
