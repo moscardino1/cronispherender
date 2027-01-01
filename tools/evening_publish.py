@@ -254,6 +254,10 @@ def validate_artifact(folder, day, *, pilot=False, edition=None, replay=False, q
     if not all(review.get(k) is True for k in ("supported", "natural_spoken", "coherent", "visuals_relevant")) or review.get("issues"):
         raise ValueError("Missing successful editorial review")
     quality = json.loads((folder / "video_quality.json").read_text())
+    if script.get("fresh_hot_engine") == "v3":
+        from tools.fresh_hot_v3 import validate_export
+
+        return validate_export(folder, script=script, quality=quality)
     from tools.tech_history_branding import BODY_LAYOUT
     from tools import hot_editorial, white_story
     presentation = script.get("presentation")

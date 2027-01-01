@@ -1,6 +1,7 @@
 """Offline, scene-local preflight for the scheduled White Story opener."""
 from dataclasses import asdict
 import json
+import os
 import re
 from uuid import uuid4
 
@@ -181,3 +182,17 @@ def prepare_white_opening(script, folder, *, slot, queued=False):
     finally:
         temporary.unlink(missing_ok=True)
     return candidate
+
+
+def prepare_fresh_hot_opening(script, folder):
+    """Allow a sourced vector/photo opener only for the opt-in Fresh Hot engine."""
+    try:
+        return prepare_white_opening(script, folder, slot="hot")
+    except OpeningVisualUnfilmable:
+        if (os.getenv("FRESH_HOT_ENGINE") != "v3" or script.get("one_button_hot") != "white_meme_hot_v1"
+                or script.get("slot") != "hot"):
+            raise
+        script["fresh_hot_v3_opening_fallback"] = True
+        print("::warning::Fresh Hot v3 opening_visual_unfilmable; using sourced vector/photo breaking_hero",
+              flush=True)
+        return script

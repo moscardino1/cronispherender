@@ -766,6 +766,25 @@ def test_fresh_single_music_receipt_uses_frame_rounded_full_reel_window(monkeypa
         hot.verify_music(None, artifact)
 
 
+def test_v3_music_receipt_uses_its_actual_three_point_five_second_tail(monkeypatch):
+    from tools import hot_editorial, nautico_music
+
+    config = nautico_music.single_manifest()
+    pick = {"version": nautico_music.SINGLE_VERSION, "track": "HIL V", "offset": 36.0,
+            "source_sha256": config["sha256"]}
+    script = {"one_button_hot": white_story.HOT_MEME, hot_editorial.FIELD: hot_editorial.CURRENT,
+              "fresh_hot_ending": hot_editorial.ENDING, "fresh_hot_engine": "v3",
+              "fresh_hot_music": nautico_music.SINGLE_VERSION, "nautico_music": pick}
+    artifact = {"script": script, "quality": {"source_end_card": {"narration_duration": 12.0}}}
+    checked = Mock()
+    monkeypatch.setattr(hot.render_reel_preview.RenderReels, "verify_music", checked)
+    hot.verify_music(None, artifact)
+    checked.assert_called_once_with(None, artifact)
+    pick["offset"] = 36.6
+    with pytest.raises(manual_reel.Held, match="nautico_pick_differs_from_approved_kit"):
+        hot.verify_music(None, artifact)
+
+
 def test_pilot_and_staged_cadence_at_target_boundaries():
     day = "2026-12-23"
     at = lambda clock: local(day, clock)

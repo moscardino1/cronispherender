@@ -341,6 +341,7 @@ def require_end_card(video: Path, report: dict, *, allow_white=False) -> None:
     if white is not None:
         from tools.white_story import FORMAT, HISTORY_SERIES
         from tools.hot_editorial import ENDING, ENDING_SECONDS
+        from tools.fresh_hot_v3 import ENDING as V3_ENDING, TAIL_SECONDS as V3_TAIL_SECONDS
         valid = isinstance(white, dict) and (
             white.get("version") == WHITE_FOLLOW_VERSION and white.get("series") in {"Daily Brief", "Tech Files"}
             or white.get("version") == FORMAT and white.get("series") in {
@@ -348,7 +349,8 @@ def require_end_card(video: Path, report: dict, *, allow_white=False) -> None:
             } | HISTORY_SERIES)
         if (not allow_white or not valid
                 or (report.get("duration_seconds"), report.get("ending")) not in {
-                    (WHITE_FOLLOW_SECONDS, None), (ENDING_SECONDS * 2, ENDING)}
+                    (WHITE_FOLLOW_SECONDS, None), (ENDING_SECONDS * 2, ENDING),
+                    (V3_TAIL_SECONDS, V3_ENDING)}
                 or any(report.get(key) for key in ("series_card", "outro", "opening_cover", "style"))):
             raise ValueError("Invalid full-screen White follow timing or layout")
     if (not isinstance(report, dict) or report.get("version") != VERSION

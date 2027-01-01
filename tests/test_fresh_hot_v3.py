@@ -1,0 +1,91 @@
+"""The opt-in HTML branch must not alter the legacy Fresh Hot path."""
+from unittest.mock import Mock
+from tempfile import TemporaryFile
+from datetime import datetime
+
+import pytest
+
+from tools import one_button_hot, white_opening_preflight
+from tools.fresh_hot_adapter import build_fresh_hot_html
+
+
+def test_v3_adapter_uses_reviewed_newsroom_and_scene_timing():
+    script = {
+        "title": "A chip maker opens a new factory",
+        "sources": [{"id": "S1", "newsroom": "Reuters", "title": "Factory opens"}],
+        "scenes": [{"headline": "Factory opens", "narration": "A chip maker opens a new factory.",
+                    "visual_override": {"visual_type": "big_stat_hero", "visual_spec": {"value": "999"}},
+                    "evidence": [{"source_id": "S1", "quote": "A new factory opened"}]}],
+        "scene_timing": [{"start": 0.0, "end": 3.0}],
+    }
+    words = [{"text": "A", "start": 0.0, "end": 0.2},
+             {"text": "chip", "start": 0.2, "end": 0.5}]
+    html, report = build_fresh_hot_html(script=script, words=words, duration=3.0,
+                                        tail_seconds=3.5)
+    assert "REUTERS" in html
+    assert report["scene_count"] == 2
+    assert report["visuals"] == ["breaking_hero", "animated_close"]
+
+
+def test_v3_opening_fallback_is_scoped_to_fresh_hot(monkeypatch, tmp_path):
+    def unavailable(*_args, **_kwargs):
+        raise white_opening_preflight.OpeningVisualUnfilmable()
+
+    monkeypatch.setattr(white_opening_preflight, "prepare_white_opening", unavailable)
+    script = {"one_button_hot": "white_meme_hot_v1", "slot": "hot"}
+    with pytest.raises(white_opening_preflight.OpeningVisualUnfilmable):
+        white_opening_preflight.prepare_fresh_hot_opening(script, tmp_path)
+    monkeypatch.setenv("FRESH_HOT_ENGINE", "v3")
+    result = white_opening_preflight.prepare_fresh_hot_opening(script, tmp_path)
+    assert result["fresh_hot_v3_opening_fallback"] is True
+    with pytest.raises(white_opening_preflight.OpeningVisualUnfilmable):
+        white_opening_preflight.prepare_fresh_hot_opening({"slot": "news"}, tmp_path)
+
+
+def test_v3_build_uses_html_render_and_existing_artifact_gate(monkeypatch, tmp_path):
+    from tools import evening_publish, evening_render, evening_script, hot_photo_opener, manual_reel
+    from tools import fresh_hot_v3
+
+    monkeypatch.setenv("FRESH_HOT_ENGINE", "v3")
+    monkeypatch.setattr(evening_script, "build_script", Mock(return_value={"date": "2026-12-30",
+                                                                    "edition": "daily_news"}))
+    monkeypatch.setattr(white_opening_preflight, "prepare_fresh_hot_opening",
+                        lambda script, _folder: script)
+    monkeypatch.setattr(hot_photo_opener, "prepare", Mock(side_effect=white_opening_preflight.OpeningVisualUnfilmable))
+    render = Mock()
+    monkeypatch.setattr(fresh_hot_v3, "render", render)
+    legacy = Mock(side_effect=AssertionError("legacy renderer ran"))
+    monkeypatch.setattr(evening_render, "render", legacy)
+    checked = Mock(return_value={"script": {}, "quality": {}})
+    monkeypatch.setattr(evening_publish, "validate_artifact", checked)
+    required = Mock()
+    monkeypatch.setattr(manual_reel, "require_format", required)
+    context = {"date": "2026-12-30", "cover": {"color": "pink"},
+               "previous_meme_art": [], "last_track": None}
+    one_button_hot.build(tmp_path, [], context, b"music")
+    assert render.call_args.args[0]["fresh_hot_engine"] == "v3"
+    assert render.call_args.kwargs["opening_still"] is None
+    assert checked.call_count == required.call_count == 1
+    legacy.assert_not_called()
+
+
+def test_v3_archive_carries_html_audio_cover_and_warnings_to_receiver(tmp_path):
+    from tools.fresh_hot_v3 import ARCHIVE_LIMITS
+    from tools.manual_reel_stage import write_archive
+    from tools.publishing_window import TZ
+
+    source = tmp_path / "source"
+    source.mkdir()
+    for name in one_button_hot.render_reel_preview.LIMITS | ARCHIVE_LIMITS:
+        (source / name).write_bytes(b"fixture")
+    (source / "video_quality.json").write_text('{"scene_visuals": []}')
+    limits = one_button_hot.hot_archive_limits(source)
+    assert set(ARCHIVE_LIMITS) <= set(limits)
+    day = datetime.now(TZ).date().isoformat()
+    with TemporaryFile() as pack:
+        write_archive(pack, source, day, "hot", "123", limits=limits)
+        target = tmp_path / "receiver"
+        target.mkdir()
+        manifest = one_button_hot.unpack_hot_archive(pack, target, "123", day)
+    assert set(ARCHIVE_LIMITS) <= set(manifest["files"])
+    assert all((target / name).read_bytes() == b"fixture" for name in ARCHIVE_LIMITS)

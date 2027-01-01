@@ -173,7 +173,11 @@ def verify_music(folder, artifact):
         source_sha = window["sha256"]
     from tools import hot_editorial
     duration = artifact["quality"]["source_end_card"]["narration_duration"]
-    if hot_editorial.new_ending(artifact["script"]):
+    if artifact["script"].get("fresh_hot_engine") == "v3":
+        from tools.fresh_hot_v3 import TAIL_SECONDS
+
+        duration += TAIL_SECONDS
+    elif hot_editorial.new_ending(artifact["script"]):
         from tools.white_spoken import FPS
         duration = round(duration * FPS) / FPS + hot_editorial.ENDING_SECONDS * 2
     if (pick["source_sha256"] != source_sha or pick["offset"] < window["start"]
@@ -414,17 +418,20 @@ def confirmed(row):
 def hot_archive_limits(folder):
     optional = {hot_photo_opener.FILENAME: hot_photo_opener.LIMIT} if (folder / hot_photo_opener.FILENAME).exists() else {}
     from tools.source_explainer_card import archive_limits
+    from tools.fresh_hot_v3 import ARCHIVE_LIMITS
 
-    return {**render_reel_preview.LIMITS, **optional, **archive_limits(folder)}
+    v3 = ARCHIVE_LIMITS if (folder / "fresh_hot_v3.html").is_file() else {}
+    return {**render_reel_preview.LIMITS, **optional, **archive_limits(folder), **v3}
 
 
 def hot_archive_optional_limits(pack):
     from tools.source_explainer_card import archive_limits_from_zip
+    from tools.fresh_hot_v3 import ARCHIVE_LIMITS
 
     pack.seek(0)
     cards = archive_limits_from_zip(pack)
     pack.seek(0)
-    return {hot_photo_opener.FILENAME: hot_photo_opener.LIMIT, **cards}
+    return {hot_photo_opener.FILENAME: hot_photo_opener.LIMIT, **cards, **ARCHIVE_LIMITS}
 
 
 def unpack_hot_archive(pack, folder, run_id, day):
@@ -434,6 +441,8 @@ def unpack_hot_archive(pack, folder, run_id, day):
     from tools.source_explainer_card import MAX_TOTAL_BYTES
 
     max_total += MAX_TOTAL_BYTES
+    from tools.fresh_hot_v3 import ARCHIVE_LIMITS
+    max_total += sum(ARCHIVE_LIMITS.values())
     pack.seek(0)
     manifest = render_reel_preview.archive_manifest(
         pack, run_id, optional=optional,
@@ -658,8 +667,9 @@ def register(app, publish_lock, *, fresh_hot=False):
     def checked_archive(run_id, *, parent=None):
         length = request.content_length
         from tools.source_explainer_card import MAX_TOTAL_BYTES
+        from tools.fresh_hot_v3 import ARCHIVE_LIMITS
 
-        limit = render_reel_preview.MAX_UPLOAD + hot_photo_opener.LIMIT + MAX_TOTAL_BYTES
+        limit = render_reel_preview.MAX_UPLOAD + hot_photo_opener.LIMIT + MAX_TOTAL_BYTES + sum(ARCHIVE_LIMITS.values())
         if request.mimetype != "application/zip" or not length or length > limit:
             raise manual_reel.Held("invalid_export_upload_size_or_type")
         with TemporaryFile() as pack:
@@ -868,7 +878,7 @@ def outcome(response):
 
 def build(folder, sources, context, kit):
     from tools import evening_publish, evening_render, evening_script, white_story
-    from tools.white_opening_preflight import OpeningVisualUnfilmable, prepare_white_opening
+    from tools.white_opening_preflight import OpeningVisualUnfilmable, prepare_white_opening, prepare_fresh_hot_opening
     from tools.openrouter_client import ReviewUnavailable
 
     day = context["date"]
@@ -907,13 +917,26 @@ def build(folder, sources, context, kit):
             script["fresh_hot_ending"] = hot_editorial.ENDING
     if os.getenv("GITHUB_WORKFLOW_REF") == FRESH_WORKFLOW:
         script["fresh_hot_music"] = nautico_music.SINGLE_VERSION
+    v3 = os.getenv("FRESH_HOT_ENGINE") == "v3"
+    if v3:
+        script["fresh_hot_engine"] = "v3"
     opening_still = None
-    try:
-        script = prepare_white_opening(script, folder, slot="hot")
-    except OpeningVisualUnfilmable:
-        opening_still = hot_photo_opener.prepare(script, folder)
-    options = {"opening_still": opening_still} if opening_still is not None else {}
-    evening_render.render(script, folder, music_kit=kit, last_track=context["last_track"], **options)
+    if v3:
+        script = prepare_fresh_hot_opening(script, folder)
+        try:
+            opening_still = hot_photo_opener.prepare(script, folder)
+        except OpeningVisualUnfilmable:
+            print("::warning::Fresh Hot v3 has no licensed opener photo; using vector breaking_hero", flush=True)
+        from tools.fresh_hot_v3 import render as render_v3
+        render_v3(script, folder, music_kit=kit, last_track=context["last_track"],
+                  opening_still=opening_still)
+    else:
+        try:
+            script = prepare_white_opening(script, folder, slot="hot")
+        except OpeningVisualUnfilmable:
+            opening_still = hot_photo_opener.prepare(script, folder)
+        options = {"opening_still": opening_still} if opening_still is not None else {}
+        evening_render.render(script, folder, music_kit=kit, last_track=context["last_track"], **options)
     artifact = evening_publish.validate_artifact(folder, day, edition="daily_news", slot="hot")
     manual_reel.require_format(artifact, publish=True)
 

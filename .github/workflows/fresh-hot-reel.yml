@@ -15,6 +15,10 @@ on:
         description: "CNBC only, 1 to 3 URLs"
         type: boolean
         default: false
+      v3_engine:
+        description: "Use the opt-in animated HTML visual engine"
+        type: boolean
+        default: false
 
 concurrency:
   group: cronisphere-one-reel
@@ -37,6 +41,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "23"
       - run: python -m pip install -r requirements-evening.txt
       - name: Ensure media tools
         run: |
@@ -44,12 +51,14 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -y -qq ffmpeg
           fi
+          command -v google-chrome
       - name: Build, verify and deliver one fresh Hot Reel
         env:
           ACTIONS_PROVIDER_FAST_FAIL: "1"
           CRONISPHERE_ONE_BUTTON_VERIFY_ONLY: ${{ inputs.verify_only }}
           CRONISPHERE_FORCED_STORY_URLS: ${{ inputs.source_urls }}
           CRONISPHERE_FORCED_SINGLE_SOURCE: ${{ inputs.single_source }}
+          FRESH_HOT_ENGINE: ${{ inputs.v3_engine && 'v3' || 'legacy' }}
           REEL_PREVIEW_RENDER_URL: https://cronisphere-news-bot.onrender.com
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}

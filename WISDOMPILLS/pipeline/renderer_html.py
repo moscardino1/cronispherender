@@ -27,6 +27,9 @@ _VISUAL_TYPES = [
     "timeline_strip",
     "terminal_trace",
     "card_grid",
+    "breaking_hero",
+    "quote_pull",
+    "animated_close",
 ]
 _BG_VARIANTS = ["blueprint_grid", "drafting_dots", "radar_rings", "diag_hatch"]
 _ROLE_TO_VTYPE = {
@@ -940,6 +943,9 @@ const MODE_LABEL = {{
   timeline_strip: "TIME",
   terminal_trace: "TRACE",
   card_grid: "GRID",
+  breaking_hero: "HOT",
+  quote_pull: "QUOTE",
+  animated_close: "ASK",
 }};
 
 // Pre-build one reusable SVG group per scene — fast, deterministic, zero DOM churn!
@@ -1565,11 +1571,11 @@ function buildTimelineStrip(sc, root) {{
     el("rect", {{ x: 248, y: cyTop, width: 18, height: h, fill: isLast ? C.accent_lime : C.bg_primary }}, g);
     txt(ev.title, {{
       x: 292, y: cyTop + h * 0.45,
-      fill: pal.panelFg, "font-family": F.display, "font-size": ev.title.length > 15 ? 42 : 50, "font-weight": 900, "letter-spacing": 1
+      fill: isLast ? C.ink : pal.panelFg, "font-family": F.display, "font-size": ev.title.length > 15 ? 42 : 50, "font-weight": 900, "letter-spacing": 1
     }}, g);
     txt(ev.sub || "", {{
       x: 292, y: cyTop + h * 0.76,
-      fill: pal.panelFg, "fill-opacity": 0.70, "font-family": F.mono, "font-size": 22, "font-weight": 700
+      fill: isLast ? C.ink : pal.panelFg, "fill-opacity": 0.72, "font-family": F.mono, "font-size": 22, "font-weight": 700
     }}, g);
     return g;
   }});
@@ -1716,6 +1722,247 @@ function buildCardGrid(sc, root) {{
   }};
 }}
 
+function buildBreakingHero(sc, root) {{
+  const sp = sc.visual_spec || {{}};
+  const pal = themePalette(sc.theme);
+  const clipId = `bh-clip-${{sc.id}}`;
+  const cp = el("clipPath", {{ id: clipId }}, defs);
+  el("rect", {{ x: 76, y: 122, width: 928, height: 392, rx: 18 }}, cp);
+
+  // Top live-pulse breaking ribbon
+  const topBar = el("g", {{}}, root);
+  el("rect", {{ x: 76, y: 46, width: 928, height: 58, rx: 10, fill: C.ink, stroke: C.alert_red, "stroke-width": 4 }}, topBar);
+  const pulseDot = el("circle", {{ cx: 114, cy: 75, r: 12, fill: C.alert_red }}, topBar);
+  txt(sp.kicker || "BREAKING NEWS", {{ x: 142, y: 84, fill: C.accent_lime, "font-family": F.mono, "font-size": 24, "font-weight": 900, "letter-spacing": 2 }}, topBar);
+  txt(sp.source_tag || "LIVE BRIEF", {{ x: 974, y: 83, "text-anchor": "end", fill: C.cream, "font-family": F.mono, "font-size": 21, "font-weight": 700, "letter-spacing": 1.5 }}, topBar);
+
+  // Hero visual frame (real licensed photo data URI if provided, else bold editorial graphic!)
+  const frameG = el("g", {{}}, root);
+  el("rect", {{ x: 88, y: 134, width: 928, height: 392, rx: 18, fill: pal.shadow }}, frameG);
+  const inner = el("g", {{ "clip-path": `url(#${{clipId}})` }}, frameG);
+  if (sp.photo_data_uri) {{
+    el("image", {{
+      href: sp.photo_data_uri, x: 76, y: 122, width: 928, height: 392,
+      preserveAspectRatio: "xMidYMid slice",
+    }}, inner);
+    el("rect", {{ x: 76, y: 122, width: 928, height: 392, fill: "rgba(16,24,20,0.16)" }}, inner);
+  }} else {{
+    el("rect", {{ x: 76, y: 122, width: 928, height: 392, fill: sc.theme === "cream" ? C.bg_primary : "#11184d" }}, inner);
+    // Diagonal drafting sweep band
+    el("polygon", {{ points: "560,122 860,122 680,514 380,514", fill: C.accent_lime, "fill-opacity": 0.14 }}, inner);
+    // Animated radar rings behind center emblem
+    const radar = [0, 1, 2].map(() =>
+      el("circle", {{ cx: 540, cy: 318, r: 90, fill: "none", stroke: C.accent_lime, "stroke-width": 3.5 }}, inner)
+    );
+    frameG.__radar = radar;
+    el("circle", {{ cx: 540, cy: 318, r: 84, fill: C.accent_lime, stroke: C.ink, "stroke-width": 8 }}, inner);
+    drawIcon(sp.icon || "bolt", 540 - 44, 318 - 44, 88, C.ink, 3.2, inner);
+    // Corner editorial stamps
+    el("rect", {{ x: 102, y: 148, width: 224, height: 42, rx: 6, fill: C.ink }}, inner);
+    txt(sp.category || "TECH UPDATE", {{ x: 214, y: 176, "text-anchor": "middle", fill: C.accent_lime, "font-family": F.mono, "font-size": 20, "font-weight": 900, "letter-spacing": 1.5 }}, inner);
+    if (sp.tag_right) {{
+      el("rect", {{ x: 782, y: 446, width: 196, height: 42, rx: 6, fill: C.alert_red }}, inner);
+      txt(sp.tag_right, {{ x: 880, y: 474, "text-anchor": "middle", fill: C.cream, "font-family": F.mono, "font-size": 20, "font-weight": 900 }}, inner);
+    }}
+  }}
+  el("rect", {{ x: 76, y: 122, width: 928, height: 392, rx: 18, fill: "none", stroke: C.accent_lime, "stroke-width": 7 }}, frameG);
+
+  // Staggered condensed headline strips (Cronisphere cover DNA!)
+  const hlLines = wrapLines(sp.headline || sc.stamp_word || DATA.title, 20, 3);
+  const hlGroups = hlLines.map((ln, i) => {{
+    const g = el("g", {{}}, root);
+    const y = 550 + i * 94;
+    const fSize = ln.length > 18 ? 58 : (ln.length > 14 ? 66 : 74);
+    const estW = Math.min(928, Math.max(240, ln.length * (fSize * 0.42) + 64));
+    const fill = i === hlLines.length - 1 ? C.accent_lime : C.cream;
+    el("rect", {{ x: 84, y: y + 8, width: estW, height: 80, rx: 6, fill: pal.shadow }}, g);
+    el("rect", {{ x: 76, y, width: estW, height: 80, rx: 6, fill, stroke: C.ink, "stroke-width": 5 }}, g);
+    txt(ln, {{ x: 104, y: y + 58, fill: C.ink, "font-family": F.display, "font-size": fSize, "font-weight": 900, "letter-spacing": 1 }}, g);
+    return g;
+  }});
+
+  // Scrolling ticker tape bar
+  const tickClipId = `tk-clip-${{sc.id}}`;
+  const tcp = el("clipPath", {{ id: tickClipId }}, defs);
+  el("rect", {{ x: 76, y: 856, width: 928, height: 54, rx: 8 }}, tcp);
+  el("rect", {{ x: 76, y: 856, width: 928, height: 54, rx: 8, fill: C.ink, stroke: pal.accent, "stroke-width": 3.5 }}, root);
+  const tickWrap = el("g", {{ "clip-path": `url(#${{tickClipId}})` }}, root);
+  const tStr = (sp.ticker || `${{sp.kicker || "BREAKING"}}  ///  VERIFIED SOURCE  ///  ${{sp.category || "TECH"}}  ///  `).repeat(3);
+  const tickTx = txt(tStr, {{ x: 100, y: 891, fill: C.accent_lime, "font-family": F.mono, "font-size": 23, "font-weight": 700, "letter-spacing": 2 }}, tickWrap);
+
+  return (local, p, t) => {{
+    pulseDot.setAttribute("opacity", Math.sin(t * 7.5) > -0.2 ? "1" : "0.28");
+    const fIn = easeOutBack(clamp(local / 0.45));
+    frameG.setAttribute("transform", `translate(0, ${{(1 - fIn) * 36}})`);
+    frameG.setAttribute("opacity", clamp(local / 0.2).toFixed(2));
+    if (frameG.__radar) {{
+      frameG.__radar.forEach((r, i) => {{
+        const ph = ((t * 0.55 + i / 3) % 1);
+        r.setAttribute("r", (84 + ph * 170).toFixed(1));
+        r.setAttribute("opacity", ((1 - ph) * 0.72).toFixed(2));
+      }});
+    }}
+    hlGroups.forEach((g, i) => {{
+      const sIn = easeOutQuart(clamp((local - 0.14 - i * 0.11) / 0.36));
+      g.setAttribute("transform", `translate(${{(1 - sIn) * -120}}, 0)`);
+      g.setAttribute("opacity", sIn.toFixed(2));
+    }});
+    tickTx.setAttribute("x", String(100 - ((t * 78) % 620)));
+  }};
+}}
+
+function buildQuotePull(sc, root) {{
+  const sp = sc.visual_spec || {{}};
+  const pal = themePalette(sc.theme);
+
+  // Oversized geometric quote mark badge (pure vector — zero font baseline shift!)
+  const qMark = el("g", {{}}, root);
+  el("rect", {{ x: 76, y: 66, width: 124, height: 108, rx: 14, fill: C.accent_lime, stroke: C.ink, "stroke-width": 7 }}, qMark);
+  el("path", {{
+    d: "M104 148 v-24 c0-20 12-30 26-34 l4 12 c-10 4-14 10-14 20 h14 v26 z M144 148 v-24 c0-20 12-30 26-34 l4 12 c-10 4-14 10-14 20 h14 v26 z",
+    fill: C.ink
+  }}, qMark);
+
+  // Top tag ribbon next to quote mark
+  const tagG = el("g", {{}}, root);
+  el("rect", {{ x: 224, y: 94, width: 420, height: 56, rx: 8, fill: pal.cardBg, stroke: pal.accent, "stroke-width": 4 }}, tagG);
+  txt(sp.kicker || "KEY STATEMENT", {{ x: 254, y: 131, fill: C.accent_lime, "font-family": F.mono, "font-size": 24, "font-weight": 900, "letter-spacing": 2 }}, tagG);
+
+  // Main quote card (clipped cleanly for rounded left accent bar)
+  const clipId = `qp-clip-${{sc.id}}`;
+  const cp = el("clipPath", {{ id: clipId }}, defs);
+  el("rect", {{ x: 76, y: 196, width: 928, height: 472, rx: 20 }}, cp);
+  const cardG = el("g", {{}}, root);
+  el("rect", {{ x: 90, y: 210, width: 928, height: 472, rx: 20, fill: pal.shadow }}, cardG);
+  const inner = el("g", {{ "clip-path": `url(#${{clipId}})` }}, cardG);
+  el("rect", {{ x: 76, y: 196, width: 928, height: 472, fill: pal.panelBg }}, inner);
+  el("rect", {{ x: 76, y: 196, width: 26, height: 472, fill: C.accent_lime }}, inner);
+  el("rect", {{ x: 76, y: 196, width: 928, height: 472, rx: 20, fill: "none", stroke: pal.panelBorder, "stroke-width": 8 }}, cardG);
+
+  const qRaw = String(sp.quote || sc.narration || "").trim();
+  const maxC = qRaw.length > 90 ? 28 : (qRaw.length > 55 ? 24 : 20);
+  const lines = wrapLines(qRaw, maxC, 5);
+  const fSize = lines.length >= 4 ? 50 : (lines.length === 3 ? 58 : 66);
+  const lineH = fSize * 1.28;
+  const startY = 432 - ((lines.length - 1) * lineH) / 2 + fSize * 0.34;
+  const lineEls = lines.map((ln, i) =>
+    txt(ln, {{
+      x: 138, y: startY + i * lineH, fill: pal.panelFg,
+      "font-family": F.body, "font-size": fSize, "font-weight": 800, "letter-spacing": -0.5
+    }}, cardG)
+  );
+
+  // Attribution card below
+  const attrG = el("g", {{}}, root);
+  el("rect", {{ x: 88, y: 720, width: 928, height: 146, rx: 14, fill: pal.shadow }}, attrG);
+  el("rect", {{ x: 76, y: 708, width: 928, height: 146, rx: 14, fill: C.ink, stroke: C.accent_lime, "stroke-width": 6 }}, attrG);
+  el("circle", {{ cx: 158, cy: 781, r: 44, fill: C.accent_lime, stroke: C.cream, "stroke-width": 4 }}, attrG);
+  drawIcon(sp.icon || "user", 132, 755, 52, C.ink, 3.2, attrG);
+  txt(sp.speaker || "OFFICIAL STATEMENT", {{ x: 226, y: 772, fill: C.cream, "font-family": F.display, "font-size": 48, "font-weight": 900, "letter-spacing": 1 }}, attrG);
+  txt(sp.role || sp.source_tag || "VERIFIED REPORT", {{ x: 226, y: 814, fill: C.accent_lime, "font-family": F.mono, "font-size": 22, "font-weight": 700, "letter-spacing": 1.5 }}, attrG);
+  const sweepBar = el("rect", {{ x: 226, y: 830, width: 0, height: 6, rx: 3, fill: C.accent_lime }}, attrG);
+
+  return (local) => {{
+    const qIn = easeOutBack(clamp(local / 0.42));
+    qMark.setAttribute("transform", `translate(${{142 * (1 - qIn)}}, ${{122 * (1 - qIn)}}) scale(${{qIn.toFixed(3)}})`);
+    const cIn = easeOutQuart(clamp((local - 0.08) / 0.4));
+    cardG.setAttribute("opacity", cIn.toFixed(2));
+    cardG.setAttribute("transform", `translate(0, ${{(1 - cIn) * 34}})`);
+    lineEls.forEach((le, i) => {{
+      le.setAttribute("opacity", clamp((local - 0.14 - i * 0.1) / 0.28).toFixed(2));
+    }});
+    const aIn = easeOutBack(clamp((local - 0.26) / 0.42));
+    attrG.setAttribute("opacity", clamp((local - 0.22) / 0.22).toFixed(2));
+    attrG.setAttribute("transform", `translate(0, ${{(1 - aIn) * 40}})`);
+    sweepBar.setAttribute("width", (easeOutCubic(clamp((local - 0.45) / 0.7)) * 520).toFixed(1));
+  }};
+}}
+
+function buildAnimatedClose(sc, root) {{
+  const sp = sc.visual_spec || {{}};
+  const pal = themePalette(sc.theme);
+  const hasMeme = Boolean(sp.meme_data_uri);
+
+  // Subtle ambient rotating ring keeps EVERY closing frame alive (zero frozen tail!)
+  const bgRing = el("circle", {{ cx: 540, cy: 430, r: 350, fill: "none", stroke: pal.accent, "stroke-opacity": 0.28, "stroke-width": 5, "stroke-dasharray": "24 20" }}, root);
+
+  // Optional Meme card OR oversized Question badge
+  const topG = el("g", {{}}, root);
+  if (hasMeme) {{
+    const mClip = el("clipPath", {{ id: `mm-clip-${{sc.id}}` }}, defs);
+    el("rect", {{ x: 160, y: 60, width: 760, height: 320, rx: 18 }}, mClip);
+    el("rect", {{ x: 172, y: 72, width: 760, height: 320, rx: 18, fill: pal.shadow }}, topG);
+    const mi = el("g", {{ "clip-path": `url(#mm-clip-${{sc.id}})` }}, topG);
+    el("image", {{ href: sp.meme_data_uri, x: 160, y: 60, width: 760, height: 320, preserveAspectRatio: "xMidYMid slice" }}, mi);
+    el("rect", {{ x: 160, y: 60, width: 760, height: 320, rx: 18, fill: "none", stroke: "#ffa8cc", "stroke-width": 8 }}, topG);
+    el("rect", {{ x: 192, y: 40, width: 204, height: 44, rx: 6, fill: "#ffa8cc", stroke: C.ink, "stroke-width": 4 }}, topG);
+    txt("MEME TIME", {{ x: 294, y: 70, "text-anchor": "middle", fill: C.ink, "font-family": F.mono, "font-size": 22, "font-weight": 900 }}, topG);
+  }} else {{
+    el("circle", {{ cx: 540, cy: 176, r: 86, fill: C.accent_lime, stroke: C.ink, "stroke-width": 9 }}, topG);
+    txt("?", {{ x: 540, y: 222, "text-anchor": "middle", fill: C.ink, "font-family": F.display, "font-size": 144, "font-weight": 900 }}, topG);
+  }}
+
+  // Bold Question headline strips
+  const qTop = hasMeme ? 426 : 302;
+  const qLines = wrapLines(sp.question || "What happens next?", 16, 3);
+  const qGroups = qLines.map((ln, i) => {{
+    const g = el("g", {{}}, root);
+    const y = qTop + i * 88;
+    const fSize = ln.length > 14 ? 56 : 68;
+    const w = Math.min(920, Math.max(320, ln.length * (fSize * 0.54) + 60));
+    const x = (1080 - w) / 2;
+    el("rect", {{ x: x + 8, y: y + 8, width: w, height: 76, rx: 8, fill: pal.shadow }}, g);
+    el("rect", {{ x, y, width: w, height: 76, rx: 8, fill: i === qLines.length - 1 ? C.accent_lime : C.cream, stroke: C.ink, "stroke-width": 5 }}, g);
+    txt(ln.toUpperCase(), {{ x: 540, y: y + 55, "text-anchor": "middle", fill: C.ink, "font-family": F.display, "font-size": fSize, "font-weight": 900, "letter-spacing": 1 }}, g);
+    return g;
+  }});
+
+  // Two poll option chips (if provided)
+  const opts = (sp.options || []).slice(0, 2);
+  const optY = hasMeme ? 694 : 582;
+  const optGroups = opts.map((op, i) => {{
+    const g = el("g", {{}}, root);
+    const gx = 92 + i * 468;
+    el("rect", {{ x: gx + 8, y: optY + 8, width: 428, height: 82, rx: 10, fill: pal.shadow }}, g);
+    el("rect", {{ x: gx, y: optY, width: 428, height: 82, rx: 10, fill: C.ink, stroke: i === 0 ? C.accent_lime : "#ffa8cc", "stroke-width": 5 }}, g);
+    txt(i === 0 ? "A" : "B", {{ x: gx + 38, y: optY + 54, "text-anchor": "middle", fill: i === 0 ? C.accent_lime : "#ffa8cc", "font-family": F.display, "font-size": 46, "font-weight": 900 }}, g);
+    txt(op, {{ x: gx + 74, y: optY + 51, fill: C.cream, "font-family": F.mono, "font-size": op.length > 16 ? 20 : 24, "font-weight": 700 }}, g);
+    return g;
+  }});
+
+  // Kinetic Follow CTA bar (perfectly centered at x=540)
+  const ctaY = hasMeme ? 802 : 708;
+  const ctaW = 708;
+  const ctaX = (1080 - ctaW) / 2;
+  const ctaG = el("g", {{}}, root);
+  el("rect", {{ x: ctaX + 12, y: ctaY + 10, width: ctaW, height: 118, rx: 18, fill: pal.shadow }}, ctaG);
+  el("rect", {{ x: ctaX, y: ctaY, width: ctaW, height: 118, rx: 18, fill: "#ffa8cc", stroke: C.ink, "stroke-width": 8 }}, ctaG);
+  txt("FOLLOW", {{ x: ctaX + 50, y: ctaY + 78, fill: C.ink, "font-family": F.display, "font-size": 68, "font-weight": 900, "letter-spacing": 2 }}, ctaG);
+  el("rect", {{ x: ctaX + 288, y: ctaY + 28, width: 386, height: 62, rx: 10, fill: C.ink }}, ctaG);
+  txt(DATA.brand.handle || "@cronispherenews", {{ x: ctaX + 481, y: ctaY + 69, "text-anchor": "middle", fill: C.accent_lime, "font-family": F.mono, "font-size": 27, "font-weight": 900 }}, ctaG);
+
+  return (local, p, t) => {{
+    bgRing.setAttribute("transform", `rotate(${{(t * 14) % 360}}, 540, 430)`);
+    const tIn = easeOutBack(clamp(local / 0.45));
+    const bob = Math.sin(t * 3.8) * 6;
+    topG.setAttribute("transform", `translate(0, ${{(1 - tIn) * -36 + bob}})`);
+    qGroups.forEach((g, i) => {{
+      const sIn = easeOutBack(clamp((local - 0.1 - i * 0.1) / 0.4));
+      const s = 0.9 + sIn * 0.1;
+      const cyLine = qTop + i * 88 + 38;
+      g.setAttribute("opacity", clamp((local - 0.08 - i * 0.1) / 0.2).toFixed(2));
+      g.setAttribute("transform", `translate(${{(540 * (1 - s)).toFixed(1)}}, ${{(cyLine * (1 - s)).toFixed(1)}}) scale(${{s.toFixed(3)}})`);
+    }});
+    optGroups.forEach((g, i) => {{
+      const oIn = easeOutBack(clamp((local - 0.28 - i * 0.12) / 0.38));
+      g.setAttribute("opacity", clamp((local - 0.25 - i * 0.12) / 0.2).toFixed(2));
+      g.setAttribute("transform", `translate(0, ${{(1 - oIn) * 32}})`);
+    }});
+    const pulse = 1 + Math.sin(t * 5.2) * 0.025;
+    ctaG.setAttribute("transform", `translate(${{540 * (1 - pulse)}}, ${{(ctaY + 59) * (1 - pulse)}}) scale(${{pulse.toFixed(4)}})`);
+  }};
+}}
+
 const BUILDERS = {{
   big_stat_hero: buildBigStatHero,
   cutaway_stack: buildCutawayStack,
@@ -1726,6 +1973,9 @@ const BUILDERS = {{
   timeline_strip: buildTimelineStrip,
   terminal_trace: buildTerminalTrace,
   card_grid: buildCardGrid,
+  breaking_hero: buildBreakingHero,
+  quote_pull: buildQuotePull,
+  animated_close: buildAnimatedClose,
 }};
 
 const sceneControllers = DATA.scenes.map((sc, idx) => {{
