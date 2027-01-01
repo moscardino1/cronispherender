@@ -1,4 +1,6 @@
 """The opt-in HTML branch must not alter the legacy Fresh Hot path."""
+import json
+import subprocess
 from unittest.mock import Mock
 from tempfile import TemporaryFile
 from datetime import datetime
@@ -7,6 +9,37 @@ import pytest
 
 from tools import one_button_hot, white_opening_preflight
 from tools.fresh_hot_adapter import build_fresh_hot_html
+
+
+def test_v3_capture_failure_logs_redacted_output_tails_and_frame_counts(monkeypatch, tmp_path, capsys):
+    from tools import fresh_hot_v3
+
+    failure = subprocess.CalledProcessError(1, ["node", "capture.mjs"],
+        output="Chrome failed at https://example.test/private?token=abc123",
+        stderr="Authorization: Bearer short-secret\nFrame renderer crashed")
+    monkeypatch.setattr(fresh_hot_v3.subprocess, "run", Mock(side_effect=failure))
+    with pytest.raises(RuntimeError, match="Chrome capture failed"):
+        fresh_hot_v3._capture_video(["node", "capture.mjs"], tmp_path / "video.mp4", "ffprobe", 120)
+    line = capsys.readouterr().out.strip()
+    assert line.startswith("FRESH_HOT_V3_CAPTURE ")
+    diagnostic = json.loads(line.partition(" ")[2])
+    assert diagnostic["expected_frames"] == 120 and diagnostic["actual_frames"] is None
+    assert "Frame renderer crashed" in diagnostic["stderr_tail"]
+    assert "https://" not in line and "short-secret" not in line and "abc123" not in line
+
+
+def test_v3_missing_frames_logs_actual_count_and_capture_tails(monkeypatch, tmp_path, capsys):
+    from tools import fresh_hot_v3
+
+    monkeypatch.setattr(fresh_hot_v3.subprocess, "run", Mock(return_value=subprocess.CompletedProcess(
+        ["node"], 0, stdout="Captured 118 frames", stderr="Chrome dropped two frames")))
+    monkeypatch.setattr(fresh_hot_v3, "_frames", Mock(return_value=118))
+    with pytest.raises(ValueError, match="export is missing captured frames"):
+        fresh_hot_v3._capture_video(["node", "capture.mjs"], tmp_path / "video.mp4", "ffprobe", 120)
+    diagnostic = json.loads(capsys.readouterr().out.strip().partition(" ")[2])
+    assert diagnostic == {"event": "frames_missing", "expected_frames": 120,
+                          "actual_frames": 118, "stdout_tail": "Captured 118 frames",
+                          "stderr_tail": "Chrome dropped two frames"}
 
 
 def test_v3_adapter_uses_reviewed_newsroom_and_scene_timing():

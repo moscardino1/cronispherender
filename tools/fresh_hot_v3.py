@@ -6,6 +6,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 
@@ -18,6 +19,47 @@ FPS = 30
 ARCHIVE_LIMITS = {"fresh_hot_v3.html": 16_000_000, "audio_mix.wav": 24_000_000,
                   "cover.png": 5_000_000, "soft_warnings.json": 64_000}
 GRAPHIC_KIND = "v3_sourced_graphic"
+
+
+def _safe_capture_tail(value, limit=3000):
+    """Keep useful capture errors without exposing URLs or credential-shaped text."""
+    if isinstance(value, bytes):
+        value = value.decode("utf-8", errors="replace")
+    tail = str(value or "")[-limit:]
+    tail = re.sub(r"(?i)(?:https?://|file://|data:)[^\s'\"]+", "[URL]", tail)
+    tail = re.sub(r"(?im)\bauthorization\s*:\s*[^\r\n]+", "[REDACTED]", tail)
+    tail = re.sub(r'(?i)"(?:token|secret|api[_-]?key|password)"\s*:\s*"[^"]+"',
+                  "[REDACTED]", tail)
+    tail = re.sub(r"(?i)\b(?:authorization|bearer|token|secret|api[_-]?key|password)\b\s*[:=]?\s*\S+",
+                  "[REDACTED]", tail)
+    return re.sub(r"\b[A-Za-z0-9_+./=-]{24,}\b", "[REDACTED]", tail)
+
+
+def _capture_video(command, video, ffprobe, expected_frames):
+    capture = None
+    try:
+        capture = subprocess.run(command, check=True, capture_output=True, text=True, timeout=1200)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        print("FRESH_HOT_V3_CAPTURE " + json.dumps({"event": "capture_failed",
+              "expected_frames": expected_frames, "actual_frames": None,
+              "stdout_tail": _safe_capture_tail(getattr(exc, "stdout", None) or getattr(exc, "output", None)),
+              "stderr_tail": _safe_capture_tail(getattr(exc, "stderr", None))}), flush=True)
+        raise RuntimeError("Fresh Hot v3 Chrome capture failed; see redacted capture diagnostic") from None
+    try:
+        actual_frames = _frames(video, ffprobe)
+    except (subprocess.CalledProcessError, ValueError, OSError, KeyError) as exc:
+        print("FRESH_HOT_V3_CAPTURE " + json.dumps({"event": "frame_probe_failed",
+              "expected_frames": expected_frames, "actual_frames": None,
+              "stdout_tail": _safe_capture_tail(capture.stdout),
+              "stderr_tail": _safe_capture_tail(capture.stderr),
+              "probe_error": type(exc).__name__}), flush=True)
+        raise
+    if actual_frames != expected_frames:
+        print("FRESH_HOT_V3_CAPTURE " + json.dumps({"event": "frames_missing",
+              "expected_frames": expected_frames, "actual_frames": actual_frames,
+              "stdout_tail": _safe_capture_tail(capture.stdout),
+              "stderr_tail": _safe_capture_tail(capture.stderr)}), flush=True)
+        raise ValueError("Fresh Hot v3 export is missing captured frames")
 
 
 def scene_visuals(script, *, photo_path=None):
@@ -136,11 +178,9 @@ def render(script, folder, *, music_kit, last_track, opening_still=None):
     (folder / "soft_warnings.json").write_text(json.dumps(report, indent=2))
     video, cover_png = folder / "evening-briefing.mp4", folder / "cover.png"
     capture = Path(__file__).resolve().parents[1] / "WISDOMPILLS/pipeline/capture.mjs"
-    subprocess.run([node, str(capture), str(html_path), str(wav), str(video), str(cover_png),
+    _capture_video([node, str(capture), str(html_path), str(wav), str(video), str(cover_png),
                     str(FPS), "1080", "1920", str(folder / "fresh_hot_v3_capture.json"), "0"],
-                   check=True, capture_output=True, timeout=1200)
-    if _frames(video, ffprobe) != math.ceil(total * FPS):
-        raise ValueError("Fresh Hot v3 export is missing captured frames")
+                   video, ffprobe, math.ceil(total * FPS))
 
     cover_photo = folder / "cover_footage_frame.jpg"
     cover = folder / "reel_cover.jpg"
