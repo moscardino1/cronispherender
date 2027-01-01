@@ -148,8 +148,7 @@ Return strictly this JSON object (no markdown, no placeholder text):
     {{"id": "L2", "label": "<middle layer>", "sub": "<tiny tech subtitle>"}},
     {{"id": "L3", "label": "<top layer>", "sub": "<tiny tech subtitle>"}}
   ],
-  "cover_headline_top": "<3-4 uppercase words>",
-  "cover_headline_lime": "<2-3 uppercase words>",
+  "cover_headline": "<one grammatical uppercase headline, at most 6 words>",
   "cover_sub": "<short uppercase sub-tag>",
   "caption": "<2 punchy paragraphs + question CTA grounded in sources>",
   "hashtags": ["#tech", "#ai", "#explained", "#engineering", "#cronisphere"],
@@ -733,12 +732,16 @@ def _sanitize_plan(plan: dict[str, Any], valid_source_ids: set[str], topic: str,
     plan["title"] = _smart_trim(plan.get("title") or topic, 48).upper()
     plan["kicker"] = _smart_trim(plan.get("kicker") or "THE BREAKDOWN", 20).upper()
     plan["diagram_title"] = _smart_trim(plan.get("diagram_title") or "SYSTEM BLUEPRINT", 26).upper()
-    plan["cover_headline_top"] = _smart_trim(
-        re.sub(r"^max\s+\d+\s+chars\s*:\s*", "", str(plan.get("cover_headline_top") or plan["title"]), flags=re.I), 32
-    ).upper()
-    plan["cover_headline_lime"] = _smart_trim(
-        re.sub(r"^max\s+\d+\s+chars\s*:\s*", "", str(plan.get("cover_headline_lime") or "HOW IT WORKS"), flags=re.I), 32
-    ).upper()
+    if plan.get("cover_headline"):
+        headline = re.sub(r"^max\s+\d+\s+chars\s*:\s*", "", str(plan["cover_headline"]), flags=re.I)
+        plan["cover_headline"] = " ".join(headline.split()[:6]).upper()
+    else:
+        plan["cover_headline_top"] = _smart_trim(
+            re.sub(r"^max\s+\d+\s+chars\s*:\s*", "", str(plan.get("cover_headline_top") or plan["title"]), flags=re.I), 32
+        ).upper()
+        plan["cover_headline_lime"] = _smart_trim(
+            re.sub(r"^max\s+\d+\s+chars\s*:\s*", "", str(plan.get("cover_headline_lime") or "HOW IT WORKS"), flags=re.I), 32
+        ).upper()
     plan["cover_sub"] = _smart_trim(
         re.sub(r"^max\s+\d+\s+chars\s*:\s*", "", str(plan.get("cover_sub") or topic.upper()), flags=re.I), 36
     ).upper()

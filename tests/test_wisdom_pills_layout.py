@@ -63,3 +63,26 @@ def test_wisdom_renderer_accepts_legacy_script_without_visual_specs():
     _, data = _render_data(_plan("breakdown", legacy=True))
     assert len({scene["visual_type"] for scene in data["scenes"]}) >= 5
     assert all(scene["visual_spec"] for scene in data["scenes"])
+
+
+def test_one_cover_headline_splits_on_word_boundary_in_reading_order():
+    plan = _plan()
+    plan["cover_headline"] = "MICROWAVE OVENS DISRUPT NEARBY WI-FI"
+    _, data = _render_data(plan)
+    cover = data["cover"]
+    assert cover["top"] and cover["lime"]
+    assert cover["top"] + " " + cover["lime"] == plan["cover_headline"]
+    assert not cover["top"].endswith(" ") and not cover["lime"].startswith(" ")
+
+
+def test_legacy_cover_rows_stay_in_their_existing_order():
+    plan = _plan()
+    plan.update(cover_headline_top="CACHE READS", cover_headline_lime="BEFORE MODELS")
+    _, data = _render_data(plan)
+    assert data["cover"]["top"] == "CACHE READS"
+    assert data["cover"]["lime"] == "BEFORE MODELS"
+
+
+def test_cover_source_label_names_the_article():
+    _, data = _render_data(_plan())
+    assert data["cover"]["source"] == "SOURCE: FIXTURE - CACHE ARCHITECTURE"

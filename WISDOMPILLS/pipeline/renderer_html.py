@@ -192,6 +192,18 @@ def _auto_upgrade_scene(sc: dict[str, Any], idx: int, layers: list[dict[str, Any
     return out
 
 
+def _cover_rows(plan: dict[str, Any]) -> tuple[str, str]:
+    headline = str(plan.get("cover_headline") or "").strip()
+    if not headline:
+        return str(plan.get("cover_headline_top", plan["title"])), str(plan.get("cover_headline_lime", "HOW IT WORKS"))
+    words = headline.split()[:6]
+    if len(words) < 2:
+        return headline.upper(), ""
+    middle = len(" ".join(words)) / 2
+    split = min(range(1, len(words)), key=lambda index: (abs(len(" ".join(words[:index])) - middle), index))
+    return " ".join(words[:split]).upper(), " ".join(words[split:]).upper()
+
+
 def build_scenes_html(
     brand: dict[str, Any],
     script_data: dict[str, Any],
@@ -204,6 +216,7 @@ def build_scenes_html(
     total_dur = float(audio_meta.get("target_duration_sec", voice_meta["duration_sec"] + 1.4))
 
     source_map = {}
+    source_titles = {}
     for s in research.get("sources", []):
         prov = str(s.get("provider", "source")).upper()
         if prov.startswith("NEWS:"):
@@ -211,6 +224,7 @@ def build_scenes_html(
         elif prov == "HACKER_NEWS":
             prov = "HN"
         source_map[s["id"]] = prov
+        source_titles[s["id"]] = str(s.get("title", "")).strip().upper()
 
     layers = plan.get("layers", [])
     archetype = plan.get("archetype", "system_cutaway")
@@ -249,6 +263,8 @@ def build_scenes_html(
             "cite_label": "  |  ".join(cites[:2]) if cites else "FUNDAMENTALS",
         })
 
+    cover_top, cover_lime = _cover_rows(plan)
+    first_source = scenes_payload[0]["source_ids"][0] if scenes_payload and scenes_payload[0].get("source_ids") else None
     payload = {
         "brand": brand,
         "title": plan["title"],
@@ -259,11 +275,11 @@ def build_scenes_html(
         "diagram_title": plan.get("diagram_title", "SYSTEM BLUEPRINT"),
         "layers": layers,
         "cover": {
-            "top": plan.get("cover_headline_top", plan["title"]),
-            "lime": plan.get("cover_headline_lime", "HOW IT WORKS"),
+            "top": cover_top,
+            "lime": cover_lime,
             "sub": plan.get("cover_sub", script_data["topic"].upper()),
-            "source": f"SOURCE: {source_map.get(scenes_payload[0]['source_ids'][0], 'NEWS & WIKI')}"
-            if scenes_payload and scenes_payload[0].get("source_ids")
+            "source": f"SOURCE: {source_map.get(first_source, 'NEWS & WIKI')} - {source_titles.get(first_source, 'UNTITLED')}"
+            if first_source
             else "SOURCES: WIKIPEDIA & NEWS",
         },
         "total_duration": round(total_dur, 3),
@@ -682,6 +698,7 @@ def build_scenes_html(
   }}
   .cov-src {{
     position: absolute; left: 64px; bottom: 454px;
+    max-width: calc(100% - 128px);
     background: var(--ink); color: var(--cream);
     font-family: var(--font-mono); font-size: 23px; padding: 9px 16px;
     letter-spacing: 0.08em;
