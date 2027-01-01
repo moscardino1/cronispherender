@@ -1,9 +1,192 @@
-"""Builds self-contained 1080x1920 05_scenes.html fusing @costruttore.spiega's cutaway format with Cronisphere palette."""
+"""Builds self-contained 1080x1920 05_scenes.html — Cronisphere Multi-Layout Visual Engine (v2).
+
+Upgrades over v1:
+- 9 distinct animated scene engines (no static diagram pinned across all 6 beats)
+- 14 crisp inline geometric SVG domain icons
+- Smooth deterministic scene transitions (slide_left, zoom_in, wipe_up, iris)
+- 4 Cronisphere-safe background variants (blueprint_grid, drafting_dots, radar_rings, diag_hatch)
+- Per-scene editorial theme flipping (cobalt, deep, cream, ink)
+- 100% backward compatible with v1 02_script.json files (auto-upgrades scenes on the fly)
+- Preserves exact capture.mjs contract: __TOTAL_DURATION__, __setTime(t), __setCoverMode(bool)
+"""
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 from typing import Any
+
+_VISUAL_TYPES = [
+    "big_stat_hero",
+    "cutaway_stack",
+    "zoom_detail",
+    "flow_pipeline",
+    "split_vs",
+    "bar_compare",
+    "timeline_strip",
+    "terminal_trace",
+    "card_grid",
+]
+_BG_VARIANTS = ["blueprint_grid", "drafting_dots", "radar_rings", "diag_hatch"]
+_ROLE_TO_VTYPE = {
+    "hook": "big_stat_hero",
+    "build": "cutaway_stack",
+    "mechanism": "zoom_detail",
+    "failure": "terminal_trace",
+    "fix": "card_grid",
+    "cta": "split_vs",
+    "side_a": "cutaway_stack",
+    "side_b": "flow_pipeline",
+    "tradeoff": "split_vs",
+    "winner": "bar_compare",
+    "origin": "timeline_strip",
+    "shift": "flow_pipeline",
+    "peak": "big_stat_hero",
+    "impact": "card_grid",
+    "input": "flow_pipeline",
+    "process": "zoom_detail",
+    "bottleneck": "bar_compare",
+    "output": "card_grid",
+    "baseline": "bar_compare",
+    "growth": "timeline_strip",
+    "limit": "zoom_detail",
+    "solution": "split_vs",
+}
+
+
+def _auto_upgrade_scene(sc: dict[str, Any], idx: int, layers: list[dict[str, Any]], archetype: str, prev_vtype: str | None) -> dict[str, Any]:
+    """Ensures legacy v1 02_script.json files still render with full v2 multi-layout variety."""
+    out = dict(sc)
+    base_icon = {"crypto_vault": "lock", "neural_stack": "brain", "network_architecture": "globe"}.get(archetype, "chip")
+    role = str(out.get("role", "build")).lower()
+
+    vtype = str(out.get("visual_type") or "").lower()
+    if vtype not in _VISUAL_TYPES or vtype == prev_vtype:
+        cand = _ROLE_TO_VTYPE.get(role, _VISUAL_TYPES[idx % len(_VISUAL_TYPES)])
+        if cand == prev_vtype:
+            cand = _VISUAL_TYPES[(idx + 2) % len(_VISUAL_TYPES)]
+        vtype = cand
+    out["visual_type"] = vtype
+
+    theme = str(out.get("theme") or "").lower()
+    if theme not in {"cobalt", "deep", "cream", "ink"}:
+        if vtype == "terminal_trace":
+            theme = "ink"
+        elif idx == 3:
+            theme = "cream"
+        elif idx % 2 == 1:
+            theme = "deep"
+        else:
+            theme = "cobalt"
+    out["theme"] = theme
+
+    tr = str(out.get("transition") or "").lower()
+    if idx == 0:
+        out["transition"] = "none"
+    elif tr not in {"slide_left", "zoom_in", "wipe_up", "iris"}:
+        out["transition"] = "iris" if vtype == "zoom_detail" else ["slide_left", "zoom_in", "wipe_up", "iris"][idx % 4]
+
+    if not isinstance(out.get("visual_spec"), dict) or not out["visual_spec"]:
+        mag = out.get("magnifier") or {}
+        arr = out.get("arrows") or {}
+        metric = str(out.get("metric_pill") or "").strip()
+        stamp = str(out.get("stamp_word") or "SIGNAL").strip()
+        bottom = str(out.get("bottom_pill") or "").strip()
+        words = [w.upper() for w in re.findall(r"[A-Za-z0-9$-]{4,}", str(out.get("narration") or ""))[:4]] or ["INPUT", "CORE", "CHECK", "RESULT"]
+        ly = layers if len(layers) >= 3 else [
+            {"label": "FOUNDATION", "sub": "BASE LAYER"},
+            {"label": "CORE ENGINE", "sub": "LOGIC"},
+            {"label": "INTERFACE", "sub": "EXPOSED EDGE"},
+        ]
+        if vtype == "big_stat_hero":
+            parts = metric.split()
+            out["visual_spec"] = {
+                "value": (parts[0] if parts else stamp)[:9].upper(),
+                "unit": (" ".join(parts[1:]) if len(parts) > 1 else "")[:16].upper(),
+                "label": stamp[:24].upper(),
+                "sub_points": [bottom[:26].upper() or f"KEY: {words[0]}", f"CORE: {ly[1]['label'][:18].upper()}"],
+                "icon": base_icon,
+            }
+        elif vtype == "cutaway_stack":
+            mode = str(arr.get("mode", "none"))
+            eff = "leak" if "leak" in mode else ("attack" if "attack" in mode else ("shield" if ("shield" in mode or "flow" in mode) else "none"))
+            out["visual_spec"] = {
+                "layers": [
+                    {"label": ly[0]["label"][:18].upper(), "sub": ly[0].get("sub", "")[:24].upper(), "icon": "db"},
+                    {"label": ly[1]["label"][:18].upper(), "sub": ly[1].get("sub", "")[:24].upper(), "icon": "chip"},
+                    {"label": ly[2]["label"][:18].upper(), "sub": ly[2].get("sub", "")[:24].upper(), "icon": base_icon},
+                ],
+                "active_idx": {"L1": 0, "L2": 1, "L3": 2}.get(out.get("focus_layer", "L2"), 1),
+                "effect": eff,
+                "badge_label": str(arr.get("label") or "")[:22].upper(),
+            }
+        elif vtype == "zoom_detail":
+            out["visual_spec"] = {
+                "title": str(mag.get("title") or stamp)[:22].upper(),
+                "formula": str(mag.get("code") or words[0])[:18],
+                "caption": str(metric or bottom)[:28].upper(),
+                "wave_mode": "matrix" if archetype == "neural_stack" else "sine",
+                "badge": mag.get("badge") if mag.get("badge") in {"check", "cross"} else "none",
+                "icon": base_icon,
+            }
+        elif vtype == "terminal_trace":
+            alert = out.get("bottom_tone") == "alert"
+            out["visual_spec"] = {
+                "title": "SYSTEM // TRACE",
+                "lines": [
+                    {"prefix": ">>>", "text": f"CALL {ly[2]['label'].lower()}", "status": "ok"},
+                    {"prefix": "...", "text": f"INSPECT {ly[1]['label'].lower()}", "status": "warn"},
+                    {"prefix": "!!!" if alert else "==>", "text": stamp[:24], "status": "err" if alert else "lime"},
+                    {"prefix": "LOG", "text": bottom[:26] or "DONE", "status": "err" if alert else "ok"},
+                ],
+            }
+        elif vtype == "split_vs":
+            out["visual_spec"] = {
+                "left_title": "OLD RISK",
+                "left_icon": "warning",
+                "left_points": [ly[2]["label"][:20].upper(), words[0][:20]],
+                "right_title": "SMART FIX",
+                "right_icon": "shield",
+                "right_points": [bottom[:20].upper() or "HARDENED", ly[0]["label"][:20].upper()],
+                "winner": "right",
+            }
+        elif vtype == "flow_pipeline":
+            out["visual_spec"] = {
+                "nodes": [
+                    {"label": ly[0]["label"][:14].upper(), "sub": "STEP 1", "icon": "user", "status": "ok"},
+                    {"label": ly[1]["label"][:14].upper(), "sub": "STEP 2", "icon": base_icon, "status": "warn"},
+                    {"label": ly[2]["label"][:14].upper(), "sub": "STEP 3", "icon": "shield", "status": "ok"},
+                ],
+                "packet_label": words[0][:10],
+            }
+        elif vtype == "bar_compare":
+            out["visual_spec"] = {
+                "unit": "",
+                "highlight_idx": 2,
+                "bars": [
+                    {"label": ly[0]["label"][:12].upper(), "value": 34, "display": "LOW"},
+                    {"label": ly[1]["label"][:12].upper(), "value": 64, "display": "MID"},
+                    {"label": ly[2]["label"][:12].upper(), "value": 96, "display": "HIGH"},
+                ],
+            }
+        elif vtype == "timeline_strip":
+            out["visual_spec"] = {
+                "events": [
+                    {"tag": "01", "title": ly[0]["label"][:18].upper(), "sub": ly[0].get("sub", "BASE")[:24].upper()},
+                    {"tag": "02", "title": ly[1]["label"][:18].upper(), "sub": ly[1].get("sub", "SHIFT")[:24].upper()},
+                    {"tag": "03", "title": stamp[:18].upper(), "sub": bottom[:24].upper()},
+                ],
+            }
+        else:
+            out["visual_spec"] = {
+                "cards": [
+                    {"title": ly[0]["label"][:16].upper(), "sub": ly[0].get("sub", "LAYER")[:22].upper(), "icon": "layers", "status": "info"},
+                    {"title": ly[1]["label"][:16].upper(), "sub": ly[1].get("sub", "CORE")[:22].upper(), "icon": base_icon, "status": "info"},
+                    {"title": stamp[:16].upper(), "sub": bottom[:22].upper() or "TAKEAWAY", "icon": "shield" if out.get("bottom_tone") == "safe" else "warning", "status": "good" if out.get("bottom_tone") == "safe" else "bad"},
+                ],
+            }
+    return out
 
 
 def build_scenes_html(
@@ -17,7 +200,6 @@ def build_scenes_html(
     lead = float(audio_meta.get("lead_pad_sec", 0.25))
     total_dur = float(audio_meta.get("target_duration_sec", voice_meta["duration_sec"] + 1.4))
 
-    # Build source lookup map for crisp on-screen provenance chips
     source_map = {}
     for s in research.get("sources", []):
         prov = str(s.get("provider", "source")).upper()
@@ -27,9 +209,19 @@ def build_scenes_html(
             prov = "HN"
         source_map[s["id"]] = prov
 
+    layers = plan.get("layers", [])
+    archetype = plan.get("archetype", "system_cutaway")
+    bg_variant = str(plan.get("bg_variant") or "").lower()
+    if bg_variant not in _BG_VARIANTS:
+        h = int(hashlib.md5(str(plan.get("title", "cronisphere")).encode("utf-8")).hexdigest(), 16)
+        bg_variant = _BG_VARIANTS[h % len(_BG_VARIANTS)]
+
     scenes_payload = []
     timings = voice_meta.get("scene_timings", [])
-    for i, sc in enumerate(plan["scenes"]):
+    prev_vtype: str | None = None
+    for i, raw_sc in enumerate(plan["scenes"]):
+        sc = _auto_upgrade_scene(raw_sc, i, layers, archetype, prev_vtype)
+        prev_vtype = sc["visual_type"]
         tm = timings[i] if i < len(timings) else {
             "start_sec": i * 6.0,
             "end_sec": (i + 1) * 6.0,
@@ -58,12 +250,14 @@ def build_scenes_html(
         "brand": brand,
         "title": plan["title"],
         "kicker": plan.get("kicker", brand.get("kicker", "THE BREAKDOWN")),
-        "archetype": plan.get("archetype", "system_cutaway"),
-        "diagram_title": plan.get("diagram_title", "SYSTEM CUTAWAY"),
-        "layers": plan.get("layers", []),
+        "story_arc": plan.get("story_arc", "breakdown"),
+        "archetype": archetype,
+        "bg_variant": bg_variant,
+        "diagram_title": plan.get("diagram_title", "SYSTEM BLUEPRINT"),
+        "layers": layers,
         "cover": {
             "top": plan.get("cover_headline_top", plan["title"]),
-            "lime": plan.get("cover_headline_lime", "HOW IT BREAKS"),
+            "lime": plan.get("cover_headline_lime", "HOW IT WORKS"),
             "sub": plan.get("cover_sub", script_data["topic"].upper()),
             "source": f"SOURCE: {source_map.get(scenes_payload[0]['source_ids'][0], 'NEWS & WIKI')}"
             if scenes_payload and scenes_payload[0].get("source_ids")
@@ -73,7 +267,7 @@ def build_scenes_html(
         "scenes": scenes_payload,
     }
 
-    data_json = json.dumps(payload, ensure_ascii=False)
+    data_json = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
     colors = brand["colors"]
     fonts = brand["fonts"]
 
@@ -97,6 +291,19 @@ def build_scenes_html(
     --font-display: {fonts['display']};
     --font-body: {fonts['body']};
     --font-mono: {fonts['mono']};
+
+    /* Active scene theme variables (updated deterministically per frame) */
+    --sc-bg-a: #2c3fd8;
+    --sc-bg-b: var(--bg);
+    --sc-bg-c: var(--bg-deep);
+    --sc-text: var(--cream);
+    --sc-muted: rgba(248,244,240,0.68);
+    --sc-line: rgba(76,88,212,0.40);
+    --sc-chip-bg: var(--ink);
+    --sc-chip-fg: var(--lime);
+    --sc-accent: var(--lime);
+    --sc-border: rgba(248,244,240,0.22);
+    --sc-watermark: rgba(248,244,240,0.34);
   }}
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   html, body {{
@@ -112,83 +319,156 @@ def build_scenes_html(
     width: 1080px;
     height: 1920px;
     overflow: hidden;
-    background:
-      radial-gradient(circle at 50% 44%, #2a3cd2 0%, var(--bg) 56%, var(--bg-deep) 100%);
+    background: radial-gradient(circle at 50% 42%, var(--sc-bg-a) 0%, var(--sc-bg-b) 56%, var(--sc-bg-c) 100%);
   }}
-  /* Blueprint grid layer (matches @costruttore.spiega cutaway grid in Cronisphere cobalt) */
-  #bg-grid {{
+
+  /* Theme presets applied via class on #stage */
+  #stage.theme-cobalt {{
+    --sc-bg-a: #2d42df; --sc-bg-b: #2434bc; --sc-bg-c: #182387;
+    --sc-text: #f8f4f0; --sc-muted: rgba(248,244,240,0.68);
+    --sc-line: rgba(115,132,255,0.34); --sc-border: rgba(248,244,240,0.20);
+    --sc-chip-bg: #101814; --sc-chip-fg: #d8fc54; --sc-accent: #d8fc54;
+    --sc-watermark: rgba(248,244,240,0.34);
+  }}
+  #stage.theme-deep {{
+    --sc-bg-a: #1a288a; --sc-bg-b: #111b66; --sc-bg-c: #0b1140;
+    --sc-text: #f8f4f0; --sc-muted: rgba(248,244,240,0.65);
+    --sc-line: rgba(216,252,84,0.16); --sc-border: rgba(216,252,84,0.26);
+    --sc-chip-bg: #d8fc54; --sc-chip-fg: #101814; --sc-accent: #d8fc54;
+    --sc-watermark: rgba(248,244,240,0.30);
+  }}
+  #stage.theme-cream {{
+    --sc-bg-a: #fffdfb; --sc-bg-b: #f8f4f0; --sc-bg-c: #eae2d8;
+    --sc-text: #101814; --sc-muted: rgba(16,24,20,0.62);
+    --sc-line: rgba(36,52,188,0.16); --sc-border: rgba(16,24,20,0.22);
+    --sc-chip-bg: #101814; --sc-chip-fg: #d8fc54; --sc-accent: #2434bc;
+    --sc-watermark: rgba(16,24,20,0.34);
+  }}
+  #stage.theme-ink {{
+    --sc-bg-a: #1c2822; --sc-bg-b: #101814; --sc-bg-c: #080c0a;
+    --sc-text: #f8f4f0; --sc-muted: rgba(248,244,240,0.60);
+    --sc-line: rgba(216,252,84,0.13); --sc-border: rgba(216,252,84,0.28);
+    --sc-chip-bg: #d8fc54; --sc-chip-fg: #101814; --sc-accent: #d8fc54;
+    --sc-watermark: rgba(248,244,240,0.28);
+  }}
+
+  /* 4 Cronisphere-safe background texture variants */
+  #bg-pattern {{
     position: absolute;
-    inset: 380px 0 280px 0;
-    background-image:
-      linear-gradient(rgba(76,88,212,0.34) 2px, transparent 2px),
-      linear-gradient(90deg, rgba(76,88,212,0.34) 2px, transparent 2px),
-      linear-gradient(rgba(248,244,240,0.06) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(248,244,240,0.06) 1px, transparent 1px);
-    background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
-    border-top: 2px solid rgba(248,244,240,0.18);
-    border-bottom: 2px solid rgba(248,244,240,0.18);
+    inset: 374px 0 266px 0;
+    border-top: 2px solid var(--sc-border);
+    border-bottom: 2px solid var(--sc-border);
+    pointer-events: none;
   }}
-  #bg-arcs {{
+  #bg-pattern.bg-blueprint_grid {{
+    background-image:
+      linear-gradient(var(--sc-line) 2px, transparent 2px),
+      linear-gradient(90deg, var(--sc-line) 2px, transparent 2px),
+      linear-gradient(var(--sc-border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--sc-border) 1px, transparent 1px);
+    background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+    opacity: 0.72;
+  }}
+  #bg-pattern.bg-drafting_dots {{
+    background-image:
+      radial-gradient(var(--sc-line) 3px, transparent 3px),
+      radial-gradient(var(--sc-border) 1.5px, transparent 1.5px);
+    background-size: 56px 56px, 28px 28px;
+    background-position: 0 0, 28px 28px;
+    opacity: 0.9;
+  }}
+  #bg-pattern.bg-radar_rings {{
+    background-image:
+      repeating-radial-gradient(circle at 50% 50%, transparent 0, transparent 78px, var(--sc-line) 79px, var(--sc-line) 81px);
+    opacity: 0.68;
+  }}
+  #bg-pattern.bg-diag_hatch {{
+    background-image:
+      repeating-linear-gradient(-45deg, transparent 0, transparent 36px, var(--sc-line) 36px, var(--sc-line) 38px),
+      linear-gradient(90deg, var(--sc-border) 1px, transparent 1px);
+    background-size: auto, 120px 120px;
+    opacity: 0.56;
+  }}
+
+  #bg-chrome {{
     position: absolute;
     inset: 0;
     width: 1080px;
     height: 1920px;
     pointer-events: none;
   }}
-  /* Top Cronisphere Header Strip */
+
+  /* Header Bar */
   #header {{
     position: absolute;
-    top: 86px;
-    left: 64px;
-    right: 64px;
+    top: 84px;
+    left: 60px;
+    right: 60px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    z-index: 20;
+    z-index: 25;
   }}
   .header-left {{
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
   }}
   .brand-chip {{
     background: var(--lime);
     color: var(--ink);
     font-family: var(--font-display);
-    font-size: 40px;
+    font-size: 38px;
     font-weight: 900;
     letter-spacing: 0.03em;
-    padding: 8px 18px 4px;
+    padding: 8px 16px 4px;
     line-height: 0.95;
+    border: 3px solid var(--ink);
   }}
   .kicker-chip {{
     background: var(--ink);
     color: var(--cream);
     font-family: var(--font-mono);
-    font-size: 24px;
+    font-size: 21px;
     font-weight: 700;
     letter-spacing: 0.08em;
-    padding: 10px 16px;
+    padding: 10px 14px;
     line-height: 1;
   }}
+  .header-right {{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }}
+  .mode-chip {{
+    background: var(--sc-accent);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 19px;
+    font-weight: 900;
+    padding: 8px 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }}
+  #stage.theme-cream .mode-chip {{ color: #f8f4f0; }}
   .step-chip {{
-    background: rgba(16,24,20,0.82);
+    background: rgba(16,24,20,0.86);
     color: var(--lime);
     border: 2px solid var(--grid);
     font-family: var(--font-mono);
-    font-size: 24px;
+    font-size: 22px;
     font-weight: 700;
-    padding: 9px 15px;
+    padding: 8px 13px;
     letter-spacing: 0.06em;
   }}
 
-  /* Progressive Top Captions (@costruttore.spiega exact anchor) */
+  /* Progressive Word Captions */
   #caption-box {{
     position: absolute;
-    top: 198px;
-    left: 68px;
-    right: 68px;
-    height: 170px;
+    top: 174px;
+    left: 60px;
+    right: 60px;
+    height: 184px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -197,149 +477,148 @@ def build_scenes_html(
   }}
   #caption-line {{
     font-family: var(--font-body);
-    font-size: 56px;
-    line-height: 1.24;
-    font-weight: 600;
-    color: var(--cream);
-    letter-spacing: -0.01em;
-    text-shadow: 0 3px 16px rgba(16,24,20,0.35);
-    max-width: 940px;
+    font-size: 54px;
+    line-height: 1.22;
+    font-weight: 700;
+    color: var(--sc-text);
+    letter-spacing: -0.012em;
+    max-width: 960px;
   }}
   #caption-line .w {{
     display: inline-block;
     padding: 2px 8px;
     margin: 2px 3px;
-    border-radius: 3px;
-    transition: none;
+    border-radius: 4px;
+  }}
+  #caption-line .w.kw {{
+    font-weight: 900;
+    color: var(--lime);
+  }}
+  #stage.theme-cream #caption-line .w.kw {{
+    color: var(--bg);
+    text-decoration: underline;
+    text-decoration-thickness: 5px;
+    text-underline-offset: 6px;
   }}
   #caption-line .w.active {{
     background: var(--lime);
-    color: var(--ink);
+    color: var(--ink) !important;
     font-weight: 900;
     transform: scale(1.06);
-    text-shadow: none;
-  }}
-  #caption-line .w.kw {{
-    font-weight: 800;
-    color: var(--lime);
-  }}
-  #caption-line .w.kw.active {{
-    color: var(--ink);
+    box-shadow: 0 4px 0 rgba(16,24,20,0.45);
+    text-decoration: none !important;
   }}
 
-  /* Hero Cutaway Stage */
-  #hero-wrap {{
+  /* Main Hero Scene Viewport (strictly isolated so zero overlap with captions or bottom pill) */
+  #hero-viewport {{
     position: absolute;
     left: 0;
-    top: 390px;
+    top: 382px;
     width: 1080px;
-    height: 1060px;
-    transform-origin: 50% 54%;
-    z-index: 10;
+    height: 970px;
+    overflow: hidden;
+    z-index: 12;
+  }}
+  #hero-stage {{
+    position: absolute;
+    inset: 0;
+    width: 1080px;
+    height: 970px;
+    transform-origin: 50% 50%;
   }}
   #hero-svg {{
     width: 1080px;
-    height: 1060px;
+    height: 970px;
     display: block;
     overflow: visible;
   }}
 
-  /* Metric Pill (floating top-left above cutaway — zero overlap with dome/arrows) */
-  #metric-pill {{
+  /* Punch Stamp below hero stage (never covers SVG diagrams!) */
+  #stamp-wrap {{
     position: absolute;
-    top: 414px;
-    left: 64px;
-    background: var(--ink);
-    color: var(--lime);
-    border: 4px solid var(--cream);
-    font-family: var(--font-display);
-    font-size: 52px;
-    font-weight: 900;
-    letter-spacing: 0.04em;
-    padding: 10px 24px 6px;
-    line-height: 0.95;
-    box-shadow: 8px 8px 0 rgba(16,24,20,0.55);
+    left: 0;
+    right: 0;
+    top: 1368px;
+    height: 112px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     z-index: 26;
-    white-space: nowrap;
+    pointer-events: none;
   }}
-
-  /* Big Keyword Stamp (like "REFRATTARI" popping over diagram) */
   #stamp-word {{
-    position: absolute;
-    bottom: 430px;
-    left: 50%;
-    transform: translate(-50%, 0) rotate(-1.5deg);
     background: var(--lime);
     color: var(--ink);
     border: 6px solid var(--ink);
     font-family: var(--font-display);
-    font-size: 104px;
+    font-size: 74px;
     font-weight: 900;
-    letter-spacing: 0.03em;
-    padding: 12px 38px 6px;
+    letter-spacing: 0.04em;
+    padding: 8px 34px 4px;
     line-height: 0.92;
-    box-shadow: 12px 12px 0 var(--ink);
-    z-index: 24;
+    box-shadow: 10px 10px 0 var(--ink);
     white-space: nowrap;
   }}
 
-  /* Bottom Summary Pill (exact @costruttore.spiega + Cronisphere black monospace bar) */
+  /* Bottom Summary Pill + Provenance */
   #bottom-zone {{
     position: absolute;
-    left: 60px;
-    right: 60px;
-    bottom: 240px;
+    left: 56px;
+    right: 56px;
+    bottom: 204px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 18px;
+    gap: 14px;
     z-index: 25;
   }}
   #bottom-pill {{
     background: var(--ink);
     color: var(--lime);
     font-family: var(--font-mono);
-    font-size: 32px;
+    font-size: 29px;
     font-weight: 700;
-    padding: 16px 30px;
+    padding: 15px 28px;
     border-radius: 10px;
+    border: 2px solid rgba(216,252,84,0.32);
     letter-spacing: 0.01em;
     text-align: center;
-    box-shadow: 0 10px 28px rgba(16,24,20,0.45);
+    box-shadow: 0 10px 26px rgba(16,24,20,0.40);
     max-width: 960px;
   }}
   #source-pill {{
-    background: rgba(16,24,20,0.78);
+    background: rgba(16,24,20,0.82);
     color: var(--cream);
     font-family: var(--font-mono);
-    font-size: 20px;
+    font-size: 19px;
     letter-spacing: 0.08em;
-    padding: 8px 18px;
+    padding: 7px 16px;
     text-transform: uppercase;
   }}
 
-  /* Footer handle watermark */
+  /* Footer watermark */
   #footer {{
     position: absolute;
-    bottom: 132px;
+    bottom: 118px;
     left: 0;
     right: 0;
     text-align: center;
     font-family: var(--font-mono);
-    font-size: 26px;
+    font-size: 24px;
     font-weight: 700;
     letter-spacing: 0.16em;
-    color: rgba(248,244,240,0.34);
+    color: var(--sc-watermark);
     z-index: 20;
   }}
-  /* Progress Bar */
+
+  /* Segmented 6-beat Progress Bar */
   #progress-wrap {{
     position: absolute;
     left: 0;
     right: 0;
     bottom: 0;
-    height: 12px;
-    background: rgba(16,24,20,0.45);
+    height: 14px;
+    background: rgba(16,24,20,0.48);
     z-index: 30;
   }}
   #progress-fill {{
@@ -347,8 +626,19 @@ def build_scenes_html(
     width: 0%;
     background: var(--lime);
   }}
+  #progress-ticks {{
+    position: absolute;
+    inset: 0;
+    display: flex;
+    pointer-events: none;
+  }}
+  #progress-ticks div {{
+    flex: 1;
+    border-right: 4px solid rgba(16,24,20,0.8);
+  }}
+  #progress-ticks div:last-child {{ border-right: none; }}
 
-  /* COVER MODE (matches uploaded Cronisphere reference PNG, 100% IG crop-safe inside y:430..1490!) */
+  /* Cover Poster Overlay (IG 4:5 & 9:16 crop-safe inside y:430..1490) */
   #cover-overlay {{
     position: absolute;
     inset: 0;
@@ -394,19 +684,19 @@ def build_scenes_html(
     letter-spacing: 0.08em;
   }}
 
-  /* Optional interactive scrubber when opened manually in Safari/Chrome */
+  /* Interactive scrubber UI (hidden in headless Chrome) */
   #preview-ui {{
     position: fixed;
     top: 12px;
     right: 12px;
-    background: rgba(16,24,20,0.86);
-    padding: 8px 12px;
-    border: 1px solid var(--lime);
+    background: rgba(16,24,20,0.92);
+    padding: 10px 14px;
+    border: 2px solid var(--lime);
     color: var(--cream);
     font-family: var(--font-mono);
     font-size: 14px;
     display: flex;
-    gap: 8px;
+    gap: 10px;
     align-items: center;
     z-index: 200;
   }}
@@ -414,23 +704,20 @@ def build_scenes_html(
 </style>
 </head>
 <body>
-<div id="stage">
-  <div id="bg-grid"></div>
-  <!-- Concentric Cronisphere blueprint arcs -->
-  <svg id="bg-arcs" viewBox="0 0 1080 1920">
-    <g fill="none" stroke="#f8f4f0" stroke-opacity="0.20" stroke-width="2.2">
-      <circle cx="960" cy="1820" r="320"/>
-      <circle cx="960" cy="1820" r="460"/>
-      <circle cx="960" cy="1820" r="600"/>
-      <circle cx="960" cy="1820" r="740"/>
-      <circle cx="960" cy="1820" r="880"/>
+<div id="stage" class="theme-cobalt">
+  <div id="bg-pattern" class="bg-blueprint_grid"></div>
+
+  <svg id="bg-chrome" viewBox="0 0 1080 1920">
+    <g stroke="#d8fc54" stroke-opacity="0.42" stroke-width="2.5">
+      <path d="M36 36 h40 M36 36 v40"/>
+      <path d="M1044 36 h-40 M1044 36 v40"/>
+      <path d="M36 1884 h40 M36 1884 v-40"/>
+      <path d="M1044 1884 h-40 M1044 1884 v-40"/>
     </g>
-    <!-- Subtle top-left drafting crosshairs -->
-    <g stroke="#d8fc54" stroke-opacity="0.38" stroke-width="2">
-      <path d="M40 40 h36 M40 40 v36"/>
-      <path d="M1040 40 h-36 M1040 40 v36"/>
-      <path d="M40 1880 h36 M40 1880 v-36"/>
-      <path d="M1040 1880 h-36 M1040 1880 v-36"/>
+    <g id="arc-badge" fill="none" stroke="#f8f4f0" stroke-opacity="0.16" stroke-width="2.2">
+      <circle cx="980" cy="1840" r="260"/>
+      <circle cx="980" cy="1840" r="390"/>
+      <circle cx="980" cy="1840" r="520"/>
     </g>
   </svg>
 
@@ -439,20 +726,25 @@ def build_scenes_html(
       <div class="brand-chip" id="h-brand">CRONISPHERE</div>
       <div class="kicker-chip" id="h-kicker">THE BREAKDOWN</div>
     </div>
-    <div class="step-chip" id="h-step">01 / 06</div>
+    <div class="header-right">
+      <div class="mode-chip" id="h-mode">HOOK</div>
+      <div class="step-chip" id="h-step">01 / 06</div>
+    </div>
   </div>
 
   <div id="caption-box">
     <div id="caption-line"></div>
   </div>
 
-  <div id="metric-pill"></div>
-
-  <div id="hero-wrap">
-    <svg id="hero-svg" viewBox="0 0 1080 1060"></svg>
+  <div id="hero-viewport">
+    <div id="hero-stage">
+      <svg id="hero-svg" viewBox="0 0 1080 970"></svg>
+    </div>
   </div>
 
-  <div id="stamp-word"></div>
+  <div id="stamp-wrap">
+    <div id="stamp-word"></div>
+  </div>
 
   <div id="bottom-zone">
     <div id="bottom-pill"></div>
@@ -460,7 +752,10 @@ def build_scenes_html(
   </div>
 
   <div id="footer"></div>
-  <div id="progress-wrap"><div id="progress-fill"></div></div>
+  <div id="progress-wrap">
+    <div id="progress-fill"></div>
+    <div id="progress-ticks"></div>
+  </div>
 
   <!-- Cover Poster Overlay -->
   <div id="cover-overlay">
@@ -488,19 +783,22 @@ def build_scenes_html(
 </div>
 
 <div id="preview-ui">
-  <button id="btn-play" style="background:#d8fc54;border:0;padding:4px 8px;font-weight:700;cursor:pointer;">PLAY</button>
-  <input id="scrub" type="range" min="0" max="45" step="0.03" value="0" style="width:160px;">
+  <button id="btn-play" style="background:#d8fc54;border:0;padding:5px 10px;font-weight:900;cursor:pointer;">PLAY</button>
+  <button id="btn-prev" style="background:#2434bc;color:#fff;border:0;padding:5px 8px;cursor:pointer;">◀</button>
+  <button id="btn-next" style="background:#2434bc;color:#fff;border:0;padding:5px 8px;cursor:pointer;">▶</button>
+  <input id="scrub" type="range" min="0" max="45" step="0.03" value="0" style="width:180px;">
   <span id="time-readout">0.0s</span>
 </div>
 
 <script>
 const DATA = {data_json};
 const C = DATA.brand.colors;
+const F = DATA.brand.fonts;
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-// Utility easing functions for smooth deterministic animation
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const easeOutCubic = t => 1 - Math.pow(1 - clamp(t), 3);
+const easeOutQuart = t => 1 - Math.pow(1 - clamp(t), 4);
 const easeOutBack = t => {{
   const x = clamp(t);
   const c1 = 1.70158, c3 = c1 + 1;
@@ -515,24 +813,13 @@ function el(tag, attrs = {{}}, parent = null) {{
 }}
 function txt(str, attrs = {{}}, parent = null) {{
   const node = el("text", attrs, parent);
-  node.textContent = str;
+  node.textContent = String(str ?? "");
   return node;
 }}
 
-// Initialize static labels
-document.getElementById("h-brand").textContent = DATA.brand.brand_name;
-document.getElementById("h-kicker").textContent = DATA.kicker;
-document.getElementById("footer").textContent = DATA.brand.handle;
-document.getElementById("scrub").max = DATA.total_duration;
-
-// Cover Mode setup (matches Cronisphere PNG layout)
-document.getElementById("cov-brand").textContent = DATA.brand.brand_name;
-document.getElementById("cov-kicker").textContent = DATA.kicker;
-document.getElementById("cov-sub").textContent = DATA.cover.sub;
-document.getElementById("cov-src").textContent = DATA.cover.source;
-
-function splitLines(text, maxChars = 14) {{
-  const words = String(text || "").split(/\\s+/);
+// Wrap short uppercase strings cleanly across lines
+function wrapLines(str, maxChars = 18, maxLines = 2) {{
+  const words = String(str || "").split(/\\s+/).filter(Boolean);
   const lines = [];
   let cur = "";
   for (const w of words) {{
@@ -544,295 +831,920 @@ function splitLines(text, maxChars = 14) {{
     }}
   }}
   if (cur) lines.push(cur);
-  return lines.slice(0, 3);
+  return lines.slice(0, maxLines);
 }}
+
+// 14 Crisp Inline Geometric Icons (centered in 0..40 box)
+const ICON_PATHS = {{
+  chip:   '<rect x="11" y="11" width="18" height="18" rx="3"/><rect x="16" y="16" width="8" height="8" rx="1"/><path d="M16 5v6M24 5v6M16 29v6M24 29v6M5 16h6M5 24h6M29 16h6M29 24h6"/>',
+  lock:   '<rect x="9" y="18" width="22" height="16" rx="4"/><path d="M14 18v-5a6 6 0 0 1 12 0v5"/><circle cx="20" cy="26" r="2.2"/>',
+  key:    '<circle cx="14" cy="20" r="6"/><path d="M20 20h14M29 20v5M33 20v4"/>',
+  shield: '<path d="M20 5l13 5v10c0 8-5.5 13-13 15-7.5-2-13-7-13-15V10z"/><path d="M14 20l4 4 8-8"/>',
+  globe:  '<circle cx="20" cy="20" r="14"/><ellipse cx="20" cy="20" rx="6.5" ry="14"/><path d="M6 20h28M9 12h22M9 28h22"/>',
+  server: '<rect x="7" y="7" width="26" height="10" rx="2"/><rect x="7" y="23" width="26" height="10" rx="2"/><circle cx="13" cy="12" r="1.5"/><circle cx="13" cy="28" r="1.5"/><path d="M20 12h8M20 28h8"/>',
+  db:     '<ellipse cx="20" cy="10" rx="12" ry="4.5"/><path d="M8 10v20c0 2.5 5.4 4.5 12 4.5s12-2 12-4.5V10"/><path d="M8 20c0 2.5 5.4 4.5 12 4.5s12-2 12-4.5"/>',
+  brain:  '<circle cx="14" cy="13" r="4"/><circle cx="26" cy="13" r="4"/><circle cx="10" cy="24" r="4"/><circle cx="20" cy="29" r="4"/><circle cx="30" cy="24" r="4"/><path d="M17 15l6 0M13 17l-2 3M27 17l2 3M14 26l3 2M26 26l-3 2M16 16l4 9M24 16l-4 9"/>',
+  bolt:   '<polygon points="22,4 8,22 19,22 17,36 32,17 21,17"/>',
+  clock:  '<circle cx="20" cy="20" r="14"/><path d="M20 11v9l6 4"/>',
+  warning:'<path d="M20 6L5 33h30z"/><path d="M20 15v9M20 28.5v1"/>',
+  user:   '<circle cx="20" cy="13" r="6"/><path d="M8 33c0-6.6 5.4-11 12-11s12 4.4 12 11"/>',
+  code:   '<path d="M14 12l-8 8 8 8M26 12l8 8-8 8M22 9l-4 22"/>',
+  layers: '<polygon points="20,6 34,13 20,20 6,13"/><path d="M6 20l14 7 14-7M6 27l14 7 14-7"/>',
+}};
+
+function drawIcon(name, x, y, size, color, strokeW = 2.8, parent = null) {{
+  const g = el("g", {{
+    transform: `translate(${{x}}, ${{y}}) scale(${{size / 40}})`,
+    fill: "none", stroke: color, "stroke-width": strokeW,
+    "stroke-linecap": "round", "stroke-linejoin": "round",
+  }}, parent);
+  g.innerHTML = ICON_PATHS[name] || ICON_PATHS.chip;
+  return g;
+}}
+
+// Theme palette lookup for SVG elements
+function themePalette(theme) {{
+  if (theme === "cream") return {{
+    cardBg: C.ink, cardFg: C.cream, cardSub: "rgba(248,244,240,0.72)",
+    altBg: "#2434bc", altFg: C.cream,
+    panelBg: "#ffffff", panelFg: C.ink, panelBorder: C.ink,
+    shadow: "rgba(16,24,20,0.22)", line: "#2434bc", accent: "#2434bc",
+    accentText: C.cream, limeText: C.ink, textMain: C.ink, muted: "rgba(16,24,20,0.62)",
+  }};
+  if (theme === "ink") return {{
+    cardBg: "#17221d", cardFg: C.cream, cardSub: "rgba(248,244,240,0.68)",
+    altBg: "#2434bc", altFg: C.cream,
+    panelBg: "#141d18", panelFg: C.cream, panelBorder: C.accent_lime,
+    shadow: "rgba(0,0,0,0.55)", line: C.grid_line, accent: C.accent_lime,
+    accentText: C.ink, limeText: C.ink, textMain: C.cream, muted: "rgba(248,244,240,0.62)",
+  }};
+  if (theme === "deep") return {{
+    cardBg: "#101814", cardFg: C.cream, cardSub: "rgba(248,244,240,0.70)",
+    altBg: "#1e2e99", altFg: C.cream,
+    panelBg: "#f8f4f0", panelFg: C.ink, panelBorder: C.ink,
+    shadow: "rgba(0,0,0,0.48)", line: C.accent_lime, accent: C.accent_lime,
+    accentText: C.ink, limeText: C.ink, textMain: C.cream, muted: "rgba(248,244,240,0.68)",
+  }};
+  return {{
+    cardBg: C.ink, cardFg: C.cream, cardSub: "rgba(248,244,240,0.72)",
+    altBg: C.cream, altFg: C.ink,
+    panelBg: C.cream, panelFg: C.ink, panelBorder: C.ink,
+    shadow: "rgba(16,24,20,0.46)", line: C.cream, accent: C.accent_lime,
+    accentText: C.ink, limeText: C.ink, textMain: C.cream, muted: "rgba(248,244,240,0.70)",
+  }};
+}}
+
+// Initialize static labels & progress ticks
+document.getElementById("h-brand").textContent = DATA.brand.brand_name;
+document.getElementById("h-kicker").textContent = DATA.kicker;
+document.getElementById("footer").textContent = DATA.brand.handle;
+document.getElementById("scrub").max = DATA.total_duration;
+document.getElementById("bg-pattern").className = `bg-${{DATA.bg_variant}}`;
+
+const ticksEl = document.getElementById("progress-ticks");
+DATA.scenes.forEach(() => ticksEl.appendChild(document.createElement("div")));
+
+// Cover Mode setup
+document.getElementById("cov-brand").textContent = DATA.brand.brand_name;
+document.getElementById("cov-kicker").textContent = DATA.kicker;
+document.getElementById("cov-sub").textContent = DATA.cover.sub;
+document.getElementById("cov-src").textContent = DATA.cover.source;
+
 const covTopWrap = document.getElementById("cov-top-wrap");
-for (const ln of splitLines(DATA.cover.top, 14)) {{
+wrapLines(DATA.cover.top, 14, 3).forEach(ln => {{
   const d = document.createElement("div");
   const sp = document.createElement("span");
   sp.className = "cov-hl-cream";
   sp.textContent = ln;
   d.appendChild(sp);
   covTopWrap.appendChild(d);
-}}
+}});
 const covLimeWrap = document.getElementById("cov-lime-wrap");
-for (const ln of splitLines(DATA.cover.lime, 13)) {{
+wrapLines(DATA.cover.lime, 13, 3).forEach(ln => {{
   const d = document.createElement("div");
   const sp = document.createElement("span");
   sp.className = "cov-hl-lime";
   sp.textContent = ln;
   d.appendChild(sp);
   covLimeWrap.appendChild(d);
-}}
+}});
 
-// Build persistent @costruttore.spiega-style cutaway SVG diagram once, then animate its state per frame
+// Short header badge per visual_type
+const MODE_LABEL = {{
+  big_stat_hero: "STAT",
+  cutaway_stack: "STACK",
+  zoom_detail: "ZOOM",
+  flow_pipeline: "FLOW",
+  split_vs: "VS",
+  bar_compare: "DATA",
+  timeline_strip: "TIME",
+  terminal_trace: "TRACE",
+  card_grid: "GRID",
+}};
+
+// Pre-build one reusable SVG group per scene — fast, deterministic, zero DOM churn!
 const svg = document.getElementById("hero-svg");
 const defs = el("defs", {{}}, svg);
-// Blueprint hatch pattern
 const pat = el("pattern", {{ id: "hatch", width: 14, height: 14, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }}, defs);
-el("line", {{ x1: 0, y1: 0, x2: 0, y2: 14, stroke: C.ink, "stroke-opacity": 0.25, "stroke-width": 4 }}, pat);
-// Arrow markers
-for (const [id, col] of [["arr-red", C.alert_red], ["arr-lime", C.accent_lime], ["arr-cream", C.cream]]) {{
-  const m = el("marker", {{ id, markerWidth: 10, markerHeight: 10, refX: 6, refY: 3.5, orient: "auto" }}, defs);
+el("line", {{ x1: 0, y1: 0, x2: 0, y2: 14, stroke: C.ink, "stroke-opacity": 0.22, "stroke-width": 4 }}, pat);
+for (const [id, col] of [["arr-red", C.alert_red], ["arr-lime", C.accent_lime], ["arr-cream", C.cream], ["arr-blue", C.bg_primary]]) {{
+  const m = el("marker", {{ id, markerWidth: 9, markerHeight: 9, refX: 6, refY: 3.5, orient: "auto" }}, defs);
   el("polygon", {{ points: "0 0, 8 3.5, 0 7", fill: col }}, m);
 }}
 
-// Ground blueprint base platform
-const gBase = el("g", {{ id: "layer-base" }}, svg);
-el("rect", {{ x: 110, y: 760, width: 860, height: 34, fill: C.ink, rx: 4 }}, gBase);
-el("rect", {{ x: 120, y: 770, width: 840, height: 12, fill: "url(#hatch)" }}, gBase);
-txt(DATA.diagram_title, {{
-  x: 130, y: 834, fill: C.cream, "fill-opacity": 0.72,
-  "font-family": DATA.brand.fonts.mono, "font-size": 22, "letter-spacing": 3, "font-weight": 700
-}}, gBase);
+// -----------------------------------------------------------------------------
+// 9 DISTINCT VISUAL SCENE BUILDERS (each returns an update(local, p, t) hook!)
+// -----------------------------------------------------------------------------
 
-// Extract 3 persistent layer labels
-const L1 = DATA.layers[0] || {{ label: "FOUNDATION", sub: "BASE LAYER" }};
-const L2 = DATA.layers[1] || {{ label: "CORE ENGINE", sub: "LOGIC LAYER" }};
-const L3 = DATA.layers[2] || {{ label: "EXPOSED EDGE", sub: "INTERFACE" }};
+function buildBigStatHero(sc, root) {{
+  const sp = sc.visual_spec || {{}};
+  const pal = themePalette(sc.theme);
+  const cx = 540, cy = 380;
 
-// Dynamic layer groups (L1 bottom, L2 mid, L3 dome/core)
-const gL1 = el("g", {{ id: "layer-L1" }}, svg);
-const gL2 = el("g", {{ id: "layer-L2" }}, svg);
-const gL3 = el("g", {{ id: "layer-L3" }}, svg);
-const gParticles = el("g", {{ id: "layer-particles" }}, svg);
-const gArrows = el("g", {{ id: "layer-arrows" }}, svg);
-const gMag = el("g", {{ id: "layer-magnifier" }}, svg);
-
-function buildCutawayArchetype(arch) {{
-  // Shadow backing behind hero machine
-  el("rect", {{ x: 158, y: 632, width: 788, height: 128, rx: 8, fill: C.ink, "fill-opacity": 0.5 }}, gL1);
-  // L1 foundation slab (all archetypes have a bold architectural cross-section plinth)
-  el("rect", {{ x: 146, y: 620, width: 788, height: 128, rx: 8, fill: C.cream, stroke: C.ink, "stroke-width": 7 }}, gL1);
-  // Brick/module subdivisions along L1
-  for (let i = 1; i < 6; i++) {{
-    el("line", {{ x1: 146 + i * 131, y1: 620, x2: 146 + i * 131, y2: 748, stroke: C.ink, "stroke-width": 3, "stroke-opacity": 0.25 }}, gL1);
-  }}
-  el("rect", {{ x: 146, y: 620, width: 22, height: 128, fill: C.accent_lime, stroke: C.ink, "stroke-width": 5 }}, gL1);
-  txt(L1.label, {{ x: 196, y: 682, fill: C.ink, "font-family": DATA.brand.fonts.display, "font-size": 52, "font-weight": 900, "letter-spacing": 1 }}, gL1);
-  txt(L1.sub, {{ x: 196, y: 720, fill: C.ink, "fill-opacity": 0.72, "font-family": DATA.brand.fonts.mono, "font-size": 22, "font-weight": 700, "letter-spacing": 2 }}, gL1);
-  // Status LED strip on L1
-  for (let i = 0; i < 4; i++) {{
-    el("rect", {{ x: 780 + i * 32, y: 668, width: 20, height: 34, rx: 4, fill: i % 2 === 0 ? C.ink : C.bg_primary, stroke: C.ink, "stroke-width": 3 }}, gL1);
+  // Outer blueprint calibration ring + rotating dashed ring
+  const ringStatic = el("circle", {{ cx, cy, r: 290, fill: "none", stroke: pal.line, "stroke-opacity": 0.35, "stroke-width": 3 }}, root);
+  const ringRot = el("circle", {{ cx, cy, r: 262, fill: "none", stroke: pal.accent, "stroke-width": 7, "stroke-dasharray": "28 18", "stroke-linecap": "round" }}, root);
+  // 12 radial drafting ticks
+  for (let i = 0; i < 12; i++) {{
+    const a = i * 30 * Math.PI / 180;
+    el("line", {{
+      x1: cx + Math.cos(a) * 282, y1: cy + Math.sin(a) * 282,
+      x2: cx + Math.cos(a) * 308, y2: cy + Math.sin(a) * 308,
+      stroke: pal.textMain, "stroke-opacity": 0.55, "stroke-width": i % 3 === 0 ? 5 : 2.5
+    }}, root);
   }}
 
-  if (arch === "crypto_vault") {{
-    // L2: Heavy segmented cryptographic ring/chamber (like oven cutaway!)
-    el("rect", {{ x: 196, y: 454, width: 688, height: 158, rx: 10, fill: C.ink, stroke: C.cream, "stroke-width": 6 }}, gL2);
-    // Dedicated bottom data conduit rail so flowing dots NEVER cross text labels
-    el("line", {{ x1: 222, y1: 590, x2: 858, y2: 590, stroke: C.grid_line, "stroke-width": 4, "stroke-opacity": 0.6 }}, gL2);
-    // Hash block bricks inside L2
-    for (let i = 0; i < 5; i++) {{
-      const bx = 222 + i * 128;
-      el("rect", {{ x: bx, y: 482, width: 112, height: 86, rx: 6, fill: i === 2 ? C.accent_lime : "#1a2840", stroke: i === 2 ? C.ink : C.grid_line, "stroke-width": 4 }}, gL2);
-      txt(i === 2 ? "KEY" : `B${{i+1}}`, {{
-        x: bx + 56, y: 536, "text-anchor": "middle",
-        fill: i === 2 ? C.ink : C.cream,
-        "font-family": DATA.brand.fonts.mono, "font-size": 28, "font-weight": 700
-      }}, gL2);
-      if (i < 4) el("line", {{ x1: bx + 112, y1: 525, x2: bx + 128, y2: 525, stroke: C.accent_lime, "stroke-width": 5 }}, gL2);
-    }}
-    // Crisp L2 label aligned on right side below plinth so dome NEVER covers it
-    txt(L2.label, {{ x: 950, y: 834, "text-anchor": "end", fill: C.accent_lime, "font-family": DATA.brand.fonts.mono, "font-size": 22, "font-weight": 700, "letter-spacing": 2 }}, gL2);
+  // Shadowed solid centerpiece disc
+  const discGroup = el("g", {{}}, root);
+  el("circle", {{ cx: cx + 12, cy: cy + 14, r: 224, fill: pal.shadow }}, discGroup);
+  el("circle", {{ cx, cy, r: 224, fill: pal.panelBg, stroke: C.ink, "stroke-width": 8 }}, discGroup);
+  el("circle", {{ cx, cy, r: 196, fill: sc.theme === "cream" ? C.ink : pal.cardBg, stroke: pal.accent, "stroke-width": 4 }}, discGroup);
 
-    // L3: Vault Dome Archway Cutaway (iconic @costruttore.spiega arch silhouette!)
-    el("path", {{
-      d: "M220 454 A320 260 0 0 1 860 454 L806 454 A266 206 0 0 0 274 454 Z",
-      fill: C.cream, stroke: C.ink, "stroke-width": 7
-    }}, gL3);
-    // Brick/voussoir radial seams around dome arch
-    for (let a = 20; a <= 160; a += 20) {{
-      const rad = a * Math.PI / 180;
-      el("line", {{
-        x1: 540 - Math.cos(rad) * 266, y1: 454 - Math.sin(rad) * 206,
-        x2: 540 - Math.cos(rad) * 320, y2: 454 - Math.sin(rad) * 260,
-        stroke: C.ink, "stroke-width": 4, "stroke-opacity": 0.45
-      }}, gL3);
-    }}
-    // Dark inner vault cavity
-    el("path", {{
-      d: "M274 454 A266 206 0 0 1 806 454 Z",
-      fill: C.ink
-    }}, gL3);
-    // Glowing core lock / elliptic glyph inside dome
-    el("circle", {{ cx: 540, cy: 368, r: 66, fill: "#1d2b24", stroke: C.accent_lime, "stroke-width": 5, id: "vault-core-ring" }}, gL3);
-    el("rect", {{ x: 514, y: 362, width: 52, height: 42, rx: 6, fill: C.accent_lime, stroke: C.ink, "stroke-width": 4 }}, gL3);
-    el("path", {{ d: "M524 362 v-18 a16 16 0 0 1 32 0 v18", fill: "none", stroke: C.accent_lime, "stroke-width": 7, "stroke-linecap": "round" }}, gL3);
-    el("circle", {{ cx: 540, cy: 382, r: 5, fill: C.ink }}, gL3);
-    // Crack line shown during failure role
-    el("path", {{ id: "vault-crack", d: "M486 196 L516 254 L498 292 L542 332 L528 368 L560 404", fill: "none", stroke: C.alert_red, "stroke-width": 9, "stroke-linejoin": "round", "stroke-linecap": "round", opacity: 0 }}, gL3);
-    // Dome label pill (raised cleanly above shield arc)
-    el("rect", {{ x: 378, y: 112, width: 324, height: 48, rx: 6, fill: C.ink, stroke: C.accent_lime, "stroke-width": 3 }}, gL3);
-    txt(L3.label, {{ x: 540, y: 145, "text-anchor": "middle", fill: C.accent_lime, "font-family": DATA.brand.fonts.mono, "font-size": 24, "font-weight": 700, "letter-spacing": 2 }}, gL3);
-  }} else if (arch === "neural_stack") {{
-    // L2: Transformer / Tensor Execution & Memory Bus cross-section
-    el("rect", {{ x: 188, y: 454, width: 704, height: 158, rx: 10, fill: C.ink, stroke: C.cream, "stroke-width": 6 }}, gL2);
-    // Dedicated bottom conduit rail so flowing tensor packets NEVER overlap labels
-    el("line", {{ x1: 218, y1: 590, x2: 862, y2: 590, stroke: C.grid_line, "stroke-width": 4, "stroke-opacity": 0.6 }}, gL2);
-    // Tensor matrix cell grid (visualizes multidimensional arrays / tensors!)
-    const tensorLabels = ["T[x]", "W₁", "ADD", "ReLU", "W₂", "LOSS"];
-    for (let i = 0; i < 6; i++) {{
-      const cx = 216 + i * 110;
-      const isHot = i === 1 || i === 3 || i === 5;
-      el("rect", {{
-        x: cx, y: 482, width: 96, height: 86, rx: 7,
-        fill: i === 5 ? C.accent_lime : (isHot ? "#1f3068" : "#15213d"),
-        stroke: i === 5 ? C.ink : (isHot ? C.accent_lime : C.grid_line),
-        "stroke-width": 3.5
-      }}, gL2);
-      // Tiny matrix dot hint inside cell
-      for (let r = 0; r < 2; r++) {{
-        for (let c = 0; c < 3; c++) {{
-          el("rect", {{
-            x: cx + 24 + c * 18, y: 496 + r * 14, width: 11, height: 8, rx: 1.5,
-            fill: i === 5 ? C.ink : C.cream, "fill-opacity": i === 5 ? 0.25 : 0.22
-          }}, gL2);
-        }}
-      }}
-      txt(tensorLabels[i], {{
-        x: cx + 48, y: 550, "text-anchor": "middle",
-        fill: i === 5 ? C.ink : C.cream,
-        "font-family": DATA.brand.fonts.mono, "font-size": 21, "font-weight": 700
-      }}, gL2);
-      if (i < 5) {{
-        el("line", {{ x1: cx + 96, y1: 525, x2: cx + 110, y2: 525, stroke: C.accent_lime, "stroke-width": 4.5 }}, gL2);
-      }}
-    }}
-    // Crisp L2 label aligned on right side below plinth so nothing ever overlaps it
-    txt(L2.label, {{ x: 950, y: 834, "text-anchor": "end", fill: C.accent_lime, "font-family": DATA.brand.fonts.mono, "font-size": 22, "font-weight": 700, "letter-spacing": 2 }}, gL2);
+  // Top icon pill inside disc
+  el("circle", {{ cx, cy: cy - 118, r: 34, fill: C.accent_lime, stroke: C.ink, "stroke-width": 4 }}, discGroup);
+  drawIcon(sp.icon || "bolt", cx - 22, cy - 140, 44, C.ink, 3, discGroup);
 
-    // L3: Computational Graph / Neural Die Cutaway
-    el("rect", {{ x: 236, y: 196, width: 608, height: 232, rx: 22, fill: C.cream, stroke: C.ink, "stroke-width": 7 }}, gL3);
-    el("rect", {{ x: 264, y: 224, width: 552, height: 176, rx: 14, fill: C.ink }}, gL3);
-    // Subtle die pin notches along left/right frame
-    for (let p = 0; p < 4; p++) {{
-      el("rect", {{ x: 218, y: 248 + p * 38, width: 18, height: 14, rx: 2, fill: C.accent_lime, stroke: C.ink, "stroke-width": 3 }}, gL3);
-      el("rect", {{ x: 844, y: 248 + p * 38, width: 18, height: 14, rx: 2, fill: C.accent_lime, stroke: C.ink, "stroke-width": 3 }}, gL3);
-    }}
-    // Layered neural node graph (3 -> 4 -> 2 nodes + weighted edges)
-    const cols = [
-      [[336, 266], [336, 312], [336, 358]],
-      [[540, 250], [540, 291], [540, 333], [540, 374]],
-      [[744, 286], [744, 338]]
-    ];
-    for (let ci = 0; ci < cols.length - 1; ci++) {{
-      for (const [x1, y1] of cols[ci]) {{
-        for (const [x2, y2] of cols[ci + 1]) {{
-          el("line", {{
-            x1, y1, x2, y2,
-            stroke: (ci === 1) ? C.accent_lime : C.grid_line,
-            "stroke-opacity": (ci === 1) ? 0.65 : 0.7,
-            "stroke-width": (ci === 1) ? 2.8 : 2.2
-          }}, gL3);
-        }}
-      }}
-    }}
-    cols.forEach((col, ci) => col.forEach(([cx, cy], ni) => {{
-      const fillCol = ci === 2 ? C.accent_lime : (ci === 1 && ni % 2 === 0 ? "#2434bc" : "#182442");
+  // Oversized stat value
+  const valStr = String(sp.value || "100%");
+  const valSize = valStr.length > 7 ? 78 : (valStr.length > 5 ? 102 : 128);
+  const valEl = txt(valStr, {{
+    x: cx, y: cy + 28, "text-anchor": "middle", fill: C.accent_lime,
+    "font-family": F.display, "font-size": valSize, "font-weight": 900, "letter-spacing": 2
+  }}, discGroup);
+
+  // Unit badge under value
+  if (sp.unit) {{
+    el("rect", {{ x: cx - 125, y: cy + 56, width: 250, height: 44, rx: 6, fill: C.bg_primary, stroke: C.cream, "stroke-width": 3 }}, discGroup);
+    txt(sp.unit, {{
+      x: cx, y: cy + 87, "text-anchor": "middle", fill: C.cream,
+      "font-family": F.mono, "font-size": 24, "font-weight": 700, "letter-spacing": 2
+    }}, discGroup);
+  }}
+
+  // Label banner
+  const lblGroup = el("g", {{}}, root);
+  el("rect", {{ x: 180, y: 694, width: 720, height: 64, rx: 6, fill: C.accent_lime, stroke: C.ink, "stroke-width": 6 }}, lblGroup);
+  txt(sp.label || "KEY METRIC", {{
+    x: 540, y: 740, "text-anchor": "middle", fill: C.ink,
+    "font-family": F.display, "font-size": 46, "font-weight": 900, "letter-spacing": 2
+  }}, lblGroup);
+
+  // Two sub-context cards
+  const subs = (sp.sub_points || []).slice(0, 2);
+  const subGroups = subs.map((s, i) => {{
+    const gx = 90 + i * 468;
+    const g = el("g", {{}}, root);
+    el("rect", {{ x: gx + 8, y: 800, width: 432, height: 96, rx: 8, fill: pal.shadow }}, g);
+    el("rect", {{ x: gx, y: 792, width: 432, height: 96, rx: 8, fill: pal.cardBg, stroke: pal.accent, "stroke-width": 4 }}, g);
+    el("rect", {{ x: gx, y: 792, width: 16, height: 96, fill: i === 0 ? C.cream : C.accent_lime }}, g);
+    txt(s, {{
+      x: gx + 224, y: 851, "text-anchor": "middle", fill: pal.cardFg,
+      "font-family": F.mono, "font-size": s.length > 20 ? 20 : 24, "font-weight": 700
+    }}, g);
+    return g;
+  }});
+
+  return (local, p, t) => {{
+    const discIn = easeOutBack(clamp(local / 0.55));
+    discGroup.setAttribute("transform", `translate(${{cx * (1 - discIn)}}, ${{cy * (1 - discIn)}}) scale(${{discIn.toFixed(3)}})`);
+    ringRot.setAttribute("transform", `rotate(${{(t * 16) % 360}}, ${{cx}}, ${{cy}})`);
+    const lIn = easeOutCubic(clamp((local - 0.16) / 0.4));
+    lblGroup.setAttribute("opacity", lIn.toFixed(2));
+    lblGroup.setAttribute("transform", `translate(0, ${{(1 - lIn) * 34}})`);
+    subGroups.forEach((g, i) => {{
+      const sIn = easeOutBack(clamp((local - 0.30 - i * 0.14) / 0.42));
+      g.setAttribute("opacity", clamp((local - 0.25 - i * 0.14) / 0.22).toFixed(2));
+      g.setAttribute("transform", `translate(0, ${{(1 - sIn) * 46}})`);
+    }});
+    const pulse = 1 + Math.sin(t * 5) * 0.015;
+    ringStatic.setAttribute("r", (290 * pulse).toFixed(1));
+  }};
+}}
+
+function buildCutawayStack(sc, root) {{
+  const sp = sc.visual_spec || {{}};
+  const pal = themePalette(sc.theme);
+  const layers = (sp.layers || []).slice(0, 3);
+  const activeIdx = typeof sp.active_idx === "number" ? sp.active_idx : 1;
+  const eff = sp.effect || "none";
+
+  // Diagram title strip
+  el("rect", {{ x: 90, y: 52, width: 420, height: 44, rx: 4, fill: pal.cardBg, stroke: pal.accent, "stroke-width": 3 }}, root);
+  txt(DATA.diagram_title || "ARCHITECTURE", {{
+    x: 114, y: 82, fill: C.accent_lime, "font-family": F.mono, "font-size": 21, "font-weight": 700, "letter-spacing": 2
+  }}, root);
+
+  // Base platform plinth
+  el("rect", {{ x: 84, y: 818, width: 912, height: 34, rx: 4, fill: C.ink }}, root);
+  el("rect", {{ x: 96, y: 827, width: 888, height: 14, fill: "url(#hatch)" }}, root);
+
+  // Draw vertical conduit pipes connecting L1 -> L2 -> L3
+  [280, 540, 800].forEach(px => {{
+    el("line", {{ x1: px, y1: 185, x2: px, y2: 818, stroke: pal.accent, "stroke-width": 8, "stroke-opacity": 0.45 }}, root);
+  }});
+  // Animated packets riding vertical conduits
+  const conduits = [280, 540, 800].map((px, ci) =>
+    el("circle", {{ cx: px, cy: 500, r: 10, fill: eff === "leak" || eff === "attack" ? C.alert_red : C.accent_lime, stroke: C.ink, "stroke-width": 3 }}, root)
+  );
+
+  // Render 3 bold architectural layers (index 0 bottom, 2 top)
+  const yPositions = [612, 392, 168];
+  const widths = [820, 740, 620];
+  const layerGroups = layers.map((ly, i) => {{
+    const y = yPositions[i];
+    const w = widths[i];
+    const x = (1080 - w) / 2;
+    const isAct = i === activeIdx;
+    const g = el("g", {{}}, root);
+    const slabFill = isAct ? C.cream : (i === 1 ? pal.cardBg : pal.altBg);
+    const darkBg = slabFill !== C.cream;
+    const accentBar = isAct ? (eff === "leak" || eff === "attack" ? C.alert_red : C.accent_lime) : C.accent_lime;
+    const clipId = `cs-clip-${{sc.id}}-${{i}}`;
+    const cp = el("clipPath", {{ id: clipId }}, defs);
+    el("rect", {{ x, y, width: w, height: 164, rx: 14 }}, cp);
+
+    // Hard offset shadow
+    el("rect", {{ x: x + 12, y: y + 12, width: w, height: 164, rx: 14, fill: pal.shadow }}, g);
+    // Main slab (clipped inner accent bar for crisp rounded corners)
+    const slabInner = el("g", {{ "clip-path": `url(#${{clipId}})` }}, g);
+    el("rect", {{ x, y, width: w, height: 164, fill: slabFill }}, slabInner);
+    el("rect", {{ x, y, width: 22, height: 164, fill: accentBar }}, slabInner);
+    el("rect", {{
+      x, y, width: w, height: 164, rx: 14, fill: "none",
+      stroke: isAct ? (eff === "leak" || eff === "attack" ? C.alert_red : C.accent_lime) : C.ink,
+      "stroke-width": isAct ? 9 : 7,
+    }}, g);
+    el("rect", {{ x: x + 46, y: y + 36, width: 92, height: 92, rx: 12, fill: isAct ? C.ink : C.accent_lime, stroke: C.ink, "stroke-width": 4 }}, g);
+    drawIcon(ly.icon || "chip", x + 64, y + 54, 56, isAct ? C.accent_lime : C.ink, 3, g);
+
+    // Layer index tag
+    txt(`L${{i + 1}}`, {{
+      x: x + w - 44, y: y + 48, "text-anchor": "end",
+      fill: darkBg ? C.accent_lime : C.ink,
+      "font-family": F.mono, "font-size": 24, "font-weight": 900
+    }}, g);
+    // LED dots
+    for (let d = 0; d < 3; d++) {{
       el("circle", {{
-        cx, cy, r: ci === 2 ? 20 : 16,
-        fill: fillCol, stroke: ci === 2 ? C.ink : C.cream, "stroke-width": 3.5,
-        id: (ci === 1 && ni === 1) ? "vault-core-ring" : ""
-      }}, gL3);
-    }}));
-    // Backprop / fault crack line shown during failure role
-    el("path", {{ id: "vault-crack", d: "M724 312 L620 278 L540 333 L420 296 L336 312", fill: "none", stroke: C.alert_red, "stroke-width": 7, "stroke-dasharray": "12 7", "stroke-linecap": "round", opacity: 0 }}, gL3);
-    // Raised L3 badge pill cleanly above die
-    el("rect", {{ x: 356, y: 122, width: 368, height: 48, rx: 6, fill: C.ink, stroke: C.accent_lime, "stroke-width": 3 }}, gL3);
-    txt(L3.label, {{ x: 540, y: 155, "text-anchor": "middle", fill: C.accent_lime, "font-family": DATA.brand.fonts.mono, "font-size": 24, "font-weight": 700, "letter-spacing": 2 }}, gL3);
-  }} else {{
-    // Universal / Network cutaway stack
-    el("rect", {{ x: 186, y: 438, width: 708, height: 170, rx: 10, fill: C.ink, stroke: C.cream, "stroke-width": 6 }}, gL2);
-    for (let i = 0; i < 3; i++) {{
-      const nx = 228 + i * 224;
-      el("rect", {{ x: nx, y: 472, width: 176, height: 104, rx: 8, fill: i === 1 ? C.accent_lime : "#1a2840", stroke: C.cream, "stroke-width": 4 }}, gL2);
-      txt(["NODE A", "CORE", "NODE B"][i], {{
-        x: nx + 88, y: 534, "text-anchor": "middle",
-        fill: i === 1 ? C.ink : C.cream, "font-family": DATA.brand.fonts.mono, "font-size": 26, "font-weight": 700
-      }}, gL2);
+        cx: x + w - 50 - d * 24, cy: y + 126, r: 7,
+        fill: d === 0 && isAct ? (eff === "leak" || eff === "attack" ? C.alert_red : C.accent_lime) : (darkBg ? "rgba(248,244,240,0.35)" : "#bbb"),
+        stroke: C.ink, "stroke-width": 2
+      }}, g);
     }}
-    el("path", {{ d: "M404 524 h48 M628 524 h48", stroke: C.accent_lime, "stroke-width": 6 }}, gL2);
-    txt(L2.label, {{ x: 204, y: 422, fill: C.accent_lime, "font-family": DATA.brand.fonts.mono, "font-size": 24, "font-weight": 700, "letter-spacing": 2 }}, gL2);
+    // Bold display label + subtitle
+    txt(ly.label, {{
+      x: x + 162, y: y + 82,
+      fill: darkBg ? C.cream : C.ink,
+      "font-family": F.display, "font-size": ly.label.length > 14 ? 44 : 52, "font-weight": 900, "letter-spacing": 1
+    }}, g);
+    txt(ly.sub || "", {{
+      x: x + 162, y: y + 122,
+      fill: darkBg ? "rgba(248,244,240,0.78)" : "rgba(16,24,20,0.70)",
+      "font-family": F.mono, "font-size": 21, "font-weight": 700, "letter-spacing": 1.5
+    }}, g);
+    return g;
+  }});
 
-    el("path", {{ d: "M240 438 L310 240 H770 L840 438 Z", fill: C.cream, stroke: C.ink, "stroke-width": 7 }}, gL3);
-    el("path", {{ d: "M294 422 L348 274 H732 L786 422 Z", fill: C.ink }}, gL3);
-    txt(L3.label, {{ x: 540, y: 362, "text-anchor": "middle", fill: C.accent_lime, "font-family": DATA.brand.fonts.display, "font-size": 58, "font-weight": 900 }}, gL3);
+  // Shield or Leak/Attack FX overlays
+  const fxGroup = el("g", {{}}, root);
+  if (eff === "shield") {{
+    const sh = el("rect", {{
+      x: 94, y: 136, width: 892, height: 672, rx: 28, fill: "none",
+      stroke: C.accent_lime, "stroke-width": 9, "stroke-dasharray": "22 14", id: `sh-${{sc.id}}`
+    }}, fxGroup);
+    fxGroup.__shield = sh;
+  }} else if (eff === "leak" || eff === "attack") {{
+    const paths = eff === "leak"
+      ? ["M210 470 L95 430", "M870 470 L985 430", "M280 180 L170 96", "M800 180 L910 96"]
+      : ["M80 280 L230 380", "M1000 280 L850 380", "M540 60 L540 162"];
+    fxGroup.__arrows = paths.map(d => el("path", {{
+      d, stroke: C.alert_red, "stroke-width": 11, fill: "none", "stroke-linecap": "round",
+      "marker-end": "url(#arr-red)", "stroke-dasharray": "260", "stroke-dashoffset": "260"
+    }}, fxGroup));
   }}
-}}
-buildCutawayArchetype(DATA.archetype);
 
-// Build animated arrow banks (radiating outward like the pizza oven heat arrows!)
-const leakArrowPaths = DATA.archetype === "neural_stack"
-  ? [
-      "M290 280 L150 185",
-      "M345 196 L275 82",
-      "M735 196 L805 82",
-      "M790 280 L930 185",
-      "M236 375 L100 392",
-      "M844 375 L980 392",
-    ]
-  : [
-      "M300 320 L165 205",
-      "M405 232 L335 88",
-      "M675 232 L745 88",
-      "M780 320 L915 205",
-      "M240 410 L102 390",
-      "M840 410 L978 390",
-    ];
-const attackArrowPaths = [
-  "M120 170 L300 305",
-  "M960 170 L780 305",
-  "M540 35 L540 200",
-  "M95 450 L250 450",
-  "M985 450 L830 450",
-];
-const shieldArrowPaths = DATA.archetype === "neural_stack"
-  ? [
-      "M210 434 V180 H870 V434",
-      "M192 446 V164 H888 V446",
-    ]
-  : [
-      "M204 454 A336 276 0 0 1 876 454",
-      "M184 454 A356 296 0 0 1 896 454",
-    ];
+  if (sp.badge_label) {{
+    el("rect", {{ x: 640, y: 52, width: 350, height: 44, rx: 4, fill: (eff === "leak" || eff === "attack") ? C.alert_red : C.accent_lime, stroke: C.ink, "stroke-width": 3 }}, fxGroup);
+    txt(sp.badge_label, {{
+      x: 815, y: 82, "text-anchor": "middle",
+      fill: (eff === "leak" || eff === "attack") ? C.cream : C.ink,
+      "font-family": F.mono, "font-size": 20, "font-weight": 900, "letter-spacing": 1.5
+    }}, fxGroup);
+  }}
 
-// Magnifier callout (matches circular zoomed brick + green checkmark / red X!)
-el("line", {{ id: "mag-line", x1: 605, y1: 355, x2: 810, y2: 200, stroke: C.cream, "stroke-width": 4, "stroke-dasharray": "10 8" }}, gMag);
-el("circle", {{ cx: 838, cy: 190, r: 122, fill: C.ink, "fill-opacity": 0.48 }}, gMag);
-el("circle", {{ cx: 830, cy: 182, r: 122, fill: C.cream, stroke: C.ink, "stroke-width": 8 }}, gMag);
-el("circle", {{ cx: 830, cy: 182, r: 102, fill: C.ink }}, gMag);
-txt("", {{ id: "mag-title", x: 830, y: 146, "text-anchor": "middle", fill: C.cream, "font-family": DATA.brand.fonts.mono, "font-size": 20, "font-weight": 700, "letter-spacing": 1.5 }}, gMag);
-el("rect", {{ x: 750, y: 162, width: 160, height: 54, rx: 6, fill: C.bg_primary, stroke: C.accent_lime, "stroke-width": 3 }}, gMag);
-txt("", {{ id: "mag-code", x: 830, y: 199, "text-anchor": "middle", fill: C.accent_lime, "font-family": DATA.brand.fonts.mono, "font-size": 27, "font-weight": 700 }}, gMag);
-// Mini schematic wave inside magnifier
-el("path", {{ d: "M764 242 Q796 218 830 242 T896 242", fill: "none", stroke: C.cream, "stroke-opacity": 0.55, "stroke-width": 3 }}, gMag);
-// Check / Cross badge on magnifier rim
-const gBadge = el("g", {{ id: "mag-badge" }}, gMag);
-el("circle", {{ id: "badge-bg", cx: 922, cy: 268, r: 44, fill: C.accent_lime, stroke: C.ink, "stroke-width": 7 }}, gBadge);
-el("path", {{ id: "badge-glyph", d: "M904 268 L917 281 L942 254", fill: "none", stroke: C.ink, "stroke-width": 10, "stroke-linecap": "round", "stroke-linejoin": "round" }}, gBadge);
-
-// Populate arrow nodes cleanly
-const leakNodes = leakArrowPaths.map(d => el("path", {{ d, stroke: C.alert_red, "stroke-width": 9, fill: "none", "stroke-linecap": "round", "marker-end": "url(#arr-red)", "stroke-dasharray": "420", "stroke-dashoffset": "420" }}, gArrows));
-const attackNodes = attackArrowPaths.map(d => el("path", {{ d, stroke: C.alert_red, "stroke-width": 10, fill: "none", "stroke-linecap": "round", "marker-end": "url(#arr-red)", "stroke-dasharray": "420", "stroke-dashoffset": "420" }}, gArrows));
-const shieldNodes = shieldArrowPaths.map((d, i) => el("path", {{ d, stroke: i === 0 ? C.accent_lime : C.cream, "stroke-width": i === 0 ? 11 : 5, fill: "none", "stroke-dasharray": i === 0 ? "18 10" : "980", "stroke-dashoffset": "0", opacity: 0 }}, gArrows));
-const arrowLabelBg = el("rect", {{ x: 350, y: 862, width: 380, height: 46, rx: 6, fill: C.ink, stroke: C.grid_line, "stroke-width": 2, opacity: 0 }}, gArrows);
-const arrowLabelTxt = txt("", {{ x: 540, y: 894, "text-anchor": "middle", fill: C.cream, "font-family": DATA.brand.fonts.mono, "font-size": 23, "font-weight": 700, "letter-spacing": 2, opacity: 0 }}, gArrows);
-
-// Ambient flowing data dots (gives continuous motion between beats)
-const dotNodes = [];
-for (let i = 0; i < 8; i++) {{
-  dotNodes.push(el("circle", {{ r: 8, fill: C.accent_lime, stroke: C.ink, "stroke-width": 2.5, opacity: 0.9 }}, gParticles));
+  return (local, p, t) => {{
+    layerGroups.forEach((g, i) => {{
+      const lIn = easeOutBack(clamp((local - i * 0.1) / 0.45));
+      const floatY = i === activeIdx ? Math.sin(t * 3.5) * 4 : 0;
+      g.setAttribute("transform", `translate(0, ${{(1 - lIn) * 60 + floatY}})`);
+      g.setAttribute("opacity", clamp((local - i * 0.08) / 0.25).toFixed(2));
+    }});
+    conduits.forEach((c, ci) => {{
+      const ph = ((t * 0.55 + ci * 0.33) % 1);
+      const y = eff === "leak" ? 210 + ph * 570 : 780 - ph * 570;
+      c.setAttribute("cy", y.toFixed(1));
+    }});
+    if (fxGroup.__shield) {{
+      fxGroup.__shield.setAttribute("stroke-dashoffset", String(-t * 50));
+      fxGroup.__shield.setAttribute("opacity", easeOutCubic(clamp((local - 0.3) / 0.4)).toFixed(2));
+    }}
+    if (fxGroup.__arrows) {{
+      const dp = easeOutCubic(clamp((local - 0.25) / 0.5));
+      fxGroup.__arrows.forEach(a => a.setAttribute("stroke-dashoffset", (260 * (1 - dp)).toFixed(1)));
+    }}
+  }};
 }}
 
-// Cache DOM handles
+function buildZoomDetail(sc, root) {{
+  const sp = sc.visual_spec || {{}};
+  const pal = themePalette(sc.theme);
+  const cx = 540, cy = 416, R = 296;
+
+  // Drafting crosshairs behind giant lens
+  el("line", {{ x1: 90, y1: cy, x2: 990, y2: cy, stroke: pal.line, "stroke-opacity": 0.45, "stroke-width": 2.5, "stroke-dasharray": "12 10" }}, root);
+  el("line", {{ x1: cx, y1: 60, x2: cx, y2: 790, stroke: pal.line, "stroke-opacity": 0.45, "stroke-width": 2.5, "stroke-dasharray": "12 10" }}, root);
+
+  // Corner callout leader lines
+  el("path", {{ d: "M120 120 H250 L330 200", fill: "none", stroke: pal.textMain, "stroke-opacity": 0.55, "stroke-width": 3 }}, root);
+  txt("MAGNIFY // 8X", {{ x: 120, y: 106, fill: pal.accent, "font-family": F.mono, "font-size": 21, "font-weight": 700, "letter-spacing": 2 }}, root);
+
+  const lensG = el("g", {{}}, root);
+  // Drop shadow & thick lens bezel
+  el("circle", {{ cx: cx + 16, cy: cy + 18, r: R, fill: pal.shadow }}, lensG);
+  el("circle", {{ cx, cy, r: R, fill: C.cream, stroke: C.ink, "stroke-width": 12 }}, lensG);
+  el("circle", {{ cx, cy, r: R - 26, fill: C.ink }}, lensG);
+  const dialRing = el("circle", {{ cx, cy, r: R - 42, fill: "none", stroke: C.accent_lime, "stroke-opacity": 0.5, "stroke-width": 3, "stroke-dasharray": "6 18" }}, lensG);
+
+  // Handle protruding diagonally bottom-right
+  el("path", {{ d: `M${{cx + 210}} ${{cy + 210}} L${{cx + 340}} ${{cy + 340}}`, stroke: C.ink, "stroke-width": 44, "stroke-linecap": "round" }}, lensG);
+  el("path", {{ d: `M${{cx + 210}} ${{cy + 210}} L${{cx + 340}} ${{cy + 340}}`, stroke: C.accent_lime, "stroke-width": 24, "stroke-linecap": "round" }}, lensG);
+
+  // Title inside lens
+  el("circle", {{ cx, cy: cy - 178, r: 30, fill: C.bg_primary, stroke: C.accent_lime, "stroke-width": 3 }}, lensG);
+  drawIcon(sp.icon || "chip", cx - 19, cy - 197, 38, C.accent_lime, 2.8, lensG);
+  txt(sp.title || "INSIDE VIEW", {{
+    x: cx, y: cy - 112, "text-anchor": "middle", fill: C.cream,
+    "font-family": F.mono, "font-size": 25, "font-weight": 700, "letter-spacing": 2
+  }}, lensG);
+
+  // Dynamic interior visualization by wave_mode
+  const waveMode = sp.wave_mode || "sine";
+  const animParts = {{}};
+  if (waveMode === "bars") {{
+    animParts.bars = [];
+    for (let i = 0; i < 11; i++) {{
+      animParts.bars.push(el("rect", {{
+        x: cx - 172 + i * 32, y: cy + 120, width: 20, height: 60, rx: 4,
+        fill: i % 3 === 0 ? C.accent_lime : C.bg_primary, stroke: C.cream, "stroke-width": 1.5
+      }}, lensG));
+    }}
+  }} else if (waveMode === "matrix") {{
+    animParts.cells = [];
+    for (let r = 0; r < 3; r++) {{
+      for (let c = 0; c < 6; c++) {{
+        animParts.cells.push(el("rect", {{
+          x: cx - 165 + c * 56, y: cy + 68 + r * 36, width: 46, height: 26, rx: 4,
+          fill: "#1b2848", stroke: C.grid_line, "stroke-width": 2
+        }}, lensG));
+      }}
+    }}
+  }} else if (waveMode === "pulse") {{
+    animParts.rings = [0, 1, 2].map(() =>
+      el("circle", {{ cx, cy: cy + 115, r: 20, fill: "none", stroke: C.accent_lime, "stroke-width": 4 }}, lensG)
+    );
+  }} else {{
+    animParts.wave1 = el("path", {{ fill: "none", stroke: C.accent_lime, "stroke-width": 6, "stroke-linecap": "round" }}, lensG);
+    animParts.wave2 = el("path", {{ fill: "none", stroke: C.cream, "stroke-opacity": 0.45, "stroke-width": 3.5, "stroke-linecap": "round" }}, lensG);
+  }}
+
+  // Hero formula box
+  el("rect", {{ x: cx - 220, y: cy - 66, width: 440, height: 102, rx: 10, fill: C.bg_primary, stroke: C.accent_lime, "stroke-width": 5 }}, lensG);
+  const fStr = String(sp.formula || "CORE(x)");
+  txt(fStr, {{
+    x: cx, y: cy, "text-anchor": "middle", fill: C.accent_lime,
+    "font-family": F.mono, "font-size": fStr.length > 14 ? 30 : (fStr.length > 10 ? 38 : 46), "font-weight": 700
+  }}, lensG);
+
+  // Verdict badge on lens rim
+  const badge = sp.badge || "none";
+  let badgeG = null;
+  if (badge === "check" || badge === "cross") {{
+    badgeG = el("g", {{}}, root);
+    el("circle", {{ cx: cx + 224, cy: cy - 196, r: 64, fill: badge === "check" ? C.accent_lime : C.alert_red, stroke: C.ink, "stroke-width": 9 }}, badgeG);
+    el("path", {{
+      d: badge === "check"
+        ? `M${{cx + 196}} ${{cy - 196}} L${{cx + 216}} ${{cy - 176}} L${{cx + 254}} ${{cy - 216}}`
+        : `M${{cx + 200}} ${{cy - 220}} L${{cx + 248}} ${{cy - 172}} M${{cx + 248}} ${{cy - 220}} L${{cx + 200}} ${{cy - 172}}`,
+      fill: "none", stroke: badge === "check" ? C.ink : C.cream, "stroke-width": 13, "stroke-linecap": "round", "stroke-linejoin": "round"
+    }}, badgeG);
+  }}
+
+  // Bottom caption banner
+  const capG = el("g", {{}}, root);
+  el("rect", {{ x: 160, y: 786, width: 760, height: 76, rx: 8, fill: pal.cardBg, stroke: C.accent_lime, "stroke-width": 5 }}, capG);
+  txt(sp.caption || "CRITICAL MECHANISM", {{
+    x: 540, y: 834, "text-anchor": "middle", fill: C.accent_lime,
+    "font-family": F.mono, "font-size": 28, "font-weight": 700, "letter-spacing": 2
+  }}, capG);
+
+  return (local, p, t) => {{
+    const lIn = easeOutBack(clamp(local / 0.5));
+    lensG.setAttribute("transform", `translate(${{cx * (1 - lIn)}}, ${{cy * (1 - lIn)}}) scale(${{lIn.toFixed(3)}})`);
+    dialRing.setAttribute("transform", `rotate(${{(-t * 22) % 360}}, ${{cx}}, ${{cy}})`);
+    if (animParts.wave1) {{
+      let d1 = "", d2 = "";
+      for (let i = 0; i <= 28; i++) {{
+        const px = cx - 180 + (i / 28) * 360;
+        const py1 = cy + 122 + Math.sin(i * 0.45 + t * 5.2) * 30;
+        const py2 = cy + 122 + Math.cos(i * 0.38 - t * 3.8) * 20;
+        d1 += (i === 0 ? "M" : "L") + px.toFixed(1) + " " + py1.toFixed(1) + " ";
+        d2 += (i === 0 ? "M" : "L") + px.toFixed(1) + " " + py2.toFixed(1) + " ";
+      }}
+      animParts.wave1.setAttribute("d", d1);
+      animParts.wave2.setAttribute("d", d2);
+    }}
+    if (animParts.bars) {{
+      animParts.bars.forEach((b, i) => {{
+        const h = 24 + Math.abs(Math.sin(t * 4.5 + i * 0.7)) * 96;
+        b.setAttribute("y", (cy + 178 - h).toFixed(1));
+        b.setAttribute("height", h.toFixed(1));
+      }});
+    }}
+    if (animParts.cells) {{
+      animParts.cells.forEach((c, i) => {{
+        const hot = Math.sin(t * 4 + i * 0.9) > 0.35;
+        c.setAttribute("fill", hot ? C.accent_lime : (i % 5 === 0 ? "#2b42d4" : "#1b2848"));
+      }});
+    }}
+    if (animParts.rings) {{
+      animParts.rings.forEach((r, i) => {{
+        const ph = ((t * 0.8 + i / 3) % 1);
+        r.setAttribute("r", (14 + ph * 86).toFixed(1));
+        r.setAttribute("opacity", (1 - ph).toFixed(2));
+      }});
+    }}
+    if (badgeG) {{
+      const bp = easeOutBack(clamp((local - 0.42) / 0.35));
+      badgeG.setAttribute("transform", `translate(${{(cx + 224) * (1 - bp)}}, ${{(cy - 196) * (1 - bp)}}) scale(${{bp.toFixed(3)}})`);
+    }}
+    const cIn = easeOutCubic(clamp((local - 0.2) / 0.4));
+    capG.setAttribute("opacity", cIn.toFixed(2));
+    capG.setAttribute("transform", `translate(0, ${{(1 - cIn) * 30}})`);
+  }};
+}}
+
+function buildFlowPipeline(sc, root) {{
+  const sp = sc.visual_spec || {{}};
+  const pal = themePalette(sc.theme);
+  const nodes = (sp.nodes || []).slice(0, 4);
+  const n = nodes.length;
+
+  // Vertical spacing balanced for 3 or 4 nodes
+  const gapY = n === 4 ? 204 : 264;
+  const startY = n === 4 ? 92 : 124;
+  const boxW = 760, boxH = n === 4 ? 146 : 172;
+
+  const coords = nodes.map((_, i) => ({{
+    x: i % 2 === 0 ? 112 : 208,
+    y: startY + i * gapY,
+  }}));
+
+  // Draw orthogonal connectors between nodes
+  const edgePaths = [];
+  for (let i = 0; i < n - 1; i++) {{
+    const a = coords[i], b = coords[i + 1];
+    const x1 = a.x + boxW * 0.5, y1 = a.y + boxH;
+    const x2 = b.x + boxW * 0.5, y2 = b.y;
+    const midY = (y1 + y2) / 2;
+    const d = `M${{x1}} ${{y1}} L${{x1}} ${{midY}} L${{x2}} ${{midY}} L${{x2}} ${{y2 - 8}}`;
+    edgePaths.push({{ x1, y1, x2, y2, midY, d }});
+    el("path", {{ d, fill: "none", stroke: pal.accent, "stroke-width": 7, "stroke-linecap": "round", "marker-end": sc.theme === "cream" ? "url(#arr-blue)" : "url(#arr-lime)" }}, root);
+  }}
+
+  // Render node cards first, then packet overlay ON TOP so packet label never clips!
+  const nodeGroups = nodes.map((nd, i) => {{
+    const pos = coords[i];
+    const stCol = nd.status === "hot" ? C.alert_red : (nd.status === "warn" ? C.warn_amber : C.accent_lime);
+    const g = el("g", {{}}, root);
+    el("rect", {{ x: pos.x + 10, y: pos.y + 10, width: boxW, height: boxH, rx: 14, fill: pal.shadow }}, g);
+    el("rect", {{ x: pos.x, y: pos.y, width: boxW, height: boxH, rx: 14, fill: pal.panelBg, stroke: nd.status === "hot" ? C.alert_red : pal.panelBorder, "stroke-width": nd.status === "hot" ? 8 : 6 }}, g);
+    // Step pill on left edge
+    el("rect", {{ x: pos.x + 22, y: pos.y + (boxH - 86) / 2, width: 86, height: 86, rx: 12, fill: stCol, stroke: C.ink, "stroke-width": 4 }}, g);
+    drawIcon(nd.icon || "chip", pos.x + 39, pos.y + (boxH - 86) / 2 + 17, 52, nd.status === "hot" ? C.cream : C.ink, 3, g);
+
+    // Step counter badge
+    el("rect", {{ x: pos.x + boxW - 108, y: pos.y + 18, width: 86, height: 38, rx: 6, fill: C.ink }}, g);
+    txt(`0${{i + 1}}`, {{ x: pos.x + boxW - 65, y: pos.y + 45, "text-anchor": "middle", fill: stCol, "font-family": F.mono, "font-size": 22, "font-weight": 900 }}, g);
+
+    // Title & sub
+    txt(nd.label, {{
+      x: pos.x + 134, y: pos.y + boxH * 0.48,
+      fill: pal.panelFg, "font-family": F.display, "font-size": nd.label.length > 12 ? 44 : 52, "font-weight": 900, "letter-spacing": 1
+    }}, g);
+    txt(nd.sub || "", {{
+      x: pos.x + 134, y: pos.y + boxH * 0.76,
+      fill: pal.panelFg, "fill-opacity": 0.68, "font-family": F.mono, "font-size": 22, "font-weight": 700, "letter-spacing": 1.5
+    }}, g);
+    return {{ g, st: nd.status, pos }};
+  }});
+
+  // Packet dot + trailing pill (appended LAST so always above node borders!)
+  const packet = el("g", {{}}, root);
+  el("circle", {{ r: 14, fill: C.accent_lime, stroke: C.ink, "stroke-width": 5 }}, packet);
+  if (sp.packet_label) {{
+    const pw = Math.max(94, sp.packet_label.length * 14 + 26);
+    el("rect", {{ x: 20, y: -17, width: pw, height: 34, rx: 6, fill: C.ink, stroke: C.accent_lime, "stroke-width": 3 }}, packet);
+    txt(sp.packet_label, {{ x: 20 + pw / 2, y: 7, "text-anchor": "middle", fill: C.accent_lime, "font-family": F.mono, "font-size": 18, "font-weight": 900 }}, packet);
+  }}
+
+  return (local, p, t) => {{
+    nodeGroups.forEach((ng, i) => {{
+      const sIn = easeOutBack(clamp((local - i * 0.12) / 0.42));
+      const dir = i % 2 === 0 ? -1 : 1;
+      ng.g.setAttribute("opacity", clamp((local - i * 0.1) / 0.25).toFixed(2));
+      ng.g.setAttribute("transform", `translate(${{(1 - sIn) * 80 * dir}}, 0)`);
+    }});
+    // Animate traveling packet along edges
+    if (edgePaths.length > 0) {{
+      const totalSeg = edgePaths.length;
+      const travel = (t * 0.65) % totalSeg;
+      const si = Math.floor(travel);
+      const spf = travel - si;
+      const e = edgePaths[si];
+      let px = e.x1, py = e.y1;
+      if (spf < 0.35) {{ px = e.x1; py = e.y1 + (e.midY - e.y1) * (spf / 0.35); }}
+      else if (spf < 0.65) {{ px = e.x1 + (e.x2 - e.x1) * ((spf - 0.35) / 0.3); py = e.midY; }}
+      else {{ px = e.x2; py = e.midY + (e.y2 - e.midY) * ((spf - 0.65) / 0.35); }}
+      packet.setAttribute("transform", `translate(${{px.toFixed(1)}}, ${{py.toFixed(1)}})`);
+    }}
+  }};
+}}
+
+function buildSplitVs(sc, root) {{
+  const sp = sc.visual_spec || {{}};
+  const pal = themePalette(sc.theme);
+  const win = sp.winner || "right";
+
+  function buildCard(y, title, icon, points, isWinner, isTop) {{
+    const g = el("g", {{}}, root);
+    const x = 84, w = 912, h = 340;
+    const bg = isWinner ? C.cream : pal.cardBg;
+    const fg = isWinner ? C.ink : pal.cardFg;
+    const bCol = isWinner ? C.accent_lime : (isTop ? C.alert_red : C.grid_line);
+
+    const clipId = `vs-clip-${{sc.id}}-${{isTop ? "t" : "b"}}`;
+    const cp = el("clipPath", {{ id: clipId }}, defs);
+    el("rect", {{ x, y, width: w, height: h, rx: 16 }}, cp);
+
+    el("rect", {{ x: x + 12, y: y + 12, width: w, height: h, rx: 16, fill: pal.shadow }}, g);
+    const inner = el("g", {{ "clip-path": `url(#${{clipId}})` }}, g);
+    el("rect", {{ x, y, width: w, height: h, fill: bg }}, inner);
+    el("rect", {{ x, y, width: w, height: 96, fill: isWinner ? C.accent_lime : (isTop ? C.alert_red : C.bg_primary) }}, inner);
+    el("line", {{ x1: x, y1: y + 96, x2: x + w, y2: y + 96, stroke: C.ink, "stroke-width": 5 }}, inner);
+    el("rect", {{ x, y, width: w, height: h, rx: 16, fill: "none", stroke: bCol, "stroke-width": isWinner ? 10 : 6 }}, g);
+
+    const hCol = isWinner ? C.ink : C.cream;
+    drawIcon(icon || "chip", x + 32, y + 22, 52, hCol, 3.2, g);
+    txt(title, {{ x: x + 104, y: y + 66, fill: hCol, "font-family": F.display, "font-size": 52, "font-weight": 900, "letter-spacing": 1.5 }}, g);
+
+    if (isWinner) {{
+      el("rect", {{ x: x + w - 210, y: y + 22, width: 182, height: 52, rx: 6, fill: C.ink }}, g);
+      txt("★ WINNER", {{ x: x + w - 119, y: y + 56, "text-anchor": "middle", fill: C.accent_lime, "font-family": F.mono, "font-size": 22, "font-weight": 900 }}, g);
+    }}
+
+    // Bullet rows
+    (points || []).slice(0, 3).forEach((pt, idx) => {{
+      const ry = y + 158 + idx * 66;
+      el("rect", {{ x: x + 36, y: ry - 22, width: 28, height: 28, rx: 4, fill: isWinner ? C.ink : C.accent_lime }}, g);
+      txt(isWinner ? "✓" : "•", {{ x: x + 50, y: ry, "text-anchor": "middle", fill: isWinner ? C.accent_lime : C.ink, "font-family": F.mono, "font-size": 22, "font-weight": 900 }}, g);
+      txt(pt, {{ x: x + 84, y: ry, fill: fg, "font-family": F.mono, "font-size": 28, "font-weight": 700 }}, g);
+    }});
+    return g;
+  }}
+
+  const topG = buildCard(78, sp.left_title || "OPTION A", sp.left_icon || "clock", sp.left_points, win === "left", true);
+  const botG = buildCard(546, sp.right_title || "OPTION B", sp.right_icon || "bolt", sp.right_points, win === "right", false);
+
+  // Diagonal VS medallion right in center gap
+  const vsG = el("g", {{}}, root);
+  el("line", {{ x1: 60, y1: 482, x2: 1020, y2: 482, stroke: pal.accent, "stroke-width": 6, "stroke-dasharray": "18 12" }}, vsG);
+  el("circle", {{ cx: 540, cy: 482, r: 66, fill: C.ink, stroke: C.accent_lime, "stroke-width": 8 }}, vsG);
+  txt("VS", {{ x: 540, y: 504, "text-anchor": "middle", fill: C.accent_lime, "font-family": F.display, "font-size": 62, "font-weight": 900, "letter-spacing": 2 }}, vsG);
+
+  return (local) => {{
+    const tIn = easeOutQuart(clamp(local / 0.45));
+    const bIn = easeOutQuart(clamp((local - 0.14) / 0.45));
+    const vIn = easeOutBack(clamp((local - 0.28) / 0.35));
+    topG.setAttribute("transform", `translate(${{(1 - tIn) * -140}}, 0)`);
+    topG.setAttribute("opacity", tIn.toFixed(2));
+    botG.setAttribute("transform", `translate(${{(1 - bIn) * 140}}, 0)`);
+    botG.setAttribute("opacity", bIn.toFixed(2));
+    vsG.setAttribute("transform", `translate(${{540 * (1 - vIn)}}, ${{482 * (1 - vIn)}}) scale(${{vIn.toFixed(3)}})`);
+  }};
+}}
+
+function buildBarCompare(sc, root) {{
+  const sp = sc.visual_spec || {{}};
+  const pal = themePalette(sc.theme);
+  const bars = (sp.bars || []).slice(0, 4);
+  const maxVal = Math.max(1, ...bars.map(b => Number(b.value) || 1));
+  const hiIdx = typeof sp.highlight_idx === "number" ? sp.highlight_idx : bars.length - 1;
+
+  // Frame card
+  el("rect", {{ x: 76, y: 98, width: 928, height: 774, rx: 16, fill: pal.shadow }}, root);
+  el("rect", {{ x: 64, y: 86, width: 928, height: 774, rx: 16, fill: pal.panelBg, stroke: pal.panelBorder, "stroke-width": 7 }}, root);
+  el("rect", {{ x: 64, y: 86, width: 928, height: 82, rx: 10, fill: C.ink }}, root);
+  el("rect", {{ x: 64, y: 146, width: 928, height: 22, fill: C.ink }}, root);
+  txt(`METRIC COMPARISON${{sp.unit ? " (" + sp.unit + ")" : ""}}`, {{
+    x: 104, y: 138, fill: C.accent_lime, "font-family": F.mono, "font-size": 24, "font-weight": 700, "letter-spacing": 2
+  }}, root);
+
+  // Subtle vertical reference grid lines
+  [300, 480, 660, 840].forEach(gx => {{
+    el("line", {{ x1: gx, y1: 196, x2: gx, y2: 816, stroke: pal.panelFg, "stroke-opacity": 0.12, "stroke-width": 2, "stroke-dasharray": "8 8" }}, root);
+  }});
+
+  const usableW = 600;
+  const barSlot = 610 / Math.max(1, bars.length);
+  const barH = Math.min(86, barSlot * 0.56);
+
+  const barItems = bars.map((b, i) => {{
+    const yTop = 216 + i * barSlot;
+    const isHi = i === hiIdx;
+    const targetW = Math.max(36, (Math.max(1, Number(b.value) || 1) / maxVal) * usableW);
+    const fillCol = isHi ? (sc.bottom_tone === "alert" ? C.alert_red : C.accent_lime) : (sc.theme === "cream" ? C.ink : C.bg_primary);
+    const valCol = isHi && sc.bottom_tone !== "alert" ? C.ink : pal.panelFg;
+
+    txt(b.label, {{
+      x: 104, y: yTop + 18, fill: pal.panelFg,
+      "font-family": F.mono, "font-size": 26, "font-weight": 900, "letter-spacing": 1
+    }}, root);
+    // Track background
+    el("rect", {{ x: 104, y: yTop + 32, width: usableW + 170, height: barH, rx: 10, fill: pal.panelFg, "fill-opacity": 0.08, stroke: C.ink, "stroke-width": 3 }}, root);
+    // Animated bar fill
+    const rect = el("rect", {{ x: 104, y: yTop + 32, width: 10, height: barH, rx: 10, fill: fillCol, stroke: C.ink, "stroke-width": 4 }}, root);
+    // Value pill riding next to bar
+    const valBg = el("rect", {{ x: 118, y: yTop + 32 + (barH - 48) / 2, width: Math.max(106, b.display.length * 16 + 26), height: 48, rx: 6, fill: C.ink }}, root);
+    const valTx = txt(b.display, {{
+      x: 118 + Math.max(106, b.display.length * 16 + 26) / 2, y: yTop + 32 + (barH - 48) / 2 + 33,
+      "text-anchor": "middle", fill: isHi ? (sc.bottom_tone === "alert" ? C.alert_red : C.accent_lime) : C.cream,
+      "font-family": F.mono, "font-size": 24, "font-weight": 900
+    }}, root);
+    return {{ rect, valBg, valTx, targetW, y: yTop + 32 + (barH - 48) / 2, dispW: Math.max(106, b.display.length * 16 + 26) }};
+  }});
+
+  return (local) => {{
+    barItems.forEach((it, i) => {{
+      const p = easeOutQuart(clamp((local - 0.14 - i * 0.12) / 0.62));
+      const w = Math.max(12, it.targetW * p);
+      it.rect.setAttribute("width", w.toFixed(1));
+      const px = 104 + w + 14;
+      it.valBg.setAttribute("x", px.toFixed(1));
+      it.valTx.setAttribute("x", (px + it.dispW / 2).toFixed(1));
+      it.valBg.setAttribute("opacity", clamp((local - 0.12 - i * 0.12) / 0.25).toFixed(2));
+      it.valTx.setAttribute("opacity", clamp((local - 0.12 - i * 0.12) / 0.25).toFixed(2));
+    }});
+  }};
+}}
+
+function buildTimelineStrip(sc, root) {{
+  const sp = sc.visual_spec || {{}};
+  const pal = themePalette(sc.theme);
+  const events = (sp.events || []).slice(0, 4);
+  const spineX = 186;
+  const topY = 108, botY = 858;
+  const stepY = events.length > 1 ? (botY - topY - 120) / (events.length - 1) : 200;
+
+  // Background track & animated lime spine
+  el("line", {{ x1: spineX, y1: topY, x2: spineX, y2: botY, stroke: pal.line, "stroke-opacity": 0.35, "stroke-width": 10 }}, root);
+  const spine = el("line", {{ x1: spineX, y1: topY, x2: spineX, y2: topY, stroke: pal.accent, "stroke-width": 10, "stroke-linecap": "round" }}, root);
+
+  const items = events.map((ev, i) => {{
+    const cy = topY + 60 + i * stepY;
+    const isLast = i === events.length - 1;
+    const g = el("g", {{}}, root);
+
+    // Year/tag badge left of spine
+    el("rect", {{ x: 52, y: cy - 30, width: 102, height: 60, rx: 8, fill: isLast ? C.accent_lime : C.ink, stroke: C.ink, "stroke-width": 4 }}, g);
+    txt(ev.tag, {{
+      x: 103, y: cy + 10, "text-anchor": "middle",
+      fill: isLast ? C.ink : C.accent_lime,
+      "font-family": F.mono, "font-size": ev.tag.length > 5 ? 20 : 25, "font-weight": 900
+    }}, g);
+
+    // Spine dot
+    el("circle", {{ cx: spineX, cy, r: isLast ? 22 : 16, fill: isLast ? C.accent_lime : C.cream, stroke: C.ink, "stroke-width": 6 }}, g);
+    // Horizontal connector
+    el("line", {{ x1: spineX + 20, y1: cy, x2: 248, y2: cy, stroke: pal.accent, "stroke-width": 5 }}, g);
+
+    // Event card
+    const h = events.length === 4 ? 142 : 170;
+    const cyTop = cy - h / 2;
+    el("rect", {{ x: 258, y: cyTop + 10, width: 742, height: h, rx: 14, fill: pal.shadow }}, g);
+    el("rect", {{ x: 248, y: cyTop, width: 742, height: h, rx: 14, fill: isLast ? C.cream : pal.panelBg, stroke: isLast ? C.accent_lime : pal.panelBorder, "stroke-width": isLast ? 8 : 6 }}, g);
+    el("rect", {{ x: 248, y: cyTop, width: 18, height: h, fill: isLast ? C.accent_lime : C.bg_primary }}, g);
+    txt(ev.title, {{
+      x: 292, y: cyTop + h * 0.45,
+      fill: pal.panelFg, "font-family": F.display, "font-size": ev.title.length > 15 ? 42 : 50, "font-weight": 900, "letter-spacing": 1
+    }}, g);
+    txt(ev.sub || "", {{
+      x: 292, y: cyTop + h * 0.76,
+      fill: pal.panelFg, "fill-opacity": 0.70, "font-family": F.mono, "font-size": 22, "font-weight": 700
+    }}, g);
+    return g;
+  }});
+
+  return (local) => {{
+    const spP = easeOutCubic(clamp(local / 0.85));
+    spine.setAttribute("y2", (topY + (botY - topY) * spP).toFixed(1));
+    items.forEach((g, i) => {{
+      const sIn = easeOutBack(clamp((local - i * 0.16) / 0.42));
+      g.setAttribute("opacity", clamp((local - i * 0.14) / 0.25).toFixed(2));
+      g.setAttribute("transform", `translate(${{(1 - sIn) * 60}}, 0)`);
+    }});
+  }};
+}}
+
+function buildTerminalTrace(sc, root) {{
+  const sp = sc.visual_spec || {{}};
+  const lines = (sp.lines || []).slice(0, 5);
+  const wx = 70, wy = 104, ww = 940, wh = 758;
+
+  // Hard shadow & terminal window chrome
+  el("rect", {{ x: wx + 14, y: wy + 14, width: ww, height: wh, rx: 16, fill: "rgba(0,0,0,0.55)" }}, root);
+  el("rect", {{ x: wx, y: wy, width: ww, height: wh, rx: 16, fill: "#0d1310", stroke: C.accent_lime, "stroke-width": 7 }}, root);
+  // Top chrome bar
+  el("rect", {{ x: wx, y: wy, width: ww, height: 74, rx: 12, fill: "#1b2620" }}, root);
+  el("rect", {{ x: wx, y: wy + 52, width: ww, height: 22, fill: "#1b2620" }}, root);
+  el("line", {{ x1: wx, y1: wy + 74, x2: wx + ww, y2: wy + 74, stroke: C.accent_lime, "stroke-width": 4 }}, root);
+  [C.alert_red, C.warn_amber, C.accent_lime].forEach((col, i) =>
+    el("circle", {{ cx: wx + 40 + i * 32, cy: wy + 37, r: 10, fill: col }}, root)
+  );
+  txt(sp.title || "SYSTEM // TRACE", {{
+    x: wx + ww - 32, y: wy + 46, "text-anchor": "end", fill: C.cream,
+    "font-family": F.mono, "font-size": 22, "font-weight": 700, "letter-spacing": 2
+  }}, root);
+
+  const stMeta = {{
+    ok:   {{ col: C.accent_lime, tag: "OK" }},
+    lime: {{ col: C.accent_lime, tag: "HIT" }},
+    warn: {{ col: C.warn_amber,  tag: "WARN" }},
+    err:  {{ col: C.alert_red,   tag: "FAIL" }},
+  }};
+
+  const lineSlot = 610 / Math.max(1, lines.length);
+  const lineRefs = lines.map((ln, i) => {{
+    const y = wy + 138 + i * lineSlot;
+    const meta = stMeta[ln.status] || stMeta.ok;
+    const bg = el("rect", {{ x: wx + 28, y: y - 42, width: ww - 56, height: lineSlot - 22, rx: 10, fill: i % 2 === 0 ? "#141e19" : "#101914", stroke: meta.col, "stroke-opacity": 0.35, "stroke-width": 2.5 }}, root);
+    const pref = txt(ln.prefix || ">>>", {{ x: wx + 52, y: y + 10, fill: meta.col, "font-family": F.mono, "font-size": 28, "font-weight": 900 }}, root);
+    const tx = txt("", {{ x: wx + 132, y: y + 10, fill: C.cream, "font-family": F.mono, "font-size": ln.text.length > 24 ? 25 : 29, "font-weight": 700 }}, root);
+    const badgeBg = el("rect", {{ x: wx + ww - 154, y: y - 20, width: 106, height: 42, rx: 6, fill: meta.col }}, root);
+    const badgeTx = txt(meta.tag, {{ x: wx + ww - 101, y: y + 9, "text-anchor": "middle", fill: ln.status === "err" ? C.cream : C.ink, "font-family": F.mono, "font-size": 21, "font-weight": 900 }}, root);
+    return {{ bg, pref, tx, badgeBg, badgeTx, full: String(ln.text || ""), status: ln.status }};
+  }});
+
+  const cursor = el("rect", {{ x: wx + 132, y: wy + 122, width: 18, height: 34, fill: C.accent_lime }}, root);
+
+  return (local, p, t) => {{
+    const span = Math.max(0.5, (sc.end - sc.start) * 0.72);
+    const per = span / Math.max(1, lineRefs.length);
+    let activeY = wy + 138;
+    let activeX = wx + 132;
+    lineRefs.forEach((lr, i) => {{
+      const lStart = 0.08 + i * per;
+      const lp = clamp((local - lStart) / (per * 0.85));
+      const vis = local >= lStart;
+      lr.bg.setAttribute("opacity", vis ? "1" : "0.18");
+      lr.pref.setAttribute("opacity", vis ? "1" : "0.25");
+      const chars = Math.floor(lr.full.length * lp);
+      lr.tx.textContent = lr.full.slice(0, chars);
+      const done = lp >= 0.98;
+      lr.badgeBg.setAttribute("opacity", done ? "1" : "0");
+      lr.badgeTx.setAttribute("opacity", done ? "1" : "0");
+      if (vis && (!done || i === lineRefs.length - 1)) {{
+        activeY = wy + 138 + i * lineSlot;
+        let tw = chars * 16;
+        try {{ tw = lr.tx.getComputedTextLength(); }} catch {{}}
+        activeX = Math.min(wx + ww - 188, wx + 138 + tw);
+      }}
+    }});
+    cursor.setAttribute("y", (activeY - 16).toFixed(1));
+    cursor.setAttribute("x", activeX.toFixed(1));
+    cursor.setAttribute("opacity", Math.sin(t * 10) > 0 ? "1" : "0");
+  }};
+}}
+
+function buildCardGrid(sc, root) {{
+  const sp = sc.visual_spec || {{}};
+  const pal = themePalette(sc.theme);
+  const cards = (sp.cards || []).slice(0, 4);
+  const isQuad = cards.length === 4;
+
+  const refs = cards.map((cd, i) => {{
+    const stCol = cd.status === "bad" ? C.alert_red : (cd.status === "good" ? C.accent_lime : C.bg_primary);
+    const stGlyph = cd.status === "bad" ? "✕" : (cd.status === "good" ? "✓" : "●");
+    let x, y, w, h;
+    if (isQuad) {{
+      const col = i % 2, row = Math.floor(i / 2);
+      w = 446; h = 344;
+      x = 76 + col * 482;
+      y = 112 + row * 392;
+    }} else {{
+      const slot = 720 / cards.length;
+      w = 900; h = Math.min(208, slot - 32);
+      x = 90;
+      y = 118 + i * slot;
+    }}
+    const g = el("g", {{}}, root);
+    const clipId = `cg-clip-${{sc.id}}-${{i}}`;
+    const cp = el("clipPath", {{ id: clipId }}, defs);
+    el("rect", {{ x, y, width: w, height: h, rx: 16 }}, cp);
+    el("rect", {{ x: x + 12, y: y + 12, width: w, height: h, rx: 16, fill: pal.shadow }}, g);
+    const inner = el("g", {{ "clip-path": `url(#${{clipId}})` }}, g);
+    el("rect", {{ x, y, width: w, height: h, fill: pal.panelBg }}, inner);
+    el("rect", {{ x, y, width: w, height: 18, fill: stCol }}, inner);
+    el("rect", {{ x, y, width: w, height: h, rx: 16, fill: "none", stroke: pal.panelBorder, "stroke-width": 7 }}, g);
+
+    // Status corner badge
+    el("circle", {{ cx: x + w - 44, cy: y + 58, r: 24, fill: stCol, stroke: C.ink, "stroke-width": 4 }}, g);
+    txt(stGlyph, {{ x: x + w - 44, y: y + 67, "text-anchor": "middle", fill: cd.status === "good" ? C.ink : C.cream, "font-family": F.mono, "font-size": 24, "font-weight": 900 }}, g);
+
+    if (isQuad) {{
+      el("rect", {{ x: x + 32, y: y + 48, width: 92, height: 92, rx: 14, fill: C.ink, stroke: C.accent_lime, "stroke-width": 4 }}, g);
+      drawIcon(cd.icon || "chip", x + 50, y + 66, 56, C.accent_lime, 3, g);
+      const tl = wrapLines(cd.title, 12, 2);
+      tl.forEach((ln, li) => {{
+        txt(ln, {{ x: x + 32, y: y + 204 + li * 48, fill: pal.panelFg, "font-family": F.display, "font-size": 46, "font-weight": 900, "letter-spacing": 1 }}, g);
+      }});
+      txt(cd.sub || "", {{ x: x + 32, y: y + h - 38, fill: pal.panelFg, "fill-opacity": 0.68, "font-family": F.mono, "font-size": 20, "font-weight": 700 }}, g);
+    }} else {{
+      el("rect", {{ x: x + 32, y: y + (h - 96) / 2, width: 96, height: 96, rx: 14, fill: C.ink, stroke: stCol, "stroke-width": 4 }}, g);
+      drawIcon(cd.icon || "chip", x + 52, y + (h - 96) / 2 + 20, 56, C.accent_lime, 3, g);
+      txt(cd.title, {{ x: x + 158, y: y + h * 0.48, fill: pal.panelFg, "font-family": F.display, "font-size": 52, "font-weight": 900, "letter-spacing": 1 }}, g);
+      txt(cd.sub || "", {{ x: x + 158, y: y + h * 0.76, fill: pal.panelFg, "fill-opacity": 0.70, "font-family": F.mono, "font-size": 23, "font-weight": 700 }}, g);
+    }}
+    return {{ g, cx: x + w / 2, cy: y + h / 2 }};
+  }});
+
+  return (local) => {{
+    refs.forEach((rf, i) => {{
+      const sIn = easeOutBack(clamp((local - i * 0.11) / 0.4));
+      rf.g.setAttribute("opacity", clamp((local - i * 0.1) / 0.22).toFixed(2));
+      rf.g.setAttribute("transform", `translate(${{rf.cx * (1 - sIn)}}, ${{rf.cy * (1 - sIn)}}) scale(${{sIn.toFixed(3)}})`);
+    }});
+  }};
+}}
+
+const BUILDERS = {{
+  big_stat_hero: buildBigStatHero,
+  cutaway_stack: buildCutawayStack,
+  zoom_detail: buildZoomDetail,
+  flow_pipeline: buildFlowPipeline,
+  split_vs: buildSplitVs,
+  bar_compare: buildBarCompare,
+  timeline_strip: buildTimelineStrip,
+  terminal_trace: buildTerminalTrace,
+  card_grid: buildCardGrid,
+}};
+
+const sceneControllers = DATA.scenes.map((sc, idx) => {{
+  const g = el("g", {{ id: `scene-${{idx}}`, style: "display:none" }}, svg);
+  const fn = BUILDERS[sc.visual_type] || buildCardGrid;
+  const update = fn(sc, g);
+  return {{ g, update, sc }};
+}});
+
+// DOM handles
+const stageEl = document.getElementById("stage");
+const heroStage = document.getElementById("hero-stage");
+const hMode = document.getElementById("h-mode");
 const hStep = document.getElementById("h-step");
 const capLine = document.getElementById("caption-line");
-const metricPill = document.getElementById("metric-pill");
 const stampWord = document.getElementById("stamp-word");
 const bottomPill = document.getElementById("bottom-pill");
 const sourcePill = document.getElementById("source-pill");
 const progFill = document.getElementById("progress-fill");
-const heroWrap = document.getElementById("hero-wrap");
 const coverOverlay = document.getElementById("cover-overlay");
 
 function renderCaption(sc, t) {{
@@ -841,18 +1753,11 @@ function renderCaption(sc, t) {{
     capLine.textContent = sc.narration;
     return;
   }}
-  // Find active word index
-  let activeIdx = -1;
+  let activeIdx = 0;
   for (let i = 0; i < words.length; i++) {{
-    if (t >= words[i].start && t <= words[i].end + 0.08) {{
-      activeIdx = i;
-      break;
-    }}
+    if (t >= words[i].start && t <= words[i].end + 0.08) {{ activeIdx = i; break; }}
     if (t > words[i].end) activeIdx = i;
   }}
-  if (activeIdx < 0) activeIdx = 0;
-
-  // Show punchy 5-word rolling window (exact @costruttore.spiega pacing!)
   const chunkSize = 5;
   const chunkStart = Math.floor(activeIdx / chunkSize) * chunkSize;
   const chunk = words.slice(chunkStart, chunkStart + chunkSize);
@@ -871,6 +1776,7 @@ function renderCaption(sc, t) {{
   }});
 }}
 
+let lastTheme = "";
 function setTime(tRaw) {{
   const t = clamp(tRaw, 0, DATA.total_duration);
   progFill.style.width = `${{(t / DATA.total_duration) * 100}}%`;
@@ -882,158 +1788,66 @@ function setTime(tRaw) {{
   const dur = Math.max(0.5, sc.end - sc.start);
   const p = clamp(local / dur);
 
+  // Switch scene theme class cleanly
+  const theme = sc.theme || "cobalt";
+  if (theme !== lastTheme) {{
+    stageEl.className = `theme-${{theme}}`;
+    lastTheme = theme;
+  }}
+
+  hMode.textContent = MODE_LABEL[sc.visual_type] || "VIEW";
   hStep.textContent = `${{String(scIdx + 1).padStart(2, "0")}} / ${{String(DATA.scenes.length).padStart(2, "0")}}`;
   renderCaption(sc, t);
 
-  // Persistent cutaway build-in animation (subtle assembly across scenes 1->2->3)
-  const l1In = scIdx === 0 ? easeOutBack(clamp(t / 0.65)) : 1;
-  const l2In = scIdx === 0 ? easeOutBack(clamp((t - 0.12) / 0.65)) : 1;
-  const l3In = scIdx === 0 ? easeOutBack(clamp((t - 0.24) / 0.7)) : 1;
-  gL1.setAttribute("transform", `translate(0, ${{(1 - l1In) * 60}})`);
-  gL2.setAttribute("transform", `translate(0, ${{(1 - l2In) * 50}})`);
-  gL3.setAttribute("transform", `translate(0, ${{(1 - l3In) * 40}})`);
-
-  // Highlight active layer brightness / opacity
-  const foc = sc.focus_layer || "L3";
-  gL1.setAttribute("opacity", foc === "L1" ? "1" : "0.86");
-  gL2.setAttribute("opacity", foc === "L2" ? "1" : "0.86");
-  gL3.setAttribute("opacity", foc === "L3" ? "1" : "0.90");
-
-  // Smooth @costruttore.spiega camera zoom/pan
-  let zoom = 1.0 + Math.sin(p * Math.PI) * 0.03;
-  let panY = 0;
-  if (sc.role === "mechanism") {{ zoom = 1.05 + p * 0.02; panY = 22; }}
-  else if (sc.role === "failure") {{ zoom = 1.02 + Math.sin(local * 18) * (local < 0.45 ? 0.008 : 0); panY = 8; }}
-  else if (sc.role === "fix") {{ zoom = 1.04; panY = 12; }}
-  heroWrap.style.transform = `translateY(${{panY.toFixed(1)}}px) scale(${{zoom.toFixed(4)}})`;
-
-  // Core ring pulse color (switches red on failure!) + crack/backprop reveal
-  const ring = document.getElementById("vault-core-ring");
-  if (ring) {{
-    const isAlert = sc.role === "failure";
-    ring.setAttribute("stroke", isAlert ? C.alert_red : C.accent_lime);
-    ring.setAttribute("stroke-width", String(4.5 + Math.sin(t * 7) * 2.0));
-  }}
-  const crack = document.getElementById("vault-crack");
-  if (crack) {{
-    crack.setAttribute("opacity", sc.role === "failure" ? String(easeOutCubic(clamp((local - 0.1) / 0.4))) : "0");
-  }}
-
-  // Ambient data particles traveling along dedicated bottom conduit rail (never overlapping labels)
-  dotNodes.forEach((dot, i) => {{
-    const phase = ((t * 0.42 + i / dotNodes.length) % 1);
-    const x = 222 + phase * 636;
-    const y = 590;
-    dot.setAttribute("cx", x.toFixed(1));
-    dot.setAttribute("cy", y.toFixed(1));
-    dot.setAttribute("r", "7");
-    dot.setAttribute("fill", sc.role === "failure" ? C.alert_red : C.accent_lime);
-    dot.setAttribute("opacity", scIdx >= 1 ? "0.95" : "0.55");
+  // Show only active scene SVG group & update its internal deterministic animations
+  sceneControllers.forEach((ctrl, idx) => {{
+    if (idx === scIdx) {{
+      ctrl.g.style.display = "block";
+      ctrl.update(local, p, t);
+    }} else {{
+      ctrl.g.style.display = "none";
+    }}
   }});
 
-  // Metric pill pop-in (top-left anchor — zero collision with centered dome/arrows!)
-  if (sc.metric_pill) {{
-    const mp = easeOutBack(clamp((local - 0.1) / 0.42));
-    metricPill.style.display = "block";
-    metricPill.textContent = sc.metric_pill;
-    metricPill.style.opacity = clamp(local / 0.25).toFixed(2);
-    metricPill.style.transform = `scale(${{mp.toFixed(3)}})`;
-    metricPill.style.transformOrigin = "left center";
-    metricPill.style.color = sc.bottom_tone === "alert" ? C.alert_red : C.accent_lime;
+  // Smooth scene-entry transition on heroStage
+  const tr = sc.transition || "none";
+  const trP = easeOutQuart(clamp(local / 0.42));
+  if (tr === "slide_left") {{
+    heroStage.style.clipPath = "none";
+    heroStage.style.transform = `translateX(${{((1 - trP) * 140).toFixed(1)}}px) scale(${{(0.97 + trP * 0.03).toFixed(3)}})`;
+    heroStage.style.opacity = clamp(local / 0.2).toFixed(2);
+  }} else if (tr === "zoom_in") {{
+    heroStage.style.clipPath = "none";
+    heroStage.style.transform = `scale(${{(0.84 + trP * 0.16).toFixed(3)}})`;
+    heroStage.style.opacity = clamp(local / 0.22).toFixed(2);
+  }} else if (tr === "wipe_up") {{
+    heroStage.style.clipPath = `inset(${{((1 - trP) * 100).toFixed(1)}}% 0 0 0)`;
+    heroStage.style.transform = "none";
+    heroStage.style.opacity = "1";
+  }} else if (tr === "iris") {{
+    heroStage.style.clipPath = `circle(${{(trP * 92).toFixed(1)}}% at 50% 45%)`;
+    heroStage.style.transform = "none";
+    heroStage.style.opacity = "1";
   }} else {{
-    metricPill.style.display = "none";
+    heroStage.style.clipPath = "none";
+    heroStage.style.transform = `scale(${{(0.98 + Math.sin(p * Math.PI) * 0.02).toFixed(4)}})`;
+    heroStage.style.opacity = "1";
   }}
 
-  // Stamp word pop-in (delayed punch beat like "REFRATTARI")
+  // Stamp word cleanly below hero viewport (zero overlap!)
   if (sc.stamp_word) {{
-    const sp = easeOutBack(clamp((local - 0.28) / 0.38));
-    stampWord.style.display = "block";
+    const sp = easeOutBack(clamp((local - 0.24) / 0.36));
+    stampWord.style.display = "inline-block";
     stampWord.textContent = sc.stamp_word;
-    const len = sc.stamp_word.length;
-    stampWord.style.fontSize = len > 12 ? "74px" : (len > 9 ? "86px" : "104px");
-    stampWord.style.opacity = clamp((local - 0.22) / 0.2).toFixed(2);
-    stampWord.style.transform = `translate(-50%, 0) rotate(${{scIdx % 2 === 0 ? -1.8 : 1.4}}deg) scale(${{sp.toFixed(3)}})`;
+    stampWord.style.fontSize = sc.stamp_word.length > 12 ? "58px" : (sc.stamp_word.length > 9 ? "66px" : "74px");
+    stampWord.style.opacity = clamp((local - 0.18) / 0.2).toFixed(2);
+    stampWord.style.transform = `rotate(${{scIdx % 2 === 0 ? -1.4 : 1.2}}deg) scale(${{sp.toFixed(3)}})`;
     stampWord.style.background = sc.bottom_tone === "alert" ? C.alert_red : C.accent_lime;
     stampWord.style.color = sc.bottom_tone === "alert" ? C.cream : C.ink;
   }} else {{
     stampWord.style.display = "none";
   }}
 
-  // Magnifier callout animation
-  const mag = sc.magnifier || {{}};
-  if (mag.show) {{
-    const mIn = easeOutBack(clamp((local - 0.2) / 0.45));
-    gMag.style.display = "block";
-    gMag.setAttribute("opacity", clamp((local - 0.15) / 0.25).toFixed(2));
-    gMag.setAttribute("transform", `translate(${{830 * (1 - mIn)}}, ${{182 * (1 - mIn)}}) scale(${{mIn.toFixed(3)}})`);
-    document.getElementById("mag-title").textContent = mag.title || "ZOOM";
-    const magCodeEl = document.getElementById("mag-code");
-    const mc = mag.code || "DETAIL";
-    magCodeEl.textContent = mc;
-    magCodeEl.setAttribute("font-size", mc.length > 10 ? "19" : (mc.length > 7 ? "23" : "27"));
-    if (mag.badge === "check" || mag.badge === "cross") {{
-      const bp = easeOutBack(clamp((local - 0.55) / 0.32));
-      gBadge.style.display = "block";
-      gBadge.setAttribute("transform", `translate(${{922 * (1 - bp)}}, ${{268 * (1 - bp)}}) scale(${{bp.toFixed(3)}})`);
-      const bg = document.getElementById("badge-bg");
-      const gl = document.getElementById("badge-glyph");
-      if (mag.badge === "check") {{
-        bg.setAttribute("fill", C.accent_lime);
-        gl.setAttribute("d", "M904 268 L917 281 L942 254");
-        gl.setAttribute("stroke", C.ink);
-      }} else {{
-        bg.setAttribute("fill", C.alert_red);
-        gl.setAttribute("d", "M906 252 L938 284 M938 252 L906 284");
-        gl.setAttribute("stroke", C.cream);
-      }}
-    }} else {{
-      gBadge.style.display = "none";
-    }}
-  }} else {{
-    gMag.style.display = "none";
-  }}
-
-  // Animated arrows (leak red / attack red / shield lime)
-  const arr = sc.arrows || {{}};
-  const mode = arr.show ? arr.mode : "none";
-  const drawP = easeOutCubic(clamp((local - 0.18) / 0.55));
-  leakNodes.forEach((n, i) => {{
-    n.setAttribute("opacity", mode === "leak_red" ? "1" : "0");
-    if (mode === "leak_red") {{
-      const off = 420 * (1 - clamp((drawP * 1.3) - i * 0.06));
-      n.setAttribute("stroke-dashoffset", off.toFixed(1));
-    }}
-  }});
-  attackNodes.forEach((n, i) => {{
-    n.setAttribute("opacity", mode === "attack_red" ? "1" : "0");
-    if (mode === "attack_red") {{
-      const off = 420 * (1 - clamp((drawP * 1.3) - i * 0.07));
-      n.setAttribute("stroke-dashoffset", off.toFixed(1));
-    }}
-  }});
-  shieldNodes.forEach((n, i) => {{
-    const show = mode === "shield_lime" || mode === "flow_lime";
-    n.setAttribute("opacity", show ? String(drawP * (i === 0 ? 1 : 0.65)) : "0");
-    if (show && i === 0) {{
-      n.setAttribute("stroke-dashoffset", String(-t * 42));
-    }}
-  }});
-  if (arr.show && arr.label && mode !== "none") {{
-    arrowLabelBg.setAttribute("opacity", drawP.toFixed(2));
-    arrowLabelTxt.setAttribute("opacity", drawP.toFixed(2));
-    arrowLabelTxt.textContent = arr.label;
-    arrowLabelTxt.setAttribute("fill", mode.includes("red") ? C.alert_red : C.accent_lime);
-  }} else {{
-    arrowLabelBg.setAttribute("opacity", "0");
-    arrowLabelTxt.setAttribute("opacity", "0");
-  }}
-
-  // Ensure layer label badge stays legible and never clips top of viewport
-  const heroTitle = document.getElementById("metric-pill");
-  if (sc.metric_pill) {{
-    heroTitle.style.zIndex = 26;
-  }}
-  // Bottom summary pill + provenance chip
   bottomPill.textContent = sc.bottom_pill || "";
   bottomPill.style.color = sc.bottom_tone === "alert" ? "#ff7b7b" : (sc.bottom_tone === "safe" ? C.accent_lime : C.cream);
   sourcePill.textContent = `TRACE: ${{sc.cite_label}}`;
@@ -1043,12 +1857,11 @@ function setCoverMode(on) {{
   coverOverlay.classList.toggle("on", !!on);
 }}
 
-// Expose deterministic hooks for headless frame capture
+// Deterministic hooks for capture.mjs
 window.__TOTAL_DURATION__ = DATA.total_duration;
 window.__setTime = setTime;
 window.__setCoverMode = setCoverMode;
 
-// Initial render
 setTime(0);
 
 // Interactive preview playback when opened manually in a browser
@@ -1057,16 +1870,21 @@ if (navigator.webdriver) {{
 }} else {{
   let playing = false, raf = 0, last = 0, cur = 0;
   const btn = document.getElementById("btn-play");
+  const prevBtn = document.getElementById("btn-prev");
+  const nextBtn = document.getElementById("btn-next");
   const scrub = document.getElementById("scrub");
   const readout = document.getElementById("time-readout");
-  function tick(ts) {{
-    if (!playing) return;
-    if (!last) last = ts;
-    cur = Math.min(DATA.total_duration, cur + (ts - last) / 1000);
-    last = ts;
+  const sync = (v) => {{
+    cur = clamp(v, 0, DATA.total_duration);
     setTime(cur);
     scrub.value = cur.toFixed(2);
     readout.textContent = `${{cur.toFixed(1)}}s`;
+  }};
+  function tick(ts) {{
+    if (!playing) return;
+    if (!last) last = ts;
+    sync(cur + (ts - last) / 1000);
+    last = ts;
     if (cur >= DATA.total_duration) {{ playing = false; btn.textContent = "PLAY"; return; }}
     raf = requestAnimationFrame(tick);
   }}
@@ -1077,7 +1895,16 @@ if (navigator.webdriver) {{
     if (playing) {{ if (cur >= DATA.total_duration - 0.05) cur = 0; raf = requestAnimationFrame(tick); }}
     else cancelAnimationFrame(raf);
   }};
-  scrub.oninput = () => {{ cur = parseFloat(scrub.value); setTime(cur); readout.textContent = `${{cur.toFixed(1)}}s`; }};
+  prevBtn.onclick = () => {{
+    const idx = Math.max(0, DATA.scenes.findIndex(s => cur >= s.start && cur < s.end) - 1);
+    sync(DATA.scenes[idx].start + 1.2);
+  }};
+  nextBtn.onclick = () => {{
+    const idx = DATA.scenes.findIndex(s => cur >= s.start && cur < s.end);
+    const next = Math.min(DATA.scenes.length - 1, (idx < 0 ? 0 : idx) + 1);
+    sync(DATA.scenes[next].start + 1.2);
+  }};
+  scrub.oninput = () => sync(parseFloat(scrub.value));
 }}
 </script>
 </body>
