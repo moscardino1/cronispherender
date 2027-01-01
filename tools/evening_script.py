@@ -251,6 +251,59 @@ class GroundedSentenceShapeError(ValueError):
         self.items = items
 
 
+def repair_hot_grounded_shape(candidate):
+    """Split complete sentences or join adjacent fragments with identical evidence."""
+    if not isinstance(candidate, dict) or not isinstance(candidate.get("sentences"), list):
+        return candidate
+    original = candidate["sentences"]
+    repaired = []
+    index = 0
+    while index < len(original):
+        item = original[index]
+        if not isinstance(item, dict) or not isinstance(item.get("text"), str):
+            repaired.append(item)
+            index += 1
+            continue
+        text = re.sub(r"\s+", " ", item["text"]).strip()
+        parts = complete_sentences(text)
+        if len(parts) > 1 and " ".join(parts) == text and len(repaired) + len(parts) + len(original) - index - 1 <= 10:
+            repaired.extend({**item, "text": part} for part in parts)
+            print(f"HOT_NARRATION_REPAIR kind=split_grounded_item item={index + 1} parts={len(parts)}", flush=True)
+        elif not parts and index + 1 < len(original) and isinstance(original[index + 1], dict):
+            next_item = original[index + 1]
+            next_text = str(next_item.get("text", "")).strip()
+            joined = text + " " + next_text
+            if (item.get("evidence") == next_item.get("evidence") and next_text[:1].islower()
+                    and complete_sentences(joined) == [joined]):
+                repaired.append({**item, "text": joined})
+                print(f"HOT_NARRATION_REPAIR kind=join_grounded_items item={index + 1}", flush=True)
+                index += 1
+            else:
+                repaired.append(item)
+        else:
+            repaired.append(item)
+        index += 1
+    return {**candidate, "sentences": repaired}
+
+
+def add_hot_source_name(claims, newsroom):
+    """Attribute a single-newsroom Hot narration without changing its claim text."""
+    if not claims or not newsroom or any(newsroom.casefold() in claim["text"].casefold() for claim in claims):
+        return claims
+    for index in (1, 0):
+        if index >= len(claims):
+            continue
+        text = f"{newsroom} reports: {claims[index]['text']}"
+        limit = MAX_OPENING_WORDS if index == 0 else MAX_SENTENCE_WORDS
+        if (len(text.split()) <= limit and (index != 0 or len(text) <= MAX_OPENING_CHARACTERS)
+                and complete_sentences(text) == [text]):
+            amended = [dict(claim) for claim in claims]
+            amended[index]["text"] = text
+            print(f"HOT_NARRATION_REPAIR kind=source_name item={index + 1}", flush=True)
+            return amended
+    return claims
+
+
 def minimum_cited_newsrooms(sources):
     # Files still collects independently corroborating reports. Its explainer
     # can cite the clearest report for every scene.
@@ -259,9 +312,12 @@ def minimum_cited_newsrooms(sources):
     return 1 if single_source(sources) or corroborated_files else 2
 
 
-def grounded_narration(candidate, sources, *, check_sentence_shape_repair=False, allow_three=False):
+def grounded_narration(candidate, sources, *, check_sentence_shape_repair=False, allow_three=False,
+                       repair_hot_shape=False):
     """Bind each spoken sentence to supplied evidence before packaging."""
     schema = ShortHotNarrationResponse if allow_three else GroundedNarrationResponse
+    if repair_hot_shape:
+        candidate = repair_hot_grounded_shape(candidate)
     parsed = schema.model_validate(
         candidate if check_sentence_shape_repair else split_long_clauses(candidate))
     claims = [item.model_dump() for item in parsed.sentences]
@@ -385,22 +441,35 @@ def repair_narration_limits(narration, sources, *, claims=None, model=None):
                     best = (match.size, index, spans[match.a].start(), spans[match.a + match.size - 1].end())
         if best:
             _, index, start, end = best
-            copied = items[index]["text"][start:end]
             replacement = None
             if model:
                 from tools.openrouter_client import generate_json
                 try:
+                    selected = {ref["source_id"] for ref in items[index].get("evidence", [])}
                     result = generate_json(system=(
-                        "Paraphrase only this copied passage in original wording. Preserve its exact facts, "
-                        "numbers, qualifications and attribution. Return JSON {\"paraphrase\":\"...\"}."),
-                        user=json.dumps({"copied_passage": copied, "sources": sources}), model=model, max_tokens=250)
-                    candidate = str(result.get("paraphrase", "")).strip()
-                    if (candidate and numbers(candidate) <= numbers(copied)
-                            and all(count <= 25 for _, count in copied_words_by_source(copy_tokens(candidate), sources))):
-                        replacement = candidate
+                        "Rewrite only the supplied complete sentence in original wording. Preserve its exact "
+                        "facts, figures, uncertainty and newsroom attribution. Return JSON "
+                        "{\"sentence\":\"One complete rewritten sentence.\"}."),
+                        user=json.dumps({"sentence": items[index]["text"], "evidence": [
+                            {"id": source["id"], "text": source["text"][:1600]} for source in sources
+                            if source["id"] in selected]}), model=model, max_tokens=250)
+                    candidate = str(result.get("sentence", "")).strip()
+                    trial = [dict(item) for item in items]
+                    trial[index]["text"] = candidate
+                    combined = " ".join(item["text"] for item in trial)
+                    if (candidate and complete_sentences(candidate) == [candidate]
+                            and len(candidate.split()) <= MAX_SENTENCE_WORDS
+                            and numbers(candidate) == numbers(items[index]["text"])
+                            and all(name not in items[index]["text"] or name in candidate
+                                    for name in (source["newsroom"] for source in sources))
+                            and all(count <= 25 for _, count in copied_words_by_source(copy_tokens(combined), sources))):
+                        before = " ".join(item["text"] for item in items)
+                        items[index]["text"] = candidate
+                        record("quotation_sentence", before)
+                        best = None
                 except (ValueError, TypeError, KeyError):
                     pass
-            if replacement is None:
+            if best is not None and replacement is None:
                 # Delete only a secondary clause without unique figures. The
                 # surrounding sentence and evidence stay intact.
                 clause_start = max(items[index]["text"].rfind(",", 0, start),
@@ -423,7 +492,7 @@ def repair_narration_limits(narration, sources, *, claims=None, model=None):
                                 copied_words_by_source(copy_tokens(body), sources))):
                             start, end, replacement = clause.start(), clause.end(), ""
                             break
-            if replacement is not None:
+            if best is not None and replacement is not None:
                 revised = (items[index]["text"][:start] + replacement + items[index]["text"][end:]).strip()
                 if revised and numbers(revised) <= numbers(items[index]["text"]):
                     items[index]["text"] = revised
@@ -1408,15 +1477,19 @@ def build_script(sources, day, folder, *, correction="", word_target=None, _narr
                         candidate, sources,
                         check_sentence_shape_repair=short_hot or short_hot_prefix is not None
                         or check_sentence_shape_repair and attempt > 0,
-                        allow_three=short_hot)
+                        allow_three=short_hot, repair_hot_shape=hot_slot)
                     if single:
                         lead_evidence = bind_lead_evidence(candidate.get("lead_evidence"), sources, claims)
+                        if hot_slot:
+                            claims = add_hot_source_name(claims, sources[0]["newsroom"])
+                            narration = " ".join(claim["text"] for claim in claims)
                 except GroundedSentenceShapeError:
                     if short_hot or not check_sentence_shape_repair or attempt != 0:
                         raise
                     # Keep the normal first pass. Inspect raw item boundaries
                     # only to decide whether a failed first pass can be repaired.
-                    grounded_narration(candidate, sources, check_sentence_shape_repair=True)
+                    grounded_narration(candidate, sources, check_sentence_shape_repair=True,
+                                       repair_hot_shape=hot_slot)
                     raise
                 compacted = compact_grounded_numbers(claims, sources)
                 if len(compacted) < len(claims):

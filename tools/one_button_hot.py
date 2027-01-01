@@ -974,6 +974,7 @@ def build_hot_candidate(policy, kit, complete, *, attempts=5, forced_urls=None, 
                                           shared_development_words, validate_report)
     from tools.evening_script import EditorialRejected
     from tools.prepublish_qa import QARejected
+    from tools.video_briefing import SpeechUnavailable
     from tools.white_footage import FootageMetadataNoMatch
 
     day = policy["date"]
@@ -1033,6 +1034,9 @@ def build_hot_candidate(policy, kit, complete, *, attempts=5, forced_urls=None, 
             print(f"Hot candidate {selected} held: {type(exc).__name__} detail={detail}", flush=True)
             if quality_attempt == attempts:
                 raise manual_reel.Held("no_checked_story_after_quality_checks") from exc
+        except SpeechUnavailable as exc:
+            print(f"HOT_VOICE_UNAVAILABLE candidate={selected} detail={type(exc).__name__}", flush=True)
+            raise manual_reel.Held("speech_service_unavailable_after_three_attempts") from None
         except manual_reel.Held as exc:
             if quality_attempt == attempts or exc.reason != "development_already_published":
                 raise

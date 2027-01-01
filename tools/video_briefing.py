@@ -21,6 +21,10 @@ class SpeechUnavailable(RuntimeError):
     """A temporary provider failure; preserve approved work for another attempt."""
 
 
+EDGE_TTS_ATTEMPT_TIMEOUT = 60.0
+EDGE_TTS_MAX_ATTEMPTS = 3
+
+
 def normalized(text: str) -> str:
     return re.sub(r"[^\w]", "", text.casefold())
 
@@ -163,14 +167,19 @@ async def synthesize(text: str, path: Path, *, voice: str | None = None, rate: s
     # A reel entry point validates all configured overrides before synthesis.
     voice = REEL_VOICE["id"]
     from aiohttp import ClientConnectionError, ClientResponseError, WSServerHandshakeError
-    from edge_tts.exceptions import IncompleteAudio, NoAudioReceived, WebSocketError
+    provider_errors = [getattr(edge_tts.exceptions, name, None) for name in (
+        "IncompleteAudio", "NoAudioReceived", "WebSocketError", "ConnectionClosedBeforeAudio")]
+    transient_errors = tuple(error for error in (
+        ClientResponseError, ClientConnectionError, asyncio.TimeoutError, SpeechUnavailable,
+        *provider_errors) if isinstance(error, type) and issubclass(error, BaseException))
     # One complete voice track. A transient service failure restarts from zero, so
     # partial audio/timestamps can never leak into the eventual export.
-    for attempt in range(3):
+    for attempt in range(EDGE_TTS_MAX_ATTEMPTS):
         words = []
-        communicate = edge_tts.Communicate(text, voice, rate=rate or os.getenv("YOUTUBE_TTS_RATE", REEL_VOICE["rate"]),
-                                         pitch=pitch or os.getenv("YOUTUBE_TTS_PITCH", REEL_VOICE["pitch"]), boundary="WordBoundary")
-        try:
+        async def receive():
+            communicate = edge_tts.Communicate(text, voice,
+                rate=rate or os.getenv("YOUTUBE_TTS_RATE", REEL_VOICE["rate"]),
+                pitch=pitch or os.getenv("YOUTUBE_TTS_PITCH", REEL_VOICE["pitch"]), boundary="WordBoundary")
             with path.open("wb") as audio:
                 async for chunk in communicate.stream():
                     if chunk["type"] == "audio":
@@ -178,12 +187,13 @@ async def synthesize(text: str, path: Path, *, voice: str | None = None, rate: s
                     elif chunk["type"] == "WordBoundary":
                         words.append({"text": chunk["text"], "start": chunk["offset"] / 1e7,
                                       "end": (chunk["offset"] + chunk["duration"]) / 1e7})
+        try:
+            await asyncio.wait_for(receive(), timeout=EDGE_TTS_ATTEMPT_TIMEOUT)
             if (path.stat().st_size < 1024 or not words
                     or normalized("".join(word["text"] for word in words)) != normalized(text)):
                 raise SpeechUnavailable("Speech service returned incomplete audio or word metadata")
             break
-        except (ClientResponseError, ClientConnectionError, asyncio.TimeoutError,
-                IncompleteAudio, NoAudioReceived, WebSocketError, SpeechUnavailable) as exc:
+        except transient_errors as exc:
             path.unlink(missing_ok=True)
             status = getattr(exc, "status", None)
             transient = (not isinstance(exc, ClientResponseError)
@@ -191,9 +201,12 @@ async def synthesize(text: str, path: Path, *, voice: str | None = None, rate: s
                          or isinstance(exc, WSServerHandshakeError) and status == 200)
             if not transient:
                 raise
-            if attempt == 2:
-                reason = "rate limited" if status == 429 else "unavailable"
-                raise SpeechUnavailable(f"Speech service {reason} after three attempts; no narration produced") from None
+            if attempt == EDGE_TTS_MAX_ATTEMPTS - 1:
+                reason = "rate_limited" if status == 429 else type(exc).__name__
+                print(f"HOT_VOICE_UNAVAILABLE reason={reason} attempts={EDGE_TTS_MAX_ATTEMPTS} "
+                      f"timeout_seconds={EDGE_TTS_ATTEMPT_TIMEOUT:g}", flush=True)
+                raise SpeechUnavailable(f"Speech service unavailable after {EDGE_TTS_MAX_ATTEMPTS} "
+                                        "attempts; no narration produced") from None
             default_delay = 30 * (attempt + 1) if status == 429 else 8 * (attempt + 1)
             try:
                 delay = float((getattr(exc, "headers", None) or {}).get("Retry-After", default_delay))
