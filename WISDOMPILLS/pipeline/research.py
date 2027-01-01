@@ -16,8 +16,15 @@ TIMEOUT = 12
 TOPIC_STOPWORDS = {
     "a", "an", "and", "are", "can", "does", "drop", "drops", "for", "from", "how",
     "in", "is", "it", "of", "on", "run", "runs", "the", "to", "what", "when",
-    "where", "why", "with", "work", "works", "your",
+    "where", "why", "with", "work", "works", "your", "still", "scan", "scans",
+    "tear", "tears", "torn", "off", "disrupt", "disrupts",
+    "carry", "carries", "connect", "connects", "transmit", "transmits",
+    "send", "sends", "travel", "travels",
 }
+SHORT_TECH_TERMS = {"ai", "ip", "qr", "vr", "ar", "5g"}
+CLAUSE_BREAKS = {"when", "while", "because", "if", "that", "carry", "carries",
+                 "connect", "connects", "transmit", "transmits", "send", "sends",
+                 "travel", "travels", "work", "works", "scan", "scans", "drop", "drops"}
 
 
 class ResearchOffTopic(ValueError):
@@ -28,16 +35,32 @@ class ResearchOffTopic(ValueError):
         super().__init__(f"Research has no adequate coverage of topic anchor '{anchor}' ({surviving} relevant sources)")
 
 
+def _stem(word: str) -> str:
+    if len(word) > 4 and word.endswith("ies"):
+        return word[:-3] + "y"
+    if len(word) > 4 and word.endswith(("ches", "shes", "sses", "xes", "zes")):
+        return word[:-2]
+    if len(word) > 4 and word.endswith("s") and not word.endswith(("ss", "us", "is")):
+        return word[:-1]
+    return word
+
+
 def topic_anchors(topic: str) -> list[str]:
     normalized = re.sub(r"wi[\s-]?fi", "wifi", topic.casefold())
-    words = {word for word in re.findall(r"[a-z0-9]+", normalized)
-             if len(word) > 2 and word not in TOPIC_STOPWORDS}
-    return sorted(words, key=lambda word: (-len(word), word))[:3]
+    tokens = re.findall(r"[a-z0-9]+", normalized)
+    content = [_stem(word) for word in tokens
+               if (len(word) > 2 or word in SHORT_TECH_TERMS) and word not in TOPIC_STOPWORDS]
+    first_clause = tokens[:next((i for i, word in enumerate(tokens) if word in CLAUSE_BREAKS), len(tokens))]
+    clause_content = [_stem(word) for word in first_clause
+                      if (len(word) > 2 or word in SHORT_TECH_TERMS) and word not in TOPIC_STOPWORDS]
+    main_noun = clause_content[-1] if clause_content else (content[-1] if content else None)
+    ranked = sorted(set(content), key=lambda word: (-len(word), word))
+    return ([main_noun] if main_noun else []) + [word for word in ranked if word != main_noun][:2]
 
 
 def _anchor_hits(item: dict[str, Any], anchors: list[str]) -> list[str]:
     text = re.sub(r"wi[\s-]?fi", "wifi", f"{item.get('title', '')} {item.get('snippet', '')}".casefold())
-    tokens = set(re.findall(r"[a-z0-9]+", text))
+    tokens = {_stem(word) for word in re.findall(r"[a-z0-9]+", text)}
     return [anchor for anchor in anchors if anchor in tokens]
 
 
@@ -188,21 +211,24 @@ def research_topic(topic: str, max_sources: int = 9) -> dict[str, Any]:
     anchors = topic_anchors(topic)
     scored = [(item, _anchor_hits(item, anchors)) for item in all_items]
     dropped_titles = [str(item.get("title", "")) for item, hits in scored if not hits]
-    relevant = [(item, hits) for item, hits in scored if hits]
+    seen_titles: set[str] = set()
+    relevant = []
+    for item, hits in scored:
+        key = re.sub(r"\W+", "", item.get("title", "").lower())[:60]
+        if hits and key and key not in seen_titles:
+            seen_titles.add(key)
+            relevant.append((item, hits))
     counts = {anchor: sum(anchor in hits for _, hits in relevant) for anchor in anchors}
-    rarest = min(anchors, key=lambda anchor: (counts[anchor], -len(anchor), anchor)) if anchors else "topic"
-    print(f"RESEARCH_RELEVANCE anchors={anchors!r} dropped_titles={dropped_titles!r} surviving={len(relevant)}", flush=True)
-    if len(relevant) < 3 or counts.get(rarest, 0) == 0:
-        raise ResearchOffTopic(rarest, dropped_titles, len(relevant))
+    best = max(counts.values(), default=0)
+    print(f"RESEARCH_RELEVANCE anchors={anchors!r} anchor_counts={counts!r} dropped_titles={dropped_titles!r} surviving={len(relevant)}", flush=True)
+    if best < 3:
+        missing = next((anchor for anchor in anchors if counts[anchor] == 0), None)
+        raise ResearchOffTopic(missing or max(anchors, key=lambda anchor: counts[anchor], default="topic"),
+                               dropped_titles, len(relevant))
 
     # Deduplicate by normalized title and assign stable IDs S1, S2, ...
-    seen: set[str] = set()
     sources: list[dict[str, Any]] = []
     for item, _ in relevant:
-        key = re.sub(r"\W+", "", item.get("title", "").lower())[:60]
-        if not key or key in seen:
-            continue
-        seen.add(key)
         item["id"] = f"S{len(sources) + 1}"
         item["fetched_at"] = fetched_at
         sources.append(item)
@@ -214,6 +240,7 @@ def research_topic(topic: str, max_sources: int = 9) -> dict[str, Any]:
         "fetched_at": fetched_at,
         "providers": providers,
         "topic_anchors": anchors,
+        "anchor_counts": counts,
         "dropped_titles": dropped_titles,
         "source_count": len(sources),
         "sources": sources,

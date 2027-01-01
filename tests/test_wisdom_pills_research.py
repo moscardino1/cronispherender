@@ -35,4 +35,38 @@ def test_relevant_research_keeps_sources_and_contiguous_ids(monkeypatch):
     result = research.research_topic("Why the Wi-Fi drops when the microwave runs")
     assert [item["id"] for item in result["sources"]] == ["S1", "S2", "S3"]
     assert result["dropped_titles"] == ["Dishwasher"]
-    assert result["topic_anchors"] == ["microwave", "wifi"]
+    assert result["topic_anchors"] == ["wifi", "microwave"]
+
+
+def test_qr_code_main_noun_is_anchored_and_three_code_sources_pass(monkeypatch):
+    items = [_item("QR code error correction explained"),
+             _item("How a torn QR code still works"),
+             _item("Scanning a damaged QR code"),
+             _item("A torn corner on a paper sheet"),
+             _item("How wireless routers choose channels")]
+    _feed(monkeypatch, items)
+    result = research.research_topic("Why a QR code still scans when a corner is torn off")
+    assert result["topic_anchors"][0] == "code"
+    assert result["anchor_counts"]["code"] == 3
+    assert [item["id"] for item in result["sources"]] == ["S1", "S2", "S3", "S4"]
+    assert result["dropped_titles"] == ["How wireless routers choose channels"]
+
+
+def test_undersea_cables_match_singular_and_plural_stems(monkeypatch):
+    items = [_item("Undersea internet cables connect continents"),
+             _item("How one submarine cable is repaired"),
+             _item("Fiber cables carry ocean traffic"),
+             _item("Internet access in a city")]
+    _feed(monkeypatch, items)
+    result = research.research_topic("How undersea internet cables carry data")
+    assert result["topic_anchors"][0] == "cable"
+    assert result["anchor_counts"]["cable"] == 3
+    assert [item["id"] for item in result["sources"]] == ["S1", "S2", "S3", "S4"]
+
+
+def test_total_sources_do_not_substitute_for_three_on_one_anchor(monkeypatch):
+    items = [_item("QR code structure"), _item("QR code formats"),
+             _item("A torn corner on paper"), _item("Why corners tear")]
+    _feed(monkeypatch, items)
+    with pytest.raises(research.ResearchOffTopic):
+        research.research_topic("Why a QR code still scans when a corner is torn off")
