@@ -141,6 +141,27 @@ def test_exact_resume_rejection_and_safe_no_send_return():
     assert store.reserve(DAY, "news", [{"title": "Saturn storm forms overnight", "url": "https://example.org/storm"}], NOW)
 
 
+def test_fresh_hot_qa_no_send_retires_only_an_armed_claim():
+    backend = MemoryClaims()
+    store = claims.StoryClaims(backend, fresh_hot=True)
+    backend.document = {"version": 1, "claims": {"legacy": {
+        "day": YESTERDAY, "slot": "news", "state": "published",
+        "story": claims.development(OTHER), "media_id": "123"}}}
+    backend.version = 1
+    key = store.reserve(DAY, "hot", REPORTS, NOW)
+    binding = {"video": "checked-video"}
+    store.bind(key, DAY, "hot", REPORTS, binding, NOW)
+    with pytest.raises(claims.ClaimBlocked, match="Only a sending"):
+        store.retire_unpublished(key, DAY, "hot", NOW, "QA failed")
+    store.begin_send(key, DAY, "hot", binding, NOW)
+    with pytest.raises(claims.ClaimBlocked, match="Fresh Hot no-send proof"):
+        claims.StoryClaims(backend).retire_unpublished(key, DAY, "hot", NOW, "QA failed")
+    _, row = store.retire_unpublished(key, DAY, "hot", NOW, "QA failed")
+    assert row["state"] == "retired" and row["no_send_reason"] == "QA failed"
+    with pytest.raises(claims.ClaimBlocked, match="Only a sending"):
+        store.retire_unpublished(key, DAY, "hot", NOW, "QA failed")
+
+
 def test_claim_ack_loss_and_cas_exhaustion():
     backend = MemoryClaims()
     store = claims.StoryClaims(backend)

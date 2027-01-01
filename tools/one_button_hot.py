@@ -401,6 +401,8 @@ def receipt(token, run_id, day, *, fresh_hot=False):
         row, _ = ledger_for("daily_news", token, slot="hot").read(day)
         if not row or row.get("one_button_run_id") != run_id:
             raise manual_reel.Held("same_run_receipt_unavailable")
+        if fresh_hot and row.get("state") == "not_published" and row.get("qa_reason"):
+            raise manual_reel.Held(row["qa_reason"])
         if row["state"] == "published" and row.get("instagram_reel_permalink"):
             return confirmed(row)
         return confirmed(reconcile(day, token, edition="daily_news", slot="hot") or {})

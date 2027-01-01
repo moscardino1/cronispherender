@@ -10,6 +10,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
 from tools import story_claims
+from tools.prepublish_qa import QARejected
 from tools.evening_sources import TZ, validate_source
 from tools.evening_script import VERSION, validate_draft
 from tools.evening_render import digest, build_caption
@@ -64,7 +65,7 @@ class FreshRunLedger(HotLedger):
         data = response.json()
         record = json.loads(base64.b64decode(data["content"]))
         if (record.get("one_button_run_id") != self.run_id
-                or record.get("state") not in {"publishing", "published", "deferred"}):
+                or record.get("state") not in {"publishing", "published", "deferred", "not_published"}):
             raise RuntimeError("Invalid Fresh Hot receipt owner")
         date.fromisoformat(record["date"])
         return (record, data["sha"]) if record["date"] == day else (None, None)
@@ -460,6 +461,16 @@ def confirm_fresh_hot_clock(ledger, day, token, receipt):
             fresh_owner=saved["fresh_hot_manifest_sha256"])
 
 
+def retire_fresh_hot_qa_rejection(ledger, sha, intent, token, claim, day, slot, reason):
+    """Persist a proven pre-container QA failure before freeing its claim."""
+    if not reason or intent.get("state") != "publishing" or not intent.get("fresh_hot_delivery"):
+        raise ValueError("Only a Fresh Hot pre-publish QA rejection can be released")
+    ledger.write({**intent, "state": "not_published", "qa_reason": reason,
+                  "resolved_at": datetime.now(TZ).isoformat()}, sha)
+    story_claims.store(token, fresh_hot=True).retire_unpublished(
+        claim, day, slot, datetime.now(TZ), reason)
+
+
 def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queue_id=None, manual=False,
             reviewed_pilot=None, signed_hot_before_provider=None, one_button_before_provider=None,
             fresh_hot=False, fresh_hot_manifest_sha256=None):
@@ -774,6 +785,17 @@ def publish(folder, day, token, *, pilot=False, youtube=False, slot="news", queu
                 # Meta requires self-disclosure for realistic synthetic narration.
                 qa["ai_disclosure"] = True
         posted = publish_reel(artifact["video"], artifact["caption"], str(folder), cover_path=artifact["cover"], **qa)
+    except QARejected as exc:
+        if not fresh_hot:
+            raise
+        reason = str(exc)
+        if not reason:
+            raise RuntimeError("Fresh Hot QA rejection lacks a reason") from exc
+        # check_reel rejects before publish_reel creates any Meta container.
+        # Write the no-send receipt first; an uncertain write leaves the armed
+        # claim blocking until the exact outcome is reconciled.
+        retire_fresh_hot_qa_rejection(ledger, sha, intent, token, claim, day, slot, reason)
+        raise manual_reel.Held(reason) from None
     except WindowClosedBeforePublish:
         if fresh_hot:
             # The scoped record and clock stay consumed. No retries, and

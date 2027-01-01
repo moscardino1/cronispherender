@@ -238,6 +238,21 @@ def unreached_attempt(marker, receipt, claims):
                    for row in (claims or {}).values())
 
 
+def proven_not_published(marker, receipt, claims):
+    """A QA no-send receipt is spent only after its exact claim was retired."""
+    if not isinstance(marker, dict) or not isinstance(receipt, dict):
+        return False
+    key = receipt.get("story_claim")
+    claim = (claims or {}).get(key, {})
+    return (receipt.get("state") == "not_published" and bool(receipt.get("qa_reason"))
+            and receipt.get("date") == marker.get("date")
+            and receipt.get("one_button_run_id") == marker.get("run_id")
+            and receipt.get("fresh_hot_manifest_sha256") == marker.get("manifest_sha256")
+            and claim.get("state") == "retired" and claim.get("day") == receipt.get("date")
+            and claim.get("slot") == "hot" and claim.get("artifact") == receipt.get("story_artifact")
+            and claim.get("no_send_reason") == receipt.get("qa_reason"))
+
+
 class RunSend(DailySend):
     """Create once per authenticated run; successful runs do not consume a day."""
 
@@ -308,6 +323,8 @@ class RunSend(DailySend):
                 # was authorised. Nothing can have been sent, so it is spent
                 # rather than unresolved and must not block the next run.
                 continue
+            elif proven_not_published(marker, row, claims):
+                continue
             elif (not marker or not row or row.get("state") != "published"
                   or not row.get("instagram_reel_media_id") or row.get("one_button_run_id") != run
                   or row.get("date") != marker["date"]
@@ -360,14 +377,14 @@ def clock_record_unreached(token, record):
         marker, marker_sha = store._read_blob(f"/contents/fresh-hot-run-sends/{run}.json", head)
         if not marker_sha or not isinstance(marker, dict) or marker.get("run_id") != run:
             return False
-        _, receipt_sha = store._read_blob(RunSend.receipt_path(run), head)
-        if receipt_sha:
-            return False
+        receipt, receipt_sha = store._read_blob(RunSend.receipt_path(run), head)
         document, _ = store._read_blob(story_claims.PATH, head)
         claims = story_claims.checked_rows(document) if document else {}
     except Exception:
         return False
-    return DailySend._valid_marker(marker, marker.get("date")) and unreached_attempt(marker, None, claims)
+    return (DailySend._valid_marker(marker, marker.get("date"))
+            and (proven_not_published(marker, receipt, claims) if receipt_sha else
+                 unreached_attempt(marker, None, claims)))
 
 
 def recent_run_receipts(token, day):

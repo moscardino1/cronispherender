@@ -1115,3 +1115,50 @@ def test_fresh_worker_does_not_poll_on_definitive_hold(delivery):
         worker.deliver(folder, day)
     worker.request.assert_called_once()
     worker.info.assert_not_called()
+
+
+def test_fresh_worker_qa_rejection_names_reason_without_receipt_poll(delivery):
+    folder, day = delivery
+    worker = object.__new__(hot.Worker)
+    worker.run_id = RUN
+    worker.fresh_hot = True
+    reason = "A narrated scene lacks reviewed source attribution"
+    response = Mock(ok=False, json=lambda: {"reason": reason})
+    response.__enter__ = Mock(return_value=response)
+    response.__exit__ = Mock(return_value=False)
+    worker.request = Mock(return_value=response)
+    worker.info = Mock()
+    with pytest.raises(manual_reel.Held, match=reason):
+        worker.deliver(folder, day)
+    worker.request.assert_called_once()
+    worker.info.assert_not_called()
+
+
+def test_qa_no_send_writes_receipt_then_retires_claim(monkeypatch):
+    from tools import story_claims
+
+    events = []
+    ledger = Mock(write=Mock(side_effect=lambda row, sha: events.append(("receipt", row, sha))))
+    claim_store = Mock(retire_unpublished=Mock(side_effect=lambda *args: events.append(("claim", args))))
+    monkeypatch.setattr(story_claims, "store", lambda token, *, fresh_hot: claim_store)
+    intent = {"date": "2027-01-01", "state": "publishing", "fresh_hot_delivery": True,
+              "story_claim": "claim-key"}
+    evening_publish.retire_fresh_hot_qa_rejection(
+        ledger, "old-sha", intent, "token", "claim-key", "2027-01-01", "hot", "QA reason")
+    assert events[0][0] == "receipt"
+    assert events[0][1]["state"] == "not_published"
+    assert events[0][1]["qa_reason"] == "QA reason"
+    assert events[1][0] == "claim"
+    assert events[1][1][:3] == ("claim-key", "2027-01-01", "hot")
+
+
+def test_qa_rejection_cannot_create_meta_container(monkeypatch):
+    from tools import prepublish_qa
+
+    reason = "A narrated scene lacks reviewed source attribution"
+    monkeypatch.setattr(prepublish_qa, "check_reel", Mock(side_effect=prepublish_qa.QARejected(reason)))
+    create = Mock()
+    monkeypatch.setattr(instagram_graph, "_create_media_container", create)
+    with pytest.raises(prepublish_qa.QARejected, match=reason):
+        instagram_graph.publish_reel("video", "caption", "folder", cover_path="cover")
+    create.assert_not_called()

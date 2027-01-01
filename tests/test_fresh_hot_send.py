@@ -145,6 +145,13 @@ def test_fresh_receipt_get_reads_the_authenticated_run_not_the_day(history, monk
                                      headers={"Authorization": "Bearer known"})
     assert response.status_code == 200
     assert response.json["instagram_reel_media_id"] == "301"
+    files[fresh.RunSend.receipt_path(RUN)] = {
+        "date": DAY, "state": "not_published", "one_button_run_id": RUN,
+        "qa_reason": "A narrated scene lacks reviewed source attribution"}
+    rejected = app.test_client().get(f"{hot.FRESH_ROUTE}/{RUN}/receipt",
+                                     headers={"Authorization": "Bearer known"})
+    assert rejected.status_code == 409
+    assert rejected.json["reason"] == "A narrated scene lacks reviewed source attribution"
     del files[fresh.RunSend.receipt_path(RUN)]
     missing = app.test_client().get(f"{hot.FRESH_ROUTE}/{RUN}/receipt",
                                     headers={"Authorization": "Bearer known"})
@@ -511,6 +518,24 @@ def test_unreached_attempt_needs_no_sending_or_published_claim():
     assert fresh.unreached_attempt(None, None, {}) is False
 
 
+def test_qa_no_send_receipt_frees_only_its_matching_retired_claim(history):
+    files, _ = history
+    with fresh.run_scope(RUN):
+        marker = fresh.RunSend("fixture").reserve(DAY, RUN, DIGEST, NOW)
+    receipt = {"date": DAY, "state": "not_published", "one_button_run_id": RUN,
+               "fresh_hot_manifest_sha256": DIGEST, "qa_reason": "Scene lacks provenance",
+               "story_claim": RUN, "story_artifact": {"video": "checked"}}
+    files[fresh.RunSend.receipt_path(RUN)] = receipt
+    files[story_claims.PATH]["claims"][RUN] = {
+        "day": DAY, "slot": "hot", "state": "retired", "story": STORY,
+        "artifact": receipt["story_artifact"], "no_send_reason": receipt["qa_reason"]}
+    assert fresh.proven_not_published(marker, receipt, files[story_claims.PATH]["claims"])
+    with fresh.run_scope("999"):
+        assert fresh.RunSend("fixture").reserve(DAY, "999", DIGEST, NOW)["run_id"] == "999"
+    files[story_claims.PATH]["claims"][RUN]["state"] = "sending"
+    assert not fresh.proven_not_published(marker, receipt, files[story_claims.PATH]["claims"])
+
+
 def test_clock_release_requires_readable_history(monkeypatch):
     monkeypatch.delenv("GITHUB_CONTENT_LOG_REPO", raising=False)
     assert fresh.clock_record_unreached("fixture", {"key": f"{DAY}-hot-{RUN}", "state": "reserved"}) is False
@@ -529,6 +554,23 @@ def test_clock_record_releases_only_an_attempt_that_never_sent(history):
     files[fresh.RunSend.receipt_path(RUN)] = {"date": DAY, "state": "published", "one_button_run_id": RUN}
     files[story_claims.PATH]["claims"][RUN]["state"] = "reserved"
     assert fresh.clock_record_unreached("fixture", {"key": key, "state": "reserved"}) is False
+
+
+def test_clock_releases_a_proven_qa_no_send_receipt(history):
+    files, _ = history
+    with fresh.run_scope(RUN):
+        fresh.RunSend("fixture").reserve(DAY, RUN, DIGEST, NOW)
+    receipt = {"date": DAY, "state": "not_published", "one_button_run_id": RUN,
+               "fresh_hot_manifest_sha256": DIGEST, "qa_reason": "QA reason",
+               "story_claim": RUN, "story_artifact": {"video": "checked"}}
+    files[fresh.RunSend.receipt_path(RUN)] = receipt
+    files[story_claims.PATH]["claims"][RUN] = {
+        "day": DAY, "slot": "hot", "state": "retired", "story": STORY,
+        "artifact": receipt["story_artifact"], "no_send_reason": "QA reason"}
+    clock = {"key": f"{DAY}-hot-{RUN}", "state": "reserved"}
+    assert fresh.clock_record_unreached("fixture", clock) is True
+    files[story_claims.PATH]["claims"][RUN]["state"] = "sending"
+    assert fresh.clock_record_unreached("fixture", clock) is False
 
 
 def test_fresh_account_can_disable_cap_and_time_without_disabling_dedup(monkeypatch):

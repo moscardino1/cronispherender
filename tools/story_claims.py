@@ -352,6 +352,20 @@ class StoryClaims:
 
         self._apply(change, now)
 
+    def retire_unpublished(self, key, day, slot, now, reason):
+        """Retire only a Fresh Hot claim with positive pre-provider no-send proof."""
+        if not self.fresh_hot or not isinstance(reason, str) or not reason.strip():
+            raise ClaimBlocked("Fresh Hot no-send proof is required")
+
+        def change(rows):
+            row = self._owned(rows, key, day, slot)
+            if row["state"] != "sending":
+                raise ClaimBlocked("Only a sending Fresh Hot claim can be retired unpublished")
+            return key, {**row, "state": "retired", "resolved": now.astimezone(TZ).date().isoformat(),
+                         "no_send_reason": reason}
+
+        return self._apply(change, now)
+
     def begin_send(self, key, day, slot, binding, now, *, queued=False, replay=False):
         require_eligible(day, slot, now, queued=queued, replay=replay)
         send_id = uuid4().hex
