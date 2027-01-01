@@ -970,7 +970,7 @@ def run(worker, *, verify_only=False):
 
 def build_hot_candidate(policy, kit, complete, *, attempts=5, forced_urls=None, single_source=False):
     """Select and build; the caller owns completion and any delivery authority."""
-    from tools.daily_news_sources import (NoEligibleSourcePair, collect_explicit_reports, collect_fresh_reports,
+    from tools.daily_news_sources import (IneligibleReport, NoEligibleSourcePair, collect_explicit_reports, collect_fresh_reports,
                                           shared_development_words, validate_report)
     from tools.evening_script import EditorialRejected
     from tools.prepublish_qa import QARejected
@@ -1026,7 +1026,7 @@ def build_hot_candidate(policy, kit, complete, *, attempts=5, forced_urls=None, 
                 folder = Path(out)
                 build(folder, sources, policy, kit)
                 return complete(folder, day)
-        except (EditorialRejected, FootageMetadataNoMatch, QARejected) as exc:
+        except (EditorialRejected, FootageMetadataNoMatch, IneligibleReport, QARejected) as exc:
             detail = " ".join(str(exc).split())[:500]
             if isinstance(exc, FootageMetadataNoMatch):
                 detail = f"scene={exc.scene} reason={exc.reason}"

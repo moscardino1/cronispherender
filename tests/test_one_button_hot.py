@@ -593,6 +593,41 @@ def test_hot_can_build_a_fourth_story_after_three_quality_holds(monkeypatch):
     complete.assert_called_once()
 
 
+def test_stale_report_skips_to_next_candidate_and_builds(monkeypatch, capsys):
+    from tools import daily_news_sources
+    from tools.daily_news_sources import IneligibleReport
+
+    day = "2027-01-01"
+    candidates = [[{"title": title, "url": f"https://example.com/{index}"}]
+                  for index, title in enumerate(("Stale chip launch", "Current chip launch"))]
+    collect = Mock(side_effect=candidates)
+    build = Mock(side_effect=[IneligibleReport("Current report is stale or from the future"), None])
+    complete = Mock(return_value=POSTED)
+    monkeypatch.setattr(daily_news_sources, "collect_fresh_reports", collect)
+    monkeypatch.setattr(hot, "build", build)
+
+    assert hot.build_hot_candidate({"date": day, "known": [], "previous": []}, b"kit", complete,
+                                   attempts=2) == POSTED
+    assert [call.args[1] for call in build.call_args_list] == candidates
+    assert collect.call_args.kwargs["excluded_urls"] == (candidates[0][0]["url"],)
+    assert "IneligibleReport detail=Current report is stale or from the future" in capsys.readouterr().out
+    complete.assert_called_once()
+
+
+def test_all_stale_candidates_hold_after_attempt_budget(monkeypatch):
+    from tools import daily_news_sources, manual_reel
+    from tools.daily_news_sources import IneligibleReport
+
+    candidates = [[{"title": title, "url": f"https://example.com/{index}"}]
+                  for index, title in enumerate(("First stale chip", "Second stale chip"))]
+    monkeypatch.setattr(daily_news_sources, "collect_fresh_reports", Mock(side_effect=candidates))
+    build = Mock(side_effect=IneligibleReport("Current report is stale or from the future"))
+    monkeypatch.setattr(hot, "build", build)
+    with pytest.raises(manual_reel.Held, match="no_checked_story_after_quality_checks"):
+        hot.build_hot_candidate({"date": "2027-01-01", "known": [], "previous": []}, b"kit", Mock(), attempts=2)
+    assert build.call_count == 2
+
+
 def test_unfilmable_source_precheck_skips_without_spending_quality_attempt(monkeypatch, capsys):
     from tools import daily_news_sources
 
